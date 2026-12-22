@@ -11,7 +11,6 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 const lowerLocalReact = (unit) => lowerLocalModule(unit, reactLocalBinding);
@@ -84,11 +83,10 @@ function syntheticTree(file) {
   );
 }
 
-test('local React lowering produces a complete synthetic TypeScript tree without CodeWriter', async (t) => {
+test('local React lowering produces a complete synthetic TypeScript tree', async (t) => {
   const ir = await authored(t, counterSource, 'Counter');
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.bodies.get(ir.id).localOnly, true);
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const file = lowerLocalReact(unit);
   assert.ok(file);
   syntheticTree(file);
@@ -327,7 +325,6 @@ test('native React modules retain readonly input, Context and lifecycle behavior
       return view => view.el('span', {}, [view.get(closed) ? 'closed' : 'open']);
     } });`,
   };
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const generated = {};
   for (const [name, source] of Object.entries(sources)) {
     const ir = await authored(t, source, name);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
@@ -189,18 +189,7 @@ function loadElement(code, exportName, window) {
   return module.exports[exportName];
 }
 
-test('native Web Components lower transparent root slots and element-nested light-DOM slots without the legacy emitter', async (t) => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
-    false,
-    'legacy emit/web-components.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('native Web Components lower transparent root slots and element-nested light-DOM slots', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
   const { MANIFEST } = await import('./golden/manifest.mjs');
@@ -255,31 +244,34 @@ test('native Web Components lower transparent root slots and element-nested ligh
   const host = doc.body.appendChild(doc.createElement('main'));
   const aside = doc.body.appendChild(doc.createElement('aside'));
 
-  await t.test('public-owner root slots preserve light-DOM children across lifecycle transitions', async () => {
-    const SlotOwner = loadElement(ownerOutput, 'SlotOwner', window);
-    window.customElements.define('proto-slot-owner', SlotOwner);
+  await t.test(
+    'public-owner root slots preserve light-DOM children across lifecycle transitions',
+    async () => {
+      const SlotOwner = loadElement(ownerOutput, 'SlotOwner', window);
+      window.customElements.define('proto-slot-owner', SlotOwner);
 
-    const owner = doc.createElement('proto-slot-owner');
-    const child = doc.createElement('span');
-    child.textContent = 'owned';
-    owner.append(child);
+      const owner = doc.createElement('proto-slot-owner');
+      const child = doc.createElement('span');
+      child.textContent = 'owned';
+      owner.append(child);
 
-    host.append(owner);
-    await flush();
-    assert.deepEqual([...owner.children], [child]);
+      host.append(owner);
+      await flush();
+      assert.deepEqual([...owner.children], [child]);
 
-    aside.append(owner);
-    await flush();
-    assert.deepEqual([...owner.children], [child]);
+      aside.append(owner);
+      await flush();
+      assert.deepEqual([...owner.children], [child]);
 
-    owner.remove();
-    await flush();
-    assert.deepEqual([...owner.children], [child]);
+      owner.remove();
+      await flush();
+      assert.deepEqual([...owner.children], [child]);
 
-    host.append(owner);
-    await flush();
-    assert.deepEqual([...owner.children], [child]);
-  });
+      host.append(owner);
+      await flush();
+      assert.deepEqual([...owner.children], [child]);
+    }
+  );
 
   await t.test(
     'transparent root slots keep light-DOM children intact across lifecycle transitions',

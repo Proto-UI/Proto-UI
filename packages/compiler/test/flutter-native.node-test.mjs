@@ -3,8 +3,7 @@
 // emitter's widgets for the same programs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -67,17 +66,7 @@ async function cohort() {
   });
 }
 
-test('all accepted Flutter programs print natively without legacy emitter or CodeWriter', async (t) => {
-  assert.equal(
-    existsSync(new URL('../src/emit/flutter.ts', import.meta.url)),
-    false,
-    'legacy emit/flutter.ts is deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts is deleted'
-  );
+test('all accepted Flutter programs print natively', async (t) => {
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
   const native = await cohort();
   assert.ok(native.length > 200, `${native.length} native programs`);

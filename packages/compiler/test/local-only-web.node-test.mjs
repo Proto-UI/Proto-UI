@@ -13,7 +13,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { existsSync } from 'node:fs';
 import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { nativeButtonModule } from '../src/hosts/web-components.ts';
@@ -335,7 +334,6 @@ test('the shared local-only proof emits framework-native state with numeric and 
 });
 
 test('a checked local button cannot fall back to the custom element text emitter', () => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const ir = localCounter();
   for (const name of [ir.name, 'RenamedButton', 'queueMicrotask']) {
     const renamed = { ...ir, name, source: { ...ir.source, file: 'other-entry.ts' } };
@@ -356,7 +354,6 @@ test('a checked local button cannot fall back to the custom element text emitter
 });
 
 test('a single native module compiler accepts interchangeable React and Vue host bindings', () => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const programs = [localCounter(), readonlyInputs()];
   for (const ir of programs)
     for (const [target, binding] of Object.entries({

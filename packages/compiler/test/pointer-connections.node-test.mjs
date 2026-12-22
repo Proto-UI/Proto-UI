@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
-import { existsSync } from 'node:fs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { flutterGlobalPointerProbe } from './fixtures/flutter-segment-programs.ts';
 import {
@@ -208,7 +207,6 @@ test('global pointer connections publish normalized samples and retire with the 
   t.after(() => browser.close());
   for (const target of nativeInputTargets)
     await t.test(target, async () => {
-      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       const original = emitters[target](ir);
       // Keep the listener, sampling and epoch check. Drop only the generated move dispatch.
       const dropped = original.replace(

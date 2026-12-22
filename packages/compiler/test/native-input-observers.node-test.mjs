@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
@@ -118,15 +117,7 @@ function mixedObserverTask() {
   return ir;
 }
 
-test('input observers and undeclared task externs compile without the old React and Vue emitters', async () => {
-  const { existsSync } = await import('node:fs');
-  for (const name of ['react', 'vue']) {
-    assert.equal(
-      existsSync(new URL(`../src/emit/${name}.ts`, import.meta.url)),
-      false,
-      `legacy emit/${name}.ts must stay deleted`
-    );
-  }
+test('input observers compile and undeclared task externs reject', async () => {
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');

@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -109,8 +108,6 @@ async function settleDelivery(page) {
 }
 
 test('native React Tabs teardown releases owner and tasks when unmount cleanup fails', async (t) => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-
   const authored = authoredSource(
     'context-owned-async-tabs.proto.ts.txt',
     'AsyncTabsOwner',

@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';

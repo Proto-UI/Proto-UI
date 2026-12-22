@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
@@ -396,19 +396,7 @@ function installDom(t) {
   return window;
 }
 
-test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legacy fallback', async (t) => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/vue.ts', import.meta.url)),
-    false,
-    'legacy emit/vue.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
-
+test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) => {
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
 

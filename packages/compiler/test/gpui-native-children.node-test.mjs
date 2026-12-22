@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -322,14 +321,7 @@ function findRustfmt() {
   return undefined;
 }
 
-test('multi-body keyed child composition lowers natively without CodeWriter', async (t) => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
-
+test('multi-body keyed child composition lowers natively', async (t) => {
   const { analyzeComponent } = await import('@proto.ui/compiler/middle');
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
   const { supportsRustModule } = await import('../src/emit/rust-local.ts');

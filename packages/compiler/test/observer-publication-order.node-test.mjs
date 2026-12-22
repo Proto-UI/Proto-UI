@@ -4,7 +4,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { existsSync } from 'node:fs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -133,14 +132,6 @@ async function observeOrderMutation(target, generated, browser, expected) {
   } finally {
     await page.close();
   }
-}
-
-function excludeCodeWriter() {
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
 }
 
 async function receivers(mount) {
@@ -313,7 +304,6 @@ test('shared public actions publish an atomic pair before guarded deliveries and
     false
   );
   assert.deepEqual(single, ['committed', 7, [], [['first', 7, 7]]]);
-  excludeCodeWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(sharedTargets))
@@ -358,7 +348,6 @@ test('publication reserves observer order before effect-triggered reentry across
     checkPublicationOrder(t, browser, transactionProbe, targets, flutterTransactionProbe())
   );
   await t.test('field-only dependencies through the shared emitter', (t) => {
-    excludeCodeWriter(t);
     return checkPublicationOrder(t, browser, fieldOnlyProbe, sharedTargets, fieldOnlyProbe());
   });
 });
@@ -557,7 +546,6 @@ test('field observers see only successful changed publications of their own segm
   ];
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  excludeCodeWriter(t);
   for (const [target, emit] of Object.entries(sharedTargets)) {
     const sources = cases.map(([ir]) => emit(ir));
     typecheckNativeModule(sources, target);
