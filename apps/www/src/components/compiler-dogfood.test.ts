@@ -9,15 +9,38 @@ import {
 } from '../../scripts/compiled-components-manifest.mjs';
 import { BaseAsyncRegionRoot } from '../generated/compiled/wc/base-async-region-root';
 import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BaseLabelRoot } from '../generated/compiled/wc/base-label-root';
+import { BaseLiveRegionRoot } from '../generated/compiled/wc/base-live-region-root';
+import { BaseScrollAreaRoot } from '../generated/compiled/wc/base-scroll-area-root';
+import { BaseScrollAreaScrollbar } from '../generated/compiled/wc/base-scroll-area-scrollbar';
+import { BaseScrollAreaThumb } from '../generated/compiled/wc/base-scroll-area-thumb';
 import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
+import { BaseSwitchThumb } from '../generated/compiled/wc/base-switch-thumb';
+import { BaseTabsIndicator } from '../generated/compiled/wc/base-tabs-indicator';
+import { BaseTabsList } from '../generated/compiled/wc/base-tabs-list';
+import { BaseTabsRoot } from '../generated/compiled/wc/base-tabs-root';
+import { BaseTabsTrigger } from '../generated/compiled/wc/base-tabs-trigger';
+import { BaseTextRoot } from '../generated/compiled/wc/base-text-root';
 import { BaseToggle } from '../generated/compiled/wc/base-toggle';
+import { BrutalistBadgeRoot } from '../generated/compiled/wc/brutalist-badge-root';
 import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { BrutalistCardContent } from '../generated/compiled/wc/brutalist-card-content';
+import { BrutalistCardFooter } from '../generated/compiled/wc/brutalist-card-footer';
+import { BrutalistCardHeader } from '../generated/compiled/wc/brutalist-card-header';
+import { BrutalistCardRoot } from '../generated/compiled/wc/brutalist-card-root';
+import { BrutalistLabelRoot } from '../generated/compiled/wc/brutalist-label-root';
+import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
 import { BrutalistToggle } from '../generated/compiled/wc/brutalist-toggle';
 import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { DuostrapLabelRoot } from '../generated/compiled/wc/duostrap-label-root';
 import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
 import { DuostrapToggle } from '../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
+import { LiquidGlassLabelRoot } from '../generated/compiled/wc/liquid-glass-label-root';
+import { LiquidGlassLiveRegionRoot } from '../generated/compiled/wc/liquid-glass-live-region-root';
+import { LiquidGlassToggle } from '../generated/compiled/wc/liquid-glass-toggle';
 import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
 import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
@@ -25,12 +48,22 @@ import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-ic
 import { LucideFolderIcon } from '../generated/compiled/wc/lucide-folder-icon';
 import { LucideSearchIcon } from '../generated/compiled/wc/lucide-search-icon';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
+import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
+import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
 import { enhanceCodeExampleTree } from './code-example-tree';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
+import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import { renderDemoWc } from './PrototypePreviewer/renderers/wc';
 import { claimHostMount } from './PrototypePreviewer/runtimes/host-mount';
+import {
+  attachShadcnStyleScopeBridge,
+  disposeShadcnStyleScopeBridge,
+  updateShadcnStyleScopeBridge,
+} from './PrototypePreviewer/shadcn-style-scope-bridge';
 import { createSurfaceAtomDemo } from './PrototypePreviewer/surface-atom-demo';
 import { getCompiledPreviewWcCtor, isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
 
@@ -661,5 +694,362 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
     expect(clicks).toBe(3);
     expect(duoToggleRoot.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('runs compiled Brutalist/LiquidGlass LiveRegion and Duostrap/LiquidGlass Label live in PrototypePreviewer WC with control-label interop', async () => {
+    expect(isCompiledPreviewWc('brutalist-live-region-root')).toBe(true);
+    expect(isCompiledPreviewWc('liquid-glass-live-region-root')).toBe(true);
+    expect(isCompiledPreviewWc('duostrap-label-root')).toBe(true);
+    expect(isCompiledPreviewWc('liquid-glass-label-root')).toBe(true);
+    expect(getCompiledPreviewWcCtor('brutalist-live-region-root')).toBe(BrutalistLiveRegionRoot);
+    expect(getCompiledPreviewWcCtor('liquid-glass-live-region-root')).toBe(
+      LiquidGlassLiveRegionRoot
+    );
+    expect(getCompiledPreviewWcCtor('duostrap-label-root')).toBe(DuostrapLabelRoot);
+    expect(getCompiledPreviewWcCtor('liquid-glass-label-root')).toBe(LiquidGlassLabelRoot);
+
+    await loadPrototype('base-checkbox-root');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'brutalist-live-region-root',
+                ref: 'brutalLive',
+                props: { politeness: 'polite', atomic: true },
+                children: ['Queued'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-live-region-root',
+                ref: 'glassLive',
+                props: { politeness: 'assertive', atomic: false },
+                children: ['Alert'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'duostrap-label-root',
+                ref: 'duoLabel',
+                associations: { controlLabel: 'duo-check' },
+                children: ['Duostrap choice'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'base-checkbox-root',
+                ref: 'duoCheckbox',
+                associations: { controlLabel: 'duo-check' },
+                props: { defaultChecked: false },
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-label-root',
+                ref: 'glassLabel',
+                props: { tone: 'secondary', selection: 'text' },
+                associations: { controlLabel: 'glass-check' },
+                children: ['Glass choice'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'base-checkbox-root',
+                ref: 'glassCheckbox',
+                associations: { controlLabel: 'glass-check' },
+                props: { defaultChecked: false },
+              },
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    // 1. Live compiled Brutalist & Liquid Glass LiveRegion roots
+    const brutalLive = host.querySelector<HTMLElement>('[data-demo-ref="brutalLive"]')!;
+    const glassLive = host.querySelector<HTMLElement>('[data-demo-ref="glassLive"]')!;
+    expect(brutalLive).toBeInstanceOf(BrutalistLiveRegionRoot);
+    expect(glassLive).toBeInstanceOf(LiquidGlassLiveRegionRoot);
+    expect(brutalLive.hasAttribute('data-pui-root')).toBe(false);
+    expect(glassLive.hasAttribute('data-pui-root')).toBe(false);
+    const brutalLiveInner = brutalLive.querySelector<HTMLElement>('[aria-live]')!;
+    const glassLiveInner = glassLive.querySelector<HTMLElement>('[aria-live]')!;
+    expect(brutalLiveInner.getAttribute('role')).toBe('status');
+    expect(brutalLiveInner.getAttribute('aria-live')).toBe('polite');
+    expect(brutalLiveInner.getAttribute('aria-atomic')).toBe('true');
+    expect(glassLiveInner.getAttribute('role')).toBe('alert');
+    expect(glassLiveInner.getAttribute('aria-live')).toBe('assertive');
+    expect(glassLiveInner.getAttribute('aria-atomic')).toBe('false');
+
+    api.setProps('brutalLive', { politeness: 'assertive' });
+    await settle();
+    expect(brutalLiveInner.getAttribute('role')).toBe('alert');
+    expect(brutalLiveInner.getAttribute('aria-live')).toBe('assertive');
+
+    // 2. Live compiled Duostrap & LiquidGlass Labels interoperating with 0.3 base-checkbox-root
+    const duoLabel = host.querySelector<HTMLElement>('[data-demo-ref="duoLabel"]')!;
+    const duoCheckbox = host.querySelector<HTMLElement>('[data-demo-ref="duoCheckbox"]')!;
+    const glassLabel = host.querySelector<HTMLElement>('[data-demo-ref="glassLabel"]')!;
+    const glassCheckbox = host.querySelector<HTMLElement>('[data-demo-ref="glassCheckbox"]')!;
+    expect(duoLabel).toBeInstanceOf(DuostrapLabelRoot);
+    expect(glassLabel).toBeInstanceOf(LiquidGlassLabelRoot);
+    expect(duoLabel.hasAttribute('data-pui-root')).toBe(false);
+    expect(glassLabel.hasAttribute('data-pui-root')).toBe(false);
+
+    const duoSpan = duoLabel.querySelector<HTMLElement>('span')!;
+    const glassSpan = glassLabel.querySelector<HTMLElement>('span')!;
+    expect(duoSpan.id).not.toBe('');
+    expect(duoCheckbox.getAttribute('aria-labelledby')).toBe(duoSpan.id);
+    expect(glassSpan.id).not.toBe('');
+    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassSpan.id);
+    expect(glassSpan.className).toContain('text-muted-foreground');
+    expect(glassSpan.className).toContain('select-text');
+
+    // Pointer activation on compiled Label toggles the associated 0.3 Checkbox
+    for (const type of ['pointerdown', 'pointerup']) {
+      duoSpan.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          composed: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          buttons: type === 'pointerdown' ? 1 : 0,
+        })
+      );
+    }
+    duoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }));
+    await settle();
+    expect(duoCheckbox.getAttribute('aria-checked')).toBe('true');
+
+    // Updating label props via DemoRuntimeApi retains instanceAssociations
+    api.setProps('glassLabel', { tone: 'primary' });
+    await settle();
+    expect(glassSpan.className).toContain('text-foreground');
+    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassSpan.id);
+  });
+
+  it('bridges shadcn-style-scope context-request to compiled ShadcnButton and ShadcnToggle natively', async () => {
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, ctor);
+    };
+    defineOnce('pui-dogfood-shadcn-style-scope-04', ShadcnStyleScope);
+    defineOnce('pui-dogfood-shadcn-button', ShadcnButton);
+    defineOnce('pui-dogfood-shadcn-toggle', ShadcnToggle);
+
+    // 1. Standalone compiled ShadcnStyleScope mounts and updates styleProfile cleanly
+    const pureScope = document.createElement('pui-dogfood-shadcn-style-scope-04') as InstanceType<
+      typeof ShadcnStyleScope
+    >;
+    pureScope.setProps({ styleProfile: 'vega' });
+    document.body.append(pureScope);
+    await settle();
+    expect(pureScope.styleProfile).toBe('vega');
+
+    // 2. DOM context-request bridge delivers SHADCN_STYLE_SCOPE_04 to compiled ShadcnButton/Toggle
+    //    across nested scopes and live updates (including new-york -> new-york-v4 alias)
+    const outerScope = document.createElement('div');
+    const innerScope = document.createElement('div');
+    attachShadcnStyleScopeBridge(outerScope, { styleProfile: 'nova' });
+    attachShadcnStyleScopeBridge(innerScope, { styleProfile: 'inherit' });
+    cleanups.push(() => {
+      disposeShadcnStyleScopeBridge(innerScope);
+      disposeShadcnStyleScopeBridge(outerScope);
+    });
+
+    const scopedBtn = document.createElement('pui-dogfood-shadcn-button') as InstanceType<
+      typeof ShadcnButton
+    >;
+    scopedBtn.textContent = 'Scoped button';
+    const scopedToggle = document.createElement('pui-dogfood-shadcn-toggle') as InstanceType<
+      typeof ShadcnToggle
+    >;
+    scopedToggle.textContent = 'Scoped toggle';
+
+    innerScope.append(scopedBtn, scopedToggle);
+    outerScope.append(innerScope);
+    document.body.append(outerScope);
+    await settle();
+
+    const btnRoot = scopedBtn.querySelector<HTMLElement>('[role="button"]')!;
+    const toggleRoot = scopedToggle.querySelector<HTMLElement>('[role="button"]')!;
+    // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
+    expect(btnRoot.className).toContain('rounded-lg');
+    expect(toggleRoot.className).toContain('rounded-lg');
+
+    // Updating outer scope to rhea propagates through inheriting inner scope
+    updateShadcnStyleScopeBridge(outerScope, { styleProfile: 'rhea' });
+    await settle();
+    expect(toggleRoot.className).toContain('rounded-[var(--pui-radius-2xl)]');
+
+    // Inner scope explicit override wins over outer scope; reverting to inherit restores outer
+    updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'new-york' });
+    await settle();
+    expect(btnRoot.className).toContain('rounded-md');
+    expect(toggleRoot.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
+
+    updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'inherit' });
+    await settle();
+    expect(toggleRoot.className).toContain('rounded-[var(--pui-radius-2xl)]');
+  });
+
+  it('executes newly compiled Slice 1d Wave 3A/4A/Slice2/ScrollArea/LiquidGlassToggle WCs natively', async () => {
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, ctor);
+    };
+    defineOnce('pui-dogfood-liquid-glass-toggle', LiquidGlassToggle);
+    defineOnce('pui-dogfood-brutalist-badge', BrutalistBadgeRoot);
+    defineOnce('pui-dogfood-brutalist-card-root', BrutalistCardRoot);
+    defineOnce('pui-dogfood-brutalist-card-header', BrutalistCardHeader);
+    defineOnce('pui-dogfood-brutalist-card-content', BrutalistCardContent);
+    defineOnce('pui-dogfood-brutalist-card-footer', BrutalistCardFooter);
+    defineOnce('pui-dogfood-shadcn-card-header', ShadcnCardHeader);
+    defineOnce('pui-dogfood-shadcn-card-content', ShadcnCardContent);
+    defineOnce('pui-dogfood-shadcn-card-footer', ShadcnCardFooter);
+    defineOnce('pui-dogfood-base-text', BaseTextRoot);
+    defineOnce('pui-dogfood-brutalist-text', BrutalistTextRoot);
+    defineOnce('pui-dogfood-base-live-region', BaseLiveRegionRoot);
+    defineOnce('pui-dogfood-base-label', BaseLabelRoot);
+    defineOnce('pui-dogfood-brutalist-label', BrutalistLabelRoot);
+    defineOnce('pui-dogfood-base-switch-thumb', BaseSwitchThumb);
+    defineOnce('pui-dogfood-base-tabs-root', BaseTabsRoot);
+    defineOnce('pui-dogfood-base-tabs-list', BaseTabsList);
+    defineOnce('pui-dogfood-base-tabs-trigger', BaseTabsTrigger);
+    defineOnce('pui-dogfood-base-tabs-indicator', BaseTabsIndicator);
+    defineOnce('pui-dogfood-base-scroll-area-root', BaseScrollAreaRoot);
+    defineOnce('pui-dogfood-base-scroll-area-scrollbar', BaseScrollAreaScrollbar);
+    defineOnce('pui-dogfood-base-scroll-area-thumb', BaseScrollAreaThumb);
+
+    // 1. LiquidGlassToggle: interactive toggle + variant/size/active classes
+    const glassToggle = document.createElement('pui-dogfood-liquid-glass-toggle') as InstanceType<
+      typeof LiquidGlassToggle
+    >;
+    glassToggle.textContent = 'Glass Toggle';
+    document.body.append(glassToggle);
+    await settle();
+    const glassToggleRoot = glassToggle.querySelector<HTMLElement>('[role="button"]')!;
+    expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('false');
+    glassToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('true');
+
+    // 2. BrutalistBadgeRoot + BrutalistCard parts
+    const badge = document.createElement('pui-dogfood-brutalist-badge') as InstanceType<
+      typeof BrutalistBadgeRoot
+    >;
+    badge.setProps({ tone: 'danger' });
+    badge.textContent = 'Alert';
+    const bCard = document.createElement('pui-dogfood-brutalist-card-root') as InstanceType<
+      typeof BrutalistCardRoot
+    >;
+    const bHeader = document.createElement('pui-dogfood-brutalist-card-header') as InstanceType<
+      typeof BrutalistCardHeader
+    >;
+    const bContent = document.createElement('pui-dogfood-brutalist-card-content') as InstanceType<
+      typeof BrutalistCardContent
+    >;
+    const bFooter = document.createElement('pui-dogfood-brutalist-card-footer') as InstanceType<
+      typeof BrutalistCardFooter
+    >;
+    bHeader.setProps({ divider: true });
+    bCard.append(bHeader, bContent, bFooter);
+    document.body.append(badge, bCard);
+    await settle();
+    expect(badge.querySelector('div')!.className).toContain('bg-coral');
+    expect(bHeader.querySelector('div')!.className).toContain('border-b-2');
+    expect(bContent.querySelector('div')!.className).toContain('px-6');
+    expect(bFooter.querySelector('div')!.className).toContain('px-6');
+
+    // 3. ShadcnCard bare-slot parts apply style-rule directly onto custom element host
+    const sHeader = document.createElement('pui-dogfood-shadcn-card-header') as InstanceType<
+      typeof ShadcnCardHeader
+    >;
+    const sContent = document.createElement('pui-dogfood-shadcn-card-content') as InstanceType<
+      typeof ShadcnCardContent
+    >;
+    const sFooter = document.createElement('pui-dogfood-shadcn-card-footer') as InstanceType<
+      typeof ShadcnCardFooter
+    >;
+    sHeader.innerHTML = '<h3>Title</h3>';
+    sContent.innerHTML = '<p>Body</p>';
+    sFooter.innerHTML = '<span>Action</span>';
+    document.body.append(sHeader, sContent, sFooter);
+    await settle();
+    expect(sHeader.firstElementChild?.tagName).toBe('H3');
+    expect(sHeader.className.length).toBeGreaterThan(0);
+    expect(sContent.firstElementChild?.tagName).toBe('P');
+    expect(sContent.className.length).toBeGreaterThan(0);
+    expect(sFooter.firstElementChild?.tagName).toBe('SPAN');
+    expect(sFooter.className.length).toBeGreaterThan(0);
+
+    // 4. Base/Brutalist Text, Base LiveRegion, Base/Brutalist Label
+    const baseText = document.createElement('pui-dogfood-base-text') as InstanceType<
+      typeof BaseTextRoot
+    >;
+    baseText.textContent = 'Plain';
+    const brutalText = document.createElement('pui-dogfood-brutalist-text') as InstanceType<
+      typeof BrutalistTextRoot
+    >;
+    brutalText.setProps({ font: 'mono' });
+    brutalText.textContent = 'npx';
+    const baseLive = document.createElement('pui-dogfood-base-live-region') as InstanceType<
+      typeof BaseLiveRegionRoot
+    >;
+    baseLive.setProps({ politeness: 'assertive' });
+    baseLive.textContent = 'Ready';
+    const baseLabel = document.createElement('pui-dogfood-base-label') as InstanceType<
+      typeof BaseLabelRoot
+    >;
+    const brutalLabel = document.createElement('pui-dogfood-brutalist-label') as InstanceType<
+      typeof BrutalistLabelRoot
+    >;
+    document.body.append(baseText, brutalText, baseLive, baseLabel, brutalLabel);
+    await settle();
+    expect(baseText.textContent).toBe('Plain');
+    expect(brutalText.querySelector('span')!.className).toContain('font-mono');
+    expect(baseLive.querySelector('[role="alert"]')!.getAttribute('aria-live')).toBe('assertive');
+    expect(baseLabel.querySelector('span')!.className).toContain('select-none');
+    expect(brutalLabel.querySelector('span')!.className).toContain('font-sans');
+
+    // 5. Base SwitchThumb enforces required context fail-closed; Tabs and ScrollArea parts compile & instantiate
+    const switchThumb = document.createElement('pui-dogfood-base-switch-thumb');
+    expect(() => document.body.append(switchThumb)).toThrow(/base-switch/);
+    switchThumb.remove();
+
+    const tabsRoot = document.createElement('pui-dogfood-base-tabs-root');
+    const tabsList = document.createElement('pui-dogfood-base-tabs-list');
+    const tabsTrigger = document.createElement('pui-dogfood-base-tabs-trigger') as InstanceType<
+      typeof BaseTabsTrigger
+    >;
+    tabsTrigger.setProps({ value: 'one' });
+    const tabsIndicator = document.createElement('pui-dogfood-base-tabs-indicator');
+    const scrollRoot = document.createElement('pui-dogfood-base-scroll-area-root');
+    const scrollbar = document.createElement('pui-dogfood-base-scroll-area-scrollbar');
+    const scrollThumb = document.createElement('pui-dogfood-base-scroll-area-thumb');
+    expect(tabsRoot).toBeInstanceOf(BaseTabsRoot);
+    expect(tabsList).toBeInstanceOf(BaseTabsList);
+    expect(tabsTrigger).toBeInstanceOf(BaseTabsTrigger);
+    expect(tabsIndicator).toBeInstanceOf(BaseTabsIndicator);
+    expect(scrollRoot).toBeInstanceOf(BaseScrollAreaRoot);
+    expect(scrollbar).toBeInstanceOf(BaseScrollAreaScrollbar);
+    expect(scrollThumb).toBeInstanceOf(BaseScrollAreaThumb);
+    document.body.append(tabsRoot, scrollRoot);
+    await settle();
+    expect(tabsRoot.isConnected).toBe(true);
+    expect(scrollRoot.isConnected).toBe(true);
   });
 });

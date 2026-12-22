@@ -470,6 +470,7 @@
     "src/style-scope/ids.ts",
     "src/style-scope/index.ts",
     "src/style-scope/root.proto.ts",
+    "src/style-scope/scope04.proto.ts",
     "src/style-scope/selection.ts",
     "src/switch/hit-lease.ts",
     "src/switch/index.ts",
