@@ -26,6 +26,11 @@ import {
   isCompiledPreviewWc,
 } from '../wc-registry';
 import {
+  attachShadcnStyleScopeBridge,
+  disposeShadcnStyleScopeBridge,
+  updateShadcnStyleScopeBridge,
+} from '../shadcn-style-scope-bridge';
+import {
   EMPTY_DEMO_RENDER,
   abandonLease,
   associationKeys,
@@ -43,6 +48,7 @@ import {
 const wcSurfaceProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const wcRawProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const compiledWcIds = new WeakMap<HTMLElement, string>();
+const compiledWcAssociations = new WeakMap<HTMLElement, InstanceAssociations | undefined>();
 
 export function renderDemoNodeWc(
   node: DemoChild,
@@ -94,9 +100,20 @@ export function renderDemoNodeWc(
   wcSurfaceProps.set(el, surfaceProps);
   wcRawProps.set(el, { ...(node.props ?? {}) });
   if (compiled) {
+    const resolvedAssociations = associations.resolve(node.associations);
     compiledWcIds.set(el, node.prototypeId);
-    applyCompiledPreviewWcProps(el, node.prototypeId, node.props ?? {}, surfaceProps);
+    compiledWcAssociations.set(el, resolvedAssociations);
+    applyCompiledPreviewWcProps(
+      el,
+      node.prototypeId,
+      node.props ?? {},
+      surfaceProps,
+      resolvedAssociations
+    );
   } else {
+    if (node.prototypeId === 'shadcn-style-scope') {
+      attachShadcnStyleScopeBridge(el, node.props ?? {});
+    }
     setElementAssociations(el, associations.resolve(node.associations) ?? {});
     setElementProps(el, {
       ...(node.props ?? {}),
@@ -244,7 +261,10 @@ export async function renderDemoWc(
       // parts disconnect and dispose together with their logical demo tree.
       for (let index = instances.length - 1; index >= 0; index -= 1) {
         const instance = instances[index];
-        if (instance) cleanupSteps.push(() => instance.remove());
+        if (instance) {
+          cleanupSteps.push(() => disposeShadcnStyleScopeBridge(instance));
+          cleanupSteps.push(() => instance.remove());
+        }
       }
       cleanupSteps.push(() => associations.dispose());
       cleanupSteps.push(() => {
@@ -314,6 +334,7 @@ export async function renderDemoWc(
         // does not request a Template commit on an unpresented portal view.
         if (!compiledWcIds.has(el)) {
           setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+          updateShadcnStyleScopeBridge(el, current);
         }
         return;
       }
@@ -338,7 +359,13 @@ export async function renderDemoWc(
       Object.assign(current, patch);
       const compiledId = compiledWcIds.get(el);
       if (compiledId) {
-        applyCompiledPreviewWcProps(el, compiledId, current, wcSurfaceProps.get(el) ?? {});
+        applyCompiledPreviewWcProps(
+          el,
+          compiledId,
+          current,
+          wcSurfaceProps.get(el) ?? {},
+          compiledWcAssociations.get(el)
+        );
         return;
       }
       // Use the same public props channel as initial and keyed-child projection.
@@ -346,6 +373,7 @@ export async function renderDemoWc(
       // it with update would commit twice and could update a lease retired by
       // a synchronous props watcher before this ownership check.
       setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+      updateShadcnStyleScopeBridge(el, current);
       const keys = Object.keys(patch);
       // onX registration is owned by callbacks.patch above. Preserve the full
       // raw snapshot and Props notifications without forcing unrelated Template
@@ -391,7 +419,9 @@ export async function renderDemoWc(
           wcRawProps.delete(element);
           wcSurfaceProps.delete(element);
           compiledWcIds.delete(element);
+          compiledWcAssociations.delete(element);
           clearCompiledPreviewWcSurface(element);
+          disposeShadcnStyleScopeBridge(element);
           const index = instances.indexOf(element);
           if (index >= 0) instances.splice(index, 1);
         });
@@ -429,9 +459,20 @@ export async function renderDemoWc(
       wcSurfaceProps.set(element, surface);
       wcRawProps.set(element, { ...(authored.props ?? {}) });
       if (isCompiled) {
+        const resolvedAssociations = associations.resolve(authored.associations);
         compiledWcIds.set(element, authored.prototypeId);
-        applyCompiledPreviewWcProps(element, authored.prototypeId, authored.props ?? {}, surface);
+        compiledWcAssociations.set(element, resolvedAssociations);
+        applyCompiledPreviewWcProps(
+          element,
+          authored.prototypeId,
+          authored.props ?? {},
+          surface,
+          resolvedAssociations
+        );
       } else {
+        if (authored.prototypeId === 'shadcn-style-scope') {
+          attachShadcnStyleScopeBridge(element, authored.props ?? {});
+        }
         setElementAssociations(element, associations.resolve(authored.associations) ?? {});
         setElementProps(element, { ...(authored.props ?? {}), ...surface });
       }
@@ -562,11 +603,14 @@ export async function renderDemoWc(
       wcSurfaceProps.set(element, surface);
       const compiledId = compiledWcIds.get(element);
       if (compiledId) {
-        applyCompiledPreviewWcProps(element, compiledId, props, surface);
+        const resolvedAssociations = associations.resolve(next.associations);
+        compiledWcAssociations.set(element, resolvedAssociations);
+        applyCompiledPreviewWcProps(element, compiledId, props, surface, resolvedAssociations);
       } else {
         setElementAssociations(element, nextAssociations);
         if (!current()) return record;
         setElementProps(element, { ...props, ...surface });
+        updateShadcnStyleScopeBridge(element, props);
         // setChildren is a keyed author-value commit, not a forced render API.
         // Keep delivery, association/style synchronization and descendant patching;
         // omit only this redundant host update intent. Explicit public update/call

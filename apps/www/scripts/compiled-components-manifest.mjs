@@ -25,7 +25,24 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * compilation in Slice 1c / Wave 0B.)
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
-export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([]);
+export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+  // Web Components host-lowering currently fails closed on HTMLElement IDL
+  // member collisions ("draggable" on BaseSwitchRoot, "hidden" on
+  // BaseCollapsibleContent and BaseTabsContent). Guard their 0.4 analysis +
+  // IR production against regressions until WC member collision lowering lands.
+  {
+    id: 'base-switch-root',
+    source: 'packages/prototypes/base/src/switch/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSwitchRoot',
+  },
+  {
+    id: 'base-tabs-content',
+    source: 'packages/prototypes/base/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsContent',
+  },
+]);
 
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
@@ -177,6 +194,36 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
 
+  // Live styled live-region roots and control labels dogfooded in PrototypePreviewer WC (Slice 1d)
+  {
+    id: 'brutalist-live-region-root',
+    source: 'packages/prototypes/brutalist/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistLiveRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-live-region-root',
+    source: 'packages/prototypes/liquid-glass/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassLiveRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'duostrap-label-root',
+    source: 'packages/prototypes/duostrap/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapLabelRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-label-root',
+    source: 'packages/prototypes/liquid-glass/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassLabelRoot',
+    surface: 'previewer-wc',
+  },
+
   // Live demo Lucide icons dogfooded in PrototypePreviewer WC (Button, Toggle, Drawer demos)
   {
     id: 'lucide-bold-icon',
@@ -292,6 +339,167 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/liquid-glass/src/button/button.proto.ts',
     exportName: 'default',
     componentName: 'LiquidGlassButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-toggle',
+    source: 'packages/prototypes/liquid-glass/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassToggle',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-style-scope',
+    source: 'packages/prototypes/shadcn/src/style-scope/scope04.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnStyleScope',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-badge-root',
+    source: 'packages/prototypes/brutalist/src/badge/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistBadgeRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-card-root',
+    source: 'packages/prototypes/brutalist/src/card/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-card-header',
+    source: 'packages/prototypes/brutalist/src/card/header.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardHeader',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-card-content',
+    source: 'packages/prototypes/brutalist/src/card/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardContent',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-card-footer',
+    source: 'packages/prototypes/brutalist/src/card/footer.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardFooter',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-card-header',
+    source: 'packages/prototypes/shadcn/src/card/header.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardHeader',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-card-content',
+    source: 'packages/prototypes/shadcn/src/card/content.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardContent',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-card-footer',
+    source: 'packages/prototypes/shadcn/src/card/footer.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardFooter',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-text-root',
+    source: 'packages/prototypes/base/src/text/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTextRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-live-region-root',
+    source: 'packages/prototypes/base/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseLiveRegionRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-label-root',
+    source: 'packages/prototypes/base/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseLabelRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-text-root',
+    source: 'packages/prototypes/brutalist/src/text/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTextRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-label-root',
+    source: 'packages/prototypes/brutalist/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistLabelRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-switch-thumb',
+    source: 'packages/prototypes/base/src/switch/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSwitchThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-root',
+    source: 'packages/prototypes/base/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-list',
+    source: 'packages/prototypes/base/src/tabs/list.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsList',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-trigger',
+    source: 'packages/prototypes/base/src/tabs/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-indicator',
+    source: 'packages/prototypes/base/src/tabs/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-root',
+    source: 'packages/prototypes/base/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-scrollbar',
+    source: 'packages/prototypes/base/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaScrollbar',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-thumb',
+    source: 'packages/prototypes/base/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaThumb',
     surface: 'compiled-interactive-ready',
   },
 ]);
