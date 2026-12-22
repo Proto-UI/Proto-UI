@@ -148,15 +148,13 @@ export const asTabsRoot: AsHook<TabsRootHookResult> = defineAsHook<TabsRootHookR
     def.expose.action('setActiveValue', setActiveValue);
     def.expose.action('validateSelection', validateSelection);
     def.expose.state('activeValue', activeValue);
-    def.expose.state(
-      'orientation',
-      def.derive('orientation', (read) => read.get(props.orientation))
-    );
+    const orientation = def.derive('orientation', (read) => read.get(props.orientation));
+    def.expose.state('orientation', orientation);
     def.expose.state(
       'activationMode',
       def.derive('activationMode', (read) => read.get(props.activationMode))
     );
-    return { value, valueChange };
+    return { value, orientation, valueChange };
   },
 });
 

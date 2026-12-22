@@ -1,4 +1,24 @@
-export { default as ShadcnScrollAreaRoot, default as shadcnScrollAreaRoot } from './root.proto';
+import type { Prototype } from '@proto.ui/core';
+import rootProto from './root.proto';
+import thumbProto from './thumb.proto';
+import type {
+  ShadcnScrollAreaRootExposes,
+  ShadcnScrollAreaRootProps,
+  ShadcnScrollAreaThumbExposes,
+  ShadcnScrollAreaThumbProps,
+} from './types';
+
+export const ShadcnScrollAreaRoot: Prototype<
+  ShadcnScrollAreaRootProps,
+  ShadcnScrollAreaRootExposes
+> = rootProto as Prototype<ShadcnScrollAreaRootProps, ShadcnScrollAreaRootExposes>;
+
+export const ShadcnScrollAreaThumb: Prototype<
+  ShadcnScrollAreaThumbProps,
+  ShadcnScrollAreaThumbExposes
+> = thumbProto as Prototype<ShadcnScrollAreaThumbProps, ShadcnScrollAreaThumbExposes>;
+
+export { ShadcnScrollAreaRoot as shadcnScrollAreaRoot };
 export {
   default as ShadcnScrollAreaViewport,
   default as shadcnScrollAreaViewport,
@@ -7,7 +27,7 @@ export {
   default as ShadcnScrollAreaScrollbar,
   default as shadcnScrollAreaScrollbar,
 } from './scrollbar.proto';
-export { default as ShadcnScrollAreaThumb, default as shadcnScrollAreaThumb } from './thumb.proto';
+export { ShadcnScrollAreaThumb as shadcnScrollAreaThumb };
 export type {
   ShadcnScrollAreaRootProps,
   ShadcnScrollAreaRootExposes,

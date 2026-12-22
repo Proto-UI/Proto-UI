@@ -41,7 +41,11 @@ export default definePrototype<FamilyTabsTriggerProps, TabsTriggerExposes>({
         'reason: observe Base Tabs orientation for paint'
       );
       variant.set(
-        run.context.tryRead(LIQUID_GLASS_TABS_LIST_VARIANT)?.variant ?? 'default',
+        (
+          run.context.tryRead(LIQUID_GLASS_TABS_LIST_VARIANT as never) as
+            | { variant?: 'default' | 'line' }
+            | undefined
+        )?.variant ?? 'default',
         'reason: observe Liquid Glass Tabs List variant for paint'
       );
     };

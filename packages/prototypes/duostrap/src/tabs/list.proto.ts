@@ -1,14 +1,13 @@
-import { createContextKey, definePrototype, type RunHandle, tw } from '@proto.ui/core';
+import { definePrototype, type RunHandle, tw } from '@proto.ui/core';
 import {
   asTabsList,
   TABS_CONTEXT,
   type TabsListProps,
   type TabsListExposes,
 } from '@proto.ui/prototypes-base/tabs';
+import { DUOSTRAP_TABS_LIST_VARIANT } from './variant-context';
 
-export const DUOSTRAP_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
-  'duostrap-tabs-list-variant'
-);
+export { DUOSTRAP_TABS_LIST_VARIANT };
 
 export type FamilyTabsListProps = TabsListProps & {
   appearance?: 'default' | 'underline';
