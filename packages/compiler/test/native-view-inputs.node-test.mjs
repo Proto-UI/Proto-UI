@@ -6,7 +6,7 @@ import test from 'node:test';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -56,7 +56,7 @@ test('native positioning and focusScope publish view inputs through geometry', a
     [scoped, 'focusScope', /publishInputs\(\)/],
   ]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(supportsLocalModule(unit), true, capability);
+    assert.equal(localModuleBlocker(unit), undefined, capability);
     const source = emitReact(ir);
     assert.match(source, /new ViewGeometry\(\)/, capability);
     assert.match(source, /\$geometry\.attach\(_root, \$signal, undefined\);/, capability);

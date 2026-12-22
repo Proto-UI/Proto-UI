@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -343,11 +343,11 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
       const connectedIr = connectedSlotProgram();
 
       // A slot root can own the module, but it has no element to connect to the DOM.
-      assert.equal(supportsLocalModule(analyzeComponent(controllerIr, target)), true, target);
-      assert.equal(supportsLocalModule(analyzeComponent(epochIr, target)), true, target);
+      assert.equal(localModuleBlocker(analyzeComponent(controllerIr, target)), undefined, target);
+      assert.equal(localModuleBlocker(analyzeComponent(epochIr, target)), undefined, target);
       assert.equal(
-        supportsLocalModule(analyzeComponent(connectedIr, target)),
-        false,
+        localModuleBlocker(analyzeComponent(connectedIr, target)),
+        'an event connection on a root that is not an element',
         `${target} keeps DOM-connected slot roots out of rootless lowering`
       );
 

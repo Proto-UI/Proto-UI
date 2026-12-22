@@ -458,7 +458,7 @@ test('multi-body keyed child composition lowers natively', async (t) => {
   assert.equal(supportsRustModule(analyzeComponent(missingRequiredProp, 'gpui')), false);
   assert.throws(
     () => emitGpui(missingRequiredProp),
-    (err) => err?.code === 'host-lowering' && /no legacy fallback/.test(err.message)
+    (err) => err?.code === 'host-lowering' && /does not lower this component/.test(err.message)
   );
 
   const withContextKey = keyedPairUnit();

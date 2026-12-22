@@ -58,7 +58,7 @@ test('a preferences capability beside a style rule fails closed in every native 
   const mixed = { ...component, capabilities: [...component.capabilities, preferences] };
   for (const target of nativeInputTargets) {
     assert.doesNotThrow(() => emitters[target](component), target);
-    assert.throws(() => emitters[target](mixed), /no legacy fallback/, target);
+    assert.throws(() => emitters[target](mixed), /does not lower this component/, target);
   }
 });
 

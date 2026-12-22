@@ -7,7 +7,7 @@ import { MANIFEST } from './golden/manifest.mjs';
 import { loadProgram, readBaseline } from './golden/harness.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
+import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -70,7 +70,7 @@ const faulty = `
 test('a native custom element keeps state across a move, resets it after retirement and ignores its retired button', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const ir = (await loadProgram(entry)).component;
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
+  assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const generated = { native: emitWebComponents(ir), faulty };
   typecheckNativeModule(generated.native, 'web-components');
   const client = `
@@ -147,7 +147,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     ...buttonIrWithoutConnections,
     view: { ...buttonIr.view, tag: 'div', activate: buttonConnections[0].fn },
   };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(divIr, 'web-components')), true);
+  assert.equal(webComponentsBlocker(analyzeComponent(divIr, 'web-components')), undefined);
   const buttonNative = emitWebComponents(buttonIr);
   const divNative = emitWebComponents(divIr);
   typecheckNativeModule([buttonNative, divNative], 'web-components');
@@ -265,7 +265,7 @@ test('native custom elements suppress retired-enabled and disabled action entry 
 test('generated native Web Components button reconnection rejects stale closures, duplicate move listeners and superseded disconnects', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const ir = (await loadProgram(entry)).component;
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
+  assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const native = emitWebComponents(ir);
   assert.doesNotMatch(native, /@proto\.ui\/compiler\/support/);
 
@@ -476,7 +476,6 @@ test('every admitted corpus program typechecks and preserves native Web Componen
     } catch {
       continue;
     }
-    if (!supportsWebComponentsLocal(unit)) continue;
     let native;
     try {
       native = emitWebComponents(ir);

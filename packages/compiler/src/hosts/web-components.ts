@@ -1,14 +1,13 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
-import { viewNodes, type ComponentBody } from '../ir.ts';
+import type { ComponentBody } from '../ir.ts';
 import { buttonCommit, type LoweredUnit } from '../middle.ts';
+import { ownsPublicInstance } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
-  supportsLocalModule,
   lowerLocalModule,
-  ownsPublicInstance,
   type LocalHost,
   type LocalHostBinding,
   type LocalHostContext,
@@ -31,7 +30,6 @@ import {
 } from '../emit/typescript-flow.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
 let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
 const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
@@ -338,87 +336,33 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
     ir.families?.length
   )
     return;
-  const file = lowerLocalModule(unit, bindNativeButton, {
+  return lowerLocalModule(unit, bindNativeButton, {
     ...(publicName === undefined ? {} : { publicName }),
     localName: '$Element',
   });
-  if (!file) return nativeButtonUnsupported();
-  return file;
 }
 
-/** Inputs are element properties and handle members are element members. A view
- * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Root
- * accessible, control-label, focus, preferences, scroll, style-rule, trigger,
- * native-control capabilities and static prop-free child composition, including
- * composed Context graphs, lower natively; other capabilities, Context watched
- * by observers, and inputs published into local state with observers stay on
- * the existing emitter. */
-export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
+/** Inputs are element properties and handle members are element members. A view without an
+ * owner lives in its connection; an owner opens one view that outlives moves and serves the
+ * handle before the first connection. These are the two shapes that split does not carry. */
+export function webComponentsBlocker(unit: LoweredUnit): string | undefined {
   const { ir } = unit;
-  const bodies = [ir, ...ir.components];
-  return (
-    bodies.every((body) => {
-      const info = unit.bodies.get(body.id)!,
-        inputIds = new Set(body.props.map((input) => input.id)),
-        contextIds = new Set(body.consumes.map((item) => item.binding.id)),
-        nativeControls = body.capabilities.filter((cap) =>
-          NATIVE_CONTROL_CAPABILITIES.includes(
-            cap.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
-          )
-        );
-      return (
-        body.capabilities.every(
-          (use) =>
-            use.kind === 'accessible' ||
-            use.kind === 'anatomy' ||
-            use.kind === 'axis' ||
-            use.kind === 'boundary' ||
-            use.kind === 'control-label' ||
-            use.kind === 'focus' ||
-            use.kind === 'focusRoving' ||
-            use.kind === 'focusEntry' ||
-            use.kind === 'focusScope' ||
-            use.kind === 'geometry' ||
-            use.kind === 'hitParticipation' ||
-            use.kind === 'material' ||
-            use.kind === 'material-rule' ||
-            use.kind === 'overlay' ||
-            use.kind === 'positioning' ||
-            use.kind === 'preferences' ||
-            use.kind === 'presence' ||
-            use.kind === 'scroll' ||
-            use.kind === 'style-rule' ||
-            use.kind === 'trigger' ||
-            use.kind === 'window' ||
-            NATIVE_CONTROL_CAPABILITIES.includes(
-              use.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
-            )
-        ) &&
-        // Without a public owner a provided value reads inputs and consumed contexts only.
-        (ownsPublicInstance(unit, body) ||
-          body.provides.every(({ fn }) =>
-            [...info.behaviors.get(fn)!.reads].every(
-              (read) => inputIds.has(read) || contextIds.has(read)
-            )
-          )) &&
-        // The root slot is mounted through the element owner. Nested slots still
-        // bind the element's children between markers and cannot own the module.
-        (body.view.kind !== 'slot' || !ownsPublicInstance(unit, body) || body === ir) &&
-        [...viewNodes(body.view)].every(
-          (node) =>
-            node.kind === 'text' ||
-            node.kind === 'child' ||
-            node.kind === 'svg' ||
-            node.kind === 'geometry-choice' ||
-            node.kind === 'slot' ||
-            (node.kind === 'element' &&
-              (node.tag !== 'native-control' ||
-                (node === body.view && nativeControls.length === 1)))
-        )
-      );
-    }) && supportsLocalModule(unit)
-  );
+  for (const body of [ir, ...ir.components]) {
+    if (ownsPublicInstance(unit, body)) {
+      // Only the root's slot is mounted through the element owner. A nested slot binds its
+      // element's children between markers.
+      if (body.view.kind === 'slot' && body !== ir)
+        return `a composed child that owns its slot root (${body.name})`;
+      continue;
+    }
+    const inputs = new Set([
+      ...body.props.map((input) => input.id),
+      ...body.consumes.map((item) => item.binding.id),
+    ]);
+    const { behaviors } = unit.bodies.get(body.id)!;
+    if (body.provides.some(({ fn }) => [...behaviors.get(fn)!.reads].some((id) => !inputs.has(id))))
+      return `a provided value that reads local state without an owner (${body.name})`;
+  }
 }
 
 /** Every identifier the generated shell leaves unbound. Module names may not shadow one. */

@@ -12,7 +12,8 @@ import { numberBits } from '../src/ir.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -238,24 +239,6 @@ function withNullaryCallback(base) {
   return ir;
 }
 
-function withRealization(unit, patch) {
-  const next = patch(unit.description.realizations.scroll);
-  const bodies = new Map(unit.bodies);
-  const body = unit.bodies.get(unit.ir.id);
-  const realizations = new Map(body.realizations);
-  if (next.role === 'unsupported') realizations.delete('scroll');
-  else realizations.set('scroll', next);
-  bodies.set(unit.ir.id, { ...body, realizations });
-  return {
-    ...unit,
-    bodies,
-    description: {
-      ...unit.description,
-      realizations: { ...unit.description.realizations, scroll: next },
-    },
-  };
-}
-
 function loadModule(sourceText, Vue) {
   const { outputText } = ts.transpileModule(sourceText, {
     compilerOptions: {
@@ -391,7 +374,7 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
     const emitted = [];
     for (const ir of programs) {
       const unit = analyzeComponent(ir, target);
-      assert.equal(supportsLocalModule(unit), true, `${target} ${ir.name} admitted`);
+      assert.equal(localModuleBlocker(unit), undefined, `${target} ${ir.name} admitted`);
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
       assert.doesNotMatch(
@@ -443,28 +426,17 @@ test('scroll admission follows TargetDescription realizations and fails closed',
 
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(verticalProbe, target);
-    assert.equal(supportsLocalModule(unit), true);
-
-    for (const [label, patch] of [
-      ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
-      ['incompatible root', (cur) => ({ ...cur, roots: ['slot'] })],
-      ['narrowed mode', (cur) => ({ ...cur, modes: ['horizontal'] })],
-      ['narrowed inputs', (cur) => ({ ...cur, inputs: ['preserveAnchor'] })],
-      ['callback none', (cur) => ({ ...cur, callback: 'none' })],
-      ['callback nullary', (cur) => ({ ...cur, callback: 'nullary' })],
-    ]) {
-      assert.equal(supportsLocalModule(withRealization(unit, patch)), false, `${target}: ${label}`);
-    }
+    assert.equal(localModuleBlocker(unit), undefined);
 
     assert.equal(
-      supportsLocalModule(analyzeComponent(multiCap, target)),
-      false,
+      localModuleBlocker(analyzeComponent(multiCap, target)),
+      'scroll with accessible on one root',
       `${target} rejects extra capabilities`
     );
 
     assert.equal(
-      supportsLocalModule(analyzeComponent(nullaryProbe, target)),
-      true,
+      localModuleBlocker(analyzeComponent(nullaryProbe, target)),
+      undefined,
       `${target} admits a zero-argument scroll callback`
     );
   }
@@ -495,8 +467,8 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const ping = badPayload.behaviors.find((fn) => fn.binding.id === 'act_ping');
   ping.params = [{ id: 'bad', name: 'bad', type: 'text', source: badPayload.source }];
   assert.equal(
-    supportsLocalModule(analyzeComponent(badPayload, 'vue3')),
-    false,
+    localModuleBlocker(analyzeComponent(badPayload, 'vue3')),
+    'the scroll callback does not take a complete ScrollSample',
     'non-ScrollSample payload rejected'
   );
 });

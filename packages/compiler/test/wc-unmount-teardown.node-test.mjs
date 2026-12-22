@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
+import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -86,7 +86,7 @@ function failingCleanupOwner() {
 
 test('failed Web Components view cleanup still removes the view, owner, and pending task', async (t) => {
   const ir = failingCleanupOwner();
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
+  assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
   const generated = emitWebComponents(ir, {
     bindings: { 'fixture.pending': { module: './externs', export: 'waitPending' } },
   });
