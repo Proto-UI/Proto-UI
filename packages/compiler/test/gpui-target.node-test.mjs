@@ -920,7 +920,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  // The official parts, from their unchanged sources. Two Buttons are driven; the others compile.
+  // The official parts, from their unchanged sources. The tests drive some; the others compile.
   const repository = new URL('../../../', import.meta.url);
   const parts = ['base', 'brutalist', 'duostrap', 'shadcn']
     .flatMap((library) => [`${library}/button`, `${library}/toggle`])
@@ -932,7 +932,21 @@ test('external Rust consumer renders and interacts with generated views in headl
         publicName: name[0].toUpperCase() + name.slice(1),
         fileName: fileURLToPath(new URL(file, repository)),
       };
-    });
+    })
+    .concat(
+      ['base/separator', 'base/live-region', 'brutalist/skeleton', 'brutalist/spinner'].map(
+        (part) => {
+          const [library, name] = part.split('/');
+          return {
+            module: name.replace('-', '_'),
+            publicName: name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase()),
+            fileName: fileURLToPath(
+              new URL(`packages/prototypes/${library}/src/${name}/root.proto.ts`, repository)
+            ),
+          };
+        }
+      )
+    );
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),

@@ -5,6 +5,7 @@ use generated_gpui_consumer::host_bindings::{
     busy_panel::{BusyPanel, BusyPanelProps},
     choice::{Choice, ChoiceProps, ContextScope},
 };
+use generated_gpui_consumer::official::{live_region, separator, skeleton};
 use gpui::{
     accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, TestAppContext,
     VisualTestContext, Window,
@@ -76,4 +77,49 @@ fn accessible_activation_toggles_a_named_checkbox_until_it_is_disabled(cx: &mut 
     click(&mut ui);
     check(&mut ui, accesskit::Toggled::True, true);
     choice.read_with(&ui, |view, _| assert_eq!(view.projection().mounts(), 1.));
+}
+
+#[gpui::test]
+fn a_changing_role_and_the_facts_gpui_cannot_build_reach_the_node(cx: &mut TestAppContext) {
+    use accesskit::{Live, Orientation, Role};
+    use live_region::{LiveRegion, LiveRegionProps};
+    use separator::{Separator, SeparatorProps};
+
+    let cx = cx.add_empty_window();
+    let separator = |orientation: &str, decorative| SeparatorProps {
+        orientation: Some(Some(orientation.into())),
+        decorative: Some(Some(decorative)),
+    };
+    let view = cx.update(|_, cx| cx.new(|_| Separator::new(separator("vertical", false))));
+    let mut read = |props| {
+        view.update_in(cx, |view, window, cx| {
+            view.set_props(props, cx);
+            let node = accessible(view.render(window, cx));
+            (node.role(), node.orientation(), node.is_hidden())
+        })
+    };
+    let vertical = read(separator("vertical", false));
+    assert_eq!(vertical, (Role::Splitter, Some(Orientation::Vertical), false));
+    assert_eq!(read(separator("vertical", true)), (Role::Group, None, true));
+    let horizontal = read(separator("horizontal", false));
+    assert_eq!(horizontal, (Role::Splitter, Some(Orientation::Horizontal), false));
+
+    for (politeness, atomic, role, live) in [
+        ("polite", true, Role::Status, Live::Polite),
+        ("assertive", false, Role::Alert, Live::Assertive),
+    ] {
+        let props = LiveRegionProps {
+            politeness: Some(Some(politeness.into())),
+            atomic: Some(Some(atomic)),
+        };
+        let view = cx.update(|_, cx| cx.new(|_| LiveRegion::new(props)));
+        let node = view.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
+        assert_eq!((node.role(), node.live()), (role, Some(live)));
+        assert_eq!(node.is_live_atomic(), atomic);
+    }
+    let skeleton = cx.update(|_, cx| {
+        cx.new(|_| skeleton::Skeleton::new(Default::default(), |_, _| {}))
+    });
+    let node = skeleton.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
+    assert!(node.is_hidden());
 }

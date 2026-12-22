@@ -192,16 +192,36 @@ pub mod context {
     }
 }
 
+// GPUI has no builder for these AccessKit properties, so each wraps the element and adds its own.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
-    Wrap(el, disabled, ak::Node::set_disabled)
+    flag(el, disabled, ak::Node::set_disabled)
 }
-/// Marks the element's accessibility node busy; GPUI has no builder for this AccessKit flag.
+/// Marks the element's accessibility node busy.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
-    Wrap(el, busy, ak::Node::set_busy)
+    flag(el, busy, ak::Node::set_busy)
 }
-struct Wrap<E>(E, bool, fn(&mut ak::Node));
+/// Hides the element and everything below it from assistive technology.
+pub fn accessible_hidden<E: Element>(el: E, hidden: bool) -> impl Element {
+    flag(el, hidden, ak::Node::set_hidden)
+}
+/// Announces a change anywhere in the element as one whole.
+pub fn accessible_atomic<E: Element>(el: E, atomic: bool) -> impl Element {
+    flag(el, atomic, ak::Node::set_live_atomic)
+}
+/// Announces changes below the element with the given politeness.
+pub fn accessible_live<E: Element>(el: E, live: ak::Live) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| n.set_live(live))
+}
+fn flag<E: Element>(el: E, on: bool, set: fn(&mut ak::Node)) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| {
+        if on {
+            set(n);
+        }
+    })
+}
+struct Wrap<E, F>(E, F);
 #[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element> IntoElement for Wrap<E> {
+impl<E: Element, F: Fn(&mut ak::Node) + 'static> IntoElement for Wrap<E, F> {
     type Element = Self;
     fn into_element(self) -> Self {
         self
@@ -210,8 +230,10 @@ impl<E: Element> IntoElement for Wrap<E> {
 type G<'a> = Option<&'a GlobalElementId>;
 type I<'a> = Option<&'a InspectorElementId>;
 type B = Bounds<Pixels>;
-impl<L: 'static, P: 'static, E: Element<RequestLayoutState = L, PrepaintState = P>> Element
-    for Wrap<E>
+impl<L: 'static, P: 'static, E, F> Element for Wrap<E, F>
+where
+    E: Element<RequestLayoutState = L, PrepaintState = P>,
+    F: Fn(&mut ak::Node) + 'static,
 {
     type RequestLayoutState = L;
     type PrepaintState = P;
@@ -226,9 +248,7 @@ impl<L: 'static, P: 'static, E: Element<RequestLayoutState = L, PrepaintState = 
     }
     fn write_a11y_info(&self, n: &mut ak::Node) {
         self.0.write_a11y_info(n);
-        if self.1 {
-            self.2(n);
-        }
+        (self.1)(n);
     }
     fn request_layout(&mut self, g: G, i: I, w: &mut Window, c: &mut App) -> (LayoutId, L) {
         self.0.request_layout(g, i, w, c)

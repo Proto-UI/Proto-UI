@@ -73,6 +73,7 @@ import {
   gpuiReportFailure as report,
   gpuiStorage,
   resolveGpuiCapabilities,
+  gpuiChangingRole,
   wrapGpuiElement,
   type HostCapture,
 } from './gpui-bindings.ts';
@@ -3307,15 +3308,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const ownText = labels.slice(named);
     const label = namedByContent ? ownText : [];
     if (!inButton) labels.length = named;
+    const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || (root && pointerConnections.length > 0)) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
-      if (role) base = rMethod(base, 'role', [rPath(`g::Role::${role}`)]);
+      const changing = root ? caps.accessibleRole : undefined;
+      if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
+      if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
     }
-    const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
+    const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
       if (!root || (!pointerConnections.length && !localKeyDowns.length && !localKeyUps.length))
         return [];

@@ -1836,8 +1836,9 @@ test('the official Button takes taps and keys, and prevents only its own Space i
   const root = path.resolve(import.meta.dirname, '../../..');
   const entry = path.join(root, 'packages/prototypes/base/src/button/button.proto.ts');
   const listener = path.join(import.meta.dirname, '__flutter_keys_probe.proto.ts');
+  const hidden = path.join(import.meta.dirname, '__flutter_hidden_probe.proto.ts');
   const program = createProtoProgram({
-    rootNames: [entry, listener],
+    rootNames: [entry, listener, hidden],
     project: path.join(root, 'tsconfig.json'),
     sourceOverrides: {
       [listener]: `import { definePrototype } from '@proto.ui/core/authoring';
@@ -1855,12 +1856,23 @@ export default definePrototype({
   },
 });
 `,
+      [hidden]: `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'hidden-probe',
+  setup(def) {
+    const props = def.props.define({ hidden: { type: 'boolean', empty: 'fallback', default: true } });
+    asAccessible().tree({ hidden: props.hidden });
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+  },
+});
+`,
     },
   });
   const outputs = {};
   for (const [file, publicName] of [
     [entry, 'Button'],
     [listener, 'KeysProbe'],
+    [hidden, 'HiddenProbe'],
   ]) {
     const produced = produceComponentIR(program, { fileName: file, publicName });
     assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
@@ -1869,13 +1881,19 @@ export default definePrototype({
   const button = path.join(env.dir, 'lib/button.dart');
   writeFileSync(button, outputs.Button);
   writeFileSync(path.join(env.dir, 'lib/keys_probe.dart'), outputs.KeysProbe);
-  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/button.dart', 'lib/keys_probe.dart']);
+  writeFileSync(path.join(env.dir, 'lib/hidden_probe.dart'), outputs.HiddenProbe);
+  env.ok(env.dart, [
+    'analyze',
+    '--fatal-infos',
+    ...['button', 'keys_probe', 'hidden_probe'].map((name) => `lib/${name}.dart`),
+  ]);
   writeFileSync(
     path.join(env.dir, 'test/button_test.dart'),
     `import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/button.dart';
+import 'package:ledger_probe/hidden_probe.dart';
 import 'package:ledger_probe/keys_probe.dart';
 
 void main() {
@@ -1946,6 +1964,17 @@ void main() {
     await tester.tap(find.byType(Button));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(log.where((entry) => entry == 'click'), isEmpty);
+  });
+  testWidgets('a part hidden from assistive technology hides its slot', (tester) async {
+    for (final hidden in [true, false]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: HiddenProbe(hidden: hidden, child: const Text('inside')),
+        ),
+      );
+      expect(find.bySemanticsLabel('inside'), hidden ? findsNothing : findsOneWidget);
+    }
   });
   testWidgets('an unmounted button leaves no key listener', (tester) async {
     await tester.pumpWidget(app());

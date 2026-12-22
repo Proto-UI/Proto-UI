@@ -1090,8 +1090,14 @@ export function lowerFlutterLibrary(
           if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
           if (cap.callback)
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
-          args.push(named('child', tree));
-          tree = call(name(fw('Semantics')), args);
+          const hidden = capInput(cap, 'treeHidden') ?? capInput(cap, 'hidden');
+          if (args.length || !hidden)
+            tree = call(name(fw('Semantics')), [...args, named('child', tree)]);
+          if (hidden)
+            tree = call(name(fw('ExcludeSemantics')), [
+              named('excluding', hidden),
+              named('child', tree),
+            ]);
           break;
         }
         case 'focusScope':
