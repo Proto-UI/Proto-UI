@@ -1,26 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asScrollAreaThumb,
-  type ScrollAreaThumbProps,
-  type ScrollAreaThumbExposes,
-} from '@proto.ui/prototypes-base/scroll-area';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area/thumb/proto';
 
-export default definePrototype<ScrollAreaThumbProps, ScrollAreaThumbExposes>({
+const scrollAreaThumb = definePrototype({
   name: 'duostrap-scroll-area-thumb',
-  modules: asScrollAreaThumb.modules,
   setup(def) {
-    const inherited = asScrollAreaThumb();
+    asScrollAreaThumb();
+    const forcedColors = def.meta.preference('preference.forcedColors');
     // Fill the track cross-axis cleanly; the Scroll host owns scrolling-axis
     // extent and flex-grow: 0, so flex-1 would leave a zero basis on an empty thumb.
-    def.feedback.style.use(
-      tw(
-        'relative h-full w-full rounded-[4px] border border-[#b3b3b3] bg-[linear-gradient(#fff,#e6e6e6)] shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]'
-      )
-    );
     def.rule({
-      when: (w) => w.meta('preference.forcedColors').eq('active'),
-      intent: (i) => i.feedback.style.use(tw('box-border border border-current')),
+      when: () => true,
+      style: tw(
+        'relative h-full w-full rounded-[4px] border border-[#b3b3b3] bg-[linear-gradient(#fff,#e6e6e6)] shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]'
+      ),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(forcedColors) === 'active',
+      style: tw('box-border border border-current'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default scrollAreaThumb;

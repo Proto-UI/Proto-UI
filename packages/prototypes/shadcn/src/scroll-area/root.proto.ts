@@ -1,16 +1,14 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asScrollAreaRoot } from '@proto.ui/prototypes-base/scroll-area';
-import { setupShadcnStyleScope } from '../style-scope';
-import type { ShadcnScrollAreaRootExposes, ShadcnScrollAreaRootProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asScrollAreaRoot } from '@proto.ui/prototypes-base/scroll-area/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-const scrollAreaRoot = definePrototype<ShadcnScrollAreaRootProps, ShadcnScrollAreaRootExposes>({
+const scrollAreaRoot = definePrototype({
   name: 'shadcn-scroll-area-root',
-  modules: asScrollAreaRoot.modules,
   setup(def) {
-    const inherited = asScrollAreaRoot();
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('relative overflow-hidden'));
-    return inherited.render;
+    asScrollAreaRoot();
+    setupShadcnStyleScope04(def);
+    def.rule({ when: () => true, style: tw('relative overflow-hidden') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
