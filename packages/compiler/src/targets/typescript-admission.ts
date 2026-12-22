@@ -10,6 +10,7 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ValueType,
+  type ViewNode,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 
@@ -68,6 +69,11 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'control-label',
       'focus',
       'trigger',
+      'focusRoving',
+      'focusEntry',
+      'presence',
+      'axis',
+      'anatomy',
     ],
     drawnRoot: true,
   },
@@ -94,6 +100,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'focusRoving',
       'focusEntry',
       'axis',
+      'presence',
     ],
   },
   focusRoving: { composes: true },
@@ -110,6 +117,10 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'material',
       'material-rule',
       'style-rule',
+      'focusRoving',
+      'focusEntry',
+      'presence',
+      'axis',
     ],
   },
   anatomy: {
@@ -124,6 +135,9 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'focusEntry',
       'presence',
       'axis',
+      'preferences',
+      'material',
+      'material-rule',
     ],
     composes: true,
   },
@@ -181,6 +195,15 @@ function callbackBlocker(
     return 'the scroll callback does not take a complete ScrollSample';
 }
 
+/** A slot root draws no element, so it carries only what the target attaches without one. */
+function carriedBySlotRoot(unit: LoweredUnit, view: ViewNode, use: CapabilityUse): boolean {
+  if (use.kind === 'anatomy') return true;
+  if (view.kind !== 'slot' || use.callback) return false;
+  if (use.kind === 'preferences') return unit.description.slotRootOwner === true;
+  const realization = unit.description.realizations[use.kind];
+  return realization.role !== 'unsupported' && Boolean(realization.roots?.includes('slot'));
+}
+
 /** The first capability, or pair of capabilities, this root cannot carry. */
 function capabilityBlocker(
   unit: LoweredUnit,
@@ -198,7 +221,8 @@ function capabilityBlocker(
     const { kind } = use;
     if (kind === 'style-rule') continue;
     const rule = RULES[kind];
-    if (kind !== 'anatomy' && !element) return `${kind} on a root that is not an element`;
+    if (!element && !carriedBySlotRoot(unit, view, use))
+      return `${kind} on a root that is not an element`;
     if (
       (rule.drawnRoot || (activates && (kind === 'accessible' || kind === 'control-label'))) &&
       element?.tag === 'native-control'

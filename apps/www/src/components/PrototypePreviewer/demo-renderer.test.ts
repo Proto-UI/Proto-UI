@@ -10,7 +10,10 @@ vi.mock('@proto.ui/adapter-react', () => ({ createReactAdapter: react.createAdap
 vi.mock('./runtimes/react-runtime', () => ({ loadReact: react.load }));
 
 vi.mock('./registry', () => ({ getPrototype: () => ({}) }));
-vi.mock('./wc-registry', () => ({ ensurePreviewWcRegistered: () => 'pui-cleanup-test' }));
+vi.mock('./wc-registry', () => ({
+  ensurePreviewWcRegistered: () => 'pui-cleanup-test',
+  isCompiledPreviewWc: () => false,
+}));
 
 import { renderDemo } from './demo-renderer';
 

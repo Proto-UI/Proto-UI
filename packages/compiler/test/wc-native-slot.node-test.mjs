@@ -568,3 +568,189 @@ test('bindContentSlot uses the host ownerDocument defaultView MutationObserver a
     else delete globalThis.MutationObserver;
   }
 });
+
+test('Web Components applies style-rule tokens directly to slot-root host, preserves consumer classes, and cleans up on disconnect', async () => {
+  const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
+  const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
+
+  const slotStyledIR = {
+    ...baseIR,
+    id: 'styled-slot-surface',
+    name: 'StyledSlotSurface',
+    props: [
+      {
+        ...bind('variant', 'text', {
+          empty: 'fallback',
+          options: ['outline', 'solid'],
+        }),
+        default: { kind: 'text', value: 'outline' },
+      },
+      {
+        ...bind('raised', 'bool', { empty: 'fallback' }),
+        default: { kind: 'bool', value: false },
+      },
+    ],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    capabilities: [
+      {
+        kind: 'style-rule',
+        source,
+        inputs: [
+          { name: 'when', fn: 'always' },
+          { name: 'style', fn: 'baseTokens' },
+        ],
+      },
+      {
+        kind: 'style-rule',
+        source,
+        inputs: [
+          { name: 'when', fn: 'isSolid' },
+          { name: 'style', fn: 'solidTokens' },
+        ],
+      },
+      {
+        kind: 'style-rule',
+        source,
+        inputs: [
+          { name: 'when', fn: 'isRaised' },
+          { name: 'style', fn: 'raisedTokens' },
+        ],
+      },
+    ],
+    behaviors: [
+      beh('always', 'bool', 'pure', [], [ret(boolLit(true))]),
+      beh(
+        'baseTokens',
+        'tokens',
+        'pure',
+        [],
+        [ret({ kind: 'lit', value: { kind: 'tokens', values: ['rounded-md', 'bg-background'] } })]
+      ),
+      beh(
+        'isSolid',
+        'bool',
+        'pure',
+        ['variant'],
+        [
+          ret({
+            kind: 'bin',
+            op: 'eq',
+            operandType: 'text',
+            left: { kind: 'prop', id: 'variant' },
+            right: textLit('solid'),
+          }),
+        ]
+      ),
+      beh(
+        'solidTokens',
+        'tokens',
+        'pure',
+        [],
+        [
+          ret({
+            kind: 'lit',
+            value: { kind: 'tokens', values: ['bg-primary', 'text-primary-foreground'] },
+          }),
+        ]
+      ),
+      beh('isRaised', 'bool', 'pure', ['raised'], [ret({ kind: 'prop', id: 'raised' })]),
+      beh(
+        'raisedTokens',
+        'tokens',
+        'pure',
+        [],
+        [ret({ kind: 'lit', value: { kind: 'tokens', values: ['shadow-md'] } })]
+      ),
+    ],
+    view: { kind: 'slot', source },
+  };
+
+  const code = emitWebComponents(slotStyledIR);
+  typecheckNativeModule(code, 'web-components');
+  assert.match(code, /syncHostClasses/);
+
+  const window = new Window();
+  try {
+    const Ctor = loadElement(code, 'StyledSlotSurface', window);
+    window.customElements.define('pui-styled-slot-surface', Ctor);
+    const el = window.document.createElement('pui-styled-slot-surface');
+    el.className = 'consumer-owned custom-shell';
+    const child = window.document.createElement('span');
+    child.textContent = 'Passive content';
+    el.append(child);
+    window.document.body.append(el);
+    await flush();
+
+    // No extra wrapper <div>; consumer classes stay intact alongside rule tokens.
+    assert.equal(el.firstElementChild, child);
+    assert.equal(el.children.length, 1);
+    assert.ok(el.classList.contains('consumer-owned'));
+    assert.ok(el.classList.contains('custom-shell'));
+    assert.ok(el.classList.contains('rounded-md'));
+    assert.ok(el.classList.contains('bg-background'));
+    assert.ok(!el.classList.contains('bg-primary'));
+
+    // Activating higher-priority rules overrides bg-background via mergeTwTokensV0.
+    el.setProps({ variant: 'solid', raised: true });
+    await flush();
+    assert.ok(el.classList.contains('consumer-owned'));
+    assert.ok(el.classList.contains('bg-primary'));
+    assert.ok(el.classList.contains('text-primary-foreground'));
+    assert.ok(el.classList.contains('shadow-md'));
+    assert.ok(!el.classList.contains('bg-background'));
+
+    // Withdrawing rules restores earlier bg-background and drops solid/raised tokens.
+    el.setProps({});
+    await flush();
+    assert.ok(el.classList.contains('consumer-owned'));
+    assert.ok(el.classList.contains('bg-background'));
+    assert.ok(!el.classList.contains('bg-primary'));
+    assert.ok(!el.classList.contains('text-primary-foreground'));
+    assert.ok(!el.classList.contains('shadow-md'));
+
+    // Disconnect strips only owned style-rule tokens and preserves consumer classes.
+    el.remove();
+    await flush();
+    assert.ok(el.classList.contains('consumer-owned'));
+    assert.ok(el.classList.contains('custom-shell'));
+    assert.ok(!el.classList.contains('rounded-md'));
+    assert.ok(!el.classList.contains('bg-background'));
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
+test('an accessible slot root needs a host element to carry it', async () => {
+  const [{ emitReact }, { emitVue2 }, { emitVue3 }, { emitWebComponents }] = await Promise.all([
+    import('@proto.ui/compiler/targets/react'),
+    import('@proto.ui/compiler/targets/vue2'),
+    import('@proto.ui/compiler/targets/vue3'),
+    import('@proto.ui/compiler/targets/web-components'),
+  ]);
+  const ir = {
+    ...baseIR,
+    id: 'named-slot',
+    name: 'NamedSlot',
+    props: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    capabilities: [
+      {
+        kind: 'accessible',
+        source,
+        inputs: [{ name: 'name', fn: 'label' }],
+        meta: { role: 'region' },
+      },
+    ],
+    behaviors: [beh('label', 'text', 'pure', [], [ret(textLit('Results'))])],
+    view: { kind: 'slot', source },
+  };
+  assert.match(emitWebComponents(ir), /this\.setAttribute\("aria-label", "Results"\)/);
+  for (const emit of [emitReact, emitVue2, emitVue3])
+    assert.throws(() => emit(ir), /accessible on a root that is not an element/);
+});

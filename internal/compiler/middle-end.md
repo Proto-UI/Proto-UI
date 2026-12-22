@@ -69,7 +69,7 @@ The module compiler uses checked execution, commit, task and storage plans for o
 
 `targets/typescript-admission.ts` decides which components a TypeScript target lowers. One table lists, per capability kind, the kinds a root may carry beside it and whether the root may compose children. Validation and `selectCapability` run first.
 
-A target whose slot root can own a view sets `slotRootOwner`. A task extern that does not declare the target reaches the shared binding, which rejects it as `extern-unbound`. Any other component gets a `host-lowering` diagnostic naming the reason.
+A target whose slot root can own a view sets `slotRootOwner`; `roots` lists what it carries. A task extern that does not declare the target reaches the shared binding, which rejects it as `extern-unbound`. Any other component gets a `host-lowering` diagnostic naming the reason.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 

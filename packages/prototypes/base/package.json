@@ -159,6 +159,24 @@
       "import": "./dist/scroll-area/index.js",
       "default": "./dist/scroll-area/index.js"
     },
+    "./scroll-area/root/proto": {
+      "proto": "./src/scroll-area/root.proto.ts",
+      "types": "./dist/scroll-area/root.proto.d.ts",
+      "import": "./dist/scroll-area/root.proto.js",
+      "default": "./dist/scroll-area/root.proto.js"
+    },
+    "./scroll-area/scrollbar/proto": {
+      "proto": "./src/scroll-area/scrollbar.proto.ts",
+      "types": "./dist/scroll-area/scrollbar.proto.d.ts",
+      "import": "./dist/scroll-area/scrollbar.proto.js",
+      "default": "./dist/scroll-area/scrollbar.proto.js"
+    },
+    "./scroll-area/thumb/proto": {
+      "proto": "./src/scroll-area/thumb.proto.ts",
+      "types": "./dist/scroll-area/thumb.proto.d.ts",
+      "import": "./dist/scroll-area/thumb.proto.js",
+      "default": "./dist/scroll-area/thumb.proto.js"
+    },
     "./input": {
       "proto": "./src/input/index.ts",
       "types": "./dist/input/index.d.ts",
