@@ -68,6 +68,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base Surface and asSurfaceRoot used by closed-world compiler consumers; the component family is documented at ./surface (P-BASE-SURFACE).',
         },
+        './live-region/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base LiveRegion and asLiveRegionRoot used by closed-world compiler consumers; the component family is documented at ./live-region (P-BASE-LIVE-REGION).',
+        },
+        './text/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Text and asTextRoot used by closed-world compiler consumers; the component family is documented at ./text (P-BASE-TEXT).',
+        },
+        './label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Label and asLabelRoot used by closed-world compiler consumers; the component family is documented at ./label (P-BASE-LABEL).',
+        },
       },
     },
     {
