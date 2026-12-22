@@ -1,0 +1,59 @@
+import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+
+/** An asynchronous region: its role and name stay fixed while its content reloads. */
+export const AsyncRegion = definePrototype({
+  name: 'async-region',
+  setup(def) {
+    const props = def.props.define({
+      label: { type: 'string', default: 'Results' },
+      loading: { type: 'boolean', default: false },
+    });
+    const accessible = asAccessible();
+    accessible.role('region');
+    accessible.name(props.label);
+    accessible.state('busy', props.loading);
+    return (view) => view.el('div', {}, [view.get(props.loading) ? 'Loading' : 'Ready']);
+  },
+});
+
+/** Accessible facts without a role still have to reach the host's accessibility tree. */
+export const BusyPanel = definePrototype({
+  name: 'busy-panel',
+  setup(def) {
+    const props = def.props.define({ loading: { type: 'boolean', default: false } });
+    asAccessible().state('busy', props.loading);
+    return (view) => view.el('div', {}, ['Panel']);
+  },
+});
+
+/** A named, activatable checkbox whose lifecycle hooks mount it into an owning scope. */
+export const Choice = definePrototype({
+  name: 'choice',
+  setup(def) {
+    const props = def.props.define({
+      label: { type: 'string', default: 'Remember me' },
+      disabled: { type: 'boolean', default: false },
+    });
+    const checked = def.state.define<boolean>('checked', { initialize: () => false });
+    const mounts = def.state.define<number>('mounts', { initialize: () => 0 });
+    def.lifecycle.onCreated(
+      def.action('mounted', (run) => {
+        run.set(mounts, run.get(mounts) + 1);
+      })
+    );
+    const accessible = asAccessible();
+    accessible.role('checkbox');
+    accessible.nameFromContent();
+    accessible.state('checked', checked);
+    accessible.state('disabled', props.disabled);
+    accessible.action(
+      'activate',
+      def.action('toggle', (run) => {
+        run.set(checked, !run.get(checked));
+      })
+    );
+    def.expose.state('checked', checked);
+    def.expose.state('mounts', mounts);
+    return (view) => view.el('div', {}, [view.get(props.label)]);
+  },
+});

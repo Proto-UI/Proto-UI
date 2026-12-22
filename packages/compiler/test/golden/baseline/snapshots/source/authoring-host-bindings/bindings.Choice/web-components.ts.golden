@@ -1,0 +1,189 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+export interface ChoiceProjection {
+    readonly checked: boolean;
+    readonly mounts: number;
+}
+export interface ChoiceHandle extends ChoiceProjection {
+}
+type ChoiceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: ChoiceHandle;
+};
+class Choice extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label", "disabled", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    get label(): string | undefined {
+        return this.#in_label;
+    }
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+    }
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ChoiceView | undefined;
+    #open(): ChoiceView {
+        const $owner = new LiveInputs(() => ({
+            label: this.#in_label as unknown === undefined ? "Remember me" : readText(this.#in_label, "Choice.label"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Choice.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        let checked: boolean = false;
+        let mounts: number = 0;
+        function mounted(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(mounts, mounts = mounts + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function toggle(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(checked, checked = !checked))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            bindPress(_root_2, $signal, { commit: [() => {
+                        observeNativeAction(toggle());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("role", "checkbox");
+        _root.setAttribute("data-pui-a11y-actions", "activate");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Choice.appearance")?.(Object.freeze({
+                checked: checked,
+                mounts: mounts
+            })));
+            _root.setAttribute("aria-disabled", $renderInputs.disabled ? "true" : "false");
+            _root.setAttribute("aria-checked", checked ? "true" : "false");
+            text_2.data = $renderInputs.label;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(mounted());
+            },
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get checked(): boolean {
+                    $owner.read();
+                    return checked;
+                },
+                get mounts(): number {
+                    $owner.read();
+                    return mounts;
+                }
+            })
+        };
+    }
+    get checked() {
+        return (this.#view ?? this.#open()).handle.checked;
+    }
+    get mounts() {
+        return (this.#view ?? this.#open()).handle.mounts;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Choice };

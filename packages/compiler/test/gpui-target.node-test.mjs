@@ -26,6 +26,7 @@ import {
   authoredBidiTextSource,
   authoredContextSource,
   authoredEqualsSource,
+  authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
   authoredSource,
@@ -765,6 +766,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['press_probe', pressProbe()],
     ['labelled_button', labelled('LabelledButton')],
     ['field_label', labelled('FieldLabel')],
+    ['native_control_target', labelled('NativeControlTarget')],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -864,6 +866,18 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  writeFileSync(
+    join(crate, 'src', 'host_bindings.rs'),
+    ['AsyncRegion', 'BusyPanel', 'Choice']
+      .map((name) => {
+        const produced = authoredHostBinding(name);
+        assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+        const module = name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase();
+        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -893,6 +907,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     'override/react-value-readers/SharedReaders-ef8159b3',
     'override/wave5-middle-producer-regressions/default-9f654c05',
     'override/wave5-middle-producer-regressions/default-e8589f55',
+    'override/wave5-middle-producer-regressions/default-f1b56837',
     'source/authoring-created/created.SynchronousCreated',
     'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
     'virtual/authored-action-retirement-web-components/Created-48c36649',
@@ -965,8 +980,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
     /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
+    /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
+    /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
+    /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,

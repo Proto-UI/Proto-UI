@@ -11,7 +11,6 @@ import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
@@ -294,9 +293,7 @@ function directSurface(parent, className = 'layer') {
   return null;
 }
 
-test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy fallback', () => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-
+test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {
   const propOverlay = produce(propOverlaySource, 'OverlayProbe');
   const stateOverlay = produce(stateOverlaySource, 'StateOverlay');
   const contextOverlay = produce(contextOverlaySource, 'ContextOverlay');
@@ -360,7 +357,11 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy 
         assert.match(code, /\$overlay\.target\(\$portalOwner\.value\)/, ir.name);
         assert.match(code, /flush: "post"/, ir.name);
         assert.match(code, /watch\(\$portalOwner,[\s\S]*\$commitView\(\);/, ir.name);
-        assert.match(code, /watch\(\$bindView,[\s\S]*\$viewEpoch\(\$el\);[\s\S]*\$commitView\(\);/, ir.name);
+        assert.match(
+          code,
+          /watch\(\$bindView,[\s\S]*\$viewEpoch\(\$el\);[\s\S]*\$commitView\(\);/,
+          ir.name
+        );
         assert.match(code, /\bonMounted\(/, ir.name);
         assert.match(code, /\bonUpdated\(/, ir.name);
         assert.match(code, /\bonActivated\(/, ir.name);

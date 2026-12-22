@@ -1,0 +1,47 @@
+import { readBool, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function text(loading_2: boolean): string {
+    return loading_2 ? "Loading" : "Ready";
+}
+const AsyncRegionKey = Symbol();
+const readAsyncRegionOwner = (vm: object) => (vm as {
+    [AsyncRegionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[AsyncRegionKey];
+const AsyncRegion = Vue.extend({
+    name: "AsyncRegion",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "Results"
+        },
+        loading: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, AsyncRegionKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const label = $vm.label as unknown === undefined ? "Results" : readText($vm.label, "AsyncRegion.label");
+                    const loading = $vm.loading as unknown === undefined ? false : readBool($vm.loading, "AsyncRegion.loading");
+                    return h("div", {
+                        attrs: {
+                            role: "region",
+                            "aria-label": label,
+                            "aria-busy": loading ? "true" : "false"
+                        }
+                    }, [text(loading)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readAsyncRegionOwner(this).render(h);
+    }
+});
+export { AsyncRegion };

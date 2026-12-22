@@ -34,8 +34,8 @@ const SLICE3_ENTRIES = [
     hookExport: 'asAsyncRegionRoot',
     hookImport: './async-region/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /gpui does not implement accessible input busy/,
-    gpuiReason: 'fail-closed:accessible-busy',
+    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
+    gpuiReason: 'fail-closed:slot',
   },
   {
     id: 'surface/root.proto.ts',

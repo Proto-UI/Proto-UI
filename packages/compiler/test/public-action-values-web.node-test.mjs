@@ -10,7 +10,6 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
@@ -626,7 +625,6 @@ test('public Web actions preserve typed immediate and queued values after commit
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets))
     await t.test(target, async () => {
-      if (target !== 'web-components') forbidLegacyWriter();
       const generated = emit(ir);
       t.mock.restoreAll();
       typecheck(generated, target);
@@ -705,7 +703,6 @@ test('public Web actions preserve typed immediate and queued values after commit
 test('the shared native module compiler owns a scalar public action and retained handle', async (t) => {
   const ir = scalarPublicValues();
   const complex = returnedValues();
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -761,7 +758,6 @@ test('the shared native module compiler owns a scalar public action and retained
 
 test('the shared native module compiler owns a readonly public verification transaction', async (t) => {
   const ir = latchedVersion();
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -857,7 +853,6 @@ test('native public transactions retain the newest accepted multi-input props', 
     retired: { status: 'disposed' },
     retiredVerify: { status: 'disposed' },
   });
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -956,7 +951,6 @@ test('passive state keeps its initial prop while the view reads live input', asy
       probe.invalid?.(); probe.dispose();
       return { text, events, errors };
     };`;
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1187,7 +1181,6 @@ async function checkSelection(t, ir, { runs, accepted, rejectAt }) {
     }));
   }
   assert.deepEqual(reference, expected('reference'));
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1257,7 +1250,6 @@ async function checkSelection(t, ir, { runs, accepted, rejectAt }) {
 
 test('native public transactions preserve activation, disabled state, class tokens, and root style', async (t) => {
   const ir = nativeControlCounter();
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1310,7 +1302,6 @@ test('native public transactions preserve activation, disabled state, class toke
 
 test('scalar public modules route view activation through the transaction owner', async (t) => {
   const ir = scalarActivationCounter();
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1349,7 +1340,6 @@ test('native context consumers read and refresh an external provider', async (t)
     source: ir.source,
     default: { kind: 'text', value: 'collision' },
   });
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1382,7 +1372,6 @@ test('native context consumers read and refresh an external provider', async (t)
 
 test('native context providers publish changing values through a slot', async (t) => {
   const ir = contextProvider();
-  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1473,7 +1462,6 @@ test('public Context provision follows the live state, including a normalized Vu
         return [before, early, document.querySelector('b').textContent, handle.count];
       } finally {dispose()}
     };`;
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1530,13 +1518,13 @@ test('public view lifetimes require an element even when a provider wraps a slot
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
   for (const target of Object.keys(modernTargets))
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false);
+  assert.throws(() => emitReact(ir), /no legacy fallback/);
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {
   const ir = lifecycleCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1571,7 +1559,6 @@ test('native task continuation publishes and retires with its owner', async (t) 
   const ir = nativeTaskCounter(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1591,7 +1578,6 @@ test('native task continuations carry typed parameters and results', async (t) =
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   delete unbound.externs[0].intrinsic;
   t.after(() => browser.close());
-  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1609,7 +1595,6 @@ test('native tasks resume across sequential awaits and supersede stale work', as
   const ir = nativeTaskMultiAwait(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidLegacyWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
@@ -1619,16 +1604,7 @@ test('native tasks resume across sequential awaits and supersede stale work', as
     });
 });
 
-function forbidLegacyWriter() {
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
-}
-
 test('React earlier floors preserve native Context provider updates', async (t) => {
-  forbidLegacyWriter(t);
   const ir = contextProvider(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -1659,7 +1635,6 @@ test('React earlier floors preserve native Context provider updates', async (t) 
 });
 
 test('React earlier floors retain the legacy lease and handle ABI', async (t) => {
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const minimumReact of ['18.3', '19.1'])
@@ -1917,7 +1892,6 @@ test('public serial view tasks roll back cancellation and retire active and queu
     finalStarts: pair,
     retired: [disposed, disposed, []],
   });
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const target of Object.keys(modernTargets)) {
@@ -2070,7 +2044,6 @@ test('serial task externs validate completions, advance the queue and abort on d
     bindings = { 'fixture.load-keyed-item': { module: './keyed-loader', export: 'loadKeyedItem' } },
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  forbidLegacyWriter(t);
   const client = `import { FailureReader as NativeTaskCounter, EXPECTED_DOCUMENT as LEVEL } from 'generated:FailureReader';
     import { HostValueError } from '@proto.ui/compiler/support/values';
     const failures = [];
@@ -2277,7 +2250,6 @@ test('public context consumers retain live reads and task locals across a delay'
 
   // The logical reference has no host slot. Add it only to the native root.
   ir.view.children.push({ kind: 'slot', source: ir.source });
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -2391,7 +2363,6 @@ test('golden Panel routes a lone press through the live helper guard until retir
       const host = document.body.appendChild(document.createElement('main'));
       return { ...mount(host, { locked }), button: host.querySelector('button') };
     };`;
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -2555,7 +2526,6 @@ test('fixed gate rejection retains ordinary inputs and appearance through compos
   assert.deepEqual(expected.recovered, ['v1:failed:boom', 'blue', true, true]);
   assert.deepEqual(expected.locked, { result: committed, view: expected.recovered, events: [] });
 
-  forbidLegacyWriter(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))

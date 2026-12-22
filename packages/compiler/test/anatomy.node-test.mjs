@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -88,7 +87,9 @@ test('family identity follows each allocation, including repeated calls of the s
 });
 
 test('a top-level helper creating a family inside setup() cannot be hoisted to module identity', () => {
-  const source = (callInSetup) => `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+  const source = (
+    callInSetup
+  ) => `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
   function makeFamily() {
     return createAnatomyFamily('dyn', { roles: { root: {} } });
   }

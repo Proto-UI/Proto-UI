@@ -6,7 +6,6 @@ import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { existsSync } from 'node:fs';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { dynamicSelection } from './fixtures/backend-programs.ts';
@@ -190,7 +189,6 @@ test('Vue owned components lower SVG views and geometry choices natively', async
     ['vue2', emitVue2],
   ]) {
     await t.test(target, async (t) => {
-      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       const ir = program();
       assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
       const generated = emitter(ir);

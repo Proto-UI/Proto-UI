@@ -4,7 +4,7 @@
 // bounded fallback preservation, strict TypeScript checking, malformed-consumer controls,
 // and Chromium behavioral traces with discriminating mutants.
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -188,14 +188,6 @@ function assertSyntheticTree(file) {
 }
 
 test('native React file-picker and text-control lowering', async (t) => {
-  const { existsSync } = await import('node:fs');
-  for (const retired of ['react.ts', 'vue.ts', 'web-components.ts', 'code-writer.ts']) {
-    assert.equal(
-      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
-      false,
-      `legacy emit/${retired} must stay deleted`
-    );
-  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -248,95 +240,92 @@ test('native React file-picker and text-control lowering', async (t) => {
   const multiEditorReact = emitReact(multiEditorIr);
   const multiEditorReact19 = emitReact(multiEditorIr, { minimumReact: '19.2' });
 
-  await t.test(
-    'lowers file-picker, image-view and text-control natively on React without legacy fallback',
-    () => {
-      assert.match(pickerReact, /createFilePicker\(true\)/);
-      assert.match(pickerReact, /bindViewEpoch\(\(_root, \$signal\) => \{/);
-      assert.match(pickerReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
-      assert.match(
-        pickerReact,
-        /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/
-      );
-      assert.match(
-        pickerReact,
-        /\$nativeControl\.update\(\{ accept: accept, multiple: multiple, disabled: disabled \}\);/
-      );
-      assert.match(pickerReact, /resetSelection\(\): void;/);
-      assert.match(
-        pickerReact,
-        /if \(!\$owner\.active\(\)\)\n\s+return;\n\s+\$nativeControl\.reset\(\);/
-      );
-      assert.match(
-        pickerReact,
-        /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file"\n\s+\}\)/
-      );
-      assert.doesNotMatch(
-        pickerReact,
-        /\bbindInputView\b|\busePublishedInputs\b|\$updateNativeControl/
-      );
+  await t.test('lowers file-picker, image-view and text-control natively on React', () => {
+    assert.match(pickerReact, /createFilePicker\(true\)/);
+    assert.match(pickerReact, /bindViewEpoch\(\(_root, \$signal\) => \{/);
+    assert.match(pickerReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+    assert.match(
+      pickerReact,
+      /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/
+    );
+    assert.match(
+      pickerReact,
+      /\$nativeControl\.update\(\{ accept: accept, multiple: multiple, disabled: disabled \}\);/
+    );
+    assert.match(pickerReact, /resetSelection\(\): void;/);
+    assert.match(
+      pickerReact,
+      /if \(!\$owner\.active\(\)\)\n\s+return;\n\s+\$nativeControl\.reset\(\);/
+    );
+    assert.match(
+      pickerReact,
+      /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file"\n\s+\}\)/
+    );
+    assert.doesNotMatch(
+      pickerReact,
+      /\bbindInputView\b|\busePublishedInputs\b|\$updateNativeControl/
+    );
 
-      assert.match(pictureReact, /createImageView\(\)/);
-      assert.match(pictureReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
-      assert.match(pictureReact, /observeNativeAction\(observe\(\$facts\)\);/);
-      assert.match(pictureReact, /createElement\("img", \{/);
-      assert.doesNotMatch(pictureReact, /\bbindInputView\b|\bFieldStore\b/);
+    assert.match(pictureReact, /createImageView\(\)/);
+    assert.match(pictureReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+    assert.match(pictureReact, /observeNativeAction\(observe\(\$facts\)\);/);
+    assert.match(pictureReact, /createElement\("img", \{/);
+    assert.doesNotMatch(pictureReact, /\bbindInputView\b|\bFieldStore\b/);
 
-      assert.match(stateEditorReact, /createTextControl\(true\)/);
-      assert.match(stateEditorReact, /\$nativeControl\.attach\(_root, \$signal\);/);
-      assert.match(stateEditorReact, /function \$updateNativeControl\(\): void \{/);
-      assert.match(
-        stateEditorReact,
-        /\$nativeControl\.update\(\{ defaultValue: initialRef\.current \}\);/
-      );
-      assert.match(stateEditorReact, /\$updateNativeControl\(\);/);
-      assert.match(stateEditorReact, /createElement\("input", \{/);
-      assert.doesNotMatch(stateEditorReact, /type: "file"|\bbindInputView\b/);
+    assert.match(stateEditorReact, /createTextControl\(true\)/);
+    assert.match(stateEditorReact, /\$nativeControl\.attach\(_root, \$signal\);/);
+    assert.match(stateEditorReact, /function \$updateNativeControl\(\): void \{/);
+    assert.match(
+      stateEditorReact,
+      /\$nativeControl\.update\(\{ defaultValue: initialRef\.current \}\);/
+    );
+    assert.match(stateEditorReact, /\$updateNativeControl\(\);/);
+    assert.match(stateEditorReact, /createElement\("input", \{/);
+    assert.doesNotMatch(stateEditorReact, /type: "file"|\bbindInputView\b/);
 
-      assert.match(singleEditorReact, /createTextControl\(true\)/);
-      assert.match(singleEditorReact, /const \$inputs = \$owner\.read\(\);/);
-      assert.match(singleEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
-      assert.match(singleEditorReact, /observeNativeAction\(publish\(\$facts\)\);/);
-      assert.match(singleEditorReact, /createElement\("input", \{/);
+    assert.match(singleEditorReact, /createTextControl\(true\)/);
+    assert.match(singleEditorReact, /const \$inputs = \$owner\.read\(\);/);
+    assert.match(singleEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+    assert.match(singleEditorReact, /observeNativeAction\(publish\(\$facts\)\);/);
+    assert.match(singleEditorReact, /createElement\("input", \{/);
 
-      assert.match(multiEditorReact, /createTextControl\(true\)/);
-      assert.match(multiEditorReact, /createElement\("textarea", \{/);
+    assert.match(multiEditorReact, /createTextControl\(true\)/);
+    assert.match(multiEditorReact, /createElement\("textarea", \{/);
 
-      for (const ir of [
-        pickerIr,
-        pictureIr,
-        stateEditorIr,
-        lifecyclePickerIr,
-        singleEditorIr,
-        multiEditorIr,
-      ]) {
-        const unit = analyzeComponent(ir, 'react');
-        const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
-          keyedChildren: true,
-          capabilities: ['file-picker', 'image-view', 'text-control'],
-        });
-        assert.ok(ast, `expected synthetic AST for ${ir.name}`);
-        assertSyntheticTree(ast);
-      }
-
-      typecheckNativeModule(
-        [
-          pickerReact,
-          pickerReact19,
-          pictureReact,
-          pictureReact19,
-          stateEditorReact,
-          stateEditorReact19,
-          lifecyclePickerReact,
-          singleEditorReact,
-          singleEditorReact19,
-          multiEditorReact,
-          multiEditorReact19,
-        ],
-        'react'
-      );
+    for (const ir of [
+      pickerIr,
+      pictureIr,
+      stateEditorIr,
+      lifecyclePickerIr,
+      singleEditorIr,
+      multiEditorIr,
+    ]) {
+      const unit = analyzeComponent(ir, 'react');
+      const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
+        keyedChildren: true,
+        capabilities: ['file-picker', 'image-view', 'text-control'],
+      });
+      assert.ok(ast, `expected synthetic AST for ${ir.name}`);
+      assertSyntheticTree(ast);
     }
-  );
+
+    typecheckNativeModule(
+      [
+        pickerReact,
+        pickerReact19,
+        pictureReact,
+        pictureReact19,
+        stateEditorReact,
+        stateEditorReact19,
+        lifecyclePickerReact,
+        singleEditorReact,
+        singleEditorReact19,
+        multiEditorReact,
+        multiEditorReact19,
+      ],
+      'react'
+    );
+  });
 
   await t.test(
     'admission reads TargetDescription realizations and preserves bounded fallback',

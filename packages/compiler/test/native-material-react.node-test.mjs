@@ -3,7 +3,7 @@
 // branching. Also checks fallback preservation and malformed-consumer controls.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -145,14 +145,6 @@ export default definePrototype({
 });`;
 
 test('bounded root material and material-rule native lowering', async (t) => {
-  const { existsSync } = await import('node:fs');
-  for (const retired of ['react.ts', 'vue.ts', 'code-writer.ts']) {
-    assert.equal(
-      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
-      false,
-      `legacy emit/${retired} must stay deleted`
-    );
-  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -186,7 +178,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
   ];
 
   await t.test(
-    'prop-driven root material slot and material-rule lower natively on React, Vue 3, and Vue 2 without legacy emitters',
+    'prop-driven root material slot and material-rule lower natively on React, Vue 3, and Vue 2',
     () => {
       assert.deepEqual(
         blurIr.capabilities.map((cap) => cap.kind),

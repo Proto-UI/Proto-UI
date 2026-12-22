@@ -7,6 +7,7 @@ import type {
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
 import type * as NativeControls from './support/native-controls.ts';
+import { GPUI_ROLES } from './targets/gpui-roles.ts';
 
 type Missing = { readonly role: 'unsupported'; readonly reason: string };
 type Implementation =
@@ -131,9 +132,10 @@ const gpui = {
   focus: { ...native, inputs: [], metadata: [] },
   accessible: {
     ...native,
-    inputs: ['name', 'pressed', 'disabled', 'checked', 'selected'],
-    metadata: ['nameFromContent'],
-    callback: 'none',
+    inputs: ['name', 'pressed', 'disabled', 'checked', 'selected', 'busy'],
+    metadata: ['role', 'nameFromContent'],
+    metadataValues: { role: Object.keys(GPUI_ROLES) },
+    callback: 'nullary',
   },
   trigger: missing('There is no shared activation surface binding.'),
   'control-label': translated('Publish the label text through the shared reference.'),
@@ -182,6 +184,7 @@ const flutter = {
       'selected',
       'valueText',
     ],
+    hostLimits: { busy: 'Flutter Semantics has no busy property.' },
     metadataValues: { role: ['button'] },
   },
   trigger: missing('There is no shared activation surface binding.'),

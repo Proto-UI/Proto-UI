@@ -98,12 +98,12 @@ mod __pui_generated {
             let mut node = g::div()
                 .flex()
                 .flex_row()
-                .id(("NativeControlLabel", cx.entity_id()));
+                .id(("NativeControlLabel", cx.entity_id()))
+                .role(g::Role::Label);
             if let Some(a) = &self.appearance {
                 a(&self.projection(), node.style());
             }
             let label_text = text_1.clone();
-            node = node.role(g::Role::Label);
             node = node.aria_value(label_text.clone());
             node = node.on_click(self.control_label.forward());
             node = node.child(text_1);

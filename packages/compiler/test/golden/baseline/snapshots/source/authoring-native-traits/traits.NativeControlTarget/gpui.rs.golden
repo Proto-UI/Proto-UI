@@ -104,7 +104,9 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from("Target");
-            let mut node = g::div().id(("NativeControlTarget", cx.entity_id()));
+            let mut node = g::div()
+                .id(("NativeControlTarget", cx.entity_id()))
+                .role(g::Role::Group);
             if let Some(a) = &self.appearance {
                 a(&self.projection(), node.style());
             }

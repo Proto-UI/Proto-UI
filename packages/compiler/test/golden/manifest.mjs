@@ -1136,8 +1136,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-anatomy/selector.Selector',
     kind: 'source',
-    origin:
-      'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs, wave4-ts-target-regressions.node-test.mjs',
+    origin: 'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-anatomy/tsconfig.json',
     publicName: 'Selector',
@@ -1335,6 +1334,33 @@ export const MANIFEST = [
     project: 'packages/compiler/test/fixtures/authoring-flutter-composite/tsconfig.json',
     publicName: 'NestedTaggedProbe',
     exportName: 'NestedTaggedProbe',
+  },
+  {
+    id: 'source/authoring-host-bindings/bindings.AsyncRegion',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-host-bindings/tsconfig.json',
+    publicName: 'AsyncRegion',
+    exportName: 'AsyncRegion',
+  },
+  {
+    id: 'source/authoring-host-bindings/bindings.BusyPanel',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-host-bindings/tsconfig.json',
+    publicName: 'BusyPanel',
+    exportName: 'BusyPanel',
+  },
+  {
+    id: 'source/authoring-host-bindings/bindings.Choice',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-host-bindings/tsconfig.json',
+    publicName: 'Choice',
+    exportName: 'Choice',
   },
   {
     id: 'source/authoring-input/input.InputOwner',

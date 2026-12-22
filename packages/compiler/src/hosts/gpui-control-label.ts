@@ -69,14 +69,13 @@ export const presentsLabel = (fact: ControlLabelFact | undefined, button: boolea
   Boolean(fact && fact.role === 'label' && (fact.naming || fact.activation) && !button);
 
 /**
- * Present the root. A label becomes one native text node, which offers a click only while it
- * activates. It is no button and no tab stop. A target contributes its own activation entry.
+ * Present the root. A label becomes one native node, which offers a click only while it activates. It is no button and no tab stop. A target contributes its own activation entry.
  */
 export function presentControlLabel(
   b: RustBody,
   fact: ControlLabelFact,
   texts: readonly string[],
-  single: boolean,
+  presentedRole: string | undefined,
   activation: readonly Stmt[]
 ): { stmts: Stmt[]; wrap: (presented: Expr) => Expr } {
   const place = rField(self, FIELD);
@@ -138,11 +137,10 @@ export function presentControlLabel(
         },
       }
     );
-  if (single) {
-    stmts.push(
-      gpuiAssign(node, rMethod(node, 'role', [rPath('g::Role::Label')])),
-      gpuiAssign(node, rMethod(node, 'aria_value', [rMethod(rPath('label_text'), 'clone')]))
-    );
+  if (presentedRole) {
+    // AccessKit reads a label's own text from its value, and any other role's from its name.
+    const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
+    stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(rPath('label_text'), 'clone')])));
     const click = gpuiAssign(node, rMethod(node, 'on_click', [rMethod(place, 'forward')]));
     if (typeof fact.activation === 'object')
       stmts.push(gpuiStmt({ kind: 'if', cond: option(fact.activation), then: { stmts: [click] } }));

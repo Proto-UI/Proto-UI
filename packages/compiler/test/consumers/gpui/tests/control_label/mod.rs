@@ -5,9 +5,10 @@ use super::support::ObservedText;
 use generated_gpui_consumer::{
     field_label::{FieldLabel, FieldLabelProps},
     labelled_button::{LabelledButton, LabelledButtonProps},
+    native_control_target::{NativeControlTarget, NativeControlTargetProps},
 };
 use gpui::{
-    accesskit, div, point, prelude::*, px, Element, Entity, Modifiers, MouseButton, Pixels, Point,
+    accesskit, div, point, prelude::*, px, AnyView, Element, Entity, Modifiers, MouseButton, Pixels, Point,
     StyleRefinement, TestAppContext, TestDispatcher, VisualTestContext, Window,
 };
 use proto_ui_gpui_support::control_label::{ControlLabelRef, InstanceAssociations};
@@ -15,7 +16,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 
 struct Form {
     labels: Vec<Entity<FieldLabel>>,
-    button: Option<Entity<LabelledButton>>,
+    button: Option<AnyView>,
 }
 impl Render for Form {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -65,7 +66,7 @@ impl Fixture {
             cx.update(|app| (label(app, &reference, "Alerts"), button(app, &reference)));
         let window = cx.add_window(|_, _| Form {
             labels: vec![label.clone()],
-            button: Some(button.clone()),
+            button: Some(button.clone().into()),
         });
         let form = window.root(cx).unwrap();
         let ui = VisualTestContext::from_window(window.into(), cx);
@@ -73,16 +74,7 @@ impl Fixture {
         Self { ui, form, label, button, reference }
     }
     fn name(&mut self) -> Option<String> {
-        self.ui.run_until_parked();
-        let button = self.button.clone();
-        self.ui.update(|window, app| {
-            button.update(app, |view, cx| {
-                let element = view.render(window, cx).into_element();
-                let mut node = accesskit::Node::new(element.a11y_role().unwrap());
-                element.write_a11y_info(&mut node);
-                node.label().filter(|name| !name.is_empty()).map(str::to_owned)
-            })
-        })
+        reported_name(&mut self.ui, &self.button)
     }
     fn click(&mut self, modifiers: Modifiers) -> f64 {
         self.ui.simulate_mouse_move(LABEL, None, Modifiers::default());
@@ -107,6 +99,18 @@ impl Fixture {
         });
         self.ui.run_until_parked();
     }
+}
+/// GPUI reports an element only with a role, so a name without one would reach nobody.
+fn reported_name<V: Render>(ui: &mut VisualTestContext, view: &Entity<V>) -> Option<String> {
+    ui.run_until_parked();
+    ui.update(|window, app| {
+        view.update(app, |view, cx| {
+            let element = view.render(window, cx).into_element();
+            let mut node = accesskit::Node::new(element.a11y_role().expect("a reported element"));
+            element.write_a11y_info(&mut node);
+            node.label().filter(|name| !name.is_empty()).map(str::to_owned)
+        })
+    })
 }
 fn context() -> TestAppContext {
     TestAppContext::build_with_text_system(
@@ -159,6 +163,26 @@ fn a_label_names_its_button_and_runs_its_action() {
     assert_eq!(form.name(), None);
     assert_eq!(form.click(Modifiers::default()), 2.);
     drop((_watch, form));
+    cx.quit();
+}
+
+#[test]
+fn a_label_names_a_root_that_declares_no_role() {
+    let mut cx = context();
+    let reference = ControlLabelRef::new();
+    let (label, target) = cx.update(|app| {
+        let target = app.new(|cx| {
+            NativeControlTarget::new(NativeControlTargetProps::new()).with_instance_associations(bind(&reference), cx)
+        });
+        (label(app, &reference, "Alerts"), target)
+    });
+    let window = cx.add_window(|_, _| Form {
+        labels: vec![label],
+        button: Some(target.clone().into()),
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), &cx);
+    assert_eq!(reported_name(&mut ui, &target).as_deref(), Some("Alerts"));
+    drop((ui, target));
     cx.quit();
 }
 

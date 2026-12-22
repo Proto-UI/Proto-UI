@@ -58,7 +58,7 @@ test('at-least geometry mode also preserves its declared contract natively', () 
   assert.doesNotMatch(source, /\bbindInputView\b/);
 });
 
-test('native geometry admission keeps unsupported capability shapes on legacy lowering', () => {
+test('native geometry admission rejects unsupported capability shapes', () => {
   const fade = authored('Fade');
   assert.equal(supportsLocalModule(reactUnit(fade), { capabilities: ['geometry'] }), false);
   assert.equal(
@@ -98,7 +98,10 @@ test('Fade shares one native ViewGeometry across geometry and presence', () => {
   assert.match(source, /\$geometry\.attach\(_root, \$signal, undefined\);/);
   assert.match(source, /\$geometry\.publish\(\$inputs\.noise\);/);
   assert.match(source, /\$presence\.attach\(\$geometry, \$signal, "transition"[\s\S]*\$refresh/);
-  assert.match(source, /const \$revision = noise;\s+useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(noise\);/);
+  assert.match(
+    source,
+    /const \$revision = noise;\s+useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(noise\);/
+  );
   assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/);
   assert.doesNotMatch(source, /\bbindInputView\b/);
   typecheckNativeModule([source], 'react');

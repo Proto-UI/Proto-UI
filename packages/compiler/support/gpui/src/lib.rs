@@ -186,10 +186,14 @@ pub mod context {
     }
 }
 
-pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl IntoElement {
-    Wrap(el, disabled)
+pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
+    Wrap(el, disabled, ak::Node::set_disabled)
 }
-struct Wrap<E>(E, bool);
+/// Marks the element's accessibility node busy; GPUI has no builder for this AccessKit flag.
+pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
+    Wrap(el, busy, ak::Node::set_busy)
+}
+struct Wrap<E>(E, bool, fn(&mut ak::Node));
 #[cfg(not(feature = "gpui-blanket-into-element"))]
 impl<E: Element> IntoElement for Wrap<E> {
     type Element = Self;
@@ -217,7 +221,7 @@ impl<L: 'static, P: 'static, E: Element<RequestLayoutState = L, PrepaintState = 
     fn write_a11y_info(&self, n: &mut ak::Node) {
         self.0.write_a11y_info(n);
         if self.1 {
-            n.set_disabled();
+            self.2(n);
         }
     }
     fn request_layout(&mut self, g: G, i: I, w: &mut Window, c: &mut App) -> (LayoutId, L) {

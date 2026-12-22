@@ -1,0 +1,141 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface ChoiceProjection {
+    readonly checked: boolean;
+    readonly mounts: number;
+}
+export interface ChoiceHandle extends ChoiceProjection {
+}
+const ChoiceKey = Symbol();
+const readChoiceOwner = (vm: object) => (vm as {
+    [ChoiceKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: ChoiceHandle;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[ChoiceKey];
+const Choice = Vue.extend({
+    name: "Choice",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "Remember me"
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ChoiceProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "Remember me" : readText($vm.label, "Choice.label"),
+            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Choice.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        const checked = Vue.observable({
+            value: false as boolean
+        });
+        const mounts = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function mounted(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                mounts.value = Object.freeze({
+                    value: mounts.value.value + 1
+                });
+                return;
+            });
+        }
+        function toggle(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                checked.value = !checked.value;
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(toggle());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        Object.defineProperty($vm, ChoiceKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        style: readCallback($vm.appearance, "Choice.appearance")?.(Object.freeze({
+                            checked: checked.value,
+                            mounts: mounts.value.value
+                        })),
+                        attrs: {
+                            role: "checkbox",
+                            "aria-disabled": $renderInputs.disabled ? "true" : "false",
+                            "aria-checked": checked.value ? "true" : "false",
+                            "data-pui-a11y-actions": "activate"
+                        }
+                    }, [$renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get checked(): boolean {
+                        $owner.read();
+                        return checked.value;
+                    },
+                    get mounts(): number {
+                        $owner.read();
+                        return mounts.value.value;
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(mounted());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readChoiceOwner(this).render(h);
+    },
+    computed: {
+        handle(): ChoiceHandle {
+            return readChoiceOwner(this).handle;
+        }
+    },
+    mounted() {
+        readChoiceOwner(this).mounted();
+    },
+    activated() {
+        readChoiceOwner(this).activated();
+    },
+    deactivated() {
+        readChoiceOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readChoiceOwner(this).beforeDestroy();
+    }
+});
+export { Choice };

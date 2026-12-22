@@ -6,9 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { PROTO_TARGETS, numberBits } from '@proto.ui/compiler/ir';
-import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3 } from '@proto.ui/compiler/targets/vue3';
@@ -18,12 +16,6 @@ import { authoredContextTaskSource } from './fixtures/authoring-source.mjs';
 
 const require = createRequire(import.meta.url);
 const compilerRoot = fileURLToPath(new URL('../', import.meta.url));
-const anatomyFixture = fileURLToPath(
-  new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url)
-);
-const anatomyProject = fileURLToPath(
-  new URL('./fixtures/authoring-anatomy/tsconfig.json', import.meta.url)
-);
 
 async function typecheckGenerated(t, target, code, extraFiles = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), `proto-wave4-${target}-`));
@@ -475,23 +467,6 @@ test('unreachable lifetime:view task is pruned without crashing, emitting bindVi
       `[${target}] unreachable view task leaked OwnedTaskGroup`
     );
     await typecheckGenerated(t, target, code);
-  }
-});
-
-test('authored anatomy fixture still produces and typechecks across all TS targets', async (t) => {
-  const program = createProtoProgram({
-    rootNames: [anatomyFixture],
-    project: anatomyProject,
-  });
-  const produced = produceComponentIR(program, {
-    fileName: anatomyFixture,
-    publicName: 'Selector',
-    exportName: 'default',
-  });
-  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-  validateComponent(produced.component);
-  for (const [target, emit] of EMITTERS) {
-    await typecheckGenerated(t, target, emit(produced.component));
   }
 });
 

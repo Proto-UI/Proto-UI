@@ -97,6 +97,9 @@ function supportsRustCapability(
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
   if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
   if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
+  // A native callback has nowhere to return a value a serialized body completes later.
+  if (c.kind === 'accessible')
+    return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');
   if (c.kind === 'geometry')
     return (
       supportsRustGeometryCallback(ir, fn) &&
@@ -202,7 +205,9 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
-        (ir.capabilities.some((c) => c.kind !== 'geometry' && c.kind !== 'control-label') ||
+        (ir.capabilities.some(
+          (c) => !['geometry', 'accessible', 'control-label'].includes(c.kind)
+        ) ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))

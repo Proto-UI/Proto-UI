@@ -10,7 +10,6 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '../src/producer.ts';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -208,14 +207,6 @@ function assertSyntheticTree(file) {
   assert.ok(statements > 5, 'expected synthetic statements for the lowered React module');
 }
 
-function trapLegacyWriter() {
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
-}
-
 function load(sourceText) {
   const { outputText } = ts.transpileModule(sourceText, {
     compilerOptions: {
@@ -257,7 +248,7 @@ function setupDom(t) {
   return window;
 }
 
-test('localOnly Context-key admission is opt-in, synthetic, fail-closed, and traps legacy CodeWriter', async (t) => {
+test('localOnly Context-key admission is opt-in, synthetic and fail-closed', async (t) => {
   const ir = await produceAuthored(t, composedContextSource, 'ContextWithLocalLeaves');
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.ir.keys.length, 1);
@@ -304,7 +295,6 @@ test('localOnly Context-key admission is opt-in, synthetic, fail-closed, and tra
   );
 
   // Trap CodeWriter and prove the admitted native module does not reach it.
-  trapLegacyWriter(t);
   assert.throws(() => emitReact(withPreferences), /no legacy fallback/);
 
   const file = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
@@ -350,8 +340,6 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
   assert.equal(unusedUnit.bodies.get(unusedPrivate.id).localOnly, true);
   assert.equal(supportsLocalModule(unusedUnit), false);
   assert.equal(supportsLocalModule(unusedUnit, { localOnlyContextKeys: true }), true);
-
-  trapLegacyWriter(t);
 
   // 1. Exported record Context key retains full validation and structural equality while LocalCounter stays lean.
   const exportedCode = emitReact(exportedRecord);
@@ -433,7 +421,6 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
 
 test('composed Context provider retains localOnly keyed leaf state across Context updates', async (t) => {
   const ir = await produceAuthored(t, composedContextSource, 'ContextWithLocalLeaves');
-  trapLegacyWriter(t);
   const window = setupDom(t);
   const React = require('react');
   const { createRoot } = require('react-dom/client');

@@ -17,6 +17,7 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
+import { GPUI_ROLES } from './gpui-roles.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject } from './validate.ts';
 
@@ -43,9 +44,10 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
 };
 const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
-export const hasButtonRole = (
+/** Whether a node is an activation surface: focusable, clickable and a button unless it names a role. */
+export const isActivationSurface = (
   view: ViewNode,
-  accessible: CapabilityUse | undefined,
+  accessible: CapabilityUse<'accessible'> | undefined,
   connections?: readonly EventConnection[]
 ) =>
   view.kind === 'element' &&
@@ -53,9 +55,25 @@ export const hasButtonRole = (
     view.tag === 'button' ||
     view.activate ||
     view.disabled ||
+    accessible?.callback ||
     accessible?.inputs.find((input) => input.name === 'disabled')?.fn ||
     connections?.some((c) => c.event === 'press.commit')
   );
+
+/** The authored or implied accessible role, as spelled by AccessKit. */
+export function gpuiRole(
+  view: ViewNode,
+  accessible: CapabilityUse<'accessible'> | undefined,
+  connections?: readonly EventConnection[]
+): (typeof GPUI_ROLES)[keyof typeof GPUI_ROLES] | 'Section' | undefined {
+  const authored = accessible?.meta?.role as keyof typeof GPUI_ROLES | undefined;
+  if (authored) return GPUI_ROLES[authored];
+  if (isActivationSurface(view, accessible, connections)) return 'Button';
+  if (view.kind === 'element' && view.tag === 'section') return 'Section';
+  // GPUI reports no node without a role. Like an unnamed `div`, a root that only declares
+  // accessible facts is a group, which is what platform mappings give the generic role.
+  return accessible?.inputs.length ? 'Group' : undefined;
+}
 
 function connectionReason({ scope, event, payload, response }: EventConnection) {
   if (scope && !GPUI_GLOBAL_EVENTS.has(event))
@@ -85,7 +103,7 @@ export function admitGpui(unit: LoweredUnit): void {
         'GPUI: accessible pressed and checked cannot both target aria_toggled on the same root.',
         [body.id, pressed.fn, checked.fn]
       );
-    if (pressed && !hasButtonRole(body.view, accessible, body.connections))
+    if (pressed && gpuiRole(body.view, accessible, body.connections) !== 'Button')
       reject(
         'host-lowering',
         pressed.source,

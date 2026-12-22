@@ -120,14 +120,6 @@
     }
   }
 
-  /* Keep native disclosure triangles inline with Typography-wrapped <summary> text. */
-  main[data-pagefind-body]
-    details
-    > summary
-    :is([data-site-typography-carrier], [data-typography-prototype], [data-site-typography-slot]) {
-    display: inline;
-  }
-
   main[data-pagefind-body] h3 {
     @apply scroll-m-20 text-xl leading-snug font-semibold tracking-tight;
   }
@@ -269,11 +261,7 @@
     color: var(--site-bootstrap-foreground);
     font-weight: 700;
   }
-  [data-site-library-family='duostrap']
-    main[data-pagefind-body]
-    table
-    tbody
-    tr:nth-child(odd) {
+  [data-site-library-family='duostrap'] main[data-pagefind-body] table tbody tr:nth-child(odd) {
     background: color-mix(in oklab, var(--site-bootstrap-muted, #f9f9f9) 65%, transparent);
   }
   [data-site-library-family='duostrap'] main[data-pagefind-body] table td + td,
@@ -543,4 +531,14 @@
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+}
+
+/* Keep native disclosure triangles inline with Typography-wrapped <summary> text.
+ * Must stay unlayered: the WC adapter ships an unlayered .pui-host-root display:block
+ * fallback that would otherwise outrank layered rules and drop the label to a second line. */
+main[data-pagefind-body]
+  details
+  > summary
+  :is([data-site-typography-carrier], [data-typography-prototype], [data-site-typography-slot]) {
+  display: inline;
 }

@@ -1,0 +1,86 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface ChoiceProps {
+    readonly label?: string;
+    readonly disabled?: boolean;
+    readonly appearance?: (projection: ChoiceProjection) => CSSProperties;
+    readonly ref?: Ref<ChoiceHandle>;
+}
+export interface ChoiceProjection {
+    readonly checked: boolean;
+    readonly mounts: number;
+}
+export interface ChoiceHandle extends ChoiceProjection {
+}
+const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        bindPress(_root, $signal, { commit: [() => {
+                    observeNativeAction(toggle());
+                }] }, () => {
+            const $inputs = $owner.read();
+            return !$inputs.disabled;
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "Choice.label") : "Remember me";
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Choice.disabled") : false;
+    const $owner = useRetainedInputs({
+        label: label,
+        disabled: disabled
+    });
+    const [checked, set_checked] = useState<boolean>(() => false);
+    const checkedRef = useRef(checked);
+    const [mounts, set_mounts] = useState<number>(() => 0);
+    const mountsRef = useRef(mounts);
+    function mounted(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_mounts(mountsRef.current = mountsRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function toggle(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_checked(checkedRef.current = !checkedRef.current);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    useCreatedActions($owner, () => {
+        observeNativeAction(mounted());
+    });
+    const $handle = useRef<ChoiceHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get checked(): boolean {
+            $owner.read();
+            return checkedRef.current;
+        },
+        get mounts(): number {
+            $owner.read();
+            return mountsRef.current;
+        }
+    }), [$owner], createElement("div", {
+        ref: $bindView,
+        style: readCallback(props.appearance, "Choice.appearance")?.(Object.freeze({
+            checked: checked,
+            mounts: mounts
+        })),
+        role: "checkbox",
+        "aria-disabled": disabled ? "true" : "false",
+        "aria-checked": checked ? "true" : "false",
+        "data-pui-a11y-actions": "activate"
+    }, label));
+});
+export { Choice };

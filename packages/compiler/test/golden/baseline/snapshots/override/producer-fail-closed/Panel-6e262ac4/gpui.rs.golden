@@ -91,7 +91,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div().id(("Panel", cx.entity_id()));
+            let mut node = g::div().id(("Panel", cx.entity_id())).role(g::Role::Group);
             node = node.aria_label(Str::from(""));
             if let Some(a) = &self.appearance {
                 a(&self.projection(), node.style());
