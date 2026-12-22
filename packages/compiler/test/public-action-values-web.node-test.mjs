@@ -1511,13 +1511,11 @@ test('a Context key cannot replace a public handle export', () => {
     );
 });
 
-test('public view lifetimes require an element even when a provider wraps a slot', () => {
+test('a React view lifetime requires an element even when a provider wraps a slot', () => {
   const ir = lifecycleCounter();
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  for (const target of Object.keys(modernTargets))
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false);
   assert.throws(() => emitReact(ir), /no legacy fallback/);
 });
 

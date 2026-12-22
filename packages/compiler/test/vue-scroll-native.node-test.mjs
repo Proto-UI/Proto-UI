@@ -184,24 +184,6 @@ export default definePrototype({
 });
 `;
 
-const composedScrollSource = `import { definePrototype } from '@proto.ui/core/authoring';
-
-const Leaf = definePrototype({
-  name: 'scroll-leaf',
-  setup() {
-    return (view) => view.el('span', {}, ['Leaf']);
-  },
-});
-
-export default definePrototype({
-  name: 'composed-scroll',
-  setup(def) {
-    def.view.scroll({ mode: 'vertical', preserveAnchor: true });
-    return (view) => view.el('section', {}, [view.child(Leaf, { key: 'leaf', props: {} })]);
-  },
-});
-`;
-
 function withNullaryCallback(base) {
   const ir = structuredClone(base);
   const src = ir.source;
@@ -392,7 +374,7 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
   const contextProbe = produce(contextScrollSource, 'ContextScroll');
   const bareProbe = produce(bareScrollSource, 'BareScroll');
   const controlledProbe = produce(controlledScrollSource, 'ControlledScroll');
-  const nullaryProbe = withNullaryCallback(bareProbe);
+
   const programs = [
     anchored,
     verticalProbe,
@@ -409,16 +391,7 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
     const emitted = [];
     for (const ir of programs) {
       const unit = analyzeComponent(ir, target);
-      assert.equal(
-        supportsLocalModule(unit),
-        false,
-        `${target} ${ir.name} requires explicit opt-in`
-      );
-      assert.equal(
-        supportsLocalModule(unit, { capabilities: ['scroll'] }),
-        true,
-        `${target} ${ir.name} admitted`
-      );
+      assert.equal(supportsLocalModule(unit), true, `${target} ${ir.name} admitted`);
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
       assert.doesNotMatch(
@@ -467,14 +440,10 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const verticalProbe = produce(verticalProbeSource, 'ScrollProbe');
   const multiCap = produce(multiCapScrollSource, 'MultiCapScroll');
   const nullaryProbe = withNullaryCallback(produce(bareScrollSource, 'NullaryScroll'));
-  const rows = authoredPresentation('Rows');
-  const presentation = produce(composedScrollSource, 'ComposedScroll');
 
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(verticalProbe, target);
-    assert.equal(supportsLocalModule(unit), false);
-    assert.equal(supportsLocalModule(unit, { capabilities: ['overlay'] }), false);
-    assert.equal(supportsLocalModule(unit, options), true);
+    assert.equal(supportsLocalModule(unit), true);
 
     for (const [label, patch] of [
       ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
@@ -484,30 +453,17 @@ test('scroll admission follows TargetDescription realizations and fails closed',
       ['callback none', (cur) => ({ ...cur, callback: 'none' })],
       ['callback nullary', (cur) => ({ ...cur, callback: 'nullary' })],
     ]) {
-      assert.equal(
-        supportsLocalModule(withRealization(unit, patch), options),
-        false,
-        `${target}: ${label}`
-      );
+      assert.equal(supportsLocalModule(withRealization(unit, patch)), false, `${target}: ${label}`);
     }
 
     assert.equal(
-      supportsLocalModule(analyzeComponent(multiCap, target), options),
+      supportsLocalModule(analyzeComponent(multiCap, target)),
       false,
       `${target} rejects extra capabilities`
     );
+
     assert.equal(
-      supportsLocalModule(analyzeComponent(rows, target), options),
-      false,
-      `${target} keeps scroll+window on legacy`
-    );
-    assert.equal(
-      supportsLocalModule(analyzeComponent(presentation, target), options),
-      false,
-      `${target} keeps composed presentation on legacy`
-    );
-    assert.equal(
-      supportsLocalModule(analyzeComponent(nullaryProbe, target), options),
+      supportsLocalModule(analyzeComponent(nullaryProbe, target)),
       true,
       `${target} admits a zero-argument scroll callback`
     );
@@ -519,7 +475,7 @@ test('scroll admission follows TargetDescription realizations and fails closed',
     geometryEffects: undefined,
   });
   const wcUnit = analyzeComponent(verticalProbe, 'web-components');
-  assert.equal(supportsLocalModule(wcUnit), false, 'web-components default admission unchanged');
+
   assert.throws(
     () => lowerLocalModule(wcUnit, withoutGeometryEffects, options),
     (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
@@ -539,7 +495,7 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const ping = badPayload.behaviors.find((fn) => fn.binding.id === 'act_ping');
   ping.params = [{ id: 'bad', name: 'bad', type: 'text', source: badPayload.source }];
   assert.equal(
-    supportsLocalModule(analyzeComponent(badPayload, 'vue3'), options),
+    supportsLocalModule(analyzeComponent(badPayload, 'vue3')),
     false,
     'non-ScrollSample payload rejected'
   );

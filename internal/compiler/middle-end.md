@@ -65,7 +65,7 @@ The module compiler uses checked execution, commit, task and storage plans for o
 
 `emit/typescript-input.ts` builds the native event listener. A response captures committed dependencies before reading native facts. Nested pure calls use the same values even when a getter reenters the component. The action runs after any cancellation and reads current state. Retiring the view during sampling or cancellation stops delivery.
 
-`supportsLocalModule` still selects a whole-module route. A task extern that does not declare the target is admitted and rejected by the shared binding as `extern-unbound`. Logical children, anatomy families, capabilities and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
+`supportsLocalModule` decides whether a component lowers on a TypeScript target. It reads only the analysed unit and its target description, so every target applies the same rules. A target whose slot root can own a view sets `slotRootOwner`. A task extern that does not declare the target is admitted and rejected by the shared binding as `extern-unbound`. A component outside these rules gets a `host-lowering` diagnostic; there is no other emitter.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 

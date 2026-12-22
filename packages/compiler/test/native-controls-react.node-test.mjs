@@ -301,10 +301,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       multiEditorIr,
     ]) {
       const unit = analyzeComponent(ir, 'react');
-      const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
-        keyedChildren: true,
-        capabilities: ['file-picker', 'image-view', 'text-control'],
-      });
+      const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true));
       assert.ok(ast, `expected synthetic AST for ${ir.name}`);
       assertSyntheticTree(ast);
     }
@@ -348,20 +345,16 @@ test('native React file-picker and text-control lowering', async (t) => {
         'text-control callback/name on flutter'
       );
 
-      const opts = { capabilities: ['file-picker', 'image-view', 'text-control'] };
       const pickerUnit = analyzeComponent(pickerIr, 'react');
       const pictureUnit = analyzeComponent(pictureIr, 'react');
       const stateUnit = analyzeComponent(stateEditorIr, 'react');
       const singleUnit = analyzeComponent(singleEditorIr, 'react');
       const multiUnit = analyzeComponent(multiEditorIr, 'react');
-
-      assert.equal(supportsLocalModule(pickerUnit, opts), true);
-      assert.equal(supportsLocalModule(pictureUnit, opts), true);
-      assert.equal(supportsLocalModule(stateUnit, opts), true);
-      assert.equal(supportsLocalModule(singleUnit, opts), true);
-      assert.equal(supportsLocalModule(multiUnit, opts), true);
-      assert.equal(supportsLocalModule(pickerUnit), false, 'requires explicit capability opt-in');
-      assert.equal(supportsLocalModule(stateUnit), false, 'requires explicit capability opt-in');
+      assert.equal(supportsLocalModule(pickerUnit), true);
+      assert.equal(supportsLocalModule(pictureUnit), true);
+      assert.equal(supportsLocalModule(stateUnit), true);
+      assert.equal(supportsLocalModule(singleUnit), true);
+      assert.equal(supportsLocalModule(multiUnit), true);
 
       const withRealization = (unit, kind, patch) => {
         const nextRealization = patch(unit.description.realizations[kind]);
@@ -397,7 +390,7 @@ test('native React file-picker and text-control lowering', async (t) => {
         ['excluding native-control root', (r) => ({ ...r, roots: ['element'] })],
       ]) {
         assert.equal(
-          supportsLocalModule(withRealization(pickerUnit, 'file-picker', patch), opts),
+          supportsLocalModule(withRealization(pickerUnit, 'file-picker', patch)),
           false,
           `file-picker: ${label}`
         );
@@ -406,40 +399,35 @@ test('native React file-picker and text-control lowering', async (t) => {
       // TargetDescription mutations genuinely govern admission for text-control.
       assert.equal(
         supportsLocalModule(
-          withRealization(multiUnit, 'text-control', (r) => ({ ...r, multiline: undefined })),
-          opts
+          withRealization(multiUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))
         ),
         false,
         'multiline text-control requires realization.multiline'
       );
       assert.equal(
         supportsLocalModule(
-          withRealization(stateUnit, 'text-control', (r) => ({ ...r, multiline: undefined })),
-          opts
+          withRealization(stateUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))
         ),
         true,
         'single-line text-control does not require realization.multiline'
       );
       assert.equal(
         supportsLocalModule(
-          withRealization(singleUnit, 'text-control', (r) => ({ ...r, callback: 'none' })),
-          opts
+          withRealization(singleUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))
         ),
         false,
         'callback-bearing text-control rejects callback: none'
       );
       assert.equal(
         supportsLocalModule(
-          withRealization(stateUnit, 'text-control', (r) => ({ ...r, callback: 'none' })),
-          opts
+          withRealization(stateUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))
         ),
         true,
         'callback-free text-control stays admitted with callback: none'
       );
       assert.equal(
         supportsLocalModule(
-          withRealization(multiUnit, 'text-control', (r) => ({ ...r, modes: ['single'] })),
-          opts
+          withRealization(multiUnit, 'text-control', (r) => ({ ...r, modes: ['single'] }))
         ),
         false,
         'multiline text-control rejects single-only modes'
@@ -449,14 +437,10 @@ test('native React file-picker and text-control lowering', async (t) => {
       for (const ir of [pickerIr, stateEditorIr]) {
         assert.throws(
           () =>
-            lowerLocalModule(
-              analyzeComponent(ir, 'react'),
-              (ctx) => {
-                const host = reactLocalBinding(ctx, true);
-                return { ...host, sync: undefined };
-              },
-              opts
-            ),
+            lowerLocalModule(analyzeComponent(ir, 'react'), (ctx) => {
+              const host = reactLocalBinding(ctx, true);
+              return { ...host, sync: undefined };
+            }),
           (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
           `${ir.name} without host.sync`
         );
@@ -466,7 +450,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
       const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
       assert.equal(
-        supportsLocalModule(analyzeComponent(focusEditorIr, 'react'), opts),
+        supportsLocalModule(analyzeComponent(focusEditorIr, 'react')),
         true,
         'focus + text-control must lower natively'
       );
@@ -476,10 +460,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
       assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
       assert.equal(
-        supportsLocalModule(analyzeComponent(composedControlsIr, 'react'), {
-          ...opts,
-          keyedChildren: true,
-        }),
+        supportsLocalModule(analyzeComponent(composedControlsIr, 'react')),
         true,
         'composed native controls now lower natively'
       );

@@ -8,7 +8,6 @@ import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
 import {
-  WEB_COMPONENTS_ADMITTED_CAPABILITIES,
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
   supportsWebComponentsLocal,
@@ -39,14 +38,6 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
-    keyedChildren: true,
-    dynamicChildKeys: true,
-    localOnlyContextKeys: true,
-    elementActivate: true,
-    sharedControlledLocals: true,
-    anatomy: true,
-    slotRoot: true,
-    capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) {

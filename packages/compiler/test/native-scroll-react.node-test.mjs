@@ -97,9 +97,7 @@ test('a standalone root scroll capability lowers natively on React', () => {
     ['scroll']
   );
   const unit = analyzeComponent(ir, 'react');
-  assert.equal(supportsLocalModule(unit), false, 'requires explicit capability opt-in');
-  assert.equal(supportsLocalModule(unit, { capabilities: ['scroll'] }), true);
-  assert.equal(supportsLocalModule(unit, { capabilities: ['overlay'] }), false);
+  assert.equal(supportsLocalModule(unit), true);
 
   const generated = emitReact(ir);
   assert.match(
@@ -157,7 +155,7 @@ test('admission follows target realizations and preserves bounded fallback', () 
     ['vertical mode', (r) => ({ ...r, modes: ['vertical'] }), true],
   ]) {
     const changed = withRealization(unit, patch);
-    assert.equal(supportsLocalModule(changed, options), expected, label);
+    assert.equal(supportsLocalModule(changed), expected, label);
   }
 
   const callbackFree = analyzeComponent(
@@ -165,18 +163,12 @@ test('admission follows target realizations and preserves bounded fallback', () 
     'react'
   );
   assert.equal(
-    supportsLocalModule(
-      withRealization(callbackFree, (r) => ({ ...r, callback: 'none' })),
-      options
-    ),
+    supportsLocalModule(withRealization(callbackFree, (r) => ({ ...r, callback: 'none' }))),
     true,
     'callback-free scroll stays admitted when the host forbids callbacks'
   );
   assert.equal(
-    supportsLocalModule(
-      withRealization(callbackFree, (r) => ({ ...r, callback: 'nullary' })),
-      options
-    ),
+    supportsLocalModule(withRealization(callbackFree, (r) => ({ ...r, callback: 'nullary' }))),
     true,
     'callback-free scroll stays admitted when the host admits only nullary callbacks'
   );
@@ -185,19 +177,15 @@ test('admission follows target realizations and preserves bounded fallback', () 
     produce(scrollSource({ position: false }), 'AnchorOnlyScroll'),
     'react'
   );
-  assert.equal(supportsLocalModule(preserveOnly, options), true);
+  assert.equal(supportsLocalModule(preserveOnly), true);
   assert.equal(
     supportsLocalModule(
-      withRealization(preserveOnly, (r) => ({ ...r, inputs: ['preserveAnchor'] })),
-      options
+      withRealization(preserveOnly, (r) => ({ ...r, inputs: ['preserveAnchor'] }))
     ),
     true
   );
   assert.equal(
-    supportsLocalModule(
-      withRealization(preserveOnly, (r) => ({ ...r, inputs: ['position'] })),
-      options
-    ),
+    supportsLocalModule(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['position'] }))),
     false
   );
 
@@ -210,7 +198,7 @@ test('admission follows target realizations and preserves bounded fallback', () 
     ['scroll', 'geometry']
   );
   assert.equal(
-    supportsLocalModule(analyzeComponent(sibling, 'react'), options),
+    supportsLocalModule(analyzeComponent(sibling, 'react')),
     false,
     'sibling capability stays outside native admission'
   );
@@ -234,20 +222,14 @@ test('admission follows target realizations and preserves bounded fallback', () 
     'ComposedScroll'
   );
   assert.equal(
-    supportsLocalModule(analyzeComponent(composed, 'react'), {
-      capabilities: ['scroll'],
-      keyedChildren: true,
-    }),
+    supportsLocalModule(analyzeComponent(composed, 'react')),
     true,
     'composed child modules lower natively'
   );
   assert.doesNotMatch(emitReact(composed), /\bbindInputView\b/);
 
   assert.equal(
-    supportsLocalModule(
-      { ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } },
-      options
-    ),
+    supportsLocalModule({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }),
     false,
     'a non-element root is rejected even if realization data permits it'
   );
@@ -293,7 +275,7 @@ test('admission follows target realizations and preserves bounded fallback', () 
     mutate(copy);
     let admitted = false;
     try {
-      admitted = supportsLocalModule(analyzeComponent(copy, 'react'), options);
+      admitted = supportsLocalModule(analyzeComponent(copy, 'react'));
     } catch (error) {
       if (error?.name !== 'ComponentIRDiagnostic') throw error;
     }
@@ -319,7 +301,6 @@ test('admission follows target realizations and preserves bounded fallback', () 
     ['vue3', emitVue3],
     ['web-components', emitWebComponents],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
     assert.match(emit(ir), /\bViewGeometry\b/, target);
     assert.match(emit(ir), /\bbindScroll\b/, target);
     assert.doesNotMatch(emit(ir), /\bbindInputView\b/, target);

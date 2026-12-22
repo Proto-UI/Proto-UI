@@ -404,7 +404,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           const roleAt = sourceSpanOf(role.source) ?? at;
           if (typeof role.name !== 'string' || !role.name)
             reject('ir-shape', roleAt, 'Anatomy role requires a nonempty name.');
-          if (roleNames.has(role.name)) reject('ir-shape', roleAt, `Duplicate anatomy role ${role.name}.`);
+          if (roleNames.has(role.name))
+            reject('ir-shape', roleAt, `Duplicate anatomy role ${role.name}.`);
           roleNames.add(role.name);
           if (typeof role.focusSelf !== 'boolean')
             reject('ir-shape', roleAt, 'Anatomy role requires focusSelf boolean.');
@@ -421,7 +422,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
                 (typeof max !== 'number' && max !== '*') ||
                 (typeof max === 'number' && (!Number.isInteger(max) || max < min))
               )
-                reject('ir-shape', sourceSpanOf(role.cardinality.source) ?? roleAt, 'Invalid anatomy cardinality.');
+                reject(
+                  'ir-shape',
+                  sourceSpanOf(role.cardinality.source) ?? roleAt,
+                  'Invalid anatomy cardinality.'
+                );
             }
           }
           for (const state of requireArrayField(role, 'states', 'object', roleAt))
@@ -441,16 +446,30 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             }
         }
       const relationKeys = new Set<string>();
-      const rawRelations = family.relations === undefined ? [] : requireArrayField(family, 'relations', 'object', at);
+      const rawRelations =
+        family.relations === undefined ? [] : requireArrayField(family, 'relations', 'object', at);
       for (const relation of rawRelations)
         if (isObjectRecord(relation)) {
           const relationAt = sourceSpanOf(relation.source) ?? at;
-          if (relation.kind !== 'contains' || typeof relation.parent !== 'string' || typeof relation.child !== 'string')
-            reject('ir-shape', relationAt, 'Anatomy relation requires contains kind and string endpoints.');
+          if (
+            relation.kind !== 'contains' ||
+            typeof relation.parent !== 'string' ||
+            typeof relation.child !== 'string'
+          )
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation requires contains kind and string endpoints.'
+            );
           if (!roleNames.has(relation.parent) || !roleNames.has(relation.child))
-            reject('ir-shape', relationAt, 'Anatomy relation endpoints must reference declared roles.');
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation endpoints must reference declared roles.'
+            );
           const key = `${relation.kind}:${relation.parent}:${relation.child}`;
-          if (relationKeys.has(key)) reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
+          if (relationKeys.has(key))
+            reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
           relationKeys.add(key);
         }
     }
@@ -1091,7 +1110,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             const target = entry.target;
             if (typeof target === 'string' && target.length > 0) continue;
             if (isObjectRecord(target) && 'kind' in target && target.kind === 'part') {
-              const fam = typeof target.family === 'string' ? families.get(target.family) : undefined;
+              const fam =
+                typeof target.family === 'string' ? families.get(target.family) : undefined;
               if (
                 !fam ||
                 typeof target.role !== 'string' ||

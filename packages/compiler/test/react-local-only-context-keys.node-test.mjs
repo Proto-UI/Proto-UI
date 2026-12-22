@@ -248,7 +248,7 @@ function setupDom(t) {
   return window;
 }
 
-test('localOnly Context-key admission is opt-in, synthetic and fail-closed', async (t) => {
+test('localOnly Context-key admission is synthetic and fail-closed', async (t) => {
   const ir = await produceAuthored(t, composedContextSource, 'ContextWithLocalLeaves');
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.ir.keys.length, 1);
@@ -257,42 +257,19 @@ test('localOnly Context-key admission is opt-in, synthetic and fail-closed', asy
   assert.equal(unit.bodies.get('LocalCounter').localOnly, true);
   assert.equal(unit.bodies.get('StaticDivider').localOnly, true);
 
-  // Default and non-opt-in callers remain unchanged.
-  assert.equal(supportsLocalModule(unit), false);
-  assert.equal(supportsLocalModule(unit, false), false);
-  assert.equal(supportsLocalModule(unit, true), false);
-  assert.equal(supportsLocalModule(unit, { keyedChildren: true }), false);
-  assert.equal(supportsLocalModule(unit, { localOnlyContextKeys: true }), false);
-  assert.equal(
-    supportsLocalModule(unit, { keyedChildren: true, localOnlyContextKeys: true }),
-    true
-  );
-  for (const target of ['vue3', 'vue2', 'web-components'])
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
+  assert.equal(supportsLocalModule(unit), true);
   assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
 
-  // Negative controls stay fail-closed even with both options enabled.
+  // Negative controls stay fail-closed .
   const withPreferences = {
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withPreferences, 'react'), {
-      keyedChildren: true,
-      localOnlyContextKeys: true,
-    }),
-    false
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(withPreferences, 'react')), false);
   const withRequiredChildProp = structuredClone(ir);
   const divider = withRequiredChildProp.components.find((body) => body.id === 'StaticDivider');
   divider.props = [...divider.props, bind('requiredChildLabel', 'text')];
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withRequiredChildProp, 'react'), {
-      keyedChildren: true,
-      localOnlyContextKeys: true,
-    }),
-    false
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(withRequiredChildProp, 'react')), false);
 
   // Trap CodeWriter and prove the admitted native module does not reach it.
   assert.throws(() => emitReact(withPreferences), /no legacy fallback/);
@@ -300,8 +277,6 @@ test('localOnly Context-key admission is opt-in, synthetic and fail-closed', asy
   const file = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
     validate: validateReactProps,
     identifierExports: true,
-    keyedChildren: true,
-    localOnlyContextKeys: true,
   });
   assert.ok(file);
   assertSyntheticTree(file);
@@ -328,8 +303,8 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
   const exportedRecord = localCounterWithKeys({ exported: true, record: true });
   const exportedUnit = analyzeComponent(exportedRecord, 'react');
   assert.equal(exportedUnit.bodies.get(exportedRecord.id).localOnly, true);
-  assert.equal(supportsLocalModule(exportedUnit), false);
-  assert.equal(supportsLocalModule(exportedUnit, { localOnlyContextKeys: true }), true);
+
+  assert.equal(supportsLocalModule(exportedUnit), true);
   assert.equal(
     supportsWebComponentsLocal(analyzeComponent(exportedRecord, 'web-components')),
     true
@@ -338,8 +313,8 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
   const unusedPrivate = localCounterWithKeys({ exported: false, record: true });
   const unusedUnit = analyzeComponent(unusedPrivate, 'react');
   assert.equal(unusedUnit.bodies.get(unusedPrivate.id).localOnly, true);
-  assert.equal(supportsLocalModule(unusedUnit), false);
-  assert.equal(supportsLocalModule(unusedUnit, { localOnlyContextKeys: true }), true);
+
+  assert.equal(supportsLocalModule(unusedUnit), true);
 
   // 1. Exported record Context key retains full validation and structural equality while LocalCounter stays lean.
   const exportedCode = emitReact(exportedRecord);

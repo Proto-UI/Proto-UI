@@ -98,9 +98,7 @@ function partOwnerElementId(entry: PartKeyOwnerEntry): string {
 }
 
 function readAttributeTokens(element: Element, attribute: string): string[] {
-  return (element.getAttribute(attribute) ?? '')
-    .split(/\s+/)
-    .filter((token) => token.length > 0);
+  return (element.getAttribute(attribute) ?? '').split(/\s+/).filter((token) => token.length > 0);
 }
 
 export type AccessiblePartRelationFact =
@@ -130,10 +128,7 @@ export function createAccessiblePartRelations() {
   let unsubs: (() => void)[] = [];
   let roleSubs: (() => void)[] = [];
   let roleSubsKey = '';
-  const attrState = new Map<
-    string,
-    { owned: string[]; baseline: string[] }
-  >();
+  const attrState = new Map<string, { owned: string[]; baseline: string[] }>();
 
   const update = () => {
     const el = root;
@@ -176,13 +171,9 @@ export function createAccessiblePartRelations() {
       const prev = attrState.get(attribute);
       const prevOwned = new Set(prev?.owned ?? []);
       const baselineSet = new Set(prev?.baseline ?? []);
-      const retained = current.filter(
-        (token) => !prevOwned.has(token) || baselineSet.has(token)
-      );
+      const retained = current.filter((token) => !prevOwned.has(token) || baselineSet.has(token));
       const nextTokens =
-        replace && matching.length > 0
-          ? desired
-          : [...new Set([...retained, ...desired])];
+        replace && matching.length > 0 ? desired : [...new Set([...retained, ...desired])];
       const nextValue = nextTokens.length ? nextTokens.join(' ') : null;
       if (nextValue === null) {
         if (el.hasAttribute(attribute)) el.removeAttribute(attribute);
@@ -280,8 +271,7 @@ export function createAccessiblePartRelations() {
           element,
           readKey: () => ownKey ?? '',
           fallbackId:
-            ownParticipant.idOfSelf() ||
-            `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
+            ownParticipant.idOfSelf() || `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
         };
         let byRole = partKeyOwnersByDomain.get(domain);
         if (!byRole) {

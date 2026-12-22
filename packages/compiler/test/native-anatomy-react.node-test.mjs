@@ -349,15 +349,9 @@ test('native React anatomy lowering produces synthetic TypeScript', async (t) =>
     ['Deck', deckIr],
   ]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(
-      supportsLocalModule(unit, true, true),
-      true,
-      `${name} should be natively admitted`
-    );
+    assert.equal(supportsLocalModule(unit), true, `${name} should be natively admitted`);
     const file = lowerLocalModule(unit, reactLocalBinding, {
       identifierExports: true,
-      keyedChildren: true,
-      anatomy: true,
     });
     assert.ok(file, `${name} should lower to a native AST SourceFile`);
     assertSyntheticTree(file);
@@ -378,15 +372,6 @@ test('native React anatomy lowering produces synthetic TypeScript', async (t) =>
 });
 
 test('anatomy admission has no predicate weakening across targets and excluded capabilities', async (t) => {
-  const selectorIr = await authored(t, selectorSource, 'Selector');
-  for (const target of ['vue3', 'vue2', 'web-components']) {
-    assert.equal(
-      supportsLocalModule(analyzeComponent(selectorIr, target)),
-      false,
-      `${target} must not admit anatomy without its own native anatomy host`
-    );
-  }
-
   const cases = [
     [
       'focusable role with asFocusable',
@@ -432,7 +417,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
        } });`,
     'Observed'
   );
-  assert.equal(supportsLocalModule(analyzeComponent(observed, 'react'), true, true), true);
+  assert.equal(supportsLocalModule(analyzeComponent(observed, 'react')), true);
   const observedCode = emitReact(observed);
   assert.match(observedCode, /useInputPublication\(/);
   assert.match(observedCode, /\.partsOf\("root"\)/);
@@ -449,7 +434,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     'TriggerAnatomy'
   );
   assert.equal(
-    supportsLocalModule(analyzeComponent(triggerAnatomy, 'react'), true, true),
+    supportsLocalModule(analyzeComponent(triggerAnatomy, 'react')),
     true,
     'anatomy with a native trigger lowers natively'
   );
@@ -476,7 +461,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     'NestedAnatomy'
   );
   assert.equal(
-    supportsLocalModule(analyzeComponent(nestedAnatomy, 'react'), true, true),
+    supportsLocalModule(analyzeComponent(nestedAnatomy, 'react')),
     true,
     'recursive anatomy children lower natively'
   );
@@ -487,11 +472,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
   for (const [label, source] of cases) {
     const ir = await authored(t, source, 'Rejected');
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(
-      supportsLocalModule(unit, true, true),
-      false,
-      `${label} must stay out of native admission`
-    );
+    assert.equal(supportsLocalModule(unit), false, `${label} must stay out of native admission`);
     assert.throws(
       () => emitReact(ir),
       (error) =>
@@ -518,7 +499,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     'FocusCallRoot'
   );
   assert.equal(
-    supportsLocalModule(analyzeComponent(focusCall, 'react'), true, true),
+    supportsLocalModule(analyzeComponent(focusCall, 'react')),
     true,
     'anatomy.focusSelf role call lowers natively'
   );

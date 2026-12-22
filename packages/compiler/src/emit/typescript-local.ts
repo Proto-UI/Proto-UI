@@ -412,7 +412,7 @@ function hasElementActivate(ir: ComponentBody): boolean {
  * module needs one physical element for its view lifetime. Geometry and
  * material capabilities also require that public owner. Context and slots
  * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
+function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
     // Geometry measures the element and material owns a published surface;
     // other capabilities only decorate the view.
@@ -446,7 +446,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.tasks.length ||
-    (elementActivate && hasElementActivate(ir)) ||
+    hasElementActivate(ir) ||
     ir.capabilities.some((cap) => cap.kind === 'anatomy')
   );
 }
@@ -532,11 +532,12 @@ const FOCUS_ROVING_OPS = new Set([
   'focusRoving.configure',
 ]);
 
-function isSupportedOperation(op: string, anatomy: boolean): boolean {
+function isSupportedOperation(op: string): boolean {
   return (
     hasTsOperation(op) ||
     FOCUS_ROVING_OPS.has(op) ||
-    (anatomy && (ANATOMY_OPS.has(op) || op.startsWith('anatomy:')))
+    ANATOMY_OPS.has(op) ||
+    op.startsWith('anatomy:')
   );
 }
 
@@ -585,10 +586,8 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
 function supportsNativeHitParticipation(
   unit: LoweredUnit,
   body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
+  info: BodyAnalysis
 ): boolean {
-  if (!capabilities.has('hitParticipation')) return false;
   const binding = info.realizations.get('hitParticipation');
   if (!binding) return false;
   if (
@@ -609,15 +608,9 @@ function supportsNativeHitParticipation(
 /** A root material slot with optional material-rule candidates and optional onSample
  * callback, without sibling capabilities or composed children. Admission reads the
  * selected target description rather than branching on a target name. */
-function supportsNativeMaterial(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
+function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean {
   if (
-    (unit.ir.components.length &&
-      (!unit.ir.components.some((child) => child.id === body.id) ||
-        !capabilities.has('material'))) ||
+    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id)) ||
     body.view.kind !== 'element'
   )
     return false;
@@ -669,17 +662,6 @@ export const ownsPublicInstance = (
   body: ComponentBody = ir
 ): boolean => !bodies.get(body.id)!.localOnly && ownsInstance(body);
 
-export interface LocalAdmissionOptions {
-  keyedChildren?: boolean;
-  dynamicChildKeys?: boolean;
-  localOnlyContextKeys?: boolean;
-  capabilities?: readonly CapabilityKind[];
-  elementActivate?: boolean;
-  sharedControlledLocals?: boolean;
-  anatomy?: boolean;
-  slotRoot?: boolean;
-}
-
 /**
  * Bounded native capability admission driven by the selected target description and middle-end
  * analysis: admits activation-bearing `accessible` roots and callback-bearing `control-label`
@@ -689,8 +671,7 @@ export interface LocalAdmissionOptions {
 function supportsNativeAccessibility(
   unit: LoweredUnit,
   ir: ComponentBody,
-  info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>
+  info: BodyAnalysis
 ): boolean {
   const accessibility = ir.capabilities.filter(
     (cap) => cap.kind === 'accessible' || cap.kind === 'control-label'
@@ -699,12 +680,13 @@ function supportsNativeAccessibility(
   if (
     (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id)) ||
     ir.view.kind !== 'element' ||
+    // One click would run both the element's own activation and this callback.
+    ir.view.activate ||
     ir.view.tag === 'native-control'
   )
     return false;
   if (!accessibility.some((cap) => Boolean(cap.callback))) return false;
   for (const cap of accessibility) {
-    if (!admitted.has(cap.kind)) return false;
     const realization = unit.description.realizations[cap.kind];
     if (realization.role === 'unsupported' || !info.realizations.has(cap.kind)) return false;
     if (realization.roots && !realization.roots.includes(ir.view.kind)) return false;
@@ -741,13 +723,7 @@ function supportsNativeAccessibility(
   return true;
 }
 
-function supportsNativeGeometry(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('geometry')) return false;
+function supportsNativeGeometry(unit: LoweredUnit, ir: ComponentBody, info: BodyAnalysis): boolean {
   if (!info.realizations.has('geometry')) return false;
   if (unit.description.realizations.geometry.role === 'unsupported') return false;
   if (
@@ -768,12 +744,7 @@ function supportsNativeGeometry(
   return callback !== undefined && callback.params.length <= 1;
 }
 
-function supportsNativeFocusRoving(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('focusRoving')) return false;
+function supportsNativeFocusRoving(unit: LoweredUnit, body: ComponentBody): boolean {
   const realization = unit.description.realizations.focusRoving;
   if (realization.role === 'unsupported' || body.view.kind !== 'element') return false;
   const roving = capabilityOf(body.capabilities, 'focusRoving');
@@ -786,12 +757,7 @@ function supportsNativeFocusRoving(
   );
 }
 
-function supportsNativeFocusEntry(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('focusEntry')) return false;
+function supportsNativeFocusEntry(unit: LoweredUnit, body: ComponentBody): boolean {
   const realization = unit.description.realizations.focusEntry;
   if (realization.role === 'unsupported' || body.view.kind !== 'element') return false;
   const entry = capabilityOf(body.capabilities, 'focusEntry');
@@ -809,10 +775,8 @@ function supportsNativeViewInputs(
   unit: LoweredUnit,
   ir: ComponentBody,
   info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>,
   kind: 'positioning' | 'focusScope'
 ): boolean {
-  if (!capabilities.has(kind)) return false;
   if (unit.ir.components.length || !info.realizations.has(kind)) return false;
   if (unit.description.realizations[kind].role === 'unsupported') return false;
   if (
@@ -838,12 +802,7 @@ function supportsNativeViewInputs(
   return true;
 }
 
-function supportsNativePresence(
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('presence')) return false;
+function supportsNativePresence(ir: ComponentBody, info: BodyAnalysis): boolean {
   if (!info.realizations.has('presence')) return false;
   if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
   const presence = capabilityOf(ir.capabilities, 'presence');
@@ -867,13 +826,7 @@ function supportsNativePresence(
 }
 
 /** A root axis gesture surface sharing the target view geometry for measurement. */
-function supportsNativeAxis(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('axis')) return false;
+function supportsNativeAxis(unit: LoweredUnit, ir: ComponentBody, info: BodyAnalysis): boolean {
   if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id))
     return false;
   if (!info.realizations.has('axis')) return false;
@@ -929,13 +882,7 @@ function isScrollSampleType(types: LoweredUnit['ir']['types'], type: ValueType):
 }
 
 /** Admit the bounded native root scroll realization supplied by the selected target. */
-function supportsNativeScroll(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!admitted.has('scroll')) return false;
+function supportsNativeScroll(unit: LoweredUnit, ir: ComponentBody, info: BodyAnalysis): boolean {
   if (
     ir.capabilities.length !== 1 &&
     !(
@@ -984,13 +931,7 @@ function supportsNativeScroll(
   return true;
 }
 
-function supportsNativeWindow(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('window')) return false;
+function supportsNativeWindow(unit: LoweredUnit, body: ComponentBody, info: BodyAnalysis): boolean {
   if (!info.realizations.has('window')) return false;
   if (unit.description.realizations.window.role === 'unsupported') return false;
   if (
@@ -1028,10 +969,8 @@ function supportsNativeWindow(
 function supportsNativeOverlay(
   unit: LoweredUnit,
   body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
+  info: BodyAnalysis
 ): boolean {
-  if (!capabilities.has('overlay')) return false;
   const binding = info.realizations.get('overlay');
   if (!binding) return false;
   if (
@@ -1066,11 +1005,8 @@ function supportsNativeOverlay(
 function supportsNativeOverlaySurface(
   unit: LoweredUnit,
   body: ComponentBody,
-  info: BodyAnalysis,
-  anatomy: boolean,
-  capabilities: ReadonlySet<CapabilityKind>
+  info: BodyAnalysis
 ): boolean {
-  if (!capabilities.has('overlay')) return false;
   if (
     body.view.kind !== 'element' ||
     body.view.tag === 'native-control' ||
@@ -1134,7 +1070,6 @@ function supportsNativeOverlaySurface(
   }
 
   const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
-  if (anatomyCaps.length && !anatomy) return false;
   if (
     anatomyCaps.some(
       (cap) =>
@@ -1163,7 +1098,6 @@ function supportsNativeOverlaySurface(
     kind: 'presence' | 'positioning' | 'focusScope' | 'boundary',
     use: CapabilityUse
   ): boolean => {
-    if (!capabilities.has(kind)) return false;
     const binding = info.realizations.get(kind);
     if (!binding) return false;
     if (binding.roots && !binding.roots.includes('element')) return false;
@@ -1235,7 +1169,7 @@ function supportsNativeOverlaySurface(
   }
   if (
     body.capabilities.some((cap) => cap.kind === 'hitParticipation') &&
-    !supportsNativeHitParticipation(unit, body, info, capabilities)
+    !supportsNativeHitParticipation(unit, body, info)
   )
     return false;
   return true;
@@ -1246,7 +1180,6 @@ function supportsNativeCapabilities(
   unit: LoweredUnit,
   ir: ComponentBody,
   info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>,
   composedChild = false
 ): boolean {
   if (!ir.capabilities.length) return true;
@@ -1263,7 +1196,6 @@ function supportsNativeCapabilities(
   )
     return false;
   const cap = controls[0]!;
-  if (!admitted.has(cap.kind)) return false;
   const realization = unit.description.realizations[cap.kind];
   if (realization.role === 'unsupported' || info.realizations.get(cap.kind) !== realization)
     return false;
@@ -1371,11 +1303,7 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
   if (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
     return 'shared-controlled-local';
   if (!ownsInstance(ir)) {
-    if (
-      [...viewNodes(ir.view)].some(
-        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
-      )
-    )
+    if ([...viewNodes(ir.view)].some((node) => node.kind === 'child'))
       return 'view-child-or-activation';
     if (
       !ir.behaviors.every(
@@ -1430,14 +1358,11 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
 function supportsNativePreferences(
   unit: LoweredUnit,
   body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>,
   slotRoot = false
 ): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
   if (
-    (unit.ir.components.length &&
-      (!unit.ir.components.some((child) => child.id === body.id) ||
-        !capabilities.has('preferences'))) ||
+    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id)) ||
     (body.view.kind !== 'element' && !(slotRoot && body.view.kind === 'slot'))
   )
     return false;
@@ -1471,39 +1396,10 @@ function supportsNativePreferences(
   return ownsInstance(body);
 }
 
-export function supportsLocalModule(
-  unit: LoweredUnit,
-  options: boolean | LocalAdmissionOptions = false,
-  anatomy = false
-): boolean {
+export function supportsLocalModule(unit: LoweredUnit): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
-  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
-  const dynamicChildKeys =
-    typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
-  const localOnlyContextKeys =
-    typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
-  const capabilities = new Set<CapabilityKind>(
-    typeof options === 'boolean' ? [] : (options.capabilities ?? [])
-  );
-  const elementActivate = typeof options === 'boolean' ? false : (options.elementActivate ?? false);
-  const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
-  const sharedControlledLocals =
-    typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
-  const slotRootEnabled = typeof options === 'boolean' ? anatomy : (options.slotRoot ?? false);
-
-  if (isStandaloneNativeRoot(ir)) {
-    return supportsLocalBody(
-      unit,
-      ir,
-      elementActivate,
-      anatomyEnabled,
-      localOnlyContextKeys,
-      sharedControlledLocals,
-      slotRootEnabled,
-      capabilities
-    );
-  }
+  if (isStandaloneNativeRoot(ir)) return supportsLocalBody(unit, ir);
 
   // TypeScript hosts lower keyed children natively: roots composing static,
   // prop-free leaves (including leaves that declare public signals), pure keys
@@ -1515,8 +1411,7 @@ export function supportsLocalModule(
   // signals, non-defaulted omitted child props and window inheritance remain
   // outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
-  if (children.size && !keyedChildren) return false;
-  const richChild = anatomyEnabled && Boolean(ir.families?.length);
+  const richChild = Boolean(ir.families?.length);
   const referenced = new Set<string>();
   if (richChild) {
     const active = new Set<string>();
@@ -1562,7 +1457,6 @@ export function supportsLocalModule(
         const key = body.behaviors.find((fn) => fn.binding.id === node.key);
         const staticKey = staticChildKey(trivialPureValue(key));
         const dynamicKey =
-          dynamicChildKeys &&
           staticKey === undefined &&
           key?.phase === 'pure' &&
           key.params.length === 0 &&
@@ -1570,8 +1464,7 @@ export function supportsLocalModule(
         if (
           (staticKey === undefined && !dynamicKey) ||
           !child ||
-          (node.props.length ? hasSlot(child.view) : false) ||
-          (unit.bodies.get(child.id)!.rendersWindow && !capabilities.has('window'))
+          (node.props.length && hasSlot(child.view))
         )
           return false;
         if (node.props.length) {
@@ -1608,49 +1501,23 @@ export function supportsLocalModule(
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) =>
-      supportsLocalBody(
-        unit,
-        body,
-        elementActivate,
-        anatomyEnabled,
-        localOnlyContextKeys,
-        sharedControlledLocals,
-        slotRootEnabled,
-        capabilities,
-        body.id !== ir.id
-      )
-    )
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, body.id !== ir.id))
   );
 }
 
-function supportsLocalBody(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  elementActivate: boolean,
-  anatomy: boolean,
-  localOnlyContextKeys: boolean,
-  sharedControlledLocals: boolean,
-  slotRoot: boolean,
-  capabilities: ReadonlySet<CapabilityKind>,
-  composedChild = false
-): boolean {
+function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody, composedChild = false): boolean {
   const info = unit.bodies.get(ir.id)!;
+  const slotRoot = unit.description.slotRootOwner;
   if (
-    (!anatomy && unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) ||
-    (!anatomy && unit.ir.families?.length) ||
     [...info.behaviors.values()].some((facts) =>
-      [...facts.capOps].some((op) => !isSupportedOperation(op, anatomy))
+      [...facts.capOps].some((op) => !isSupportedOperation(op))
     )
   )
     return false;
-  if (info.localOnly) return localOnlyContextKeys || !unit.ir.keys.length;
+  if (info.localOnly) return true;
   const pairs = info.inputPublication.controlled;
-  const sharedLocals =
-    pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   const materialAllowed =
-    capabilityOf(ir.capabilities, 'material') !== undefined &&
-    supportsNativeMaterial(unit, ir, capabilities);
+    capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
   const accessibilityCallback = ir.capabilities.some(
     (cap) => (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
   );
@@ -1664,19 +1531,19 @@ function supportsLocalBody(
         cap.kind === 'boundary'
     );
   if (compositeOverlay) {
-    if (!supportsNativeOverlaySurface(unit, ir, info, anatomy, capabilities)) return false;
+    if (!supportsNativeOverlaySurface(unit, ir, info)) return false;
   } else if (
     (ir.capabilities.some((cap) => cap.kind === 'trigger') && !supportsNativeTrigger(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focus') &&
       !supportsNativeFocus(unit, ir, composedChild)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focusRoving') &&
-      !supportsNativeFocusRoving(unit, ir, capabilities)) ||
+      !supportsNativeFocusRoving(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focusEntry') &&
-      !supportsNativeFocusEntry(unit, ir, capabilities)) ||
+      !supportsNativeFocusEntry(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
-      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+      !supportsAnatomyCapabilities(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir, capabilities, slotRoot)) ||
+      !supportsNativePreferences(unit, ir, slotRoot)) ||
     !ir.capabilities
       .filter(
         (cap) =>
@@ -1691,27 +1558,27 @@ function supportsLocalBody(
         use.kind === 'material' || use.kind === 'material-rule'
           ? materialAllowed
           : use.kind === 'file-picker' || use.kind === 'image-view' || use.kind === 'text-control'
-            ? supportsNativeCapabilities(unit, ir, info, capabilities, composedChild)
+            ? supportsNativeCapabilities(unit, ir, info, composedChild)
             : use.kind === 'accessible' || use.kind === 'control-label'
               ? accessibilityCallback
-                ? supportsNativeAccessibility(unit, ir, info, capabilities)
+                ? supportsNativeAccessibility(unit, ir, info)
                 : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit, slotRoot) ?? false)
               : use.kind === 'geometry'
-                ? supportsNativeGeometry(unit, ir, info, capabilities)
+                ? supportsNativeGeometry(unit, ir, info)
                 : use.kind === 'hitParticipation'
-                  ? supportsNativeHitParticipation(unit, ir, info, capabilities)
+                  ? supportsNativeHitParticipation(unit, ir, info)
                   : use.kind === 'positioning' || use.kind === 'focusScope'
-                    ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
+                    ? supportsNativeViewInputs(unit, ir, info, use.kind)
                     : use.kind === 'axis'
-                      ? supportsNativeAxis(unit, ir, info, capabilities)
+                      ? supportsNativeAxis(unit, ir, info)
                       : use.kind === 'presence'
-                        ? supportsNativePresence(ir, info, capabilities)
+                        ? supportsNativePresence(ir, info)
                         : use.kind === 'scroll'
-                          ? supportsNativeScroll(unit, ir, info, capabilities)
+                          ? supportsNativeScroll(unit, ir, info)
                           : use.kind === 'window'
-                            ? supportsNativeWindow(unit, ir, info, capabilities)
+                            ? supportsNativeWindow(unit, ir, info)
                             : use.kind === 'overlay'
-                              ? supportsNativeOverlay(unit, ir, info, capabilities)
+                              ? supportsNativeOverlay(unit, ir, info)
                               : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       )
   )
@@ -1719,19 +1586,16 @@ function supportsLocalBody(
   // Input acceptance can change a watched local even without an action commit.
   if (
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (sharedLocals && !sharedControlledLocals) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;
-  if (!ownsInstance(ir, elementActivate))
-    return (
-      !hasElementActivate(ir) &&
-      ir.behaviors.every(
-        (fn) =>
-          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
-      )
+  if (!ownsInstance(ir))
+    return ir.behaviors.every(
+      (fn) =>
+        !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
     );
-  const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const admittedSlotRoot =
+    unit.description.slotRootOwner && ir.view.kind === 'slot' && !ir.connections?.length;
   const admittedSvgRoot =
     ir.view.kind === 'svg' && !ir.connections?.length && !ir.capabilities.length;
   const restrictedSlotRoot =
@@ -1798,30 +1662,10 @@ export function lowerLocalModule(
     publicName?: string;
     localName?: string;
     trustedHostTypes?: boolean;
-    keyedChildren?: boolean;
-    dynamicChildKeys?: boolean;
-    localOnlyContextKeys?: boolean;
-    capabilities?: readonly CapabilityKind[];
-    elementActivate?: boolean;
-    slotRoot?: boolean;
-    anatomy?: boolean;
-    sharedControlledLocals?: boolean;
     reservedGlobals?: readonly string[];
   } = {}
 ): ts.SourceFile | undefined {
-  if (
-    !supportsLocalModule(unit, {
-      keyedChildren: options.keyedChildren,
-      dynamicChildKeys: options.dynamicChildKeys,
-      localOnlyContextKeys: options.localOnlyContextKeys,
-      capabilities: options.capabilities,
-      elementActivate: options.elementActivate,
-      slotRoot: options.slotRoot,
-      anatomy: options.anatomy,
-      sharedControlledLocals: options.sharedControlledLocals,
-    })
-  )
-    return undefined;
+  if (!supportsLocalModule(unit)) return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -1896,7 +1740,7 @@ export function lowerLocalModule(
     const props = names.take(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
-    const isPublicModule = !info.localOnly && ownsInstance(body, options.elementActivate);
+    const isPublicModule = !info.localOnly && ownsInstance(body);
     const host = bindHost({
       names,
       imports,

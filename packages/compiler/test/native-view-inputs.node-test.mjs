@@ -56,13 +56,16 @@ test('native positioning and focusScope publish view inputs through geometry', a
     [scoped, 'focusScope', /publishInputs\(\)/],
   ]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(supportsLocalModule(unit), false, capability);
-    assert.equal(supportsLocalModule(unit, { capabilities: [capability] }), true, capability);
+    assert.equal(supportsLocalModule(unit), true, capability);
     const source = emitReact(ir);
     assert.match(source, /new ViewGeometry\(\)/, capability);
     assert.match(source, /\$geometry\.attach\(_root, \$signal, undefined\);/, capability);
     assert.match(source, expected, capability);
-    assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/, capability);
+    assert.match(
+      source,
+      /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/,
+      capability
+    );
     assert.doesNotMatch(source, /\bbindInputView\b/, capability);
     typecheckNativeModule([source], 'react');
   }
