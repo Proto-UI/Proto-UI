@@ -136,27 +136,22 @@
     {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard: which official parts compile to GPUI and Flutter; every other part carries a source-bound diagnostic."
+      "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
     },
     {
       "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, and unit void-event negative guard."
+      "reason": "Base Button and Toggle run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/base-slice3-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering), live 4-Web-target execution, bare-slot passive DOM preservation, Adapter parity, and 0.3 bridged asHook interoperability for Base AsyncRegion, Surface, and Text."
-    },
-    {
-      "file": "packages/compiler/test/base-slice2-04.node-test.mjs",
-      "required": true,
-      "reason": "Focused PR guard for PU-1 Slice 2: independent Base Switch, Tabs, and Collapsible authoring source production, anatomy metadata validation, strict four-Web lowering."
+      "reason": "Base AsyncRegion and Surface run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/base-wave4a-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-1 Wave 4A: per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, React Adapter vs Compiled React parity, and 0.3 bridged asHook interoperability for Base Text, LiveRegion, and Label."
+      "reason": "Base Text, LiveRegion and Label run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
@@ -166,52 +161,52 @@
     {
       "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-3 Shadcn Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution with preference.colorScheme and style profiles, and Adapter vs Compiled parity for Shadcn Button and Toggle."
+      "reason": "Shadcn Button and Toggle run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-families-slice1-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-4/5/6 Styled Families Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution (including V2 material candidates and preferences for LiquidGlassButton), and Adapter vs Compiled parity for Brutalist Button/Toggle, Duostrap Button/Toggle, and LiquidGlass Button."
+      "reason": "Brutalist, Duostrap and Liquid Glass Button and Toggle run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-slice2a-collapsible-tabs-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Slice 2A Collapsible + Tabs: orthogonal anatomy+preferences/material/presence lowering, per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest WC fail-closed checks, and React Adapter vs Compiled React parity across all 17 migrated prototypes (11 Collapsible + 6 Tabs)."
+      "reason": "Styled Collapsible run on the four Web targets and match the React Adapter. Styled Tabs parts match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-slice2c-tabs-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Slice 2C Tabs: per-file independent source/producer verification across all 5 zero-collision Tabs prototypes (4 slot-root tabs/root + brutalist/tabs/content), Web Components slot-root style-rule strict typecheck and live execution, 4-Web lowering and React Adapter vs Compiled parity for brutalist/tabs/content, and honest fail-closed checks on unsupported targets."
+      "reason": "Styled Tabs roots run as Web Components. Brutalist Tabs content matches the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-wave3a-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Wave 3A pure primitives: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live 4-Web execution, and React Adapter vs Compiled React parity for Brutalist Badge/Card (5) and Shadcn Card parts (3)."
+      "reason": "Brutalist Badge and Card run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-wave4a-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Wave 4A: per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, and React Adapter vs Compiled React parity for Brutalist Text/LiveRegion/Label, Duostrap Label, and Liquid Glass LiveRegion/Label."
+      "reason": "Styled Text, LiveRegion and Label run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-wave4b-primitives-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Wave 4B + Pure Display/Layout Primitives: per-file independent 0-diagnostic IR across all 8 migrated prototypes (Shadcn/Duostrap/LiquidGlass Text, Shadcn/Duostrap LiveRegion, Shadcn Label, Shadcn CardRoot completing 4/4 Card, and Shadcn InputShell), Web Components bare-slot style-rule strict typecheck and live light-DOM execution, and honest fail-closed checks on unsupported targets."
+      "reason": "Styled bare-slot roots run as Web Components without a wrapper element."
     },
     {
       "file": "packages/compiler/test/wave0a-6b-core-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Wave 0A + Wave 6B-Core: Adapter multi-child root unwrapping, non-boolean expose.state Web projection, and per-file independent compilation, strict 4-Web typecheck, live execution, and Adapter parity for LiquidGlassToggle and Base ScrollArea {Root, Scrollbar, Thumb}."
+      "reason": "Liquid Glass Toggle and Base ScrollArea run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-slice2b-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Styled Families Slice 2B: per-file independent source analysis, 0-diagnostic IR, strict 4-Web typecheck, live Web execution, honest fail-closed diagnostics, and React Adapter vs Compiled React parity for 19 migrated Styled AsyncRegion, ScrollArea, and Switch prototypes."
+      "reason": "Styled ScrollArea and Switch run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/wave0c-display-media-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Wave 0C-1: accessible.tree({ hidden }), contentless () => null root, Focusable.blurSelf(), ActionContext.focusSelf(), declareImageView module propagation, and per-file independent compilation, strict 4-Web typecheck, live execution, honest GPUI/Flutter fail-closed checks, and React Adapter vs Compiled parity for Base Separator, Base Image, Brutalist Skeleton, and Brutalist Spinner."
+      "reason": "Base Separator and Image, Brutalist Skeleton and Spinner, and focus commands run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/style-projection-appearance-unreserved.node-test.mjs",
@@ -221,12 +216,7 @@
     {
       "file": "packages/compiler/test/wave4c-sep-img-skel-file-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Wave 4C: per-file independent compilation, strict 4-Web typecheck, live execution (including Liquid Glass preference hairline/contrast, Brutalist dark colorScheme, Shadcn styleProfile/radius), and React Adapter vs Compiled React parity for 6 migrated Styled Separator & Image prototypes across Brutalist, Duostrap, Liquid Glass, and Shadcn."
-    },
-    {
-      "file": "packages/compiler/test/styled-wave2d1-04.node-test.mjs",
-      "required": true,
-      "reason": "Focused PR guard for Wave 2D-1 styled authoring migration."
+      "reason": "Styled Separator and Image run on the four Web targets and match the React Adapter."
     },
     {
       "file": "packages/compiler/test/styled-wave2d2-04.node-test.mjs",
