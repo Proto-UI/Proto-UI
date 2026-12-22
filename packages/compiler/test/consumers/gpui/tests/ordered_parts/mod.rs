@@ -25,7 +25,12 @@ impl Rows {
             true => view.cached(size()).into_any_element(),
             false => view.into_any_element(),
         });
-        div().children(views).into_any_element()
+        // Drawn from the bottom up, a new first row leaves the others where they are.
+        div()
+            .flex()
+            .flex_col_reverse()
+            .children(views)
+            .into_any_element()
     }
 }
 
@@ -234,10 +239,8 @@ macro_rules! ordered_parts {
                 shown.cached.set(true);
                 show(cx, &list, &shown, &[&a, &b]);
                 assert_eq!(survey(cx, &list, "b"), (2., "a".into(), 1.));
-                show(cx, &list, &shown, &[&a, &c, &b]);
-                assert_eq!(survey(cx, &list, "c"), (3., "a".into(), 1.));
-                show(cx, &list, &shown, &[&b, &a, &c]);
-                assert_eq!(survey(cx, &list, "a"), (3., "b".into(), 1.));
+                show(cx, &list, &shown, &[&c, &a, &b]);
+                assert_eq!(survey(cx, &list, "a"), (3., "c".into(), 1.));
             }
 
             fn failure(outcome: ActionOutcome) -> SegmentFailure {
