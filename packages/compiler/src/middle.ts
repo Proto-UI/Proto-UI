@@ -214,6 +214,49 @@ export interface LoweredUnit extends CheckedComponent {
   bodies: ReadonlyMap<string, BodyAnalysis>;
   /** Per body, in first-need order: own reads, then each child site's unprovided needs. */
   contextRequirements: ReadonlyMap<string, readonly ContextRequirement[]>;
+  /** Per anatomy family, the roles some body of this module looks up. A part of any other role
+   * has to register only when another module can look it up. */
+  readRoles: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+function readRoles(
+  ir: ComponentIR,
+  bodies: ReadonlyMap<string, BodyAnalysis>
+): Map<string, Set<string>> {
+  const roles = new Map((ir.families ?? []).map((family) => [family.id, new Set<string>()]));
+  const text = (expr?: Expr) =>
+    expr?.kind === 'lit' && expr.value.kind === 'text' ? expr.value.value : undefined;
+  for (const body of componentBodies(ir)) {
+    const read = (family: string | undefined, role: string | undefined) => {
+      if (family && role) roles.get(family)?.add(role);
+    };
+    const own = (family: string | undefined) =>
+      body.capabilities.find((cap) => cap.kind === 'anatomy' && cap.meta?.family === family)?.meta;
+    for (const cap of body.capabilities) {
+      if (cap.kind === 'anatomy')
+        for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
+      else if (cap.kind === 'overlay' || cap.kind === 'axis') {
+        const { family, ...regions } = cap.meta?.regions ?? {};
+        for (const role of Object.values(regions)) read(family, role);
+      } else if (cap.kind === 'accessible')
+        for (const { target } of cap.meta?.relations ?? [])
+          if (typeof target === 'object' && 'kind' in target) read(target.family, target.role);
+    }
+    for (const facts of bodies.get(body.id)!.behaviors.values())
+      for (const { cap, op, args } of facts.capOpSites) {
+        if (cap !== 'anatomy') continue;
+        const family = text(args[0]);
+        if (op === 'partsOf') read(family, text(args[1]));
+        else if (op === 'indexOfSelf' || op === 'idOfSelf') {
+          const claim = own(family);
+          if (claim && 'role' in claim) read(family, claim.role);
+        } else if (op === 'tableCell') {
+          read(family, text(args[1]));
+          read(family, text(args[2]));
+        }
+      }
+  }
+  return roles;
 }
 
 /** Context needs propagated bottom-up across child links until no body gains a key. */
@@ -1439,6 +1482,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     description,
     bodies,
     contextRequirements: contextRequirements(result.ir),
+    readRoles: readRoles(result.ir, bodies),
   };
   if (contentKey !== undefined) {
     const entry = { contentKey, unit };
