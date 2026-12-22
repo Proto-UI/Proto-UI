@@ -1,8 +1,15 @@
+import type { Prototype } from '@proto.ui/core';
+import liveRegionProto from './root.proto';
+import type { BrutalistLiveRegionRootExposes, BrutalistLiveRegionRootProps } from './types';
+
+const liveRegionRoot: Prototype<BrutalistLiveRegionRootProps, BrutalistLiveRegionRootExposes> =
+  liveRegionProto as Prototype<BrutalistLiveRegionRootProps, BrutalistLiveRegionRootExposes>;
+
 export {
-  default as liveRegionRoot,
-  default as brutalistLiveRegionRoot,
-  default as BrutalistLiveRegionRoot,
-} from './root.proto';
+  liveRegionRoot,
+  liveRegionRoot as brutalistLiveRegionRoot,
+  liveRegionRoot as BrutalistLiveRegionRoot,
+};
 export type {
   LiveRegionPoliteness,
   BrutalistLiveRegionRootProps,
