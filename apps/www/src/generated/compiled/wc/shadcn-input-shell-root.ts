@@ -6,19 +6,13 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ElementProvider, bindViewEpoch, createElementContext, requestContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readBool, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, prevProp, readBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 const INPUT_SHELL_PAINT_04 = createElementContext<Data0>("shadcn-input-shell-paint-04");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const COMMAND_INPUT_PAINT_04 = createElementContext<Data4>("shadcn-command-input-paint-04");
 type Data0 = {
     readonly grouped: boolean;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ grouped: readBool(ownMember(o, "grouped", $o), $o + ".grouped") }))(readObject($v, $o));
-}
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.grouped === b.grouped;
-}
 type Data1 = {};
 type Data2 = {
     readonly value: string;
@@ -33,12 +27,6 @@ type Data4 = {
     readonly command: boolean;
     readonly presentation: string;
 };
-function readData4($v: unknown, $o: string): Data4 {
-    return (o => Object.freeze({ command: readBool(ownMember(o, "command", $o), $o + ".command"), presentation: readText(ownMember(o, "presentation", $o), $o + ".presentation") }))(readObject($v, $o));
-}
-function sameData4(a: Data4, b: Data4): boolean {
-    return a.command === b.command && a.presentation === b.presentation;
-}
 type Data5 = {
     readonly value: Data4;
 };

@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { ownMember, readBool, readCallback, readObject } from "@proto.ui/compiler/support/values";
+import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -25,9 +25,6 @@ type Data0 = {
     readonly disabled: boolean;
     readonly indeterminate: boolean;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ checked: readBool(ownMember(o, "checked", $o), $o + ".checked"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), indeterminate: readBool(ownMember(o, "indeterminate", $o), $o + ".indeterminate") }))(readObject($v, $o));
-}
 function sameData0(a: Data0, b: Data0): boolean {
     return a.checked === b.checked && a.disabled === b.disabled && a.indeterminate === b.indeterminate;
 }
