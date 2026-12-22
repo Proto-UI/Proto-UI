@@ -6,9 +6,10 @@ import {
   type ProtoDiagnostic,
   type ProtoSourceClosure,
 } from '@proto.ui/compiler/frontend';
-import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
+import { emitTargetComponent, targetErrorDescriptor } from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
@@ -61,47 +62,6 @@ export const OUTPUT_EXTENSIONS = Object.fromEntries(
     description.fileExtension.slice(1),
   ])
 ) as Record<ProtoTarget, string>;
-
-type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
-
-const emitters: {
-  [Target in ProtoTarget]: (
-    component: Component,
-    project: Pick<Project, 'bindings' | 'minimumReact'>,
-    trustedHostTypes: boolean
-  ) => Promise<string>;
-} = {
-  react: async (component, { bindings, minimumReact }, trustedHostTypes) =>
-    (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
-      bindings: bindings.react,
-      trustedHostTypes,
-      ...(minimumReact === undefined ? {} : { minimumReact }),
-    }),
-  vue3: async (component, { bindings }, trustedHostTypes) =>
-    (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
-      bindings: bindings.vue3,
-      trustedHostTypes,
-    }),
-  vue2: async (component, { bindings }, trustedHostTypes) =>
-    (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
-      bindings: bindings.vue2,
-      trustedHostTypes,
-    }),
-  'web-components': async (component, { bindings }, trustedHostTypes) =>
-    (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
-      bindings: bindings['web-components'],
-      trustedHostTypes,
-    }),
-  // Direct TS -> GPUI Rust emitter on Structured HIR v6.
-  gpui: async (component, { bindings }) =>
-    (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
-      bindings: bindings.gpui,
-    }),
-  flutter: async (component, { bindings }) =>
-    (await import('@proto.ui/compiler/targets/flutter')).emitFlutter(component, {
-      bindings: bindings.flutter,
-    }),
-};
 
 function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
   const at = diagnostic.location;
@@ -181,7 +141,11 @@ export async function compileUnit(
       return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
     }
     const component = result.component;
-    const text = await emitters[unit.target](component, project, unit.trustedHostTypes);
+    const text = await emitTargetComponent(unit.target, component, {
+      bindings: project.bindings,
+      minimumReact: project.minimumReact,
+      trustedHostTypes: unit.trustedHostTypes,
+    });
     const boundExterns =
       audit && component.externs.length
         ? [
@@ -253,26 +217,12 @@ export async function compileUnit(
         ],
       };
     }
-    const missingCargo =
-      unit.target === 'gpui' && (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+    const diagnostic = targetErrorDescriptor(unit.target, error);
     return {
       ...paths,
       ok: false,
-      failure: missingCargo ? 'unavailable' : 'compile',
-      diagnostics: [
-        missingCargo
-          ? {
-              code: 'generator',
-              category: 'host-unavailable',
-              message:
-                'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.',
-            }
-          : {
-              code: 'internal',
-              category: 'internal',
-              message: error instanceof Error ? error.message : String(error),
-            },
-      ],
+      failure: diagnostic.category === 'host-unavailable' ? 'unavailable' : 'compile',
+      diagnostics: [diagnostic],
     };
   }
 }
