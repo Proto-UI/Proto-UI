@@ -9,7 +9,7 @@ import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 
 const require = createRequire(import.meta.url);
@@ -72,7 +72,7 @@ const nestedProps = `
 test('React composes a keyed element-root leaf with an empty nested slot', async (t) => {
   const component = await readComponent(t, nestedSlot);
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component);
   assert.match(output, /createElement\(Frame, \{\s*key: "frame"\s*\}\)/);
   assert.match(output, /props\.children/);
@@ -130,7 +130,7 @@ test('React composes a keyed element-root leaf with an empty nested slot', async
 test('React composes a keyed bare root-slot leaf natively', async (t) => {
   const component = await readComponent(t, rootSlot);
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component);
   assert.match(output, /createElement\(Only, \{\s*key: "only"\s*\}\)/);
   assert.doesNotMatch(output, /FieldStore/);
@@ -139,7 +139,7 @@ test('React composes a keyed bare root-slot leaf natively', async (t) => {
 test('React composes a nested props-bearing static child graph natively', async (t) => {
   const component = await readComponent(t, nestedProps);
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component);
   assert.match(output, /createElement\(Mid, \{\s*key: "mid"\s*\}\)/);
   assert.match(output, /createElement\(Leaf, \{\s*key: "leaf", label:/);

@@ -71,8 +71,8 @@ const SLICE2B_ENTRIES = [
     publicName: 'DuostrapAsyncRegionRoot',
     webExpected: {
       react: 'fail-closed',
-      vue3: 'lowered',
-      vue2: 'lowered',
+      vue3: 'fail-closed',
+      vue2: 'fail-closed',
       'web-components': 'lowered',
     },
   },
@@ -583,8 +583,8 @@ test('Styled Slice 2B: per-file independent source analysis, 0-diagnostic IR, st
   }
 
   assert.equal(generatedByTarget.react.length, 15);
-  assert.equal(generatedByTarget.vue3.length, 16);
-  assert.equal(generatedByTarget.vue2.length, 16);
+  assert.equal(generatedByTarget.vue3.length, 15);
+  assert.equal(generatedByTarget.vue2.length, 15);
   assert.equal(generatedByTarget['web-components'].length, 17);
 
   for (const [target, modules] of Object.entries(generatedByTarget)) {

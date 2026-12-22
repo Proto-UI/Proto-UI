@@ -10,7 +10,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 import { readBaseline } from './golden/archive.mjs';
@@ -709,7 +709,7 @@ test('the shared native module compiler owns a scalar public action and retained
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(analyzeComponent(complex, target)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(complex, target)), undefined);
       const generated = emit(ir);
       assert.match(generated, /ScalarPublicValuesHandle/);
       typecheckScalar(generated, target);
@@ -764,7 +764,7 @@ test('the shared native module compiler owns a readonly public verification tran
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /LatchedVersionHandle/);
       typecheckLatched(generated, target);
@@ -859,7 +859,7 @@ test('native public transactions retain the newest accepted multi-input props', 
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /marker/);
       typecheckLatched(generated, target);
@@ -1256,7 +1256,7 @@ test('native public transactions preserve activation, disabled state, class toke
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, target === 'vue2' ? /\bon:/ : /onClick/);
       assert.match(generated, /class(?:Name)?/);
@@ -1308,7 +1308,7 @@ test('scalar public modules route view activation through the transaction owner'
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       const bundle = await bundleGenerated(target, generated, {
           mount: scalarActivationMount,
@@ -1346,7 +1346,7 @@ test('native context consumers read and refresh an external provider', async (t)
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       typecheckNativeModule(generated, target);
       const bundle = await bundleGenerated(target, generated, {
@@ -1378,7 +1378,7 @@ test('native context providers publish changing values through a slot', async (t
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /LEVEL/);
       assert.match(generated, target === 'react' ? /useProvidedContext/ : /provide/);
@@ -1516,7 +1516,7 @@ test('a React view lifetime requires an element even when a provider wraps a slo
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  assert.throws(() => emitReact(ir), /no legacy fallback/);
+  assert.throws(() => emitReact(ir), /does not lower this component/);
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {
@@ -1526,7 +1526,7 @@ test('native lifecycle actions run on mount and dispose', async (t) => {
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(
         generated +
           '\ndeclare const instance: LifecycleCounterHandle; const count: string = instance.count;',
@@ -1560,7 +1560,7 @@ test('native task continuation publishes and retires with its owner', async (t) 
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(
         generated +
           '\ndeclare const instance: NativeTaskCounterHandle; const status: string = instance.status; instance.begin();',
@@ -1579,7 +1579,7 @@ test('native task continuations carry typed parameters and results', async (t) =
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       assert.throws(() => modernTargets[runtime](unbound), {
         code: 'extern-unbound',
         message: /Register extern "native\.delay"/,
@@ -1596,7 +1596,7 @@ test('native tasks resume across sequential awaits and supersede stale work', as
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(generated, runtime);
       await exerciseTask(browser, runtime, generated, ir.name, [7, 8], true);
     });
@@ -1610,7 +1610,7 @@ test('React earlier floors preserve native Context provider updates', async (t) 
     await t.test(minimumReact, async () => {
       const generated = emitReact(ir, { minimumReact });
       assert.match(generated, /useProvidedContext/);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, 'react')), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined);
       const bundle = await bundleGenerated('react', generated, {
           mount: contextProviderMount,
           client: contextProviderClient,

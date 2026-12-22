@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -17,7 +17,7 @@ function authored(name) {
 test('keyed children with defaulted props and a bare root-slot leaf lower natively', () => {
   const feedback = authored('Feedback');
   const unit = analyzeComponent(feedback, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const source = emitReact(feedback);
   assert.match(source, /createElement\(Wrapper, \{ key: "w" \}\)/);
@@ -29,8 +29,8 @@ test('keyed children with defaulted props and a bare root-slot leaf lower native
   const wrapper = required.components.find((component) => component.name === 'Wrapper');
   delete wrapper.props[0].default;
   assert.equal(
-    supportsLocalModule(analyzeComponent(required, 'react')),
-    false,
+    localModuleBlocker(analyzeComponent(required, 'react')),
+    'no value for the child input Wrapper.label',
     'omitted required child props must stay on the fallback path'
   );
 });

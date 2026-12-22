@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -419,7 +419,7 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
 
   await t.test('sync handle watchers see atomic multi-prop badge updates', async () => {
     for (const [target, emit, Vue] of targets) {
-      assert.equal(supportsLocalModule(analyzeComponent(badgeIr, target)), true, target);
+      assert.equal(localModuleBlocker(analyzeComponent(badgeIr, target)), undefined, target);
       const code = emit(badgeIr);
       typecheckNativeModule(code, target);
       const { AuthoringBadge } = loadModule(code, Vue);
@@ -471,7 +471,7 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
 
   await t.test('fixed-instance rejection stays atomic across earlier props', async () => {
     for (const [target, emit, Vue] of targets) {
-      assert.equal(supportsLocalModule(analyzeComponent(fixedIr, target)), true, target);
+      assert.equal(localModuleBlocker(analyzeComponent(fixedIr, target)), undefined, target);
       const code = emit(fixedIr);
       typecheckNativeModule(code, target);
       const { FixedLastProbe } = loadModule(code, Vue);
@@ -554,7 +554,7 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
 
   await t.test('multi-prop Context providers publish atomic frames to sync watchers', async () => {
     for (const [target, emit, Vue] of targets) {
-      assert.equal(supportsLocalModule(analyzeComponent(providerIr, target)), true, target);
+      assert.equal(localModuleBlocker(analyzeComponent(providerIr, target)), undefined, target);
       const code = emit(providerIr);
       typecheckNativeModule(code, target);
       const { ThemeProvider, THEME } = loadModule(code, Vue);

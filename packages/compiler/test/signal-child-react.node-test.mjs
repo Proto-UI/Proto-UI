@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -569,7 +569,7 @@ async function afterDelivery(page, path) {
 test('signal-declaring prop-free keyed React leaves lower natively while preserving admission boundaries', async (t) => {
   const component = await authored(t, signalTabsSource, 'SignalTabOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   assert.throws(
     () => emitReact(component),
@@ -588,8 +588,8 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
 
   const defaultedPropChild = await authored(t, signalChildWithPropSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(defaultedPropChild, 'react')),
-    true,
+    localModuleBlocker(analyzeComponent(defaultedPropChild, 'react')),
+    undefined,
     'defaulted omitted child props are admitted natively with signals'
   );
   assert.doesNotThrow(
@@ -599,21 +599,21 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
 
   const slotChild = await authored(t, signalChildWithSlotSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(slotChild, 'react')),
-    true,
+    localModuleBlocker(analyzeComponent(slotChild, 'react')),
+    undefined,
     'element-root slot leaves are admitted natively with signals'
   );
   assert.doesNotThrow(() => emitReact(slotChild), 'slot signal leaf emits natively');
   const nestedChild = await authored(t, signalChildNestedSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(nestedChild, 'react')),
-    true,
+    localModuleBlocker(analyzeComponent(nestedChild, 'react')),
+    undefined,
     'nested static child graphs are admitted natively with signals'
   );
   assert.doesNotThrow(() => emitReact(nestedChild), 'nested signal graph emits natively');
 
   const colliding = await authored(t, collidingSignalChildSource, 'CollidingOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(colliding, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(colliding, 'react')), undefined);
   assert.throws(
     () => emitReact(colliding),
     { code: 'host-name' },
