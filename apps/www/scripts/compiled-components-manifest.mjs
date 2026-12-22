@@ -21,17 +21,11 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
 /**
  * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
  * and guarded against regressions, while awaiting compiler host lowering
- * (e.g. style-rule on root kind slot) before emitting native target files.
+ * before emitting native target files. (ShadcnSurfaceRoot promoted to full WC
+ * compilation in Slice 1c / Wave 0B.)
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
-export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
-  {
-    id: 'shadcn-surface-root',
-    source: 'packages/prototypes/shadcn/src/surface/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnSurfaceRoot',
-  },
-]);
+export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([]);
 
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
@@ -174,6 +168,15 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
 
+  // Live styled interactive control dogfooded in PrototypePreviewer WC (Slice 1c)
+  {
+    id: 'brutalist-toggle',
+    source: 'packages/prototypes/brutalist/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistToggle',
+    surface: 'previewer-wc',
+  },
+
   // Live demo Lucide icons dogfooded in PrototypePreviewer WC (Button, Toggle, Drawer demos)
   {
     id: 'lucide-bold-icon',
@@ -240,6 +243,55 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnToggle',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-surface-root',
+    source: 'packages/prototypes/shadcn/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnSurfaceRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-surface-root',
+    source: 'packages/prototypes/brutalist/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistSurfaceRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-surface-root',
+    source: 'packages/prototypes/duostrap/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapSurfaceRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-button',
+    source: 'packages/prototypes/brutalist/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-button',
+    source: 'packages/prototypes/duostrap/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-toggle',
+    source: 'packages/prototypes/duostrap/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapToggle',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-button',
+    source: 'packages/prototypes/liquid-glass/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassButton',
     surface: 'compiled-interactive-ready',
   },
 ]);

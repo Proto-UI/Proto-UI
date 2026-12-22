@@ -85,7 +85,11 @@ function rootA11yFacts(
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
       out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
     } else if (spec.kind === 'enum') {
-      out.push({ name: spec.aria, fn, mode: 'text' });
+      out.push({
+        name: spec.aria,
+        fn,
+        mode: spec.aria === 'aria-orientation' ? 'nonempty-text' : 'text',
+      });
     } else if (spec.kind === 'text') {
       out.push({ name: spec.aria, fn, mode: 'nonempty-text' });
     } else if (spec.kind === 'finite-number') {
@@ -305,7 +309,7 @@ export interface LocalHost {
   /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
-  slot(): ts.Expression;
+  slot(attributes?: readonly [string, ts.Expression][]): ts.Expression;
   /** Window root materializer input; React exposes a keyed renderer prop. */
   windowRenderItem?(): ts.Expression;
   /** Invoke the window item renderer for a row key (defaults to `renderer?.(key)`). */
@@ -1305,16 +1309,18 @@ function isStandaloneNativeRoot(body: ComponentBody): boolean {
 }
 
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
-const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
+const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit, slotRoot = false) =>
   !use.callback &&
-  body.view.kind === 'element' &&
+  (body.view.kind === 'element' ||
+    (slotRoot && use.kind === 'accessible' && body.view.kind === 'slot')) &&
   (!unit.ir.components.length || unit.ir.components.some((child) => child.id === body.id));
 /** Capability shapes the native backend realises, by kind. Every other use keeps the earlier emitter. */
 export const NATIVE_CAPABILITIES: {
   readonly [K in CapabilityKind]?: (
     use: CapabilityUse<K>,
     body: ComponentBody,
-    unit: LoweredUnit
+    unit: LoweredUnit,
+    slotRoot?: boolean
   ) => boolean;
 } = {
   accessible: rootTrait,
@@ -1415,14 +1421,15 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
 function supportsNativePreferences(
   unit: LoweredUnit,
   body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
+  capabilities: ReadonlySet<CapabilityKind>,
+  slotRoot = false
 ): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
   if (
     (unit.ir.components.length &&
       (!unit.ir.components.some((child) => child.id === body.id) ||
         !capabilities.has('preferences'))) ||
-    body.view.kind !== 'element'
+    (body.view.kind !== 'element' && !(slotRoot && body.view.kind === 'slot'))
   )
     return false;
   if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
@@ -1656,7 +1663,7 @@ function supportsLocalBody(
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir, capabilities)) ||
+      !supportsNativePreferences(unit, ir, capabilities, slotRoot)) ||
     !ir.capabilities
       .filter(
         (cap) =>
@@ -1675,7 +1682,7 @@ function supportsLocalBody(
             : use.kind === 'accessible' || use.kind === 'control-label'
               ? accessibilityCallback
                 ? supportsNativeAccessibility(unit, ir, info, capabilities)
-                : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+                : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit, slotRoot) ?? false)
               : use.kind === 'geometry'
                 ? supportsNativeGeometry(unit, ir, info, capabilities)
                 : use.kind === 'hitParticipation'
@@ -5864,6 +5871,151 @@ function lowerLocalBody({
       })
     );
   }
+  const lowerStyleRuleClassName = (
+    nodeStyle: string | undefined,
+    rules: readonly CapabilityUse<'style-rule'>[]
+  ): ts.Expression => {
+    const style = trivialPureValue(functions.get(nodeStyle ?? ''));
+    const input = (rule: CapabilityUse<'style-rule'>, name: string) =>
+      read(rule.inputs.find((item) => item.name === name)!.fn);
+    const tokens = rules.length
+      ? member(
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
+            f.createArrayLiteralExpression([
+              ...(nodeStyle ? [f.createSpreadElement(read(nodeStyle))] : []),
+              ...rules.map((rule) =>
+                f.createSpreadElement(
+                  f.createParenthesizedExpression(
+                    f.createConditionalExpression(
+                      input(rule, 'when'),
+                      undefined,
+                      input(rule, 'style'),
+                      undefined,
+                      f.createArrayLiteralExpression()
+                    )
+                  )
+                )
+              ),
+            ]),
+          ]),
+          'tokens'
+        )
+      : read(nodeStyle!);
+    return !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
+      ? f.createStringLiteral(style.value.values.join(' '))
+      : call(member(tokens, 'join'), [f.createStringLiteral(' ')]);
+  };
+  const lowerRootA11yAttributes = (): [string, ts.Expression][] => {
+    const out: [string, ts.Expression][] = [];
+    for (const { name, text, fn, mode } of rootA11yFacts(accessible, ir.behaviors)) {
+      let expr: ts.Expression;
+      if (!fn) {
+        expr = f.createStringLiteral(text!);
+      } else if (mode === 'bool') {
+        expr = f.createConditionalExpression(
+          read(fn),
+          undefined,
+          f.createStringLiteral('true'),
+          undefined,
+          f.createStringLiteral('false')
+        );
+      } else if (mode === 'nonempty-text') {
+        const v = id('v');
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                f.createBinaryExpression(
+                  v,
+                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                  f.createStringLiteral('')
+                ),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else if (mode === 'finite-number') {
+        const v = id('v');
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                call(member(id('Number'), 'isFinite'), [v]),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else if (mode === 'table-count' || mode === 'positive-int') {
+        const v = id('v');
+        const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
+        const positive = f.createBinaryExpression(
+          v,
+          ts.SyntaxKind.GreaterThanToken,
+          f.createNumericLiteral(0)
+        );
+        const inRange =
+          mode === 'table-count'
+            ? f.createParenthesizedExpression(
+                f.createBinaryExpression(
+                  positive,
+                  ts.SyntaxKind.BarBarToken,
+                  f.createBinaryExpression(
+                    v,
+                    ts.SyntaxKind.EqualsEqualsEqualsToken,
+                    f.createPrefixUnaryExpression(
+                      ts.SyntaxKind.MinusToken,
+                      f.createNumericLiteral(1)
+                    )
+                  )
+                )
+              )
+            : positive;
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                f.createBinaryExpression(isInt, ts.SyntaxKind.AmpersandAmpersandToken, inRange),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else {
+        expr = read(fn);
+      }
+      out.push([name, expr]);
+    }
+    return out;
+  };
   const view = (node: ViewNode): ts.Expression =>
     withOrigin(
       lowerViewNode(node),
@@ -5872,7 +6024,20 @@ function lowerLocalBody({
     );
   const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
-    if (node.kind === 'slot') return host.slot();
+    if (node.kind === 'slot') {
+      if (node === ir.view) {
+        const slotAttrs: [string, ts.Expression][] = [];
+        const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+        if (rules.length) {
+          slotAttrs.push(['className', lowerStyleRuleClassName(undefined, rules)]);
+        }
+        if (!hasTriggerChild) {
+          slotAttrs.push(...lowerRootA11yAttributes());
+        }
+        if (slotAttrs.length) return host.slot(slotAttrs);
+      }
+      return host.slot();
+    }
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
@@ -5961,38 +6126,7 @@ function lowerLocalBody({
       const rules =
         node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
       if (node.style || rules.length) {
-        const style = trivialPureValue(functions.get(node.style ?? ''));
-        const input = (rule: (typeof rules)[number], name: string) =>
-          read(rule.inputs.find((item) => item.name === name)!.fn);
-        const tokens = rules.length
-          ? member(
-              call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
-                f.createArrayLiteralExpression([
-                  ...(node.style ? [f.createSpreadElement(read(node.style))] : []),
-                  ...rules.map((rule) =>
-                    f.createSpreadElement(
-                      f.createParenthesizedExpression(
-                        f.createConditionalExpression(
-                          input(rule, 'when'),
-                          undefined,
-                          input(rule, 'style'),
-                          undefined,
-                          f.createArrayLiteralExpression()
-                        )
-                      )
-                    )
-                  ),
-                ]),
-              ]),
-              'tokens'
-            )
-          : read(node.style!);
-        attributes.push([
-          'className',
-          !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
-            ? f.createStringLiteral(style.value.values.join(' '))
-            : call(member(tokens, 'join'), [f.createStringLiteral(' ')]),
-        ]);
+        attributes.push(['className', lowerStyleRuleClassName(node.style, rules)]);
       }
       if (node === ir.view && publicAppearance)
         attributes.push([
@@ -6053,114 +6187,7 @@ function lowerLocalBody({
             f.createNumericLiteral(0)
           ),
         ]);
-      if (node === ir.view && !hasTriggerChild)
-        for (const { name, text, fn, mode } of rootA11yFacts(accessible, ir.behaviors)) {
-          let expr: ts.Expression;
-          if (!fn) {
-            expr = f.createStringLiteral(text!);
-          } else if (mode === 'bool') {
-            expr = f.createConditionalExpression(
-              read(fn),
-              undefined,
-              f.createStringLiteral('true'),
-              undefined,
-              f.createStringLiteral('false')
-            );
-          } else if (mode === 'nonempty-text') {
-            const v = id('v');
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    f.createBinaryExpression(
-                      v,
-                      ts.SyntaxKind.ExclamationEqualsEqualsToken,
-                      f.createStringLiteral('')
-                    ),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else if (mode === 'finite-number') {
-            const v = id('v');
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    call(member(id('Number'), 'isFinite'), [v]),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else if (mode === 'table-count' || mode === 'positive-int') {
-            const v = id('v');
-            const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
-            const positive = f.createBinaryExpression(
-              v,
-              ts.SyntaxKind.GreaterThanToken,
-              f.createNumericLiteral(0)
-            );
-            const inRange =
-              mode === 'table-count'
-                ? f.createParenthesizedExpression(
-                    f.createBinaryExpression(
-                      positive,
-                      ts.SyntaxKind.BarBarToken,
-                      f.createBinaryExpression(
-                        v,
-                        ts.SyntaxKind.EqualsEqualsEqualsToken,
-                        f.createPrefixUnaryExpression(
-                          ts.SyntaxKind.MinusToken,
-                          f.createNumericLiteral(1)
-                        )
-                      )
-                    )
-                  )
-                : positive;
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    f.createBinaryExpression(isInt, ts.SyntaxKind.AmpersandAmpersandToken, inRange),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else {
-            expr = read(fn);
-          }
-          attributes.push([name, expr]);
-        }
+      if (node === ir.view && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes());
       const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];

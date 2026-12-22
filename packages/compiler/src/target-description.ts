@@ -274,7 +274,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
       ...webWithRenderer,
       'style-rule': {
         ...webWithRenderer['style-rule'],
-        roots: ['element', 'native-control', 'svg'],
+        roots: ['element', 'native-control', 'svg', 'slot'],
       },
     },
     language: 'typescript',

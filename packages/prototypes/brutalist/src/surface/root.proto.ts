@@ -1,9 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import {
-  asSurfaceRoot,
-  type SurfaceRootProps,
-  type SurfaceRootExposes,
-} from '@proto.ui/prototypes-base/surface';
+import { asSurfaceRoot } from '@proto.ui/prototypes-base/surface/proto';
 export const BrutalistSurfaceRoot = definePrototype({
   name: 'brutalist-surface-root',
   setup(def) {
