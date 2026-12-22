@@ -1494,3 +1494,180 @@ void main() {
   assert.equal(tested.status, 0, tested.stdout + tested.stderr);
   t.diagnostic(tested.stdout.trim().split('\n').at(-1));
 });
+
+const svgProbe = `
+import { definePrototype, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
+
+const arms: Record<'left' | 'right', (svg: SvgFactories) => SvgNode> = {
+  left: (svg) => svg.rect({ x: 30, y: 10, width: 5, height: 10, fill: '#00f' }),
+  right: (svg) => svg.rect({ x: 35, y: 10, width: 5, height: 10, fill: '#00f' }),
+};
+export default definePrototype({
+  name: 'svg-probe',
+  setup(def) {
+    const props = def.props.define({
+      ink: { type: 'string', default: 'none' },
+      side: { type: 'enum', options: ['left', 'right'], default: 'left' },
+    });
+    return (view) =>
+      view.svg.root({ viewBox: '0 0 40 30', width: 80, height: 80 }, [
+        view.svg.rect({ width: 10, height: 10, fill: 'red' }),
+        view.svg.rect({ x: 5, width: 5, height: 10, fill: 'blue' }),
+        view.svg.path({ d: 'M10 0H20V10H10ZM13 3H17V7H13Z', fillRule: 'evenodd', fill: 'red' }),
+        view.svg.rect({ width: 10, height: 4, fill: 'red', transform: 'matrix(0 1 -1 0 30 0)' }),
+        view.svg.path({ d: 'M35 1A4 2 90 0 1 35 9Z', fill: 'red' }),
+        view.svg.g({ opacity: 0.5 }, [
+          view.svg.rect({ y: 10, width: 10, height: 10, fill: 'red' }),
+          view.svg.rect({ y: 10, width: 10, height: 10, fill: 'blue' }),
+        ]),
+        view.svg.rect({ x: 10, y: 10, width: 10, height: 10, fill: 'currentColor' }),
+        view.svg.rect({ x: 20, y: 10, width: 10, height: 10, fill: view.get(props.ink) }),
+        arms[view.get(props.side)](view.svg),
+        view.svg.line({ x1: 5, y1: 25, x2: 15, y2: 25, stroke: 'red', strokeWidth: 4 }),
+        view.svg.line({
+          x1: 25, y1: 25, x2: 35, y2: 25, stroke: 'red', strokeWidth: 4, strokeLinecap: 'round',
+        }),
+      ]);
+  },
+});
+`;
+
+test('native Flutter SVG paints authored geometry, follows ambient color and repaints only on change in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { AUTHORING_DECLARATIONS, createProtoProgram } = await import('../src/frontend.ts');
+  const { produceComponentIR } = await import('../src/producer.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const entry = path.join(import.meta.dirname, '__flutter_svg_probe.proto.ts');
+  const produced = produceComponentIR(
+    createProtoProgram({
+      rootNames: [entry],
+      currentDirectory: path.resolve(import.meta.dirname, '../../..'),
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+      sourceOverrides: { [entry]: svgProbe },
+    }),
+    { fileName: entry, publicName: 'SvgProbe', exportName: 'default' }
+  );
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const dart = emitFlutter(produced.component);
+  const file = path.join(env.dir, 'lib/svg_probe.dart');
+  writeFileSync(file, dart);
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/svg_probe.dart']);
+  writeFileSync(
+    path.join(env.dir, 'test/svg_probe_test.dart'),
+    `import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/svg_probe.dart';
+
+const red = 0xFFFF0000, blue = 0xFF0000FF, green = 0xFF008000, none = 0;
+const boundary = Key('boundary');
+
+Widget scene(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Center(child: RepaintBoundary(key: boundary, child: child)),
+);
+
+/// Colors at viewBox points: the box is drawn at twice its size, centered in 80 by 80.
+Future<List<int>> colors(WidgetTester tester, List<(double, double)> points) async {
+  final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+  expect(render.size, const Size(80, 80));
+  final data = await tester.runAsync(() async {
+    final image = await render.toImage();
+    return image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+  });
+  final bytes = data!.buffer.asUint8List();
+  return [
+    for (final (x, y) in points)
+      () {
+        final at = ((y * 2 + 10).floor() * 80 + (x * 2).floor()) * 4;
+        return bytes[at + 3] << 24 | bytes[at] << 16 | bytes[at + 1] << 8 | bytes[at + 2];
+      }(),
+  ];
+}
+
+CustomPainter painter(WidgetTester tester) =>
+    tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!;
+
+void main() {
+  testWidgets('geometry, order, transforms and strokes', (tester) async {
+    await tester.pumpWidget(scene(const SvgProbe()));
+    expect(await colors(tester, [(2, 5), (7, 5)]), [red, blue], reason: 'document order');
+    expect(await colors(tester, [(11, 5), (15, 5)]), [red, none], reason: 'even-odd hole');
+    expect(await colors(tester, [(28, 8), (22, 2)]), [red, none], reason: 'matrix');
+    expect(await colors(tester, [(36, 5), (34, 5), (38.5, 5)]), [red, none, none], reason: 'arc');
+    expect(await colors(tester, [(10, 26.5), (10, 28), (4, 25), (24, 25)]), [red, none, none, red],
+        reason: 'stroke width and caps');
+  });
+  testWidgets('group opacity composites one picture', (tester) async {
+    await tester.pumpWidget(scene(const SvgProbe()));
+    final [pixel] = await colors(tester, [(5, 15)]);
+    expect(pixel & 0xFFFFFF, 0x0000FF);
+    expect(pixel >>> 24, closeTo(128, 1));
+  });
+  testWidgets('dynamic paint and geometry', (tester) async {
+    await tester.pumpWidget(scene(const SvgProbe()));
+    expect(await colors(tester, [(25, 15), (32, 15), (38, 15)]), [none, blue, none]);
+    await tester.pumpWidget(scene(const SvgProbe(ink: 'green', side: 'right')));
+    expect(await colors(tester, [(25, 15), (32, 15), (38, 15)]), [green, none, blue]);
+  });
+  testWidgets('currentColor is the nearest ambient color', (tester) async {
+    const at = [(15.0, 15.0)];
+    Widget text(Color color, Widget child) =>
+        DefaultTextStyle(style: TextStyle(color: color), child: child);
+    Widget icon(Color color, Widget child) =>
+        IconTheme(data: IconThemeData(color: color), child: child);
+    await tester.pumpWidget(scene(const SvgProbe()));
+    expect(await colors(tester, at), [0xFF000000]);
+    await tester.pumpWidget(scene(text(const Color(red), icon(const Color(blue), const SvgProbe()))));
+    expect(await colors(tester, at), [blue]);
+    await tester.pumpWidget(scene(icon(const Color(blue), text(const Color(red), const SvgProbe()))));
+    expect(await colors(tester, at), [red]);
+  });
+  testWidgets('repaints only when a painted value changes', (tester) async {
+    await tester.pumpWidget(scene(const SvgProbe(ink: 'red')));
+    final first = painter(tester);
+    await tester.pumpWidget(scene(SvgProbe(key: UniqueKey(), ink: 'red')));
+    expect(painter(tester), isNot(same(first)));
+    expect(painter(tester).shouldRepaint(first), isFalse);
+    await tester.pumpWidget(scene(const SvgProbe(ink: 'blue')));
+    expect(painter(tester).shouldRepaint(first), isTrue);
+  });
+}
+`
+  );
+  const flutterTest = () =>
+    env.run(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--reporter',
+      'expanded',
+      'test/svg_probe_test.dart',
+    ]);
+  const passed = flutterTest();
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  t.diagnostic(passed.stdout.trim().split('\n').at(-1));
+  // Each control breaks one rule of the painter; exactly the tests that rely on it must notice.
+  const controls = [
+    [/\.\.fillType = PathFillType\.evenOdd/, '', ['geometry, order, transforms and strokes']],
+    [/canvas\.saveLayer\([^;]*;/, 'canvas.save();', ['group opacity composites one picture']],
+    [
+      /bool shouldRepaint\([^;]*;/,
+      (text) => text.replace(/=>[^;]*/, '=> false'),
+      ['dynamic paint and geometry', 'repaints only when a painted value changes'],
+    ],
+  ];
+  for (const [from, to, names] of controls) {
+    const mutant = dart.replace(from, to);
+    assert.notEqual(mutant, dart, `${names[0]} mutant applies`);
+    writeFileSync(file, mutant);
+    const failed = flutterTest();
+    assert.notEqual(failed.status, 0, `the suite passed with a mutant for: ${names[0]}`);
+    assert.deepEqual(
+      [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))],
+      names
+    );
+  }
+});

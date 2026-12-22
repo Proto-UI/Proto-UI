@@ -1,0 +1,25 @@
+import 'package:flutter/widgets.dart';
+
+class StaticSvg extends StatefulWidget {
+  const StaticSvg({super.key});
+
+  @override
+  State<StaticSvg> createState() => StaticSvgState();
+}
+
+class StaticSvgState extends State<StaticSvg> {
+  @override
+  Widget build(BuildContext context) {
+    return const CustomPaint(size: Size(12, 16), painter: _StaticSvgPainter());
+  }
+}
+
+final class _StaticSvgPainter extends CustomPainter {
+  const _StaticSvgPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_StaticSvgPainter oldDelegate) => false;
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import path from 'node:path';
 import test from 'node:test';
 
 // Intercept only the target -> host lowering import edge so every declined program is proven to
@@ -36,6 +37,9 @@ const trap = await import(shim);
 const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
 const { lowerFlutterLibrary } = await import('../src/hosts/flutter.ts');
 const { analyzeComponent } = await import('../src/middle.ts');
+const { AUTHORING_DECLARATIONS, createProtoProgram } = await import('../src/frontend.ts');
+const { produceComponentIR } = await import('../src/producer.ts');
+const { CSS_NAMED_COLORS } = await import('../src/svg-drawing.ts');
 const { inputFields } = await import('../src/ir.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
@@ -93,7 +97,7 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
   }
-  assert.ok(checked >= 84, `expected at least 84 Flutter rejected goldens, saw ${checked}`);
+  assert.ok(checked >= 76, `expected at least 76 Flutter rejected goldens, saw ${checked}`);
 });
 
 test('unrecorded Flutter admission classes decline before the Dart printer with exact codes', () => {
@@ -277,7 +281,7 @@ test('an admitted program takes the native Flutter path through lowerFlutterLibr
 });
 
 test('negative control: unadmitted shapes fail closed with zero legacy fallback', () => {
-  const emptyAdmitted = { claimed: new Set(), externBindings: new Map() };
+  const emptyAdmitted = { claimed: new Set(), externBindings: new Map(), drawings: new Map() };
 
   // 1. Unsupported native lowering shape fails closed in emitFlutter with host-lowering.
   {
@@ -328,4 +332,55 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
       /svg views are not admitted to Flutter/
     );
   }
+});
+
+test('Flutter draws static SVG and diagnoses each attribute it cannot keep dynamic or parse', () => {
+  const entry = path.join(import.meta.dirname, '__flutter_svg_case.proto.ts');
+  const source = (body, props = '') => {
+    const text = `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'svg-case', setup(def) {
+        const props = def.props.define({ d: { type: 'string', default: 'M0 0' }, n: { type: 'number', default: 1 } });
+        return (view) => view.svg.root({ viewBox: '0 0 8 8', width: 8, height: 8${props} }, [${body}]);
+      } });`;
+    const { component, status, diagnostics } = produceComponentIR(
+      createProtoProgram({
+        rootNames: [entry],
+        currentDirectory: path.resolve(import.meta.dirname, '../../..'),
+        compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+        sourceOverrides: { [entry]: text },
+      }),
+      { fileName: entry, publicName: 'SvgCase', exportName: 'default' }
+    );
+    assert.equal(status, 'produced', JSON.stringify(diagnostics));
+    return () => emitFlutter(component);
+  };
+  assert.match(source(`view.svg.path({ d: 'M1 1L2 2H1Z' })`)(), /canvas\.drawPath\(/);
+  for (const [body, message] of [
+    ['view.svg.path({ d: view.get(props.d) })', /SVG path d must be a constant/],
+    ['view.svg.circle({ cx: 1, cy: 1, r: view.get(props.n) })', /SVG circle r must be a constant/],
+    [`view.svg.path({ d: 'M1 1X' })`, /Unsupported SVG path d "M1 1X"/],
+    [`view.svg.rect({ width: 1, height: 1, fill: 'url(#a)' })`, /Unsupported SVG rect fill/],
+  ])
+    assert.throws(
+      source(body),
+      (error) => error.code === 'host-lowering' && message.test(error.message),
+      body
+    );
+  assert.throws(source('', `, transform: 'scale(2)'`), /Apply an SVG transform inside the root/);
+});
+
+test('Flutter resolves run-time SVG color names as the compiler resolves constant ones', () => {
+  const dart = readFileSync(
+    new URL('../support/flutter/proto_support.dart', import.meta.url),
+    'utf8'
+  );
+  const table = dart.slice(dart.indexOf('const _namedColors'));
+  const runtime = new Map(
+    [...table.matchAll(/'([a-z]+)': 0x([0-9A-F]{8}),/g)].map(([, name, argb]) => [
+      name,
+      parseInt(argb, 16),
+    ])
+  );
+  assert.deepEqual(runtime, new Map(CSS_NAMED_COLORS));
 });
