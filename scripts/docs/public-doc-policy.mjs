@@ -53,6 +53,16 @@ export const publicDocPolicy = {
           reason:
             'Shared styled menu-extension prototype wiring helper for design-language families, not a standalone component family.',
         },
+        './button/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Button and asButton used by closed-world compiler consumers; the component family is documented at ./button (P-BASE-BUTTON).',
+        },
+        './toggle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Toggle and asToggle used by closed-world compiler consumers; the component family is documented at ./toggle (P-BASE-TOGGLE).',
+        },
       },
     },
     {

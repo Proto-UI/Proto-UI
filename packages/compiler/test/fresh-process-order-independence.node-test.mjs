@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -59,7 +59,7 @@ function assertSameGeneratedArtifact(actual, expected, label) {
 }
 
 function createWorkspace(t) {
-  const directory = mkdtempSync(path.join(tmpdir(), 'proto-fresh-order-'));
+  const directory = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'proto-fresh-order-')));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   for (const fixture of fixtures) {
     writeFileSync(path.join(directory, fixture.file), readFileSync(fixture.source, 'utf8'));

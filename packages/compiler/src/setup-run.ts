@@ -8,6 +8,7 @@ import ts from 'typescript';
 import {
   AUTHORING_DECLARATIONS,
   CORE_RUNTIME_SOURCE_ROOT,
+  isCanonicalTsPath,
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
@@ -358,7 +359,7 @@ export class SetupRun {
       if (
         dep &&
         !dep.isDeclarationFile &&
-        dep.fileName !== AUTHORING_DECLARATIONS &&
+        !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) &&
         !seen.has(dep)
       ) {
         this.compileModule(dep, seen);
@@ -380,8 +381,9 @@ export class SetupRun {
       const ms = specifiers.get(spec);
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
       if (
-        dep?.fileName === AUTHORING_DECLARATIONS ||
-        dep?.fileName === path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')
+        dep?.fileName !== undefined &&
+        (isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) ||
+          isCanonicalTsPath(dep.fileName, path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')))
       )
         return this.library;
       if (!dep || dep.isDeclarationFile)

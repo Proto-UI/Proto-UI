@@ -25,7 +25,9 @@ class WrapperState extends State<Wrapper> {
   @override
   Widget build(BuildContext context) {
     return TokenStyle(
-      tokens: <String>[if (_active) ...const <String>['active']],
+      tokens: <String>[
+        if (_active) ...const <String>['active'],
+      ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

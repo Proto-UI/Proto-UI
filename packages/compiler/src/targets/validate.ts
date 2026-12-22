@@ -2,8 +2,10 @@ import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
-import { AUTHORING_ACCESSIBLE_STATE_SPECS } from '@proto.ui/core/internal';
 import {
+  AUTHORING_ACCESSIBLE_ROLES,
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_PROP_EMPTY_MODES,
   numberConstraintViolation,
   numberListConstraintViolation,
   validateNumberConstraintsSpec,
@@ -796,9 +798,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         fail('unknown-binding', provided.source, `Unknown context key ${provided.key}.`);
       pureRef(provided.fn, provided.source, key.type);
     }
-    for (const projection of body.projections) pureRef(projection.fn, body.source);
-    for (const action of body.actions) actionRef(action.fn, body.source);
-    for (const created of body.created) actionRef(created, body.source, true);
+    for (const projection of body.projections)
+      pureRef(projection.fn, fns.get(projection.fn)?.binding.source ?? body.source);
+    for (const action of body.actions)
+      actionRef(action.fn, fns.get(action.fn)?.binding.source ?? body.source);
+    for (const created of body.created)
+      actionRef(created, fns.get(created)?.binding.source ?? body.source, true);
     for (const behavior of body.behaviors)
       for (const dependency of behavior.dependencies) {
         if (!bindingIds.has(dependency) || sigs.has(dependency))
@@ -834,8 +839,44 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('ir-shape', p.source, (error as Error).message);
         }
       }
+      const defaultType = p.default === undefined ? undefined : literalType(p.default);
+      if (p.empty !== undefined) {
+        if (
+          typeof p.empty !== 'string' ||
+          !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(p.empty)
+        ) {
+          fail('ir-shape', p.source, `Invalid empty policy ${String(p.empty)} for ${p.name}.`);
+        }
+        if (dtOf(p.type)?.kind === 'presence') {
+          fail('ir-shape', p.source, `Optional prop ${p.name} cannot declare empty fallback.`);
+        }
+        if (dtOf(p.type)?.kind === 'text-list') {
+          fail('ir-shape', p.source, `String-list prop ${p.name} cannot declare empty fallback.`);
+        }
+        if (p.default === undefined) {
+          fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
+        }
+        if (!defaultType) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
+        if (p.default.kind === 'number' && !Number.isFinite(bitsToNumber(p.default.bits))) {
+          fail(
+            'ir-shape',
+            p.source,
+            `Prop ${p.name} with empty: 'fallback' requires a finite default.`
+          );
+        }
+        if (
+          p.default.kind === 'numbers' &&
+          p.default.values.some((bits) => !Number.isFinite(bitsToNumber(bits)))
+        ) {
+          fail(
+            'ir-shape',
+            p.source,
+            `Prop ${p.name} with empty: 'fallback' requires finite numeric defaults.`
+          );
+        }
+      }
       if (p.default !== undefined) {
-        const actual = literalType(p.default);
+        const actual = defaultType;
         if (!actual) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
         const type = dtOf(p.type);
         const matchesDefault =
@@ -882,8 +923,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
     });
     for (const { name, source } of [
-      ...body.projections.map((p) => ({ name: p.name, source: body.source })),
-      ...body.actions.map((a) => ({ name: a.name, source: body.source })),
+      ...body.projections.map((p) => ({
+        name: p.name,
+        source: fns.get(p.fn)?.binding.source ?? body.source,
+      })),
+      ...body.actions.map((a) => ({
+        name: a.name,
+        source: fns.get(a.fn)?.binding.source ?? body.source,
+      })),
       ...body.signals,
       ...commands,
     ]) {
@@ -934,8 +981,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       const fn =
         fns.get(u) ?? fail('unknown-binding', body.source, `Unknown unmounted action ${u}.`);
       if (fn.phase !== 'action')
-        fail('invalid-phase', body.source, `Unmounted ${u} must be action.`);
-      if (fn.params.length) fail('wrong-arity', body.source, `Unmounted ${u} takes no params.`);
+        fail('invalid-phase', fn.binding.source ?? body.source, `Unmounted ${u} must be action.`);
+      if (fn.params.length)
+        fail('wrong-arity', fn.binding.source ?? body.source, `Unmounted ${u} takes no params.`);
     }
     const controlledProps = new Set<string>();
     for (const pair of body.controlled ?? []) {
@@ -1379,7 +1427,38 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     };
     for (const cap of body.capabilities) {
       if (cap.kind === 'accessible') {
+        if (
+          cap.meta?.role !== undefined &&
+          !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(cap.meta.role)
+        ) {
+          fail('ir-shape', cap.source, `Invalid accessible role ${JSON.stringify(cap.meta.role)}.`);
+        }
         for (const inp of cap.inputs) {
+          if (inp.name === 'role') {
+            if (cap.meta?.role !== undefined) {
+              fail(
+                'ir-shape',
+                inp.source,
+                'Accessible capability cannot declare both static and dynamic role.'
+              );
+            }
+            const keys = choiceKeys(inp.fn);
+            if (keys) {
+              for (const value of keys) {
+                if (
+                  value !== '' &&
+                  !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(value)
+                ) {
+                  fail(
+                    'type-mismatch',
+                    inp.source,
+                    `Accessible role received invalid value ${JSON.stringify(value)}.`
+                  );
+                }
+              }
+            }
+            continue;
+          }
           if (!Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, inp.name)) continue;
           const spec =
             AUTHORING_ACCESSIBLE_STATE_SPECS[
@@ -1400,6 +1479,28 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
               }
             }
           }
+        }
+      }
+      if (cap.kind === 'control-label') {
+        if (cap.inputs.length > 0 && cap.meta?.kind !== 'label') {
+          fail('ir-shape', cap.source, 'Control label inputs require kind=label.');
+        }
+        if (cap.inputs.some((inp) => inp.name === 'naming') && cap.meta?.naming !== undefined) {
+          fail(
+            'ir-shape',
+            cap.source,
+            'Control label cannot declare both static and dynamic naming.'
+          );
+        }
+        if (
+          cap.inputs.some((inp) => inp.name === 'activation') &&
+          cap.meta?.activation !== undefined
+        ) {
+          fail(
+            'ir-shape',
+            cap.source,
+            'Control label cannot declare both static and dynamic activation.'
+          );
         }
       }
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;

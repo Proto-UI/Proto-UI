@@ -18,6 +18,7 @@ import {
   createProtoProgram,
   EXPOSE_RUNTIME_SOURCE_ROOT,
   HOOKS_RUNTIME_SOURCE_ROOT,
+  isCanonicalTsPath,
   isTrustedRuntimeImplementationSource,
   AUTHORING_DECLARATIONS,
   PRELUDE_PATH,
@@ -46,6 +47,17 @@ const errors = (result, rule) =>
   result.diagnostics.filter(
     (item) => item.category === 'source-invalid' && (!rule || item.ruleId === rule)
   );
+
+test('canonical TypeScript paths compare Windows and POSIX separators symmetrically', () => {
+  assert.equal(
+    isCanonicalTsPath('C:/repo/packages/core/src/index.ts', 'C:\\repo\\packages\\core\\src\\index.ts'),
+    true
+  );
+  assert.equal(
+    isCanonicalTsPath('C:\\repo\\packages\\core\\src\\index.ts', 'C:/repo/packages/core/src/index.ts'),
+    true
+  );
+});
 
 test('Core, hooks, a11y, anatomy, base, collection, and expose runtime implementations are trusted while authored composite operations remain invalid', (t) => {
   const f = fixture(t, {

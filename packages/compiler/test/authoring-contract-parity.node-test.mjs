@@ -144,6 +144,9 @@ import {
   type AccessibleCheckedValue,
   type AccessibleHasPopupValue,
   type AccessibleLiveValue,
+  type AccessibleOrientationValue,
+  type AccessibleRole,
+  type AccessibleRoleValue,
   type AccessibleStateKey,
   type AccessibleStateValues,
   type AxisSample,
@@ -209,6 +212,10 @@ export const ParitySurface = definePrototype({
         default: [20, 80],
         constraints: { min: 0, max: 100, step: 5, sorted: 'asc', unique: true, minLength: 2, maxLength: 4 },
       },
+      size: { type: 'enum', options: ['sm', 'base', 'lg'], default: 'base', empty: 'fallback' },
+      active: { type: 'boolean', default: false, empty: 'fallback' },
+      note: { type: 'string', default: 'ok', empty: 'fallback' },
+      scale: { type: 'number', default: 1, empty: 'fallback' },
     });
     const _nc: NumberConstraints = { integer: true, min: 0, max: 10, step: 2, stepBase: 0 };
     const _nlc: NumberListConstraints = { sorted: 'asc' as NumberListSortOrder, unique: true };
@@ -220,9 +227,17 @@ export const ParitySurface = definePrototype({
       initialize: () => 'dialog',
     });
     const live = def.state.define<AccessibleLiveValue>('live', { initialize: () => 'polite' });
+    const orientation = def.state.define<AccessibleOrientationValue>('orientation', {
+      initialize: () => 'horizontal',
+    });
+    const dynamicRole = def.state.define<AccessibleRoleValue>('dynamicRole', {
+      initialize: () => 'status',
+    });
+    const _staticRole: AccessibleRole = 'progressbar';
+    const valueText = def.state.define<string>('valueText', { initialize: () => '50%' });
     const count = def.state.define<number>('count', { initialize: () => 2 });
-    const _stateKey: AccessibleStateKey = 'columnCount';
-    const _stateVals: AccessibleStateValues['live'] = 'assertive';
+    const _stateKey: AccessibleStateKey = 'valueNow';
+    const _stateVals: AccessibleStateValues['orientation'] = 'vertical';
     const bounded = def.state.define<number>('bounded', {
       initialize: (read) => read.get(numProps.meter),
       constraints: { integer: true, min: 0, max: 100, step: 5 },
@@ -235,17 +250,23 @@ export const ParitySurface = definePrototype({
     const focus = asFocusable();
     focus.configure({ disabled: false });
     const a11y = asAccessible();
-    a11y.role('button');
+    a11y.role(_staticRole);
+    a11y.role(dynamicRole);
     a11y.name(props.label);
     a11y.nameFromContent();
     a11y.state('pressed', selected);
     a11y.state('checked', checked);
     a11y.state('hasPopup', hasPopup);
     a11y.state('live', live);
+    a11y.state('orientation', orientation);
+    a11y.state('valueMin', count);
+    a11y.state('valueMax', bounded);
+    a11y.state('valueNow', numProps.meter);
+    a11y.state('valueText', valueText);
     a11y.state('columnCount', count);
     asTrigger();
     const controlLabel = asControlLabel();
-    controlLabel.label({ naming: true, activation: true });
+    controlLabel.label({ naming: selected, activation: true });
     asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
 
     def.anatomy.claim(family, { role: 'item' });
@@ -413,6 +434,81 @@ const NEGATIVE_TYPE_CASES = [
     `,
   },
   {
+    name: 'rejects invalid accessible orientation token',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-orientation', setup(def) {
+        const s = def.state.define<'diagonal'>('s', { initialize: () => 'diagonal' });
+        asAccessible().state('orientation', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects string handle for accessible valueNow state',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-valuenow', setup(def) {
+        const s = def.state.define<string>('s', { initialize: () => '50' });
+        asAccessible().state('valueNow', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects numeric handle for accessible valueText state',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-valuetext', setup(def) {
+        const n = def.state.define<number>('n', { initialize: () => 50 });
+        asAccessible().state('valueText', n);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects invalid static accessible role',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-role-static', setup() {
+        asAccessible().role('not-a-role');
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects empty static accessible role',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-role-empty', setup() {
+        asAccessible().role('');
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects unbounded string handle for accessible role',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-role-unbounded', setup(def) {
+        const role = def.state.define<string>('role', { initialize: () => 'status' });
+        asAccessible().role(role);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects non-boolean handle for control-label naming',
+    source: `
+      import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-control-label-naming', setup(def) {
+        const s = def.state.define<string>('s', { initialize: () => 'true' });
+        asControlLabel().label({ naming: s, activation: true });
+        return (r) => r.el('label');
+      } });
+    `,
+  },
+  {
     name: 'rejects exposing non-command handle via expose.method',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -543,6 +639,26 @@ const NEGATIVE_TYPE_CASES = [
             0
           );
         });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects empty fallback prop without default',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-empty-no-default', setup(def) {
+        def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], empty: 'fallback' } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects empty fallback combined with optional prop',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-empty-optional', setup(def) {
+        def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } });
         return (r) => r.el('div');
       } });
     `,

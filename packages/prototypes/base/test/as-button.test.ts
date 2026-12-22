@@ -191,8 +191,8 @@ describe('prototypes/base: asButton', () => {
 
     expect(ctx.getDecisions()).toEqual([
       {
-        reason: 'button.space-activation',
-        source: 'base-button',
+        reason: 'key.down.prevent-default',
+        source: 'as-button',
         event: expect.anything(),
       },
     ]);

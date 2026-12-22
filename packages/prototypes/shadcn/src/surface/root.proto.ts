@@ -22,7 +22,7 @@ export const ShadcnSurfaceRoot = definePrototype({
   setup(def) {
     const inherited = asSurfaceRoot();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
-    const colorScheme = def.meta.preference('colorScheme');
+    const colorScheme = def.meta.preference('preference.colorScheme');
     const local = def.props.define({
       actionProfile: {
         type: 'enum',

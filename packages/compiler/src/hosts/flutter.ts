@@ -155,6 +155,8 @@ export function lowerFlutterLibrary(
     externNames.set(id, member(name(extPrefix), binding.name));
   }
 
+  const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty === 'fallback'));
+  const omittedSentinel = hasAnyFallback ? `_${topNames.take('puiOmitted')}` : '';
   let usesSupport = false;
   let usesMaterial = false;
   let usesServices = false;
@@ -164,6 +166,7 @@ export function lowerFlutterLibrary(
   const topReserved = [
     ...claimed.keys(),
     ...(prefix ? [prefix] : []),
+    ...(omittedSentinel ? [omittedSentinel] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
     ...externImports.values(),
   ];
@@ -269,12 +272,21 @@ export function lowerFlutterLibrary(
     const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
     const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
+    const fallbackProps = body.props.filter((p) => p.empty === 'fallback');
+    const fallbackFields = new Map(fallbackProps.map((p) => [p.name, takePriv(`prop_${p.name}`)]));
+    const fallbackResolvers = new Map(
+      fallbackProps.map((p) => [p.name, takePriv(`resolve_${p.name}`)])
+    );
     const inputs = fixed.length ? '_inputs' : 'widget';
     const host: DartHost = {
       ...(dispatcher ? { dispatcher } : {}),
       serialize: hasDispatcher,
       ...(featureFormatting ? { transactional: true } : {}),
-      prop: (n, self) => member(self ? member(self, inputs) : name(inputs), n),
+      prop: (n, self) => {
+        const fb = fallbackFields.get(n);
+        if (fb) return self ? member(self, fb) : name(fb);
+        return member(self ? member(self, inputs) : name(inputs), n);
+      },
       repaint: () => {
         const setState: Stmt = {
           kind: 'expr',
@@ -381,32 +393,88 @@ export function lowerFlutterLibrary(
       checkDartName(p.name, WIDGET_MEMBERS, 'Reserved Widget member.', p.source, [p.id]);
       widgetFields.add(p.name);
       const t = type(p.type);
+      const isFallback = p.empty === 'fallback';
+      const fieldType: Type = isFallback ? { name: 'Object', nullable: true } : t;
       const listKind = sharedData.listKind(p.type);
-      const optional = t.nullable || p.default;
-      const param: Param = listKind ? { name: p.name, type: t } : { name: p.name, formal: 'this' };
-      if (p.default) param.default = lowered.literal(p.default);
+      const optional = fieldType.nullable || p.default;
+      const param: Param = listKind
+        ? { name: p.name, type: fieldType }
+        : { name: p.name, formal: 'this' };
+      if (isFallback) param.default = name(omittedSentinel);
+      else if (p.default) param.default = lowered.literal(p.default);
       if (!optional) param.required = true;
       ctor.push(param);
       if (listKind) {
-        const copy: Expr = {
-          kind: 'call',
-          fn: member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
-          args: [name(p.name)],
-        };
-        inits.push({
-          field: p.name,
-          value:
-            listKind === 'opt'
-              ? {
-                  kind: 'cond',
-                  test: bin('==', name(p.name), { kind: 'null' }),
-                  then: { kind: 'null' },
-                  else: copy,
-                }
-              : copy,
-        });
+        const elemType = sharedData.listElementType(p.type);
+        if (isFallback) {
+          const itemName = p.name === 'item' ? 'el' : 'item';
+          const isNumberList = sharedData.data(p.type)?.kind === 'number-list';
+          const elemCheck: Type = isNumberList ? { name: 'num' } : elemType;
+          const itemsExpr: Expr = isNumberList
+            ? call(member(name(p.name), 'map'), [
+                {
+                  kind: 'closure',
+                  params: [{ name: itemName }],
+                  body: call(
+                    member({ kind: 'as', expr: name(itemName), type: { name: 'num' } }, 'toDouble'),
+                    []
+                  ),
+                },
+              ])
+            : {
+                kind: 'call',
+                fn: member(name(p.name), 'cast'),
+                types: [elemType],
+                args: [],
+              };
+          inits.push({
+            field: p.name,
+            value: {
+              kind: 'cond',
+              test: bin(
+                '&&',
+                {
+                  kind: 'is',
+                  expr: name(p.name),
+                  type: { name: 'List', args: [{ name: 'Object', nullable: true }] },
+                },
+                call(member(name(p.name), 'every'), [
+                  {
+                    kind: 'closure',
+                    params: [{ name: itemName }],
+                    body: { kind: 'is', expr: name(itemName), type: elemCheck },
+                  },
+                ])
+              ),
+              then: {
+                kind: 'call',
+                fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+                args: [itemsExpr],
+              },
+              else: name(p.name),
+            },
+          });
+        } else {
+          const copy: Expr = {
+            kind: 'call',
+            fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+            args: [name(p.name)],
+          };
+          inits.push({
+            field: p.name,
+            value:
+              listKind === 'opt'
+                ? {
+                    kind: 'cond',
+                    test: bin('==', name(p.name), { kind: 'null' }),
+                    then: { kind: 'null' },
+                    else: copy,
+                  }
+                : copy,
+          });
+        }
       }
-      fields.push({ kind: 'field', mods: 'final', type: t, name: p.name });
+      fields.push({ kind: 'field', mods: 'final', type: fieldType, name: p.name });
     }
     for (const s of body.signals) {
       const cb = eventPropName(s.name);
@@ -829,6 +897,7 @@ export function lowerFlutterLibrary(
           const readOnly = capInput(cap, 'readOnly');
           const expanded = capInput(cap, 'expanded');
           const selected = capInput(cap, 'selected');
+          const valueText = capInput(cap, 'valueText');
           if (cap.meta?.role === 'button')
             args.push(named('button', { kind: 'bool', value: true }));
           if (label) args.push(named('label', label));
@@ -865,6 +934,15 @@ export function lowerFlutterLibrary(
           if (readOnly) args.push(named('readOnly', readOnly));
           if (expanded) args.push(named('expanded', expanded));
           if (selected) args.push(named('selected', selected));
+          if (valueText)
+            args.push(
+              named('value', {
+                kind: 'cond',
+                test: member(valueText, 'isEmpty'),
+                then: { kind: 'null' },
+                else: valueText,
+              })
+            );
           if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
           if (cap.callback)
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
@@ -1585,6 +1663,14 @@ export function lowerFlutterLibrary(
     }
     if (fixed.length)
       stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
+    for (const p of fallbackProps) {
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late',
+        type: type(p.type),
+        name: fallbackFields.get(p.name)!,
+      });
+    }
     if (hasHandle)
       stateMembers.push({
         kind: 'field',
@@ -1643,6 +1729,30 @@ export function lowerFlutterLibrary(
         }
       );
     }
+    const fallbackInitStmts: Stmt[] = fallbackProps.map((p) => ({
+      kind: 'expr',
+      expr: bin(
+        '=',
+        name(fallbackFields.get(p.name)!),
+        call(name(fallbackResolvers.get(p.name)!), [
+          member(name('widget'), p.name),
+          lowered.literal(p.default!),
+        ])
+      ),
+    }));
+    const fallbackUpdateStmts: Stmt[] = fallbackProps.map((p) => ({
+      kind: 'expr',
+      expr: bin('=', name(fallbackFields.get(p.name)!), {
+        kind: 'cond',
+        test: call(name('identical'), [member(name('widget'), p.name), name(omittedSentinel)]),
+        then: lowered.literal(p.default!),
+        else: call(name(fallbackResolvers.get(p.name)!), [
+          member(name('widget'), p.name),
+          name(fallbackFields.get(p.name)!),
+        ]),
+      }),
+    }));
+    if (fallbackInitStmts.length) initState.unshift(...fallbackInitStmts);
     if (fixed.length)
       initState.unshift({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
     const lifecycle = (n: string, body: Stmt[], params: Param[] = [], first = true): Member => {
@@ -1682,7 +1792,7 @@ export function lowerFlutterLibrary(
     }
     // A fixed input keeps the presence it was constructed with; a rejected update keeps the
     // inputs the State last accepted.
-    if (fixed.length || updateStmts.length) {
+    if (fixed.length || fallbackUpdateStmts.length || updateStmts.length) {
       const old = name(oldWidgetName);
       const checks: Stmt[] = fixed.flatMap((p) => {
         if (!type(p.type).nullable) return [];
@@ -1708,7 +1818,7 @@ export function lowerFlutterLibrary(
       const lifecycleBody: Stmt[] = [...checks];
       if (fixed.length)
         lifecycleBody.push({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
-      lifecycleBody.push(...updateStmts);
+      lifecycleBody.push(...fallbackUpdateStmts, ...updateStmts);
       stateMembers.push(
         undefined,
         lifecycle('didUpdateWidget', lifecycleBody, [
@@ -1764,7 +1874,194 @@ export function lowerFlutterLibrary(
       });
       hostMethods.push(endViewMethod!);
     }
-    hostMethods.push(...globalPointerMethods, ...focusSyncMethods);
+    const fallbackMethods: Member[] = fallbackProps.map((p) => {
+      const t = type(p.type);
+      const v = name('v');
+      const params: Param[] = [
+        { name: 'v', type: { name: 'Object', nullable: true } },
+        { name: 'fallback', type: t },
+      ];
+      if (p.type === 'number') {
+        const n = name('n');
+        const validCond: Expr = p.constraints
+          ? { kind: 'unary', op: '!', expr: lowered.numberInvalid(n, p.constraints) }
+          : member(n, 'isFinite');
+        return {
+          kind: 'method',
+          ret: t,
+          name: fallbackResolvers.get(p.name)!,
+          params,
+          body: [
+            {
+              kind: 'if',
+              cond: { kind: 'is', expr: v, type: { name: 'num' } },
+              then: [
+                {
+                  kind: 'final',
+                  name: 'n',
+                  type: { name: 'double' },
+                  init: call(member(v, 'toDouble'), []),
+                },
+                { kind: 'if', cond: validCond, then: [{ kind: 'return', value: n }] },
+              ],
+            },
+            { kind: 'return', value: name('fallback') },
+          ],
+        };
+      }
+      if (sharedData.data(p.type)?.kind === 'number-list') {
+        const list = name('list');
+        const validCond: Expr = p.constraints
+          ? { kind: 'unary', op: '!', expr: lowered.numberListInvalid(list, p.constraints) }
+          : {
+              kind: 'unary',
+              op: '!',
+              expr: call(member(list, 'any'), [
+                {
+                  kind: 'closure',
+                  params: [{ name: 'item' }],
+                  body: [
+                    {
+                      kind: 'return',
+                      value: { kind: 'unary', op: '!', expr: member(name('item'), 'isFinite') },
+                    },
+                  ],
+                },
+              ]),
+            };
+        return {
+          kind: 'method',
+          ret: t,
+          name: fallbackResolvers.get(p.name)!,
+          params,
+          body: [
+            {
+              kind: 'if',
+              cond: bin(
+                '&&',
+                {
+                  kind: 'is',
+                  expr: v,
+                  type: { name: 'List', args: [{ name: 'Object', nullable: true }] },
+                },
+                call(member(v, 'every'), [
+                  {
+                    kind: 'closure',
+                    params: [{ name: 'item' }],
+                    body: { kind: 'is', expr: name('item'), type: { name: 'num' } },
+                  },
+                ])
+              ),
+              then: [
+                {
+                  kind: 'final',
+                  name: 'list',
+                  type: t,
+                  init: {
+                    kind: 'call',
+                    fn: member(
+                      { kind: 'name', name: 'List', types: [{ name: 'double' }] },
+                      'unmodifiable'
+                    ),
+                    args: [
+                      call(member(v, 'map'), [
+                        {
+                          kind: 'closure',
+                          params: [{ name: 'item' }],
+                          body: call(
+                            member({ kind: 'as', expr: name('item'), type: { name: 'num' } }, 'toDouble'),
+                            []
+                          ),
+                        },
+                      ]),
+                    ],
+                  },
+                },
+                { kind: 'if', cond: validCond, then: [{ kind: 'return', value: list }] },
+              ],
+            },
+            { kind: 'return', value: name('fallback') },
+          ],
+        };
+      }
+      if (sharedData.listKind(p.type)) {
+        const elemType = sharedData.listElementType(p.type);
+        return {
+          kind: 'method',
+          ret: t,
+          name: fallbackResolvers.get(p.name)!,
+          params,
+          body: [
+            {
+              kind: 'if',
+              cond: bin(
+                '&&',
+                {
+                  kind: 'is',
+                  expr: v,
+                  type: { name: 'List', args: [{ name: 'Object', nullable: true }] },
+                },
+                call(member(v, 'every'), [
+                  {
+                    kind: 'closure',
+                    params: [{ name: 'item' }],
+                    body: { kind: 'is', expr: name('item'), type: elemType },
+                  },
+                ])
+              ),
+              then: [
+                {
+                  kind: 'return',
+                  value: {
+                    kind: 'call',
+                    fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+                    args: [
+                      {
+                        kind: 'call',
+                        fn: member(v, 'cast'),
+                        types: [elemType],
+                        args: [],
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+            { kind: 'return', value: name('fallback') },
+          ],
+        };
+      }
+      let validCond: Expr = { kind: 'is', expr: v, type: t };
+      if (p.options) {
+        validCond = bin(
+          '&&',
+          validCond,
+          call(
+            member(
+              {
+                kind: 'list',
+                const: true,
+                type: { name: 'String' },
+                items: p.options.map((opt) => ({ kind: 'string', value: opt })),
+              },
+              'contains'
+            ),
+            [v]
+          )
+        );
+      }
+      return {
+        kind: 'method',
+        ret: t,
+        name: fallbackResolvers.get(p.name)!,
+        params,
+        body: [
+          { kind: 'if', cond: validCond, then: [{ kind: 'return', value: v }] },
+          { kind: 'return', value: name('fallback') },
+        ],
+      };
+    });
+    hostMethods.push(...fallbackMethods, ...globalPointerMethods, ...focusSyncMethods);
     if (observerMethod) hostMethods.push(observerMethod);
     const disposeNames = hostLocals();
     const disposeErrors = disposeNames.take('errors');
@@ -1921,6 +2218,20 @@ export function lowerFlutterLibrary(
       ...(usesSupport ? [{ uri: support }] : []),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],
-    decls: [...sharedData.decls(), ...contextDecls, ...bodyDecls],
+    decls: [
+      ...(omittedSentinel
+        ? [
+            {
+              kind: 'const' as const,
+              name: omittedSentinel,
+              type: { name: 'Object' },
+              init: call(name('Object'), []),
+            },
+          ]
+        : []),
+      ...sharedData.decls(),
+      ...contextDecls,
+      ...bodyDecls,
+    ],
   };
 }

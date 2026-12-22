@@ -46,6 +46,16 @@ async function geometry(page) {
     );
     assert.equal(samples[1].width, 160);
   }
+  // An unrelated parent re-render on the already committed revision emits zero duplicate samples.
+  const beforeDuplicate = await page.evaluate(() => [
+    window.trace.log.exact.length,
+    window.trace.log.later.length,
+  ]);
+  await update(page, { noise: 0 });
+  assert.deepEqual(
+    await page.evaluate(() => [window.trace.log.exact.length, window.trace.log.later.length]),
+    beforeDuplicate
+  );
   await page.evaluate(() => {
     document.querySelector('#exact section').style.display = 'none';
     window.trace.advance();

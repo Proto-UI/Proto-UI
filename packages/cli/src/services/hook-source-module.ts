@@ -55,7 +55,8 @@ export type HookSourceModuleContext = {
 
 type ConfigRecord = { options: ts.CompilerOptions; file: string } | null;
 
-const CORE_SPECIFIER = '@proto.ui/core';
+const CORE_SPECIFIERS = new Set(['@proto.ui/core', '@proto.ui/core/authoring']);
+const isCoreSpecifier = (specifier: string): boolean => CORE_SPECIFIERS.has(specifier);
 const SCRIPT_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 
 function isCoreFactoryName(name: string): boolean {
@@ -657,7 +658,7 @@ function coreImportedName(node: ts.Node): string | null {
   if (
     !declaration ||
     !ts.isStringLiteralLike(declaration.moduleSpecifier) ||
-    declaration.moduleSpecifier.text !== CORE_SPECIFIER
+    !isCoreSpecifier(declaration.moduleSpecifier.text)
   )
     return null;
   const clause = declaration.importClause;
@@ -674,7 +675,7 @@ function isCoreNamespaceImport(node: ts.Node): boolean {
   return (
     !!declaration &&
     ts.isStringLiteralLike(declaration.moduleSpecifier) &&
-    declaration.moduleSpecifier.text === CORE_SPECIFIER &&
+    isCoreSpecifier(declaration.moduleSpecifier.text) &&
     !!declaration.importClause &&
     !declaration.importClause.isTypeOnly &&
     ts.isNamespaceImport(node)
@@ -693,7 +694,7 @@ function coreExportedName(node: ts.Node): string | null {
     !declaration ||
     !declaration.moduleSpecifier ||
     !ts.isStringLiteralLike(declaration.moduleSpecifier) ||
-    declaration.moduleSpecifier.text !== CORE_SPECIFIER ||
+    !isCoreSpecifier(declaration.moduleSpecifier.text) ||
     declaration.isTypeOnly
   )
     return null;
@@ -707,7 +708,7 @@ function isCoreNamespaceExport(node: ts.Node): boolean {
     !declaration ||
     !declaration.moduleSpecifier ||
     !ts.isStringLiteralLike(declaration.moduleSpecifier) ||
-    declaration.moduleSpecifier.text !== CORE_SPECIFIER ||
+    !isCoreSpecifier(declaration.moduleSpecifier.text) ||
     declaration.isTypeOnly
   )
     return false;
@@ -726,7 +727,7 @@ function isCoreStarExport(node: ts.Node): boolean {
     !!declaration &&
     !!declaration.moduleSpecifier &&
     ts.isStringLiteralLike(declaration.moduleSpecifier) &&
-    declaration.moduleSpecifier.text === CORE_SPECIFIER &&
+    isCoreSpecifier(declaration.moduleSpecifier.text) &&
     !declaration.isTypeOnly &&
     !declaration.exportClause
   );
@@ -1484,7 +1485,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
         addUnique(explicit, resolveLocalInternal(module, entry.name, nextStack));
         continue;
       }
-      if (entry.specifier === CORE_SPECIFIER) {
+      if (isCoreSpecifier(entry.specifier)) {
         if (isCoreFactoryName(entry.local))
           addUnique(explicit, { module, declaration: entry.element });
         continue;
@@ -1506,7 +1507,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
       const stars: HookSourceSymbol[] = [];
       let unresolvedStarTarget = false;
       for (const { statement, specifier } of syntaxFor(lexicalIndex, module.source).stars) {
-        if (specifier === CORE_SPECIFIER && isCoreFactoryName(name)) {
+        if (isCoreSpecifier(specifier) && isCoreFactoryName(name)) {
           const symbol = { module, declaration: statement };
           coreStarFactoryNames.set(symbol, name);
           addUnique(stars, symbol);
@@ -1540,7 +1541,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
       const specifier = moduleSpecifier.text;
       if (imported.kind === 'namespace') return { module, declaration: imported.declaration };
       const importedName = imported.imported ?? 'default';
-      if (specifier === CORE_SPECIFIER) {
+      if (isCoreSpecifier(specifier)) {
         // The canonical Core value has an intentional source boundary. Keep
         // the import declaration as provenance without reading Core itself.
         return { module, declaration: imported.declaration };
@@ -1613,7 +1614,7 @@ export function createHookSourceModuleContext(): HookSourceModuleContext {
   function namespaceMember(symbol: HookSourceSymbol, name: string): HookSourceSymbol | null {
     const descriptor = namespaceDescriptor(symbol);
     if (!descriptor) return null;
-    if (descriptor.specifier === CORE_SPECIFIER) {
+    if (isCoreSpecifier(descriptor.specifier)) {
       return isCoreFactoryName(name) ? symbol : null;
     }
     const target = resolveModule(descriptor.module.file, descriptor.specifier);

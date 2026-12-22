@@ -49,7 +49,7 @@ export class StateKernel {
 
   /** Define a state and return an owned handle. */
   define<V>(name: string, spec: StateSpec, defaultValue: V): OwnedStateHandle<V> {
-    if (typeof name !== 'string' || name.length === 0) {
+    if (typeof name !== 'string' || name === '') {
       throw new Error(`[State] state name must be a non-empty string.`);
     }
     const value =

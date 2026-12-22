@@ -1,8 +1,8 @@
 import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 
-export * from './spec/feedback/root-effect';
-export { isPercentageRootTranslationV1 } from './spec/feedback/application-role';
+export * from './spec/feedback/root-effect.ts';
+export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';
 
 export type RuntimeDelayTask = {
   cancel(): void;
@@ -78,8 +78,8 @@ export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
   return asHookRuntimeByDef.get(def);
 }
 
-export { runAllSteps } from './internal/synchronous-steps';
-export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators';
+export { runAllSteps } from './internal/synchronous-steps.ts';
+export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators.ts';
 export {
   hasNumberListOnlyConstraints,
   NUMBER_CONSTRAINT_KEYS,
@@ -92,8 +92,9 @@ export {
   type NumberConstraints,
   type NumberListConstraints,
   type NumberListSortOrder,
-} from './authoring-constraints';
+} from './authoring-constraints.ts';
 export {
+  AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_KEYS,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
@@ -106,14 +107,18 @@ export {
   AUTHORING_PORTABLE_TYPE_EXPORTS,
   AUTHORING_PORTABLE_VALUE_EXPORTS,
   AUTHORING_PREFERENCE_KEYS,
+  AUTHORING_PROP_EMPTY_MODES,
   AUTHORING_TRAIT_EXPORTS,
+  type AuthoringAccessibleRole,
+  type AuthoringAccessibleRoleValue,
   type AuthoringAccessibleStateKey,
   type AuthoringAccessibleStateSpec,
   type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
-} from './authoring-contract';
+  type AuthoringPropEmptyMode,
+} from './authoring-contract.ts';
 export {
   computeTableCellCoordinates,
   matchOrderedPrefix,
   stepOrderedIndex,
-} from './authoring-capabilities';
+} from './authoring-capabilities.ts';

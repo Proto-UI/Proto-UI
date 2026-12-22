@@ -6,8 +6,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import {
+  C45_RULES_V1,
+  C45_RULES_V2,
+  materializeC45AppSources,
+} from './fixtures/c45-app-fixture.mjs';
 import {
   controlledSelection,
   directPair,
@@ -89,6 +96,103 @@ const f64 = (value) => {
   view.setFloat64(0, value);
   return `f64::from_bits(0x${view.getBigUint64(0).toString(16).padStart(16, '0')}_u64)`;
 };
+const numberBits = (value) => {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, value);
+  return view.getBigUint64(0).toString(16).padStart(16, '0');
+};
+const svgText = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+const svgNumber = (value) => ({ kind: 'lit', value: { kind: 'number', bits: numberBits(value) } });
+
+function svgGeometryConsumerProbe(dynamic) {
+  const ir = readonlyBadge();
+  const source = ir.source;
+  let index = 0;
+  const behavior = (type, value) => {
+    const id = `svg_${index++}`;
+    ir.behaviors.push({
+      binding: { id, name: id, type, source },
+      phase: 'pure',
+      dependencies: [],
+      params: [],
+      body: [{ kind: 'return', value, source }],
+    });
+    return id;
+  };
+  const text = (value) => behavior('text', svgText(value));
+  const number = (value) => behavior('number', svgNumber(value));
+  const attr = (name, fn) => ({ name, fn, source });
+  const geometry = (tag, attributes) => ({ kind: 'svg', tag, attributes, children: [], source });
+  const line = geometry('line', [
+    attr('x1', number(1)),
+    attr('y1', number(1)),
+    attr('x2', number(12)),
+    attr('y2', number(12)),
+  ]);
+  const rootAttributes = [
+    attr('viewBox', text('0 0 24 24')),
+    attr('width', number(24)),
+    attr('height', number(24)),
+    attr('strokeWidth', number(2)),
+    attr('stroke', text('currentColor')),
+    attr('fill', text('none')),
+    attr('fillRule', text('evenodd')),
+    attr('opacity', text('0.75')),
+    attr('strokeLinecap', text('round')),
+    attr('strokeLinejoin', text('round')),
+  ];
+  const children = [
+    geometry('path', [attr('d', text('M1 2L9 10'))]),
+    geometry('circle', [attr('cx', number(5)), attr('cy', number(5)), attr('r', number(3))]),
+    geometry('ellipse', [
+      attr('cx', number(9)),
+      attr('cy', number(9)),
+      attr('rx', number(3)),
+      attr('ry', number(2)),
+    ]),
+    line,
+    geometry('polyline', [attr('points', text('0,0 2,3 4,1'))]),
+    geometry('polygon', [attr('points', text('0,0 2,3 4,1'))]),
+    geometry('rect', [
+      attr('x', number(1)),
+      attr('y', number(1)),
+      attr('width', number(8)),
+      attr('height', number(6)),
+      attr('rx', number(1)),
+      attr('ry', number(1)),
+    ]),
+  ];
+  if (dynamic) {
+    const selector = `svg_${index++}`;
+    ir.behaviors.push({
+      binding: { id: selector, name: selector, type: 'text', source },
+      phase: 'pure',
+      dependencies: ['connected'],
+      params: [],
+      body: [
+        {
+          kind: 'if',
+          test: { kind: 'prop', id: 'connected' },
+          then: [{ kind: 'return', value: svgText('curve'), source }],
+          else: [{ kind: 'return', value: svgText('line'), source }],
+          source,
+        },
+      ],
+    });
+    children.splice(0, children.length, {
+      kind: 'geometry-choice',
+      selector,
+      cases: [
+        { key: 'curve', children: [children[0], children[1]] },
+        { key: 'line', children: [line] },
+      ],
+      source,
+    });
+  }
+  ir.view = { kind: 'svg', tag: 'svg', attributes: rootAttributes, children, source };
+  return ir;
+}
+
 const optional = (value) =>
   value === undefined ? 'None' : `Some(${JSON.stringify(value)}.into())`;
 const flag = (holds) => JSON.stringify(holds ? '1' : '0');
@@ -218,6 +322,64 @@ function pressProbe() {
   ir.connections = ['increment', 'check'].map((fn) => ({ event: 'press.commit', fn, source }));
   ir.capabilities = [{ kind: 'focus', inputs: [], source }];
   return ir;
+}
+
+function fallbackProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_fallback_probe.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'fallback-probe',
+      setup(def) {
+        const props = def.props.define({
+          size: {
+            type: 'enum',
+            options: ['xs', 'sm', 'base', 'lg', 'xl'],
+            default: 'base',
+            empty: 'fallback',
+          },
+          count: {
+            type: 'number',
+            default: 10,
+            empty: 'fallback',
+          },
+          range: {
+            type: 'number-list',
+            default: [0, 1],
+            constraints: { minLength: 2, sorted: 'asc' },
+            empty: 'fallback',
+          },
+        });
+        const changes = def.state.define<number>('changes', { initialize: () => 0 });
+        def.observe(
+          props.count,
+          def.action('onCountChange', (run) => {
+            run.set(changes, run.get(changes) + 1);
+          })
+        );
+        def.expose.state('size', props.size);
+        def.expose.state('count', props.count);
+        def.expose.state('range', props.range);
+        def.expose.state('changes', changes);
+        return (r) => r.el('div', {}, [r.get(props.size)]);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'FallbackProbe',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
 }
 
 function packageSources(tables, name) {
@@ -443,6 +605,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     'ScopedEffects'
   );
   assert.equal(scopedEffects.status, 'produced', JSON.stringify(scopedEffects.diagnostics));
+  const presentationFile = new URL(
+    './fixtures/authoring-presentation/presentation.proto.ts.txt',
+    import.meta.url
+  );
+  const geometryExact = authoredSource(presentationFile, 'Exact', 'Exact');
+  assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
+  const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
+  assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -480,6 +650,26 @@ test('external Rust consumer renders and interacts with generated views in headl
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
+  const compileC45 = (rules, publicName, exportName) => {
+    const dir = join(crate, `c45-src-${randomUUID()}`);
+    mkdirSync(dir, { recursive: true });
+    try {
+      const { appPath } = materializeC45AppSources(dir, { rules });
+      const program = createProtoProgram({
+        rootNames: [appPath],
+        currentDirectory: dir,
+        compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+      });
+      const produced = produceComponentIR(program, { fileName: appPath, exportName, publicName });
+      assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+      return produced.component;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const c45Workspace = compileC45(C45_RULES_V1, 'RecordsWorkspace', 'default');
+  const c45EditorV1 = compileC45(C45_RULES_V1, 'RecordEditor', 'RecordEditor');
+  const c45EditorV2 = compileC45(C45_RULES_V2, 'RecordEditor', 'RecordEditor');
   for (const input of [tabsOwner, tabsPanel]) {
     assert.equal(input.status, 'produced', JSON.stringify(input.diagnostics));
     const unit = input.component;
@@ -540,6 +730,21 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  const emptyBox = {
+    ...readonlyBadge(),
+    id: 'empty-box',
+    name: 'EmptyBox',
+    props: [],
+    projections: [],
+    behaviors: [],
+    view: { kind: 'element', tag: 'span', children: [], source: readonlyBadge().source },
+  };
+  const emptyGpui = emitGpui(emptyBox);
+  assert.doesNotMatch(
+    emptyGpui,
+    /proto_ui_gpui_support/,
+    'generated GPUI EmptyBox must emit zero proto_ui_gpui_support imports'
+  );
   // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
   // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
   const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
@@ -584,9 +789,13 @@ test('external Rust consumer renders and interacts with generated views in headl
     ],
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
+    ['generated_empty', emptyBox],
+    ['geometry_exact', geometryExact.component],
+    ['geometry_later', geometryLater.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
+    ['fallback_probe', fallbackProbe()],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
     ['accessible_toggle', accessibleToggle],
@@ -609,12 +818,62 @@ test('external Rust consumer renders and interacts with generated views in headl
       tabsPanel.component,
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
     ],
+    [
+      'records_workspace',
+      c45Workspace,
+      {
+        'app.load-tab': { path: 'crate::record_store::load_workspace_tab' },
+        'app.load-record': { path: 'crate::record_store::load_workspace_record' },
+        'app.save-record': { path: 'crate::record_store::save_workspace_record' },
+      },
+    ],
+    [
+      'record_editor',
+      c45EditorV1,
+      {
+        'app.load-record': { path: 'crate::record_store::load_editor_record' },
+        'app.save-record': { path: 'crate::record_store::save_editor_record' },
+      },
+    ],
+    [
+      'record_editor_v2',
+      c45EditorV2,
+      {
+        'app.load-record': { path: 'crate::record_store::load_editor_v2_record' },
+        'app.save-record': { path: 'crate::record_store::save_editor_v2_record' },
+      },
+    ],
   ];
+  const svgStatic = svgGeometryConsumerProbe(false);
+  const svgDynamic = svgGeometryConsumerProbe(true);
+  writeFileSync(
+    join(crate, 'src', 'svg.rs'),
+    [
+      ['static_svg', svgStatic],
+      ['dynamic_svg', svgDynamic],
+    ]
+      .map(([name, program]) => `pub mod ${name} {\n${emitGpui(program)}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
+  }
+  for (const [module, fixture] of [
+    ['handwritten_empty', './benchmarks/handwritten-gpui-empty.rs.in'],
+    ['handwritten_toggle', './benchmarks/handwritten-gpui-toggle.rs.in'],
+    ['handwritten_badge', './benchmarks/handwritten-gpui-badge.rs.in'],
+  ]) {
+    const source = readFileSync(new URL(fixture, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      source,
+      /proto_ui_gpui_support/,
+      `${module} handwritten GPUI baseline must not import proto_ui_gpui_support`
+    );
+    writeFileSync(join(crate, 'src', `${module}.rs`), source, { flag: 'wx' });
   }
   // The other scoped corpus programs print natively and compile.
   const scoped = [];
@@ -742,9 +1001,62 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind \.\.\. ok\r?$/m,
     /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
+    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui \.\.\. ok\r?$/m,
+    /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
+    /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,
+    /^test view_geometry::exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit \.\.\. ok\r?$/m,
+    /^test view_geometry::no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh \.\.\. ok\r?$/m,
+    /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
+    /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
+    /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
+    /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
+    /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
+    /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }
+  // Real GPUI library packaging verification via Cargo (`cargo build --lib`).
+  const pkgBuild = spawnSync(
+    'cargo',
+    ['build', '--lib', '--manifest-path', cargoToml, '--message-format=json'],
+    {
+      cwd: crate,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }
+  );
+  assert.ifError(pkgBuild.error);
+  assert.equal(
+    pkgBuild.status,
+    0,
+    `cargo build --lib failed (${pkgBuild.signal ?? pkgBuild.status}) in ${crate}`
+  );
+  const rlibArtifacts = pkgBuild.stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return null;
+      }
+    })
+    .filter(
+      (msg) =>
+        msg?.reason === 'compiler-artifact' &&
+        msg.target?.name === 'generated_gpui_consumer' &&
+        Array.isArray(msg.filenames)
+    )
+    .flatMap((msg) => msg.filenames)
+    .filter((file) => file.endsWith('.rlib'));
+  assert.ok(
+    rlibArtifacts.length >= 1 && rlibArtifacts.every((file) => existsSync(file)),
+    `Expected compiled GPUI .rlib package artifact, got: ${JSON.stringify(rlibArtifacts)}`
+  );
   const resolved = packageTables(readFileSync(cargoLock, 'utf8'));
   assert.deepEqual(
     packageSources(resolved, packageName),

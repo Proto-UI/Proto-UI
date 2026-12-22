@@ -53,7 +53,7 @@ function readSvgSnapshot(svg) {
   };
 }
 
-test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pass official measureEntry and strict 4-Web typecheck', async () => {
+test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pass official measureEntry and strict 5-target lowering (with Flutter fail-closed)', async () => {
   const inventory = discoverFamilies();
   const lucide = inventory.families.find((family) => family.family === 'lucide');
   assert.ok(lucide, 'lucide family present');
@@ -70,12 +70,9 @@ test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pas
     assert.equal(measured.frontend.sourceValid, true, `${entry.id}: sourceValid`);
     assert.equal(measured.frontend.analysisComplete, true, `${entry.id}: analysisComplete`);
     assert.equal(measured.producer.status, 'produced', `${entry.id}: producer status`);
-    for (const target of ['react', 'vue3', 'vue2', 'web-components']) {
+    for (const target of ['react', 'gpui', 'vue3', 'vue2', 'web-components']) {
       assert.equal(measured.targets[target].sourceGenerated, true, `${entry.id}: ${target}`);
     }
-    assert.equal(measured.targets.gpui.sourceGenerated, false, `${entry.id}: gpui fail-closed`);
-    assert.equal(measured.targets.gpui.code, 'host-lowering');
-    assert.match(measured.targets.gpui.message, /svg view nodes/);
     assert.equal(
       measured.experimentalTargets.flutter.sourceGenerated,
       false,
@@ -85,7 +82,7 @@ test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pas
     assert.match(measured.experimentalTargets.flutter.message, /Inline SVG/);
   }
 
-  // Strict TypeScript verification of emitted 4-Web modules across all 7 supported SVG tags:
+  // Strict TypeScript verification of emitted four Web modules across all 7 supported SVG tags:
   // path (activity), circle+line (zoom-out), rect+polyline (album), ellipse (cone), polygon (navigation-2).
   const fixedSubpaths = [
     './icons/activity',
@@ -124,7 +121,7 @@ test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pas
   const activityReact = emitReact(components[0]);
   assert.match(activityReact, /M22 12h-2\.48/);
   assert.doesNotMatch(activityReact, /16\.65/);
-  assert.throws(() => emitGpui(components[0]), /svg view nodes/);
+  assert.doesNotThrow(() => emitGpui(components[0]));
 });
 
 test('PU-2: same Lucide author source renders identically across React Adapter, compiled React, Web Component Adapter, and compiled Web Components', async (t) => {

@@ -17,7 +17,7 @@ export const asAsyncRegionRoot: AsHook<AsyncRegionRootHookResult> =
     setup(def) {
       // P-BASE-ASYNC-REGION-BUSY
       const props = def.props.define({
-        busy: { type: 'boolean', default: false },
+        busy: { type: 'boolean', empty: 'fallback', default: false },
       });
 
       // P-BASE-ASYNC-REGION-BUSY
@@ -48,4 +48,5 @@ const asyncRegionRoot = definePrototype({
     return (r) => r.slot();
   },
 });
+
 export default asyncRegionRoot;

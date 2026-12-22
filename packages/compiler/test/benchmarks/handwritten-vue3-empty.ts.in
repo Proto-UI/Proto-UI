@@ -1,0 +1,10 @@
+import { defineComponent, h } from 'vue';
+
+// Independent handwritten Vue 3 empty component baseline (no compiler support).
+export const EmptyBox = defineComponent({
+  name: 'EmptyBox',
+  setup() {
+    return () => h('span', null, []);
+  },
+});
+export default EmptyBox;

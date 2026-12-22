@@ -1,7 +1,6 @@
 import {
   componentBodies,
   lookupDataType,
-  type Binding,
   type ComponentIR,
   type SourceSpan,
   type ValueType,
@@ -251,6 +250,8 @@ export function validateGpuiNames(unit: LoweredUnit): void {
       claimType(`${stem}Actions`, `${body.name}Actions`, body.id, body.source);
     if (body.props.some((p) => p.controlMode === 'fixed-instance'))
       claimType(`${stem}InputError`, `${body.name}InputError`, body.id, body.source);
+    if (body.props.some((p) => p.empty === 'fallback'))
+      claimType(`${stem}ResolvedProps`, `${body.name}ResolvedProps`, body.id, body.source);
     if (body.tasks.length > 0) claimType(`${stem}Tasks`, `${body.name}Tasks`, body.id, body.source);
     const bodyInfo = unit.bodies.get(body.id);
     if (bodyInfo && [...bodyInfo.behaviors.values()].some((f) => f.execution.reenter))
@@ -297,14 +298,6 @@ export function validateGpuiNames(unit: LoweredUnit): void {
 /** Rust patterns share the value namespace with imported constructors and constants.
  * Keep public fields/methods verbatim but bind their positional inputs independently. */
 export const argument = (index: number) => `arg_${index}`;
-
-/** Positional declarations after the receiver and any host parameters. */
-export function parameterSuffix(params: readonly Binding[], type: (value: ValueType) => string) {
-  let suffix = '';
-  for (const [index, param] of params.entries())
-    suffix += `, ${argument(index)}: ${type(param.type)}`;
-  return suffix;
-}
 
 export function memberName(used: Set<string>, preferred: string, fallback: string): string {
   let name = rustIdent(preferred);

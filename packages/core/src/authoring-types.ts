@@ -1,13 +1,19 @@
-import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
+import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
-import type { AuthoringHitParticipationMode, AuthoringPreferenceKey } from './authoring-contract';
+import type {
+  AuthoringAccessibleRole,
+  AuthoringAccessibleRoleValue,
+  AuthoringHitParticipationMode,
+  AuthoringPreferenceKey,
+} from './authoring-contract';
 import type {
   NumberConstraints,
   NumberListConstraints,
   NumberListSortOrder,
 } from './authoring-constraints';
 import type { TaskContext, TaskHandle } from './authoring-task.ts';
-import type { Prototype } from './prototype';
+import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
+import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
@@ -43,7 +49,7 @@ export type PreferenceValues = Readonly<{
   'preference.reducedTransparency': MotionPref;
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
-  colorScheme: 'light' | 'dark' | 'unknown';
+  'preference.colorScheme': 'light' | 'dark' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -168,14 +174,63 @@ export interface AnatomyDefinition {
 
 export type { NumberConstraints, NumberListConstraints, NumberListSortOrder };
 
+type AuthoringFieldOptions = { empty?: EmptyBehavior };
+
 export type Field =
-  | { type: 'string-list' }
+  | ({ type: 'string-list' } & AuthoringFieldOptions)
+  | ({
+      type: 'number-list';
+      default?: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+    } & AuthoringFieldOptions)
+  | ({
+      type: 'number-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberListConstraints;
+    } & AuthoringFieldOptions)
+  | ({ type: 'enum'; options: readonly [string, ...string[]]; default?: string } &
+      AuthoringFieldOptions)
+  | ({
+      type: 'number';
+      default?: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+    } & AuthoringFieldOptions)
+  | ({
+      type: 'number';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberConstraints;
+    } & AuthoringFieldOptions)
+  | ({
+      [K in Exclude<PartScalar, 'number'>]:
+        | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never }
+        | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
+    }[Exclude<PartScalar, 'number'>] & AuthoringFieldOptions);
+
+type AuthoringPropField =
+  | { type: 'string-list'; empty?: never }
   | {
       type: 'number-list';
       default?: readonly number[];
       optional?: false;
       controlMode?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number-list';
+      default: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number-list';
@@ -183,14 +238,23 @@ export type Field =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
     }
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string }
   | {
       type: 'number';
       default?: number;
       optional?: false;
       controlMode?: never;
       constraints?: NumberConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number';
@@ -198,25 +262,62 @@ export type Field =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberConstraints;
+      empty?: never;
     }
   | {
       [K in Exclude<PartScalar, 'number'>]:
-        | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never }
-        | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
-    }[Exclude<PartScalar, 'number'>];
+        | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never; empty?: never }
+        | {
+            type: K;
+            default: Scalar[K];
+            optional?: false;
+            controlMode?: never;
+            empty: 'fallback';
+          }
+        | {
+            type: K;
+            optional: true;
+            controlMode?: 'fixed-instance' | 'dynamic';
+            default?: never;
+            empty?: never;
+          };
+    }[Exclude<PartScalar, 'number'>]
+  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default: string;
+      empty: 'fallback';
+    };
+
+type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
+  ? T | null
+  : F extends { empty: 'fallback' }
+    ? F extends { type: 'boolean'; default: boolean }
+      ? T
+      : F extends {
+            type: 'enum';
+            options: readonly (infer V extends string)[];
+            default: infer D;
+          }
+        ? D extends V
+          ? T
+          : T | null
+        : T | null
+    : T;
 
 type Input<F extends Field> = F extends { type: 'string-list' }
-  ? readonly string[]
+  ? NullableFieldValue<readonly string[], F>
   : F extends { type: 'number-list'; optional: true }
-    ? Presence<readonly number[]>
+    ? Presence<NullableFieldValue<readonly number[], F>>
     : F extends { type: 'number-list' }
-      ? readonly number[]
+      ? NullableFieldValue<readonly number[], F>
       : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-        ? V
+        ? NullableFieldValue<V, F>
         : F extends { type: PartScalar; optional: true }
-          ? Presence<Scalar[F['type']]>
+          ? Presence<NullableFieldValue<Scalar[F['type']], F>>
           : F extends { type: PartScalar }
-            ? Scalar[F['type']]
+            ? NullableFieldValue<Scalar[F['type']], F>
             : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
@@ -228,7 +329,9 @@ export type Props<S> = {
 };
 
 export interface PropsDefinition {
-  define<const X extends object & { [F in keyof X]: Field }>(spec: X & DataRecord<X>): Props<X>;
+  define<const X extends object & { [F in keyof X]: AuthoringPropField }>(
+    spec: X & DataRecord<X>
+  ): Props<X>;
 }
 
 export interface ReadContext {
@@ -483,6 +586,9 @@ export type AccessibleHasPopupValue =
   | 'grid'
   | 'dialog';
 export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleOrientationValue = 'horizontal' | 'vertical';
+export type AccessibleRole = AuthoringAccessibleRole;
+export type AccessibleRoleValue = AuthoringAccessibleRoleValue;
 export type AccessibleStateValues = Readonly<{
   pressed: boolean;
   disabled: boolean;
@@ -496,6 +602,11 @@ export type AccessibleStateValues = Readonly<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  orientation: AccessibleOrientationValue;
+  valueMin: number;
+  valueMax: number;
+  valueNow: number;
+  valueText: string;
   rowCount: number;
   columnCount: number;
   rowIndex: number;
@@ -512,7 +623,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
-  role(role: string): void;
+  role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
@@ -520,14 +631,35 @@ export interface Accessible {
 }
 
 export interface ControlLabel {
-  label(options: { naming: boolean; activation: boolean }): void;
+  label(options: { naming: BoolIn; activation: BoolIn }): void;
   target(action: ActionHandle<[], void>): void;
 }
 
+type AuthoringHookStateHandles<T> = {
+  readonly [K in keyof T as T[K] extends ReadHandle<any> ? K : never]: T[K] extends StateHandle<
+    infer V
+  >
+    ? BorrowedStateHandle<V, any>
+    : T[K] extends ReadHandle<infer V>
+      ? ObservedStateHandle<V, any>
+      : never;
+};
+
+type AuthoringHookBridgeResult<T> = T extends object
+  ? T & {
+      readonly stateHandles?: AuthoringHookStateHandles<T>;
+      readonly getState?: <K extends keyof AuthoringHookStateHandles<T>>(
+        key: K
+      ) => AuthoringHookStateHandles<T>[K] | undefined;
+      readonly render?: RenderFn;
+    }
+  : T;
+
 export interface AsHook<T> extends Handle<'as-hook'> {
-  (): T;
+  (): AuthoringHookBridgeResult<T>;
   readonly kind: 'asHook';
   readonly definition: Readonly<{ name: string }>;
+  readonly modules?: readonly PrototypeModuleDeclaration[];
 }
 
 export interface ExposeDefinition {

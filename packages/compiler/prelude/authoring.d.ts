@@ -43,14 +43,14 @@ export type PreferenceKey =
   | 'preference.reducedTransparency'
   | 'preference.contrast'
   | 'preference.forcedColors'
-  | 'colorScheme';
+  | 'preference.colorScheme';
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
 export type PreferenceValues = Ro<{
   'preference.reducedMotion': MotionPref;
   'preference.reducedTransparency': MotionPref;
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
-  colorScheme: 'light' | 'dark' | 'unknown';
+  'preference.colorScheme': 'light' | 'dark' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -213,13 +213,22 @@ export type NumberListConstraints = NumberConstraints &
   }>;
 
 type PropField =
-  | { type: 'string-list' }
+  | { type: 'string-list'; empty?: never }
   | {
       type: 'number-list';
       default?: readonly number[];
       optional?: false;
       controlMode?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number-list';
+      default: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number-list';
@@ -227,6 +236,7 @@ type PropField =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
     }
   | {
       type: 'number';
@@ -234,6 +244,15 @@ type PropField =
       optional?: false;
       controlMode?: never;
       constraints?: NumberConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number';
@@ -241,13 +260,33 @@ type PropField =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberConstraints;
+      empty?: never;
     }
   | {
       [K in 'boolean' | 'string']:
-        | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never }
-        | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
+        | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never; empty?: never }
+        | {
+            type: K;
+            default: PropValues[K];
+            optional?: false;
+            controlMode?: never;
+            empty: 'fallback';
+          }
+        | {
+            type: K;
+            optional: true;
+            controlMode?: 'fixed-instance' | 'dynamic';
+            default?: never;
+            empty?: never;
+          };
     }['boolean' | 'string']
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string };
+  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default: string;
+      empty: 'fallback';
+    };
 type PropRead<F extends PropField> = F extends { type: 'string-list' }
   ? readonly string[]
   : F extends { type: 'number-list'; optional: true }
@@ -529,6 +568,92 @@ export type AccessibleHasPopupValue =
   | 'grid'
   | 'dialog';
 export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleOrientationValue = 'horizontal' | 'vertical';
+export type AccessibleRole =
+  | 'alert'
+  | 'alertdialog'
+  | 'application'
+  | 'article'
+  | 'banner'
+  | 'blockquote'
+  | 'button'
+  | 'caption'
+  | 'cell'
+  | 'checkbox'
+  | 'code'
+  | 'columnheader'
+  | 'combobox'
+  | 'complementary'
+  | 'contentinfo'
+  | 'definition'
+  | 'deletion'
+  | 'dialog'
+  | 'directory'
+  | 'document'
+  | 'emphasis'
+  | 'feed'
+  | 'figure'
+  | 'form'
+  | 'generic'
+  | 'grid'
+  | 'gridcell'
+  | 'group'
+  | 'heading'
+  | 'img'
+  | 'insertion'
+  | 'link'
+  | 'list'
+  | 'listbox'
+  | 'listitem'
+  | 'log'
+  | 'main'
+  | 'mark'
+  | 'marquee'
+  | 'math'
+  | 'menu'
+  | 'menubar'
+  | 'menuitem'
+  | 'menuitemcheckbox'
+  | 'menuitemradio'
+  | 'meter'
+  | 'navigation'
+  | 'none'
+  | 'note'
+  | 'option'
+  | 'paragraph'
+  | 'presentation'
+  | 'progressbar'
+  | 'radio'
+  | 'radiogroup'
+  | 'region'
+  | 'row'
+  | 'rowgroup'
+  | 'rowheader'
+  | 'scrollbar'
+  | 'search'
+  | 'searchbox'
+  | 'separator'
+  | 'slider'
+  | 'spinbutton'
+  | 'status'
+  | 'strong'
+  | 'subscript'
+  | 'superscript'
+  | 'switch'
+  | 'tab'
+  | 'table'
+  | 'tablist'
+  | 'tabpanel'
+  | 'term'
+  | 'textbox'
+  | 'time'
+  | 'timer'
+  | 'toolbar'
+  | 'tooltip'
+  | 'tree'
+  | 'treegrid'
+  | 'treeitem';
+export type AccessibleRoleValue = AccessibleRole | '';
 export type AccessibleStateValues = Ro<{
   pressed: boolean;
   disabled: boolean;
@@ -542,6 +667,11 @@ export type AccessibleStateValues = Ro<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  orientation: AccessibleOrientationValue;
+  valueMin: number;
+  valueMax: number;
+  valueNow: number;
+  valueText: string;
   rowCount: number;
   columnCount: number;
   rowIndex: number;
@@ -556,7 +686,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
-  role(role: string): void;
+  role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
@@ -565,7 +695,7 @@ export interface Accessible {
 export declare function asAccessible(): Accessible;
 export declare function asTrigger(): void;
 export interface ControlLabel {
-  label(options: { naming: boolean; activation: boolean }): void;
+  label(options: { naming: BoolIn; activation: BoolIn }): void;
   target(action: ActionHandle<[], void>): void;
 }
 export declare function asControlLabel(): ControlLabel;

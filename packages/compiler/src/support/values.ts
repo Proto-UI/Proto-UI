@@ -33,6 +33,97 @@ export const readBool = (v: unknown, o: string): boolean =>
 export const readNumber = (v: unknown, o: string): number =>
   typeof v === 'number' ? v : fail('a binary64 number', o);
 
+declare const fallbackInvalidBrand: unique symbol;
+const FALLBACK_INVALID = {} as { readonly [fallbackInvalidBrand]: true };
+const tryFallback = <T>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: T,
+  parse: (value: unknown) => T | typeof FALLBACK_INVALID
+): T => {
+  if (!present) return fallback;
+  const retained = prev !== undefined ? (prev as T) : fallback;
+  if (raw === null || raw === undefined) return retained;
+  const parsed = parse(raw);
+  return parsed === FALLBACK_INVALID ? retained : (parsed as T);
+};
+
+export const prevProp = (prev: unknown, key: string): unknown =>
+  prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
+
+export const hasVueProp = (
+  raw: unknown,
+  name: string,
+  camel: string,
+  kebab: string
+): boolean =>
+  raw !== null &&
+  typeof raw === 'object' &&
+  (Object.hasOwn(raw, camel) ||
+    (kebab !== camel && Object.hasOwn(raw, kebab)) ||
+    (name !== camel && name !== kebab && Object.hasOwn(raw, name)));
+
+export const readFallbackBool = (
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: boolean
+): boolean => tryFallback(present, raw, prev, fallback, (v) => (typeof v === 'boolean' ? v : FALLBACK_INVALID));
+
+export const readFallbackText = (
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: string
+): string => tryFallback(present, raw, prev, fallback, (v) => (isScalarText(v) ? v : FALLBACK_INVALID));
+
+export const readFallbackEnum = <const K extends string>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: NoInfer<K>,
+  opts: readonly K[]
+): K =>
+  tryFallback(present, raw, prev, fallback, (v) =>
+    isScalarText(v) && opts.includes(v as K) ? (v as K) : FALLBACK_INVALID
+  );
+
+export const readFallbackNumber = (
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: number,
+  spec?: RuntimeNumberConstraints
+): number =>
+  tryFallback(present, raw, prev, fallback, (v) =>
+    typeof v === 'number' && Number.isFinite(v) && (!spec || !numberViolation(v, spec))
+      ? v
+      : FALLBACK_INVALID
+  );
+
+export const readFallbackNumberList = (
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: readonly number[],
+  spec?: RuntimeNumberListConstraints
+): readonly number[] =>
+  tryFallback(present, raw, prev, fallback, (v) => {
+    if (!Array.isArray(v)) return FALLBACK_INVALID;
+    if (spec) {
+      if (numberListViolation(v, spec)) return FALLBACK_INVALID;
+      return Object.freeze([...(v as readonly number[])]);
+    }
+    const out: number[] = [];
+    for (let i = 0, len = v.length; i < len; i++) {
+      const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
+      if (typeof item !== 'number' || !Number.isFinite(item)) return FALLBACK_INVALID;
+      out.push(item);
+    }
+    return Object.freeze(out);
+  });
+
 export type RuntimeNumberConstraints = Readonly<{
   integer?: boolean;
   min?: number;
@@ -198,7 +289,7 @@ export const numberFromBits = (hi: number, lo: number): number => {
 export type InputPresence<T> =
   | { readonly kind: 'omitted' }
   | { readonly kind: 'present'; readonly value: T };
-export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
+export const omittedInput = /* @__PURE__ */ Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 
 export function acceptedInputs<I>(
@@ -221,6 +312,38 @@ export function acceptedInputs<I>(
       check(ok.i, next);
     } catch (e) {
       if (!(e instanceof HostValueError)) throw e;
+      if (!seen || seen.origin !== e.origin || seen.message !== e.message) {
+        seen = e;
+        report(e);
+      }
+      return ok.i;
+    }
+    seen = undefined;
+    ok = { i: next };
+    return next;
+  };
+}
+
+export function fallbackInputs<I>(
+  read: (prev?: I) => I,
+  check?: (before: I, after: I) => void,
+  report: (e: HostValueError) => void = (e) => console.error(e)
+): () => I {
+  let ok: { i: I } | undefined;
+  let seen: HostValueError | undefined;
+  return () => {
+    if (!ok) {
+      const next = read();
+      seen = undefined;
+      ok = { i: next };
+      return next;
+    }
+    let next: I;
+    try {
+      next = read(ok.i);
+      if (check) check(ok.i, next);
+    } catch (e) {
+      if (!check || !(e instanceof HostValueError)) throw e;
       if (!seen || seen.origin !== e.origin || seen.message !== e.message) {
         seen = e;
         report(e);

@@ -13,11 +13,20 @@ export { PROTO_TARGETS, type ProtoTarget };
 const LANGUAGE_VERSION = '0.4' as const;
 const RULE_SET_VERSION = '0.4.0';
 const COMPILER_VERSION = '0.4.0';
-export const PRELUDE_PATH = fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url));
-export const AUTHORING_DECLARATIONS = fileURLToPath(
-  new URL('../prelude/authoring.d.ts', import.meta.url)
+export const normalizeTsPath = (file: string): string => file.replaceAll('\\', '/');
+export const isCanonicalTsPath = (file: string, expected: string): boolean =>
+  normalizeTsPath(file) === normalizeTsPath(expected);
+export const PRELUDE_PATH = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url))
+);
+export const AUTHORING_DECLARATIONS = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url))
 );
 export const CORE_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../core/src');
+export const TYPES_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../types/src'
+);
 export const HOOKS_RUNTIME_SOURCE_ROOT = path.resolve(
   path.dirname(PRELUDE_PATH),
   '../../hooks/src'
@@ -62,9 +71,10 @@ const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
 };
 
 export function isTrustedRuntimeImplementationSource(fileName: string): boolean {
-  const resolved = path.resolve(fileName);
+  const resolved = path.resolve(ts.sys.realpath?.(fileName) ?? fileName);
   return (
     isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(TYPES_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(A11Y_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(ANATOMY_RUNTIME_SOURCE_ROOT, resolved) ||
@@ -206,6 +216,7 @@ interface ProgramRecord {
   projectFile: string | null;
   files: Map<string, FileSnapshot>;
   missing: ProtoMissingSource[];
+  missingLocations: Map<string, ProtoSourceLocation>;
   resolutions: ProtoSourceClosure['resolutions'];
   probes: Map<string, ProtoResolutionProbe>;
   options: ts.CompilerOptions;
@@ -248,10 +259,19 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     if (!path.isAbsolute(key)) throw new TypeError('sourceOverrides keys must be absolute paths.');
     overrides.set(abs(key), text);
   }
-  if (overrides.has(PRELUDE_PATH)) throw new TypeError('Prelude cannot be overridden.');
+  if (overrides.has(abs(PRELUDE_PATH))) throw new TypeError('Prelude cannot be overridden.');
 
   const files = new Map<string, FileSnapshot>(),
-    missing: ProtoMissingSource[] = [];
+    missing: ProtoMissingSource[] = [],
+    missingLocations = new Map<string, ProtoSourceLocation>();
+  const recordMissingLoc = (
+    from: string | undefined,
+    specifier: string | undefined,
+    loc: ProtoSourceLocation
+  ) => {
+    const key = `${from ?? ''}\0${specifier ?? ''}`;
+    if (!missingLocations.has(key)) missingLocations.set(key, loc);
+  };
   const probes = new Map<string, ProtoResolutionProbe>(),
     failed = new Set<string>();
   const recordProbe = (kind: 'file' | 'directory', name: string, exists: boolean): boolean => {
@@ -387,10 +407,12 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   if (options.baseUrl) options.baseUrl = abs(options.baseUrl);
   options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
 
-  const stdlibDir = path.dirname(ts.getDefaultLibFilePath(options));
+  const stdlibDir = path.resolve(path.dirname(ts.getDefaultLibFilePath(options)));
   const isAmbient = (file: string): boolean => {
     const absPath = abs(file),
-      real = ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath;
+      real = path.resolve(
+        ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath
+      );
     return (
       (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
       (real.includes(`${path.sep}node_modules${path.sep}`) &&
@@ -404,6 +426,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     projectFile,
     files,
     missing,
+    missingLocations,
     resolutions: [],
     probes,
   };
@@ -429,9 +452,9 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     }
     const absPath = abs(name),
-      sourceFile = ts.createSourceFile(absPath, text, languageVersion, true);
+      sourceFile = ts.createSourceFile(normalizeTsPath(absPath), text, languageVersion, true);
     for (const ref of sourceFile.referencedFiles) {
-      const target = path.resolve(path.dirname(absPath), ref.fileName),
+      const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
       record.resolutions.push({
         from: absPath,
@@ -439,16 +462,23 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
         resolutionMode: null,
         resolvedPath: exists ? target : null,
       });
-      if (!exists)
+      if (!exists) {
+        recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
         missing.push({
           from: absPath,
           specifier: ref.fileName,
           path: target,
           reason: 'Referenced file missing.',
         });
+      }
     }
-    for (const ref of sourceFile.libReferenceDirectives)
+    for (const ref of sourceFile.libReferenceDirectives) {
+      recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
       missing.push({ from: absPath, specifier: ref.fileName, reason: 'Lib reference disallowed.' });
+    }
+    for (const ref of sourceFile.typeReferenceDirectives) {
+      recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
+    }
     return sourceFile;
   };
   host.resolveModuleNameLiterals = (literals, fromFile, redirected, opts, sourceFile) =>
@@ -475,12 +505,18 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
               : null,
         resolvedPath: resolved ? abs(resolved.resolvedFileName) : null,
       });
-      if (!resolved)
+      if (!resolved) {
+        recordMissingLoc(
+          abs(fromFile),
+          literal.text,
+          locationOf(sourceFile, literal.getStart(sourceFile), literal.getWidth(sourceFile))
+        );
         missing.push({
           from: abs(fromFile),
           specifier: literal.text,
           reason: 'Unresolved module.',
         });
+      }
       return result;
     });
   host.resolveTypeReferenceDirectives = (names, fromFile) =>
@@ -514,10 +550,12 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const stripText = ({ text: _, ...meta }: FileSnapshot) => meta;
   const files: ProtoClosureFile[] = [],
     missing = [...record.missing];
+  const preludeResolved = path.resolve(PRELUDE_PATH);
   for (const filePath of [...loaded].sort()) {
     const snap = record.files.get(filePath);
     if (!snap) missing.push({ path: filePath, reason: 'No snapshot.' });
-    else files.push({ ...stripText(snap), role: filePath === PRELUDE_PATH ? 'prelude' : 'source' });
+    else
+      files.push({ ...stripText(snap), role: filePath === preludeResolved ? 'prelude' : 'source' });
   }
   for (const res of record.resolutions)
     if (res.resolvedPath && !loaded.has(res.resolvedPath))
@@ -611,19 +649,23 @@ const isRuntimeHandleType = (type: ts.Type, checker: ts.TypeChecker): boolean =>
 };
 export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => {
   const parts = type.isUnion()
-    ? type.types.filter((part) => !(part.flags & (TF.Null | TF.Undefined | TF.Void)))
+    ? type.types.filter(
+        (part) => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void))
+      )
     : [type];
   if (parts.length > 0 && parts.every((part) => isRuntimeHandleType(part, checker))) return true;
   return parts.some((part) =>
-    checker.getPropertiesOfType(part).some(
-      (prop) =>
-        String(prop.escapedName).startsWith('__@kind@') &&
-        prop.declarations?.some(
-          (decl) =>
-            decl.getSourceFile().fileName === AUTHORING_DECLARATIONS ||
-            isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
-        ) === true
-    )
+    checker
+      .getPropertiesOfType(part)
+      .some(
+        (prop) =>
+          String(prop.escapedName).startsWith('__@kind@') &&
+          prop.declarations?.some(
+            (decl) =>
+              isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
+              isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
+          ) === true
+      )
   );
 };
 
@@ -744,7 +786,9 @@ function sourceBinding(
       checker.getTypeAtLocation(receiver),
       name
     )?.valueDeclaration;
-    return decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS ? decl : undefined;
+    return isCanonicalTsPath(decl?.getSourceFile().fileName ?? '', AUTHORING_DECLARATIONS)
+      ? decl
+      : undefined;
   }
   function read(expr: ts.Expression): ts.Node | undefined {
     const inner = unwrap(expr);
@@ -771,7 +815,7 @@ export function getAuthoringName(
   if (!d || !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) || !d.name)
     return undefined;
   const symbol = checker.getSymbolAtLocation(d.name);
-  if (d.getSourceFile().fileName === AUTHORING_DECLARATIONS)
+  if (isCanonicalTsPath(d.getSourceFile().fileName, AUTHORING_DECLARATIONS))
     return symbol && authExports.get(symbol);
   const name = ts.isIdentifier(d.name) ? d.name.text : undefined;
   if (
@@ -1360,10 +1404,32 @@ function checkPureCallable(
   decl: ts.Node | undefined,
   site: ts.Node,
   isResp: boolean,
-  report: (node: ts.Node, msg: string) => void
+  report: (node: ts.Node, msg: string, chain: readonly string[], sites: readonly ts.Node[]) => void
 ): void {
   const visited = new Set<ts.Node>();
-  const check = (fn: ts.Node | undefined, at: ts.Node) => {
+  const labelOf = (fn: ts.Node | undefined, fallback: ts.Node): string => {
+    if (fn && ts.isFunctionLike(fn)) {
+      const own = fn.name;
+      if (own && (ts.isIdentifier(own) || ts.isStringLiteralLike(own))) return own.text;
+      const parent = fn.parent;
+      if (
+        parent &&
+        (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) &&
+        parent.initializer === fn &&
+        (ts.isIdentifier(parent.name) || ts.isStringLiteralLike(parent.name))
+      ) {
+        return parent.name.text;
+      }
+    }
+    if (ts.isCallExpression(fallback)) return fallback.expression.getText();
+    return fallback.getText().slice(0, 40);
+  };
+  const check = (
+    fn: ts.Node | undefined,
+    at: ts.Node,
+    chain: readonly string[],
+    sites: readonly ts.Node[]
+  ) => {
     if (
       !fn ||
       !ts.isFunctionLike(fn) ||
@@ -1371,23 +1437,32 @@ function checkPureCallable(
       !fn.body ||
       fn.getSourceFile().isDeclarationFile
     ) {
-      if (isResp) report(at, 'Input response may only call checked pure code.');
+      if (isResp) report(at, 'Input response may only call checked pure code.', chain, sites);
       return;
     }
     if (visited.has(fn)) return;
     visited.add(fn);
+    const nextChain = [...chain, labelOf(fn, at)];
+    const nextSites = [...sites, at];
     if (hasMod(fn, SK.AsyncKeyword))
       report(
         fn,
-        isResp ? 'Input response must be synchronous.' : 'Derivation must be synchronous.'
+        isResp ? 'Input response must be synchronous.' : 'Derivation must be synchronous.',
+        nextChain,
+        nextSites
       );
     const walk = (node: ts.Node) => {
       if (ts.isFunctionLike(node)) return;
       if (ts.isAwaitExpression(node))
-        report(node, isResp ? 'Input response cannot await.' : 'Pure derivation cannot await.');
+        report(
+          node,
+          isResp ? 'Input response cannot await.' : 'Pure derivation cannot await.',
+          nextChain,
+          nextSites
+        );
       if (ts.isCallExpression(node)) {
         const callee = sourceBinding(checker, node.expression);
-        if (callee?.getSourceFile().fileName === AUTHORING_DECLARATIONS) {
+        if (callee && isCanonicalTsPath(callee.getSourceFile().fileName, AUTHORING_DECLARATIONS)) {
           const iface =
             ts.isMethodSignature(callee) && ts.isInterfaceDeclaration(callee.parent)
               ? callee.parent.name.text
@@ -1397,20 +1472,31 @@ function checkPureCallable(
             ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') ||
             iface === 'TextOperations' ||
             (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
-          if (!ok) report(node, 'Pure function cannot perform side effects.');
+          if (!ok)
+            report(
+              node,
+              'Pure function cannot perform side effects.',
+              [...nextChain, method || node.expression.getText()],
+              nextSites
+            );
         } else if (
           !callee &&
           ts.isPropertyAccessExpression(node.expression) &&
           /^(set|emit|start|cancel)$/.test(node.expression.name.text)
         )
-          report(node, 'Pure function cannot perform side effects.');
-        else check(callee, node);
+          report(
+            node,
+            'Pure function cannot perform side effects.',
+            [...nextChain, node.expression.name.text],
+            nextSites
+          );
+        else check(callee, node, nextChain, nextSites);
       }
       ts.forEachChild(node, walk);
     };
     walk(fn.body);
   };
-  check(decl, site);
+  check(decl, site, [], []);
 }
 
 const DIAGNOSTIC_RULES = {
@@ -1470,7 +1556,7 @@ export function analyzeProtoProgram(
     return sym
       ? {
           relatedLocations: (sym.declarations ?? [])
-            .filter((d) => d.getSourceFile().fileName !== PRELUDE_PATH)
+            .filter((d) => !isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH))
             .map(nodeLoc),
           callChain: [sym.getName()],
         }
@@ -1479,10 +1565,25 @@ export function analyzeProtoProgram(
   const reportInvalid = (
     ruleKey: keyof typeof DIAGNOSTIC_RULES,
     message: string,
-    node: ts.Node
+    node: ts.Node,
+    extra?: { callChain?: readonly string[]; relatedNodes?: readonly ts.Node[] }
   ) => {
     if (isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
     const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
+    const ctx = contextOf(node);
+    const rawRelated = extra?.relatedNodes?.length
+      ? [
+          ...extra.relatedNodes
+            .filter((n) => !isCanonicalTsPath(n.getSourceFile().fileName, PRELUDE_PATH))
+            .map(nodeLoc),
+          ...(ctx.relatedLocations ?? []),
+        ]
+      : ctx.relatedLocations;
+    const related =
+      rawRelated === undefined
+        ? undefined
+        : [...new Map(rawRelated.map((loc) => [JSON.stringify(loc), loc])).values()];
+    const callChain = extra?.callChain?.length ? [...extra.callChain] : ctx.callChain;
     diagnostics.push({
       code,
       ruleId,
@@ -1491,7 +1592,8 @@ export function analyzeProtoProgram(
       severity: 'error',
       message,
       location: nodeLoc(node),
-      ...contextOf(node),
+      ...(related !== undefined ? { relatedLocations: related } : {}),
+      ...(callChain !== undefined ? { callChain } : {}),
     });
   };
   const reportMissing = (
@@ -1541,14 +1643,17 @@ export function analyzeProtoProgram(
   const isStringType = (type: ts.Type) =>
     isOnly(typeDomains(type, checker), 'string') ||
     (type.symbol?.getName() === 'String' &&
-      type.symbol.declarations?.some((d) => d.getSourceFile().fileName === PRELUDE_PATH) === true);
+      type.symbol.declarations?.some((d) =>
+        isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+      ) === true);
   const setups = collectSetupFunctions(program, getAuthoringExports(program));
 
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
       const decl = sourceBinding(checker, node.expression);
       if (
-        decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS &&
+        decl &&
+        isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
         ts.isMethodSignature(decl) &&
         ts.isInterfaceDeclaration(decl.parent)
       ) {
@@ -1562,7 +1667,8 @@ export function analyzeProtoProgram(
               sourceBinding(checker, response, 'preventDefault'),
               response,
               true,
-              (site, msg) => reportInvalid('resp', msg, site)
+              (site, msg, chain, sites) =>
+                reportInvalid('resp', msg, site, { callChain: chain, relatedNodes: sites })
             );
         } else if (
           ((iface === 'Definition' && method === 'derive') ||
@@ -1575,7 +1681,8 @@ export function analyzeProtoProgram(
             sourceBinding(checker, callback),
             callback,
             false,
-            (site, msg) => reportInvalid('pure', msg, site)
+            (site, msg, chain, sites) =>
+              reportInvalid('pure', msg, site, { callChain: chain, relatedNodes: sites })
           );
         }
       }
@@ -1736,7 +1843,7 @@ export function analyzeProtoProgram(
   };
   for (const file of program.getSourceFiles())
     if (
-      file.fileName !== PRELUDE_PATH &&
+      !isCanonicalTsPath(file.fileName, PRELUDE_PATH) &&
       !file.isDeclarationFile &&
       !isTrustedRuntimeImplementationSource(file.fileName)
     )
@@ -1781,10 +1888,16 @@ export function analyzeProtoProgram(
         !parts.every(
           (part) =>
             checker.isTupleType(part) ||
-            part.symbol?.declarations?.some((d) => d.getSourceFile().fileName === PRELUDE_PATH)
+            part.symbol?.declarations?.some((d) =>
+              isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+            )
         );
     }
-    if (!file || file.fileName === PRELUDE_PATH || (file.isDeclarationFile && !syntactic.has(diag)))
+    if (
+      !file ||
+      isCanonicalTsPath(file.fileName, PRELUDE_PATH) ||
+      (file.isDeclarationFile && !syntactic.has(diag))
+    )
       isErr = false;
     diagnostics.push({
       code: `PUI_TYPESCRIPT_${diag.code}`,
@@ -1804,14 +1917,23 @@ export function analyzeProtoProgram(
       ...(!isErr ? { capabilityKey: `frontend/typescript-${diag.code}`, trackingRef: null } : {}),
     });
   }
-  for (const miss of closure.missing)
-    reportMissing(
-      'frontend/source-closure',
-      `${miss.reason} ${miss.path ?? miss.specifier ?? ''}`.trim(),
-      undefined,
-      'proto/source-closure',
-      [fnd('LANGUAGE'), fnd('COMPLETE')]
+  const programRecord = programRecords.get(program);
+  for (const miss of closure.missing) {
+    const loc = programRecord?.missingLocations.get(
+      `${miss.from ?? ''}\0${miss.specifier ?? miss.path ?? ''}`
     );
+    diagnostics.push({
+      code: 'PUI_COMPILER_MISSING',
+      ruleId: 'proto/source-closure',
+      criterion: [fnd('LANGUAGE'), fnd('COMPLETE')],
+      category: 'compiler-missing',
+      severity: 'info',
+      message: `${miss.reason} ${miss.path ?? miss.specifier ?? ''}`.trim(),
+      ...(loc ? { location: loc } : {}),
+      capabilityKey: 'frontend/source-closure',
+      trackingRef: null,
+    });
+  }
 
   const unique = [...new Map(diagnostics.map((d) => [JSON.stringify(d), d])).values()].sort(
     (a, b) =>

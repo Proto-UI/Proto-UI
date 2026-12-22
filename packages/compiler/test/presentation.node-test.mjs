@@ -202,7 +202,10 @@ test('报告失败保留原始异常，重入提交和后续监听器仍取得�
   });
   g.listen(life.signal, (frame) => delivered.push(`frame-${frame.revision}`));
   g.publish(1);
-  assert.throws(() => g.commit(1), (error) => error === false);
+  assert.throws(
+    () => g.commit(1),
+    (error) => error === false
+  );
   g.publish(3);
   g.commit(3);
   assert.deepEqual(delivered, [1, 2, 'frame-2', 3, 'frame-3']);
@@ -384,15 +387,26 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
       const unit = authored(name);
       validateComponent(unit);
       const list = presCaps(unit);
-      assert.throws(
-        () => emitGpui(unit),
-        (e) => {
-          assert.equal(e.code, 'host-lowering', e.message);
-          assert.deepEqual(e.source, list[0].source);
-          assert.ok(e.bindings.includes(unit.id));
-          return true;
-        }
-      );
+      if (name === 'Exact') {
+        const rust = emitGpui(unit);
+        assert.ok(rust.startsWith('#[allow(\n'));
+        assert.match(
+          rust,
+          /p::view_geometry::ViewGeometry::new\(p::view_geometry::GeometryMode::Exact\)/
+        );
+        assert.match(rust, /p::view_geometry::view_geometry\(/);
+      } else {
+        const unsupported = list.find((c) => c.kind !== 'geometry') ?? list[0];
+        assert.throws(
+          () => emitGpui(unit),
+          (e) => {
+            assert.equal(e.code, 'host-lowering', e.message);
+            assert.deepEqual(e.source, unsupported.source);
+            assert.ok(e.bindings.includes(unit.id));
+            return true;
+          }
+        );
+      }
       function reject(mutate) {
         const copy = structuredClone(unit),
           at = mutate(copy);

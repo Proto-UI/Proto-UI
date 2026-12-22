@@ -104,6 +104,11 @@
       "reason": "Fixed PR core guard: machine-checkable parity between @proto.ui/core/authoring runtime/public .d.ts, shared contract metadata, and compiler prelude/producer."
     },
     {
+      "file": "packages/compiler/test/authoring-props-fallback.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: C-PROPS-0009 empty:fallback default recovery, strict invalid-input rejection, four Web targets, native fallback emission, and reference trajectory parity."
+    },
+    {
       "file": "packages/compiler/test/task-adapter-compiler-parity.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: BF-3 shared trajectory parity across unlowered React Adapter, authoringTasks-lowered React Adapter, compiler reference, and emitted React."
@@ -112,6 +117,16 @@
       "file": "packages/compiler/test/accessible-state-projection.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: typed accessible state projection (FR-1) across Button/Toggle, Checkbox, Tabs, Dialog, Form, and Data Table on Web, GPUI, and Flutter targets plus negative diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/c18-c20-architecture-convergence.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: C18 middle-end ownership, C19 language-backend/host separation over shared emitFlow, and C20 zero-CodeWriter/zero-reparse AST guarantees."
+    },
+    {
+      "file": "packages/compiler/test/accessible-range-role-label.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: 0.4 authoring expansion for typed range/orientation accessible states, dynamic reactive ARIA roles, and dynamic BoolIn control-label across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter plus negative diagnostics."
     },
     {
       "file": "packages/compiler/test/optional-context.node-test.mjs",
@@ -132,6 +147,56 @@
       "file": "packages/compiler/test/lucide-authoring-parity.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, GPUI/Flutter fail-closed checks, and live Adapter vs compiled React/WC parity."
+    },
+    {
+      "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, GPUI fail-closed diagnostics, and unit void-event negative guard."
+    },
+    {
+      "file": "packages/compiler/test/base-slice3-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering, GPUI fail-closed), live 4-Web-target execution, bare-slot passive DOM preservation, Adapter parity, and 0.3 bridged asHook interoperability for Base AsyncRegion, Surface, and Text."
+    },
+    {
+      "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 (C47-C51): deterministic seeded AST program generation, multi-target differential execution (independent model, Reference, React Adapter, React, Vue 3, Vue 2, Web Components, GPUI/Flutter audit), metamorphic transforms, multi-axis counterexample minimization, and AST generated-code mutation testing."
+    },
+    {
+      "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-3 Shadcn Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution with preference.colorScheme and style profiles, GPUI fail-closed check, and Adapter vs Compiled parity for Shadcn Button and Toggle."
+    },
+    {
+      "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."
+    },
+    {
+      "file": "packages/compiler/test/c37-c38-native-baseline-and-support.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 4 (C37-C38): independent handwritten native baselines across all 5 official targets (React, Vue 3, Vue 2, Web Components, GPUI) with live parity/bundle/timing measurements, minimal reachable support audit across empty/SVG/interactive components, positive/negative support closure proofs, and whole-tree source inventory/net-delta accounting."
+    },
+    {
+      "file": "packages/compiler/test/c55-cross-os-matrix.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C55: live locked framework/SDK version resolution (React 19/18, Vue 3/2, TypeScript, GPUI pin), LF/CRLF cross-OS emission determinism across all 5 official targets plus Flutter probe, fail-closed matrix reporter probe separation and anti-substitution checks, and CI workflow policy audit."
+    },
+    {
+      "file": "packages/compiler/test/gpui-geometry.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for C16 GPUI revision-bound geometry measurement lowering, mode/request/callback handling, scoped disposal, and admission fail-closed checks."
+    },
+    {
+      "file": "packages/compiler/test/c45-app-toolchain.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for #2519 Stage 4 C45 application toolchain: same-source Context/owned-async Tabs and List/Detail/Edit with typed loader/saver, failure recovery, leave cancellation, incremental build/watch/package, shared-rule propagation across React and GPUI, and real Cargo GPUI execution/packaging when PROTO_UI_REQUIRE_RUST_TOOLS=1."
+    },
+    {
+      "file": "packages/compiler/test/c59-version-compat-migration.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C59: real multi-component 0.3-to-0.4 project migration parity across React Adapter and 4 compiled Web targets, IR version envelope and legacy-authoring fail-closed checks, CLI output preservation, 5-target emitted ABI compatibility lock, and compatibility-doc consistency."
     }
   ],
   "prGates": [
@@ -1019,6 +1084,10 @@
     {
       "file": "packages/compiler/test/web-component-action-alias-property.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
+      "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
     }
   ]
 }

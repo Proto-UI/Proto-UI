@@ -19,6 +19,7 @@ import {
   type ComponentBody,
   type ContextKeyIR,
   type PartSubscription,
+  type SourceSpan,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -55,7 +56,7 @@ type RootA11yFact = {
   name: string;
   text?: string;
   fn?: string;
-  mode?: 'text' | 'bool' | 'table-count' | 'positive-int';
+  mode?: 'text' | 'nonempty-text' | 'bool' | 'finite-number' | 'table-count' | 'positive-int';
 };
 
 function rootA11yFacts(
@@ -64,7 +65,12 @@ function rootA11yFacts(
 ): RootA11yFact[] {
   if (!acc) return [];
   const out: RootA11yFact[] = [];
-  if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
+  if (acc.meta?.role !== undefined) {
+    out.push({ name: 'role', text: acc.meta.role });
+  } else {
+    const roleFn = capInputFn(acc, 'role');
+    if (roleFn) out.push({ name: 'role', fn: roleFn, mode: 'nonempty-text' });
+  }
   const nameFn = capInputFn(acc, 'name');
   if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
@@ -80,6 +86,10 @@ function rootA11yFacts(
       out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
     } else if (spec.kind === 'enum') {
       out.push({ name: spec.aria, fn, mode: 'text' });
+    } else if (spec.kind === 'text') {
+      out.push({ name: spec.aria, fn, mode: 'nonempty-text' });
+    } else if (spec.kind === 'finite-number') {
+      out.push({ name: spec.aria, fn, mode: 'finite-number' });
     } else if (spec.kind === 'table-count') {
       out.push({ name: spec.aria, fn, mode: 'table-count' });
     } else {
@@ -115,6 +125,8 @@ import {
   literalNode,
   plainNode,
   textType,
+  withOrigin,
+  withOriginAll,
 } from './typescript-ast.ts';
 import {
   allocDataUsage,
@@ -177,6 +189,7 @@ export interface NativeInput {
   domain?: ReturnType<typeof inputShape>['domain'];
   type: ts.TypeNode;
   optional: boolean;
+  fallback?: boolean;
   defaultValue?: ts.Expression;
   defaultFactory?: boolean;
 }
@@ -281,6 +294,7 @@ export interface LocalHost {
   /** Reactive hosts whose `sync` tracks property reads inside `owner.read()`. */
   reactiveInputSync?: boolean;
   hasOwnInput?: (name: string) => ts.Expression;
+  hasFallbackInput?: (name: string) => ts.Expression;
   storage(
     name: string,
     type: ts.TypeNode,
@@ -328,7 +342,7 @@ export interface LocalHost {
   /** Owner lease for public projections and dispatch. */
   publicOwner: {
     expression: ts.Identifier;
-    admit(read: ts.Expression, check: ts.Expression): ts.Expression;
+    admit(read: ts.Expression, check?: ts.Expression, fallback?: boolean): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
     /** A host without a selecting cell runs `publish` after each write of the named input. */
@@ -349,7 +363,11 @@ export interface LocalHost {
   portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
-  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  sync(
+    dependencies: readonly ts.Expression[],
+    effect: ts.Expression,
+    onRender?: boolean
+  ): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
   commitView?(spec: {
     renderRevision: () => ts.Expression;
@@ -415,7 +433,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
-    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
+    ir.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback') ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -967,8 +985,8 @@ function supportsNativeOverlay(
 /**
  * A composited overlay surface combines the portable overlay surface with its
  * optional positioning, focus-scope, boundary and presence companions on one
- * shared geometry. Keep this slice explicit: anything outside these kinds falls
- * back to the legacy emitter rather than inheriting an unbounded combination.
+ * shared geometry. Keep this slice explicit: anything outside these kinds is
+ * rejected explicitly rather than inheriting an unbounded combination.
  */
 function supportsNativeOverlaySurface(
   unit: LoweredUnit,
@@ -1291,7 +1309,7 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
       return 'reached-effect';
     return undefined;
   }
-  if (ir.view.kind !== 'element') return 'root-element';
+  if (ir.view.kind !== 'element' && ir.view.kind !== 'svg') return 'root-element';
   if (
     !ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
@@ -1351,6 +1369,12 @@ function supportsNativePreferences(
       (cap) =>
         cap.kind !== 'preferences' &&
         cap.kind !== 'focus' &&
+        cap.kind !== 'accessible' &&
+        cap.kind !== 'control-label' &&
+        cap.kind !== 'trigger' &&
+        cap.kind !== 'anatomy' &&
+        cap.kind !== 'hitParticipation' &&
+        cap.kind !== 'text-control' &&
         cap.kind !== 'material' &&
         cap.kind !== 'material-rule' &&
         cap.kind !== 'style-rule'
@@ -1399,17 +1423,15 @@ export function supportsLocalModule(
     );
   }
 
-  // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves (including leaves that
-  // declare public signals) and pure keys that read live parent bindings on
-  // React; direct keyed children may forward declared props (including pure
-  // dynamic keys through the host child binding), and anatomy composition
-  // admits family-owned child props while retaining keyed lifetime across
-  // recursively referenced children with cycle detection. A prop-free bare
-  // root-slot leaf and a child whose declared props are all defaulted without
-  // explicit forwarding are admitted. Static nested child graphs with declared
-  // props are admitted; prop-bearing child signals, non-defaulted omitted child
-  // props and window inheritance remain outside this admission.
+  // TypeScript hosts lower keyed children natively: roots composing static,
+  // prop-free leaves (including leaves that declare public signals), pure keys
+  // reading live parent bindings, direct keyed children forwarding declared
+  // props, and anatomy composition admitting family-owned child props with
+  // cycle detection. A prop-free bare root-slot leaf and a child whose declared
+  // props are all defaulted without explicit forwarding are admitted. Static
+  // nested child graphs with declared props are admitted; prop-bearing child
+  // signals, non-defaulted omitted child props and window inheritance remain
+  // outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -1622,6 +1644,8 @@ function supportsLocalBody(
       )
     );
   const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const admittedSvgRoot =
+    ir.view.kind === 'svg' && !ir.connections?.length && !ir.capabilities.length;
   const restrictedSlotRoot =
     ir.view.kind === 'slot' &&
     !ir.connections?.length &&
@@ -1629,7 +1653,7 @@ function supportsLocalBody(
     !ir.projections.length &&
     !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    (ir.view.kind === 'element' || admittedSlotRoot || restrictedSlotRoot) &&
+    (ir.view.kind === 'element' || admittedSvgRoot || admittedSlotRoot || restrictedSlotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -2091,8 +2115,11 @@ function lowerLocalBody({
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
   const fixed = ir.props.filter((input) => input.controlMode === 'fixed-instance');
+  const hasFallback = ir.props.some((input) => input.empty === 'fallback');
+  const admitsInputs = fixed.length > 0 || hasFallback;
+  const prevInput = hasFallback ? id(names.take('$prev')) : undefined;
   const published =
-    (dynamic.size || fixed.length) && host.inputAbsence === 'own-property'
+    (dynamic.size || admitsInputs) && host.inputAbsence === 'own-property'
       ? id(names.take('$published'))
       : undefined;
   const inputObservers = publicOwner
@@ -2145,6 +2172,7 @@ function lowerLocalBody({
       domain,
       type,
       optional: presence || input.default !== undefined,
+      ...(input.empty === 'fallback' ? { fallback: true } : {}),
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
@@ -2163,8 +2191,11 @@ function lowerLocalBody({
       support,
       trustedHostTypes,
       host.inputAbsence,
-      host.hasOwnInput?.(input.name),
-      readValue
+      input.empty === 'fallback'
+        ? (host.hasFallbackInput?.(input.name) ?? host.hasOwnInput?.(input.name))
+        : host.hasOwnInput?.(input.name),
+      readValue,
+      prevInput
     );
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
@@ -2326,7 +2357,7 @@ function lowerLocalBody({
         ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
-        ...(fixed.length && published ? [] : sources),
+        ...(admitsInputs && published ? [] : sources),
       ],
       true
     );
@@ -2543,15 +2574,23 @@ function lowerLocalBody({
         };
       },
     });
-  const checkFieldWrite = (targetId: string, value: ts.Expression): ts.Expression => {
+  const checkFieldWrite = (
+    targetId: string,
+    value: ts.Expression,
+    source?: SourceSpan
+  ): ts.Expression => {
     const entry = fields.get(targetId);
     if (!entry?.field.constraints) return value;
     const isList = lookupDataType(ir.types, entry.field.binding.type)?.kind === 'number-list';
-    return call(support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
-      value,
-      constraintLiteral(entry.field.constraints),
-      f.createStringLiteral(`${publicName}.${entry.field.binding.name}`),
-    ]);
+    return withOrigin(
+      call(support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
+        value,
+        constraintLiteral(entry.field.constraints),
+        f.createStringLiteral(`${publicName}.${entry.field.binding.name}`),
+      ]),
+      source ?? entry.field.binding.source,
+      entry.field.binding.name
+    );
   };
   const statements = (
     list: readonly Stmt[],
@@ -2577,7 +2616,7 @@ function lowerLocalBody({
       labelHint: (label) => label,
       leaf: (stmt, inner) => {
         if (stmt.kind === 'set') {
-          const checked = checkFieldWrite(stmt.target, ex(stmt.value));
+          const checked = checkFieldWrite(stmt.target, ex(stmt.value), stmt.source);
           return extensions.set
             ? extensions.set(stmt.target, checked, inner)
             : fields.get(stmt.target)!.storage.write(checked);
@@ -2642,16 +2681,20 @@ function lowerLocalBody({
       parameters.push(param(name, typeOf(binding.type)));
     }
     declarations.push(
-      f.createFunctionDeclaration(
-        undefined,
-        undefined,
-        fnNames.get(fn.binding.id)!,
-        undefined,
-        parameters,
-        typeOf(fn.binding.type),
-        block(
-          statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
-        )
+      withOrigin(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(fn.binding.id)!,
+          undefined,
+          parameters,
+          typeOf(fn.binding.type),
+          block(
+            statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
+          )
+        ),
+        fn.binding.source,
+        fn.binding.name
       )
     );
   }
@@ -2660,7 +2703,7 @@ function lowerLocalBody({
   // read here, while every render still validates the current inputs.
   if (
     !liveHostInputs &&
-    !fixed.length &&
+    !admitsInputs &&
     (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
   )
     body.push(...inputs);
@@ -2670,15 +2713,38 @@ function lowerLocalBody({
       ? id(names.take('$readInputs'))
       : undefined;
   if (publicOwner) {
-    const read = arrow(ownerInputs(inputReads));
-    const admitted = fixed.length
+    const prevParam = hasFallback
+      ? f.createParameterDeclaration(
+          undefined,
+          undefined,
+          prevInput!.text,
+          f.createToken(ts.SyntaxKind.QuestionToken),
+          f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+        )
+      : undefined;
+    const read = hasFallback
+      ? f.createArrowFunction(
+          undefined,
+          undefined,
+          host.inputAbsence === 'own-property'
+            ? [param('_', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)), prevParam!]
+            : [prevParam!],
+          undefined,
+          undefined,
+          ownerInputs(inputReads)
+        )
+      : arrow(ownerInputs(inputReads));
+    const admitted = admitsInputs
       ? publicOwner.admit(
           read,
-          fixedInputCheck(
-            fixed,
-            host.inputAbsence === 'own-property' ? publicName : localName,
-            support('HostValueError')
-          )
+          fixed.length
+            ? fixedInputCheck(
+                fixed,
+                host.inputAbsence === 'own-property' ? publicName : localName,
+                support('HostValueError')
+              )
+            : undefined,
+          hasFallback
         )
       : undefined;
     if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
@@ -2727,8 +2793,12 @@ function lowerLocalBody({
   }
   for (const field of fields.values())
     body.push(
-      ...field.storage.initialize(
-        checkFieldWrite(field.field.binding.id, invoke(field.field.init, [], live))
+      ...withOriginAll(
+        field.storage.initialize(
+          checkFieldWrite(field.field.binding.id, invoke(field.field.init, [], live))
+        ),
+        field.field.binding.source,
+        field.field.binding.name
       )
     );
   // Initializers above see only preceding fields. Once they have run, replace
@@ -2794,14 +2864,18 @@ function lowerLocalBody({
         previous.set(field, id(name));
       }
     body.push(
-      f.createFunctionDeclaration(
-        undefined,
-        undefined,
-        fnNames.get(fn.binding.id)!,
-        undefined,
-        [],
-        typeOf(fn.binding.type),
-        block([...captures, ...statements(fn.body, live, locals, scope, previous)])
+      withOrigin(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(fn.binding.id)!,
+          undefined,
+          [],
+          typeOf(fn.binding.type),
+          block([...captures, ...statements(fn.body, live, locals, scope, previous)])
+        ),
+        fn.binding.source,
+        fn.binding.name
       )
     );
   }
@@ -2998,26 +3072,47 @@ function lowerLocalBody({
       const nodes: ts.Statement[] = [];
       const reserve = lowerObserverDiff(observed, (key) => {
         const previous = scope.take('previous');
-        nodes.push(variable(previous, invoke(key, [], before)));
+        const watchedFn = functions.get(key)!;
+        nodes.push(
+          withOrigin(
+            variable(previous, invoke(key, [], before)),
+            watchedFn.binding.source,
+            watchedFn.binding.name
+          )
+        );
         return () => {
           const changed = scope.take('changed');
           const same = lowerEquality(
             data,
-            functions.get(key)!.binding.type,
+            watchedFn.binding.type,
             id(previous),
             invoke(key, [], after),
             true
           );
-          nodes.push(variable(changed, f.createLogicalNot(same)));
+          nodes.push(
+            withOrigin(
+              variable(changed, f.createLogicalNot(same)),
+              watchedFn.binding.source,
+              watchedFn.binding.name
+            )
+          );
           return id(changed);
         };
       });
       nodes.push(...commit);
-      reserve((fn, changed) =>
+      reserve((fn, changed, observer) =>
         nodes.push(
-          f.createIfStatement(
-            changed,
-            exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)]))
+          withOrigin(
+            f.createIfStatement(
+              changed,
+              withOrigin(
+                exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)])),
+                observer.source,
+                functions.get(fn)?.binding.name
+              )
+            ),
+            observer.source,
+            functions.get(fn)?.binding.name
           )
         )
       );
@@ -3042,22 +3137,25 @@ function lowerLocalBody({
         for (const key of fields.keys()) values.set(key, field?.(key) ?? live.get(key)!);
         return values;
       };
-      return call(actions('observeCallback'), [
-        call(actions('dispatchAction'), [
-          owner,
-          arrow(
-            block(
-              observeChanges(
-                inputObservers,
-                environment(before, fieldsBefore),
-                environment(after, fieldsAfter),
-                commit,
-                names.scope()
+      return withOrigin(
+        call(actions('observeCallback'), [
+          call(actions('dispatchAction'), [
+            owner,
+            arrow(
+              block(
+                observeChanges(
+                  inputObservers,
+                  environment(before, fieldsBefore),
+                  environment(after, fieldsAfter),
+                  commit,
+                  names.scope()
+                )
               )
-            )
-          ),
+            ),
+          ]),
         ]),
-      ]);
+        inputObservers[0]?.source ?? ir.source
+      );
     };
     if (reader) {
       const storage = joined ? cells.get(joined[0]!)!.storage : undefined;
@@ -3188,9 +3286,12 @@ function lowerLocalBody({
                 ),
                 variable(after.text, call(member(owner, 'read'))),
                 exprStmt(
-                  call(actions('observeCallback'), [
-                    call(actions('dispatchAction'), [owner, commit]),
-                  ])
+                  withOrigin(
+                    call(actions('observeCallback'), [
+                      call(actions('dispatchAction'), [owner, commit]),
+                    ]),
+                    fields.get(key)?.field.binding.source ?? ir.source
+                  )
                 ),
               ])
             )
@@ -3980,14 +4081,18 @@ function lowerLocalBody({
         }
       );
       body.push(
-        f.createFunctionDeclaration(
-          undefined,
-          undefined,
-          fnNames.get(task.fn)!,
-          undefined,
-          [...params, ...args],
-          exitType,
-          block(taskBody)
+        withOrigin(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            fnNames.get(task.fn)!,
+            undefined,
+            [...params, ...args],
+            exitType,
+            block(taskBody)
+          ),
+          fn.binding.source,
+          fn.binding.name
         )
       );
       const commitSegment = functionArrow(
@@ -4483,7 +4588,7 @@ function lowerLocalBody({
     if (
       accessible?.callback &&
       !ir.connections?.some(
-        (connection) => connection.event === 'press.commit' && connection.fn === accessible.callback
+        (connection) => connection.event === 'press.commit'
       )
     )
       presses.push(
@@ -4860,19 +4965,28 @@ function lowerLocalBody({
       );
     }
     const projectionFields = ir.projections.map(({ name, fn }) => {
-      const type = typeOf(functions.get(fn)!.binding.type);
+      const projBinding = functions.get(fn)!.binding;
+      const type = typeOf(projBinding.type);
       properties.push(
-        f.createGetAccessorDeclaration(
-          undefined,
-          propertyName(name),
-          [],
-          type,
-          block([
-            info.behaviors.get(fn)!.readsInputs
-              ? variable(current, readOwner())
-              : exprStmt(readOwner()),
-            f.createReturnStatement(invoke(fn, [], snapshot)),
-          ])
+        withOrigin(
+          f.createGetAccessorDeclaration(
+            undefined,
+            propertyName(name),
+            [],
+            type,
+            block([
+              info.behaviors.get(fn)!.readsInputs
+                ? variable(current, readOwner())
+                : exprStmt(readOwner()),
+              withOrigin(
+                f.createReturnStatement(invoke(fn, [], snapshot)),
+                projBinding.source,
+                name
+              ),
+            ])
+          ),
+          projBinding.source,
+          name
         )
       );
       return readonlyField(name, type);
@@ -5062,14 +5176,18 @@ function lowerLocalBody({
         );
       }
       body.push(
-        f.createFunctionDeclaration(
-          undefined,
-          undefined,
-          fnNames.get(key)!,
-          undefined,
-          implementationParams,
-          dispatchType,
-          block(prefix)
+        withOrigin(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            fnNames.get(key)!,
+            undefined,
+            implementationParams,
+            dispatchType,
+            block(prefix)
+          ),
+          fn.binding.source,
+          fn.binding.name
         )
       );
     }
@@ -5190,7 +5308,19 @@ function lowerLocalBody({
         ),
         optional: true,
       }),
-      naming = label.meta?.kind === 'label';
+      isLabel = label.meta?.kind === 'label',
+      namingInput = capInputFn(label, 'naming'),
+      activationInput = capInputFn(label, 'activation'),
+      hasDynamicLabelOptions = isLabel && Boolean(namingInput || activationInput);
+    const flag = (on: boolean | undefined) => (isLabel && on ? f.createTrue() : f.createFalse());
+    const labelNaming = (env: Environment) =>
+      isLabel ? (namingInput ? read(namingInput, env) : flag(label.meta?.naming)) : f.createFalse();
+    const labelActivation = (env: Environment) =>
+      isLabel
+        ? activationInput
+          ? read(activationInput, env)
+          : flag(label.meta?.activation)
+        : f.createFalse();
     body.push(
       host.stable(participant.text, call(id(imports.add(module, 'createLabelParticipant')))),
       ...host.sync(
@@ -5205,7 +5335,33 @@ function lowerLocalBody({
         arrow(call(member(participant, 'update'), [associations]))
       )
     );
-    const flag = (on: boolean | undefined) => (naming && on ? f.createTrue() : f.createFalse());
+    if (hasDynamicLabelOptions) {
+      const labelSyncEnv =
+        captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
+      if (captureInRender || (host.reactiveInputSync && publicOwner)) {
+        for (const input of ir.props) {
+          const value = inputReads.get(input.id);
+          if (value) labelSyncEnv.set(input.id, value);
+        }
+      }
+      const labelSyncOnRender = label.inputs.some((input) =>
+        [...info.behaviors.get(input.fn)!.reads].some((dep) => info.writtenFields.has(dep))
+      );
+      body.push(
+        ...host.sync(
+          [labelNaming(labelSyncEnv), labelActivation(labelSyncEnv)],
+          arrow(
+            call(member(participant, 'sync'), [
+              f.createObjectLiteralExpression([
+                property('naming', labelNaming(labelSyncEnv)),
+                property('activation', labelActivation(labelSyncEnv)),
+              ]),
+            ])
+          ),
+          labelSyncOnRender
+        )
+      );
+    }
     const activation = label.callback
       ? (() => {
           const curScope = names.scope();
@@ -5292,12 +5448,25 @@ function lowerLocalBody({
           );
         })()
       : undefined;
+    const labelAttachEnv = hasDynamicLabelOptions && captureInRender ? new Map(live) : live;
+    if (hasDynamicLabelOptions && captureInRender) {
+      for (const input of ir.props) {
+        const value = inputReads.get(input.id);
+        if (value) labelAttachEnv.set(input.id, value);
+      }
+    }
     const attachArgs: ts.Expression[] = [
       id(root),
       id(signal),
       f.createObjectLiteralExpression([
-        property('naming', flag(label.meta?.naming)),
-        property('activation', flag(label.meta?.activation)),
+        property(
+          'naming',
+          hasDynamicLabelOptions ? labelNaming(labelAttachEnv) : flag(label.meta?.naming)
+        ),
+        property(
+          'activation',
+          hasDynamicLabelOptions ? labelActivation(labelAttachEnv) : flag(label.meta?.activation)
+        ),
       ]),
     ];
     if (activation) attachArgs.push(activation);
@@ -5411,7 +5580,13 @@ function lowerLocalBody({
       })
     );
   }
-  const view = (node: ViewNode): ts.Expression => {
+  const view = (node: ViewNode): ts.Expression =>
+    withOrigin(
+      lowerViewNode(node),
+      node.source,
+      node.kind === 'element' || node.kind === 'svg' ? node.tag : node.kind
+    );
+  const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
     if (node.kind === 'slot') return host.slot();
     if (node.kind === 'child') {
@@ -5607,6 +5782,52 @@ function lowerLocalBody({
               undefined,
               f.createStringLiteral('false')
             );
+          } else if (mode === 'nonempty-text') {
+            const v = id('v');
+            expr = call(
+              f.createParenthesizedExpression(
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+                  undefined,
+                  undefined,
+                  f.createConditionalExpression(
+                    f.createBinaryExpression(
+                      v,
+                      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                      f.createStringLiteral('')
+                    ),
+                    undefined,
+                    v,
+                    undefined,
+                    id('undefined')
+                  )
+                )
+              ),
+              [read(fn)]
+            );
+          } else if (mode === 'finite-number') {
+            const v = id('v');
+            expr = call(
+              f.createParenthesizedExpression(
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+                  undefined,
+                  undefined,
+                  f.createConditionalExpression(
+                    call(member(id('Number'), 'isFinite'), [v]),
+                    undefined,
+                    v,
+                    undefined,
+                    id('undefined')
+                  )
+                )
+              ),
+              [read(fn)]
+            );
           } else if (mode === 'table-count' || mode === 'positive-int') {
             const v = id('v');
             const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
@@ -5678,7 +5899,11 @@ function lowerLocalBody({
         }
         const dispatch = invoke(action, [], live);
         steps.push(
-          exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch)
+          withOrigin(
+            exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch),
+            node.source,
+            functions.get(action)?.binding.name
+          )
         );
         attributes.push(['onClick', arrow(block(steps))]);
       }
@@ -5879,6 +6104,7 @@ function lowerLocalBody({
     : (host.render?.(renderSetup, wrappedView) ??
       call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(
     undefined,
     false,

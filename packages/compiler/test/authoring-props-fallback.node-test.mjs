@@ -1,0 +1,1108 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import test from 'node:test';
+import ts from 'typescript';
+import { build } from 'esbuild';
+import { Window } from 'happy-dom';
+import * as coreAuthoring from '@proto.ui/core/authoring';
+import * as coreInternal from '@proto.ui/core/internal';
+import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { validateComponent } from '../src/targets/validate.ts';
+import { emitReact } from '../src/targets/react.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { lowerReference } from './reference/lower.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+
+const require = createRequire(import.meta.url);
+const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const { HostValueError } = require('@proto.ui/compiler/support/values');
+
+const window = new Window({ url: 'http://localhost/' });
+for (const name of [
+  'window',
+  'document',
+  'customElements',
+  'HTMLElement',
+  'Element',
+  'SVGElement',
+  'Event',
+  'EventTarget',
+  'MouseEvent',
+  'PointerEvent',
+  'KeyboardEvent',
+  'FocusEvent',
+  'CustomEvent',
+  'Node',
+  'navigator',
+  'MutationObserver',
+  'getComputedStyle',
+]) {
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    value: name === 'window' ? window : window[name],
+  });
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+test.after(() => window.happyDOM.close());
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function produce(source, publicName, { expectProduced = true } = {}) {
+  const entry = path.join(import.meta.dirname, `__cprops0009_${publicName}.proto.ts`);
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const result = produceComponentIR(program, {
+    fileName: entry,
+    publicName,
+    exportName: 'default',
+  });
+  if (expectProduced) {
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result.component;
+  }
+  return result;
+}
+
+function loadGenerated(text, dependencies = {}) {
+  const { outputText } = ts.transpileModule(text, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+    },
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(
+    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
+    mod,
+    mod.exports
+  );
+  return mod.exports;
+}
+
+async function loadAdapters() {
+  const React = require('react');
+  const result = await build({
+    absWorkingDir: repoRoot,
+    tsconfig: path.join(repoRoot, 'tsconfig.json'),
+    stdin: {
+      contents: `
+        export { createReactAdapter } from './packages/adapters/react/src/index.ts';
+        export { AdaptToWebComponent, setElementProps } from './packages/adapters/web-component/src/index.ts';
+      `,
+      resolveDir: repoRoot,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    platform: 'node',
+    external: ['react', 'react-dom', '@proto.ui/core/authoring', '@proto.ui/core/internal'],
+  });
+  const mod = { exports: {} };
+  const deps = {
+    react: React,
+    '@proto.ui/core/authoring': coreAuthoring,
+    '@proto.ui/core/internal': coreInternal,
+  };
+  new Function('require', 'module', 'exports', result.outputFiles[0].text)(
+    (name) => (Object.hasOwn(deps, name) ? deps[name] : require(name)),
+    mod,
+    mod.exports
+  );
+  return mod.exports;
+}
+
+const FALLBACK_SOURCE = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+
+  export default definePrototype({
+    name: 'fallback-subject',
+    setup(def) {
+      const props = def.props.define({
+        size: {
+          type: 'enum',
+          options: ['xs', 'sm', 'base', 'lg', 'xl'],
+          default: 'base',
+          empty: 'fallback',
+        },
+        active: {
+          type: 'boolean',
+          default: false,
+          empty: 'fallback',
+        },
+        label: {
+          type: 'string',
+          default: 'default-label',
+          empty: 'fallback',
+        },
+        count: {
+          type: 'number',
+          default: 10,
+          empty: 'fallback',
+        },
+      });
+      const sizeChanges = def.state.define<number>('sizeChanges', { initialize: () => 0 });
+      const clicks = def.state.define<number>('clicks', { initialize: () => 0 });
+      def.observe(
+        props.size,
+        def.action('onSizeChange', (run) => {
+          run.set(sizeChanges, run.get(sizeChanges) + 1);
+        })
+      );
+      def.expose.action(
+        'bump',
+        def.action('bump', (run) => {
+          run.set(clicks, run.get(clicks) + 1);
+        })
+      );
+      const summary = def.derive<string>(
+        'summary',
+        (read) =>
+          read.get(props.size) +
+          '|' +
+          (read.get(props.active) ? 'true' : 'false') +
+          '|' +
+          read.get(props.label) +
+          '|' +
+          (read.get(props.count) === 10 ? '10' : read.get(props.count) === 42 ? '42' : 'other')
+      );
+      def.expose.state('size', props.size);
+      def.expose.state('active', props.active);
+      def.expose.state('label', props.label);
+      def.expose.state('count', props.count);
+      def.expose.state('sizeChanges', sizeChanges);
+      def.expose.state('clicks', clicks);
+      return (r) => r.el('span', {}, [r.get(summary)]);
+    },
+  });
+`;
+
+const STRICT_SOURCE = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+
+  export default definePrototype({
+    name: 'strict-subject',
+    setup(def) {
+      const props = def.props.define({
+        size: {
+          type: 'enum',
+          options: ['sm', 'base', 'lg'],
+          default: 'base',
+        },
+        count: {
+          type: 'number',
+          default: 1,
+        },
+      });
+      def.expose.state('size', props.size);
+      def.expose.state('count', props.count);
+      return (r) => r.el('span', {}, [r.get(props.size)]);
+    },
+  });
+`;
+
+const MIXED_SOURCE = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+
+  export default definePrototype({
+    name: 'mixed-subject',
+    setup(def) {
+      const props = def.props.define({
+        size: {
+          type: 'enum',
+          options: ['sm', 'base', 'lg'],
+          default: 'base',
+          empty: 'fallback',
+        },
+        strictFlag: {
+          type: 'boolean',
+          default: false,
+        },
+      });
+      def.expose.state('size', props.size);
+      def.expose.state('strictFlag', props.strictFlag);
+      return (r) => r.el('span', {}, [r.get(props.size)]);
+    },
+  });
+`;
+
+const CONSTRAINED_FALLBACK_SOURCE = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+
+  export default definePrototype({
+    name: 'constrained-fallback',
+    setup(def) {
+      const props = def.props.define({
+        level: {
+          type: 'number',
+          default: 50,
+          constraints: { min: 0, max: 100, step: 10 },
+          empty: 'fallback',
+        },
+        range: {
+          type: 'number-list',
+          default: [20, 80],
+          constraints: { min: 0, max: 100, sorted: 'asc', minLength: 2 },
+          empty: 'fallback',
+        },
+      });
+      def.expose.state('level', props.level);
+      def.expose.state('range', props.range);
+      return (r) => r.el('div', {}, ['Range']);
+    },
+  });
+`;
+
+let wcSeed = 0;
+
+async function mountCompiled(target, code, exportName, initialProps = {}) {
+  const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
+  const exportsObj = loadGenerated(code, Vue ? { vue: Vue } : {});
+  const Component = exportsObj[exportName];
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+
+  if (target === 'react') {
+    const React = require('react');
+    const root = require('react-dom/client').createRoot(host);
+    const ref = React.createRef();
+    let currentProps = { ...initialProps };
+    const render = async () => {
+      await React.act(async () => {
+        root.render(React.createElement(Component, { ref, ...currentProps }));
+        await flush();
+      });
+    };
+    await render();
+    return {
+      handle: () => ref.current,
+      text: () => host.textContent,
+      replaceProps: async (next) => {
+        currentProps = { ...next };
+        await render();
+      },
+      dispose: async () => {
+        await React.act(async () => root.unmount());
+        host.remove();
+      },
+    };
+  }
+
+  if (target === 'vue3') {
+    const ref = Vue.ref();
+    const state = Vue.shallowRef({ ...initialProps });
+    const app = Vue.createApp({
+      render: () => Vue.h(Component, { ref, ...state.value }),
+    });
+    app.mount(host);
+    await Vue.nextTick();
+    await flush();
+    return {
+      handle: () => ref.value,
+      text: () => host.textContent,
+      replaceProps: async (next) => {
+        state.value = { ...next };
+        await Vue.nextTick();
+        await flush();
+      },
+      dispose: async () => {
+        app.unmount();
+        host.remove();
+      },
+    };
+  }
+
+  if (target === 'vue2') {
+    const vm = new Vue({
+      data() {
+        return { p: { ...initialProps } };
+      },
+      render(h) {
+        return h(Component, { ref: 'comp', props: this.p });
+      },
+    }).$mount(host.appendChild(window.document.createElement('div')));
+    await Vue.nextTick();
+    await flush();
+    return {
+      handle: () => vm.$refs.comp.handle,
+      text: () => vm.$el.textContent,
+      replaceProps: async (next) => {
+        vm.p = { ...next };
+        await Vue.nextTick();
+        await flush();
+      },
+      dispose: async () => {
+        vm.$destroy();
+        host.remove();
+      },
+    };
+  }
+
+  const tag = `pui-fallback-verify-${wcSeed++}`;
+  window.customElements.define(tag, Component);
+  const el = window.document.createElement(tag);
+  for (const [k, v] of Object.entries(initialProps)) el[k] = v;
+  host.append(el);
+  await flush();
+  return {
+    handle: () => el,
+    text: () => (el.shadowRoot ?? el).textContent,
+    setProp: async (key, value) => {
+      el[key] = value;
+      await flush();
+    },
+    dispose: async () => {
+      host.remove();
+      await flush();
+    },
+  };
+}
+
+test('Producer accepts empty:fallback with valid default and rejects missing default or invalid combinations with PUI_PROP_SCHEMA', () => {
+  const ir = produce(FALLBACK_SOURCE, 'FallbackSubject');
+  const sizeProp = ir.props.find((p) => p.name === 'size');
+  assert.equal(sizeProp.empty, 'fallback');
+  assert.deepEqual(sizeProp.default, { kind: 'text', value: 'base' });
+
+  const constrainedIr = produce(CONSTRAINED_FALLBACK_SOURCE, 'ConstrainedFallback');
+  assert.equal(constrainedIr.props.find((p) => p.name === 'level').empty, 'fallback');
+  assert.equal(constrainedIr.props.find((p) => p.name === 'range').empty, 'fallback');
+
+  const negativeCases = [
+    [
+      'missing default on enum fallback',
+      `def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], empty: 'fallback' } as any });`,
+      /requires a default/,
+    ],
+    [
+      'missing default on boolean fallback',
+      `def.props.define({ active: { type: 'boolean', empty: 'fallback' } as any });`,
+      /requires a default/,
+    ],
+    [
+      'missing default on string fallback',
+      `def.props.define({ label: { type: 'string', empty: 'fallback' } as any });`,
+      /requires a default/,
+    ],
+    [
+      'missing default on number fallback',
+      `def.props.define({ count: { type: 'number', empty: 'fallback' } as any });`,
+      /requires a default/,
+    ],
+    [
+      'unknown empty mode',
+      `def.props.define({ active: { type: 'boolean', default: false, empty: 'accept' } as any });`,
+      /empty must be one of: fallback/,
+    ],
+    [
+      'empty fallback on optional prop',
+      `def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } as any });`,
+      /cannot be combined with optional/,
+    ],
+    [
+      'empty fallback on string-list',
+      `def.props.define({ items: { type: 'string-list', empty: 'fallback' } as any });`,
+      /not supported on string-list/,
+    ],
+    [
+      'non-finite default on number fallback',
+      `def.props.define({ count: { type: 'number', default: Number.NaN, empty: 'fallback' } });`,
+      /requires a finite numeric default/,
+    ],
+    [
+      'enum default not in options',
+      `def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], default: 'xl', empty: 'fallback' } });`,
+      /declared enum options/,
+    ],
+  ];
+
+  for (const [label, body, pattern] of negativeCases) {
+    const result = produce(
+      `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'fallback-negative',
+        setup(def) {
+          ${body}
+          return (r) => r.el('div');
+        },
+      });
+    `,
+      `Neg_${label.replace(/\W+/g, '_')}`,
+      { expectProduced: false }
+    );
+    assert.equal(result.status, 'unavailable', `expected rejection for: ${label}`);
+    assert.ok(result.diagnostics.length > 0, `expected diagnostics for: ${label}`);
+    assert.equal(result.diagnostics[0].code, 'PUI_PROP_SCHEMA', `expected PUI_PROP_SCHEMA for: ${label}`);
+    assert.match(result.diagnostics[0].message, pattern, `unexpected message for: ${label}`);
+  }
+
+  // Direct-IR negative validation
+  const badIr = structuredClone(ir);
+  delete badIr.props[0].default;
+  assert.throws(
+    () => validateComponent(badIr),
+    (err) => err.code === 'ir-shape' && /requires a default/.test(err.message)
+  );
+
+  for (const [label, defaultValue] of [
+    ['malformed number bits', { kind: 'number', bits: 'zz' }],
+    ['malformed number-list bits', { kind: 'numbers', values: ['zz'] }],
+    ['malformed default value', null],
+  ]) {
+    const malformedIr = structuredClone(ir);
+    malformedIr.props[0].default = defaultValue;
+    assert.throws(
+      () => validateComponent(malformedIr),
+      (err) => err.code === 'ir-shape' && /Invalid default literal/.test(err.message),
+      `expected structured diagnostic for ${label}`
+    );
+  }
+});
+
+test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, and own-property undefined', async () => {
+  const strictIr = produce(STRICT_SOURCE, 'StrictSubject');
+  const mixedIr = produce(MIXED_SOURCE, 'MixedSubject');
+
+  // Compiled React strict rejection (SSR & live)
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { StrictSubject } = loadGenerated(emitReact(strictIr));
+  const { MixedSubject } = loadGenerated(emitReact(mixedIr));
+
+  for (const badProps of [
+    { size: 'not-a-size' },
+    { size: null },
+    { size: undefined },
+    { count: 'bad' },
+    { count: null },
+    { count: undefined },
+  ]) {
+    assert.throws(
+      () => renderToStaticMarkup(React.createElement(StrictSubject, badProps)),
+      (err) => err instanceof HostValueError && err.code === 'invalid-host-value'
+    );
+  }
+
+  // Mixed component: fallback prop recovers, strict prop still throws HostValueError
+  assert.equal(
+    renderToStaticMarkup(React.createElement(MixedSubject, { size: 'invalid', strictFlag: true })),
+    '<span>base</span>'
+  );
+  for (const badStrict of ['nope', null, undefined]) {
+    assert.throws(
+      () =>
+        renderToStaticMarkup(
+          React.createElement(MixedSubject, { size: 'lg', strictFlag: badStrict })
+        ),
+      (err) => err instanceof HostValueError && err.code === 'invalid-host-value'
+    );
+  }
+
+  // Adapter runtime rejects invalid definition of empty: 'fallback' without default
+  const { createReactAdapter } = await loadAdapters();
+  const { createRoot } = require('react-dom/client');
+  const badProto = coreAuthoring.definePrototype({
+    name: 'bad-runtime-fallback',
+    setup(def) {
+      def.props.define({
+        size: { type: 'enum', options: ['sm', 'lg'], empty: 'fallback' },
+      });
+      return (r) => r.el('span');
+    },
+  });
+  const BadComp = createReactAdapter(React)(badProto);
+  const errHost = window.document.body.appendChild(window.document.createElement('main'));
+  const errRoot = createRoot(errHost);
+  try {
+    await assert.rejects(
+      async () => {
+        await React.act(async () => {
+          errRoot.render(React.createElement(BadComp));
+          await flush();
+        });
+      },
+      /requires a default/
+    );
+  } finally {
+    await React.act(async () => errRoot.unmount());
+    errHost.remove();
+  }
+
+  // Adapter runtime still rejects invalid / null / own-property undefined on strict 0.4 props
+  const strictProto = coreAuthoring.definePrototype({
+    name: 'adapter-strict-subject',
+    setup(def) {
+      const props = def.props.define({
+        size: { type: 'enum', options: ['sm', 'base', 'lg'], default: 'base' },
+      });
+      return (r) => r.el('span', {}, [r.get(props.size)]);
+    },
+  });
+  const StrictAdapterComp = createReactAdapter(React)(strictProto);
+  for (const badProps of [{ size: 'bogus' }, { size: null }, { size: undefined }]) {
+    const sHost = window.document.body.appendChild(window.document.createElement('main'));
+    const sRoot = createRoot(sHost);
+    try {
+      await assert.rejects(
+        async () => {
+          await React.act(async () => {
+            sRoot.render(React.createElement(StrictAdapterComp, badProps));
+            await flush();
+          });
+        },
+        (err) => err instanceof coreAuthoring.InputRejection && err.code === 'invalid-host-value'
+      );
+    } finally {
+      await React.act(async () => sRoot.unmount());
+      sHost.remove();
+    }
+  }
+});
+
+test('All 4 Web targets emit and strict-typecheck fallback and mixed components cleanly', () => {
+  const irs = [
+    produce(FALLBACK_SOURCE, 'FallbackSubject'),
+    produce(MIXED_SOURCE, 'MixedSubject'),
+    produce(CONSTRAINED_FALLBACK_SOURCE, 'ConstrainedFallback'),
+  ];
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+  ]) {
+    const modules = irs.map((ir) => emit(ir));
+    typecheckNativeModule(modules, target);
+  }
+});
+
+test('@proto.ui/core/authoring Adapter bridge (React Adapter + Web Component Adapter) honors full C-PROPS-0009 trajectories', async () => {
+  const { createReactAdapter, AdaptToWebComponent, setElementProps } = await loadAdapters();
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const proto = coreAuthoring.definePrototype({
+    name: 'adapter-fallback-subject',
+    setup(def) {
+      const props = def.props.define({
+        size: {
+          type: 'enum',
+          options: ['xs', 'sm', 'base', 'lg', 'xl'],
+          default: 'base',
+          empty: 'fallback',
+        },
+        active: { type: 'boolean', default: false, empty: 'fallback' },
+        label: { type: 'string', default: 'default-label', empty: 'fallback' },
+        count: { type: 'number', default: 10, empty: 'fallback' },
+      });
+      const sizeChanges = def.state.define('sizeChanges', { initialize: () => 0 });
+      def.observe(
+        props.size,
+        def.action('onSize', (run) => {
+          run.set(sizeChanges, run.get(sizeChanges) + 1);
+        })
+      );
+      const summary = def.derive(
+        'summary',
+        (read) =>
+          `${read.get(props.size)}|${read.get(props.active)}|${read.get(props.label)}|${read.get(props.count)}|${read.get(sizeChanges)}`
+      );
+      return (r) => r.el('span', {}, [r.get(summary)]);
+    },
+  });
+
+  // 1. React Adapter
+  const ReactComp = createReactAdapter(React)(proto, { rootTag: 'div' });
+  const reactHost = window.document.body.appendChild(window.document.createElement('main'));
+  const root = createRoot(reactHost);
+  const renderReact = async (props) => {
+    await React.act(async () => {
+      root.render(React.createElement(ReactComp, props));
+      await flush();
+    });
+  };
+  try {
+    // Initial invalid/null/own-property-undefined -> default
+    await renderReact({ size: 'not-a-size', active: 'yes', label: 123, count: Number.NaN });
+    assert.equal(reactHost.textContent, 'base|false|default-label|10|0');
+
+    // Valid values update state and fire size observer once
+    await renderReact({ size: 'lg', active: true, label: 'hello', count: 42 });
+    assert.equal(reactHost.textContent, 'lg|true|hello|42|1');
+
+    // Subsequent invalid retains prevValid without firing observer
+    await renderReact({ size: 'bogus', active: 99, label: false, count: Number.POSITIVE_INFINITY });
+    assert.equal(reactHost.textContent, 'lg|true|hello|42|1');
+
+    // Subsequent null retains prevValid
+    await renderReact({ size: null, active: null, label: null, count: null });
+    assert.equal(reactHost.textContent, 'lg|true|hello|42|1');
+
+    // Subsequent own-property undefined retains prevValid
+    await renderReact({ size: undefined, active: undefined, label: undefined, count: undefined });
+    assert.equal(reactHost.textContent, 'lg|true|hello|42|1');
+
+    // Missing keys release prevValid back to default and fire observer
+    await renderReact({});
+    assert.equal(reactHost.textContent, 'base|false|default-label|10|2');
+
+    // Invalid after missing stays on default (prevValid was cleared)
+    await renderReact({ size: 'bogus', active: 'bad', label: null, count: Number.NaN });
+    assert.equal(reactHost.textContent, 'base|false|default-label|10|2');
+  } finally {
+    await React.act(async () => root.unmount());
+    reactHost.remove();
+  }
+
+  // 2. Web Component Adapter (AdaptToWebComponent + setElementProps)
+  const WcClass = AdaptToWebComponent(proto);
+  const wcHost = window.document.body.appendChild(window.document.createElement('main'));
+  const el = new WcClass();
+  setElementProps(el, { size: 'not-a-size', active: null, label: undefined, count: Number.NaN });
+  wcHost.append(el);
+  await flush();
+  const updateWc = async (next) => {
+    setElementProps(el, next);
+    el.update();
+    await flush();
+  };
+  try {
+    assert.equal(el.textContent, 'base|false|default-label|10|0');
+
+    await updateWc({ size: 'lg', active: true, label: 'hello', count: 42 });
+    assert.equal(el.textContent, 'lg|true|hello|42|1');
+
+    await updateWc({ size: 'bogus', active: 'bad', label: 0, count: Number.POSITIVE_INFINITY });
+    assert.equal(el.textContent, 'lg|true|hello|42|1');
+
+    await updateWc({ size: null, active: null, label: null, count: null });
+    assert.equal(el.textContent, 'lg|true|hello|42|1');
+
+    await updateWc({ size: undefined, active: undefined, label: undefined, count: undefined });
+    assert.equal(el.textContent, 'lg|true|hello|42|1');
+
+    // Missing keys release prevValid back to default
+    await updateWc({});
+    assert.equal(el.textContent, 'base|false|default-label|10|2');
+
+    // Subsequent invalid after missing stays on default
+    await updateWc({ size: 'bogus', active: 'bad', label: null, count: Number.NaN });
+    assert.equal(el.textContent, 'base|false|default-label|10|2');
+  } finally {
+    el.remove();
+    wcHost.remove();
+  }
+});
+
+test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS-0009 trajectories', async () => {
+  const ir = produce(FALLBACK_SOURCE, 'FallbackSubject');
+
+  // 1. React, Vue 3, Vue 2: full own-property missing vs provided-empty vs invalid
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+  ]) {
+    const code = emit(ir);
+    const mounted = await mountCompiled(target, code, 'FallbackSubject', {
+      size: 'not-a-size',
+      active: 'bad',
+      label: 123,
+      count: Number.NaN,
+    });
+    try {
+      assert.equal(mounted.handle().size, 'base', `${target}: initial invalid enum -> default`);
+      assert.equal(mounted.handle().active, false, `${target}: initial invalid bool -> default`);
+      assert.equal(
+        mounted.handle().label,
+        'default-label',
+        `${target}: initial invalid string -> default`
+      );
+      assert.equal(mounted.handle().count, 10, `${target}: initial NaN -> default`);
+      assert.equal(mounted.handle().sizeChanges, 0, `${target}: initial baseline sizeChanges=0`);
+      assert.equal(mounted.text(), 'base|false|default-label|10');
+
+      // Valid values update and trigger observer
+      await mounted.replaceProps({ size: 'lg', active: true, label: 'hello', count: 42 });
+      assert.equal(mounted.handle().size, 'lg', `${target}: valid enum`);
+      assert.equal(mounted.handle().active, true, `${target}: valid bool`);
+      assert.equal(mounted.handle().label, 'hello', `${target}: valid string`);
+      assert.equal(mounted.handle().count, 42, `${target}: valid number`);
+      assert.equal(mounted.handle().sizeChanges, 1, `${target}: observer fired once`);
+      assert.equal(mounted.text(), 'lg|true|hello|42');
+
+      // Subsequent invalid retains prevValid without firing observer
+      await mounted.replaceProps({
+        size: 'bogus',
+        active: 'nope',
+        label: false,
+        count: Number.POSITIVE_INFINITY,
+      });
+      assert.equal(mounted.handle().size, 'lg', `${target}: invalid enum retains prevValid`);
+      assert.equal(mounted.handle().active, true, `${target}: invalid bool retains prevValid`);
+      assert.equal(mounted.handle().label, 'hello', `${target}: invalid string retains prevValid`);
+      assert.equal(mounted.handle().count, 42, `${target}: Infinity retains prevValid`);
+      assert.equal(mounted.handle().sizeChanges, 1, `${target}: observer silent on invalid`);
+      assert.equal(mounted.text(), 'lg|true|hello|42');
+
+      // Subsequent null retains prevValid
+      await mounted.replaceProps({ size: null, active: null, label: null, count: null });
+      assert.equal(mounted.handle().size, 'lg', `${target}: null enum retains prevValid`);
+      assert.equal(mounted.handle().active, true, `${target}: null bool retains prevValid`);
+      assert.equal(mounted.handle().label, 'hello', `${target}: null string retains prevValid`);
+      assert.equal(mounted.handle().count, 42, `${target}: null number retains prevValid`);
+      assert.equal(mounted.handle().sizeChanges, 1, `${target}: observer silent on null`);
+
+      // Subsequent own-property undefined retains prevValid
+      await mounted.replaceProps({
+        size: undefined,
+        active: undefined,
+        label: undefined,
+        count: undefined,
+      });
+      assert.equal(mounted.handle().size, 'lg', `${target}: own-prop undefined enum retains prevValid`);
+      assert.equal(mounted.handle().active, true, `${target}: own-prop undefined bool retains prevValid`);
+      assert.equal(
+        mounted.handle().label,
+        'hello',
+        `${target}: own-prop undefined string retains prevValid`
+      );
+      assert.equal(
+        mounted.handle().count,
+        42,
+        `${target}: own-prop undefined number retains prevValid`
+      );
+      assert.equal(mounted.handle().sizeChanges, 1, `${target}: observer silent on own-prop undefined`);
+
+      // Transition through invalid (for Vue 2 reactivity parity on undefined->missing) or direct missing
+      if (target === 'vue2') {
+        await mounted.replaceProps({ size: 'bogus', active: 'bad', label: 0, count: Number.NaN });
+        assert.equal(mounted.handle().size, 'lg', `${target}: still prevValid before missing`);
+      }
+
+      // Missing keys release prevValid back to default and fire observer
+      await mounted.replaceProps({});
+      assert.equal(mounted.handle().size, 'base', `${target}: missing releases enum to default`);
+      assert.equal(mounted.handle().active, false, `${target}: missing releases bool to default`);
+      assert.equal(
+        mounted.handle().label,
+        'default-label',
+        `${target}: missing releases string to default`
+      );
+      assert.equal(mounted.handle().count, 10, `${target}: missing releases number to default`);
+      assert.equal(mounted.handle().sizeChanges, 2, `${target}: missing triggers observer`);
+      assert.equal(mounted.text(), 'base|false|default-label|10');
+
+      // Invalid after missing stays on default
+      await mounted.replaceProps({ size: 'bogus', active: null, label: undefined, count: Number.NaN });
+      assert.equal(mounted.handle().size, 'base', `${target}: invalid after missing -> default`);
+      assert.equal(mounted.handle().active, false, `${target}: null after missing -> default`);
+      assert.equal(
+        mounted.handle().label,
+        'default-label',
+        `${target}: undefined after missing -> default`
+      );
+      assert.equal(mounted.handle().count, 10, `${target}: NaN after missing -> default`);
+      assert.equal(mounted.handle().sizeChanges, 2, `${target}: observer stays at 2`);
+
+      // Internal state update on a fallback component settles cleanly without recursive invalidation
+      if (target === 'vue3') {
+        assert.match(code, /\$nextVnodeProps !== \$lastVnodeProps/);
+        mounted.handle().bump();
+        await flush();
+        await flush();
+        assert.equal(mounted.handle().clicks, 1, 'vue3: internal state update settled cleanly');
+        assert.equal(mounted.handle().size, 'base');
+        assert.equal(mounted.handle().sizeChanges, 2);
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+
+  // 2. Compiled Web Components (explicit presence bit distinguishes omission from explicit undefined)
+  const wcCode = emitWebComponents(ir);
+  assert.match(wcCode, /#has_size = false;/);
+  assert.match(wcCode, /this\.#has_size = true;/);
+
+  // Never-set fallback props resolve cleanly to declared defaults
+  const wcOmitted = await mountCompiled('web-components', wcCode, 'FallbackSubject', {});
+  try {
+    assert.equal(wcOmitted.handle().size, 'base');
+    assert.equal(wcOmitted.handle().active, false);
+    assert.equal(wcOmitted.handle().label, 'default-label');
+    assert.equal(wcOmitted.handle().count, 10);
+    assert.equal(wcOmitted.handle().sizeChanges, 0);
+  } finally {
+    await wcOmitted.dispose();
+  }
+
+  const wc = await mountCompiled('web-components', wcCode, 'FallbackSubject', {
+    size: 'not-a-size',
+    active: 'bad',
+    label: 123,
+    count: Number.NaN,
+  });
+  try {
+    assert.equal(wc.handle().size, 'base');
+    assert.equal(wc.handle().active, false);
+    assert.equal(wc.handle().label, 'default-label');
+    assert.equal(wc.handle().count, 10);
+    assert.equal(wc.handle().sizeChanges, 0);
+
+    await wc.setProp('size', 'lg');
+    await wc.setProp('active', true);
+    await wc.setProp('label', 'hello');
+    await wc.setProp('count', 42);
+    assert.equal(wc.handle().size, 'lg');
+    assert.equal(wc.handle().active, true);
+    assert.equal(wc.handle().label, 'hello');
+    assert.equal(wc.handle().count, 42);
+    assert.equal(wc.handle().sizeChanges, 1);
+
+    // Invalid, null, and explicit undefined all retain prevValid without firing observer
+    await wc.setProp('size', 'bogus');
+    await wc.setProp('active', 'nope');
+    await wc.setProp('label', false);
+    await wc.setProp('count', Number.POSITIVE_INFINITY);
+    assert.equal(wc.handle().size, 'lg');
+    assert.equal(wc.handle().active, true);
+    assert.equal(wc.handle().label, 'hello');
+    assert.equal(wc.handle().count, 42);
+    assert.equal(wc.handle().sizeChanges, 1);
+
+    await wc.setProp('size', null);
+    await wc.setProp('active', null);
+    await wc.setProp('label', null);
+    await wc.setProp('count', null);
+    assert.equal(wc.handle().size, 'lg');
+    assert.equal(wc.handle().active, true);
+    assert.equal(wc.handle().label, 'hello');
+    assert.equal(wc.handle().count, 42);
+    assert.equal(wc.handle().sizeChanges, 1);
+
+    await wc.setProp('size', undefined);
+    await wc.setProp('active', undefined);
+    await wc.setProp('label', undefined);
+    await wc.setProp('count', undefined);
+    assert.equal(wc.handle().size, 'lg');
+    assert.equal(wc.handle().active, true);
+    assert.equal(wc.handle().label, 'hello');
+    assert.equal(wc.handle().count, 42);
+    assert.equal(wc.handle().sizeChanges, 1);
+  } finally {
+    await wc.dispose();
+  }
+});
+
+test('Reference interpreter matches full C-PROPS-0009 fallback trajectory and strict rejection', () => {
+  const ir = produce(FALLBACK_SOURCE, 'FallbackSubject');
+  const factory = lowerReference(ir);
+
+  // Initial invalid / null / own-property undefined -> default
+  const inst = factory({
+    props: {
+      'prop:size': 'not-a-size',
+      'prop:active': null,
+      'prop:label': undefined,
+      'prop:count': Number.NaN,
+    },
+  });
+  try {
+    assert.equal(inst.handle.size, 'base');
+    assert.equal(inst.handle.active, false);
+    assert.equal(inst.handle.label, 'default-label');
+    assert.equal(inst.handle.count, 10);
+    assert.equal(inst.handle.sizeChanges, 0);
+
+    // Valid updates
+    inst.replaceProps({
+      'prop:size': 'lg',
+      'prop:active': true,
+      'prop:label': 'hello',
+      'prop:count': 42,
+    });
+    assert.equal(inst.handle.size, 'lg');
+    assert.equal(inst.handle.active, true);
+    assert.equal(inst.handle.label, 'hello');
+    assert.equal(inst.handle.count, 42);
+    assert.equal(inst.handle.sizeChanges, 1);
+
+    // Invalid, null, own-property undefined retain prevValid
+    inst.replaceProps({
+      'prop:size': 'bogus',
+      'prop:active': 'nope',
+      'prop:label': 999,
+      'prop:count': Number.POSITIVE_INFINITY,
+    });
+    assert.equal(inst.handle.size, 'lg');
+    assert.equal(inst.handle.active, true);
+    assert.equal(inst.handle.label, 'hello');
+    assert.equal(inst.handle.count, 42);
+    assert.equal(inst.handle.sizeChanges, 1);
+
+    inst.replaceProps({
+      'prop:size': null,
+      'prop:active': null,
+      'prop:label': null,
+      'prop:count': null,
+    });
+    assert.equal(inst.handle.size, 'lg');
+    assert.equal(inst.handle.active, true);
+    assert.equal(inst.handle.label, 'hello');
+    assert.equal(inst.handle.count, 42);
+    assert.equal(inst.handle.sizeChanges, 1);
+
+    inst.replaceProps({
+      'prop:size': undefined,
+      'prop:active': undefined,
+      'prop:label': undefined,
+      'prop:count': undefined,
+    });
+    assert.equal(inst.handle.size, 'lg');
+    assert.equal(inst.handle.active, true);
+    assert.equal(inst.handle.label, 'hello');
+    assert.equal(inst.handle.count, 42);
+    assert.equal(inst.handle.sizeChanges, 1);
+
+    // Missing keys release prevValid back to default and fire observer
+    inst.replaceProps({});
+    assert.equal(inst.handle.size, 'base');
+    assert.equal(inst.handle.active, false);
+    assert.equal(inst.handle.label, 'default-label');
+    assert.equal(inst.handle.count, 10);
+    assert.equal(inst.handle.sizeChanges, 2);
+
+    // Invalid after missing stays on default
+    inst.replaceProps({ 'prop:size': 'bogus' });
+    assert.equal(inst.handle.size, 'base');
+    assert.equal(inst.handle.sizeChanges, 2);
+  } finally {
+    inst.dispose();
+  }
+
+  // Strict reference props still reject null/undefined
+  const strictIr = produce(STRICT_SOURCE, 'StrictSubject');
+  const strictFactory = lowerReference(strictIr);
+  assert.throws(() => strictFactory({ props: { 'prop:size': undefined } }), TypeError);
+});
+
+test('GPUI Rust and Flutter Dart emit Option/nullable fallback props with prevValid and default recovery', () => {
+  const fallbackIr = produce(FALLBACK_SOURCE, 'FallbackSubject');
+  const constrainedIr = produce(CONSTRAINED_FALLBACK_SOURCE, 'ConstrainedFallback');
+
+  const gpuiCode = emitGpui(fallbackIr);
+  assert.match(gpuiCode, /pub struct FallbackSubjectProps/);
+  assert.match(gpuiCode, /pub size: Option<Option<String>>/);
+  assert.match(gpuiCode, /pub active: Option<Option<bool>>/);
+  assert.match(gpuiCode, /pub label: Option<Option<String>>/);
+  assert.match(gpuiCode, /pub count: Option<Option<f64>>/);
+  assert.match(gpuiCode, /struct FallbackSubjectResolvedProps/);
+  assert.match(gpuiCode, /fn __pui_resolve_props/);
+  assert.match(gpuiCode, /None => String::from\("base"\)/);
+  assert.match(gpuiCode, /Some\(Some\(v\)\)/);
+  assert.match(gpuiCode, /Some\(None\)/);
+  assert.match(gpuiCode, /Some\(_\)/);
+  assert.match(gpuiCode, /pub fn new\(\s*raw_props: FallbackSubjectProps,?\s*\)/);
+  assert.match(gpuiCode, /let props = Self::__pui_resolve_props\(raw_props, None\);/);
+  assert.match(gpuiCode, /pub fn set_props\(\s*&mut self,\s*raw_props: FallbackSubjectProps,/);
+  assert.match(gpuiCode, /let props = Self::__pui_resolve_props\(raw_props, Some\(&self\.props\)\);/);
+  assert.match(gpuiCode, /self\.props = props;/);
+  assert.doesNotMatch(gpuiCode, /self\.props = raw_props;/);
+  assert.match(gpuiCode, /is_finite/);
+  assert.match(gpuiCode, /\["xs", "sm", "base", "lg", "xl"\]\.contains/);
+
+  const gpuiConstrained = emitGpui(constrainedIr);
+  assert.match(gpuiConstrained, /pub type ConstrainedFallbackData0 = Vec<f64>;/);
+  assert.match(gpuiConstrained, /pub level: Option<Option<f64>>/);
+  assert.match(gpuiConstrained, /pub range: Option<Option<ConstrainedFallbackData0>>/);
+  assert.match(gpuiConstrained, /fn __pui_resolve_props/);
+  const setPropsMatch = gpuiConstrained.match(
+    /pub fn set_props\(\s*&mut self,\s*raw_props: ConstrainedFallbackProps,[\s\S]*?\n    \}/
+  );
+  assert.ok(setPropsMatch, 'ConstrainedFallback emits direct set_props with raw_props');
+  assert.match(
+    setPropsMatch[0],
+    /let props = Self::__pui_resolve_props\(raw_props, Some\(&self\.props\)\);/
+  );
+  assert.match(setPropsMatch[0], /self\.props = props;/);
+  assert.equal(
+    (setPropsMatch[0].match(/\braw_props\b/g) ?? []).length,
+    2,
+    'raw_props is moved once into __pui_resolve_props with no use-after-move in set_props'
+  );
+
+  const flutterCode = emitFlutter(fallbackIr);
+  assert.match(flutterCode, /const Object _puiOmitted = Object\(\);/);
+  assert.match(flutterCode, /this\.size = _puiOmitted/);
+  assert.match(flutterCode, /this\.active = _puiOmitted/);
+  assert.match(flutterCode, /this\.label = _puiOmitted/);
+  assert.match(flutterCode, /this\.count = _puiOmitted/);
+  assert.match(flutterCode, /final Object\? size;/);
+  assert.match(flutterCode, /final Object\? active;/);
+  assert.match(flutterCode, /final Object\? label;/);
+  assert.match(flutterCode, /final Object\? count;/);
+  assert.match(flutterCode, /late String _prop_size;/);
+  assert.match(flutterCode, /_resolve_size\(/);
+  assert.match(flutterCode, /identical\(widget\.size, _puiOmitted\)/);
+  assert.match(flutterCode, /isFinite/);
+  assert.match(flutterCode, /didUpdateWidget/);
+
+  const flutterConstrained = emitFlutter(constrainedIr);
+  assert.match(flutterConstrained, /const Object _puiOmitted = Object\(\);/);
+  assert.match(flutterConstrained, /this\.level = _puiOmitted/);
+  assert.match(flutterConstrained, /Object\? range = _puiOmitted/);
+  assert.match(flutterConstrained, /final Object\? level;/);
+  assert.match(flutterConstrained, /final Object\? range;/);
+  assert.match(flutterConstrained, /identical\(widget\.level, _puiOmitted\)/);
+  assert.match(flutterConstrained, /identical\(widget\.range, _puiOmitted\)/);
+  assert.match(flutterConstrained, /_resolve_level\(/);
+  assert.match(flutterConstrained, /_resolve_range\(/);
+  assert.match(
+    flutterConstrained,
+    /final List<double> list = List<double>\.unmodifiable\([\s\S]*?\.toDouble\(\)/
+  );
+});
+
+test('authoring-input reuses stable frozen number-list identity across repeated omitted reads', async () => {
+  const { inputValue } = await import('../../core/src/authoring-input.ts');
+  const spec = {
+    type: 'number-list',
+    default: [20, 80],
+    constraints: { minLength: 2, sorted: 'asc' },
+    empty: 'fallback',
+  };
+  const first = inputValue('range', spec, {});
+  const second = inputValue('range', spec, {}, first);
+  assert.deepEqual(first, [20, 80]);
+  assert.ok(Object.isFrozen(first));
+  assert.equal(second, first, 'repeated omitted number-list read preserves reference identity');
+
+  const updated = inputValue('range', spec, { range: [10, 50] }, second);
+  assert.deepEqual(updated, [10, 50]);
+  assert.notEqual(updated, first);
+  const sameUpdated = inputValue('range', spec, { range: [10, 50] }, updated);
+  assert.equal(sameUpdated, updated, 'value-equal update preserves reference identity');
+
+  const reset = inputValue('range', spec, {}, updated);
+  assert.equal(reset, first, 'omission reset reuses cached frozen default reference');
+
+  const backToDefaultExplicit = inputValue('range', spec, { range: [20, 80] }, updated);
+  const omittedAfterEqualExplicit = inputValue('range', spec, {}, backToDefaultExplicit);
+  assert.equal(
+    omittedAfterEqualExplicit,
+    backToDefaultExplicit,
+    'omission matching previous default-equal list preserves reference identity'
+  );
+});

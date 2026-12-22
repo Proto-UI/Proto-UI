@@ -122,3 +122,37 @@ test('minimumReact reaches the React printer, and the printer decides what a flo
     assert.ok(output.includes(`@proto.ui/compiler/${hooks}"`), `${manifest} imports ${hooks}`);
   }
 });
+
+test('pui watch compiles and watches without launching host.dev and exits 0 on SIGINT', async (t) => {
+  const root = createTempApp(
+    t,
+    JSON.stringify(
+      {
+        target: 'react',
+        host: { dev: `${JSON.stringify(process.execPath)} -e "process.exit(42)"` },
+      },
+      null,
+      2
+    )
+  );
+  let stdout = '';
+  let stderr = '';
+  const pending = runCli(['watch', '--root', root], {
+    cwd: root,
+    stdout: {
+      write(text) {
+        stdout += text;
+        if (stdout.includes('ready  watching ')) {
+          process.emit('SIGINT', 'SIGINT');
+        }
+      },
+    },
+    stderr: { write: (text) => void (stderr += text) },
+  });
+  const status = await pending;
+  assert.equal(status, 0, `stdout=${stdout}\nstderr=${stderr}`);
+  assert.equal(stderr, '');
+  assert.match(stdout, /^ready {2}watching 1 unit$/m);
+  assert.doesNotMatch(stdout, /^host /m);
+  assert.equal(process.listenerCount('SIGINT'), 0);
+});

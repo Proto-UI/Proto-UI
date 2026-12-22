@@ -1,9 +1,10 @@
 /** Web Components (Custom Elements) target entrypoint. */
 import type { ComponentIR } from '../ir.ts';
+import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
-import { printFile } from '../emit/typescript-ast.ts';
+import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
 import {
@@ -16,15 +17,12 @@ import {
 } from '../hosts/web-components.ts';
 
 export type WebComponentsEmitOptions = TsEmitOptions;
+export type WebComponentsSourceMapOptions = WebComponentsEmitOptions & SourceMapEmitOptions;
 
-/** Emit a typed Custom Elements module directly from Structured HIR v6. */
-export function emitWebComponents(
-  authored: ComponentIR,
-  options: WebComponentsEmitOptions = {}
-): string {
+function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmitOptions) {
   const unit = analyzeComponent(authored, 'web-components');
   const localButton = nativeButtonModule(unit, options.componentName);
-  if (localButton) return printFile(localButton);
+  if (localButton) return localButton;
   if (!supportsWebComponentsLocal(unit)) {
     reject(
       'host-lowering',
@@ -47,6 +45,7 @@ export function emitWebComponents(
     elementActivate: true,
     sharedControlledLocals: true,
     anatomy: true,
+    slotRoot: true,
     capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
@@ -57,5 +56,24 @@ export function emitWebComponents(
       `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
     );
   }
-  return printFile(native);
+  return native;
+}
+
+/** Emit a typed Custom Elements module directly from Structured HIR v6. */
+export function emitWebComponents(
+  authored: ComponentIR,
+  options: WebComponentsEmitOptions = {}
+): string {
+  return printFile(lowerWebComponentsFile(authored, options));
+}
+
+/** Emit a Custom Elements module alongside its Source Map v3 and authored origin table. */
+export function emitWebComponentsWithSourceMap(
+  authored: ComponentIR,
+  options: WebComponentsSourceMapOptions = {}
+): EmittedArtifact {
+  return printFileWithSourceMap(lowerWebComponentsFile(authored, options), {
+    file: options.file,
+    sources: options.sources,
+  });
 }

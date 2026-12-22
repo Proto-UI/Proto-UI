@@ -119,6 +119,7 @@ export type { VueAdapterHandle } from './types';
 export type VueAdapterProps<Props extends PropsBaseType> = Props &
   PropsBaseType & {
     instanceAssociations?: InstanceAssociations;
+    dir?: 'ltr' | 'rtl' | 'auto';
     class?: string | string[] | Record<string, boolean>;
     hostClass?: string | string[] | Record<string, boolean>;
     surfaceClass?: string | string[] | Record<string, boolean>;

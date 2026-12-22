@@ -13,7 +13,7 @@ import {
 } from './error';
 
 function isValidKey(key: any): key is string {
-  return typeof key === 'string' && key.length > 0;
+  return typeof key === 'string' && key !== '';
 }
 
 function toDiag(key: string, value: unknown): ExposeDiag {

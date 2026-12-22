@@ -5,7 +5,6 @@
 ## Scope & Limits
 
 - Link the private [app package](../../packages/app/README.md) and compiler into the project's `node_modules`. Generated TypeScript uses `@proto.ui/compiler/support/*`.
-- General collections and shared row/page construction remain compiler work. Host commands add no language semantics or UI runtime. [Coverage](../compiler/library-coverage.md)
 - Templates: React and Vue 3 with Vite. No Vite plugin exists.
 - Restart `pui dev` after manifest edits. Outside the root it follows only files a unit read; a newly created file there can need a restart.
 - All targets emit source directly through the compiler. GPUI emits Rust and Flutter emits Dart; the application's host toolchain builds that source.
@@ -67,6 +66,7 @@ pui run [--root <dir>] [--config <file>]
 pui package [--root <dir>] [--config <file>]
 pui check [--root <dir>] [--config <file>] [--audit] [--json]
 pui dev   [--root <dir>] [--config <file>]
+pui watch [--root <dir>] [--config <file>]
 pui create <dir> [--template <name>]
 ```
 
@@ -74,12 +74,13 @@ Defaults: `--root` is the working directory; `--config` is its `proto.config.ts`
 
 `build` reports source, output, target and time. Without `host.build`, it only generates source.
 
-| Command   | Stages                                                                    |
-| --------- | ------------------------------------------------------------------------- |
-| `build`   | Compile all units, then optional `host.build`                             |
-| `run`     | Compile all units, optional `host.build`, then required `host.run`        |
-| `package` | Compile all units, optional `host.build`, then required `host.package`    |
-| `dev`     | Watch source and invoke optional `host.dev`; host tooling owns hot reload |
+| Command | Stages |
+| --- | --- |
+| `build` | Compile all units, then optional `host.build` |
+| `run` | Compile all units, optional `host.build`, then required `host.run` |
+| `package` | Compile all units, optional `host.build`, then required `host.package` |
+| `dev` | Watch source and invoke `host.dev`; ends with host, including non-zero exit, unless interrupted |
+| `watch` | Compile and watch source closures; no host command, exits only after SIGINT/interruption |
 
 `run` and `package` require their command before generating files. Compile failure prevents host commands; command failure or interruption prevents later stages. Commands use the project root, terminal, local executables and [`pui dev` process cleanup](new-application.md#the-host-process). Name host tools directly, such as `cargo build --locked` or `vite build`.
 

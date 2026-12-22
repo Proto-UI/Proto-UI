@@ -3,6 +3,7 @@ export const PREFERENCE_QUERIES = {
   'preference.reducedTransparency': ['prefers-reduced-transparency', ['no-preference', 'reduce']],
   'preference.contrast': ['prefers-contrast', ['no-preference', 'less', 'more', 'custom']],
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
+  'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
 } as const;
 
 export const PREFERENCE_VALUES = {
@@ -10,6 +11,7 @@ export const PREFERENCE_VALUES = {
   'preference.reducedTransparency': PREFERENCE_QUERIES['preference.reducedTransparency'][1],
   'preference.contrast': PREFERENCE_QUERIES['preference.contrast'][1],
   'preference.forcedColors': PREFERENCE_QUERIES['preference.forcedColors'][1],
+  'preference.colorScheme': PREFERENCE_QUERIES['preference.colorScheme'][1],
 } as const;
 
 export type PreferenceKey = keyof typeof PREFERENCE_QUERIES;
@@ -30,7 +32,8 @@ export interface WebPreferenceSource {
 type Query = { readonly value: string; readonly media: MediaQueryList };
 type Listener = { readonly keys: readonly PreferenceKey[]; readonly invalidate: () => void };
 type Observed = {
-  readonly entries: readonly Query[];
+  entries: readonly Query[];
+  observer?: MutationObserver;
   value: PreferenceValue;
   onChange: () => void;
 };
@@ -72,7 +75,20 @@ function queries(doc: Document, key: PreferenceKey): Query[] {
   }
 }
 
-function sample(key: PreferenceKey, entries: readonly Query[]): PreferenceValue {
+function readExplicitDocumentColorScheme(doc: Document): 'light' | 'dark' | undefined {
+  const root = doc.documentElement;
+  if (!root) return undefined;
+  const theme = root.dataset?.theme;
+  if (theme === 'dark' || root.classList?.contains('dark')) return 'dark';
+  if (theme === 'light' || root.classList?.contains('light')) return 'light';
+  return undefined;
+}
+
+function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): PreferenceValue {
+  if (key === 'preference.colorScheme' && doc) {
+    const explicit = readExplicitDocumentColorScheme(doc);
+    if (explicit) return explicit;
+  }
   let match: string | undefined;
   try {
     for (const { media, value } of entries) {
@@ -101,7 +117,9 @@ class DocumentPreferenceSource {
   get(key: PreferenceKey): PreferenceValue {
     if (!isPreferenceKey(key)) return 'unknown';
     const state = this.#observed.get(key);
-    return state ? sample(key, state.entries) : sample(key, queries(this.#doc, key));
+    return state
+      ? sample(key, state.entries, this.#doc)
+      : sample(key, queries(this.#doc, key), this.#doc);
   }
 
   subscribe(
@@ -135,11 +153,13 @@ class DocumentPreferenceSource {
     for (const [key, state] of this.#observed) {
       if (needed.has(key)) continue;
       this.#observed.delete(key);
+      state.observer?.disconnect();
       for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
     }
     for (const key of needed) {
       if (this.#observed.has(key)) continue;
       const entries = queries(this.#doc, key);
+      let observer: MutationObserver | undefined;
       const state: Observed = {
         entries,
         value: 'unknown',
@@ -155,8 +175,8 @@ class DocumentPreferenceSource {
           this.#pending = false;
           const changed = new Set<PreferenceKey>();
           for (const [k, active] of this.#observed) {
-            if (!active.entries.length) continue;
-            const next = sample(k, active.entries);
+            if (!active.entries.length && !active.observer) continue;
+            const next = sample(k, active.entries, this.#doc);
             if (next !== active.value) {
               active.value = next;
               changed.add(k);
@@ -175,16 +195,35 @@ class DocumentPreferenceSource {
           }
         });
       };
+      if (key === 'preference.colorScheme' && this.#doc.documentElement) {
+        const Observer =
+          this.#doc.defaultView?.MutationObserver ??
+          (typeof MutationObserver !== 'undefined' ? MutationObserver : undefined);
+        if (Observer) {
+          try {
+            observer = new Observer(state.onChange);
+            observer.observe(this.#doc.documentElement, {
+              attributes: true,
+              attributeFilter: ['class', 'data-theme'],
+            });
+          } catch {
+            observer?.disconnect();
+            observer = undefined;
+          }
+        }
+      }
+      state.observer = observer;
       this.#observed.set(key, state);
       try {
         for (const { media } of entries) media.addEventListener('change', state.onChange);
       } catch {
         // A partially observed alternative set cannot establish a live preference.
-        this.#observed.set(key, { ...state, entries: [] });
+        state.entries = [];
         for (const { media } of entries) media.removeEventListener('change', state.onChange);
+        state.value = sample(key, [], this.#doc);
         continue;
       }
-      state.value = sample(key, entries);
+      state.value = sample(key, entries, this.#doc);
     }
   }
 }

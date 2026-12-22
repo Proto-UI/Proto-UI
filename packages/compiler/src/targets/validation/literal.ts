@@ -10,6 +10,8 @@ export function validSequence(values: readonly string[], valid = isScalarText): 
 
 export function literalType(value: LiteralValue): LiteralValue['kind'] | undefined {
   switch (value?.kind) {
+    case 'unit':
+      return 'unit';
     case 'bool':
       return typeof value.value === 'boolean' ? 'bool' : undefined;
     case 'number':

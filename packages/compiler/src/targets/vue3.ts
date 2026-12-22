@@ -1,10 +1,24 @@
 import type { ComponentIR } from '../ir.ts';
-import { emitVue, type EmitVueOptions } from './vue.ts';
+import type { EmittedArtifact } from '../sourcemap.ts';
+import {
+  emitVue,
+  emitVueWithSourceMap,
+  type EmitVueOptions,
+  type EmitVueSourceMapOptions,
+} from './vue.ts';
 import { vue3LocalBinding } from '../hosts/vue.ts';
 
-export type { EmitVueOptions };
+export type { EmitVueOptions, EmitVueSourceMapOptions };
 
 /** Emit an ordinary TypeScript module of Vue 3 components from Structured HIR v6. */
 export function emitVue3(authored: ComponentIR, options: EmitVueOptions = {}): string {
   return emitVue(authored, vue3LocalBinding, options);
+}
+
+/** Emit a Vue 3 TypeScript module alongside its Source Map v3 and authored origin table. */
+export function emitVue3WithSourceMap(
+  authored: ComponentIR,
+  options: EmitVueSourceMapOptions = {}
+): EmittedArtifact {
+  return emitVueWithSourceMap(authored, vue3LocalBinding, options);
 }

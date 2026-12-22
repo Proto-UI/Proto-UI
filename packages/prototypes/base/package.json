@@ -45,6 +45,12 @@
       "import": "./dist/button/index.js",
       "default": "./dist/button/index.js"
     },
+    "./button/proto": {
+      "proto": "./src/button/button.proto.ts",
+      "types": "./dist/button/button.proto.d.ts",
+      "import": "./dist/button/button.proto.js",
+      "default": "./dist/button/button.proto.js"
+    },
     "./checkbox": {
       "proto": "./src/checkbox/index.ts",
       "types": "./dist/checkbox/index.d.ts",
@@ -122,6 +128,12 @@
       "types": "./dist/toggle/index.d.ts",
       "import": "./dist/toggle/index.js",
       "default": "./dist/toggle/index.js"
+    },
+    "./toggle/proto": {
+      "proto": "./src/toggle/toggle.proto.ts",
+      "types": "./dist/toggle/toggle.proto.d.ts",
+      "import": "./dist/toggle/toggle.proto.js",
+      "default": "./dist/toggle/toggle.proto.js"
     },
     "./tools": {
       "proto": "./src/tools/index.ts",

@@ -257,14 +257,7 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
   }
   if (fixedRoute) return run(sdk[fixedRoute]);
   const traces = {};
-  for (const route of [
-    'native',
-    'press',
-    'legacy',
-    'nativeDropped',
-    'pressDropped',
-    'legacyDropped',
-  ])
+  for (const route of ['native', 'press', 'nativeDropped', 'pressDropped'])
     traces[route] = await run(sdk[route]);
   return traces;
 }
@@ -319,21 +312,22 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
   t.after(() => browser.close());
   for (const [runtime, emit] of Object.entries(targets))
     await t.test(runtime, async () => {
+      assert.equal(
+        supportsLocalModule(analyzeComponent(legacy, runtime)),
+        false,
+        `${runtime} legacy`
+      );
+      assert.throws(() => emit(legacy), { code: 'host-lowering' }, `${runtime} legacy fails closed`);
       const page = await browser.newPage(),
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       try {
         await page.addScriptTag({
-          content: await bundlePairs(
-            runtime,
-            emit,
-            { native: ir, press, legacy },
-            { dropSelection: true }
-          ),
+          content: await bundlePairs(runtime, emit, { native: ir, press }, { dropSelection: true }),
         });
         const traces = await page.evaluate(tracePairs, { runtime, inputs });
         assert.deepEqual(errors, []);
-        for (const route of ['native', 'press', 'legacy']) {
+        for (const route of ['native', 'press']) {
           const steps = traces[route],
             dropped = traces[`${route}Dropped`];
           assert.deepEqual(
