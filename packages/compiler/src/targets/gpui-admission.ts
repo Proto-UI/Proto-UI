@@ -189,6 +189,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         [body.id, pressed.fn]
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
+    for (const claim of body.capabilities)
+      if (claim.kind === 'anatomy' && claim.meta?.subscriptions?.length)
+        reject(
+          'host-lowering',
+          claim.source,
+          'GPUI: anatomy subscriptions need an ordered role membership binding.',
+          [body.id]
+        );
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
