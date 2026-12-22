@@ -5,7 +5,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -201,6 +210,197 @@ test('CLI rejects empty selection clearly with nonzero status and writes no repo
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /does not exist or is not a regular file/);
   assert.equal(existsSync(path.join(missingOut, 'report.json')), false);
+});
+
+test('resolveSelection rejects symlink files and symlink directories for --only', (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const outsideDir = path.join(base, 'outside-private-dir');
+  const scriptsTestDir = path.join(fakeRoot, 'scripts/test');
+  mkdirSync(path.join(fakeRoot, 'packages/compiler/test'), { recursive: true });
+  mkdirSync(scriptsTestDir, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+
+  const outsideTarget = path.join(outsideDir, 'outside-secret-target.node-test.mjs');
+  writeFileSync(outsideTarget, 'throw new Error("OUTSIDE_TARGET_BODY_MUST_NOT_LEAK");\n');
+  const insideReal = path.join(scriptsTestDir, 'real.node-test.mjs');
+  writeFileSync(insideReal, '// real regular file inside the repository\n');
+
+  const fileLinkRel = 'scripts/test/link-outside.node-test.mjs';
+  symlinkSync(outsideTarget, path.join(fakeRoot, fileLinkRel));
+  const dirLinkRel = 'scripts/test/link-dir';
+  symlinkSync(outsideDir, path.join(fakeRoot, dirLinkRel), 'dir');
+  const dirLinkTargetRel = `${dirLinkRel}/outside-secret-target.node-test.mjs`;
+  const internalLinkRel = 'scripts/test/link-internal.node-test.mjs';
+  symlinkSync(insideReal, path.join(fakeRoot, internalLinkRel));
+
+  for (const selected of [fileLinkRel, dirLinkTargetRel, internalLinkRel]) {
+    assert.throws(
+      () => resolveSelection(fakeRoot, { only: [selected] }),
+      (err) => {
+        assert.match(err.message, /symbolic link/);
+        assert.ok(err.message.includes(selected), err.message);
+        assert.ok(!err.message.includes(outsideDir), err.message);
+        assert.ok(!err.message.includes('OUTSIDE_TARGET_BODY_MUST_NOT_LEAK'), err.message);
+        return true;
+      }
+    );
+  }
+
+  const accepted = resolveSelection(fakeRoot, {
+    only: [`./${path.posix.join('scripts/test', 'real.node-test.mjs')}`],
+    skip: [fileLinkRel, dirLinkTargetRel, 'scripts/test/absent.node-test.mjs'],
+  });
+  assert.deepEqual(accepted.files, ['scripts/test/real.node-test.mjs']);
+  assert.deepEqual(
+    accepted.skip,
+    [dirLinkTargetRel, fileLinkRel, 'scripts/test/absent.node-test.mjs'].sort()
+  );
+});
+
+test('default discovery rejects symlink test entries and symlinked test directories', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const outsideDir = path.join(base, 'outside-default-tests');
+  const testDirRel = 'packages/compiler/test';
+  const testDirAbs = path.join(fakeRoot, testDirRel);
+  mkdirSync(testDirAbs, { recursive: true });
+  mkdirSync(path.join(testDirAbs, 'nested'), { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+
+  const markerPath = path.join(base, 'outside-default-executed.marker');
+  const outsideTarget = path.join(outsideDir, 'outside-default.node-test.mjs');
+  writeFileSync(
+    outsideTarget,
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(markerPath)}, 'executed');\n` +
+      `console.log('OUTSIDE_DEFAULT_EXECUTED');\n`
+  );
+  writeFileSync(
+    path.join(testDirAbs, 'real.node-test.mjs'),
+    `import test from 'node:test';\ntest('real default test', () => {});\n`
+  );
+  writeFileSync(path.join(testDirAbs, 'nested/ignored.node-test.mjs'), '// nested\n');
+  writeFileSync(path.join(testDirAbs, '.hidden.node-test.mjs'), '// dotfile\n');
+
+  const symlinkRel = `${testDirRel}/link-outside.node-test.mjs`;
+  const symlinkAbs = path.join(testDirAbs, 'link-outside.node-test.mjs');
+  symlinkSync(outsideTarget, symlinkAbs);
+
+  for (const discover of [
+    () => discoverDefaultCompilerTests(fakeRoot),
+    () => resolveSelection(fakeRoot),
+  ]) {
+    assert.throws(discover, (err) => {
+      assert.match(err.message, /symbolic link/);
+      assert.ok(err.message.includes(symlinkRel), err.message);
+      assert.ok(!err.message.includes(outsideDir), err.message);
+      return true;
+    });
+  }
+
+  let spawnCalls = 0;
+  const rejectingSpawn = () => {
+    spawnCalls += 1;
+    throw new Error('spawn must not run for rejected default discovery');
+  };
+  const rejectedOut = path.join(base, 'rejected-default-out');
+  await assert.rejects(
+    runCompilerAnalysisReport({
+      root: fakeRoot,
+      outputDir: rejectedOut,
+      spawnFn: rejectingSpawn,
+    }),
+    /symbolic link/
+  );
+  assert.equal(spawnCalls, 0);
+  assert.equal(existsSync(rejectedOut), false);
+  assert.equal(existsSync(markerPath), false);
+
+  rmSync(symlinkAbs);
+  assert.deepEqual(discoverDefaultCompilerTests(fakeRoot), [`${testDirRel}/real.node-test.mjs`]);
+  const okOut = path.join(base, 'clean-default-out');
+  const cleanRun = await runCompilerAnalysisReport({ root: fakeRoot, outputDir: okOut });
+  assert.equal(cleanRun.exitCode, 0, JSON.stringify(cleanRun.report.results));
+  assert.deepEqual(
+    cleanRun.report.results.map((entry) => entry.file),
+    [`${testDirRel}/real.node-test.mjs`]
+  );
+  assert.equal(existsSync(markerPath), false);
+
+  const symlinkDirRoot = path.join(base, 'repo-symlink-test-dir');
+  mkdirSync(path.join(symlinkDirRoot, 'packages/compiler'), { recursive: true });
+  symlinkSync(outsideDir, path.join(symlinkDirRoot, testDirRel), 'dir');
+  for (const discover of [
+    () => discoverDefaultCompilerTests(symlinkDirRoot),
+    () => resolveSelection(symlinkDirRoot),
+  ]) {
+    assert.throws(discover, (err) => {
+      assert.match(err.message, /symbolic link/);
+      assert.ok(err.message.includes(testDirRel), err.message);
+      assert.ok(!err.message.includes(outsideDir), err.message);
+      return true;
+    });
+  }
+  const symlinkDirOut = path.join(base, 'symlink-dir-out');
+  await assert.rejects(
+    runCompilerAnalysisReport({
+      root: symlinkDirRoot,
+      outputDir: symlinkDirOut,
+      spawnFn: rejectingSpawn,
+    }),
+    /symbolic link/
+  );
+  assert.equal(spawnCalls, 0);
+  assert.equal(existsSync(symlinkDirOut), false);
+  assert.equal(existsSync(markerPath), false);
+});
+
+test('CLI rejects an in-repo symlink --only target and never spawns the outside fixture', (t) => {
+  const base = makeTempDir(t);
+  const outsideDir = path.join(base, 'outside-cli');
+  mkdirSync(outsideDir, { recursive: true });
+  const markerPath = path.join(base, 'outside-cli-executed.marker');
+  const outsideFixture = path.join(outsideDir, 'outside-fixture.node-test.mjs');
+  writeFileSync(
+    outsideFixture,
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(markerPath)}, 'ran');\n` +
+      `console.log('OUTSIDE_FIXTURE_RAN');\n`
+  );
+
+  const inRepoDir = mkdtempSync(path.join(repoRoot, 'scripts/test/.tmp-analysis-symlink-'));
+  t.after(() => rmSync(inRepoDir, { recursive: true, force: true }));
+
+  const linkFile = path.join(inRepoDir, 'link-outside.node-test.mjs');
+  symlinkSync(outsideFixture, linkFile);
+  const dirLink = path.join(inRepoDir, 'dir-link');
+  symlinkSync(outsideDir, dirLink, 'dir');
+
+  const selections = [
+    path.relative(repoRoot, linkFile).split(path.sep).join('/'),
+    `${path.relative(repoRoot, dirLink).split(path.sep).join('/')}/outside-fixture.node-test.mjs`,
+  ];
+
+  for (const [index, relSelection] of selections.entries()) {
+    const outDir = path.join(base, `cli-symlink-out-${index}`);
+    const run = spawnSync(
+      process.execPath,
+      [runnerPath, '--only', relSelection, '--output-dir', outDir],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: { ...process.env, NODE_TEST_CONTEXT: 'child-v8' },
+      }
+    );
+    assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
+    assert.match(run.stderr, /symbolic link/);
+    assert.ok(run.stderr.includes(relSelection), run.stderr);
+    assert.ok(!run.stderr.includes(outsideDir), run.stderr);
+    assert.ok(!run.stdout.includes('OUTSIDE_FIXTURE_RAN'), run.stdout);
+    assert.equal(existsSync(path.join(outDir, 'report.json')), false);
+    assert.equal(existsSync(markerPath), false);
+  }
 });
 
 test('CLI runs a filtered selection and retains logs, artifacts and exact report shape', (t) => {
