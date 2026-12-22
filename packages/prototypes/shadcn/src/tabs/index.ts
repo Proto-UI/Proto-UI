@@ -1,8 +1,20 @@
-import tabsContent from './content.proto';
-import tabsIndicator from './indicator.proto';
+import type { Prototype } from '@proto.ui/core';
+import tabsContentProto from './content.proto';
+import tabsIndicatorProto from './indicator.proto';
 import tabsList from './list.proto';
 import tabsRoot from './root.proto';
 import tabsTrigger from './trigger.proto';
+import type {
+  ShadcnTabsContentExposes,
+  ShadcnTabsContentProps,
+  ShadcnTabsIndicatorExposes,
+  ShadcnTabsIndicatorProps,
+} from './types';
+
+const tabsContent: Prototype<ShadcnTabsContentProps, ShadcnTabsContentExposes> =
+  tabsContentProto as Prototype<ShadcnTabsContentProps, ShadcnTabsContentExposes>;
+const tabsIndicator: Prototype<ShadcnTabsIndicatorProps, ShadcnTabsIndicatorExposes> =
+  tabsIndicatorProto as Prototype<ShadcnTabsIndicatorProps, ShadcnTabsIndicatorExposes>;
 
 export type {
   ShadcnTabsRootProps,
@@ -23,12 +35,18 @@ export type {
   ShadcnTabsIndicatorAsHookContract,
 } from './types';
 
-export { tabsRoot, tabsList, tabsTrigger, tabsContent, tabsIndicator };
-export { default as shadcnTabsRoot } from './root.proto';
-export { default as shadcnTabsList } from './list.proto';
-export { default as shadcnTabsTrigger } from './trigger.proto';
-export { default as shadcnTabsContent } from './content.proto';
-export { default as shadcnTabsIndicator } from './indicator.proto';
+export {
+  tabsRoot,
+  tabsRoot as shadcnTabsRoot,
+  tabsList,
+  tabsList as shadcnTabsList,
+  tabsTrigger,
+  tabsTrigger as shadcnTabsTrigger,
+  tabsContent,
+  tabsContent as shadcnTabsContent,
+  tabsIndicator,
+  tabsIndicator as shadcnTabsIndicator,
+};
 
 /** Source-projected text/default styles; not a native or cross-adapter acceptance claim. */
 export { TABS_PROJECTED_STYLES as SHADCN_TABS_TEXT_DEFAULT_STYLES } from './visual';

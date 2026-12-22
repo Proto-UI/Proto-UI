@@ -1,3 +1,24 @@
+import type { Prototype } from '@proto.ui/core';
+import collapsibleContent from './content.proto';
+import collapsibleRootProto from './root.proto';
+import collapsibleTriggerProto from './trigger.proto';
+import type {
+  DuostrapCollapsibleRootExposes,
+  DuostrapCollapsibleRootProps,
+  DuostrapCollapsibleTriggerExposes,
+  DuostrapCollapsibleTriggerProps,
+} from './types';
+
+const collapsibleRoot: Prototype<DuostrapCollapsibleRootProps, DuostrapCollapsibleRootExposes> =
+  collapsibleRootProto as Prototype<DuostrapCollapsibleRootProps, DuostrapCollapsibleRootExposes>;
+const collapsibleTrigger: Prototype<
+  DuostrapCollapsibleTriggerProps,
+  DuostrapCollapsibleTriggerExposes
+> = collapsibleTriggerProto as Prototype<
+  DuostrapCollapsibleTriggerProps,
+  DuostrapCollapsibleTriggerExposes
+>;
+
 export type {
   DuostrapCollapsibleRootProps,
   DuostrapCollapsibleRootExposes,
@@ -9,12 +30,11 @@ export type {
   DuostrapCollapsibleContentExposes,
   DuostrapCollapsibleContentAsHookContract,
 } from './types';
-export { default as collapsibleRoot, default as duostrapCollapsibleRoot } from './root.proto';
 export {
-  default as collapsibleTrigger,
-  default as duostrapCollapsibleTrigger,
-} from './trigger.proto';
-export {
-  default as collapsibleContent,
-  default as duostrapCollapsibleContent,
-} from './content.proto';
+  collapsibleRoot,
+  collapsibleRoot as duostrapCollapsibleRoot,
+  collapsibleTrigger,
+  collapsibleTrigger as duostrapCollapsibleTrigger,
+  collapsibleContent,
+  collapsibleContent as duostrapCollapsibleContent,
+};
