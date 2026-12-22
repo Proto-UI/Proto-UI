@@ -177,6 +177,12 @@
       "import": "./dist/live-region/index.js",
       "default": "./dist/live-region/index.js"
     },
+    "./live-region/proto": {
+      "proto": "./src/live-region/root.proto.ts",
+      "types": "./dist/live-region/root.proto.d.ts",
+      "import": "./dist/live-region/root.proto.js",
+      "default": "./dist/live-region/root.proto.js"
+    },
     "./async-region": {
       "proto": "./src/async-region/index.ts",
       "types": "./dist/async-region/index.d.ts",
@@ -195,6 +201,12 @@
       "import": "./dist/text/index.js",
       "default": "./dist/text/index.js"
     },
+    "./text/proto": {
+      "proto": "./src/text/root.proto.ts",
+      "types": "./dist/text/root.proto.d.ts",
+      "import": "./dist/text/root.proto.js",
+      "default": "./dist/text/root.proto.js"
+    },
     "./surface": {
       "proto": "./src/surface/index.ts",
       "types": "./dist/surface/index.d.ts",
@@ -212,6 +224,12 @@
       "types": "./dist/label/index.d.ts",
       "import": "./dist/label/index.js",
       "default": "./dist/label/index.js"
+    },
+    "./label/proto": {
+      "proto": "./src/label/root.proto.ts",
+      "types": "./dist/label/root.proto.d.ts",
+      "import": "./dist/label/root.proto.js",
+      "default": "./dist/label/root.proto.js"
     },
     "./accordion": {
       "proto": "./src/accordion/index.ts",

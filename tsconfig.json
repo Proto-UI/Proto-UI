@@ -37,6 +37,11 @@
       "@proto.ui/prototypes-base/surface/proto": [
         "packages/prototypes/base/src/surface/root.proto.ts"
       ],
+      "@proto.ui/prototypes-base/live-region/proto": [
+        "packages/prototypes/base/src/live-region/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/text/proto": ["packages/prototypes/base/src/text/root.proto.ts"],
+      "@proto.ui/prototypes-base/label/proto": ["packages/prototypes/base/src/label/root.proto.ts"],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
