@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -65,12 +65,6 @@ type Data2 = {
     readonly disabled: boolean;
     readonly open: boolean;
 };
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), open: readBool(ownMember(o, "open", $o), $o + ".open") }))(readObject($v, $o));
-}
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
-}
 type Data5 = {};
 type Data6 = {
     readonly value: string;

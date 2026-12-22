@@ -22,9 +22,11 @@ export const hasElementActivate = (body: ComponentBody): boolean =>
 function ownsInstance(body: ComponentBody): boolean {
   return Boolean(
     body.capabilities.some((cap) =>
-      cap.kind === 'accessible' || cap.kind === 'control-label'
-        ? cap.callback
-        : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' && cap.kind !== 'boundary'
+      cap.kind === 'accessible'
+        ? Boolean(cap.callback || cap.meta?.parts?.length || cap.meta?.relations?.length)
+        : cap.kind === 'control-label'
+          ? Boolean(cap.callback)
+          : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' && cap.kind !== 'boundary'
     ) ||
     body.connections?.length ||
     body.observers?.length ||
@@ -223,7 +225,7 @@ function capabilityBlocker(
     if (!element && !carriedBySlotRoot(unit, view, use))
       return `${kind} on a root that is not an element`;
     if (
-      (rule.drawnRoot || (activates && (kind === 'accessible' || kind === 'control-label'))) &&
+      (rule.drawnRoot || (kind === 'accessible' && Boolean(use.callback))) &&
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;

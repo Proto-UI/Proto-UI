@@ -9,12 +9,6 @@ export { TAB_SELECTION };
 type Data0 = {
     readonly value: string;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.value === b.value;
-}
 type Data1 = {};
 type Data2 = {
     readonly requested: string;

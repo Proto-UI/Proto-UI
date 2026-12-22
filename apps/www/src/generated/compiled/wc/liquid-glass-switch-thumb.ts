@@ -7,7 +7,7 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { checkConstrainedNumber, ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_switchParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -32,9 +32,6 @@ type Data0 = {
     readonly dragging: boolean;
     readonly percentage: number;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ checked: readBool(ownMember(o, "checked", $o), $o + ".checked"), direction: readText(ownMember(o, "direction", $o), $o + ".direction"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), draggable: readBool(ownMember(o, "draggable", $o), $o + ".draggable"), dragging: readBool(ownMember(o, "dragging", $o), $o + ".dragging"), percentage: readNumber(ownMember(o, "percentage", $o), $o + ".percentage") }))(readObject($v, $o));
-}
 function sameData0(a: Data0, b: Data0): boolean {
     return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage);
 }

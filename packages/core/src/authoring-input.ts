@@ -15,6 +15,22 @@ export class InputRejection extends TypeError {
 }
 
 const omitted = Object.freeze({ kind: 'omitted' } as const);
+const frozenStringDefaults = new WeakMap<readonly string[], readonly string[]>();
+function frozenStringDefault(def: readonly string[]): readonly string[] {
+  let cached = frozenStringDefaults.get(def);
+  if (!cached) {
+    cached = Object.freeze([...def]);
+    frozenStringDefaults.set(def, cached);
+  }
+  return cached;
+}
+function sameStringList(a: unknown, b: readonly string[]): a is readonly string[] {
+  if (!Array.isArray(a) || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
 const frozenNumberDefaults = new WeakMap<readonly number[], readonly number[]>();
 function frozenNumberDefault(def: readonly number[]): readonly number[] {
   let cached = frozenNumberDefaults.get(def);
@@ -71,11 +87,20 @@ export function inputValue(
     if (spec.type === 'string-list') {
       if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a string list');
       const captured: string[] = [];
-      for (const item of candidate) {
+      for (let i = 0, len = candidate.length; i < len; i++) {
+        const item: unknown = Object.hasOwn(candidate, i) ? candidate[i] : undefined;
         if (!validText(item)) throw new InputRejection(key, 'expected a string list');
         captured.push(item);
       }
-      return Object.freeze(captured);
+      const frozen =
+        !sourcePresent && 'default' in spec && spec.default !== undefined
+          ? sameStringList(previous, spec.default)
+            ? previous
+            : frozenStringDefault(spec.default)
+          : sameStringList(previous, captured)
+            ? previous
+            : Object.freeze(captured);
+      return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
     }
     if (spec.type === 'number-list') {
       if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a number list');

@@ -10,6 +10,7 @@ import {
   lowerLocalModule,
   type LocalHost,
   type LocalHostBinding,
+  type DeclarationBinding,
   type LocalHostContext,
   type NativeInput,
   type NativeSignal,
@@ -31,8 +32,8 @@ import {
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
-const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
-const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
+const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
+const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -115,6 +116,16 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const resetCmd = picker?.meta?.reset;
   if (picker && resetCmd !== undefined)
     checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
+  const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
+  const textResetCmd = textCtrl?.meta?.reset;
+  if (textCtrl && textResetCmd !== undefined)
+    checkWebComponentsName(
+      textResetCmd,
+      hostReserved,
+      textCtrl.source,
+      body.id,
+      inputs.has(textResetCmd)
+    );
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)
@@ -505,13 +516,60 @@ function eventDeclarations(
   ];
 }
 
+const partDomain = (imports: LocalHostContext['imports'], table: string) =>
+  f.createTypeReferenceNode(
+    id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
+    [typeRef(table)]
+  );
+
+export const webComponentsDeclarations: DeclarationBinding = ({ names, imports, declarations }) => {
+  const declare = (local: string, type: ts.TypeNode, debugName: string) =>
+    declarations.push(
+      variable(
+        local,
+        f.createCallExpression(
+          id(imports.add('@proto.ui/compiler/support/elements', 'createElementContext')),
+          [type],
+          [f.createStringLiteral(debugName)]
+        )
+      )
+    );
+  return {
+    contextKey(key, value, imported) {
+      const local = imported ?? names.take(key.exportName ?? key.binding.name);
+      if (!imported) declare(local, value.type(), key.debugName);
+      if (key.exportName)
+        declarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([
+              f.createExportSpecifier(
+                false,
+                local === key.exportName ? undefined : id(local),
+                id(key.exportName)
+              ),
+            ])
+          )
+        );
+      return id(local);
+    },
+    family(table, channel, imported) {
+      if (!imported) declare(channel, partDomain(imports, table), channel);
+      return id(channel);
+    },
+  };
+};
+
 export function webComponentsLocalBinding({
   names,
   imports,
+  declarations,
   localName,
   hasOwner,
   trustedHostTypes,
 }: LocalHostContext): LocalHost {
+  const declare = webComponentsDeclarations({ names, imports, declarations });
   const refuse = (subject: string): never => {
     throw new TypeError(`The local Web Components host does not admit ${subject}.`);
   };
@@ -557,7 +615,6 @@ export function webComponentsLocalBinding({
   const inputs: { name: string; type: ts.TypeNode; field: string; setField?: string }[] = [],
     fallbackSetFields = new Map<string, string>(),
     signals: NativeSignal[] = [],
-    keyDeclarations: ts.Statement[] = [],
     readers: {
       key: ts.Expression;
       type: ts.TypeNode;
@@ -699,7 +756,6 @@ export function webComponentsLocalBinding({
       return view;
     },
     declarations: () => [
-      ...keyDeclarations,
       ...(signals.length
         ? eventDeclarations(
             localName,
@@ -712,34 +768,9 @@ export function webComponentsLocalBinding({
     // Context follows the context-request protocol of the existing emitter: a key is an
     // element context, a reader subscribes on every connection, and a provider answers
     // from the element itself and notifies its subscribers when what it reads changes.
-    contextKey(key, type) {
-      const local = names.take(key.exportName ?? key.binding.name);
-      keyDeclarations.push(
-        variable(
-          local,
-          f.createCallExpression(
-            elements_('createElementContext'),
-            [type],
-            [f.createStringLiteral(key.debugName)]
-          )
-        )
-      );
-      if (key.exportName)
-        keyDeclarations.push(
-          f.createExportDeclaration(
-            undefined,
-            false,
-            f.createNamedExports([
-              f.createExportSpecifier(
-                false,
-                local === key.exportName ? undefined : id(local),
-                id(key.exportName)
-              ),
-            ])
-          )
-        );
-      const handle = id(local);
-      contextKeyTypes.set(handle, type);
+    contextKey(key, value, imported) {
+      const handle = declare.contextKey(key, value, imported);
+      contextKeyTypes.set(handle, value.type);
       return handle;
     },
     contextRead(key, type, debugName, origin, optional) {
@@ -776,7 +807,7 @@ export function webComponentsLocalBinding({
       providers.push({
         index,
         key,
-        type: contextKeyTypes.get(key) ?? refuse('a foreign Context key'),
+        type: contextKeyTypes.get(key)?.() ?? refuse('a foreign Context key'),
         // Without a public owner or Context reads, a provided value reads inputs
         // only and can answer before the connection.
         read: indirect ? undefined : read,
@@ -826,23 +857,9 @@ export function webComponentsLocalBinding({
       return handle;
     },
     anatomy: {
-      family(table, channel) {
-        const domainType = f.createTypeReferenceNode(
-          id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
-          [typeRef(table)]
-        );
-        keyDeclarations.push(
-          variable(
-            channel,
-            f.createCallExpression(
-              elements_('createElementContext'),
-              [domainType],
-              [f.createStringLiteral(channel)]
-            )
-          )
-        );
-        const handle = id(channel);
-        anatomyDomainTypes.set(handle, domainType);
+      family(table, channel, imported) {
+        const handle = declare.family(table, channel, imported);
+        anatomyDomainTypes.set(handle, () => partDomain(imports, table));
         return handle;
       },
       bind(channel, participant, _hint) {
@@ -855,7 +872,7 @@ export function webComponentsLocalBinding({
         anatomyProviders.push({
           index,
           channel,
-          type: anatomyDomainTypes.get(channel) ?? refuse('a foreign anatomy channel'),
+          type: anatomyDomainTypes.get(channel)?.() ?? refuse('a foreign anatomy channel'),
           domain: f.createNonNullExpression(domain),
         });
         return view;

@@ -1,93 +1,85 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asImageRoot,
-  type ImageRootExposes,
-  type ImageRootProps,
-} from '@proto.ui/prototypes-base/image';
-import { setupShadcnStyleSelection, type ShadcnStyleProps } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asImageRoot } from '@proto.ui/prototypes-base/image/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 export type ShadcnImageRadius = 'default' | 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
-export interface ShadcnImageRootProps extends ImageRootProps, ShadcnStyleProps {
-  /** Optional corner framing; `'default'` follows the active Shadcn style profile. */
-  radius?: ShadcnImageRadius;
-}
+const EXPLICIT_RADIUS_KEYS = ['none', 'sm', 'md', 'lg', 'xl', 'full'] as const;
 
-const EXPLICIT_RADIUS = {
+const EXPLICIT_RADIUS: Record<(typeof EXPLICIT_RADIUS_KEYS)[number], string> = {
   none: 'rounded-none',
   sm: 'rounded-sm',
   md: 'rounded-md',
   lg: 'rounded-lg',
   xl: 'rounded-xl',
   full: 'rounded-full',
-} as const;
+};
 
 /** Proto extension: neutral Image View with Shadcn framing and style-profile radii. */
-export const imageRoot = definePrototype<ShadcnImageRootProps, ImageRootExposes>({
+export const imageRoot = definePrototype({
   name: 'shadcn-image-root',
-  modules: asImageRoot.modules,
   setup(def) {
-    def.props.define({
+    const props = def.props.define({
       radius: {
         type: 'enum',
         empty: 'fallback',
         options: ['default', 'none', 'sm', 'md', 'lg', 'xl', 'full'],
+        default: 'default',
       },
     });
-    def.props.setDefaults({ radius: 'default' });
 
-    const behavior = asImageRoot();
-    const style = setupShadcnStyleSelection(def, 'new-york-v4');
+    asImageRoot();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
 
     // Neutral responsive framing on the host-owned image target.
-    def.feedback.style.use(tw('block max-w-full h-auto'));
+    def.rule({
+      when: () => true,
+      style: tw('block max-w-full h-auto'),
+    });
 
     // Profile-driven default corner radii when `radius` is `'default'`.
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('radius').eq('default'),
-          w.any(w.state(style).eq('lyra'), w.state(style).eq('sera'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('rounded-none')),
+      when: (read) => {
+        const s = read.get(style);
+        return read.get(props.radius) === 'default' && (s === 'lyra' || s === 'sera');
+      },
+      style: tw('rounded-none'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('radius').eq('default'),
-          w.any(
-            w.state(style).eq('vega'),
-            w.state(style).eq('mira'),
-            w.state(style).eq('new-york-v4')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('rounded-md')),
+      when: (read) => {
+        const s = read.get(style);
+        return (
+          read.get(props.radius) === 'default' &&
+          (s === 'vega' || s === 'mira' || s === 'new-york-v4')
+        );
+      },
+      style: tw('rounded-md'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('radius').eq('default'), w.state(style).eq('nova')),
-      intent: (i) => i.feedback.style.use(tw('rounded-lg')),
+      when: (read) => read.get(props.radius) === 'default' && read.get(style) === 'nova',
+      style: tw('rounded-lg'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('radius').eq('default'),
-          w.any(w.state(style).eq('maia'), w.state(style).eq('luma'), w.state(style).eq('rhea'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('rounded-xl')),
+      when: (read) => {
+        const s = read.get(style);
+        return (
+          read.get(props.radius) === 'default' && (s === 'maia' || s === 'luma' || s === 'rhea')
+        );
+      },
+      style: tw('rounded-xl'),
     });
 
     // Explicit caller radius overrides.
-    for (const [radius, token] of Object.entries(EXPLICIT_RADIUS) as Array<
-      [keyof typeof EXPLICIT_RADIUS, string]
-    >) {
+    for (let i = 0; i < EXPLICIT_RADIUS_KEYS.length; i++) {
+      const radius = EXPLICIT_RADIUS_KEYS[i]!;
       def.rule({
-        when: (w) => w.prop('radius').eq(radius),
-        intent: (i) => i.feedback.style.use(tw(token)),
+        when: (read) => read.get(props.radius) === radius,
+        style: tw(EXPLICIT_RADIUS[radius]),
       });
     }
 
-    // Preserve the module-owned target and Base's explicitly contentless render.
-    return behavior.render;
+    // Preserve the module-owned target through the native image control.
+    return (r) => r.nativeControl();
   },
 });
 

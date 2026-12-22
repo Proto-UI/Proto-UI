@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { readCallback } from "@proto.ui/compiler/support/values";
 const Flag = createElementContext<boolean>("flag");
 export { Flag };
 const Maybe = createElementContext<Data0>("maybe");
@@ -14,24 +14,12 @@ type Data0 = {
     readonly kind: "present";
     readonly value: number;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readNumber(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
-}
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && Object.is(a.value, b.value);
-}
 type Data1 = {
     readonly value: number;
 };
-function sameData1(a: Data1, b: Data1): boolean {
-    return Object.is(a.value, b.value);
-}
 type Data2 = {
     readonly error: string;
 };
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.error === b.error;
-}
 type Data3 = {
     readonly kind: "err";
     readonly error: string;
@@ -39,22 +27,6 @@ type Data3 = {
     readonly kind: "ok";
     readonly value: number;
 };
-function readData3($v: unknown, $o: string): Data3 {
-    return (o => {
-        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
-            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
-            case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", $o), $o + ".value") });
-        }
-    })(readObject($v, $o));
-}
-function sameData3(a: Data3, b: Data3): boolean {
-    if (a.kind !== b.kind)
-        return false;
-    switch (a.kind) {
-        case "err": return a.error === (b as typeof a).error;
-        case "ok": return Object.is(a.value, (b as typeof a).value);
-    }
-}
 export interface InputProjection {
     readonly out: number;
 }
