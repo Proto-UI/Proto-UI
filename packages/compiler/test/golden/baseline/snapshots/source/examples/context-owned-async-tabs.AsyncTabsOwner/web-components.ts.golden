@@ -117,6 +117,23 @@ class AsyncTabsOwner extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        defaultValue: string | undefined;
+        appearance: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "defaultValue"))
+            this.defaultValue = $nextProps["defaultValue"] as string | undefined;
+        else if (this.#in_defaultValue !== undefined) {
+            this.#in_defaultValue = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: AsyncTabsOwnerView | undefined;
@@ -292,6 +309,16 @@ class AsyncTabPanel extends HTMLElement {
     set appearance(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
         this.#in_appearance = value;
         this.#invalidate?.();
+    }
+    setProps_2($nextProps_2: Partial<{
+        appearance: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "appearance"))
+            this.appearance = $nextProps_2["appearance"] as ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

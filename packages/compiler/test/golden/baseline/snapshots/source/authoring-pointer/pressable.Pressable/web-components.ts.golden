@@ -78,6 +78,23 @@ class Pressable extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        disabled: boolean | undefined;
+        appearance: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PressableView | undefined;

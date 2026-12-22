@@ -27,6 +27,16 @@ class Panel extends HTMLElement {
         this.#in_flag = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        flag: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "flag"))
+            this.flag = $nextProps["flag"] as boolean | undefined;
+        else if (this.#in_flag !== undefined) {
+            this.#in_flag = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;

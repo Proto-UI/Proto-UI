@@ -159,6 +159,7 @@ export function lowerFlutterLibrary(
   }
 
   const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty === 'fallback'));
+  const omittedSentinelType = hasAnyFallback ? topNames.take('PuiOmitted') : '';
   const omittedSentinel = hasAnyFallback ? `_${topNames.take('puiOmitted')}` : '';
   let usesSupport = false;
   let usesMaterial = false;
@@ -169,6 +170,7 @@ export function lowerFlutterLibrary(
   const topReserved = [
     ...claimed.keys(),
     ...(prefix ? [prefix] : []),
+    ...(omittedSentinelType ? [omittedSentinelType] : []),
     ...(omittedSentinel ? [omittedSentinel] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
     ...externImports.values(),
@@ -2244,10 +2246,23 @@ export function lowerFlutterLibrary(
       ...(omittedSentinel
         ? [
             {
+              kind: 'class' as const,
+              mods: 'final',
+              name: omittedSentinelType,
+              members: [
+                {
+                  kind: 'ctor' as const,
+                  const: true,
+                  name: `${omittedSentinelType}._`,
+                  params: [],
+                },
+              ],
+            },
+            {
               kind: 'const' as const,
               name: omittedSentinel,
-              type: { name: 'Object' },
-              init: call(name('Object'), []),
+              type: { name: omittedSentinelType },
+              init: call(name(`${omittedSentinelType}._`), []),
             },
           ]
         : []),

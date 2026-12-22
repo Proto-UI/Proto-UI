@@ -284,6 +284,58 @@ class Single extends HTMLElement {
         this.#in_fieldName = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        value: string | undefined;
+        defaultValue: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        placeholder: string | undefined;
+        maxLength: number | undefined;
+        fieldName: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "value"))
+            this.value = $nextProps["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "defaultValue"))
+            this.defaultValue = $nextProps["defaultValue"] as string | undefined;
+        else if (this.#in_defaultValue !== undefined) {
+            this.#in_defaultValue = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "readOnly"))
+            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
+        else if (this.#in_readOnly !== undefined) {
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "placeholder"))
+            this.placeholder = $nextProps["placeholder"] as string | undefined;
+        else if (this.#in_placeholder !== undefined) {
+            this.#in_placeholder = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "maxLength"))
+            this.maxLength = $nextProps["maxLength"] as number | undefined;
+        else if (this.#in_maxLength !== undefined) {
+            this.#in_maxLength = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "fieldName"))
+            this.fieldName = $nextProps["fieldName"] as string | undefined;
+        else if (this.#in_fieldName !== undefined) {
+            this.#in_fieldName = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: SingleView | undefined;
@@ -538,6 +590,58 @@ class Multi extends HTMLElement {
         this.#in_fieldName = value;
         this.#invalidate?.();
     }
+    setProps_2($nextProps_2: Partial<{
+        value: string | undefined;
+        defaultValue: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        placeholder: string | undefined;
+        maxLength: number | undefined;
+        fieldName: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "value"))
+            this.value = $nextProps_2["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "defaultValue"))
+            this.defaultValue = $nextProps_2["defaultValue"] as string | undefined;
+        else if (this.#in_defaultValue !== undefined) {
+            this.#in_defaultValue = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "disabled"))
+            this.disabled = $nextProps_2["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "readOnly"))
+            this.readOnly = $nextProps_2["readOnly"] as boolean | undefined;
+        else if (this.#in_readOnly !== undefined) {
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "placeholder"))
+            this.placeholder = $nextProps_2["placeholder"] as string | undefined;
+        else if (this.#in_placeholder !== undefined) {
+            this.#in_placeholder = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "maxLength"))
+            this.maxLength = $nextProps_2["maxLength"] as number | undefined;
+        else if (this.#in_maxLength !== undefined) {
+            this.#in_maxLength = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "fieldName"))
+            this.fieldName = $nextProps_2["fieldName"] as string | undefined;
+        else if (this.#in_fieldName !== undefined) {
+            this.#in_fieldName = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: MultiView | undefined;
@@ -755,6 +859,37 @@ class Picture extends HTMLElement {
         this.#in_fit = value;
         this.#invalidate?.();
     }
+    setProps_3($nextProps_3: Partial<{
+        uri: string | undefined;
+        description: string | undefined;
+        decorative: boolean | undefined;
+        fit: ("contain" | "cover" | "fill") | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_3, "uri"))
+            this.uri = $nextProps_3["uri"] as string | undefined;
+        else if (this.#in_uri !== undefined) {
+            this.#in_uri = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "description"))
+            this.description = $nextProps_3["description"] as string | undefined;
+        else if (this.#in_description !== undefined) {
+            this.#in_description = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "decorative"))
+            this.decorative = $nextProps_3["decorative"] as boolean | undefined;
+        else if (this.#in_decorative !== undefined) {
+            this.#in_decorative = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "fit"))
+            this.fit = $nextProps_3["fit"] as ("contain" | "cover" | "fill") | undefined;
+        else if (this.#in_fit !== undefined) {
+            this.#in_fit = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PictureView | undefined;
@@ -905,6 +1040,30 @@ class Picker extends HTMLElement {
     set disabled(value: boolean | undefined) {
         this.#in_disabled = value;
         this.#invalidate?.();
+    }
+    setProps_4($nextProps_4: Partial<{
+        accept: string | undefined;
+        multiple: boolean | undefined;
+        disabled: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_4, "accept"))
+            this.accept = $nextProps_4["accept"] as string | undefined;
+        else if (this.#in_accept !== undefined) {
+            this.#in_accept = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "multiple"))
+            this.multiple = $nextProps_4["multiple"] as boolean | undefined;
+        else if (this.#in_multiple !== undefined) {
+            this.#in_multiple = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "disabled"))
+            this.disabled = $nextProps_4["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -1060,6 +1219,16 @@ class Countdown extends HTMLElement {
     set appearance(value: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined) {
         this.#in_appearance = value;
         this.#invalidate?.();
+    }
+    setProps_5($nextProps_5: Partial<{
+        appearance: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_5, "appearance"))
+            this.appearance = $nextProps_5["appearance"] as ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

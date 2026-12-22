@@ -116,6 +116,54 @@ class Toggle extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        disabled: boolean | undefined;
+        focusDisabled: boolean | undefined;
+        active: boolean | undefined;
+        puiTriggerParent: TriggerRoute | undefined;
+        appearance: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        instanceAssociations: InstanceAssociations | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "focusDisabled"))
+            this.focusDisabled = $nextProps["focusDisabled"] as boolean | undefined;
+        else if (this.#in_focusDisabled !== undefined) {
+            this.#in_focusDisabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "active"))
+            this.active = $nextProps["active"] as boolean | undefined;
+        else if (this.#in_active !== undefined) {
+            this.#in_active = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "puiTriggerParent"))
+            this.puiTriggerParent = $nextProps["puiTriggerParent"] as TriggerRoute | undefined;
+        else if (this.#in_puiTriggerParent !== undefined) {
+            this.#in_puiTriggerParent = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "instanceAssociations"))
+            this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
+        else if (this.#in_instanceAssociations !== undefined) {
+            this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ToggleView | undefined;

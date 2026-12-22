@@ -22,6 +22,16 @@ class NativeTrigger extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        puiTriggerParent: TriggerRoute | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "puiTriggerParent"))
+            this.puiTriggerParent = $nextProps["puiTriggerParent"] as TriggerRoute | undefined;
+        else if (this.#in_puiTriggerParent !== undefined) {
+            this.#in_puiTriggerParent = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: NativeTriggerView | undefined;

@@ -17,6 +17,17 @@ class ContextProvider extends HTMLElement {
         this.#invalidate?.();
         this.#provider0.publish();
     }
+    setProps($nextProps: Partial<{
+        value: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "value"))
+            this.value = $nextProps["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+            this.#provider0.publish();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     readonly #provider0 = new ElementProvider(this, LEVEL, () => this.#in_value as unknown === undefined ? missingInput("ContextProvider.value") : readText(this.#in_value, "ContextProvider.value"));

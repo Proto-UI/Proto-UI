@@ -47,6 +47,23 @@ class Panel extends HTMLElement {
         this.#in_b = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        a: string | undefined;
+        b: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "a"))
+            this.a = $nextProps["a"] as string | undefined;
+        else if (this.#in_a !== undefined) {
+            this.#in_a = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "b"))
+            this.b = $nextProps["b"] as string | undefined;
+        else if (this.#in_b !== undefined) {
+            this.#in_b = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

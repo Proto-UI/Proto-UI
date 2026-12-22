@@ -32,6 +32,23 @@ class Search extends HTMLElement {
         this.#in_query = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        item: string | undefined;
+        query: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "item"))
+            this.item = $nextProps["item"] as string | undefined;
+        else if (this.#in_item !== undefined) {
+            this.#in_item = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "query"))
+            this.query = $nextProps["query"] as string | undefined;
+        else if (this.#in_query !== undefined) {
+            this.#in_query = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

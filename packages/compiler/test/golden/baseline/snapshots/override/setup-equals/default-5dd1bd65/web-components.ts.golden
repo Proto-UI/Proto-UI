@@ -118,6 +118,107 @@ class Parity extends HTMLElement {
         this.#in_null_proto_true = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        zero_true: boolean | undefined;
+        nan_false: boolean | undefined;
+        number_false: boolean | undefined;
+        record_true: boolean | undefined;
+        list_false: boolean | undefined;
+        length_false: boolean | undefined;
+        keys_false: boolean | undefined;
+        brand_true: boolean | undefined;
+        presence_true: boolean | undefined;
+        option_false: boolean | undefined;
+        result_true: boolean | undefined;
+        nan_record_false: boolean | undefined;
+        nan_list_false: boolean | undefined;
+        null_proto_true: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "zero_true"))
+            this.zero_true = $nextProps["zero_true"] as boolean | undefined;
+        else if (this.#in_zero_true !== undefined) {
+            this.#in_zero_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "nan_false"))
+            this.nan_false = $nextProps["nan_false"] as boolean | undefined;
+        else if (this.#in_nan_false !== undefined) {
+            this.#in_nan_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "number_false"))
+            this.number_false = $nextProps["number_false"] as boolean | undefined;
+        else if (this.#in_number_false !== undefined) {
+            this.#in_number_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "record_true"))
+            this.record_true = $nextProps["record_true"] as boolean | undefined;
+        else if (this.#in_record_true !== undefined) {
+            this.#in_record_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "list_false"))
+            this.list_false = $nextProps["list_false"] as boolean | undefined;
+        else if (this.#in_list_false !== undefined) {
+            this.#in_list_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "length_false"))
+            this.length_false = $nextProps["length_false"] as boolean | undefined;
+        else if (this.#in_length_false !== undefined) {
+            this.#in_length_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "keys_false"))
+            this.keys_false = $nextProps["keys_false"] as boolean | undefined;
+        else if (this.#in_keys_false !== undefined) {
+            this.#in_keys_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "brand_true"))
+            this.brand_true = $nextProps["brand_true"] as boolean | undefined;
+        else if (this.#in_brand_true !== undefined) {
+            this.#in_brand_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "presence_true"))
+            this.presence_true = $nextProps["presence_true"] as boolean | undefined;
+        else if (this.#in_presence_true !== undefined) {
+            this.#in_presence_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "option_false"))
+            this.option_false = $nextProps["option_false"] as boolean | undefined;
+        else if (this.#in_option_false !== undefined) {
+            this.#in_option_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "result_true"))
+            this.result_true = $nextProps["result_true"] as boolean | undefined;
+        else if (this.#in_result_true !== undefined) {
+            this.#in_result_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "nan_record_false"))
+            this.nan_record_false = $nextProps["nan_record_false"] as boolean | undefined;
+        else if (this.#in_nan_record_false !== undefined) {
+            this.#in_nan_record_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "nan_list_false"))
+            this.nan_list_false = $nextProps["nan_list_false"] as boolean | undefined;
+        else if (this.#in_nan_list_false !== undefined) {
+            this.#in_nan_list_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "null_proto_true"))
+            this.null_proto_true = $nextProps["null_proto_true"] as boolean | undefined;
+        else if (this.#in_null_proto_true !== undefined) {
+            this.#in_null_proto_true = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

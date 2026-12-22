@@ -36,6 +36,23 @@ class LocalCounter extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        initial: number | undefined;
+        appearance: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "initial"))
+            this.initial = $nextProps["initial"] as number | undefined;
+        else if (this.#in_initial !== undefined) {
+            this.#in_initial = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: LocalCounterView | undefined;

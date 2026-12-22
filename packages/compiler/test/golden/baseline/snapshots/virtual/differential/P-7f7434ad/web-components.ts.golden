@@ -23,6 +23,16 @@ class P extends HTMLElement {
         this.#in_n = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        n: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "n"))
+            this.n = $nextProps["n"] as number | undefined;
+        else if (this.#in_n !== undefined) {
+            this.#in_n = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

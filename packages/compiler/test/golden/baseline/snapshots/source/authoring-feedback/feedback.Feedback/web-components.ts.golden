@@ -62,6 +62,16 @@ class Wrapper extends HTMLElement {
         this.#in_label = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: WrapperView | undefined;
@@ -197,6 +207,37 @@ class Fixed extends HTMLElement {
         this.#in_fill = value;
         this.#invalidate?.();
     }
+    setProps_2($nextProps_2: Partial<{
+        size: number | undefined;
+        strokeWidth: number | undefined;
+        stroke: string | undefined;
+        fill: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "size"))
+            this.size = $nextProps_2["size"] as number | undefined;
+        else if (this.#in_size !== undefined) {
+            this.#in_size = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "strokeWidth"))
+            this.strokeWidth = $nextProps_2["strokeWidth"] as number | undefined;
+        else if (this.#in_strokeWidth !== undefined) {
+            this.#in_strokeWidth = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "stroke"))
+            this.stroke = $nextProps_2["stroke"] as string | undefined;
+        else if (this.#in_stroke !== undefined) {
+            this.#in_stroke = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "fill"))
+            this.fill = $nextProps_2["fill"] as string | undefined;
+        else if (this.#in_fill !== undefined) {
+            this.#in_fill = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: SVGElement | undefined;
     #epoch = 0;
     connectedCallback(): void {
@@ -263,6 +304,16 @@ class Dynamic extends HTMLElement {
     set name(value: ("curve" | "ring") | undefined) {
         this.#in_name = value;
         this.#invalidate?.();
+    }
+    setProps_3($nextProps_3: Partial<{
+        name: ("curve" | "ring") | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_3, "name"))
+            this.name = $nextProps_3["name"] as ("curve" | "ring") | undefined;
+        else if (this.#in_name !== undefined) {
+            this.#in_name = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: SVGElement | undefined;
     #epoch = 0;

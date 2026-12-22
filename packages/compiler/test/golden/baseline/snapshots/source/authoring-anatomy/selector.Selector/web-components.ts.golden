@@ -110,6 +110,23 @@ class Group extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        wrap: boolean | undefined;
+        appearance: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "wrap"))
+            this.wrap = $nextProps["wrap"] as boolean | undefined;
+        else if (this.#in_wrap !== undefined) {
+            this.#in_wrap = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: GroupView | undefined;
@@ -419,6 +436,32 @@ class Choice extends HTMLElement {
     set appearance(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) {
         this.#in_appearance = value;
         this.#invalidate?.();
+    }
+    setProps_2($nextProps_2: Partial<{
+        label: string | undefined;
+        disabled: boolean | undefined;
+        appearance: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "label"))
+            this.label = $nextProps_2["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps_2, "disabled"))
+            this.disabled = $nextProps_2["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps_2, "appearance"))
+            this.appearance = $nextProps_2["appearance"] as ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

@@ -115,6 +115,23 @@ class Trigger extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+        puiTriggerParent: TriggerRoute | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "puiTriggerParent"))
+            this.puiTriggerParent = $nextProps["puiTriggerParent"] as TriggerRoute | undefined;
+        else if (this.#in_puiTriggerParent !== undefined) {
+            this.#in_puiTriggerParent = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: TriggerView | undefined;
@@ -252,6 +269,17 @@ class Group extends HTMLElement {
         this.#in_label = value;
         this.#invalidate?.();
         this.#provider1.publish();
+    }
+    setProps_2($nextProps_2: Partial<{
+        label: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "label"))
+            this.label = $nextProps_2["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+            this.#provider1.publish();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -534,6 +562,25 @@ class Panel extends HTMLElement {
         this.#in_exitMs = value;
         this.#view?.publishView();
         this.#invalidate?.();
+    }
+    setProps_3($nextProps_3: Partial<{
+        destination: string | undefined;
+        exitMs: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_3, "destination"))
+            this.destination = $nextProps_3["destination"] as string | undefined;
+        else if (this.#in_destination !== undefined) {
+            this.#in_destination = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "exitMs"))
+            this.exitMs = $nextProps_3["exitMs"] as number | undefined;
+        else if (this.#in_exitMs !== undefined) {
+            this.#in_exitMs = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -829,6 +876,33 @@ class Dialog extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps_4($nextProps_4: Partial<{
+        destination: string | undefined;
+        exitMs: number | undefined;
+        focusDismiss: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_4, "destination"))
+            this.destination = $nextProps_4["destination"] as string | undefined;
+        else if (this.#in_destination !== undefined) {
+            this.#in_destination = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "exitMs"))
+            this.exitMs = $nextProps_4["exitMs"] as number | undefined;
+        else if (this.#in_exitMs !== undefined) {
+            this.#in_exitMs = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "focusDismiss"))
+            this.focusDismiss = $nextProps_4["focusDismiss"] as boolean | undefined;
+        else if (this.#in_focusDismiss !== undefined) {
+            this.#in_focusDismiss = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: DialogView | undefined;
@@ -1087,6 +1161,23 @@ class Search extends HTMLElement {
     set query(value: string | undefined) {
         this.#in_query = value;
         this.#invalidate?.();
+    }
+    setProps_5($nextProps_5: Partial<{
+        item: string | undefined;
+        query: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_5, "item"))
+            this.item = $nextProps_5["item"] as string | undefined;
+        else if (this.#in_item !== undefined) {
+            this.#in_item = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_5, "query"))
+            this.query = $nextProps_5["query"] as string | undefined;
+        else if (this.#in_query !== undefined) {
+            this.#in_query = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

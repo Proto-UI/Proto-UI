@@ -25,6 +25,23 @@ class AsyncRegion extends HTMLElement {
         this.#in_loading = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+        loading: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "loading"))
+            this.loading = $nextProps["loading"] as boolean | undefined;
+        else if (this.#in_loading !== undefined) {
+            this.#in_loading = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {
