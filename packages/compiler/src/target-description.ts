@@ -195,7 +195,7 @@ const flutter = {
     metadata: ['role', 'nameFromContent'],
     metadataValues: { role: ['button'] },
   },
-  trigger: missing('There is no shared activation surface binding.'),
+  trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {
     ...translated('Publish the label text through the shared reference.'),
     reservedProps: ['instanceAssociations'],

@@ -1,0 +1,15 @@
+import 'package:flutter/widgets.dart';
+
+class NativeTrigger extends StatefulWidget {
+  const NativeTrigger({super.key});
+
+  @override
+  State<NativeTrigger> createState() => NativeTriggerState();
+}
+
+class NativeTriggerState extends State<NativeTrigger> {
+  @override
+  Widget build(BuildContext context) {
+    return Text('Trigger');
+  }
+}

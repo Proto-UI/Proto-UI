@@ -1826,3 +1826,165 @@ void main() {
     );
   }
 });
+
+test('the official Button takes taps and keys, and prevents only its own Space in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { createProtoProgram } = await import('../src/frontend.ts');
+  const { produceComponentIR } = await import('../src/producer.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const entry = path.join(root, 'packages/prototypes/base/src/button/button.proto.ts');
+  const listener = path.join(import.meta.dirname, '__flutter_keys_probe.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [entry, listener],
+    project: path.join(root, 'tsconfig.json'),
+    sourceOverrides: {
+      [listener]: `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'keys-probe',
+  setup(def) {
+    const key = def.expose.event<string>('key');
+    const code = def.expose.event<string>('code');
+    const report = def.action('report', (run, facts: { key: string; code: string; repeat: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
+      run.emit(key, facts.key);
+      run.emit(code, facts.code);
+    });
+    def.event.on('key.down', report);
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+  },
+});
+`,
+    },
+  });
+  const outputs = {};
+  for (const [file, publicName] of [
+    [entry, 'Button'],
+    [listener, 'KeysProbe'],
+  ]) {
+    const produced = produceComponentIR(program, { fileName: file, publicName });
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    outputs[publicName] = emitFlutter(produced.component);
+  }
+  const button = path.join(env.dir, 'lib/button.dart');
+  writeFileSync(button, outputs.Button);
+  writeFileSync(path.join(env.dir, 'lib/keys_probe.dart'), outputs.KeysProbe);
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/button.dart', 'lib/keys_probe.dart']);
+  writeFileSync(
+    path.join(env.dir, 'test/button_test.dart'),
+    `import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/button.dart';
+import 'package:ledger_probe/keys_probe.dart';
+
+void main() {
+  late List<String> log;
+  setUp(() => log = []);
+
+  /// An app whose own shortcuts stand for the defaults of Space and X.
+  Widget app({bool disabled = false, FocusNode? other}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): () => log.add('default space'),
+        const SingleActivator(LogicalKeyboardKey.keyX): () => log.add('default x'),
+      },
+      child: KeysProbe(
+        onKey: (key) => log.add('key $key'),
+        onCode: (code) => log.add('code $code'),
+        child: Column(
+          children: [
+            Button(
+              disabled: disabled,
+              onClick: () => log.add('click'),
+              child: const SizedBox(width: 40, height: 40),
+            ),
+            Focus(focusNode: other, child: const SizedBox(width: 40, height: 40)),
+          ],
+        ),
+      ),
+    ),
+  );
+  ButtonState state(WidgetTester tester) => tester.state<ButtonState>(find.byType(Button));
+
+  testWidgets('a tap and the activation keys press', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.tap(find.byType(Button));
+    expect(log, ['click']);
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    expect(state(tester).handle.focused, isTrue);
+    log.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(log, ['key Enter', 'code Enter', 'click']);
+  });
+  testWidgets('a focused button presses on Space and drops its default', (tester) async {
+    await tester.pumpWidget(app());
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(log, ['key  ', 'code Space', 'click']);
+    log.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+    expect(log, ['key x', 'code KeyX', 'default x']);
+  });
+  testWidgets('focus elsewhere keeps the default of Space', (tester) async {
+    final other = FocusNode();
+    addTearDown(other.dispose);
+    await tester.pumpWidget(app(other: other));
+    other.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(log, ['key  ', 'code Space', 'default space']);
+  });
+  testWidgets('a disabled button takes neither', (tester) async {
+    await tester.pumpWidget(app(disabled: true));
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    expect(state(tester).handle.focused, isFalse);
+    await tester.tap(find.byType(Button));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(log.where((entry) => entry == 'click'), isEmpty);
+  });
+  testWidgets('an unmounted button leaves no key listener', (tester) async {
+    await tester.pumpWidget(app());
+    state(tester).handle.focusSelf();
+    await tester.pumpWidget(const SizedBox());
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(tester.takeException(), isNull);
+    expect(log, isEmpty);
+  });
+}
+`
+  );
+  const flutterTest = () =>
+    env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', 'test/button_test.dart']);
+  const passed = flutterTest();
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  t.diagnostic(passed.stdout.trim().split('\n').at(-1));
+  for (const [from, to, names] of [
+    [
+      'onPress: _activate',
+      'onPress: null',
+      [
+        'a tap and the activation keys press',
+        'a focused button presses on Space and drops its default',
+      ],
+    ],
+    [
+      'return prevented;',
+      'return false;',
+      ['a focused button presses on Space and drops its default'],
+    ],
+  ]) {
+    const mutant = outputs.Button.replace(from, to);
+    assert.notEqual(mutant, outputs.Button, `${from} mutant applies`);
+    writeFileSync(button, mutant);
+    const failed = flutterTest();
+    assert.deepEqual(
+      [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))],
+      names
+    );
+  }
+});
