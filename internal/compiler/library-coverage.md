@@ -149,6 +149,8 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 ### Root bindings on the native hosts
 
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) lists the official parts that compile to each native target. Every other part has to carry a source-bound diagnostic. A new capability updates that list and no other test.
+
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |

@@ -10,13 +10,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -32,8 +29,6 @@ const WAVE4A_STYLED_ENTRIES = [
     adapterKey: 'brutalistText',
     fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/text/root.proto.ts'),
     publicName: 'BrutalistTextRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'lowered',
   },
   {
     id: 'brutalist/live-region/root.proto.ts',
@@ -42,8 +37,6 @@ const WAVE4A_STYLED_ENTRIES = [
     adapterKey: 'brutalistLiveRegion',
     fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/live-region/root.proto.ts'),
     publicName: 'BrutalistLiveRegionRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'fail-closed',
   },
   {
     id: 'brutalist/label/root.proto.ts',
@@ -52,8 +45,6 @@ const WAVE4A_STYLED_ENTRIES = [
     adapterKey: 'brutalistLabel',
     fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/label/root.proto.ts'),
     publicName: 'BrutalistLabelRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'fail-closed',
   },
   // Duostrap (1)
   {
@@ -63,8 +54,6 @@ const WAVE4A_STYLED_ENTRIES = [
     adapterKey: 'duostrapLabel',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/label/root.proto.ts'),
     publicName: 'DuostrapLabelRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'fail-closed',
   },
   // Liquid Glass (2)
   {
@@ -77,8 +66,6 @@ const WAVE4A_STYLED_ENTRIES = [
       'packages/prototypes/liquid-glass/src/live-region/root.proto.ts'
     ),
     publicName: 'LiquidGlassLiveRegionRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'fail-closed',
   },
   {
     id: 'liquid-glass/label/root.proto.ts',
@@ -87,8 +74,6 @@ const WAVE4A_STYLED_ENTRIES = [
     adapterKey: 'liquidGlassLabel',
     fileName: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/label/root.proto.ts'),
     publicName: 'LiquidGlassLabelRoot',
-    gpuiExpected: 'fail-closed',
-    flutterExpected: 'fail-closed',
   },
 ];
 
@@ -206,20 +191,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   );
   assert.deepEqual(produced.diagnostics, [], `${publicName}: producer diagnostics`);
   return produced.component;
-}
-
-function assertNativeTargetFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
 }
 
 function loadGenerated(text, dependencies = {}) {
@@ -405,7 +376,7 @@ function dispatchClickGesture(target) {
   );
 }
 
-test('Styled Wave 4A: per-file independent program verification across all 6 prototypes (4 Web strict typecheck + honest GPUI/Flutter status)', () => {
+test('Styled Wave 4A: per-file independent program verification across all 6 prototypes (4 Web strict typecheck)', () => {
   const modulesByTarget = {
     react: [],
     vue3: [],
@@ -420,15 +391,6 @@ test('Styled Wave 4A: per-file independent program verification across all 6 pro
       const code = emit(component);
       assert.ok(code.length > 0, `${entry.id}: ${target} emitted code`);
       modulesByTarget[target].push(code);
-    }
-
-    assertNativeTargetFailsClosed(emitGpui, 'gpui', component, entry.id);
-
-    if (entry.flutterExpected === 'lowered') {
-      const dartCode = emitFlutter(component);
-      assert.ok(dartCode.length > 0, `${entry.id}: flutter emitted non-empty Dart`);
-    } else {
-      assertNativeTargetFailsClosed(emitFlutter, 'flutter', component, entry.id);
     }
   }
 

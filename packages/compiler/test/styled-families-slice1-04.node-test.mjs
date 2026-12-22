@@ -9,13 +9,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -146,17 +143,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   assert.equal(analysis.analysisComplete, true, JSON.stringify(analysis.diagnostics));
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   return produced.component;
-}
-
-function assertNativeTargetFailsClosed(emit, targetName, component) {
-  assert.throws(
-    () => emit(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.category, 'backend-missing', `${targetName} category`);
-      return true;
-    }
-  );
 }
 
 function loadGenerated(text, dependencies = {}) {
@@ -443,8 +429,6 @@ test('PU-4/5/6 Slice 1: per-file independent program verification separates sour
       assert.ok(code.length > 0, `${publicName}: ${target} emitted code`);
       modulesByTarget[target].push(code);
     }
-    assertNativeTargetFailsClosed(emitGpui, 'gpui', produced.component);
-    assertNativeTargetFailsClosed(emitFlutter, 'flutter', produced.component);
   }
 
   for (const [target, modules] of Object.entries(modulesByTarget)) {

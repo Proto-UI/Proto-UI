@@ -15,8 +15,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -577,9 +575,6 @@ test('Styled Slice 2B: per-file independent source analysis, 0-diagnostic IR, st
       }
     }
     emittedByEntry.set(entry.id, emitted);
-
-    assertTargetFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertTargetFailsClosed(emitFlutter, 'flutter', component, entry.id);
   }
 
   assert.equal(generatedByTarget.react.length, 15);

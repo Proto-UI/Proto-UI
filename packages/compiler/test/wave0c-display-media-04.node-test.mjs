@@ -32,32 +32,24 @@ const WAVE0C_ENTRIES = [
     file: path.resolve(repoRoot, 'packages/prototypes/base/src/separator/root.proto.ts'),
     publicName: 'BaseSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'base/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/base/src/image/root.proto.ts'),
     publicName: 'BaseImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback/i,
   },
   {
     id: 'brutalist/skeleton/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/skeleton/root.proto.ts'),
     publicName: 'BrutalistSkeletonRoot',
     exportName: 'BrutalistSkeletonRoot',
-    gpuiExpectedPattern: /accessible|treeHidden/i,
-    flutterExpectedPattern: /accessible|treeHidden/i,
   },
   {
     id: 'brutalist/spinner/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/spinner/root.proto.ts'),
     publicName: 'BrutalistSpinnerRoot',
     exportName: 'BrutalistSpinnerRoot',
-    gpuiExpectedPattern: /accessible|treeHidden/i,
-    flutterExpectedPattern: /accessible|treeHidden/i,
   },
 ];
 
@@ -381,25 +373,13 @@ function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
 
-test('Wave 0C-1: independent per-file compilation, strict 4-Web typecheck, and honest GPUI/Flutter checks', () => {
+test('Wave 0C-1: independent per-file compilation and strict 4-Web typecheck', () => {
   for (const entry of WAVE0C_ENTRIES) {
     const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
     for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
       const code = emitFn(component);
       typecheckNativeModule(code, target);
     }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}/gpui`
-    );
-    assertNativeTargetFailsClosed(
-      emitFlutter,
-      component,
-      entry.flutterExpectedPattern,
-      `${entry.id}/flutter`
-    );
   }
 });
 
