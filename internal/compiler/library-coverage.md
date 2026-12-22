@@ -149,7 +149,7 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 ### Root bindings on the native hosts
 
-[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) lists the official parts that compile to each native target. Every other part has to carry a source-bound diagnostic. A new capability updates that list and no other test.
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
