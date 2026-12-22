@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "version": "0.4.0-alpha.0",
+  "slices": [
+    {
+      "id": "alpha.0-directional-axis",
+      "entities": ["C-AXIS-INPUT-DIRECTIONAL-0001", "T-AXIS-INPUT-DIRECTIONAL-0001"],
+      "disposition": "remain-draft",
+      "rationale": "The compiler now honours directional activation and the travel role on the four Web targets, with Chromium evidence. GPUI and Flutter have no axis input, touch was not run on a device, and no independent review took place. C-AXIS-INPUT-DIRECTIONAL-0001-Q-ADMISSION therefore stays an activation blocker.",
+      "evidence": [
+        "spec/contracts/C-AXIS-INPUT-DIRECTIONAL-0001.yaml",
+        "spec/tests/T-AXIS-INPUT-DIRECTIONAL-0001.yaml",
+        "packages/compiler/test/axis-travel-hosts.node-test.mjs",
+        "https://github.com/Proto-UI/Proto-UI/pull/2963"
+      ]
+    },
+    {
+      "id": "alpha.0-replaced-compiler-contracts",
+      "entities": [
+        "C-COMPILER-ARTIFACT-LINKING-0001",
+        "C-COMPILER-ECMASCRIPT-0001",
+        "C-COMPILER-GPUI-A11Y-VALUE-0001",
+        "C-COMPILER-OBSERVABLES-0001",
+        "C-COMPILER-RELATIONAL-0001",
+        "C-COMPILER-RUST-DATA-0001",
+        "C-COMPILER-SCALAR-0001",
+        "C-COMPILER-SCALAR-INPUT-0001",
+        "T-COMPILER-ARTIFACT-LINKING-0001",
+        "T-COMPILER-GPUI-A11Y-VALUE-0001",
+        "T-COMPILER-GPUI-AUTHORED-INPUT-0001",
+        "T-COMPILER-GPUI-CONTROL-LABEL-0001",
+        "T-COMPILER-RELATIONAL-0001",
+        "T-COMPILER-RUST-DATA-0001",
+        "T-COMPILER-SCALAR-0001"
+      ],
+      "disposition": "not-applicable",
+      "rationale": "The catalog records removal of these eight contracts and seven tests in 0.4.0, and the 0.4 compiler foundation replaces them. They stay listed at this alpha because it precedes 0.4.0. Their historical stability is unknown because no activation version was recorded.",
+      "evidence": [
+        "spec/contracts/C-COMPILER-FOUNDATION-0001.yaml",
+        "spec/tests/T-COMPILER-FOUNDATION-0001.yaml",
+        "internal/governance/release-0.3-list.md"
+      ]
+    }
+  ]
+}
