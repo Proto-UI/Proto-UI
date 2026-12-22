@@ -16,7 +16,6 @@ type TargetBindingMap = {
   [T in ProtoTarget]: Readonly<Record<(typeof REQUIRED_FIELDS)[T][number], string>>;
 };
 export type EsmBinding = Readonly<Record<(typeof ESM_FIELDS)[number], string>>;
-export type GpuiBinding = TargetBindingMap['gpui'];
 export type FlutterBinding = TargetBindingMap['flutter'];
 export type EsmTarget = {
   [T in ProtoTarget]: TargetBindingMap[T] extends EsmBinding ? T : never;

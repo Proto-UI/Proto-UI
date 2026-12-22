@@ -183,6 +183,14 @@ export function admitGpui(unit: LoweredUnit): void {
         [body.id, pressed.fn]
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
+    for (const claim of body.capabilities)
+      if (claim.kind === 'anatomy' && claim.meta?.subscriptions?.length)
+        reject(
+          'host-lowering',
+          claim.source,
+          'GPUI: anatomy subscriptions need an ordered role membership binding.',
+          [body.id]
+        );
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
@@ -223,7 +231,11 @@ export function admitGpui(unit: LoweredUnit): void {
           );
       }
     }
-    const [attached] = [...(body.capabilities ?? []), ...(body.connections ?? [])];
+    // An anatomy claim is about the component, not about an element it draws.
+    const [attached] = [
+      ...body.capabilities.filter((cap) => cap.kind !== 'anatomy'),
+      ...(body.connections ?? []),
+    ];
     if (body.view.kind === 'slot' && attached)
       reject(
         'host-lowering',

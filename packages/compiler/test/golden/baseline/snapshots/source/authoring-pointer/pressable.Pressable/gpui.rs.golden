@@ -426,21 +426,19 @@ mod __pui_generated {
                         },
                     ),
                 ),
-                cx.listener(
-                    |view, ev: &p::input_boundary::Interruption, window, cx| {
-                        if *ev == p::input_boundary::Interruption::Dragged {
-                            p::dispatch_action(
-                                true,
-                                view,
-                                cx,
-                                move |__pui_v, __pui_c| {
-                                    __pui_v.__pui_submit(PressableCommand::Action11, __pui_c)
-                                },
-                                |_, _| {},
-                            );
-                        }
-                    },
-                ),
+                cx.listener(|view, ev: &p::input_boundary::Interruption, window, cx| {
+                    if *ev == p::input_boundary::Interruption::Dragged {
+                        p::dispatch_action(
+                            true,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                __pui_v.__pui_submit(PressableCommand::Action11, __pui_c)
+                            },
+                            |_, _| {},
+                        );
+                    }
+                }),
             )
         }
     }

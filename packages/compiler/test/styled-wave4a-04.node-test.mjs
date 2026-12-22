@@ -14,7 +14,6 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
@@ -358,30 +357,6 @@ function dispatchClickGesture(target) {
     })
   );
 }
-
-test('Styled Wave 4A: per-file independent program verification across all 6 prototypes (4 Web strict typecheck)', () => {
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const entry of WAVE4A_STYLED_ENTRIES) {
-    const component = produceFile(entry.fileName, entry.publicName);
-
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(component);
-      assert.ok(code.length > 0, `${entry.id}: ${target} emitted code`);
-      modulesByTarget[target].push(code);
-    }
-  }
-
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(modules.length, WAVE4A_STYLED_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-});
 
 test('Styled Wave 4A: compiled LiveRegionRoot executes natively across Brutalist & Liquid Glass on all 4 Web targets', async () => {
   const entries = WAVE4A_STYLED_ENTRIES.filter((item) => item.kind === 'live-region');

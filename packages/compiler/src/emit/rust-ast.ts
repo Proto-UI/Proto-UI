@@ -42,10 +42,6 @@ export function withRustOriginAll<T extends object>(
   return nodes;
 }
 
-export function getRustOrigin(node: object): NodeOrigin | undefined {
-  return rustOrigins.get(node);
-}
-
 export function copyRustOrigin(from: object, to: object): void {
   const origin = rustOrigins.get(from);
   if (origin && !rustOrigins.has(to)) rustOrigins.set(to, origin);
@@ -585,9 +581,9 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     const tailMarks = takeMarks();
     const text = `${lead}${tail}${close}`;
     const [first, second] = text.split('\n');
-    // rustfmt first tries a lone closure that holds only an `if` without the braces around it.
+    // rustfmt first tries a lone closure that holds only an `if`-`else` without the braces around it.
     const unbraced =
-      items.length === 1 && inner.kind === 'closure' && holdsOnlyIf(inner.body)
+      items.length === 1 && inner.kind === 'closure' && holdsOnlyIfElse(inner.body)
         ? second!.trim().length - 1
         : 0;
     const reserve = (c.trail ?? 0) + close.length + (inner.kind === 'closure' ? 1 : 0) + unbraced;
@@ -609,11 +605,11 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   return vertical(items, c, open, close);
 }
 
-function holdsOnlyIf(body: Expr): boolean {
+function holdsOnlyIfElse(body: Expr): boolean {
   if (body.kind !== 'block') return false;
   const { stmts, tail } = body.block;
   const only = tail ?? (stmts[0]?.kind === 'expr' ? stmts[0].expr : undefined);
-  return stmts.length + (tail ? 1 : 0) === 1 && only?.kind === 'if';
+  return stmts.length + (tail ? 1 : 0) === 1 && only?.kind === 'if' && only.else !== undefined;
 }
 
 function vertical(items: Expr[], c: Ctx, open: string, close: string): string {

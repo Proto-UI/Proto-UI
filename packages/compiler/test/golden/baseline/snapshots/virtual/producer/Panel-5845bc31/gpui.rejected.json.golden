@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "entry.ts:344-387: gpui does not implement capability anatomy. There is no ordered role membership binding."
+  "message": "entry.ts:486-527: GPUI does not support capability operation anatomy.partsOf."
 }

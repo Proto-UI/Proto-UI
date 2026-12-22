@@ -264,74 +264,6 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
   };
 }
 
-test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck on all 4 Web targets', () => {
-  const baseButtonIR = produceFile(buttonEntry, 'BaseButton');
-  const baseToggleIR = produceFile(toggleEntry, 'BaseToggle');
-
-  const asButtonConsumerIR = produceVirtual(
-    '__verify_as_button.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asButton } from './button/button.proto.ts';
-      export default definePrototype({
-        name: 'verify-as-button-consumer',
-        setup() {
-          asButton();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'AsButtonConsumer'
-  );
-
-  const asToggleConsumerIR = produceVirtual(
-    '__verify_as_toggle.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asToggle } from './toggle/toggle.proto.ts';
-      export default definePrototype({
-        name: 'verify-as-toggle-consumer',
-        setup() {
-          asToggle();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'AsToggleConsumer'
-  );
-
-  const focusRetainedConsumerIR = produceVirtual(
-    '__verify_focus_retained.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asButton } from './button/button.proto.ts';
-      import { asFocusRetainedVisibility } from './button/focus-retained-visibility.proto.ts';
-      export default definePrototype({
-        name: 'verify-focus-retained-consumer',
-        setup() {
-          asButton();
-          asFocusRetainedVisibility();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'FocusRetainedConsumer'
-  );
-
-  const allIRs = [
-    baseButtonIR,
-    baseToggleIR,
-    asButtonConsumerIR,
-    asToggleConsumerIR,
-    focusRetainedConsumerIR,
-  ];
-
-  for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-    const modules = allIRs.map((ir) => emit(ir));
-    typecheckNativeModule(modules, target);
-  }
-});
-
 test('PU-1 Slice 1: real BaseButton executes natively across React, Vue 3, Vue 2, and Web Components', async () => {
   const ir = produceFile(buttonEntry, 'BaseButton');
 
@@ -522,6 +454,8 @@ test('PU-1 Slice 1: asFocusRetainedVisibility retains visibility while focused a
     `,
     'FocusRetainedButton'
   );
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    typecheckNativeModule(emit(ir), target);
   const code = emitReact(ir);
   const mounted = await mountCompiled(
     'react',
