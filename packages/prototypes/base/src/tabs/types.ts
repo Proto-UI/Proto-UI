@@ -42,6 +42,7 @@ export interface TabsListProps {
   a11yLabel?: string;
 }
 export interface TabsListHookResult {
+  readonly orientation: StateHandle<'horizontal' | 'vertical'>;
   readonly focusFirst: ActionHandle<[], void>;
   readonly focusLast: ActionHandle<[], void>;
   readonly focusNext: ActionHandle<[], void>;

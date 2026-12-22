@@ -219,6 +219,11 @@
       "reason": "Focused PR guard for Wave 4C: per-file independent compilation, strict 4-Web typecheck, live execution (including Liquid Glass preference hairline/contrast, Brutalist dark colorScheme, Shadcn styleProfile/radius), honest GPUI/Flutter fail-closed checks, and React Adapter vs Compiled React parity for 6 migrated Styled Separator & Image prototypes across Brutalist, Duostrap, Liquid Glass, and Shadcn."
     },
     {
+      "file": "packages/compiler/test/styled-wave2d1-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Wave 2D-1 styled authoring migration."
+    },
+    {
       "file": "packages/compiler/test/wave0c2-form-controls-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Wave 0C-2: def.native.textControl full options + resetValue + static module propagation + accessible/control-label on native-control, accessible.relation labelledBy/describedBy whitespace splitting + Flutter fail-closed, press.commit key/modifier facts, string-list default/optional/empty:fallback, and Base CheckboxIndicator 4-Web lowering & React Adapter composition parity."

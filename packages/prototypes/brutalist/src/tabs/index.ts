@@ -8,20 +8,28 @@ import type {
   BrutalistTabsContentProps,
   BrutalistTabsRootExposes,
   BrutalistTabsRootProps,
+  BrutalistTabsListExposes,
+  BrutalistTabsListProps,
+  BrutalistTabsTriggerExposes,
+  BrutalistTabsTriggerProps,
 } from './types';
 
 const tabsRoot: Prototype<BrutalistTabsRootProps, BrutalistTabsRootExposes> =
   tabsRootProto as Prototype<BrutalistTabsRootProps, BrutalistTabsRootExposes>;
 const tabsContent: Prototype<BrutalistTabsContentProps, BrutalistTabsContentExposes> =
   tabsContentProto as Prototype<BrutalistTabsContentProps, BrutalistTabsContentExposes>;
+const typedTabsList: Prototype<BrutalistTabsListProps, BrutalistTabsListExposes> =
+  tabsList as Prototype<BrutalistTabsListProps, BrutalistTabsListExposes>;
+const typedTabsTrigger: Prototype<BrutalistTabsTriggerProps, BrutalistTabsTriggerExposes> =
+  tabsTrigger as Prototype<BrutalistTabsTriggerProps, BrutalistTabsTriggerExposes>;
 
 export {
   tabsRoot,
   tabsRoot as brutalistTabsRoot,
-  tabsList,
-  tabsList as brutalistTabsList,
-  tabsTrigger,
-  tabsTrigger as brutalistTabsTrigger,
+  typedTabsList as tabsList,
+  typedTabsList as brutalistTabsList,
+  typedTabsTrigger as tabsTrigger,
+  typedTabsTrigger as brutalistTabsTrigger,
   tabsContent,
   tabsContent as brutalistTabsContent,
 };
