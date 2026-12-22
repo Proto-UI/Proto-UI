@@ -33,7 +33,7 @@ import {
   type Stmt,
   type ValueType,
 } from './ir.ts';
-import { reject } from './targets/validate.ts';
+import { reject, validateComponent } from './targets/validate.ts';
 
 export { TARGET_DESCRIPTIONS } from './target-description.ts';
 export type { TargetDescription } from './target-description.ts';
@@ -1167,13 +1167,96 @@ function checkComposedRootInput(
   }
 }
 
+const MAX_CONTENT_KEY_DEPTH = 256;
+const MAX_CONTENT_KEY_NODES = 250_000;
+const standardObjectProtoKeys = Reflect.ownKeys(Object.prototype);
+const standardArrayProtoKeys = Reflect.ownKeys(Array.prototype);
+
+const hasSameOwnKeys = (left: readonly PropertyKey[], right: readonly PropertyKey[]): boolean =>
+  left.length === right.length && left.every((key, index) => key === right[index]);
+
+// Length-prefixed netstring framing: no character inside a payload can blur field or element edges.
+const contentToken = (tag: string, body = ''): string => `${tag}${body.length}:${body}`;
+
+/**
+ * Canonical key over plain own-data IR graphs, or undefined when caching is declined.
+ * Custom prototypes, accessors, symbol keys, symbol/function values, cycles, oversized or
+ * deep graphs, and modified root prototypes bypass the cache so every such call runs the
+ * checked passes on the actual IR instead of risking a collision or serialization failure.
+ */
+function analysisContentKey(value: unknown): string | undefined {
+  if (
+    !hasSameOwnKeys(Reflect.ownKeys(Object.prototype), standardObjectProtoKeys) ||
+    !hasSameOwnKeys(Reflect.ownKeys(Array.prototype), standardArrayProtoKeys)
+  )
+    return undefined;
+  const ancestors = new Set<object>();
+  let remaining = MAX_CONTENT_KEY_NODES;
+
+  const encode = (current: unknown, depth: number): string | undefined => {
+    if (depth > MAX_CONTENT_KEY_DEPTH || remaining-- <= 0) return undefined;
+    if (current === undefined) return contentToken('u');
+    if (current === null) return contentToken('z');
+    if (typeof current === 'boolean') return contentToken(current ? 't' : 'f');
+    if (typeof current === 'number')
+      return contentToken('n', Object.is(current, -0) ? '-0' : String(current));
+    if (typeof current === 'bigint') return contentToken('i', current.toString());
+    if (typeof current === 'string') return contentToken('s', current);
+    if (typeof current !== 'object') return undefined;
+    if (ancestors.has(current)) return undefined;
+
+    ancestors.add(current);
+    try {
+      if (Array.isArray(current)) {
+        if (Object.getPrototypeOf(current) !== Array.prototype) return undefined;
+        const items: string[] = [];
+        if (current.length > MAX_CONTENT_KEY_NODES) return undefined;
+        for (let i = 0; i < current.length; i++) {
+          if (remaining-- <= 0) return undefined;
+          const part = Object.hasOwn(current, i)
+            ? encode(current[i], depth + 1)
+            : contentToken('h');
+          if (part === undefined) return undefined;
+          items.push(part);
+        }
+        return contentToken('a', items.join(''));
+      }
+      const prototype = Object.getPrototypeOf(current);
+      if (prototype !== Object.prototype && prototype !== null) return undefined;
+      if (Object.getOwnPropertySymbols(current).length > 0) return undefined;
+      const fields: string[] = [];
+      for (const key of Object.getOwnPropertyNames(current).sort()) {
+        const descriptor = Object.getOwnPropertyDescriptor(current, key)!;
+        if (!('value' in descriptor)) return undefined;
+        const encoded = encode(descriptor.value, depth + 1);
+        if (encoded === undefined) return undefined;
+        fields.push(contentToken('k', key), encoded);
+      }
+      return contentToken(prototype === null ? 'l' : 'o', fields.join(''));
+    } finally {
+      ancestors.delete(current);
+    }
+  };
+
+  return encode(value, 0);
+}
+
+interface CachedAnalysis {
+  readonly contentKey: string;
+  readonly unit: LoweredUnit;
+}
+
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
-const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, LoweredUnit>>();
+const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
+  // Validate before cache lookup, matching runComponentPasses' initial boundary, so invalid IR
+  // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
+  validateComponent(ir);
+  const contentKey = analysisContentKey(ir);
   const cachedUnits = analyzedUnits.get(ir);
-  const cached = cachedUnits?.get(target);
-  if (cached) return cached;
+  const cached = contentKey === undefined ? undefined : cachedUnits?.get(target);
+  if (cached && cached.contentKey === contentKey) return cached.unit;
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const result = runComponentPasses(ir, [
@@ -1254,8 +1337,11 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     bodies,
     contextRequirements: contextRequirements(result.ir),
   };
-  if (cachedUnits) cachedUnits.set(target, unit);
-  else analyzedUnits.set(ir, new Map([[target, unit]]));
+  if (contentKey !== undefined) {
+    const entry = { contentKey, unit };
+    if (cachedUnits) cachedUnits.set(target, entry);
+    else analyzedUnits.set(ir, new Map([[target, entry]]));
+  }
   return unit;
 }
 
