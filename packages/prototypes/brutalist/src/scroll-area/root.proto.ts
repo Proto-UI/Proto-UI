@@ -1,20 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asScrollAreaRoot } from '@proto.ui/prototypes-base/scroll-area';
-import type { BrutalistScrollAreaRootExposes, BrutalistScrollAreaRootProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asScrollAreaRoot } from '@proto.ui/prototypes-base/scroll-area/root/proto';
 
-export const BrutalistScrollAreaRoot = definePrototype<
-  BrutalistScrollAreaRootProps,
-  BrutalistScrollAreaRootExposes
->({
+export const BrutalistScrollAreaRoot = definePrototype({
   name: 'brutalist-scroll-area-root',
-  modules: asScrollAreaRoot.modules,
   setup(def) {
-    const inherited = asScrollAreaRoot();
-    def.feedback.style.use(
-      tw(
+    asScrollAreaRoot();
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative block overflow-hidden rounded-base border-2 border-foreground bg-background text-foreground font-sans font-medium'
-      )
-    );
-    return inherited.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default BrutalistScrollAreaRoot;
