@@ -141,6 +141,17 @@ export const keyFacts = ({
   shiftKey,
 }: KeyboardEvent) => ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
 
+export function pressCommitFacts(e: Event) {
+  const k = e as KeyboardEvent & MouseEvent;
+  return {
+    key: typeof k.key === 'string' ? k.key : '',
+    altKey: Boolean(k.altKey),
+    ctrlKey: Boolean(k.ctrlKey),
+    metaKey: Boolean(k.metaKey),
+    shiftKey: Boolean(k.shiftKey),
+  };
+}
+
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;
   const hit = (e: Event) => e.composedPath().includes(el);

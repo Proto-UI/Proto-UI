@@ -93,6 +93,8 @@ function connectionReason({ scope, event, payload, response }: EventConnection) 
   if (!LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
   if (payload && event.startsWith('key.'))
     return 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
+  if (payload && event === 'press.commit')
+    return 'GPUI does not expose portable press.commit key and modifier facts.';
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }

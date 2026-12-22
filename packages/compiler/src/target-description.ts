@@ -171,6 +171,7 @@ const flutter = {
   'text-control': {
     ...native,
     inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
+    metadata: [],
     callback: 'none',
   },
   'image-view': { ...native, callback: 'none' },
@@ -191,6 +192,7 @@ const flutter = {
       'valueText',
     ],
     hostLimits: { busy: 'Flutter Semantics has no busy property.' },
+    metadata: ['role', 'nameFromContent'],
     metadataValues: { role: ['button'] },
   },
   trigger: missing('There is no shared activation surface binding.'),

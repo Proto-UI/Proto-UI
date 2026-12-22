@@ -55,6 +55,7 @@ import {
   normalizeKeyFacts,
   normalizePointerFacts,
   normalizePreferenceValue,
+  normalizePressCommitFacts,
   normalizeTextEditFacts,
   partIdOf,
   wrapOrderedParts,
@@ -131,6 +132,7 @@ import type {
   PreferenceValues,
   Presence,
   PresenceSample,
+  PressCommitFacts,
   PropHandle,
   Props,
   PropsDefinition,
@@ -267,6 +269,7 @@ export type {
   PreferenceValues,
   Presence,
   PresenceSample,
+  PressCommitFacts,
   PropHandle,
   PropsDefinition,
   ReadContext,
@@ -396,6 +399,26 @@ const IMAGE_VIEW_MODULE_DECLARATION: PrototypeModuleDeclaration<{
   fit: 'contain',
 });
 
+const TEXT_CONTROL_SINGLE_MODULE_DECLARATION: PrototypeModuleDeclaration<{
+  content: 'plain-text';
+  lineMode: 'single';
+  engine: 'host';
+}> = declareModule(moduleDeclaration('@proto.ui/text-control/declaration'), {
+  content: 'plain-text',
+  lineMode: 'single',
+  engine: 'host',
+});
+
+const TEXT_CONTROL_MULTILINE_MODULE_DECLARATION: PrototypeModuleDeclaration<{
+  content: 'plain-text';
+  lineMode: 'multiline';
+  engine: 'host';
+}> = declareModule(moduleDeclaration('@proto.ui/text-control/declaration'), {
+  content: 'plain-text',
+  lineMode: 'multiline',
+  engine: 'host',
+});
+
 let probingModules: Set<PrototypeModuleDeclaration> | null = null;
 const probeStub: any = new Proxy(() => probeStub, {
   get(_target, prop) {
@@ -416,6 +439,16 @@ const probeDef: Definition = new Proxy(probeStub, {
           if (nativeProp === 'imageView') {
             return () => {
               probingModules?.add(IMAGE_VIEW_MODULE_DECLARATION);
+              return probeStub;
+            };
+          }
+          if (nativeProp === 'textControl') {
+            return (options?: { lineMode?: string }) => {
+              probingModules?.add(
+                options?.lineMode === 'multiline'
+                  ? TEXT_CONTROL_MULTILINE_MODULE_DECLARATION
+                  : TEXT_CONTROL_SINGLE_MODULE_DECLARATION
+              );
               return probeStub;
             };
           }
@@ -1432,12 +1465,15 @@ function createAuthoringOwner(
     const impl = actions.get(action);
     const isPointer = eventType.startsWith('pointer.');
     const isKey = eventType === 'key.down' || eventType === 'key.up';
+    const isPressCommit = eventType === 'press.commit';
     return (_run: RunHandle<PropsBaseType>, ev: unknown) => {
       const factArgs = isPointer
         ? [normalizePointerFacts(ev)]
         : isKey
           ? [normalizeKeyFacts(ev)]
-          : [];
+          : isPressCommit
+            ? [normalizePressCommitFacts(ev)]
+            : [];
       if (response?.preventDefault && alive) {
         let reading = true;
         const read = readView(undefined, () => reading && alive);
@@ -1880,7 +1916,7 @@ function createAuthoringOwner(
         if (key !== 'activate')
           throw new TypeError('[Authoring] asAccessible().action requires activate');
         actions.get(actionHandle);
-        const eventName = events.size === 1 ? [...events.values()][0] : undefined;
+        const eventName = events.size >= 1 ? [...events.values()][0] : undefined;
         a11y?.action('activate', eventName ? { event: eventName } : {});
       },
     });
@@ -2231,10 +2267,24 @@ function createAuthoringOwner(
         claimNativeControl('text-control');
         if (!options || (options.lineMode !== 'single' && options.lineMode !== 'multiline'))
           throw new TypeError('[Authoring] native.textControl requires lineMode');
+        if (
+          options.lineMode === 'single' &&
+          (options.rows !== undefined || options.cols !== undefined || options.wrap !== undefined)
+        ) {
+          throw new TypeError(
+            '[Authoring] native.textControl rows/cols/wrap require lineMode "multiline"'
+          );
+        }
         textControlMultiline = options.lineMode === 'multiline';
         if (options.onEdit !== undefined) actions.get(options.onEdit);
+        const resetValue = make<Handle<'text-reset'>>();
         const handle = (facades['text-control'] as TextControlRuntimeFacade | undefined)?.declare();
-        if (!handle) return;
+        commands.set(resetValue, (next?: unknown) => {
+          if (!handle) return false;
+          if (next !== undefined && typeof next !== 'string') return false;
+          return handle.resetValue(next);
+        });
+        if (!handle) return Object.freeze({ resetValue });
         nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
@@ -2246,17 +2296,23 @@ function createAuthoringOwner(
             'compositionend',
             'selectionchange',
           ];
+          // TextControlModuleImpl.off() enforces setup-phase execution; module dispose clears listeners.
           for (const type of eventTypes) {
-            disposers.push(
-              handle.on(type, (_run, event) => {
-                if (alive) observeDelivery(submit(onEdit, normalizeTextEditFacts(event)));
-              })
-            );
+            handle.on(type, (_run, event) => {
+              if (alive) observeDelivery(submit(onEdit, normalizeTextEditFacts(event)));
+            });
           }
         }
         addSync(
           (read) => {
             const val = options.value ? read.get(options.value) : undefined;
+            const inputMode =
+              options.inputMode !== undefined ? String(resolveInput(read, options.inputMode)) : '';
+            const enterKeyHint =
+              options.enterKeyHint !== undefined
+                ? String(resolveInput(read, options.enterKeyHint))
+                : '';
+            const wrap = options.wrap !== undefined ? String(resolveInput(read, options.wrap)) : '';
             return {
               ...(val
                 ? val.kind === 'present'
@@ -2275,16 +2331,39 @@ function createAuthoringOwner(
               ...(options.placeholder !== undefined
                 ? { placeholder: String(resolveInput(read, options.placeholder)) }
                 : {}),
+              ...(options.required !== undefined
+                ? { required: Boolean(resolveInput(read, options.required)) }
+                : {}),
+              ...(options.autoComplete !== undefined
+                ? { autoComplete: String(resolveInput(read, options.autoComplete)) }
+                : {}),
+              ...(options.minLength !== undefined
+                ? { minLength: Number(resolveInput(read, options.minLength)) }
+                : {}),
               ...(options.maxLength !== undefined
                 ? { maxLength: Number(resolveInput(read, options.maxLength)) }
                 : {}),
               ...(options.name !== undefined
                 ? { name: String(resolveInput(read, options.name)) }
                 : {}),
+              ...(options.inputMode !== undefined ? { inputMode: inputMode || undefined } : {}),
+              ...(options.enterKeyHint !== undefined
+                ? { enterKeyHint: enterKeyHint || undefined }
+                : {}),
+              ...(options.lineMode === 'multiline' && options.rows !== undefined
+                ? { rows: Number(resolveInput(read, options.rows)) }
+                : {}),
+              ...(options.lineMode === 'multiline' && options.cols !== undefined
+                ? { cols: Number(resolveInput(read, options.cols)) }
+                : {}),
+              ...(options.lineMode === 'multiline' && (wrap === 'soft' || wrap === 'hard')
+                ? { wrap }
+                : {}),
             };
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
+        return Object.freeze({ resetValue });
       },
       imageView(options) {
         claimNativeControl('image-view');
@@ -2540,6 +2619,17 @@ function createAuthoringOwner(
             ) {
               throw new TypeError(`[Authoring] prop ${name} default must be a number list`);
             }
+          } else if (
+            spec.type === 'string-list' &&
+            'default' in spec &&
+            spec.default !== undefined
+          ) {
+            if (
+              !Array.isArray(spec.default) ||
+              spec.default.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item))
+            ) {
+              throw new TypeError(`[Authoring] prop ${name} default must be a string list`);
+            }
           }
           if ('empty' in spec && spec.empty !== undefined) {
             const rawSpec = spec as {
@@ -2562,11 +2652,6 @@ function createAuthoringOwner(
                 `[Authoring] prop ${name}.empty cannot be combined with optional`
               );
             }
-            if (rawSpec.type === 'string-list') {
-              throw new TypeError(
-                `[Authoring] prop ${name}.empty is not supported on string-list props`
-              );
-            }
             if (rawSpec.default === undefined) {
               throw new TypeError(
                 `[Authoring] prop ${name} with empty: 'fallback' requires a default`
@@ -2584,8 +2669,13 @@ function createAuthoringOwner(
                     ? typeof d !== 'number' || !Number.isFinite(d)
                     : rawSpec.type === 'boolean'
                       ? typeof d !== 'boolean'
-                      : !Array.isArray(d) ||
-                        d.some((item) => typeof item !== 'number' || !Number.isFinite(item))
+                      : rawSpec.type === 'string-list'
+                        ? !Array.isArray(d) ||
+                          d.some(
+                            (item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)
+                          )
+                        : !Array.isArray(d) ||
+                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item))
             ) {
               throw new TypeError(
                 `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
@@ -2988,7 +3078,7 @@ function createAuthoringOwner(
         });
         if (result === null) return null;
         if (
-          nativeControlKind === 'image-view' &&
+          (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
           nativeControlHosted &&
           typeof result === 'object' &&
           'type' in result &&

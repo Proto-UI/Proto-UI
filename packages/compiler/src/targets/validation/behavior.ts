@@ -319,6 +319,12 @@ class BehaviorValidator {
           this.context.fail('ir-shape', src, 'Numbers literal requires a number-list data type.');
         return `data:${idx}`;
       }
+      if (litKind === 'texts') {
+        const idx = this.ir.types.findIndex((dt) => dt.kind === 'text-list');
+        if (idx < 0)
+          this.context.fail('ir-shape', src, 'Texts literal requires a text-list data type.');
+        return `data:${idx}`;
+      }
       return litKind;
     }
     if (e.kind === 'ref')

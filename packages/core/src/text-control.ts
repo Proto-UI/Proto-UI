@@ -41,6 +41,7 @@ export type TextControlPatchCommon = Readonly<{
  */
 export type TextControlMultilinePatchFields = Readonly<{
   rows?: number;
+  cols?: number;
   wrap?: TextControlWrap;
 }>;
 

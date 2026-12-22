@@ -511,11 +511,17 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
+    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCmd = focusCap?.meta?.command;
     const blurCmd = focusCap?.meta?.blurCommand;
     const hasHandle = Boolean(
-      body.projections.length || body.actions.length || resetCmd || focusCmd || blurCmd
+      body.projections.length ||
+      body.actions.length ||
+      resetCmd ||
+      textResetCmd ||
+      focusCmd ||
+      blurCmd
     );
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
@@ -894,7 +900,10 @@ function lowerLocalBody({
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
-            defaultFactory: input.default.kind === 'tokens' || input.default.kind === 'numbers',
+            defaultFactory:
+              input.default.kind === 'tokens' ||
+              input.default.kind === 'texts' ||
+              input.default.kind === 'numbers',
           }
         : {}),
     });
@@ -1652,6 +1661,7 @@ function lowerLocalBody({
     presenceGate: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
+  const textResetCmd = capabilityOf(ir.capabilities, 'text-control')?.meta?.reset;
   const nativeRealization = nativeCap ? unit.description.realizations[nativeCap.kind] : undefined;
   const nativeControlTag =
     nativeCap && nativeRealization && nativeRealization.role !== 'unsupported'
@@ -4095,6 +4105,46 @@ function lowerLocalBody({
         )
       );
     }
+    if (textResetCmd && nativeControlVar) {
+      const valueParam = f.createParameterDeclaration(
+        undefined,
+        undefined,
+        'value',
+        f.createToken(ts.SyntaxKind.QuestionToken),
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)
+      );
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+          block([
+            f.createIfStatement(
+              f.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                call(member(owner, 'active'))
+              ),
+              f.createReturnStatement(f.createFalse())
+            ),
+            f.createReturnStatement(call(member(nativeControlVar, 'resetValue'), [id('value')])),
+          ])
+        )
+      );
+    }
     if (focus?.meta?.command && focusTarget) {
       const command = focus.meta.command,
         options = f.createTypeReferenceNode(
@@ -4200,7 +4250,10 @@ function lowerLocalBody({
       captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
     if (captureInRender || (host.reactiveInputSync && publicOwner)) {
       for (const input of ir.props) {
-        const value = inputReads.get(input.id);
+        const value =
+          admitsInputs && publicOwner
+            ? member(call(member(publicOwner.expression, 'read')), input.name)
+            : inputReads.get(input.id);
         if (value) partRelSyncEnv.set(input.id, value);
       }
     }
@@ -4315,16 +4368,12 @@ function lowerLocalBody({
     if (hasDynamicLabelOptions) {
       const labelSyncEnv =
         captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
-      if (host.reactiveInputSync && publicOwner && admitsInputs) {
+      if (captureInRender || (host.reactiveInputSync && publicOwner)) {
         for (const input of ir.props) {
-          labelSyncEnv.set(
-            input.id,
-            member(call(member(publicOwner.expression, 'read')), input.name)
-          );
-        }
-      } else if (captureInRender || (host.reactiveInputSync && publicOwner)) {
-        for (const input of ir.props) {
-          const value = inputReads.get(input.id);
+          const value =
+            admitsInputs && publicOwner
+              ? member(call(member(publicOwner.expression, 'read')), input.name)
+              : inputReads.get(input.id);
           if (value) labelSyncEnv.set(input.id, value);
         }
       }

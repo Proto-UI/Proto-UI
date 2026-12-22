@@ -224,7 +224,27 @@ export type NumberListConstraints = NumberConstraints &
   }>;
 
 type PropField =
-  | { type: 'string-list'; empty?: never }
+  | {
+      type: 'string-list';
+      default?: readonly string[];
+      optional?: false;
+      controlMode?: never;
+      empty?: never;
+    }
+  | {
+      type: 'string-list';
+      default: readonly string[];
+      optional?: false;
+      controlMode?: never;
+      empty: 'fallback';
+    }
+  | {
+      type: 'string-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      empty?: never;
+    }
   | {
       type: 'number-list';
       default?: readonly number[];
@@ -298,19 +318,21 @@ type PropField =
       default: string;
       empty: 'fallback';
     };
-type PropRead<F extends PropField> = F extends { type: 'string-list' }
-  ? readonly string[]
-  : F extends { type: 'number-list'; optional: true }
-    ? Presence<readonly number[]>
-    : F extends { type: 'number-list' }
-      ? readonly number[]
-      : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
-        ? K
-        : F extends { type: PartScalar; optional: true }
-          ? Presence<PropValues[F['type']]>
-          : F extends { type: PartScalar }
-            ? PropValues[F['type']]
-            : never;
+type PropRead<F extends PropField> = F extends { type: 'string-list'; optional: true }
+  ? Presence<readonly string[]>
+  : F extends { type: 'string-list' }
+    ? readonly string[]
+    : F extends { type: 'number-list'; optional: true }
+      ? Presence<readonly number[]>
+      : F extends { type: 'number-list' }
+        ? readonly number[]
+        : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
+          ? K
+          : F extends { type: PartScalar; optional: true }
+            ? Presence<PropValues[F['type']]>
+            : F extends { type: PartScalar }
+              ? PropValues[F['type']]
+              : never;
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
   : T;
@@ -321,7 +343,7 @@ export interface PropsDefinition {
   ): { readonly [F in keyof X]: PropHandle<PropRead<X[F]>> };
 }
 export interface ReadContext {
-  get<V extends PropValues[PartScalar] | readonly number[]>(
+  get<V extends PropValues[PartScalar] | readonly number[] | readonly string[]>(
     handle: PropHandle<Presence<V>>
   ): Presence<V>;
   get<V>(handle: ReadHandle<V>): ReadValue<V>;
@@ -570,10 +592,20 @@ export interface NativeDefinition {
     disabled?: BoolIn;
     readOnly?: BoolIn;
     placeholder?: StrIn;
+    required?: BoolIn;
+    autoComplete?: StrIn;
+    minLength?: NumIn;
     maxLength?: NumIn;
     name?: StrIn;
+    inputMode?: InputVal<
+      'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search' | ''
+    >;
+    enterKeyHint?: InputVal<'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send' | ''>;
+    rows?: NumIn;
+    cols?: NumIn;
+    wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): void;
+  }): Ro<{ resetValue: Identity<'text-reset'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -775,7 +807,10 @@ export declare function defineAsHook<R>(decl: {
 }): AsHook<R>;
 
 export interface ExposeDefinition {
-  method(name: string, command: Identity<'focus-command' | 'blur-command' | 'file-reset'>): void;
+  method(
+    name: string,
+    command: Identity<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+  ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
   action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
   event<P>(name: string): EventHandle<P>;
@@ -799,13 +834,24 @@ export type KeyFacts = Ro<{
   metaKey: boolean;
   shiftKey: boolean;
 }>;
+export type PressCommitFacts = Ro<{
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}>;
 type PointerInput = `pointer.${'down' | 'move' | 'up' | 'cancel' | 'enter' | 'leave'}`;
 type KeyInput = 'key.down' | 'key.up';
 type PressInput = `press.${'start' | 'end' | 'cancel' | 'commit'}`;
 type InputEvent = PointerInput | KeyInput | PressInput;
-type FactArgs<E extends InputEvent> = E extends PressInput
-  ? []
-  : [facts: E extends PointerInput ? PointerFacts : KeyFacts];
+type FactArgs<E extends InputEvent> = E extends PointerInput
+  ? [facts: PointerFacts]
+  : E extends KeyInput
+    ? [facts: KeyFacts]
+    : E extends 'press.commit'
+      ? [facts: PressCommitFacts]
+      : [];
 
 export interface InputReadContext {
   get<V>(handle: StateHandle<V> | TypedHandle<'focus-fact' | 'preference-fact', V>): ReadValue<V>;
