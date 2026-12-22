@@ -114,20 +114,19 @@ mod __pui_generated {
                 ("NativeControlTarget/1", cx.entity_id()).into(),
                 text_1,
             ));
-            self.control_label
-                .target(
-                    node,
-                    false,
-                    Some(std::rc::Rc::new(cx.listener(|view, _: &(), window, cx| {
-                        p::dispatch_action(
-                            true,
-                            view,
-                            cx,
-                            move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c),
-                            |_, _| {},
-                        );
-                    }))),
-                )
+            self.control_label.target(
+                node,
+                false,
+                Some(std::rc::Rc::new(cx.listener(|view, _: &(), window, cx| {
+                    p::dispatch_action(
+                        true,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c),
+                        |_, _| {},
+                    );
+                }))),
+            )
         }
     }
 }
