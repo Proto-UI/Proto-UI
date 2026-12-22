@@ -229,6 +229,11 @@
       "reason": "Focused PR guard for Wave 2D-1 styled authoring migration."
     },
     {
+      "file": "packages/compiler/test/styled-wave2d2-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Wave 2D-2 styled tabs authoring migration."
+    },
+    {
       "file": "packages/compiler/test/wave0c2-form-controls-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Wave 0C-2: def.native.textControl full options + resetValue + static module propagation + accessible/control-label on native-control, accessible.relation labelledBy/describedBy whitespace splitting + Flutter fail-closed, press.commit key/modifier facts, string-list default/optional/empty:fallback, and Base CheckboxIndicator 4-Web lowering & React Adapter composition parity."
