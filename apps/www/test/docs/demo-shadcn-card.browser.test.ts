@@ -90,10 +90,10 @@ describe.each(RUNTIMES)('Shadcn Card New York compatibility native %s', (runtime
         ].map((node) => getComputedStyle(node).color);
         const partNodes = [
           element,
-          ...element.querySelectorAll('[data-projection-prototype^="shadcn-card-"][data-pui-root]'),
+          ...element.querySelectorAll('[data-projection-prototype^="shadcn-card-"]'),
         ];
         const header = getComputedStyle(
-          element.querySelector('[data-projection-prototype="shadcn-card-header"][data-pui-root]')!
+          element.querySelector('[data-projection-prototype="shadcn-card-header"]')!
         );
         return {
           parts: partNodes.map((node) => ({
@@ -193,10 +193,10 @@ describe.each(RUNTIMES)('Shadcn Card ordinary Rhea native %s', (runtime) => {
         const css = getComputedStyle(element);
         const partNodes = [
           element,
-          ...element.querySelectorAll('[data-projection-prototype^="shadcn-card-"][data-pui-root]'),
+          ...element.querySelectorAll('[data-projection-prototype^="shadcn-card-"]'),
         ];
         const header = getComputedStyle(
-          element.querySelector('[data-projection-prototype="shadcn-card-header"][data-pui-root]')!
+          element.querySelector('[data-projection-prototype="shadcn-card-header"]')!
         );
         // A native CSS oracle resolves the documented ring/radius expression;
         // it does not paint the component or supply its observed declarations.

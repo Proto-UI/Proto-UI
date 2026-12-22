@@ -2,7 +2,7 @@ import type { PropsBaseType } from '@proto.ui/types';
 import type { DefHandle, RendererHandle } from './handles';
 import type { TemplateChildren } from './spec';
 import type { BorrowedStateHandle, ObservedStateHandle, OwnedStateHandle, State } from './state';
-import { asHookTrace, getActiveAsHookContext } from './internal';
+import { asHookTrace, getActiveAsHookContext } from './internal.ts';
 
 const MODULE_DECLARATION_TOKEN_BRAND = Symbol('@proto.ui/module-declaration-token');
 

@@ -899,7 +899,8 @@ appendFileSync('stages.log', stage + '\\n');
   assert.equal(audited.status, 0, audited.stderr);
   const report = JSON.parse(audited.stdout);
   assert.equal(report.ok, true);
-  assert.equal(report.units.length, 3);
+  // The two React units import one module for their Context key.
+  assert.equal(report.units.length, 4);
   const reactOwner = report.units.find((u) => u.name === 'AsyncTabsOwner');
   const gpuiOwner = report.units.find((u) => u.name === 'AsyncTabsOwnerGpui');
   assert.ok(reactOwner.audit.minifiedBundleBytes > 0);
@@ -959,13 +960,14 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
     },
   });
 
-  // 1. Cold build writes all 5 units; second build skips all 5 (unchanged bytes & mtimes).
+  // 1. Cold build writes all 5 units and the Context module that the two React app units
+  //    import; second build skips them all (unchanged bytes & mtimes).
   const project = await loadProject(root);
   const first = await appBuild(project);
   assert.equal(first.ok, true, JSON.stringify(first.units));
   assert.deepEqual(
     first.units.map((u) => u.status),
-    ['written', 'written', 'written', 'written', 'written']
+    Array(6).fill('written')
   );
   const outFiles = [
     'RecordsWorkspace.ts',
@@ -980,7 +982,7 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
   const second = await appBuild(await loadProject(root));
   assert.deepEqual(
     second.units.map((u) => u.status),
-    ['unchanged', 'unchanged', 'unchanged', 'unchanged', 'unchanged']
+    Array(6).fill('unchanged')
   );
   assert.deepEqual(
     outFiles.map((f) => statSync(path.join(root, 'src/generated', f), { bigint: true }).mtimeNs),
@@ -997,11 +999,11 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
 
   writeFileSync(path.join(root, 'src/rules.ts'), C45_RULES_V2, 'utf8');
   const rebuiltUnits = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const ev = await events.next((e) => e.type === 'built' || e.type === 'failed');
     assert.equal(ev.type, 'built', JSON.stringify(ev));
-    assert.equal(ev.unit.status, 'written');
-    rebuiltUnits.push(path.basename(ev.unit.output));
+    // The rules do not reach the shared Context module.
+    if (ev.unit.status === 'written') rebuiltUnits.push(path.basename(ev.unit.output));
   }
   assert.deepEqual(
     rebuiltUnits.sort(),

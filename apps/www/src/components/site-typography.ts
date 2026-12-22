@@ -26,7 +26,7 @@ const PREVIEWER_OWNED = '[data-previewer-id]';
 const NATIVE_STATUS = 'output[data-home-demo-status]';
 const COMPONENT_OWNED = `${PREVIEWER_OWNED},[data-home-showcase],[data-homepage-actions],[data-library-part],[data-site-native-link],[data-site-primary-nav-link],pre,code,script,style,template`;
 const CODE_OWNED = '[data-code-example], div.site-code-surface-mount, div.site-copy-mount';
-const PROTOTYPE_OWNED = '[data-pui-root],[data-pui-style]';
+const PROTOTYPE_OWNED = '[data-pui-root],[data-pui-style],[data-projection-prototype]';
 const TYPOGRAPHY_SOURCE =
   '[data-typography-owner],[data-site-typography-carrier],[data-site-typography-slot]';
 const PASSIVE_HEADER_FRAME =
