@@ -98,7 +98,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
 
-**Known gap:** GPUI and Flutter still print a private copy of each key and family, so parts there have to be compiled into one module.
+**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there have to be compiled into one module. Both reject anatomy families.
 
 ### Scroll and other geometry
 
