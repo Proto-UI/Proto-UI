@@ -1,18 +1,15 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asSurfaceRoot, type SurfaceRootProps } from '@proto.ui/prototypes-base/surface';
+import { asSurfaceRoot } from '@proto.ui/prototypes-base/surface/proto';
 import {
   SHADCN_ACTION_RADIUS,
   SHADCN_MODERN_ACTION_STYLES,
   SHADCN_ACTION_FOCUS,
   SHADCN_SECONDARY_HOVER,
 } from '../button/profiles';
-import type { ShadcnActionStyleProfile } from '../button/types';
-import { SHADCN_STYLE_IDS } from '../style-scope';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 
-export interface ShadcnSurfaceRootProps extends SurfaceRootProps {
-  /** Passive appearance only. The native owner retains all interaction semantics. */
-  actionProfile?: 'none' | ShadcnActionStyleProfile;
-}
+const SHADCN_LEGACY_ACTION_PROFILES = ['new-york-v4', 'new-york'] as const;
+
 export const ShadcnSurfaceRoot = definePrototype({
   name: 'shadcn-surface-root',
   setup(def) {
@@ -180,7 +177,8 @@ export const ShadcnSurfaceRoot = definePrototype({
       style: tw('bg-muted/50'),
     });
     // Explicit source-bound appearance only. No interaction owner is created.
-    for (const profile of SHADCN_MODERN_ACTION_STYLES) {
+    for (let i = 0; i < SHADCN_MODERN_ACTION_STYLES.length; i++) {
+      const profile = SHADCN_MODERN_ACTION_STYLES[i]!;
       def.rule({
         when: (read) =>
           read.get(local.actionProfile) === profile &&
@@ -248,7 +246,8 @@ export const ShadcnSurfaceRoot = definePrototype({
       });
     }
     // Legacy appearance has its own paint and never inherits modern motion.
-    for (const profile of ['new-york-v4', 'new-york'] as const) {
+    for (let i = 0; i < SHADCN_LEGACY_ACTION_PROFILES.length; i++) {
+      const profile = SHADCN_LEGACY_ACTION_PROFILES[i]!;
       def.rule({
         when: (read) => read.get(local.actionProfile) === profile,
         style: tw('rounded-md outline-none'),
