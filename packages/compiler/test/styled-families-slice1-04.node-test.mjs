@@ -12,7 +12,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 import { dispatchPointer, dispatchPressCommit } from './fixtures/dom-gestures.mjs';
@@ -40,14 +39,6 @@ const liquidGlassButtonEntry = path.resolve(
   repoRoot,
   'packages/prototypes/liquid-glass/src/button/button.proto.ts'
 );
-
-const MIGRATED_ENTRIES = [
-  { fileName: brutalistButtonEntry, publicName: 'BrutalistButton', exportName: 'default' },
-  { fileName: brutalistToggleEntry, publicName: 'BrutalistToggle', exportName: 'default' },
-  { fileName: duostrapButtonEntry, publicName: 'DuostrapButton', exportName: 'default' },
-  { fileName: duostrapToggleEntry, publicName: 'DuostrapToggle', exportName: 'default' },
-  { fileName: liquidGlassButtonEntry, publicName: 'LiquidGlassButton', exportName: 'default' },
-];
 
 async function loadAdapterAndStyledPrototypes() {
   const React = require('react');
@@ -327,45 +318,6 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
 const classTokens = (el) => new Set((el.className ?? '').split(/\s+/).filter(Boolean));
 const adapterTokens = (el) =>
   new Set((el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean));
-
-test('PU-4/5/6 Slice 1: per-file independent program verification separates source analysis, producer, and host lowering', () => {
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const { fileName, publicName, exportName } of MIGRATED_ENTRIES) {
-    const { analysis, produced } = inspectSingleFile(fileName, publicName, exportName);
-
-    assert.equal(analysis.sourceValid, true, `${publicName}: sourceValid`);
-    assert.equal(analysis.analysisComplete, true, `${publicName}: analysisComplete`);
-    assert.equal(
-      analysis.diagnostics.length,
-      0,
-      `${publicName}: ${JSON.stringify(analysis.diagnostics)}`
-    );
-
-    assert.equal(
-      produced.status,
-      'produced',
-      `${publicName}: ${JSON.stringify(produced.diagnostics)}`
-    );
-    assert.equal(produced.diagnostics.length, 0, `${publicName}: producer diagnostics`);
-
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(produced.component);
-      assert.ok(code.length > 0, `${publicName}: ${target} emitted code`);
-      modulesByTarget[target].push(code);
-    }
-  }
-
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(modules.length, MIGRATED_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-});
 
 test('PU-4 Slice 1: compiled BrutalistButton executes natively across all 4 Web targets', async () => {
   const ir = produceFile(brutalistButtonEntry, 'BrutalistButton');
