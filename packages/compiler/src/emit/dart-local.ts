@@ -35,15 +35,32 @@ import {
 } from '../middle.ts';
 import { NameAllocator } from './names.ts';
 import type { Arg, Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
-import { DartData } from './dart-data.ts';
-import { CLASS_RESERVED, LOCAL_RESERVED } from './dart-names.ts';
+import { DartData, type DartTypeSource } from './dart-data.ts';
+import { CLASS_RESERVED, dartMemberName, LOCAL_RESERVED } from './dart-names.ts';
 import { emitFlow } from './flow.ts';
 
 const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 /** Capability operations an expression may read here. */
-const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const OPERATIONS = new Set([
+  'text.contains',
+  'clock.now',
+  'anatomy.partsOf',
+  'anatomy.length',
+  'anatomy.at',
+  'anatomy.get',
+  'anatomy.where',
+  'anatomy.indexOfState',
+  'anatomy.indexOfSelf',
+]);
+/** Capability operations a commit may deliver here. */
+const EFFECTS = new Set(['anatomy.call', 'anatomy.focusSelf']);
+export const supportsDartOperation = (cap: string, op: string): boolean =>
+  OPERATIONS.has(`${cap}.${op}`) || cap === 'preferences';
+export const supportsDartEffect = (cap: string | undefined, op: string | undefined): boolean =>
+  EFFECTS.has(`${cap}.${op}`);
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
+  'anatomy',
   'boundary',
   'control-label',
   'focus',
@@ -79,7 +96,6 @@ export const FLUTTER_GLOBAL_EVENTS: ReadonlySet<string> = new Set([
 export function supportsDartModule(unit: LoweredUnit): boolean {
   const ir = unit.ir;
   if (
-    ir.families?.length ||
     // A unit context key has no Dart value type for provideValue / ProtoContextSource.
     ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
@@ -118,13 +134,19 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     return body.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
       if (!facts) return true;
-      if (![...facts.capOps].every((op) => OPERATIONS.has(op) || op.startsWith('preferences.')))
+      // `anatomy:<family>` names a family some operation reads; the operation itself is listed too.
+      const operations = [...facts.capOps].filter((op) => !op.startsWith('anatomy:'));
+      if (
+        !operations.every(
+          (op) => OPERATIONS.has(op) || EFFECTS.has(op) || op.startsWith('preferences.')
+        )
+      )
         return false;
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
-      // Every capability operation of an entry is an expression site, never a capability statement.
+      // Every other capability operation of an entry is an expression site.
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
-        [...facts.capOps].every((op) => sites.has(op)) &&
+        operations.every((op) => sites.has(op) || EFFECTS.has(op)) &&
         (fn.phase === 'action' || (fn.phase === 'task' && Boolean(facts.task))) &&
         facts.execution.resolved
       );
@@ -133,7 +155,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
 }
 
 /** Value classes hold scalars, literals, string lists, other value classes and their presence;
- * a nested presence has no Dart spelling. */
+ * a nested presence has no Dart spelling. Parts are only read where they are looked up. */
 function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   const value = (t: ValueType, optional = true): boolean => {
     if (SCALARS.has(t) || t === 'tokens') return true;
@@ -142,8 +164,7 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
     return inner.kind !== 'presence' || (optional && value(inner.value, false));
   };
-  if (dt.kind === 'text-literal' || dt.kind === 'text-list' || dt.kind === 'number-list')
-    return true;
+  if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
   if (dt.kind === 'presence') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
   if (dt.kind === 'tagged') {
@@ -182,6 +203,11 @@ export interface DartHost {
   extern?(id: string): Expr;
   /** Update a cached input-observer baseline after a state commit, if tracked by the host. */
   observerBaseline?(watched: string, value: Expr): Stmt | undefined;
+  /** The parts of an anatomy family this body joined, and the object it joined them as. */
+  family?(id: string): Expr;
+  /** The member that holds a role, or the role this body joined as. */
+  role?(family: string, role?: string): string;
+  self?(family: string): Expr;
   /** A support library symbol; the host imports the library once one is used. */
   support(name: string): string;
   /** Whether the state object is still alive, read by the dispatcher of a serialized body. */
@@ -303,13 +329,15 @@ interface Env {
 
 /** Shared Dart data-type registry for one compiled library. */
 export function createDartData(
-  ir: ComponentIR,
+  ir: Pick<ComponentIR, 'types' | 'name'>,
   reserved: Iterable<string>,
-  support: (name: string) => string
+  support: (name: string) => string,
+  foreign?: DartTypeSource,
+  root = ir.name
 ): DartData {
   return new DartData(
     ir,
-    ir.name,
+    root,
     reserved,
     (t) => {
       if (t === 'unit') return { name: 'void' };
@@ -318,7 +346,8 @@ export function createDartData(
       if (t === 'number') return { name: 'double' };
       return { name: 'String' };
     },
-    support
+    support,
+    foreign
   );
 }
 
@@ -591,6 +620,8 @@ export function lowerDartBody(
         return e.type;
       case 'list':
         return 'tokens';
+      case 'capOp':
+        return unit.expressionTypes.get(e);
       default:
         return undefined;
     }
@@ -702,6 +733,77 @@ export function lowerDartBody(
       return inner === undefined ? undefined : !inner;
     }
     return undefined;
+  };
+
+  const textOf = (e: IrExpr | undefined): string => {
+    if (e?.kind !== 'lit' || e.value.kind !== 'text')
+      throw new Error('an anatomy operation reached Dart lowering without its static name');
+    return e.value.value;
+  };
+  const wholeOf = (e: IrExpr): number | undefined => {
+    const value = e.kind === 'lit' && e.value.kind === 'number' ? bitsToNumber(e.value.bits) : NaN;
+    return Number.isSafeInteger(value) && !Object.is(value, -0) ? value : undefined;
+  };
+  /** A number or position of parts compared with a whole number stays an int on both sides. */
+  const countTest = (e: Extract<IrExpr, { kind: 'bin' }>, env: Env | undefined) => {
+    const op = e.op === 'eq' ? '==' : e.op === 'neq' ? '!=' : BIN[e.op]!;
+    const { left, right } = e;
+    if (!/^(eq|neq|lte?|gte?)$/.test(e.op) || left.kind !== 'capOp') return undefined;
+    const value = wholeOf(right);
+    if (left.cap !== 'anatomy' || value === undefined) return undefined;
+    // The int of a count or position is what `toDouble` converts.
+    const count = expr(left, env);
+    if (count.kind !== 'call' || count.fn.kind !== 'member' || count.fn.name !== 'toDouble')
+      return undefined;
+    return bin(op, count.fn.on, { kind: 'int', value });
+  };
+  /** One look at the parts of a family. Admission has refused every other operation. */
+  const anatomy = (e: Extract<IrExpr, { kind: 'capOp' }>, env: Env | undefined): Expr => {
+    const [first, second, third] = e.args;
+    const parts = (role: string) => member(member(host.family!(textOf(first)), role), 'ordered');
+    const double = (value: Expr) => call(member(value, 'toDouble'));
+    if (e.op === 'partsOf') return parts(host.role!(textOf(first), textOf(second)));
+    if (e.op === 'indexOfSelf')
+      return double(
+        call(member(parts(host.role!(textOf(first))), 'indexOf'), [host.self!(textOf(first))])
+      );
+    const on = expr(first!, env);
+    if (e.op === 'length') return double(member(on, 'length'));
+    if (e.op === 'get') return member(on, dartMemberName(textOf(second)));
+    if (e.op === 'at') {
+      const index = wholeOf(second!);
+      if (index === 0) return member(on, 'first');
+      return call(member(on, 'elementAt'), [
+        index === undefined || index < 0
+          ? call(member(expr(second!, env), 'toInt'))
+          : { kind: 'int', value: index },
+      ]);
+    }
+    // `where` and `indexOfState` compare one state of each part.
+    const state = textOf(second);
+    const receiver = dataOf(typeOf(first!, env));
+    const stateType =
+      receiver?.kind === 'parts'
+        ? unit.ir.families
+            ?.find((family) => family.id === receiver.family)
+            ?.roles.find((role) => role.name === receiver.role)
+            ?.states.find((item) => item.name === state)?.type
+        : undefined;
+    if (!stateType) throw new Error(`state ${state} of an unknown role reached Dart lowering`);
+    const item = (env ? env.names.scope() : locals()).take('part');
+    const read = member(name(item), dartMemberName(state));
+    const flag = constBool(third!, env);
+    const test: Expr =
+      flag === undefined
+        ? call(name(sameHelper(stateType)), [read, expr(third!, env)])
+        : flag
+          ? read
+          : { kind: 'unary', op: '!', expr: read };
+    const matches = (method: string) =>
+      call(member(on, method), [{ kind: 'closure', params: [{ name: item }], body: test }]);
+    return e.op === 'where'
+      ? call(member(matches('where'), 'toList'))
+      : double(matches('indexWhere'));
   };
 
   const expr = (e: IrExpr, env: Env | undefined): Expr => {
@@ -835,6 +937,8 @@ export function lowerDartBody(
         return { kind: 'cond', test: sub(e.test), then: expr(e.then, t), else: expr(e.else, f) };
       }
       case 'bin': {
+        const count = countTest(e, env);
+        if (count) return count;
         const l = sub(e.left),
           r =
             env && (e.op === 'and' || e.op === 'or')
@@ -865,6 +969,7 @@ export function lowerDartBody(
             name('context'),
             { kind: 'string', value: e.op },
           ]);
+        if (e.cap === 'anatomy') return anatomy(e, env);
         throw new Error(`${e.cap}.${e.op} is not admitted to Dart lowering`);
       case 'prepared': {
         const operand = env?.prepared.get(e.slot)?.[e.index];
@@ -1336,6 +1441,26 @@ export function lowerDartBody(
         if (!group || !host.scheduleEffect)
           throw new Error('task cancel effect requires a Flutter task group');
         return host.scheduleEffect(call(member(name(group), 'cancel')));
+      }
+      if (effect.effect === 'cap' && effect.cap === 'anatomy' && host.scheduleEffect) {
+        const [part, detail, ...args] = effect.args;
+        const on = expr(part!, env);
+        if (effect.op === 'call')
+          return host.scheduleEffect(
+            call(
+              member(on, dartMemberName(textOf(detail))),
+              args.map((a) => expr(a, env))
+            )
+          );
+        const options = detail ? JSON.parse(textOf(detail)) : {};
+        return host.scheduleEffect(
+          call(
+            member(on, 'focusSelf'),
+            options.preventScroll
+              ? [{ kind: 'named', name: 'preventScroll', value: { kind: 'bool', value: true } }]
+              : []
+          )
+        );
       }
       throw new Error(`${effect.effect} committed effects are not admitted to Dart lowering`);
     };

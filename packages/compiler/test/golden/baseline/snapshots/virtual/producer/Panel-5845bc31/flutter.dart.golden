@@ -1,0 +1,67 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class _ContextMarker0 {
+  const _ContextMarker0._();
+}
+
+const _contextKey0 = ProtoContextKey<_ContextMarker0, double>(
+  'provider parts count',
+  sameNumber,
+);
+
+abstract interface class _ProviderPartsRootPart {}
+
+abstract interface class _ProviderPartsItemPart {}
+
+final class _ProviderPartsParts {
+  final root = ProtoParts<_ProviderPartsRootPart>();
+  final item = ProtoParts<_ProviderPartsItemPart>();
+}
+
+class Panel extends StatefulWidget {
+  const Panel({super.key});
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> implements _ProviderPartsRootPart {
+  bool _created = false;
+  final _providerParts = _ProviderPartsParts();
+
+  @override
+  void initState() {
+    super.initState();
+    _contextKey0.readOnce(context, 'Panel.provider parts count');
+    _providerParts.root.join(context, this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _contextKey0.depend(context, 'Panel.provider parts count');
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _readCount();
+        }
+      });
+    }
+  }
+
+  ProtoActionDispatch<double> _readCount() {
+    final operand = _providerParts.item.ordered.length.toDouble();
+    return ProtoActionDispatch<double>.completed(operand);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPartScope(
+      parts: _providerParts,
+      child: const SizedBox.shrink(),
+    );
+  }
+}

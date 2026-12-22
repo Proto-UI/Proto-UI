@@ -33,6 +33,7 @@ import { createDartData, lowerDartBody, type DartHost } from '../emit/dart-local
 import {
   checkDartName,
   CLASS_RESERVED,
+  dartMemberName,
   LOCAL_RESERVED,
   OBJECT_MEMBERS,
   WIDGET_MEMBERS,
@@ -46,6 +47,8 @@ import {
 } from './flutter-control-label.ts';
 import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
+import type { SharedModules } from '../shared-declarations.ts';
+import { camelCase, contextKeyDecls, flutterDeclarations } from './flutter-parts.ts';
 import { FLUTTER_SVG_NAMES, lowerFlutterSvg } from './flutter-svg.ts';
 
 const EMPTY_ADMISSION: FlutterAdmission = {
@@ -81,7 +84,8 @@ const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize',
 export function lowerFlutterLibrary(
   unit: LoweredUnit,
   admitted: FlutterAdmission = EMPTY_ADMISSION,
-  support = 'proto_support.dart'
+  support = 'proto_support.dart',
+  shared: SharedModules = new Map()
 ): Library {
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
@@ -106,7 +110,7 @@ export function lowerFlutterLibrary(
     checkFlutterTopology(body);
   }
   for (const key of ir.keys)
-    if (key.exportName)
+    if (key.exportName && !shared.has(key.binding.id))
       claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
 
   // Allocate nominal Context marker classes and key constants up front so locals cannot shadow them.
@@ -126,6 +130,7 @@ export function lowerFlutterLibrary(
   }[] = [];
   const contextKeyName = new Map<string, string>();
   ir.keys.forEach((key, idx) => {
+    if (shared.has(key.binding.id)) return;
     if (!key.exportName && !referencedKeys.has(key.binding.id)) return;
     const marker = key.exportName
       ? topNames.take(`${ir.name}Context${idx}`)
@@ -173,6 +178,8 @@ export function lowerFlutterLibrary(
   let usesGestures = false;
   let emitsCasts = false;
   const useSupport = (n: string) => ((usesSupport = true), n);
+  const declarations = flutterDeclarations(unit, shared, topNames, useSupport);
+  const contextKey = (id: string) => declarations.key(id) ?? contextKeyName.get(id)!;
   const topReserved = [
     ...claimed.keys(),
     ...(prefix ? [prefix] : []),
@@ -180,8 +187,9 @@ export function lowerFlutterLibrary(
     ...(omittedSentinel ? [omittedSentinel] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
     ...externImports.values(),
+    ...declarations.names,
   ];
-  const sharedData = createDartData(ir, topReserved, useSupport);
+  const sharedData = createDartData(ir, topReserved, useSupport, declarations.types);
 
   const lowerBody = (body: ComponentBody): Decl[] => {
     const painters: Class[] = [];
@@ -207,6 +215,9 @@ export function lowerFlutterLibrary(
               .filter(Boolean),
           }
         : undefined;
+    const hasHandle = body.projections.length + body.actions.length > 0 || Boolean(focusCommand);
+    /** What other parts see. A handle refuses every call after disposal. */
+    const partSelf = (): Expr => name(hasHandle ? 'handle' : 'this');
     const allConnections = body.connections ?? [];
     const localConnections = allConnections.filter((conn) => !conn.scope);
     const globalConnections = allConnections.filter((conn) => conn.scope === 'global');
@@ -284,6 +295,25 @@ export function lowerFlutterLibrary(
     const focusNode = focusCap ? takePriv('focusNode') : '';
     const syncFocus = focusPublish ? takePriv('syncFocus') : '';
     const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
+    // A part joins its family when some component can look it up, or when it looks parts up itself.
+    const joined = body.capabilities.flatMap((cap) => {
+      if (cap.kind !== 'anatomy' || !cap.meta?.role) return [];
+      const { family: id, role, subscriptions = [] } = cap.meta;
+      const reads =
+        subscriptions.length > 0 ||
+        capOf('accessible')?.meta?.relations?.some(
+          ({ target }) => typeof target === 'object' && 'kind' in target && target.family === id
+        ) ||
+        [...info.behaviors.values()].some((facts) => facts.capOps.has(`anatomy:${id}`));
+      const owns = role === 'root' && Boolean(unit.readRoles.get(id)?.size);
+      if (!reads && !owns && !declarations.registers(id, role)) return [];
+      const family = declarations.family(id)!;
+      const at = takePriv(camelCase(family.ir.debugName));
+      return [
+        { id, family, role: family.roles.get(role)!, root: role === 'root', at, subscriptions },
+      ];
+    });
+    const familyOf = (id: string) => joined.find((item) => item.id === id)!;
     const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
     const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
@@ -371,6 +401,15 @@ export function lowerFlutterLibrary(
         const cache = observerCache.get(watched);
         return cache ? { kind: 'expr', expr: bin('=', name(cache), value) } : undefined;
       },
+      family: (id) => {
+        const { at, root } = familyOf(id);
+        return root ? name(at) : member(name(at), 'parts');
+      },
+      role: (id, role) => {
+        const own = familyOf(id);
+        return role === undefined ? own.role.member : own.family.roles.get(role)!.member;
+      },
+      self: partSelf,
       support: useSupport,
       alive: () => name('mounted'),
       signal: (id, value) => {
@@ -554,11 +593,24 @@ export function lowerFlutterLibrary(
 
     // Handle: projections, then actions, guarded by the State's lifetime.
     const seen = new Set<string>();
-    const claim = (n: string, fn: string) => {
+    const roleMembers = new Set(
+      joined.flatMap(({ family, role }) => {
+        const spec = family.ir.roles.find(({ name: n }) => family.roles.get(n) === role)!;
+        return [
+          ...spec.states.map((state) => state.name),
+          ...spec.actions.map((action) => action.name),
+          ...(spec.focusSelf ? ['focusSelf'] : []),
+        ].map(dartMemberName);
+      })
+    );
+    /** A member of the handle, marked when a part interface asks for it. */
+    const claim = (exposed: string, fn: string) => {
+      const n = dartMemberName(exposed);
       const source = body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
       checkDartName(n, OBJECT_MEMBERS, 'Reserved Object member.', source, [fn]);
       if (seen.has(n)) unsupportedHostName('Flutter', n, source, 'Duplicate Handle member.', [fn]);
       seen.add(n);
+      return { name: n, ...(roleMembers.has(n) ? { override: true } : {}) };
     };
     const state = name('_state');
     const guard: Stmt = {
@@ -587,22 +639,22 @@ export function lowerFlutterLibrary(
       : guard;
     const handleMembers: Member[] = [];
     for (const p of body.projections) {
-      claim(p.name, p.fn);
+      const exposed = claim(p.name, p.fn);
       const fn = body.behaviors.find((b) => b.binding.id === p.fn)!;
       handleMembers.push({
         kind: 'method',
         getter: true,
         ret: type(fn.binding.type),
-        name: p.name,
+        ...exposed,
         body: [guard, { kind: 'return', value: lowered.value(p.fn, state) }],
       });
     }
     for (const a of lowered.actions) {
-      claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
+      const exposed = claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
       handleMembers.push({
         kind: 'method',
         ret: a.ret,
-        name: a.name,
+        ...exposed,
         params: a.params,
         body: [
           actionGuard,
@@ -625,12 +677,12 @@ export function lowerFlutterLibrary(
       return found ? lowered.value(found.fn, receiver) : undefined;
     };
     if (focusCommand) {
-      claim(focusCommand, body.id);
+      const exposed = claim(focusCommand, body.id);
       const disabled = capInput(focusCap, 'disabled', state);
       handleMembers.push({
         kind: 'method',
         ret: { name: 'void' },
-        name: focusCommand,
+        ...exposed,
         namedParams: [
           {
             name: 'preventScroll',
@@ -648,7 +700,7 @@ export function lowerFlutterLibrary(
         ],
       });
     }
-    const hasHandle = handleMembers.length > 0;
+    const partTypes = joined.map(({ role }): Type => ({ name: role.type }));
 
     // State: storage, behaviors and the widget tree.
     const render = (node: ViewNode, root = false, styled = false): Expr => {
@@ -849,6 +901,17 @@ export function lowerFlutterLibrary(
           conn.payload && eventExpr ? [pointerFact(conn.payload, eventExpr)] : []
         ),
       }));
+    /** A part subscription's action takes the current parts, or nothing. */
+    const partsCallback = (fn: string): Expr =>
+      body.behaviors.find((behavior) => behavior.binding.id === fn)!.params.length
+        ? lowered.entry(fn)
+        : { kind: 'closure', params: [{ name: '_' }], body: call(lowered.entry(fn)) };
+    // Asking for an entry prints its method, so ask before the methods are listed.
+    const partCallbacks = new Map(
+      joined.flatMap(({ subscriptions }) =>
+        subscriptions.map((sub) => [sub.fn, partsCallback(sub.fn)] as const)
+      )
+    );
     const hostLocals = () =>
       new NameAllocator([
         ...LOCAL_RESERVED,
@@ -1025,6 +1088,10 @@ export function lowerFlutterLibrary(
           ]);
           break;
         case 'presence':
+          if (cap.mode === 'immediate') {
+            tree = { kind: 'cond', test: capInput(cap, 'present')!, then: tree, else: SHRINK };
+            break;
+          }
           tree = call(name(host.support('ProtoPresenceTransition')), [
             named('present', capInput(cap, 'present') ?? { kind: 'bool', value: true }),
             named('milliseconds', capInput(cap, 'duration') ?? { kind: 'double', value: 0 }),
@@ -1044,6 +1111,38 @@ export function lowerFlutterLibrary(
           const valueText = capInput(cap, 'valueText');
           if (cap.meta?.role === 'button')
             args.push(named('button', { kind: 'bool', value: true }));
+          if (cap.meta?.role === 'group')
+            args.push(
+              named('container', { kind: 'bool', value: true }),
+              named('explicitChildNodes', { kind: 'bool', value: true })
+            );
+          const part = (
+            symbol: string,
+            family: string,
+            role: string,
+            key: string | { fn: string }
+          ) =>
+            call(name(host.support(symbol)), [
+              joined.find(({ id }) => id === family)!.root
+                ? name(familyOf(family).at)
+                : member(name(familyOf(family).at), 'maybeParts'),
+              { kind: 'string', value: role },
+              typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn),
+            ]);
+          // The id is only worth printing when some part can refer to it.
+          const ownPart = cap.meta?.parts?.[0];
+          if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role))
+            args.push(
+              named('identifier', part('protoPartId', ownPart.family, ownPart.role, ownPart.key))
+            );
+          for (const { target } of cap.meta?.relations ?? [])
+            if (typeof target === 'object' && 'kind' in target)
+              args.push(
+                named(
+                  'controlsNodes',
+                  part('protoControls', target.family, target.role, target.key)
+                )
+              );
           if (label) args.push(named('label', label));
           if (toggled) args.push(named('toggled', toggled));
           if (checked && checkedInput) {
@@ -1092,6 +1191,12 @@ export function lowerFlutterLibrary(
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
           args.push(named('child', tree));
           tree = call(name(fw('Semantics')), args);
+          const hidden = capInput(cap, 'hidden');
+          if (hidden)
+            tree = call(name(fw('ExcludeSemantics')), [
+              named('excluding', hidden),
+              named('child', tree),
+            ]);
           break;
         }
         case 'focusScope':
@@ -1178,9 +1283,15 @@ export function lowerFlutterLibrary(
       const snap = buildNames.take(`p${idx}`);
       const value = lowered.value(prov.fn);
       buildStmts.push({ kind: 'final', name: snap, init: value });
-      return { key: contextKeyName.get(prov.key)!, snap, value };
+      return { key: contextKey(prov.key), snap, value };
     });
     let providedTree = buildTree;
+    for (const { at, root } of joined)
+      if (root)
+        providedTree = call(name(host.support('ProtoPartScope')), [
+          named('parts', name(at)),
+          named('child', providedTree),
+        ]);
     for (const { key, snap, value } of [...provided].reverse()) {
       providedTree = call(member(name(key), 'provideValue'), [
         named('sourceToken', name('this')),
@@ -1727,7 +1838,7 @@ export function lowerFlutterLibrary(
     const contextInits: Stmt[] = [];
     const contextDeps: Stmt[] = [];
     for (const c of lowered.contexts()) {
-      const keyConst = contextKeyName.get(c.key)!;
+      const keyConst = contextKey(c.key);
       if (c.optional) {
         const readOnce = call(member(name(keyConst), 'tryReadOnce'), [name('context')]);
         const depend = call(member(name(keyConst), 'tryDepend'), [name('context')]);
@@ -1774,7 +1885,37 @@ export function lowerFlutterLibrary(
         contextDeps.push({ kind: 'expr', expr: depend });
       }
     }
-    const initState = [...contextInits, ...fieldInits, ...nativeInitStmts];
+    const partInits = joined.flatMap(({ at, root, role, family, subscriptions }): Stmt[] => [
+      ...(root
+        ? [
+            {
+              kind: 'expr' as const,
+              expr: call(member(member(name(at), role.member), 'join'), [
+                name('context'),
+                partSelf(),
+              ]),
+            },
+          ]
+        : []),
+      ...subscriptions.map(
+        (sub): Stmt => ({
+          kind: 'expr',
+          expr: call(name(host.support('protoWatchParts')), [
+            name('this'),
+            {
+              kind: 'arrow',
+              value: member(
+                root ? name(at) : member(name(at), 'maybeParts'),
+                family.roles.get(sub.role)!.member,
+                !root
+              ),
+            },
+            partCallbacks.get(sub.fn)!,
+          ]),
+        })
+      ),
+    ]);
+    const initState = [...contextInits, ...fieldInits, ...nativeInitStmts, ...partInits];
     const stateMembers: (Member | undefined)[] = [];
     const queue = lowered.queue;
     if (dispatcher)
@@ -1884,6 +2025,29 @@ export function lowerFlutterLibrary(
         name: focusNode,
         init: call(name(fw('FocusNode'))),
       });
+    for (const { at, root, family, role } of joined)
+      stateMembers.push({
+        kind: 'field',
+        mods: root ? 'final' : 'late final',
+        name: at,
+        init: root
+          ? call(name(family.type))
+          : call(
+              {
+                kind: 'name',
+                name: host.support('ProtoPart'),
+                types: [{ name: family.type }, { name: role.type }],
+              },
+              [
+                partSelf(),
+                {
+                  kind: 'closure',
+                  params: [{ name: 'parts' }],
+                  body: member(name('parts'), role.member),
+                },
+              ]
+            ),
+      });
     stateMembers.push(...contextFields, ...storage);
     if (hasViewEpoch) {
       stateMembers.push(
@@ -1950,7 +2114,8 @@ export function lowerFlutterLibrary(
       if (stateMembers.length) stateMembers.push(undefined);
       stateMembers.push(lifecycle('initState', initState));
     }
-    if (contextDeps.length || depStmts.length) {
+    const members = joined.filter(({ root }) => !root);
+    if (contextDeps.length || depStmts.length || members.length) {
       if (stateMembers.length) stateMembers.push(undefined);
       stateMembers.push({
         kind: 'method',
@@ -1959,11 +2124,27 @@ export function lowerFlutterLibrary(
         name: 'didChangeDependencies',
         body: [
           { kind: 'expr', expr: call(member(name('super'), 'didChangeDependencies')) },
+          ...members.map(
+            ({ at }): Stmt => ({
+              kind: 'expr',
+              expr: call(member(name(at), 'attach'), [name('context')]),
+            })
+          ),
           ...contextDeps,
           ...depStmts,
         ],
       });
     }
+    if (members.length)
+      stateMembers.push(
+        undefined,
+        lifecycle(
+          'deactivate',
+          members.map(({ at }) => ({ kind: 'expr', expr: call(member(name(at), 'detach')) })),
+          [],
+          false
+        )
+      );
     // A fixed input keeps the presence it was constructed with; a rejected update keeps the
     // inputs the State last accepted.
     if (fixed.length || fallbackUpdateStmts.length || updateStmts.length) {
@@ -2320,6 +2501,7 @@ export function lowerFlutterLibrary(
         kind: 'class',
         name: stateCls,
         extends: { name: fw('State'), args: [{ name: widget }] },
+        ...(!hasHandle && partTypes.length ? { implements: partTypes } : {}),
         members: stateMembers,
       },
       ...painters,
@@ -2328,6 +2510,7 @@ export function lowerFlutterLibrary(
       bodyDecls.push({
         kind: 'class',
         name: handleCls,
+        ...(partTypes.length ? { implements: partTypes } : {}),
         members: [
           { kind: 'ctor', name: `${handleCls}._`, params: [{ name: '_state', formal: 'this' }] },
           undefined,
@@ -2343,28 +2526,9 @@ export function lowerFlutterLibrary(
 
   // Nominal Context keys: marker classes and top-level ProtoContextKey constants.
   const contextDecls: Decl[] = [];
-  for (const key of contextKeys) {
-    contextDecls.push(
-      {
-        kind: 'class',
-        mods: 'final',
-        name: key.marker,
-        members: [{ kind: 'ctor', const: true, name: `${key.marker}._`, params: [] }],
-      },
-      {
-        kind: 'const',
-        name: key.constName,
-        init: call(
-          {
-            kind: 'name',
-            name: useSupport('ProtoContextKey'),
-            types: [{ name: key.marker }, sharedData.type(key.type)],
-          },
-          [{ kind: 'string', value: key.debugName }, name(sharedData.same(key.type))]
-        ),
-      }
-    );
-  }
+  for (const key of contextKeys)
+    contextDecls.push(...contextKeyDecls({ ...key, name: key.constName }, sharedData, useSupport));
+  const partDecls = declarations.decls((t) => sharedData.type(t));
 
   return {
     ...(emitsCasts
@@ -2385,6 +2549,7 @@ export function lowerFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(usesSupport ? [{ uri: support }] : []),
+      ...declarations.imports(),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],
     decls: [
@@ -2413,6 +2578,7 @@ export function lowerFlutterLibrary(
         : []),
       ...sharedData.decls(),
       ...contextDecls,
+      ...partDecls,
       ...bodyDecls,
     ],
   };

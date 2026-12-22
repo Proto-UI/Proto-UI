@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "entry.ts:344-387: flutter does not implement capability anatomy. There is no ordered role membership binding."
-}

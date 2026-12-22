@@ -14,14 +14,20 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import type { SharedModules } from '../shared-declarations.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
-import { FLUTTER_GLOBAL_EVENTS } from '../emit/dart-local.ts';
+import {
+  FLUTTER_GLOBAL_EVENTS,
+  supportsDartEffect,
+  supportsDartOperation,
+} from '../emit/dart-local.ts';
 import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
   checkDartName,
   CLASS_RESERVED,
   DATA_MEMBERS,
+  dartMemberName,
   KEYWORDS,
   OBJECT_MEMBERS,
   WIDGET_MEMBERS,
@@ -39,14 +45,6 @@ export interface FlutterAdmission {
   readonly externBindings: ReadonlyMap<string, FlutterBinding>;
   /** The drawing planned for each SVG root the host prints. */
   readonly drawings: ReadonlyMap<SvgView, SvgDrawing>;
-}
-
-export function isSupportedFlutterCapOp(cap: string, op: string): boolean {
-  return (
-    (cap === 'clock' && op === 'now') ||
-    (cap === 'text' && op === 'contains') ||
-    cap === 'preferences'
-  );
 }
 
 export function checkFlutterTopology(body: ComponentBody): void {
@@ -77,7 +75,8 @@ export function checkFlutterTopology(body: ComponentBody): void {
 
 export function admitFlutter(
   unit: LoweredUnit,
-  bindings?: FlutterExternBindings
+  bindings?: FlutterExternBindings,
+  shared: SharedModules = new Map()
 ): FlutterAdmission {
   const { ir } = unit;
   const allBodies = componentBodies(ir);
@@ -103,7 +102,7 @@ export function admitFlutter(
     claimTop(`${body.name}Handle`, `Handle of ${body.name}`, body.source, [body.id]);
   }
   for (const key of ir.keys) {
-    if (key.exportName)
+    if (key.exportName && !shared.has(key.binding.id))
       claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
   }
 
@@ -218,7 +217,7 @@ export function admitFlutter(
     for (const fn of body.behaviors) {
       if (!analysis.reachedBehaviors.has(fn.binding.id)) continue;
       for (const site of analysis.behaviors.get(fn.binding.id)?.capOpSites ?? []) {
-        if (isSupportedFlutterCapOp(site.cap, site.op)) continue;
+        if (supportsDartOperation(site.cap, site.op)) continue;
         reject(
           'host-lowering',
           site.cap === 'text' && site.op === 'fold' ? body.source : (site.source ?? body.source),
@@ -231,7 +230,11 @@ export function admitFlutter(
       walkStmts(fn.body, (stmt) => {
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
-          if (effect.kind === 'call' && effect.effect === 'cap') {
+          if (
+            effect.kind === 'call' &&
+            effect.effect === 'cap' &&
+            !supportsDartEffect(effect.cap, effect.op)
+          ) {
             reject(
               'host-lowering',
               effect.source,
@@ -242,6 +245,16 @@ export function admitFlutter(
         }
       });
     }
+
+    for (const { key, target } of capabilityOf(body.capabilities, 'accessible')?.meta?.relations ??
+      [])
+      if (key !== 'controls' || typeof target !== 'object' || !('kind' in target))
+        reject(
+          'host-lowering',
+          capabilityOf(body.capabilities, 'accessible')!.source,
+          `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
+          [body.id]
+        );
 
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
@@ -278,7 +291,8 @@ export function admitFlutter(
     if (body.projections.length + body.actions.length > 0 || Boolean(focusCommand)) {
       const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
       const seenHandle = new Set<string>();
-      const checkHandle = (name: string, fnId: string) => {
+      const checkHandle = (exposed: string, fnId: string) => {
+        const name = dartMemberName(exposed);
         const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
         checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
         if (seenHandle.has(name))

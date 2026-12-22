@@ -3,6 +3,7 @@ library;
 
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
@@ -192,6 +193,113 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
   @override
   bool updateShouldNotify(ProtoContextProvider<K, T> old) =>
       !identical(old.token, token) || !spec.same(old.snapshot, snapshot);
+}
+
+/// The mounted parts that hold one role under one family root.
+final class ProtoParts<T extends Object> {
+  final Map<T, BuildContext> _members = {};
+
+  void join(BuildContext context, T part) => _members[part] = context;
+  void leave(T part) => _members.remove(part);
+
+  /// The current parts in tree order.
+  List<T> get ordered {
+    final parts = _members.keys.toList();
+    if (parts.length > 1) {
+      final paths = _members.map((part, at) => MapEntry(part, _path(at)));
+      parts.sort((a, b) => _compare(paths[a]!, paths[b]!));
+    }
+    return parts;
+  }
+
+  static List<Element> _path(BuildContext context) {
+    final path = [context as Element];
+    context.visitAncestorElements((element) {
+      path.add(element);
+      return true;
+    });
+    return path.reversed.toList();
+  }
+
+  static int _compare(List<Element> a, List<Element> b) {
+    var fork = 0;
+    while (fork < a.length && fork < b.length && a[fork] == b[fork]) {
+      fork++;
+    }
+    if (fork == a.length || fork == b.length) return a.length - b.length;
+    var order = 0;
+    a[fork - 1].visitChildren((child) {
+      if (order == 0)
+        order = child == a[fork] ? -1 : (child == b[fork] ? 1 : 0);
+    });
+    return order;
+  }
+}
+
+/// Provides one root's parts to the components below it.
+final class ProtoPartScope<F extends Object> extends InheritedWidget {
+  const ProtoPartScope({super.key, required this.parts, required super.child});
+  final F parts;
+  @override
+  bool updateShouldNotify(ProtoPartScope<F> old) =>
+      !identical(old.parts, parts);
+}
+
+/// One component's membership in the family of the nearest root above it.
+final class ProtoPart<F extends Object, T extends Object> {
+  ProtoPart(this.part, this.role);
+  final T part;
+  final ProtoParts<T> Function(F parts) role;
+  F? _parts;
+
+  F? get maybeParts => _parts;
+  F get parts => _parts ?? (throw StateError('Missing anatomy root for $T.'));
+
+  /// Joins after a mount or a move, from `didChangeDependencies`.
+  void attach(BuildContext context) {
+    detach();
+    _parts = context
+        .dependOnInheritedWidgetOfExactType<ProtoPartScope<F>>()
+        ?.parts;
+    if (_parts case final parts?) role(parts).join(context, part);
+  }
+
+  void detach() {
+    if (_parts case final parts?) role(parts).leave(part);
+  }
+}
+
+final Expando<int> _familyIds = Expando();
+int _nextFamilyId = 1;
+
+/// The semantics identifier of the part that holds [role] with [key] in a family.
+String? protoPartId(Object? parts, String role, String key) => parts == null
+    ? null
+    : 'proto-${_familyIds[parts] ??= _nextFamilyId++}-$role-$key';
+
+/// The parts a part controls, as `aria-controls` names them on the web.
+Set<String>? protoControls(Object? parts, String role, String key) {
+  final id = protoPartId(parts, role, key);
+  return id == null ? null : {id};
+}
+
+/// Calls [changed] after a frame that added, removed or reordered the parts of
+/// one role. A keyed reorder tells no part, so each frame compares the order.
+void protoWatchParts<T extends Object>(
+  State owner,
+  ProtoParts<T>? Function() role,
+  void Function(List<T> parts) changed,
+) {
+  List<T>? seen;
+  void check(Duration _) {
+    if (!owner.mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback(check);
+    final previous = seen;
+    final parts = seen = role()?.ordered ?? [];
+    if (previous != null && !listEquals(previous, parts)) changed(parts);
+  }
+
+  WidgetsBinding.instance.addPostFrameCallback(check);
 }
 
 class TokenTheme extends InheritedWidget {

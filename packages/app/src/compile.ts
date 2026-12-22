@@ -127,9 +127,10 @@ const emitters: {
     (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
       bindings: bindings.gpui,
     }),
-  flutter: async (component, { bindings }) =>
+  flutter: async (component, { bindings }, _trustedHostTypes, shared) =>
     (await import('@proto.ui/compiler/targets/flutter')).emitFlutter(component, {
       bindings: bindings.flutter,
+      shared,
     }),
 };
 
@@ -142,6 +143,7 @@ const declarationEmitters: {
   vue2: async () => (await import('@proto.ui/compiler/targets/vue2')).emitVue2Declaration,
   'web-components': async () =>
     (await import('@proto.ui/compiler/targets/web-components')).emitWebComponentsDeclaration,
+  flutter: async () => (await import('@proto.ui/compiler/targets/flutter')).emitFlutterDeclaration,
 };
 
 async function sharedModules(
@@ -250,7 +252,12 @@ export async function compileUnit(
       component,
       project,
       unit.trustedHostTypes,
-      new Map([...shared].map(([id, { name }]) => [id, `./${name}`]))
+      new Map(
+        [...shared].map(([id, { name }]) => [
+          id,
+          unit.target === 'flutter' ? `${name}.dart` : `./${name}`,
+        ])
+      )
     );
     const boundExterns =
       audit && component.externs.length
