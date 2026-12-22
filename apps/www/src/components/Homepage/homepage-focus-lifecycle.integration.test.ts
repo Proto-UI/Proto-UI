@@ -16,7 +16,14 @@ let handle: Handle | undefined;
 const candidates: MaterializedProjectionCandidate[] = [];
 const releases: Array<() => void> = [];
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-const tokens = (element: Element) => (element.getAttribute('data-pui-style') ?? '').split(/\s+/);
+const tokens = (element: Element) =>
+  (element.getAttribute('data-pui-style') || element.className).split(/\s+/);
+const surfaceFocusVisible = (surface: HTMLElement) => {
+  const adapterProps = getElementProps(surface);
+  return adapterProps
+    ? adapterProps.focusVisible
+    : (surface as unknown as { focusVisible?: boolean }).focusVisible;
+};
 
 beforeEach(() => {
   localStorage.clear();
@@ -167,7 +174,7 @@ describe('native-link enhancement reveal and failure boundaries', () => {
       expect(links).toHaveLength(5);
       for (const link of links) {
         expect(link.dataset.siteLinkEnhanced).toBe('true');
-        expect(getElementProps(assertPassiveSurface(link, family))?.focusVisible).toBe(false);
+        expect(surfaceFocusVisible(assertPassiveSurface(link, family))).toBe(false);
       }
       candidate.activate();
       active = true;
@@ -181,13 +188,13 @@ describe('native-link enhancement reveal and failure boundaries', () => {
         expect(link.matches(':focus-visible'), 'controlled native fact').toBe(true);
         expect(link.getAttribute('href')).toBe(f.links[index].getAttribute('href'));
         const surface = assertPassiveSurface(link, family);
-        expect(getElementProps(surface)?.focusVisible).toBe(true);
+        expect(surfaceFocusVisible(surface)).toBe(true);
         expect(tokens(surface).some((token) => /^ring-\d+$/.test(token))).toBe(true);
         expect(tokens(surface)).toContain('forced-colors-focus-outline');
         expect(document.activeElement).not.toBe(surface);
         link.blur();
         await flush();
-        expect(getElementProps(surface)?.focusVisible).toBe(false);
+        expect(surfaceFocusVisible(surface)).toBe(false);
       }
     }, 20_000);
   }
@@ -259,7 +266,7 @@ describe('native-link enhancement reveal and failure boundaries', () => {
     expect(document.activeElement).toBe(link);
     expect(link.getAttribute('href')).toBe('#whitepaper');
     const surface = assertPassiveSurface(link, 'shadcn');
-    await expect.poll(() => getElementProps(surface)?.focusVisible).toBe(true);
+    await expect.poll(() => surfaceFocusVisible(surface)).toBe(true);
     expect(tokens(surface)).toContain('ring-3');
     expect(tokens(surface)).toContain('forced-colors-focus-outline');
   }, 20_000);
