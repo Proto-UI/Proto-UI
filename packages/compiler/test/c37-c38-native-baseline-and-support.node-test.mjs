@@ -28,7 +28,10 @@ const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const compilerRoot = fileURLToPath(new URL('../', import.meta.url));
 const benchmarkDir = new URL('./benchmarks/', import.meta.url);
 const examplesProject = path.join(repoRoot, 'internal/compiler/examples/tsconfig.json');
-const toggleSource = path.join(repoRoot, 'internal/compiler/examples/controlled-toggle.proto.ts.txt');
+const toggleSource = path.join(
+  repoRoot,
+  'internal/compiler/examples/controlled-toggle.proto.ts.txt'
+);
 const badgeSource = path.join(repoRoot, 'internal/compiler/examples/readonly-badge.proto.ts.txt');
 const tabsSource = path.join(
   repoRoot,
@@ -44,18 +47,9 @@ const lucideActivitySource = path.join(
   repoRoot,
   'packages/prototypes/lucide/src/icons/activity.ts'
 );
-const lucideZoomOutSource = path.join(
-  repoRoot,
-  'packages/prototypes/lucide/src/icons/zoom-out.ts'
-);
-const baseButtonSource = path.join(
-  repoRoot,
-  'packages/prototypes/base/src/button/button.proto.ts'
-);
-const baseToggleSource = path.join(
-  repoRoot,
-  'packages/prototypes/base/src/toggle/toggle.proto.ts'
-);
+const lucideZoomOutSource = path.join(repoRoot, 'packages/prototypes/lucide/src/icons/zoom-out.ts');
+const baseButtonSource = path.join(repoRoot, 'packages/prototypes/base/src/button/button.proto.ts');
+const baseToggleSource = path.join(repoRoot, 'packages/prototypes/base/src/toggle/toggle.proto.ts');
 
 const win = new Window({ url: 'http://localhost/' });
 const domGlobals = [
@@ -147,7 +141,11 @@ export default definePrototype({
 });
 `;
 
-function produceAuthored(fileName, publicName, { exportName = 'default', project, sourceOverrides } = {}) {
+function produceAuthored(
+  fileName,
+  publicName,
+  { exportName = 'default', project, sourceOverrides } = {}
+) {
   const program = createProtoProgram({
     rootNames: [fileName],
     currentDirectory: repoRoot,
@@ -168,7 +166,10 @@ function emptyComponentIR(name = 'EmptyBox') {
   });
 }
 
-function emitAllTargets(ir, { reactOptions = { minimumReact: '19.2' }, webBindings, gpuiBindings } = {}) {
+function emitAllTargets(
+  ir,
+  { reactOptions = { minimumReact: '19.2' }, webBindings, gpuiBindings } = {}
+) {
   return {
     react: emitReact(ir, { ...reactOptions, ...(webBindings ? { bindings: webBindings } : {}) }),
     vue3: emitVue3(ir, webBindings ? { bindings: webBindings } : {}),
@@ -401,7 +402,10 @@ function validateGpuiSupportAgainstModel(rustSource, model, label) {
       referenced.add(info.name);
       continue;
     }
-    const re = new RegExp(`\\b${alias}::([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)`, 'g');
+    const re = new RegExp(
+      `\\b${alias}::([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)`,
+      'g'
+    );
     const hits = [...body.matchAll(re)];
     assert.ok(hits.length > 0, `${label}: unused GPUI support alias ${alias}`);
     for (const hit of hits) {
@@ -457,7 +461,9 @@ function measureRustFootprint(rustSource, structName) {
         .map((line) => line.trim())
         .filter((line) => line && !line.startsWith('//') && line.includes(':')).length
     : 0;
-  const crateDeps = [...new Set([...rustSource.matchAll(/use\s+::([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]))].sort();
+  const crateDeps = [
+    ...new Set([...rustSource.matchAll(/use\s+::([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1])),
+  ].sort();
   return {
     lines,
     sourceBytes: buf.byteLength,
@@ -882,7 +888,11 @@ const EXPECTED_TOGGLE_TRACE = {
   uncontrolled: {
     initial: snap(true, false, 'On', 1, []),
     timeline: [
-      { label: 'click', outcome: null, snapshot: snap(false, false, 'Off', 2, [evSnap(false, false)]) },
+      {
+        label: 'click',
+        outcome: null,
+        snapshot: snap(false, false, 'Off', 2, [evSnap(false, false)]),
+      },
       {
         label: 'activate',
         outcome: 'committed',
@@ -909,8 +919,16 @@ const EXPECTED_TOGGLE_TRACE = {
   controlled: {
     initial: snap(false, false, 'Off', 1, []),
     timeline: [
-      { label: 'request', outcome: 'committed', snapshot: snap(false, false, 'Off', 1, [evSnap(true, false)]) },
-      { label: 'accept-update', outcome: null, snapshot: snap(true, false, 'On', 2, [evSnap(true, false)]) },
+      {
+        label: 'request',
+        outcome: 'committed',
+        snapshot: snap(false, false, 'Off', 1, [evSnap(true, false)]),
+      },
+      {
+        label: 'accept-update',
+        outcome: null,
+        snapshot: snap(true, false, 'On', 2, [evSnap(true, false)]),
+      },
       {
         label: 'reject-request',
         outcome: 'committed',
@@ -990,7 +1008,10 @@ async function runToggleTrace(target, Component) {
   }
   return {
     uncontrolled: await runOne({ defaultActive: true, disabled: false }, UNCONTROLLED_STEPS),
-    controlled: await runOne({ active: false, defaultActive: true, disabled: false }, CONTROLLED_STEPS),
+    controlled: await runOne(
+      { active: false, defaultActive: true, disabled: false },
+      CONTROLLED_STEPS
+    ),
   };
 }
 
@@ -1048,8 +1069,16 @@ test('C37: empty component matches independent handwritten native baselines acro
 
   for (const [target, hwFile, ext, deps] of webTargets) {
     const hwSource = await readFile(new URL(hwFile, benchmarkDir), 'utf8');
-    assert.doesNotMatch(hwSource, /@proto\.ui\/compiler|@proto\.ui\/core/, `${target} handwritten empty must be independent`);
-    assert.equal(parseTsSupportImports(emitted[target]).runtimeBindings.length, 0, `${target} empty must emit 0 support imports`);
+    assert.doesNotMatch(
+      hwSource,
+      /@proto\.ui\/compiler|@proto\.ui\/core/,
+      `${target} handwritten empty must be independent`
+    );
+    assert.equal(
+      parseTsSupportImports(emitted[target]).runtimeBindings.length,
+      0,
+      `${target} empty must emit 0 support imports`
+    );
 
     // Strict TypeScript typechecking for both generated and handwritten baselines.
     typecheckNativeModule([emitted[target]], target);
@@ -1070,9 +1099,14 @@ test('C37: empty component matches independent handwritten native baselines acro
     }
 
     // Production bundle footprint comparison (zero retained support for both).
-    const genCost = await measureWebBundle(workspace, `empty-gen-${target}.${ext}`, emitted[target], {
-      expectZeroSupport: true,
-    });
+    const genCost = await measureWebBundle(
+      workspace,
+      `empty-gen-${target}.${ext}`,
+      emitted[target],
+      {
+        expectZeroSupport: true,
+      }
+    );
     const hwCost = await measureWebBundle(workspace, `empty-hw-${target}.${ext}`, hwSource, {
       expectZeroSupport: true,
     });
@@ -1087,12 +1121,20 @@ test('C37: empty component matches independent handwritten native baselines acro
 
   // GPUI (Rust) empty component baseline comparison.
   const hwGpuiEmpty = await readFile(new URL('handwritten-gpui-empty.rs.in', benchmarkDir), 'utf8');
-  assert.doesNotMatch(hwGpuiEmpty, /proto_ui_gpui_support/, 'handwritten GPUI empty must be independent');
+  assert.doesNotMatch(
+    hwGpuiEmpty,
+    /proto_ui_gpui_support/,
+    'handwritten GPUI empty must be independent'
+  );
   assertStaticRustValid(emitted.gpui, 'generated/gpui-empty');
   assertStaticRustValid(hwGpuiEmpty, 'handwritten/gpui-empty');
   const genGpuiEmpty = measureRustFootprint(emitted.gpui, 'EmptyBox');
   const hwGpuiEmptyMetrics = measureRustFootprint(hwGpuiEmpty, 'EmptyBox');
-  assert.deepEqual(genGpuiEmpty.supportImports, [], 'generated GPUI empty must emit 0 proto_ui_gpui_support imports');
+  assert.deepEqual(
+    genGpuiEmpty.supportImports,
+    [],
+    'generated GPUI empty must emit 0 proto_ui_gpui_support imports'
+  );
   assert.deepEqual(hwGpuiEmptyMetrics.supportImports, []);
   assert.deepEqual(genGpuiEmpty.crateDeps, ['gpui']);
   assert.deepEqual(hwGpuiEmptyMetrics.crateDeps, ['gpui']);
@@ -1165,12 +1207,28 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
     const HwComp = loadTsModule(hwSource, deps).ControlledToggle;
     const genTrace = await runToggleTrace(target, GenComp);
     const hwTrace = await runToggleTrace(target, HwComp);
-    assert.deepEqual(genTrace, EXPECTED_TOGGLE_TRACE, `${target} generated must match independent expected trace`);
-    assert.deepEqual(hwTrace, EXPECTED_TOGGLE_TRACE, `${target} handwritten must match independent expected trace`);
-    assert.deepEqual(genTrace, hwTrace, `${target} generated and handwritten traces must match identically`);
+    assert.deepEqual(
+      genTrace,
+      EXPECTED_TOGGLE_TRACE,
+      `${target} generated must match independent expected trace`
+    );
+    assert.deepEqual(
+      hwTrace,
+      EXPECTED_TOGGLE_TRACE,
+      `${target} handwritten must match independent expected trace`
+    );
+    assert.deepEqual(
+      genTrace,
+      hwTrace,
+      `${target} generated and handwritten traces must match identically`
+    );
 
     // Production bundle footprint & retained support comparison.
-    const genCost = await measureWebBundle(workspace, `toggle-gen-${target}.${ext}`, emitted[target]);
+    const genCost = await measureWebBundle(
+      workspace,
+      `toggle-gen-${target}.${ext}`,
+      emitted[target]
+    );
     const hwCost = await measureWebBundle(workspace, `toggle-hw-${target}.${ext}`, hwSource, {
       expectZeroSupport: true,
     });
@@ -1182,7 +1240,9 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
     // Runtime mount/update/action timing & heap delta.
     const genRuntime = await sampleToggleRuntime(target, GenComp);
     const hwRuntime = await sampleToggleRuntime(target, HwComp);
-    assert.ok(Number.isFinite(genRuntime.medianMountMs) && Number.isFinite(hwRuntime.medianMountMs));
+    assert.ok(
+      Number.isFinite(genRuntime.medianMountMs) && Number.isFinite(hwRuntime.medianMountMs)
+    );
 
     t.diagnostic(
       `C37 toggle/${target}: gen(src=${genCost.sourceBytes}B min=${genCost.minifiedBytes}B gzip=${genCost.gzipBytes}B brotli=${genCost.brotliBytes}B support=${genCost.retainedSupportBytes}B mount=${genRuntime.medianMountMs.toFixed(3)}ms upd=${genRuntime.medianUpdateMs.toFixed(3)}ms act=${genRuntime.medianActionMs.toFixed(3)}ms) vs hw(src=${hwCost.sourceBytes}B min=${hwCost.minifiedBytes}B gzip=${hwCost.gzipBytes}B brotli=${hwCost.brotliBytes}B support=0B mount=${hwRuntime.medianMountMs.toFixed(3)}ms upd=${hwRuntime.medianUpdateMs.toFixed(3)}ms act=${hwRuntime.medianActionMs.toFixed(3)}ms)`
@@ -1205,8 +1265,15 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
   // GPUI (Rust) ControlledToggle & readonly AuthoringBadge baseline comparison
   // (behavioral equivalence in pinned GPUI TestAppContext is executed by gpui-target.node-test.mjs
   // via consumers/gpui/tests/handwritten_baseline/mod.rs).
-  const hwGpuiToggle = await readFile(new URL('handwritten-gpui-toggle.rs.in', benchmarkDir), 'utf8');
-  assert.doesNotMatch(hwGpuiToggle, /proto_ui_gpui_support/, 'handwritten GPUI toggle must be independent');
+  const hwGpuiToggle = await readFile(
+    new URL('handwritten-gpui-toggle.rs.in', benchmarkDir),
+    'utf8'
+  );
+  assert.doesNotMatch(
+    hwGpuiToggle,
+    /proto_ui_gpui_support/,
+    'handwritten GPUI toggle must be independent'
+  );
   assertStaticRustValid(emitted.gpui, 'generated/gpui-toggle');
   assertStaticRustValid(hwGpuiToggle, 'handwritten/gpui-toggle');
   for (const [label, src] of [
@@ -1219,7 +1286,11 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
     assert.match(src, /pub struct ControlledToggleProjection\b/, `${label}: Projection struct`);
     assert.match(src, /pub enum ControlledToggleSignal\b/, `${label}: Signal enum`);
     assert.match(src, /activeChange\(ControlledToggleData1\)/, `${label}: activeChange signal`);
-    assert.match(src, /impl g::EventEmitter<ControlledToggleSignal> for ControlledToggle\b/, `${label}: EventEmitter`);
+    assert.match(
+      src,
+      /impl g::EventEmitter<ControlledToggleSignal> for ControlledToggle\b/,
+      `${label}: EventEmitter`
+    );
     assert.match(src, /pub struct ControlledToggleInputError\b/, `${label}: InputError struct`);
     assert.match(src, /pub struct ControlledToggleActions\b/, `${label}: Actions facade`);
     assert.match(src, /pub fn actions\b/, `${label}: actions(cx) accessor`);
@@ -1238,10 +1309,19 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
   assert.deepEqual(hwGpui.crateDeps, ['gpui']);
 
   // GPUI readonly AuthoringBadge baseline comparison (ZERO support imports on both!).
-  const badgeIrForGpui = produceAuthored(badgeSource, 'AuthoringBadge', { project: examplesProject });
+  const badgeIrForGpui = produceAuthored(badgeSource, 'AuthoringBadge', {
+    project: examplesProject,
+  });
   const genGpuiBadgeSrc = emitGpui(badgeIrForGpui);
-  const hwGpuiBadgeSrc = await readFile(new URL('handwritten-gpui-badge.rs.in', benchmarkDir), 'utf8');
-  assert.doesNotMatch(hwGpuiBadgeSrc, /proto_ui_gpui_support/, 'handwritten GPUI badge must be independent');
+  const hwGpuiBadgeSrc = await readFile(
+    new URL('handwritten-gpui-badge.rs.in', benchmarkDir),
+    'utf8'
+  );
+  assert.doesNotMatch(
+    hwGpuiBadgeSrc,
+    /proto_ui_gpui_support/,
+    'handwritten GPUI badge must be independent'
+  );
   assertStaticRustValid(genGpuiBadgeSrc, 'generated/gpui-badge');
   assertStaticRustValid(hwGpuiBadgeSrc, 'handwritten/gpui-badge');
   for (const [label, src] of [
@@ -1265,13 +1345,19 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
     new URL('./consumers/gpui/tests/handwritten_baseline/mod.rs', import.meta.url),
     'utf8'
   );
-  const gpuiTargetRunner = await readFile(new URL('./gpui-target.node-test.mjs', import.meta.url), 'utf8');
+  const gpuiTargetRunner = await readFile(
+    new URL('./gpui-target.node-test.mjs', import.meta.url),
+    'utf8'
+  );
   assert.match(gpuiBaselineHarness, /trait ToggleSubject\b/);
   assert.match(gpuiBaselineHarness, /impl ToggleSubject for gen_toggle::ControlledToggle\b/);
   assert.match(gpuiBaselineHarness, /impl ToggleSubject for hw_toggle::ControlledToggle\b/);
   assert.match(gpuiBaselineHarness, /struct BrokenToggle\b/);
   assert.match(gpuiBaselineHarness, /trait BadgeSubject\b/);
-  assert.match(gpuiBaselineHarness, /gpui_generated_and_handwritten_empty_views_mount_and_render_identically\b/);
+  assert.match(
+    gpuiBaselineHarness,
+    /gpui_generated_and_handwritten_empty_views_mount_and_render_identically\b/
+  );
   assert.match(gpuiTargetRunner, /handwritten-gpui-toggle\.rs\.in/);
   assert.match(gpuiTargetRunner, /handwritten-gpui-empty\.rs\.in/);
   assert.match(gpuiTargetRunner, /handwritten-gpui-badge\.rs\.in/);
@@ -1383,14 +1469,22 @@ test('C38: empty, static SVG/readonly, and minimal interactive components emit o
     for (const [target, code] of Object.entries(webOutputs)) {
       const { byModule } = parseTsSupportImports(code);
       for (const forbidden of forbiddenForPureSvg) {
-        assert.equal(byModule.has(forbidden), false, `${iconName}/${target} must not import ${forbidden}`);
+        assert.equal(
+          byModule.has(forbidden),
+          false,
+          `${iconName}/${target} must not import ${forbidden}`
+        );
       }
       assertEveryTsSupportImportUsed(code, `${iconName}/${target}`);
       const expectedModules =
         target === 'web-components'
           ? ['@proto.ui/compiler/support/elements', '@proto.ui/compiler/support/values']
           : ['@proto.ui/compiler/support/values'];
-      assert.deepEqual([...byModule.keys()].sort(), expectedModules, `${iconName}/${target} exact support modules`);
+      assert.deepEqual(
+        [...byModule.keys()].sort(),
+        expectedModules,
+        `${iconName}/${target} exact support modules`
+      );
       assert.deepEqual(
         byModule.get('@proto.ui/compiler/support/values'),
         ['readNumber', 'readText'],
@@ -1432,7 +1526,11 @@ test('C38: empty, static SVG/readonly, and minimal interactive components emit o
     const iconGpui = emitGpui(produceAuthored(iconFile, iconName));
     const checked = validateGpuiSupportAgainstModel(iconGpui, gpuiModelForSvg, `${iconName}/gpui`);
     assert.deepEqual(checked.imports, ['self as p'], `${iconName}/gpui must import only self as p`);
-    assert.deepEqual([...checked.referenced], ['SvgBuilder'], `${iconName}/gpui must reference only SvgBuilder`);
+    assert.deepEqual(
+      [...checked.referenced],
+      ['SvgBuilder'],
+      `${iconName}/gpui must reference only SvgBuilder`
+    );
   }
 
   // GPUI readonly StatusBadge must also emit ZERO proto_ui_gpui_support imports!
@@ -1464,7 +1562,11 @@ test('C38: empty, static SVG/readonly, and minimal interactive components emit o
   for (const target of ['react', 'vue3', 'vue2', 'web-components']) {
     assertEveryTsSupportImportUsed(toggleOut[target], `ControlledToggle/${target}`);
     const ext = target === 'react' ? 'tsx' : 'ts';
-    const bundled = await measureWebBundle(workspace, `audit-toggle-${target}.${ext}`, toggleOut[target]);
+    const bundled = await measureWebBundle(
+      workspace,
+      `audit-toggle-${target}.${ext}`,
+      toggleOut[target]
+    );
     for (const dead of deadForToggle) {
       assert.equal(
         bundled.text.includes(dead),
@@ -1499,7 +1601,11 @@ test('C38: empty, static SVG/readonly, and minimal interactive components emit o
         '@proto.ui/compiler/support/material',
         '@proto.ui/compiler/support/native-controls',
       ]) {
-        assert.equal(byModule.has(unreached), false, `${name}/${target} must not import ${unreached}`);
+        assert.equal(
+          byModule.has(unreached),
+          false,
+          `${name}/${target} must not import ${unreached}`
+        );
       }
     }
   }
@@ -1515,9 +1621,18 @@ test('C38: positive and negative support closure proofs hold across all 5 offici
 
   const corpus = [
     { name: 'EmptyBox', ir: emptyComponentIR('EmptyBox') },
-    { name: 'StatusBadge', ir: produceAuthored(badgeSource, 'StatusBadge', { project: examplesProject }) },
-    { name: 'ControlledToggle', ir: produceAuthored(toggleSource, 'ControlledToggle', { project: examplesProject }) },
-    { name: 'LevelOwner', ir: produceAuthored(contextOwnerSource, 'LevelOwner', { project: contextProject }) },
+    {
+      name: 'StatusBadge',
+      ir: produceAuthored(badgeSource, 'StatusBadge', { project: examplesProject }),
+    },
+    {
+      name: 'ControlledToggle',
+      ir: produceAuthored(toggleSource, 'ControlledToggle', { project: examplesProject }),
+    },
+    {
+      name: 'LevelOwner',
+      ir: produceAuthored(contextOwnerSource, 'LevelOwner', { project: contextProject }),
+    },
     {
       name: 'TabsOwner',
       ir: produceAuthored(tabsSource, 'TabsOwner', { project: examplesProject }),
@@ -1561,7 +1676,13 @@ test('C38: positive and negative support closure proofs hold across all 5 offici
     ['react', 'tsx', '@proto.ui/compiler/support/react', 'useFixedInputs', 'useOptionalContext'],
     ['vue3', 'ts', '@proto.ui/compiler/support/actions', 'LiveInputs', 'sendSignal'],
     ['vue2', 'ts', '@proto.ui/compiler/support/values', 'acceptedInputs', 'readNumberList'],
-    ['web-components', 'ts', '@proto.ui/compiler/support/elements', 'upgradeProperties', 'bindPress'],
+    [
+      'web-components',
+      'ts',
+      '@proto.ui/compiler/support/elements',
+      'upgradeProperties',
+      'bindPress',
+    ],
   ];
 
   for (const [target, ext, supportModule, reachedExport, unreachedExport] of webNegCases) {
@@ -1692,7 +1813,15 @@ function runGit(args, { binary = false, input } = {}) {
 
 function collectWorkingTreeInventory(scopes) {
   const relFiles = new Set();
-  const gitOut = runGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...scopes]);
+  const gitOut = runGit([
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '-z',
+    '--',
+    ...scopes,
+  ]);
   if (gitOut !== null) {
     for (const rel of gitOut.split('\0')) {
       if (rel && !SOURCE_SKIP_EXT.test(rel)) relFiles.add(rel);
@@ -1762,7 +1891,15 @@ function collectGitTreeInventory(rev, scopes) {
 }
 
 function collectGitNumstat(baseRev, headRev, scopes) {
-  const out = runGit(['diff', '--numstat', '-z', '--no-renames', `${baseRev}..${headRev}`, '--', ...scopes]);
+  const out = runGit([
+    'diff',
+    '--numstat',
+    '-z',
+    '--no-renames',
+    `${baseRev}..${headRev}`,
+    '--',
+    ...scopes,
+  ]);
   if (out === null) return null;
   let added = 0;
   let deleted = 0;

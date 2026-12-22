@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ElementProvider, bindViewEpoch, createElementContext, requestContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -80,21 +80,9 @@ type Data2 = {
     readonly orientation: string;
     readonly value: string;
 };
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ activationMode: readText(ownMember(o, "activationMode", $o), $o + ".activationMode"), activeValue: readText(ownMember(o, "activeValue", $o), $o + ".activeValue"), controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), orientation: readText(ownMember(o, "orientation", $o), $o + ".orientation"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
-}
 type Data5 = {
     readonly variant: string;
 };
-function readData5($v: unknown, $o: string): Data5 {
-    return (o => Object.freeze({ variant: readText(ownMember(o, "variant", $o), $o + ".variant") }))(readObject($v, $o));
-}
-function sameData5(a: Data5, b: Data5): boolean {
-    return a.variant === b.variant;
-}
 type Data6 = {};
 type Data7 = {
     readonly kind: "none";

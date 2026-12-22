@@ -1,5 +1,6 @@
 /** Checked ESM task bindings and result declarations for TypeScript modules. */
 import ts from 'typescript';
+import type { SharedModules } from '../shared-declarations.ts';
 import type { SourceSpan } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import {
@@ -17,6 +18,8 @@ export interface TsEmitOptions {
   bindings?: EsmExternBindings;
   trustedHostTypes?: boolean;
   componentName?: string;
+  /** Modules that declare a Context key or anatomy family of this component, by its id. */
+  shared?: SharedModules;
 }
 
 export function moduleExports(unit: LoweredUnit) {

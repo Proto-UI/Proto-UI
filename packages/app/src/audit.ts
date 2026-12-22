@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { OUTPUT_EXTENSIONS } from './compile.ts';
+import { OUTPUT_EXTENSIONS, type SharedModule } from './compile.ts';
 import type { Project, Unit } from './project.ts';
 
 const compilerRequire = createRequire(import.meta.resolve('@proto.ui/compiler/frontend'));
@@ -44,7 +44,8 @@ export async function auditUnit(
   project: Project,
   unit: Unit,
   text: string,
-  reached: string[]
+  reached: string[],
+  shared: readonly SharedModule[] = []
 ): Promise<UnitAudit> {
   const bindings = project.bindings[unit.target];
   const audit: UnitAudit = {
@@ -83,6 +84,23 @@ export async function auditUnit(
       write: false,
       logLevel: 'silent',
       external: ['react', 'react-dom', 'vue', ...modules],
+      // The files on disk may be missing or older than what this unit imports.
+      plugins: [
+        {
+          name: 'shared-declarations',
+          setup({ onResolve, onLoad }) {
+            const texts = new Map(shared.map(({ name, text }) => [`./${name}`, text]));
+            onResolve({ filter: /^\.\// }, ({ path: specifier }) =>
+              texts.has(specifier) ? { path: specifier, namespace: 'shared' } : undefined
+            );
+            onLoad({ filter: /./, namespace: 'shared' }, ({ path: specifier }) => ({
+              contents: texts.get(specifier)!,
+              loader: 'ts',
+              resolveDir,
+            }));
+          },
+        },
+      ],
     });
     audit.minifiedBundleBytes = bundle.outputFiles[0]!.contents.byteLength;
   } catch (error) {

@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ElementProvider, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type Data0 = {};
 type Data1 = {

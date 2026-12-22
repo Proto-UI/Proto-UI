@@ -1,6 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { ElementProvider, createElementContext } from "@proto.ui/compiler/support/elements";
-import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
 const ACTIVE = createElementContext<Data0>("active");
 interface ObservedEvents {
     readonly changed: globalThis.CustomEvent<boolean>;
@@ -26,12 +25,6 @@ interface Observed {
 type Data0 = {
     readonly active: boolean;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ active: readBool(ownMember(o, "active", $o), $o + ".active") }))(readObject($v, $o));
-}
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.active === b.active;
-}
 function provide_active(active_2: boolean): Data0 {
     return Object.freeze({ active: active_2 });
 }

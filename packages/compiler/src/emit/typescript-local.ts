@@ -10,6 +10,7 @@ import {
   viewNodes,
   lookupDataType,
   type AnatomyFamilyIR,
+  type ComponentIR,
   type AnatomyRole,
   type CapabilityUse,
   type Expr,
@@ -31,6 +32,7 @@ import {
   type BodyAnalysis,
   type LoweredUnit,
 } from '../middle.ts';
+import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
@@ -178,9 +180,29 @@ export interface LocalStorage {
   initialize(value: ts.Expression): readonly ts.Statement[];
   write(value: ts.Expression): readonly ts.Statement[];
 }
-export interface LocalHostContext {
+/** What a host needs to declare a Context key or an anatomy family of a module. */
+export interface DeclarationContext {
   names: NameAllocator;
   imports: ImportBag;
+  /** Module statements of the host's keys and families, in declaration order. */
+  declarations: ts.Statement[];
+}
+/** The value of a key, in parts. Each is lowered when a host asks, because lowering one adds
+ * its types and helpers to the module. */
+export interface ContextValue {
+  type(): ts.TypeNode;
+  check(): ts.Expression;
+  same(): ts.Expression;
+}
+/** The host's native identity for keys and families. `imported` names one that another
+ * module declares, so nothing is declared here. */
+export interface DeclarationHost {
+  contextKey(key: ContextKeyIR, value: ContextValue, imported?: string): ts.Expression;
+  family(table: string, channel: string, imported?: boolean): ts.Expression;
+}
+export type DeclarationBinding = (context: DeclarationContext) => DeclarationHost;
+
+export interface LocalHostContext extends DeclarationContext {
   localName: string;
   authoredName: string;
   propsName: string;
@@ -227,7 +249,7 @@ export interface ContextPublication {
   contexts: readonly number[];
 }
 export interface NativeAnatomyHost {
-  family(table: string, channel: string): ts.Expression;
+  family: DeclarationHost['family'];
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
   provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;
 }
@@ -275,12 +297,7 @@ export interface LocalHost {
     spec: NativeSignal,
     component: string
   ): ts.Expression | ((args: readonly ts.Expression[]) => ts.Expression) | undefined;
-  contextKey(
-    key: ContextKeyIR,
-    type: ts.TypeNode,
-    check: ts.Expression,
-    same: ts.Expression
-  ): ts.Expression;
+  contextKey: DeclarationHost['contextKey'];
   contextRead(
     key: ts.Expression,
     type: ts.TypeNode,
@@ -426,28 +443,7 @@ interface BodyAnatomyClaim {
   readonly subs: readonly PartSubscription[];
 }
 
-export function lowerLocalModule(
-  unit: LoweredUnit,
-  bindHost: LocalHostBinding,
-  options: {
-    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
-    bindings?: EsmExternBindings;
-    identifierExports?: boolean;
-    publicName?: string;
-    localName?: string;
-    trustedHostTypes?: boolean;
-    reservedGlobals?: readonly string[];
-  } = {}
-): ts.SourceFile {
-  const ir = unit.ir;
-  const blocker = localModuleBlocker(unit);
-  if (blocker)
-    reject(
-      'host-lowering',
-      ir.source,
-      `The ${unit.target} target does not lower this component yet: ${blocker}.`,
-      [ir.id]
-    );
+function moduleNames(reserved: readonly string[] = []): NameAllocator {
   const names = new NameAllocator();
   for (const name of [
     'Object',
@@ -462,10 +458,187 @@ export function lowerLocalModule(
     'AbortSignal',
     'performance',
     'HTMLElement',
+    ...reserved,
   ])
     names.take(name);
-  for (const name of options.reservedGlobals ?? []) names.take(name);
+  return names;
+}
+
+function moduleData(ir: Pick<ComponentIR, 'types'>, names: NameAllocator, imports: ImportBag) {
+  const data: DataContext = {
+    ir,
+    dataUsage: allocDataUsage(ir, names),
+    needSameTokens: false,
+    sameTokensName: names.take('sameTokens'),
+  };
+  const support = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  return {
+    data,
+    typeOf: (type: ValueType) => tsTypeNode(data, type),
+    readValue: moduleValueReader(data, support),
+  };
+}
+
+function contextValue(
+  key: ContextKeyIR,
+  { data, typeOf, readValue }: ReturnType<typeof moduleData>
+): ContextValue {
+  const closure = (parameters: readonly string[], body: ts.Expression) =>
+    f.createArrowFunction(
+      undefined,
+      undefined,
+      parameters.map((name) => param(name)),
+      undefined,
+      undefined,
+      body
+    );
+  const origin = `Context ${JSON.stringify(key.debugName)}`;
+  return {
+    type: () => typeOf(key.binding.type),
+    check: () =>
+      closure(
+        ['$contextValue'],
+        readValue(key.binding.type, id('$contextValue'), f.createStringLiteral(origin))
+      ),
+    same: () =>
+      closure(
+        ['$contextLeft', '$contextRight'],
+        lowerEquality(data, key.binding.type, id('$contextLeft'), id('$contextRight'), true)
+      ),
+  };
+}
+
+function familyNames(family: AnatomyFamilyIR): { parts: string; domain: string } {
+  const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
+  const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
+  return { parts: `${title}Parts`, domain: `${title}Domain` };
+}
+
+function partsInterface(
+  family: AnatomyFamilyIR,
+  table: string,
+  typeOf: (type: ValueType) => ts.TypeNode,
+  imports: ImportBag
+): ts.Statement {
+  return f.createInterfaceDeclaration(
+    undefined,
+    table,
+    undefined,
+    undefined,
+    family.roles.map((role) =>
+      readonlyField(
+        role.name,
+        f.createTypeLiteralNode([
+          ...role.states.map((state) =>
+            readonlyField(state.name, f.createFunctionTypeNode(undefined, [], typeOf(state.type)))
+          ),
+          ...role.actions.map((action) =>
+            readonlyField(
+              action.name,
+              f.createFunctionTypeNode(
+                undefined,
+                action.params.map((type, index) => param(`a${index}`, typeOf(type))),
+                f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+              )
+            )
+          ),
+          ...(role.focusSelf
+            ? [
+                readonlyField(
+                  'focusSelf',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [
+                      f.createParameterDeclaration(
+                        undefined,
+                        undefined,
+                        'options',
+                        f.createToken(ts.SyntaxKind.QuestionToken),
+                        f.createTypeReferenceNode(
+                          imports.add(
+                            '@proto.ui/compiler/support/traits',
+                            'FocusRequestOptions',
+                            'FocusRequestOptions',
+                            true
+                          )
+                        )
+                      ),
+                    ],
+                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                  )
+                ),
+              ]
+            : []),
+        ])
+      )
+    )
+  );
+}
+
+/** Print the module that declares one Context key or anatomy family for its users. */
+export function lowerSharedModule(
+  ir: ComponentIR,
+  declaration: string,
+  bindHost: DeclarationBinding,
+  fileExtension: string,
+  reservedGlobals?: readonly string[]
+): ts.SourceFile {
+  const { types, key, family } = sharedDeclaration(ir, declaration);
+  const names = moduleNames(reservedGlobals);
   const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
+  const host = bindHost({ names, imports, declarations });
+  const module = moduleData({ types }, names, imports);
+  if (key) host.contextKey(key, contextValue(key, module));
+  else {
+    const { parts, domain } = familyNames(family);
+    const table = names.take(parts);
+    const channel = names.take(domain);
+    declarations.push(partsInterface(family, table, module.typeOf, imports));
+    host.family(table, channel);
+    const exported = (local: string, name: string, typeOnly: boolean) =>
+      f.createExportSpecifier(typeOnly, local === name ? undefined : id(local), id(name));
+    declarations.push(
+      f.createExportDeclaration(
+        undefined,
+        false,
+        f.createNamedExports([exported(channel, domain, false), exported(table, parts, true)])
+      )
+    );
+  }
+  return sourceFile(
+    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(module.data)],
+    `${key?.binding.name ?? family!.debugName}${fileExtension}`
+  );
+}
+
+export function lowerLocalModule(
+  unit: LoweredUnit,
+  bindHost: LocalHostBinding,
+  options: {
+    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
+    bindings?: EsmExternBindings;
+    identifierExports?: boolean;
+    publicName?: string;
+    localName?: string;
+    trustedHostTypes?: boolean;
+    reservedGlobals?: readonly string[];
+    shared?: SharedModules;
+  } = {}
+): ts.SourceFile {
+  const ir = unit.ir;
+  const blocker = localModuleBlocker(unit);
+  if (blocker)
+    reject(
+      'host-lowering',
+      ir.source,
+      `The ${unit.target} target does not lower this component yet: ${blocker}.`,
+      [ir.id]
+    );
+  const names = moduleNames(options.reservedGlobals);
+  const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
   const claim = moduleExports(unit);
   const componentBodies = [ir, ...ir.components];
   const components = componentBodies.map((body) => {
@@ -535,6 +708,7 @@ export function lowerLocalModule(
     const host = bindHost({
       names,
       imports,
+      declarations,
       localName,
       authoredName: body.name,
       propsName,
@@ -567,16 +741,7 @@ export function lowerLocalModule(
   )
     throw new TypeError('A material root needs a host that commits its view.');
   const root = components[0]!;
-  const data: DataContext = {
-    ir,
-    dataUsage: allocDataUsage(ir, names),
-    needSameTokens: false,
-    sameTokensName: names.take('sameTokens'),
-  };
-  const typeOf = (type: ValueType) => tsTypeNode(data, type);
-  const support = (name: string) =>
-    id(imports.add('@proto.ui/compiler/support/values', name, name));
-  const readValue = moduleValueReader(data, support);
+  const { data, typeOf, readValue } = moduleData(ir, names, imports);
   const externs = bindTaskExterns(
     unit,
     data,
@@ -611,99 +776,27 @@ export function lowerLocalModule(
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
     if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
-    const raw = id('$contextValue'),
-      left = id('$contextLeft'),
-      right = id('$contextRight'),
-      origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`),
-      check = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextValue')],
-        undefined,
-        undefined,
-        readValue(key.binding.type, raw, origin)
-      ),
-      same = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextLeft'), param('$contextRight')],
-        undefined,
-        undefined,
-        lowerEquality(data, key.binding.type, left, right, true)
-      );
+    const module = options.shared?.get(key.binding.id);
     contextKeys.set(
       key.binding.id,
-      root.host.contextKey(key, typeOf(key.binding.type), check, same)
+      root.host.contextKey(
+        key,
+        contextValue(key, { data, typeOf, readValue }),
+        module && imports.add(module, key.binding.name)
+      )
     );
   }
   const anatomyFamilies = new Map<string, ModuleAnatomyFamily>();
   const anatomyDeclarations: ts.Statement[] = [];
   for (const family of ir.families ?? []) {
     if (!root.host.anatomy) throw new TypeError('Expected an admitted native anatomy host.');
-    const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
-    const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
-    const table = names.take(`${title}Parts`);
-    const channelName = names.take(`${title}Domain`);
+    const module = options.shared?.get(family.id);
+    const { parts, domain } = familyNames(family);
+    const table = module ? imports.add(module, parts, parts, true) : names.take(parts);
+    const channelName = module ? imports.add(module, domain) : names.take(domain);
     const slot = `part_${family.id.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-    const channel = root.host.anatomy.family(table, channelName);
-    anatomyDeclarations.push(
-      f.createInterfaceDeclaration(
-        undefined,
-        table,
-        undefined,
-        undefined,
-        family.roles.map((role) =>
-          readonlyField(
-            role.name,
-            f.createTypeLiteralNode([
-              ...role.states.map((state) =>
-                readonlyField(
-                  state.name,
-                  f.createFunctionTypeNode(undefined, [], typeOf(state.type))
-                )
-              ),
-              ...role.actions.map((action) =>
-                readonlyField(
-                  action.name,
-                  f.createFunctionTypeNode(
-                    undefined,
-                    action.params.map((type, index) => param(`a${index}`, typeOf(type))),
-                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                  )
-                )
-              ),
-              ...(role.focusSelf
-                ? [
-                    readonlyField(
-                      'focusSelf',
-                      f.createFunctionTypeNode(
-                        undefined,
-                        [
-                          f.createParameterDeclaration(
-                            undefined,
-                            undefined,
-                            'options',
-                            f.createToken(ts.SyntaxKind.QuestionToken),
-                            f.createTypeReferenceNode(
-                              imports.add(
-                                '@proto.ui/compiler/support/traits',
-                                'FocusRequestOptions',
-                                'FocusRequestOptions',
-                                true
-                              )
-                            )
-                          ),
-                        ],
-                        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                      )
-                    ),
-                  ]
-                : []),
-            ])
-          )
-        )
-      )
-    );
+    const channel = root.host.anatomy.family(table, channelName, module !== undefined);
+    if (!module) anatomyDeclarations.push(partsInterface(family, table, typeOf, imports));
     anatomyFamilies.set(family.id, { family, table, channel, slot });
   }
   const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
@@ -748,6 +841,7 @@ export function lowerLocalModule(
     [
       ...imports.declarations(),
       ...anatomyDeclarations,
+      ...declarations,
       ...hostDeclarations,
       ...lowerDataDeclarations(data),
       ...partAliases,
