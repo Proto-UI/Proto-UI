@@ -454,6 +454,20 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
     () => validateComponent(badIr),
     (err) => err.code === 'ir-shape' && /requires a default/.test(err.message)
   );
+
+  for (const [label, defaultValue] of [
+    ['malformed number bits', { kind: 'number', bits: 'zz' }],
+    ['malformed number-list bits', { kind: 'numbers', values: ['zz'] }],
+    ['malformed default value', null],
+  ]) {
+    const malformedIr = structuredClone(ir);
+    malformedIr.props[0].default = defaultValue;
+    assert.throws(
+      () => validateComponent(malformedIr),
+      (err) => err.code === 'ir-shape' && /Invalid default literal/.test(err.message),
+      `expected structured diagnostic for ${label}`
+    );
+  }
 });
 
 test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, and own-property undefined', async () => {

@@ -839,6 +839,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('ir-shape', p.source, (error as Error).message);
         }
       }
+      const defaultType = p.default === undefined ? undefined : literalType(p.default);
       if (p.empty !== undefined) {
         if (
           typeof p.empty !== 'string' ||
@@ -855,6 +856,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (p.default === undefined) {
           fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
         }
+        if (!defaultType) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
         if (p.default.kind === 'number' && !Number.isFinite(bitsToNumber(p.default.bits))) {
           fail(
             'ir-shape',
@@ -874,7 +876,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
       }
       if (p.default !== undefined) {
-        const actual = literalType(p.default);
+        const actual = defaultType;
         if (!actual) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
         const type = dtOf(p.type);
         const matchesDefault =
