@@ -82,7 +82,7 @@ export function inputValue(
       const captured: number[] = [];
       for (let i = 0, len = candidate.length; i < len; i++) {
         const item: unknown = Object.hasOwn(candidate, i) ? candidate[i] : undefined;
-        if (typeof item !== 'number' || !Number.isFinite(item))
+        if (typeof item !== 'number' || (fallbackEnabled && !Number.isFinite(item)))
           throw new InputRejection(key, 'expected a number list');
         captured.push(item);
       }
@@ -106,7 +106,7 @@ export function inputValue(
         : spec.type === 'string'
           ? validText(candidate)
           : spec.type === 'number'
-            ? typeof candidate === 'number' && Number.isFinite(candidate)
+            ? typeof candidate === 'number' && (!fallbackEnabled || Number.isFinite(candidate))
             : typeof candidate === spec.type;
     if (!valid) throw new InputRejection(key, `expected ${spec.type}`);
     if (spec.type === 'number' && spec.constraints) {
