@@ -1183,8 +1183,18 @@ const hasSameOwnKeys = (left: readonly PropertyKey[], right: readonly PropertyKe
 // Length-prefixed netstring framing: no character inside a payload can blur field or element edges.
 const contentToken = (tag: string, body = ''): string => `${tag}${body.length}:${body}`;
 
+const holeToken = contentToken('h');
+const dataDescriptorToken = (descriptor: PropertyDescriptor): string =>
+  contentToken(
+    'd',
+    `${descriptor.enumerable ? '1' : '0'}${descriptor.writable ? '1' : '0'}${
+      descriptor.configurable ? '1' : '0'
+    }`
+  );
+
 /**
- * Canonical key over plain own-data IR graphs, or undefined when caching is declined.
+ * Canonical key over plain own-data IR graphs (including data descriptor flags and array
+ * length and extra own properties), or undefined when caching is declined.
  * Custom prototypes, accessors, symbol keys, symbol/function values, cycles, oversized or
  * deep graphs, and modified root prototypes bypass the cache so every such call runs the
  * checked passes on the actual IR instead of risking a collision or serialization failure.
@@ -1214,17 +1224,53 @@ function analysisContentKey(value: unknown): string | undefined {
     try {
       if (Array.isArray(current)) {
         if (Object.getPrototypeOf(current) !== Array.prototype) return undefined;
-        const items: string[] = [];
+        if (Object.getOwnPropertySymbols(current).length > 0) return undefined;
         if (current.length > MAX_CONTENT_KEY_NODES) return undefined;
+        const lengthDescriptor = Object.getOwnPropertyDescriptor(current, 'length');
+        if (lengthDescriptor === undefined || !('value' in lengthDescriptor)) return undefined;
+
+        const items: string[] = [];
         for (let i = 0; i < current.length; i++) {
           if (remaining-- <= 0) return undefined;
-          const part = Object.hasOwn(current, i)
-            ? encode(current[i], depth + 1)
-            : contentToken('h');
-          if (part === undefined) return undefined;
-          items.push(part);
+          const descriptor = Object.getOwnPropertyDescriptor(current, i);
+          if (descriptor === undefined) {
+            items.push(holeToken);
+            continue;
+          }
+          if (!('value' in descriptor)) return undefined;
+          const encoded = encode(descriptor.value, depth + 1);
+          if (encoded === undefined) return undefined;
+          items.push(dataDescriptorToken(descriptor), encoded);
         }
-        return contentToken('a', items.join(''));
+
+        // Canonical array indices were encoded positionally above; only extra own keys remain.
+        const extraKeys = Object.getOwnPropertyNames(current).filter((key) => {
+          if (key === 'length') return false;
+          const index = Number(key);
+          return !(
+            Number.isInteger(index) &&
+            index >= 0 &&
+            index < 4_294_967_295 &&
+            String(index) === key
+          );
+        });
+        extraKeys.sort();
+        const extras: string[] = [];
+        for (const key of extraKeys) {
+          if (remaining-- <= 0) return undefined;
+          const descriptor = Object.getOwnPropertyDescriptor(current, key)!;
+          if (!('value' in descriptor)) return undefined;
+          const encoded = encode(descriptor.value, depth + 1);
+          if (encoded === undefined) return undefined;
+          extras.push(contentToken('k', key), dataDescriptorToken(descriptor), encoded);
+        }
+
+        return contentToken(
+          'a',
+          dataDescriptorToken(lengthDescriptor) +
+            contentToken('v', items.join('')) +
+            contentToken('x', extras.join(''))
+        );
       }
       const prototype = Object.getPrototypeOf(current);
       if (prototype !== Object.prototype && prototype !== null) return undefined;
@@ -1235,7 +1281,7 @@ function analysisContentKey(value: unknown): string | undefined {
         if (!('value' in descriptor)) return undefined;
         const encoded = encode(descriptor.value, depth + 1);
         if (encoded === undefined) return undefined;
-        fields.push(contentToken('k', key), encoded);
+        fields.push(contentToken('k', key), dataDescriptorToken(descriptor), encoded);
       }
       return contentToken(prototype === null ? 'l' : 'o', fields.join(''));
     } finally {
