@@ -128,6 +128,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SwitchThumb and asSwitchThumb used by closed-world compiler consumers; the component family is documented at ./switch (P-BASE-SWITCH).',
         },
+        './checkbox/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CheckboxRoot and asCheckboxRoot used by closed-world compiler consumers; the component family is documented at ./checkbox.',
+        },
         './checkbox/indicator/proto': {
           kind: 'non-component',
           reason:
