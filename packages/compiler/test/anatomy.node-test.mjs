@@ -5,7 +5,7 @@ import test from 'node:test';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { authoredParts } from './fixtures/authoring-source.mjs';
-import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { PartParticipant } from '@proto.ui/compiler/support/anatomy';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
@@ -341,7 +341,11 @@ test('GPUI prints no registration for a role its module never looks up', () => {
 test('GPUI rejects a lookup of parts that only another module can hold, unless the family is shared', () => {
   const lookup = {
     List: [(body) => claim(body).meta.subscriptions[0].source, 'row'],
-    Row: [(body) => edge(body, 'indexOfSelf').source, 'root'],
+    Row: [
+      (body) =>
+        body.behaviors.find(({ binding }) => binding.id === body.created[0]).body[0].value.source,
+      'root',
+    ],
   };
   for (const [name, [source, role]] of Object.entries(lookup)) {
     const { component } = authoredParts(name);
@@ -357,5 +361,19 @@ test('GPUI rejects a lookup of parts that only another module can hold, unless t
     const shared = new Map([[component.families[0].id, 'crate::family']]);
     assert.match(emitGpui(component, { shared }), /crate::family::RowPart/);
   }
+  const named = (role, state) => {
+    const { component } = authoredParts('List');
+    const row = component.families[0].roles.find((entry) => entry.name === 'row');
+    Object.assign(row.states[1], { name: state });
+    row.name = role;
+    return [component, row.states[1].source];
+  };
+  const [digit] = named('2nd row', 'type');
+  assert.match(emitGpuiDeclaration(digit, digit.families[0].id), /pub struct Role2ndRowPart \{/);
+  const [invalid, source] = named('row', 'is-open');
+  assert.throws(
+    () => emitGpuiDeclaration(invalid, invalid.families[0].id),
+    (err) => err.code === 'host-name' && err.source === source
+  );
   assert.doesNotMatch(emitGpui(authoredParts('default').component), /crate::/);
 });

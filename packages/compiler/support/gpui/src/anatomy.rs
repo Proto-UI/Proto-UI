@@ -2,7 +2,7 @@
 //! one entity of its own nominal part type, so a query reads values the parts published and
 //! never leases a part that is being updated.
 use gpui::{accesskit as ak, *};
-use std::{cell::Cell, mem, panic::Location, rc::Rc};
+use std::{cell::Cell, collections::HashMap, mem, panic::Location, rc::Rc};
 
 /// The members of a role, or their order, changed.
 pub struct PartsChanged;
@@ -49,6 +49,11 @@ impl<P: Clone + 'static> Parts<P> {
         index.map_or(-1., |index| index as f64)
     }
 
+    /// Whether the last frame gave every part its place.
+    pub fn placed(&self) -> bool {
+        !self.completing
+    }
+
     /// A joined part committed new exposed values.
     pub fn publish(&mut self, owner: EntityId, state: P) {
         if let Some(member) = self.members.iter_mut().find(|m| m.owner == owner) {
@@ -58,12 +63,9 @@ impl<P: Clone + 'static> Parts<P> {
     }
 
     fn refresh(&mut self) {
-        self.order = self
-            .announced
-            .iter()
-            .filter_map(|id| self.members.iter().find(|m| m.owner == *id))
-            .map(|m| m.state.clone())
-            .collect();
+        let states: HashMap<_, _> = self.members.iter().map(|m| (m.owner, &m.state)).collect();
+        let announced = self.announced.iter().filter_map(|id| states.get(id));
+        self.order = announced.map(|state| (*state).clone()).collect();
     }
 
     fn draw(
@@ -94,9 +96,10 @@ impl<P: Clone + 'static> Parts<P> {
     }
 
     fn settle(&mut self, cx: &mut Context<Self>) {
-        let drawn = mem::take(&mut self.drawn);
+        let drawn = mem::take(&mut self.drawn).into_iter().enumerate();
+        let drawn: HashMap<_, _> = drawn.map(|(place, part)| (part, place)).collect();
         self.members.retain(|m| m.mounts.get() > 0);
-        let place = |m: &Member<P>| drawn.iter().rposition(|d| *d == (m.owner, m.window));
+        let place = |m: &Member<P>| drawn.get(&(m.owner, m.window));
         let mut windows: Vec<WindowId> = Vec::new();
         for m in &self.members {
             if !windows.contains(&m.window) {
@@ -147,6 +150,38 @@ impl<P: Clone + 'static> Parts<P> {
         if changed {
             cx.emit(PartsChanged);
         }
+    }
+}
+
+/// Entries of a view that look up parts. They run once the next frame has placed the parts,
+/// because a change of the view's inputs can come with a change of their order.
+pub struct AfterFrame(Vec<usize>);
+
+impl AfterFrame {
+    /// `created` holds the created hooks, which wait for the first frame.
+    pub fn new(created: Vec<usize>) -> Self {
+        Self(created)
+    }
+
+    pub fn wait<V: 'static>(&mut self, entry: usize, cx: &mut Context<V>) {
+        if !self.0.contains(&entry) {
+            self.0.push(entry);
+        }
+        cx.notify();
+    }
+
+    /// The view is being drawn; `run` takes the entries when the frame is settled.
+    pub fn drawn<V: 'static>(&self, cx: &mut Context<V>, run: fn(&mut V, &mut Context<V>)) {
+        if self.0.is_empty() {
+            return;
+        }
+        let view = cx.weak_entity();
+        // The roles settle in callbacks that this frame has yet to defer.
+        cx.defer(move |app| app.defer(move |app| drop(view.update(app, run))));
+    }
+
+    pub fn take(&mut self) -> Vec<usize> {
+        mem::take(&mut self.0)
     }
 }
 

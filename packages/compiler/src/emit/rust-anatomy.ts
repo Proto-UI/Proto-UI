@@ -24,7 +24,7 @@ import {
   type RustTypes,
 } from './rust-data.ts';
 import type { RustEnv, RustExprs, Val } from './rust-expr.ts';
-import { pascalCase, rustName } from './rust-names.ts';
+import { pascalCase, rustIdent } from './rust-names.ts';
 
 /** Lookups with a native binding. */
 export const ANATOMY_LOOKUPS = new Set([
@@ -49,10 +49,16 @@ export interface RustPartRole {
   readonly states: readonly { name: string; field: string; type: ValueType }[];
 }
 
-const partName = (family: AnatomyFamilyIR, role: AnatomyRole): string => {
+/** A Rust type name starts with a letter and has to be public, so `_` cannot lead it. */
+const roleStem = (role: AnatomyRole): string => {
   const name = pascalCase(role.name);
-  const taken = family.roles.some((r) => r !== role && pascalCase(r.name) === name);
-  return `${name || 'Role'}Part${taken || !name ? family.roles.indexOf(role) : ''}`;
+  return /^[A-Za-z]/.test(name) ? name : `Role${name}`;
+};
+
+const partName = (family: AnatomyFamilyIR, role: AnatomyRole): string => {
+  const name = roleStem(role);
+  const taken = family.roles.some((r) => r !== role && roleStem(r) === name);
+  return `${name}Part${taken ? family.roles.indexOf(role) : ''}`;
 };
 
 /** A part type that several modules name cannot use the data types one component declares. */
@@ -67,8 +73,18 @@ function admitSharedStates(family: AnatomyFamilyIR, role: AnatomyRole): void {
       [family.id]
     );
 }
-const states = (role: AnatomyRole) =>
-  role.states.map(({ name, type }) => ({ name, field: rustName(name), type }));
+const states = (role: AnatomyRole, read = role.states) =>
+  read.map(({ name, type, source }) => {
+    const field = rustIdent(name);
+    if (!field)
+      reject(
+        'host-name',
+        source,
+        `GPUI: the state ${JSON.stringify(name)} of an anatomy role is not a Rust field name.`,
+        [role.name]
+      );
+    return { name, field, type };
+  });
 
 const partStruct = (name: string, fields: RustPartRole['states'], types: RustTypes): Item => ({
   kind: 'struct',
@@ -120,12 +136,19 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
           slot: `parts_${f}_${r}`,
           part: module ? `${module}::${partName(family, role)}` : `__PuiPart${f}_${r}`,
           shared: module !== undefined,
-          states: states(role).filter((state) => module || read.has(state.name)),
+          states: states(
+            role,
+            module ? undefined : role.states.filter((state) => read.has(state.name))
+          ),
         },
       ];
     });
   });
 }
+
+/** Whether a behavior looks up parts, so that it depends on what a frame draws. */
+export const looksUpParts = (facts: { readonly capOps: ReadonlySet<string> }): boolean =>
+  [...facts.capOps].some((op) => op.startsWith('anatomy.'));
 
 /** The part types a module declares for its private families. */
 export const privatePartItems = (roles: readonly RustPartRole[], types: RustTypes): Item[] =>

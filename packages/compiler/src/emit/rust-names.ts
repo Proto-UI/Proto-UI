@@ -95,7 +95,7 @@ export const RESERVED_TAGGED_METHODS: ReadonlySet<string> = new Set([
   'fmt',
 ]);
 
-function rustIdent(name: string): string | undefined {
+export function rustIdent(name: string): string | undefined {
   if (!name || name.startsWith('r#') || name.normalize('NFC') !== name) return undefined;
   if (NON_RAW_KW.has(name) || !IDENT_RE.test(name)) return undefined;
   return RAW_KW.has(name) ? `r#${name}` : name;

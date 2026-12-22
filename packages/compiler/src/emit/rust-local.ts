@@ -46,6 +46,7 @@ import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } fro
 import { argument, memberName, rustName } from './rust-names.ts';
 import {
   ANATOMY_LOOKUPS,
+  looksUpParts,
   privatePartItems,
   rustBodyParts,
   rustLookups,
@@ -320,6 +321,8 @@ export interface RustBody {
   readonly observerFields: readonly { name: string; type: Type }[];
   /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
   readonly created: readonly RustEntry[];
+  /** Created hooks and observers that look up parts. The host runs them after a frame. */
+  readonly afterFrame: readonly { fn: string; index: number; created: boolean }[];
   /** Hooks run when the rendered view leaves its window, in declaration order. */
   readonly unmounted: readonly RustEntry[];
   /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
@@ -402,6 +405,8 @@ export interface RustHost {
   emit(signal: Expr): Stmt;
   /** Reservation of a nullary observer entry behind the current publication. */
   reserve(component: string, entry: number): Stmt;
+  /** Request of a nullary entry once the next frame has placed the parts it looks up. */
+  afterFrame(entry: number): Stmt;
   /** Terminal outcome expression of a directly committed unit action. */
   committed(): Expr;
   /** Terminal outcome expression of a directly committed action failure. */
@@ -650,7 +655,9 @@ function lowerBody(
             then: {
               stmts: [
                 withRustOrigin(
-                  host.reserve(name, behIdx.get(obs.fn)!),
+                  looksUpParts(facts(obs.fn))
+                    ? host.afterFrame(behIdx.get(obs.fn)!)
+                    : host.reserve(name, behIdx.get(obs.fn)!),
                   obs.source,
                   beh(obs.fn).binding.name
                 ),
@@ -851,6 +858,9 @@ function lowerBody(
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
   const created = body.created.map(entry);
+  const afterFrame = [...new Set([...body.created, ...(body.observers ?? []).map((o) => o.fn)])]
+    .filter((fn) => looksUpParts(facts(fn)))
+    .map((fn) => ({ fn, index: behIdx.get(fn)!, created: body.created.includes(fn) }));
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
 
@@ -979,6 +989,7 @@ function lowerBody(
       type: ty(beh(id).binding.type),
     })),
     created,
+    afterFrame,
     unmounted,
     contexts,
     optionalContexts,

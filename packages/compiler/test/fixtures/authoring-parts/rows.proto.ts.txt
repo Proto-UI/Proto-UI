@@ -51,6 +51,13 @@ export const Row = definePrototype({
       'locate',
       def.action('locate', (run) => run.set(index, run.anatomy.order.indexOfSelf(rows)))
     );
+    const noticed = def.state.define<number>('noticed', { initialize: () => -1 });
+    const notice = def.action('notice', (run) =>
+      run.set(noticed, run.anatomy.order.indexOfSelf(rows))
+    );
+    def.observe(props.label, notice);
+    def.lifecycle.onCreated(notice);
+    def.expose.state('noticed', noticed);
     def.expose.state('label', props.label);
     def.expose.state('disabled', disabled);
     def.expose.state('index', index);

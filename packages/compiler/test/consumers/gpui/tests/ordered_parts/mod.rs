@@ -18,6 +18,9 @@ struct Rows {
 }
 type Shown = Rc<Rows>;
 impl Rows {
+    fn set<V: Render>(&self, rows: &[&Entity<V>]) {
+        *self.views.borrow_mut() = rows.iter().map(|row| (*row).clone().into()).collect();
+    }
     fn draw(&self) -> AnyElement {
         let size = || StyleRefinement::default().w(px(20.)).h(px(20.));
         let views = self.views.borrow().clone();
@@ -89,10 +92,7 @@ macro_rules! ordered_parts {
                 shown: &Shown,
                 rows: &[&Entity<Row>],
             ) {
-                *shown.views.borrow_mut() = rows
-                    .iter()
-                    .map(|row| AnyView::from((*row).clone()))
-                    .collect();
+                shown.set(rows);
                 list.update(cx, |_, cx| cx.notify());
                 cx.run_until_parked();
             }
@@ -168,6 +168,39 @@ macro_rules! ordered_parts {
                     0.,
                     "a closed window draws no part"
                 );
+            }
+
+            #[gpui::test]
+            fn an_observed_input_reads_the_order_of_the_frame_it_changes_with(
+                cx: &mut TestAppContext,
+            ) {
+                let (list, shown) = new_list(cx, &list::ContextScope::default());
+                let scope = within(&list.read_with(cx, |list, _| list.child_scope()));
+                let [a, b, c] = ["a", "b", "c"].map(|label| new_row(cx, label, &scope));
+                let view = list.clone();
+                cx.add_window(|_, _| Surface(vec![view.into()]));
+                let noticed = |cx: &mut TestAppContext| {
+                    [&c, &a, &b].map(|row| row.read_with(cx, |row, _| row.projection().noticed()))
+                };
+                shown.cached.set(true);
+                show(cx, &list, &shown, &[&a, &b]);
+                assert_eq!(
+                    noticed(cx),
+                    [-1., 0., 1.],
+                    "a created hook sees the first frame"
+                );
+                cx.update(|app| {
+                    for (row, label) in [(&a, "a2"), (&b, "b2")] {
+                        let props = RowProps {
+                            label: label.into(),
+                        };
+                        row.update(app, |row, cx| row.set_props(props, cx));
+                    }
+                    shown.set(&[&c, &a, &b]);
+                    list.update(app, |_, cx| cx.notify());
+                });
+                cx.run_until_parked();
+                assert_eq!(noticed(cx), [0., 1., 2.]);
             }
 
             #[gpui::test]

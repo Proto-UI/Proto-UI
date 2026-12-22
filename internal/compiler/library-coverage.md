@@ -77,7 +77,14 @@ The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a 
 
 On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
-Where a role is looked up, the root owns one GPUI entity with that role's parts. A part joins the nearest root while a window draws it, so the order is the drawn order. A created hook sees no parts yet, and the first frame announces a change. States follow each commit without a new frame. A failed lookup ends the action as `Failed`, before it publishes anything. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
+Where a role is looked up, the root owns one GPUI entity with that role's parts.
+
+- A part joins the nearest root while a window draws it, so the order is the drawn order. The first frame announces a change.
+- States follow each commit without a new frame.
+- An observer or created hook that looks up parts runs after the next frame of its view. It reads the order that came with the change. While the view is not drawn, neither runs.
+- A failed lookup ends the action as `Failed`, before it publishes anything.
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
 
 A family is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. Every module that takes part has to get the same path. GPUI reports `host-lowering` at the source of:
 

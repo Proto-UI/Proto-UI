@@ -1054,6 +1054,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'a_part_belongs_to_the_nearest_root_and_follows_a_new_scope',
         'a_failed_lookup_ends_the_action_without_a_commit',
         'a_new_part_among_cached_views_gets_its_own_place',
+        'an_observed_input_reads_the_order_of_the_frame_it_changes_with',
       ].map((name) => new RegExp(`^test ordered_parts::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
     ),
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,

@@ -658,7 +658,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
           closure(['c'], rMethod(rPath('c'), 'provider')),
         ])
       : rMethod(rField(receiver, `context_${k}`), 'provider');
-  const anatomy = anatomyBody(b, mod, inactive(rPath('view')));
+  const anatomy = anatomyBody(b, mod, inactive);
+  const createdNow = b.created.filter(
+    ({ index }) => !b.afterFrame.some((entry) => entry.index === index)
+  );
+  const ownerClosure = (body: Expr): Expr => ({
+    kind: 'closure',
+    params: [
+      { pat: rIdent('o'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+      { pat: rIdent('cx') },
+    ],
+    body,
+  });
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
     ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
@@ -1584,7 +1595,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               },
             },
             ...(sites.length > 0 ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))] : []),
-            ...(b.created.length > 0
+            ...(createdNow.length > 0
               ? [
                   { kind: 'let' as const, pat: rIdent('weak'), init: rMethod(cx, 'weak_entity') },
                   stmt(
@@ -1605,10 +1616,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
                               stmt(
                                 rMethod(rPath('o'), 'update', [
                                   rPath('a'),
-                                  closure(['o', 'cx'], {
+                                  ownerClosure({
                                     kind: 'block',
                                     block: {
-                                      stmts: b.created.map((e) => {
+                                      stmts: createdNow.map((e) => {
                                         const v = rPath('__pui_v'),
                                           c = rPath('__pui_c');
                                         const run = queued
@@ -3752,6 +3763,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 item: { kind: 'use', tree: { path: ['g', t], alias: '_' } },
               })
             ),
+            ...anatomy.drawn,
             ...renderGeometryStmts,
             ...texts,
             ...root.stmts,
@@ -4070,6 +4082,10 @@ export const gpuiHost: RustHost = {
       rMethod(rField(rField(rPath('self'), 'publication'), 'q'), 'push_back', [
         rPath(`${component}Command::Action${entry}`),
       ])
+    ),
+  afterFrame: (entry) =>
+    stmt(
+      rMethod(rField(rPath('self'), 'after_frame'), 'wait', [{ kind: 'int', value: entry }, cx])
     ),
   failure: (reason, file, start, end) => ({
     kind: 'struct',
