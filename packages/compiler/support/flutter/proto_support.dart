@@ -4,7 +4,15 @@ library;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter/services.dart'
+    show
+        HardwareKeyboard,
+        KeyDownEvent,
+        KeyEvent,
+        LogicalKeyboardKey,
+        kWebLocationMap,
+        kWebToLogicalKey,
+        kWebToPhysicalKey;
 import 'package:flutter/widgets.dart';
 
 export 'proto_async.dart';
@@ -232,6 +240,137 @@ String protoPointerType(PointerDeviceKind kind) => switch (kind) {
   _ => 'unknown',
 };
 
+final _keyNames = {
+  for (final MapEntry(:key, :value) in kWebToLogicalKey.entries) value: key,
+  for (final MapEntry(:key, :value) in kWebLocationMap.entries)
+    for (final located in value)
+      if (located != null) located: key,
+};
+final _keyCodes = {
+  for (final MapEntry(:key, :value) in kWebToPhysicalKey.entries) value: key,
+};
+
+/// The W3C `key` value of a native key event.
+String protoKey(KeyEvent event) {
+  final character = event.character;
+  if (character != null && character.isNotEmpty) {
+    final unit = character.codeUnitAt(0);
+    if (unit > 0x1f && unit != 0x7f) return character;
+  }
+  final named = _keyNames[event.logicalKey];
+  if (named != null) return named;
+  // A key release, or a key held with a modifier, carries no character.
+  final label = event.logicalKey.keyLabel;
+  if (label.isEmpty) return 'Unidentified';
+  return HardwareKeyboard.instance.isShiftPressed ? label : label.toLowerCase();
+}
+
+/// The W3C `code` value of a native key event.
+String protoKeyCode(KeyEvent event) => _keyCodes[event.physicalKey] ?? '';
+
+/// The node of a portable key listener. [ProtoKeys] finds it on the focus path.
+class ProtoFocus extends Focus {
+  const ProtoFocus({
+    super.key,
+    super.focusNode,
+    super.canRequestFocus,
+    super.onKeyEvent,
+    required super.child,
+  });
+}
+
+/// Global key listeners. They run before the focus tree, which is the last point where Flutter
+/// lets a listener drop a key's default: a shortcut, traversal or text input.
+abstract final class ProtoKeys {
+  static final _listeners = <bool Function(KeyEvent)>[];
+
+  static void add(bool Function(KeyEvent) listener) {
+    if (_listeners.isEmpty) {
+      FocusManager.instance.addEarlyKeyEventHandler(_route);
+    }
+    _listeners.add(listener);
+  }
+
+  static void remove(bool Function(KeyEvent) listener) {
+    if (_listeners.remove(listener) && _listeners.isEmpty) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_route);
+    }
+  }
+
+  static KeyEventResult _route(KeyEvent event) {
+    var prevented = false;
+    for (final listener in [..._listeners]) {
+      _guard(() {
+        if (listener(event)) prevented = true;
+      });
+    }
+    if (!prevented) return KeyEventResult.ignored;
+    // The focus tree will not see this event. Portable listeners and presses are not defaults,
+    // so they still run.
+    final focus = FocusManager.instance.primaryFocus;
+    for (final node in [if (focus != null) focus, ...?focus?.ancestors]) {
+      if (node.context?.widget is ProtoFocus) {
+        _guard(() => node.onKeyEvent?.call(node, event));
+      }
+    }
+    final context = focus?.context;
+    if (context != null &&
+        event is KeyDownEvent &&
+        _presses(event.logicalKey)) {
+      final Object? action = Actions.maybeFind<ActivateIntent>(context);
+      if (action is _PressAction<ActivateIntent>)
+        _guard(() => action.onPress?.call());
+    }
+    return KeyEventResult.handled;
+  }
+
+  static bool _presses(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.space ||
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter;
+
+  static void _guard(void Function() run) {
+    try {
+      run();
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+  }
+}
+
+final class _PressAction<T extends Intent> extends Action<T> {
+  _PressAction(this.onPress);
+  final VoidCallback? onPress;
+
+  @override
+  bool isEnabled(T intent) => onPress != null;
+
+  @override
+  void invoke(T intent) => onPress?.call();
+}
+
+/// Presses a focused surface with the keys the app maps to activation.
+final class ProtoPress extends StatelessWidget {
+  const ProtoPress({super.key, required this.onPress, required this.child});
+  final VoidCallback? onPress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      ActivateIntent: _PressAction<ActivateIntent>(onPress),
+      ButtonActivateIntent: _PressAction<ButtonActivateIntent>(onPress),
+    },
+    child: child,
+  );
+}
+
 Duration protoTransitionDuration(double milliseconds) {
   final microseconds = milliseconds * 1000;
   if (!microseconds.isFinite ||
@@ -374,7 +513,8 @@ final class ProtoControlLabel extends SingleChildRenderObjectWidget {
       ..name = _name;
   }
 
-  String get _name => !naming ? '' : (authoredName.isEmpty ? text : authoredName);
+  String get _name =>
+      !naming ? '' : (authoredName.isEmpty ? text : authoredName);
 }
 
 final class _RenderControlLabel extends RenderProxyBox {
@@ -395,8 +535,12 @@ final class _RenderControlLabel extends RenderProxyBox {
     if (attached) _reference?._changed();
   }
 
-  void _join() => _reference?.._labels.add(this).._changed();
-  void _leave() => _reference?.._labels.remove(this).._changed();
+  void _join() => _reference
+    ?.._labels.add(this)
+    .._changed();
+  void _leave() => _reference
+    ?.._labels.remove(this)
+    .._changed();
 
   @override
   void attach(PipelineOwner owner) {
@@ -481,11 +625,16 @@ final class _RenderControlTarget extends RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
-  void _join() => _reference?.._targets.add(this).._changed();
-  void _leave() => _reference?.._targets.remove(this).._changed();
+  void _join() => _reference
+    ?.._targets.add(this)
+    .._changed();
+  void _leave() => _reference
+    ?.._targets.remove(this)
+    .._changed();
 
   /// An authored name keeps precedence. Naming never depends on availability.
-  String get _name => _hasAuthoredName ? '' : (_reference?._pair?.$1._name ?? '');
+  String get _name =>
+      _hasAuthoredName ? '' : (_reference?._pair?.$1._name ?? '');
 
   @override
   void attach(PipelineOwner owner) {

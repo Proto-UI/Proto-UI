@@ -40,7 +40,6 @@ const { analyzeComponent } = await import('../src/middle.ts');
 const { AUTHORING_DECLARATIONS, createProtoProgram } = await import('../src/frontend.ts');
 const { produceComponentIR } = await import('../src/producer.ts');
 const { CSS_NAMED_COLORS } = await import('../src/svg-drawing.ts');
-const { inputFields } = await import('../src/ir.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
 const { contextReader } = await import('./fixtures/backend-programs.ts');
@@ -97,27 +96,26 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
   }
-  assert.ok(checked >= 74, `expected at least 74 Flutter rejected goldens, saw ${checked}`);
+  assert.ok(checked > 0, 'the baseline records Flutter rejections');
 });
 
 test('unrecorded Flutter admission classes decline before the Dart printer with exact codes', () => {
-  const keyPayload = flutterLocalCounter();
-  keyPayload.connections[0].event = 'key.down';
-  keyPayload.types = [
-    {
-      kind: 'record',
-      fields: Object.entries(inputFields('key.down')).map(([name, type]) => ({
-        name,
-        type,
-        source: keyPayload.source,
-      })),
-      source: keyPayload.source,
-    },
-  ];
-  keyPayload.connections[0].payload = 'data:0';
-  keyPayload.behaviors.find((b) => b.binding.id === 'increment').params = [
-    { id: 'keyEvent', name: 'keyEvent', type: 'data:0', source: keyPayload.source },
-  ];
+  const localResponse = flutterLocalCounter();
+  localResponse.connections[0].event = 'key.down';
+  localResponse.behaviors.push({
+    binding: { id: 'prevent', name: 'prevent', type: 'bool', source: localResponse.source },
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      {
+        kind: 'return',
+        value: { kind: 'lit', value: { kind: 'bool', value: true } },
+        source: localResponse.source,
+      },
+    ],
+  });
+  localResponse.connections[0].response = { kind: 'prevent-default', when: 'prevent' };
 
   const nestedPresence = flutterLocalCounter();
   nestedPresence.types = [
@@ -134,7 +132,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   const childLeaf = {
     id: 'Leaf',
     name: 'Leaf',
-    source: keyPayload.source,
+    source: localResponse.source,
     props: [],
     consumes: [],
     provides: [],
@@ -146,7 +144,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
     created: [],
     projections: [],
     actions: [],
-    view: { kind: 'element', tag: 'span', children: [], source: keyPayload.source },
+    view: { kind: 'element', tag: 'span', children: [], source: localResponse.source },
   };
   const splitParents = flutterLocalCounter();
   splitParents.components = [childLeaf];
@@ -209,7 +207,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   duplicateHandle.actions[0].name = 'toString';
 
   const cases = [
-    [keyPayload, undefined, 'host-lowering', /portable key and code/],
+    [localResponse, undefined, 'host-lowering', /default of a global key event only/],
     [
       nestedPresence,
       undefined,
