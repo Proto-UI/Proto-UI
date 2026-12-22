@@ -1,0 +1,1241 @@
+{
+  "version": 6,
+  "id": "AsyncTabPanel",
+  "name": "AsyncTabPanel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+    "start": 3695,
+    "end": 5157
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_c45-workspace-context:1",
+        "name": "c45-workspace-context",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 3781,
+          "end": 3815
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_panel:2",
+        "name": "panel",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 3835,
+          "end": 3928
+        }
+      },
+      "init": "init_panel:3"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_panel:3",
+        "name": "init_panel",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 3896,
+          "end": 3920
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "idle",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3902,
+            "end": 3920
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_tabLabel:5",
+        "name": "tabLabel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 2123,
+          "end": 2593
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_state",
+          "name": "state",
+          "type": "data:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2141,
+            "end": 2161
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_state"
+          },
+          "cases": [
+            {
+              "tag": "cancelled",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "Tab:Cancelled"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2564,
+                    "end": 2587
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "failed",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "Tab:Error:"
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "p_0_state"
+                        },
+                        "field": "failure"
+                      },
+                      "field": "message"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2406,
+                    "end": 2450
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "idle",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "Tab:Idle"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2220,
+                    "end": 2238
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "loading",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "Tab:Loading:"
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_state"
+                      },
+                      "field": "requested"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2265,
+                    "end": 2305
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ready",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Tab:"
+                          }
+                        },
+                        "right": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_0_state"
+                          },
+                          "field": "selected"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_state"
+                      },
+                      "field": "text"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2330,
+                    "end": 2380
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "stale",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Tab:Stale:"
+                          }
+                        },
+                        "right": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_0_state"
+                          },
+                          "field": "requested"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ">"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_state"
+                      },
+                      "field": "current"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2475,
+                    "end": 2535
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2175,
+            "end": 2591
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_label:4",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 3968,
+          "end": 4003
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_tabLabel:5",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_panel:2"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3978,
+            "end": 4003
+          }
+        }
+      ],
+      "dependencies": [
+        "st_panel:2"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_load:6",
+        "name": "load",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 4063,
+          "end": 4658
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_requested:7",
+            "name": "requested",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 4093,
+              "end": 4134
+            }
+          },
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "context",
+              "id": "ctx_c45-workspace-context:1"
+            },
+            "field": "activeTab"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4087,
+            "end": 4135
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_panel:2",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "loading",
+            "payload": {
+              "kind": "record",
+              "type": "data:2",
+              "fields": [
+                {
+                  "name": "requested",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_requested:7"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4142,
+            "end": 4190
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:8",
+            "name": "result",
+            "type": "data:10",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 4203,
+              "end": 4209
+            }
+          },
+          "extern": "loadTab",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "v_requested:7"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4212,
+            "end": 4248
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_current:9",
+            "name": "current",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 4262,
+              "end": 4301
+            }
+          },
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "context",
+              "id": "ctx_c45-workspace-context:1"
+            },
+            "field": "activeTab"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4256,
+            "end": 4302
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "neq",
+            "left": {
+              "kind": "ref",
+              "id": "v_current:9"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "v_requested:7"
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_panel:2",
+              "value": {
+                "kind": "tagged",
+                "type": "data:7",
+                "tag": "stale",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:6",
+                  "fields": [
+                    {
+                      "name": "requested",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_requested:7"
+                      }
+                    },
+                    {
+                      "name": "current",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_current:9"
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 4346,
+                "end": 4401
+              }
+            },
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 4410,
+                "end": 4417
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4309,
+            "end": 4425
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:8"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_panel:2",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:7",
+                    "tag": "failed",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:5",
+                      "fields": [
+                        {
+                          "name": "selected",
+                          "value": {
+                            "kind": "ref",
+                            "id": "v_current:9"
+                          }
+                        },
+                        {
+                          "name": "failure",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "aw_result:8"
+                            },
+                            "field": "error"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 4469,
+                    "end": 4547
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 4556,
+                    "end": 4563
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4432,
+            "end": 4571
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_panel:2",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "ready",
+            "payload": {
+              "kind": "record",
+              "type": "data:3",
+              "fields": [
+                {
+                  "name": "selected",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_current:9"
+                  }
+                },
+                {
+                  "name": "text",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "aw_result:8"
+                    },
+                    "field": "value"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4578,
+            "end": 4652
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_c45-workspace-context:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_reload:10",
+        "name": "reload",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 4702,
+          "end": 4741
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load:6",
+          "effect": "start",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4719,
+            "end": 4735
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cancel:11",
+        "name": "cancel",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 4784,
+          "end": 4869
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load:6",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4801,
+            "end": 4818
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_panel:2",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "cancelled",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4825,
+            "end": 4863
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_panel:12",
+        "name": "proj_panel",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 4939,
+          "end": 4944
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_panel:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_panel:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 4939,
+            "end": 4944
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:13",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5127,
+          "end": 5146
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5127,
+            "end": 5146
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:4"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_load:6",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 4024,
+        "end": 4659
+      }
+    }
+  ],
+  "created": [
+    "act_reload:10"
+  ],
+  "projections": [
+    {
+      "name": "panel",
+      "fn": "proj_panel:12"
+    },
+    {
+      "name": "label",
+      "fn": "drv_label:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "reload",
+      "fn": "act_reload:10"
+    },
+    {
+      "name": "cancel",
+      "fn": "act_cancel:11"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:13",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5127,
+          "end": 5146
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+      "start": 5099,
+      "end": 5148
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "activeTab",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "rowCount",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "screen",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "selectedId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 557,
+        "end": 616
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "requested",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "failure",
+          "type": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "current",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "name": "requested",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "cancelled",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "tag": "failed",
+          "payload": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "tag": "idle",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "tag": "loading",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "tag": "ready",
+          "payload": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        },
+        {
+          "tag": "stale",
+          "payload": "data:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 3835,
+            "end": 3928
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 3835,
+        "end": 3928
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1446,
+            "end": 1633
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 1446,
+        "end": 1633
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1446,
+            "end": 1633
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 1446,
+        "end": 1633
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1446,
+            "end": 1633
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:8",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1446,
+            "end": 1633
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 1446,
+        "end": 1633
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "WORKSPACE_CTX",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 557,
+          "end": 616
+        }
+      },
+      "debugName": "c45-workspace-context",
+      "exportName": "WORKSPACE_CTX"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadTab",
+        "name": "loadTab",
+        "type": "data:10",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 1446,
+          "end": 1633
+        }
+      },
+      "name": "app.load-tab",
+      "params": [
+        {
+          "id": "p0",
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1461,
+            "end": 1477
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": []
+}

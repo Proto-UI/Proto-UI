@@ -31,6 +31,9 @@
       "ir/vue-backend-programs/orderedSignalLedger",
       "override/analysis-traversal/SharedTypes-e44c0cde",
       "override/anatomy/Selector-5853daa2",
+      "override/c45-app-toolchain/AsyncTabPanel-6304ea1d",
+      "override/c45-app-toolchain/RecordEditor-6304ea1d",
+      "override/c45-app-toolchain/RecordsWorkspace-6304ea1d",
       "override/domain-lowering/DomainPanel-6890aa76",
       "override/feedback/Dynamic-e2bdcbbf",
       "override/feedback/Fixed-00f99479",
@@ -695,6 +698,18 @@
         "code": "extern-unbound"
       },
       {
+        "id": "override/c45-app-toolchain/AsyncTabPanel-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordEditor-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordsWorkspace-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
         "id": "override/producer-evaluation-provenance/Probe-5d855f18",
         "code": "extern-unbound"
       },
@@ -1071,6 +1086,18 @@
       },
       {
         "id": "ir/structured-task-flow/structuredTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/AsyncTabPanel-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordEditor-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordsWorkspace-6304ea1d",
         "code": "extern-unbound"
       },
       {
@@ -1454,6 +1481,18 @@
       {
         "id": "ir/vue-backend-programs/controlledSelection",
         "code": "host-name"
+      },
+      {
+        "id": "override/c45-app-toolchain/AsyncTabPanel-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordEditor-6304ea1d",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/c45-app-toolchain/RecordsWorkspace-6304ea1d",
+        "code": "extern-unbound"
       },
       {
         "id": "override/native-controls/Picker-2d8ef987",

@@ -1,0 +1,1528 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData0 {
+        pub activeTab: String,
+        pub rowCount: f64,
+        pub screen: String,
+        pub selectedId: String,
+    }
+
+    fn __pui_changed_0(l: &RecordEditorData0, r: &RecordEditorData0) -> bool {
+        l.activeTab != r.activeTab
+            || p::diff_f64(l.rowCount, r.rowCount)
+            || l.screen != r.screen
+            || l.selectedId != r.selectedId
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData1 {}
+
+    fn __pui_changed_1(l: &RecordEditorData1, r: &RecordEditorData1) -> bool {
+        false
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData2 {
+        pub id: String,
+        pub priority: f64,
+        pub status: String,
+        pub title: String,
+    }
+
+    fn __pui_changed_2(l: &RecordEditorData2, r: &RecordEditorData2) -> bool {
+        l.id != r.id
+            || p::diff_f64(l.priority, r.priority)
+            || l.status != r.status
+            || l.title != r.title
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData3 {
+        pub value: RecordEditorData2,
+    }
+
+    fn __pui_changed_3(l: &RecordEditorData3, r: &RecordEditorData3) -> bool {
+        __pui_changed_2(&l.value, &r.value)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum RecordEditorData4 {
+        Case0(RecordEditorData1),
+        Case1(RecordEditorData3),
+    }
+
+    impl RecordEditorData4 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "none",
+                Self::Case1(_) => "some",
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case0(RecordEditorData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&RecordEditorData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn some(a0: RecordEditorData2) -> Self {
+            Self::Case1(RecordEditorData3 { value: a0 })
+        }
+
+        pub fn as_some(&self) -> Option<&RecordEditorData3> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_4(l: &RecordEditorData4, r: &RecordEditorData4) -> bool {
+        match (l, r) {
+            (RecordEditorData4::Case0(a), RecordEditorData4::Case0(b)) => __pui_changed_1(a, b),
+            (RecordEditorData4::Case1(a), RecordEditorData4::Case1(b)) => __pui_changed_3(a, b),
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData5 {
+        pub code: String,
+        pub message: String,
+    }
+
+    fn __pui_changed_5(l: &RecordEditorData5, r: &RecordEditorData5) -> bool {
+        l.code != r.code || l.message != r.message
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData6 {
+        pub summary: String,
+    }
+
+    fn __pui_changed_6(l: &RecordEditorData6, r: &RecordEditorData6) -> bool {
+        l.summary != r.summary
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum RecordEditorData7 {
+        Case0(RecordEditorData1),
+        Case1(RecordEditorData5),
+        Case2(RecordEditorData1),
+        Case3(RecordEditorData5),
+        Case4(RecordEditorData6),
+        Case5(RecordEditorData5),
+    }
+
+    impl RecordEditorData7 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "cancelled",
+                Self::Case1(_) => "load_error",
+                Self::Case2(_) => "none",
+                Self::Case3(_) => "save_error",
+                Self::Case4(_) => "saved",
+                Self::Case5(_) => "validation_error",
+            }
+        }
+
+        pub fn cancelled() -> Self {
+            Self::Case0(RecordEditorData1 {})
+        }
+
+        pub fn as_cancelled(&self) -> Option<&RecordEditorData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn load_error(a0: String, a1: String) -> Self {
+            Self::Case1(RecordEditorData5 {
+                code: a0,
+                message: a1,
+            })
+        }
+
+        pub fn as_load_error(&self) -> Option<&RecordEditorData5> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case2(RecordEditorData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&RecordEditorData1> {
+            match self {
+                Self::Case2(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn save_error(a0: String, a1: String) -> Self {
+            Self::Case3(RecordEditorData5 {
+                code: a0,
+                message: a1,
+            })
+        }
+
+        pub fn as_save_error(&self) -> Option<&RecordEditorData5> {
+            match self {
+                Self::Case3(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn saved(a0: String) -> Self {
+            Self::Case4(RecordEditorData6 { summary: a0 })
+        }
+
+        pub fn as_saved(&self) -> Option<&RecordEditorData6> {
+            match self {
+                Self::Case4(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn validation_error(a0: String, a1: String) -> Self {
+            Self::Case5(RecordEditorData5 {
+                code: a0,
+                message: a1,
+            })
+        }
+
+        pub fn as_validation_error(&self) -> Option<&RecordEditorData5> {
+            match self {
+                Self::Case5(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_7(l: &RecordEditorData7, r: &RecordEditorData7) -> bool {
+        match (l, r) {
+            (RecordEditorData7::Case0(a), RecordEditorData7::Case0(b)) => __pui_changed_1(a, b),
+            (RecordEditorData7::Case1(a), RecordEditorData7::Case1(b)) => __pui_changed_5(a, b),
+            (RecordEditorData7::Case2(a), RecordEditorData7::Case2(b)) => __pui_changed_1(a, b),
+            (RecordEditorData7::Case3(a), RecordEditorData7::Case3(b)) => __pui_changed_5(a, b),
+            (RecordEditorData7::Case4(a), RecordEditorData7::Case4(b)) => __pui_changed_6(a, b),
+            (RecordEditorData7::Case5(a), RecordEditorData7::Case5(b)) => __pui_changed_5(a, b),
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum RecordEditorData8 {
+        Case0(RecordEditorData5),
+        Case1(RecordEditorData1),
+    }
+
+    impl RecordEditorData8 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "invalid",
+                Self::Case1(_) => "valid",
+            }
+        }
+
+        pub fn invalid(a0: String, a1: String) -> Self {
+            Self::Case0(RecordEditorData5 {
+                code: a0,
+                message: a1,
+            })
+        }
+
+        pub fn as_invalid(&self) -> Option<&RecordEditorData5> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn valid() -> Self {
+            Self::Case1(RecordEditorData1 {})
+        }
+
+        pub fn as_valid(&self) -> Option<&RecordEditorData1> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_8(l: &RecordEditorData8, r: &RecordEditorData8) -> bool {
+        match (l, r) {
+            (RecordEditorData8::Case0(a), RecordEditorData8::Case0(b)) => __pui_changed_5(a, b),
+            (RecordEditorData8::Case1(a), RecordEditorData8::Case1(b)) => __pui_changed_1(a, b),
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct RecordEditorData9 {
+        pub error: RecordEditorData5,
+    }
+
+    fn __pui_changed_9(l: &RecordEditorData9, r: &RecordEditorData9) -> bool {
+        __pui_changed_5(&l.error, &r.error)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum RecordEditorData10 {
+        Case0(RecordEditorData9),
+        Case1(RecordEditorData3),
+    }
+
+    impl RecordEditorData10 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: RecordEditorData5) -> Self {
+            Self::Case0(RecordEditorData9 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&RecordEditorData9> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: RecordEditorData2) -> Self {
+            Self::Case1(RecordEditorData3 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&RecordEditorData3> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_10(l: &RecordEditorData10, r: &RecordEditorData10) -> bool {
+        match (l, r) {
+            (RecordEditorData10::Case0(a), RecordEditorData10::Case0(b)) => __pui_changed_9(a, b),
+            (RecordEditorData10::Case1(a), RecordEditorData10::Case1(b)) => __pui_changed_3(a, b),
+            _ => true,
+        }
+    }
+
+    pub type WorkspaceCtxValue = RecordEditorData0;
+    pub type LoadRecordResult = RecordEditorData10;
+    pub type LoadRecordResultErr = RecordEditorData9;
+    pub type LoadRecordResultErrError = RecordEditorData5;
+    pub type LoadRecordResultOk = RecordEditorData3;
+    pub type LoadRecordResultOkValue = RecordEditorData2;
+    pub type SaveRecordResult = RecordEditorData10;
+    pub type SaveRecordResultErr = RecordEditorData9;
+    pub type SaveRecordResultErrError = RecordEditorData5;
+    pub type SaveRecordResultOk = RecordEditorData3;
+    pub type SaveRecordResultOkValue = RecordEditorData2;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = RecordEditorData0;
+
+        fn changed(a: &RecordEditorData0, b: &RecordEditorData0) -> bool {
+            __pui_changed_0(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: RecordEditorData0) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+    }
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self { provider_0: None }
+        }
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {
+            self.provider_0.take();
+        }
+    }
+
+    const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<RecordEditorData10> =
+        proto_externs::app_load_record;
+
+    const __pui_ext_1: fn(
+        String,
+        String,
+        f64,
+        String,
+        &mut g::AsyncApp,
+    ) -> ot::TaskOperation<RecordEditorData10> = proto_externs::app_save_record;
+
+    #[derive(Clone, Debug)]
+    pub struct RecordEditorProps {
+        pub recordId: String,
+    }
+
+    impl RecordEditorProps {
+        pub fn new() -> Self {
+            Self {
+                recordId: String::from(""),
+            }
+        }
+    }
+
+    impl Default for RecordEditorProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RecordEditorProjection {
+        mode: String,
+        committed: RecordEditorData4,
+        draftTitle: String,
+        draftPriority: f64,
+        draftStatus: String,
+        feedback: RecordEditorData7,
+        draftValidation: RecordEditorData8,
+        canSave: bool,
+        workspaceSelected: String,
+        statusLabel: String,
+    }
+
+    impl RecordEditorProjection {
+        pub fn mode(&self) -> &str {
+            self.mode.as_str()
+        }
+
+        pub fn committed(&self) -> &RecordEditorData4 {
+            &self.committed
+        }
+
+        pub fn draftTitle(&self) -> &str {
+            self.draftTitle.as_str()
+        }
+
+        pub fn draftPriority(&self) -> f64 {
+            self.draftPriority
+        }
+
+        pub fn draftStatus(&self) -> &str {
+            self.draftStatus.as_str()
+        }
+
+        pub fn feedback(&self) -> &RecordEditorData7 {
+            &self.feedback
+        }
+
+        pub fn draftValidation(&self) -> &RecordEditorData8 {
+            &self.draftValidation
+        }
+
+        pub fn canSave(&self) -> bool {
+            self.canSave
+        }
+
+        pub fn workspaceSelected(&self) -> &str {
+            self.workspaceSelected.as_str()
+        }
+
+        pub fn statusLabel(&self) -> &str {
+            self.statusLabel.as_str()
+        }
+    }
+
+    pub struct RecordEditor {
+        props: RecordEditorProps,
+        appearance: Option<Box<dyn Fn(&RecordEditorProjection, &mut Sty)>>,
+        field_0: String,
+        field_1: RecordEditorData4,
+        field_2: String,
+        field_3: f64,
+        field_4: String,
+        field_5: RecordEditorData7,
+        publication: p::PublicationQueue<RecordEditorCommand>,
+        scope: ContextScope,
+        retired: bool,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+        owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct RecordEditorTasks<'a> {
+        owner: &'a RecordEditor,
+    }
+
+    impl RecordEditorTasks<'_> {
+        pub fn load(&self) -> Option<ot::TaskHandle<RecordEditor, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+
+        pub fn save(&self) -> Option<ot::TaskHandle<RecordEditor, (), p::SegmentFailure>> {
+            self.owner.owned_task_1.latest()
+        }
+    }
+
+    pub struct RecordEditorActions<'a, 'app> {
+        owner: &'a mut RecordEditor,
+        cx: &'a mut Cx<'app, RecordEditor>,
+    }
+
+    impl RecordEditorActions<'_, '_> {
+        pub fn reload(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RecordEditorCommand::Action16, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn beginEdit(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RecordEditorCommand::Action17, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn updateDraft(&mut self, arg_0: String, arg_1: f64, arg_2: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v
+                        .__pui_submit(RecordEditorCommand::Action18(arg_0, arg_1, arg_2), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn submitSave(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RecordEditorCommand::Action19, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn cancelPending(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RecordEditorCommand::Action20, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum RecordEditorCommand {
+        Sync(Option<ContextScope>, Option<RecordEditorProps>),
+        Provider0(Prov<__PuiContextKey0>),
+        Action16,
+        Action17,
+        Action18(String, f64, String),
+        Action19,
+        Action20,
+    }
+
+    impl RecordEditor {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.owned_task_1.retire(app);
+            self.context_0.retire();
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: RecordEditorProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    start: 5366,
+                    end: 5400,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: RecordEditorProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let field_0 = String::from("idle");
+                let field_1 = Self::__pui_fn_1();
+                let field_2 = String::from("");
+                let field_3 = 1.0;
+                let field_4 = String::from("draft");
+                let field_5 = Self::__pui_fn_5();
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    field_3,
+                    field_4,
+                    field_5,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    context_0,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                    owned_task_1: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Serial),
+                };
+                let weak = cx.weak_entity();
+                cx.defer(move |a| {
+                    if let Some(o) = weak.upgrade() {
+                        o.update(a, |o, cx| {
+                            p::dispatch_action(
+                                !o.retired && !o.publication.publishing,
+                                o,
+                                cx,
+                                move |__pui_v, __pui_c| {
+                                    __pui_v.__pui_submit(RecordEditorCommand::Action16, __pui_c)
+                                },
+                                |_, _| {},
+                            );
+                        });
+                    }
+                });
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&RecordEditorProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.scope.provider_0.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    start: 5366,
+                    end: 5400,
+                });
+            }
+            if !self.retired {
+                self.__pui_submit(RecordEditorCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<RecordEditorProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    if self.context_0.provider() != scope.provider_0.as_ref() {
+                        self.context_0 =
+                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    }
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.recordId != props.recordId;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_submit(RecordEditorCommand::Provider0(provider), cx);
+                }
+            })
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: RecordEditorProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                RecordEditorCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> RecordEditorProjection {
+            RecordEditorProjection {
+                mode: String::from(self.field_0.as_str()),
+                committed: (&self.field_1).clone(),
+                draftTitle: String::from(self.field_2.as_str()),
+                draftPriority: self.field_3,
+                draftStatus: String::from(self.field_4.as_str()),
+                feedback: (&self.field_5).clone(),
+                draftValidation: Self::__pui_fn_7(
+                    self.field_2.as_str(),
+                    self.field_3,
+                    self.field_4.as_str(),
+                ),
+                canSave: Self::__pui_fn_8(
+                    self.field_0.as_str(),
+                    self.field_2.as_str(),
+                    self.field_3,
+                    self.field_4.as_str(),
+                ),
+                workspaceSelected: Self::__pui_fn_9(&*self.context_0.read()),
+                statusLabel: Self::__pui_fn_13(
+                    self.props.recordId.as_str(),
+                    self.field_0.as_str(),
+                    &self.field_1,
+                    &self.field_5,
+                ),
+            }
+        }
+
+        pub fn set_props(&mut self, props: RecordEditorProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(RecordEditorCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> RecordEditorTasks<'_> {
+            RecordEditorTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> RecordEditorActions<'a, 'app> {
+            RecordEditorActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: RecordEditorCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: RecordEditorCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                RecordEditorCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                RecordEditorCommand::Provider0(provider) => {
+                    if self.context_0.provider() == Some(&provider) {
+                        self.__pui_sync(None, None, cx);
+                    }
+                    ActionOutcome::Committed
+                }
+                RecordEditorCommand::Action16 => self.__pui_action_16(cx),
+                RecordEditorCommand::Action17 => self.__pui_action_17(cx),
+                RecordEditorCommand::Action18(arg_0, arg_1, arg_2) => {
+                    self.__pui_action_18(cx, arg_0, arg_1, arg_2)
+                }
+                RecordEditorCommand::Action19 => self.__pui_action_19(cx),
+                RecordEditorCommand::Action20 => self.__pui_action_20(cx),
+            }
+        }
+
+        fn __pui_action_16(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut effect_1: Option<()> = None;
+            if self.props.recordId.as_str() == "" {
+                pending_0.write(String::from("idle"));
+                pending_5.write(RecordEditorData7::Case2(RecordEditorData1 {}));
+                let mut changed = false;
+                if let Some(next) = pending_0.finish() {
+                    changed |= self.field_0 != next;
+                    self.field_0 = next;
+                }
+                if let Some(next) = pending_5.finish() {
+                    changed |= __pui_changed_7(&self.field_5, &next);
+                    self.field_5 = next;
+                }
+                if changed {
+                    p::begin_delivery(cx);
+                    self.__pui_refresh(false, cx);
+                    cx.notify();
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                }
+                return ActionOutcome::Committed;
+            }
+            effect_1 = Some(());
+            p::begin_delivery(cx);
+            if let Some(prepared_2) = effect_1.take() {
+                {
+                    let start =
+                        move |owner: &mut Self, cx: &mut Cx<Self>| owner.__pui_task_14_entry(cx);
+                    self.owned_task_0.defer(cx, start);
+                }
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_17(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_0 = self.field_0.clone();
+            let __prev_5 = self.field_5.clone();
+            self.field_0 = String::from("editing");
+            self.field_5 = RecordEditorData7::Case2(RecordEditorData1 {});
+            if __prev_0 != self.field_0 || __pui_changed_7(&__prev_5, &self.field_5) {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_18(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: String,
+            arg_1: f64,
+            arg_2: String,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_2 = self.field_2.clone();
+            let __prev_3 = self.field_3;
+            let __prev_4 = self.field_4.clone();
+            let __prev_0 = self.field_0.clone();
+            let __prev_5 = self.field_5.clone();
+            self.field_2 = arg_0;
+            self.field_3 = arg_1;
+            self.field_4 = arg_2;
+            self.field_0 = String::from("editing");
+            self.field_5 = RecordEditorData7::Case2(RecordEditorData1 {});
+            if __prev_2 != self.field_2
+                || p::diff_f64(__prev_3, self.field_3)
+                || __prev_4 != self.field_4
+                || __prev_0 != self.field_0
+                || __pui_changed_7(&__prev_5, &self.field_5)
+            {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_19(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut effect_1: Option<(String, String, f64, String)> = None;
+            let local_2: String = String::from(self.field_2.as_str());
+            let local_3: f64 = self.field_3;
+            let local_4: String = String::from(self.field_4.as_str());
+            let local_5: RecordEditorData8 =
+                Self::__pui_fn_6(local_2.as_str(), local_3, local_4.as_str());
+            match &local_5 {
+                RecordEditorData8::Case0(arm_6) => {
+                    pending_0.write(String::from("editing"));
+                    pending_5.write(RecordEditorData7::Case5(RecordEditorData5 {
+                        code: String::from(arm_6.code.as_str()),
+                        message: String::from(arm_6.message.as_str()),
+                    }));
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_5.finish() {
+                        changed |= __pui_changed_7(&self.field_5, &next);
+                        self.field_5 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    return ActionOutcome::Committed;
+                }
+                RecordEditorData8::Case1(arm_7) => {}
+            }
+            effect_1 = Some((
+                String::from(self.props.recordId.as_str()),
+                local_2,
+                local_3,
+                local_4,
+            ));
+            p::begin_delivery(cx);
+            if let Some(prepared_8) = effect_1.take() {
+                let start_arg_9 = prepared_8.0;
+                let start_arg_10 = prepared_8.1;
+                let start_arg_11 = prepared_8.2;
+                let start_arg_12 = prepared_8.3;
+                {
+                    let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                        owner.__pui_task_15_entry(
+                            cx,
+                            start_arg_9,
+                            start_arg_10,
+                            start_arg_11,
+                            start_arg_12,
+                        )
+                    };
+                    self.owned_task_1.defer(cx, start);
+                }
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_20(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            pending_0.write(String::from("cancelled"));
+            pending_5.write(RecordEditorData7::Case0(RecordEditorData1 {}));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_5.finish() {
+                changed |= __pui_changed_7(&self.field_5, &next);
+                self.field_5 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            self.owned_task_0.defer_cancel(cx);
+            self.owned_task_1.defer_cancel(cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_14_seg_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            aw_1: RecordEditorData10,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
+            match &aw_1 {
+                RecordEditorData10::Case0(arm_1) => {
+                    pending_0.write(String::from("failed"));
+                    pending_5.write(RecordEditorData7::Case1(RecordEditorData5 {
+                        code: String::from(arm_1.error.code.as_str()),
+                        message: String::from(arm_1.error.message.as_str()),
+                    }));
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_5.finish() {
+                        changed |= __pui_changed_7(&self.field_5, &next);
+                        self.field_5 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    return Ok(ot::TaskStep::complete(()));
+                }
+                RecordEditorData10::Case1(arm_2) => {}
+            }
+            pending_1.write(RecordEditorData4::Case1(RecordEditorData3 {
+                value: (&(&aw_1).as_ok().unwrap().value).clone(),
+            }));
+            pending_2.write(String::from((&aw_1).as_ok().unwrap().value.title.as_str()));
+            pending_3.write((&aw_1).as_ok().unwrap().value.priority);
+            pending_4.write(String::from((&aw_1).as_ok().unwrap().value.status.as_str()));
+            pending_0.write(String::from("detail"));
+            pending_5.write(RecordEditorData7::Case2(RecordEditorData1 {}));
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                changed |= __pui_changed_4(&self.field_1, &next);
+                self.field_1 = next;
+            }
+            if let Some(next) = pending_2.finish() {
+                changed |= self.field_2 != next;
+                self.field_2 = next;
+            }
+            if let Some(next) = pending_3.finish() {
+                changed |= p::diff_f64(self.field_3, next);
+                self.field_3 = next;
+            }
+            if let Some(next) = pending_4.finish() {
+                changed |= self.field_4 != next;
+                self.field_4 = next;
+            }
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_5.finish() {
+                changed |= __pui_changed_7(&self.field_5, &next);
+                self.field_5 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_14_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
+            let local_1: String = String::from(self.props.recordId.as_str());
+            pending_0.write(String::from("loading"));
+            pending_5.write(RecordEditorData7::Case2(RecordEditorData1 {}));
+            let local_2: String = local_1;
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_5.finish() {
+                changed |= __pui_changed_7(&self.field_5, &next);
+                self.field_5 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            let ext_arg_3_0 = local_2;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| __pui_ext_0(ext_arg_3_0, cx),
+                move |owner: &mut Self, cx, aw_1| owner.__pui_task_14_seg_1(cx, aw_1),
+            ))
+        }
+
+        fn __pui_task_15_seg_2(
+            &mut self,
+            cx: &mut Cx<Self>,
+            aw_2: RecordEditorData10,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
+            match &aw_2 {
+                RecordEditorData10::Case0(arm_1) => {
+                    pending_0.write(String::from("editing"));
+                    pending_5.write(RecordEditorData7::Case3(RecordEditorData5 {
+                        code: String::from(arm_1.error.code.as_str()),
+                        message: String::from(arm_1.error.message.as_str()),
+                    }));
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_5.finish() {
+                        changed |= __pui_changed_7(&self.field_5, &next);
+                        self.field_5 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    return Ok(ot::TaskStep::complete(()));
+                }
+                RecordEditorData10::Case1(arm_2) => {}
+            }
+            let local_3: RecordEditorData2 = (&(&aw_2).as_ok().unwrap().value).clone();
+            pending_1.write(RecordEditorData4::Case1(RecordEditorData3 {
+                value: (&local_3).clone(),
+            }));
+            pending_2.write(String::from(local_3.title.as_str()));
+            pending_3.write(local_3.priority);
+            pending_4.write(String::from(local_3.status.as_str()));
+            pending_0.write(String::from("detail"));
+            pending_5.write(RecordEditorData7::Case4(RecordEditorData6 {
+                summary: Self::__pui_fn_11(
+                    local_3.id.as_str(),
+                    local_3.title.as_str(),
+                    local_3.priority,
+                    local_3.status.as_str(),
+                ),
+            }));
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                changed |= __pui_changed_4(&self.field_1, &next);
+                self.field_1 = next;
+            }
+            if let Some(next) = pending_2.finish() {
+                changed |= self.field_2 != next;
+                self.field_2 = next;
+            }
+            if let Some(next) = pending_3.finish() {
+                changed |= p::diff_f64(self.field_3, next);
+                self.field_3 = next;
+            }
+            if let Some(next) = pending_4.finish() {
+                changed |= self.field_4 != next;
+                self.field_4 = next;
+            }
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_5.finish() {
+                changed |= __pui_changed_7(&self.field_5, &next);
+                self.field_5 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_15_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+            cap_1: String,
+            cap_2: f64,
+            cap_3: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_5 = p::PendingWrite::new(&self.field_5);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
+            pending_0.write(String::from("saving"));
+            pending_5.write(RecordEditorData7::Case2(RecordEditorData1 {}));
+            let local_1: String = cap_0;
+            let local_2: String = cap_1;
+            let local_3: f64 = cap_2;
+            let local_4: String = cap_3;
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_5.finish() {
+                changed |= __pui_changed_7(&self.field_5, &next);
+                self.field_5 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            let ext_arg_5_0 = local_1;
+            let ext_arg_6_1 = local_2;
+            let ext_arg_7_2 = local_3;
+            let ext_arg_8_3 = local_4;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| __pui_ext_1(ext_arg_5_0, ext_arg_6_1, ext_arg_7_2, ext_arg_8_3, cx),
+                move |owner: &mut Self, cx, aw_2| owner.__pui_task_15_seg_2(cx, aw_2),
+            ))
+        }
+
+        fn __pui_fn_1() -> RecordEditorData4 {
+            RecordEditorData4::Case0(RecordEditorData1 {})
+        }
+
+        fn __pui_fn_5() -> RecordEditorData7 {
+            RecordEditorData7::Case2(RecordEditorData1 {})
+        }
+
+        fn __pui_fn_6(arg_0: &str, arg_1: f64, arg_2: &str) -> RecordEditorData8 {
+            if arg_0 == "" {
+                return RecordEditorData8::Case0(RecordEditorData5 {
+                    code: String::from("empty-title"),
+                    message: String::from("Title is required"),
+                });
+            }
+            if !arg_0.contains("[spec]") {
+                return RecordEditorData8::Case0(RecordEditorData5 {
+                    code: String::from("missing-tag"),
+                    message: ["Title must contain ", "[spec]"].concat(),
+                });
+            }
+            if arg_1 < 1.0 || arg_1 > 5.0 {
+                return RecordEditorData8::Case0(RecordEditorData5 {
+                    code: String::from("priority-range"),
+                    message: String::from("Priority out of range"),
+                });
+            }
+            if arg_2 == "archived" {
+                return RecordEditorData8::Case0(RecordEditorData5 {
+                    code: String::from("archived-locked"),
+                    message: String::from("Archived records cannot be edited"),
+                });
+            }
+            if arg_2 != "draft" && arg_2 != "active" {
+                return RecordEditorData8::Case0(RecordEditorData5 {
+                    code: String::from("invalid-status"),
+                    message: String::from("Status must be draft or active"),
+                });
+            }
+            RecordEditorData8::Case1(RecordEditorData1 {})
+        }
+
+        fn __pui_fn_7(f2: &str, f3: f64, f4: &str) -> RecordEditorData8 {
+            Self::__pui_fn_6(f2, f3, f4)
+        }
+
+        fn __pui_fn_8(f0: &str, f2: &str, f3: f64, f4: &str) -> bool {
+            Self::__pui_fn_7(f2, f3, f4).kind() == "valid" && f0 != "loading" && f0 != "saving"
+        }
+
+        fn __pui_fn_9(c0: &RecordEditorData0) -> String {
+            String::from(c0.selectedId.as_str())
+        }
+
+        fn __pui_fn_10(arg_0: f64) -> String {
+            if arg_0 == 1.0 {
+                return String::from("P1");
+            }
+            if arg_0 == 2.0 {
+                return String::from("P2");
+            }
+            if arg_0 == 3.0 {
+                return String::from("P3");
+            }
+            if arg_0 == 4.0 {
+                return String::from("P4");
+            }
+            if arg_0 == 5.0 {
+                return String::from("P5");
+            }
+            String::from("P?")
+        }
+
+        fn __pui_fn_11(arg_0: &str, arg_1: &str, arg_2: f64, arg_3: &str) -> String {
+            [arg_0, ":"].concat()
+                + arg_1
+                + "["
+                + Self::__pui_fn_10(arg_2).as_str()
+                + "/"
+                + arg_3
+                + "]"
+        }
+
+        fn __pui_fn_12(
+            arg_0: &str,
+            arg_1: &str,
+            arg_2: &RecordEditorData4,
+            arg_3: &RecordEditorData7,
+        ) -> String {
+            if arg_1 == "idle" {
+                return String::from("Editor:Idle");
+            }
+            if arg_1 == "loading" {
+                return ["Editor:Loading:", arg_0].concat();
+            }
+            if arg_1 == "saving" {
+                return ["Editor:Saving:", arg_0].concat();
+            }
+            match arg_3 {
+                RecordEditorData7::Case0(arm_1) => {
+                    return ["Editor:Cancelled:", arg_0].concat();
+                }
+                RecordEditorData7::Case1(arm_2) => {
+                    return ["Editor:LoadError:", arm_2.code.as_str()].concat()
+                        + ":"
+                        + arm_2.message.as_str();
+                }
+                RecordEditorData7::Case2(arm_3) => {
+                    match arg_2 {
+                        RecordEditorData4::Case0(arm_4) => {}
+                        RecordEditorData4::Case1(arm_5) => {
+                            let local_6: RecordEditorData2 = (&arm_5.value).clone();
+                            return ["Editor:", arg_1].concat()
+                                + ":"
+                                + Self::__pui_fn_11(
+                                    local_6.id.as_str(),
+                                    local_6.title.as_str(),
+                                    local_6.priority,
+                                    local_6.status.as_str(),
+                                )
+                                .as_str();
+                        }
+                    }
+                    return ["Editor:", arg_1].concat() + ":" + arg_0;
+                }
+                RecordEditorData7::Case3(arm_7) => {
+                    return ["Editor:SaveError:", arm_7.code.as_str()].concat()
+                        + ":"
+                        + arm_7.message.as_str();
+                }
+                RecordEditorData7::Case4(arm_8) => {
+                    return ["Editor:Saved:", arm_8.summary.as_str()].concat();
+                }
+                RecordEditorData7::Case5(arm_9) => {
+                    return ["Editor:Invalid:", arm_9.code.as_str()].concat()
+                        + ":"
+                        + arm_9.message.as_str();
+                }
+            }
+        }
+
+        fn __pui_fn_13(
+            p0: &str,
+            f0: &str,
+            f1: &RecordEditorData4,
+            f5: &RecordEditorData7,
+        ) -> String {
+            Self::__pui_fn_12(p0, f0, f1, f5)
+        }
+
+        fn __pui_fn_27(
+            p0: &str,
+            f0: &str,
+            f1: &RecordEditorData4,
+            f5: &RecordEditorData7,
+        ) -> String {
+            Self::__pui_fn_13(p0, f0, f1, f5)
+        }
+    }
+
+    impl g::Render for RecordEditor {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_27(
+                self.props.recordId.as_str(),
+                self.field_0.as_str(),
+                &self.field_1,
+                &self.field_5,
+            ));
+            let mut node = g::div()
+                .id(("RecordEditor", cx.entity_id()))
+                .role(g::Role::Section);
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("RecordEditor/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
+
+#[allow(non_upper_case_globals)]
+pub const WORKSPACE_CTX: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

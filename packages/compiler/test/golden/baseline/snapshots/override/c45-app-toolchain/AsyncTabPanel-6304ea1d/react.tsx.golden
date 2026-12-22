@@ -1,0 +1,223 @@
+import { appLoadTab as loadTabExtern } from "./externs";
+import { type ActionDispatch, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const WORKSPACE_CTXId = Symbol();
+const WORKSPACE_CTX = createNativeContext<Data0, typeof WORKSPACE_CTXId>(WORKSPACE_CTXId, "c45-workspace-context", $contextValue => readData0($contextValue, "Context \"c45-workspace-context\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
+export { WORKSPACE_CTX as WORKSPACE_CTX };
+export interface AsyncTabPanelProps {
+    readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+    readonly ref?: Ref<AsyncTabPanelHandle>;
+}
+type Data0 = {
+    readonly activeTab: string;
+    readonly rowCount: number;
+    readonly screen: string;
+    readonly selectedId: string;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ activeTab: readText(ownMember(o, "activeTab", $o), $o + ".activeTab"), rowCount: readNumber(ownMember(o, "rowCount", $o), $o + ".rowCount"), screen: readText(ownMember(o, "screen", $o), $o + ".screen"), selectedId: readText(ownMember(o, "selectedId", $o), $o + ".selectedId") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.activeTab === b.activeTab && Object.is(a.rowCount, b.rowCount) && a.screen === b.screen && a.selectedId === b.selectedId;
+}
+type Data1 = {};
+type Data2 = {
+    readonly requested: string;
+};
+type Data3 = {
+    readonly selected: string;
+    readonly text: string;
+};
+type Data4 = {
+    readonly code: string;
+    readonly message: string;
+};
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ code: readText(ownMember(o, "code", $o), $o + ".code"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
+}
+type Data5 = {
+    readonly failure: Data4;
+    readonly selected: string;
+};
+type Data6 = {
+    readonly current: string;
+    readonly requested: string;
+};
+type Data7 = {
+    readonly kind: "cancelled";
+} | {
+    readonly kind: "failed";
+    readonly failure: Data4;
+    readonly selected: string;
+} | {
+    readonly kind: "idle";
+} | {
+    readonly kind: "loading";
+    readonly requested: string;
+} | {
+    readonly kind: "ready";
+    readonly selected: string;
+    readonly text: string;
+} | {
+    readonly kind: "stale";
+    readonly current: string;
+    readonly requested: string;
+};
+type Data8 = {
+    readonly value: string;
+};
+type Data9 = {
+    readonly error: Data4;
+};
+type Data10 = {
+    readonly kind: "err";
+    readonly error: Data4;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function readData10($v: unknown, $o: string): Data10 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData4(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+export type LoadTabResult = Data10;
+function init_panel(): Data7 {
+    return Object.freeze({ kind: "idle" as const });
+}
+function tabLabel(state: Data7): string {
+    switch (state.kind) {
+        case "cancelled": {
+            return "Tab:Cancelled";
+        }
+        case "failed": {
+            return "Tab:Error:" + state.failure.message;
+        }
+        case "idle": {
+            return "Tab:Idle";
+        }
+        case "loading": {
+            return "Tab:Loading:" + state.requested;
+        }
+        case "ready": {
+            return "Tab:" + state.selected + ":" + state.text;
+        }
+        case "stale": {
+            return "Tab:Stale:" + state.requested + ">" + state.current;
+        }
+    }
+}
+function label(panel_2: Data7): string {
+    return tabLabel(panel_2);
+}
+function text(panel_2: Data7): string {
+    return label(panel_2);
+}
+type loadView = {
+    "st_panel:2": Data7;
+    "ctx_c45-workspace-context:1": Data0;
+};
+export interface AsyncTabPanelProjection {
+    readonly panel: Data7;
+    readonly label: string;
+}
+export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
+    reload(): ActionDispatch<void>;
+    cancel(): ActionDispatch<void>;
+}
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_props, ref) => {
+    const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
+    const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
+    const $owner = useRetainedInputs({
+        context_c45_workspace_context: context_c45_workspace_context
+    });
+    const [panel, set_panel] = useState<Data7>(() => init_panel());
+    const panelRef = useRef(panel);
+    function load($view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
+        const requested = $view["ctx_c45-workspace-context:1"].activeTab;
+        $view["st_panel:2"] = Object.freeze({ kind: "loading" as const, requested: requested });
+        const operand = requested;
+        set_panel(panelRef.current = $view["st_panel:2"]);
+        const arg: string = operand;
+        return $task.await($signal_2 => checkTaskResult(loadTabExtern(arg, $signal_2), $value => readData10($value, "app.load-tab")), ($view, $task, result) => {
+            const current = $view["ctx_c45-workspace-context:1"].activeTab;
+            if (!(current === requested)) {
+                $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
+                set_panel(panelRef.current = $view["st_panel:2"]);
+                return $task.complete(undefined);
+            }
+            switch (result.kind) {
+                case "err": {
+                    $view["st_panel:2"] = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
+                    set_panel(panelRef.current = $view["st_panel:2"]);
+                    return $task.complete(undefined);
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            $view["st_panel:2"] = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
+            set_panel(panelRef.current = $view["st_panel:2"]);
+            return $task.complete(undefined);
+        });
+    }
+    const [$loadTasks] = useState(() => new OwnedTaskGroup<loadView, void>("latest", $enter => dispatchAction($owner, $inputs => $enter($body => {
+        const $view: loadView = {
+            "st_panel:2": panelRef.current,
+            "ctx_c45-workspace-context:1": $inputs.context_c45_workspace_context.getSnapshot()
+        };
+        $body($view);
+        return finishAction($owner);
+    }))));
+    function reload(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+            });
+        });
+    }
+    function cancel(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let panel_2: Data7 = panelRef.current;
+            panel_2 = Object.freeze({ kind: "cancelled" as const });
+            set_panel(panelRef.current = panel_2);
+            return sendSignals($owner, () => {
+                $loadTasks.cancel($afterCommit => $afterCommit());
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $loadTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    useCreatedActions($owner, () => {
+        observeNativeAction(reload());
+    });
+    const $handle = useRef<AsyncTabPanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get panel(): Data7 {
+            $owner.read();
+            return panelRef.current;
+        },
+        get label(): string {
+            $owner.read();
+            return label(panelRef.current);
+        },
+        reload: reload,
+        cancel: cancel
+    }), [$owner], createElement("section", {
+        style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+            panel: panel,
+            label: label(panel)
+        }))
+    }, text(panel)), true);
+});
+export { AsyncTabPanel };
