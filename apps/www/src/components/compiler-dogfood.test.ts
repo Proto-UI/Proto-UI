@@ -11,6 +11,13 @@ import { BaseAsyncRegionRoot } from '../generated/compiled/wc/base-async-region-
 import { BaseButton } from '../generated/compiled/wc/base-button';
 import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
 import { BaseToggle } from '../generated/compiled/wc/base-toggle';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistToggle } from '../generated/compiled/wc/brutalist-toggle';
+import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapToggle } from '../generated/compiled/wc/duostrap-toggle';
+import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
 import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
 import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
@@ -18,6 +25,7 @@ import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-ic
 import { LucideFolderIcon } from '../generated/compiled/wc/lucide-folder-icon';
 import { LucideSearchIcon } from '../generated/compiled/wc/lucide-search-icon';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
 import { enhanceCodeExampleTree } from './code-example-tree';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
@@ -475,5 +483,183 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     shadcnToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(toggleEvents).toEqual([{ active: true }]);
+  });
+
+  it('runs compiled BrutalistToggle live in PrototypePreviewer WC', async () => {
+    expect(isCompiledPreviewWc('brutalist-toggle')).toBe(true);
+    expect(getCompiledPreviewWcCtor('brutalist-toggle')).toBe(BrutalistToggle);
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+    const brutalistEvents: Array<{ active: boolean }> = [];
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'brutalist-toggle',
+                ref: 'btoggle',
+                props: { variant: 'outline', defaultActive: false },
+                children: ['Outline'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'brutalist-toggle',
+                ref: 'btoggleDisabled',
+                props: { disabled: true, defaultActive: true },
+                children: ['Locked'],
+              },
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+            api.setProps('btoggle', {
+              onActiveChange: (detail: { active: boolean }) => brutalistEvents.push(detail),
+            });
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    const btoggle = host.querySelector<HTMLElement>('[data-demo-ref="btoggle"]')!;
+    const btoggleDisabled = host.querySelector<HTMLElement>('[data-demo-ref="btoggleDisabled"]')!;
+    expect(btoggle).toBeInstanceOf(BrutalistToggle);
+    expect(btoggle.hasAttribute('data-pui-root')).toBe(false);
+
+    const btoggleRoot = btoggle.querySelector<HTMLElement>('[role="button"]')!;
+    const btoggleDisabledRoot = btoggleDisabled.querySelector<HTMLElement>('[role="button"]')!;
+    expect(btoggleRoot.getAttribute('aria-pressed')).toBe('false');
+    expect(btoggleRoot.className).toContain('border-2');
+    expect(btoggleRoot.className).toContain('inline-flex');
+
+    btoggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(btoggleRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(api.call('btoggle', 'active.get')).toBe(true);
+    expect(brutalistEvents).toEqual([{ active: true }]);
+
+    expect(btoggleDisabledRoot.getAttribute('aria-disabled')).toBe('true');
+    expect(btoggleDisabledRoot.getAttribute('tabindex')).toBe('-1');
+    btoggleDisabledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(btoggleDisabledRoot.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('executes compiled Shadcn/Brutalist/Duostrap slot-root surfaces and multi-family buttons/toggles natively', async () => {
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, ctor);
+    };
+    defineOnce('pui-dogfood-shadcn-surface', ShadcnSurfaceRoot);
+    defineOnce('pui-dogfood-brutalist-surface', BrutalistSurfaceRoot);
+    defineOnce('pui-dogfood-duostrap-surface', DuostrapSurfaceRoot);
+    defineOnce('pui-dogfood-brutalist-button', BrutalistButton);
+    defineOnce('pui-dogfood-duostrap-button', DuostrapButton);
+    defineOnce('pui-dogfood-duostrap-toggle', DuostrapToggle);
+    defineOnce('pui-dogfood-liquid-glass-button', LiquidGlassButton);
+
+    // 1. ShadcnSurfaceRoot (slot-root + style-rule + preferences)
+    const shadcnSurf = document.createElement('pui-dogfood-shadcn-surface') as InstanceType<
+      typeof ShadcnSurfaceRoot
+    >;
+    shadcnSurf.className = 'consumer-shadcn-shell';
+    shadcnSurf.setProps({ variant: 'solid', radius: 'lg' });
+    shadcnSurf.innerHTML = '<span>Shadcn slot</span>';
+    document.body.append(shadcnSurf);
+    await settle();
+    expect(shadcnSurf.children).toHaveLength(1);
+    expect(shadcnSurf.firstElementChild?.tagName).toBe('SPAN');
+    expect(shadcnSurf.classList.contains('consumer-shadcn-shell')).toBe(true);
+    expect(shadcnSurf.classList.contains('rounded-lg')).toBe(true);
+    expect(shadcnSurf.classList.contains('bg-primary')).toBe(true);
+
+    shadcnSurf.setProps({ variant: 'scrim' });
+    await settle();
+    expect(shadcnSurf.classList.contains('consumer-shadcn-shell')).toBe(true);
+    expect(shadcnSurf.classList.contains('bg-black/80')).toBe(true);
+    expect(shadcnSurf.classList.contains('bg-primary')).toBe(false);
+
+    // 2. BrutalistSurfaceRoot (slot-root + style-rule + preferences)
+    const brutalSurf = document.createElement('pui-dogfood-brutalist-surface') as InstanceType<
+      typeof BrutalistSurfaceRoot
+    >;
+    brutalSurf.setProps({ variant: 'solid', elevation: 'raised' });
+    brutalSurf.innerHTML = '<span>Brutalist slot</span>';
+    document.body.append(brutalSurf);
+    await settle();
+    expect(brutalSurf.children).toHaveLength(1);
+    expect(brutalSurf.className).toContain('rounded-base');
+
+    // 3. DuostrapSurfaceRoot (slot-root + style-rule + preferences, preserving consumer host class)
+    const duoSurf = document.createElement('pui-dogfood-duostrap-surface') as InstanceType<
+      typeof DuostrapSurfaceRoot
+    >;
+    duoSurf.className = 'consumer-duostrap-shell';
+    duoSurf.setProps({ variant: 'solid', radius: 'md', focusVisible: true });
+    duoSurf.innerHTML = '<span>Duostrap slot</span>';
+    document.body.append(duoSurf);
+    await settle();
+    expect(duoSurf.children).toHaveLength(1);
+    expect(duoSurf.firstElementChild?.tagName).toBe('SPAN');
+    expect(duoSurf.classList.contains('consumer-duostrap-shell')).toBe(true);
+    expect(duoSurf.className).toContain('rounded-md');
+    expect(duoSurf.className).toContain('forced-colors-focus-outline');
+    expect(duoSurf.className).toContain('linear-gradient(#08c,#04c)');
+
+    duoSurf.setProps({ variant: 'muted', border: 'none' });
+    await settle();
+    expect(duoSurf.classList.contains('consumer-duostrap-shell')).toBe(true);
+    expect(duoSurf.className).not.toContain('linear-gradient(#08c,#04c)');
+    expect(duoSurf.className).toContain('border-0');
+
+    // 3. BrutalistButton, DuostrapButton, LiquidGlassButton, DuostrapToggle
+    const brutalBtn = document.createElement('pui-dogfood-brutalist-button') as InstanceType<
+      typeof BrutalistButton
+    >;
+    brutalBtn.textContent = 'Neo';
+    document.body.append(brutalBtn);
+    const duoBtn = document.createElement('pui-dogfood-duostrap-button') as InstanceType<
+      typeof DuostrapButton
+    >;
+    duoBtn.variant = 'primary';
+    duoBtn.textContent = 'Duo';
+    document.body.append(duoBtn);
+    const glassBtn = document.createElement('pui-dogfood-liquid-glass-button') as InstanceType<
+      typeof LiquidGlassButton
+    >;
+    glassBtn.textContent = 'Glass';
+    document.body.append(glassBtn);
+    const duoToggle = document.createElement('pui-dogfood-duostrap-toggle') as InstanceType<
+      typeof DuostrapToggle
+    >;
+    duoToggle.textContent = 'Italic';
+    document.body.append(duoToggle);
+    await settle();
+
+    let clicks = 0;
+    for (const btn of [brutalBtn, duoBtn, glassBtn]) {
+      btn.addEventListener('click', (e) => {
+        if (e instanceof CustomEvent) clicks += 1;
+      });
+      const root = btn.querySelector<HTMLElement>('[role="button"]')!;
+      expect(root.className.length).toBeGreaterThan(0);
+      root.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    }
+    const duoToggleRoot = duoToggle.querySelector<HTMLElement>('[role="button"]')!;
+    duoToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(clicks).toBe(3);
+    expect(duoToggleRoot.getAttribute('aria-pressed')).toBe('true');
   });
 });

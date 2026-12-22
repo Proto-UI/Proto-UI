@@ -280,11 +280,17 @@ function styleRuleComponent(root) {
   };
 }
 
-test('unsupported host capabilities are backend-missing on every target', () => {
+test('unsupported host capabilities are backend-missing on targets without that root realization', () => {
   const rejected = styleRuleComponent('slot');
   validateComponent(rejected);
 
   for (const target of TARGETS) {
+    if (target === 'web-components') {
+      const unit = analyzeComponent(rejected, target);
+      assert.ok(unit.bodies.get(rejected.id)?.realizations.has('style-rule'), target);
+      assert.ok(EMITTERS[target](rejected).length > 0, target);
+      continue;
+    }
     assert.throws(
       () => EMITTERS[target](rejected),
       (error) => {

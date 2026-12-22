@@ -6,6 +6,7 @@ import { getPreviewWcName } from './wc-name';
 import { BaseAsyncRegionRoot } from '../../generated/compiled/wc/base-async-region-root';
 import { BaseSurfaceRoot } from '../../generated/compiled/wc/base-surface-root';
 import { BaseToggle } from '../../generated/compiled/wc/base-toggle';
+import { BrutalistToggle } from '../../generated/compiled/wc/brutalist-toggle';
 import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
 import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
 import { LucideCheckIcon } from '../../generated/compiled/wc/lucide-check-icon';
@@ -38,6 +39,7 @@ const BASE_SURFACE_PROP_KEYS = [
   'pressed',
   'current',
 ] as const;
+const BRUTALIST_TOGGLE_PROP_KEYS = [...BASE_TOGGLE_PROP_KEYS, 'variant', 'size'] as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
@@ -78,6 +80,15 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ctor: BaseSurfaceRoot,
     propKeys: BASE_SURFACE_PROP_KEYS,
     defaultDisplay: 'block',
+  },
+
+  // Live styled interactive control (Slice 1c)
+  'brutalist-toggle': {
+    ctor: BrutalistToggle,
+    propKeys: BRUTALIST_TOGGLE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['active', 'disabled', 'hovered', 'focused', 'focusVisible', 'pressed'],
+    exposeMethods: ['focusSelf'],
   },
 
   // Site-wide chrome command icons (Slice 1)
