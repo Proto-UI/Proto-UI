@@ -70,7 +70,8 @@ impl ControlLabelRef {
 
     fn name(&self) -> Option<SharedString> {
         let (label, _) = self.pair()?;
-        match &*label.part.borrow() {
+        let part = label.part.borrow();
+        match &*part {
             Some(Part::Label { naming: true, text, .. }) if !text.is_empty() => Some(text.clone()),
             _ => None,
         }
@@ -173,9 +174,8 @@ impl ControlLabel {
         element: E,
         naming: bool,
         activation: bool,
-        text: impl Into<SharedString>,
+        text: SharedString,
     ) -> impl IntoElement + use<E> {
-        let text = text.into();
         Associated {
             element: element.into_element(),
             changed: self.member.as_ref().is_some_and(|own| {
@@ -256,10 +256,8 @@ impl<E: Element> Element for Associated<E> {
     /// known here even when the label comes later in the tree.
     fn write_a11y_info(&self, node: &mut ak::Node) {
         self.element.write_a11y_info(node);
-        if self.names
-            && let Some((reference, _)) = &self.binding
-            && let Some(name) = reference.name()
-        {
+        let reference = self.binding.as_ref().filter(|_| self.names);
+        if let Some(name) = reference.and_then(|(reference, _)| reference.name()) {
             node.set_label(name.to_string());
         }
     }

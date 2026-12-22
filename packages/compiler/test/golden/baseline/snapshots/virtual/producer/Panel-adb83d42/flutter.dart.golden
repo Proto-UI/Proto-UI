@@ -1,0 +1,116 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.a = 'x', this.instanceAssociations});
+
+  final String a;
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  final FocusNode _focusNode = FocusNode();
+  final double _n = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      FocusManager.instance.removeListener(_syncFocus);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _focusNode.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  String _same() {
+    return _n == 0.0 ? 'own' : 'n';
+  }
+
+  String _text() {
+    return _same();
+  }
+
+  void _publishFocus(bool value0, bool value1) {
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      focusNode: _focusNode,
+      child: Semantics(
+        child: ProtoControlTarget(
+          controlLabel: widget.instanceAssociations?.controlLabel,
+          child: Text(_text()),
+        ),
+      ),
+    );
+  }
+}

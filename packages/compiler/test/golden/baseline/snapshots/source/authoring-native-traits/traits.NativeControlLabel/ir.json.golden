@@ -4,8 +4,8 @@
   "name": "NativeControlLabel",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-    "start": 546,
-    "end": 732
+    "start": 584,
+    "end": 770
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-        "start": 612,
-        "end": 628
+        "start": 650,
+        "end": 666
       },
       "inputs": [],
       "meta": {
@@ -36,8 +36,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 714,
-          "end": 721
+          "start": 752,
+          "end": 759
         }
       },
       "phase": "pure",
@@ -54,8 +54,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-            "start": 714,
-            "end": 721
+            "start": 752,
+            "end": 759
           }
         }
       ],
@@ -75,15 +75,15 @@
         "value": "text:1",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 714,
-          "end": 721
+          "start": 752,
+          "end": 759
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-      "start": 693,
-      "end": 723
+      "start": 731,
+      "end": 761
     }
   },
   "types": [],

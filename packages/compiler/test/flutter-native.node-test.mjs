@@ -3,7 +3,15 @@
 // emitter's widgets for the same programs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -1504,4 +1512,140 @@ void main() {
   ]);
   assert.equal(tested.status, 0, tested.stdout + tested.stderr);
   t.diagnostic(tested.stdout.trim().split('\n').at(-1));
+});
+
+test('a control label names its Flutter target and runs its action in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { authoredSource } = await import('./fixtures/authoring-source.mjs');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const traits = new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url);
+  for (const [file, name] of [
+    ['labelled_button', 'LabelledButton'],
+    ['labelled_focus', 'LabelledFocus'],
+    ['field_label', 'FieldLabel'],
+  ])
+    writeFileSync(
+      path.join(env.dir, `lib/${file}.dart`),
+      emitFlutter(authoredSource(traits, name, name).component)
+    );
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(
+    path.join(env.dir, 'test/control_label_test.dart'),
+    `import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/field_label.dart';
+import 'package:ledger_probe/labelled_button.dart';
+import 'package:ledger_probe/labelled_focus.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+final button = GlobalKey<LabelledButtonState>();
+final a = ControlLabelRef();
+final b = ControlLabelRef();
+InstanceAssociations on(ControlLabelRef ref) => InstanceAssociations(controlLabel: ref);
+Widget label(ControlLabelRef ref, {String text = 'Alerts', bool naming = true, bool activation = true}) =>
+    FieldLabel(text: text, naming: naming, activation: activation, instanceAssociations: on(ref));
+Widget target(ControlLabelRef? ref, {String name = '', bool disabled = false}) => LabelledButton(
+      key: button,
+      name: name,
+      disabled: disabled,
+      instanceAssociations: ref == null ? null : on(ref),
+    );
+Future<void> show(WidgetTester tester, List<Widget> children) => tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: Column(children: children)),
+    );
+String name(WidgetTester tester) => tester.getSemantics(find.byType(LabelledButton)).label;
+double get count => button.currentState!.handle.count;
+
+void main() {
+  testWidgets('names, renames and activates', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, [target(a), label(a)]);
+    expect(name(tester), 'Alerts');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    await show(tester, [target(a), label(a, text: 'News')]);
+    expect(name(tester), 'News');
+    await show(tester, [target(a, name: 'Own'), label(a)]);
+    expect(name(tester), startsWith('Own'));
+    expect(name(tester), isNot(contains('Alerts')));
+    await show(tester, [target(a, disabled: true), label(a)]);
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(a), label(a)]);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(find.text('Alerts'));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(count, 1);
+    await show(tester, [target(a), label(a, activation: false)]);
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(a), label(a, naming: false)]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 2);
+    semantics.dispose();
+  });
+
+  testWidgets('follows the only mounted pair', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, [target(a), label(b)]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 0);
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    await show(tester, [target(null), label(b)]);
+    expect(name(tester), 'Content');
+    await show(tester, [target(b), label(b), label(b, text: 'Second')]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Second'));
+    expect(count, 1);
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(b)]);
+    expect(name(tester), 'Content');
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    semantics.dispose();
+  });
+
+  testWidgets('focuses a focusable target before its action', (tester) async {
+    final key = GlobalKey<LabelledFocusState>();
+    await show(tester, [
+      LabelledFocus(key: key, instanceAssociations: on(a)),
+      label(a),
+    ]);
+    await tester.tap(find.text('Alerts'));
+    await tester.pump();
+    expect(key.currentState!.handle.count, 1);
+    expect(Focus.of(tester.element(find.text('Content'))).hasPrimaryFocus, isTrue);
+  });
+}
+`
+  );
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/control_label_test.dart']);
+  // Negative controls: each support mutant fails the cases that rely on it.
+  const support = path.join(env.dir, 'lib/proto_support.dart');
+  const source = readFileSync(support, 'utf8');
+  for (const [from, to] of [
+    ['_labels.length != 1 ||', '_labels.isEmpty ||'],
+    ['for (final target in _targets) target.markNeedsSemanticsUpdate();', ''],
+    ['keys.isShiftPressed', 'false'],
+  ]) {
+    assert.equal(source.split(from).length, 2, from);
+    writeFileSync(support, source.replace(from, to));
+    const result = env.run(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--no-pub',
+      'test/control_label_test.dart',
+    ]);
+    assert.equal(result.status, 1, `${from}\n${result.stdout}`);
+  }
 });

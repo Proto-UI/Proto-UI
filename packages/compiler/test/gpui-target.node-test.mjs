@@ -748,6 +748,12 @@ test('external Rust consumer renders and interacts with generated views in headl
   // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
   // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
   const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
+  const labelled = (name) =>
+    authoredSource(
+      new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url),
+      name,
+      name
+    ).component;
   const programs = [
     ['native_local', await corpus('override/local-only-web/NativeLocal-d16d9049')],
     ['native_counter', await corpus('virtual/react-ast/Counter-f2dec403')],
@@ -757,6 +763,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['native_inc_panel', await corpus('virtual/middle-end/Panel-753c5a83')],
     ['native_styled_panel', await corpus('virtual/producer/Panel-5d2ddeaa')],
     ['press_probe', pressProbe()],
+    ['labelled_button', labelled('LabelledButton')],
+    ['field_label', labelled('FieldLabel')],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -956,6 +964,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
     /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
     /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
+    /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
+    /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,

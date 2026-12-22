@@ -1,0 +1,27 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class NativeControlTarget extends StatefulWidget {
+  const NativeControlTarget({super.key, this.instanceAssociations});
+
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<NativeControlTarget> createState() => NativeControlTargetState();
+}
+
+class NativeControlTargetState extends State<NativeControlTarget> {
+  void _activate() {
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoControlTarget(
+      controlLabel: widget.instanceAssociations?.controlLabel,
+      onActivate: _activate,
+      child: Text('Target'),
+    );
+  }
+}

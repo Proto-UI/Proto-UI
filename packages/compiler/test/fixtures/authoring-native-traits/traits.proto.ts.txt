@@ -44,7 +44,6 @@ export const LabelledButton = definePrototype({
     });
     def.event.on('press.commit', activate);
     def.expose.state('count', count);
-    asFocusable();
     const accessible = asAccessible();
     accessible.name(props.name);
     asControlLabel().target(activate);
@@ -62,5 +61,19 @@ export const FieldLabel = definePrototype({
     });
     asControlLabel().label({ naming: props.naming, activation: props.activation });
     return (view) => view.el('span', {}, [view.get(props.text)]);
+  },
+});
+
+export const LabelledFocus = definePrototype({
+  name: 'labelled-focus',
+  setup(def) {
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const activate = def.action('activate', (run) => {
+      run.set(count, run.get(count) + 1);
+    });
+    def.expose.state('count', count);
+    asFocusable();
+    asControlLabel().target(activate);
+    return (view) => view.el('div', {}, ['Content']);
   },
 });

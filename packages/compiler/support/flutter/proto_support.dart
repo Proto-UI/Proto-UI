@@ -3,7 +3,6 @@ library;
 
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
-import 'package:flutter/gestures.dart' show TapUpDetails;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
