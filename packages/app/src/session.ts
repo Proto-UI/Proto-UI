@@ -17,7 +17,7 @@ import {
   writeRecord,
   type RecordEntry,
 } from './outputs.ts';
-import { projectPath, type Project, type Unit } from './project.ts';
+import { projectPath, unitKey, type Project, type Unit } from './project.ts';
 
 export interface UnitResult {
   /** Absolute source path. */
@@ -101,6 +101,10 @@ export class Session {
   /** Units that compiled and were refused their output file. Every later batch plans each
    * again with the result it already has, because what stood in its way may be gone. */
   readonly #refused = new Map<string, { result: Compiled; reason: string }>();
+  /** Modules of shared declarations, and the units whose last output imports each. */
+  readonly #shared = new Map<string, { state: UnitState; users: Set<string> }>();
+  /** Units whose file is not their newest output. It may import any shared module. */
+  readonly #stale = new Set<string>();
   /** The record differs from the file on disk. A write that fails is tried again by the
    * next batch, or a later run would not know the files this one wrote. */
   #unsaved = false;
@@ -142,7 +146,43 @@ export class Session {
     }
     this.#units.clear();
     for (const [key, state] of next) this.#units.set(key, state);
-    for (const key of [...this.#refused.keys()]) if (!next.has(key)) this.#refused.delete(key);
+    const gone = (key: string) => !next.has(key);
+    for (const key of [...this.#refused.keys()])
+      if (gone(key) && !this.#shared.has(key)) this.#refused.delete(key);
+    for (const key of [...this.#stale].filter(gone)) this.#stale.delete(key);
+    for (const { users } of this.#shared.values())
+      for (const key of [...users].filter(gone)) users.delete(key);
+  }
+
+  #state(key: string): UnitState | undefined {
+    return this.#units.get(key) ?? this.#shared.get(key)?.state;
+  }
+
+  /** The modules that this unit's new output imports, each compiled once for all its users. */
+  #share(unit: Unit, result: Compiled): Map<UnitState, Compiled> {
+    for (const { users } of this.#shared.values()) users.delete(unit.key);
+    const modules = new Map<UnitState, Compiled>();
+    for (const { source, exportName, name, text } of result.shared ?? []) {
+      const key = unitKey(this.project.root, source, exportName, unit.target);
+      let shared = this.#shared.get(key);
+      if (!shared) {
+        const state: UnitState = {
+          unit: { ...unit, key, source, exportName, name },
+          inputs: new Set([source]),
+          dependencies: new Map(),
+        };
+        this.#shared.set(key, (shared = { state, users: new Set() }));
+      }
+      shared.users.add(unit.key);
+      modules.set(shared.state, {
+        ok: true,
+        name,
+        text,
+        inputs: [source],
+        dependencies: shared.state.dependencies,
+      });
+    }
+    return modules;
   }
 
   #output(entry: RecordEntry): string {
@@ -197,13 +237,16 @@ export class Session {
     const { root, outDir } = this.project;
     const requested = new Set(keys);
     const batch = [...new Set([...requested, ...this.#refused.keys()])]
-      .map((key) => this.#units.get(key))
+      .map((key) => this.#state(key))
       .filter((state): state is UnitState => state !== undefined)
       .sort((a, b) => (a.unit.key < b.unit.key ? -1 : a.unit.key > b.unit.key ? 1 : 0));
 
+    const shared: UnitState[] = [];
     const compiled = new Map<string, Compilation>();
     const elapsed = new Map<string, number>();
     for (const state of batch) {
+      // A shared module that was refused before, compiled again for a unit of this batch.
+      if (compiled.has(state.unit.key)) continue;
       const kept = requested.has(state.unit.key) ? undefined : this.#refused.get(state.unit.key);
       if (kept) {
         compiled.set(state.unit.key, kept.result);
@@ -216,7 +259,15 @@ export class Session {
       state.dependencies = result.dependencies;
       compiled.set(state.unit.key, result);
       elapsed.set(state.unit.key, performance.now() - started);
+      if (!result.ok) continue;
+      for (const [module, text] of this.#share(state.unit, result)) {
+        if (!compiled.has(module.unit.key) && !batch.includes(module)) shared.push(module);
+        compiled.set(module.unit.key, text);
+        elapsed.set(module.unit.key, 0);
+        requested.add(module.unit.key);
+      }
     }
+    batch.push(...shared);
 
     const planned = new Map<string, Unit[]>();
     const files = new Map<string, string>();
@@ -310,7 +361,7 @@ export class Session {
       for (const [key, entry] of this.#record) {
         if (fold(entry.file) !== fold(file)) continue;
         if (key === unit.key) return undefined;
-        other ??= this.#units.get(key)?.unit;
+        other ??= this.#state(key)?.unit;
       }
       return other;
     };
@@ -322,10 +373,11 @@ export class Session {
       visited.add(state);
       const file = files.get(state.unit.key);
       const first = file === undefined ? undefined : holder(state.unit, file);
-      if (first && compiled.has(first.key)) visit(this.#units.get(first.key)!);
+      if (first && compiled.has(first.key)) visit(this.#state(first.key)!);
       order.push(state);
     };
-    for (const state of batch) visit(state);
+    // A shared module is written before the outputs that import it.
+    for (const state of [...shared, ...batch]) visit(state);
 
     const results = new Map<string, T>();
     for (const { unit } of order) {
@@ -387,9 +439,11 @@ export class Session {
               source: projectPath(this.project.root, unit.source),
               export: unit.exportName,
               target: unit.target,
+              ...(this.#shared.has(unit.key) ? { shared: true } : {}),
             });
             this.#unsaved = true;
           }
+          this.#stale.delete(unit.key);
           return {
             value: {
               ...base,
@@ -412,6 +466,7 @@ export class Session {
           };
         }
       }
+      this.#stale.add(unit.key);
       return {
         value: {
           ...base,
@@ -435,6 +490,7 @@ export class Session {
     const removed: Array<RemovedOutput & { key: string }> = [];
     for (const [key, entry] of [...this.#record]) {
       if (this.#units.has(key)) continue;
+      if (entry.shared && (this.#shared.get(key)?.users.size || this.#stale.size)) continue;
       // Another unit may already own the same file after a rename. Otherwise
       // keep the record when deletion fails so a later batch can retry it.
       const outcome = await this.#discard(entry.file, key);

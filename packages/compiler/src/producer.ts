@@ -67,8 +67,20 @@ export interface ComponentEntry {
   exportName?: string;
   publicName?: string;
 }
+/** The module-level constant that declares a Context key or anatomy family. The component
+ * records only a shortened file name, which two packages can share. */
+export interface DeclarationSite {
+  fileName: string;
+  name: string;
+}
 export type ComponentProduction = { sourceClosure: ProtoSourceClosure } & (
-  | { status: 'produced'; component: IR.ComponentIR; diagnostics: ProtoDiagnostic[] }
+  | {
+      status: 'produced';
+      component: IR.ComponentIR;
+      /** By the id of a key or family. One made anywhere else has no entry. */
+      declarations: ReadonlyMap<string, DeclarationSite>;
+      diagnostics: ProtoDiagnostic[];
+    }
   | { status: 'unavailable'; component?: undefined; diagnostics: ProtoDiagnostic[] }
 );
 
@@ -355,6 +367,7 @@ class ModuleProducer {
   readonly types: IR.DataType[] = [];
   readonly typeKeys = new Map<string, IR.DataRef>();
   readonly keys: IR.ContextKeyIR[] = [];
+  readonly declarations = new Map<string, DeclarationSite>();
   readonly externs: IR.ExternIR[] = [];
   readonly families: IR.AnatomyFamilyIR[] = [];
   readonly components: IR.ComponentBody[] = [];
@@ -392,6 +405,14 @@ class ModuleProducer {
   ownerName(call: ts.CallExpression): ts.Identifier | undefined {
     const cur = unwrapParent(call).parent;
     return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur.name : undefined;
+  }
+
+  /** Remember a key or family that is the value of a module-level constant. */
+  declare(id: string, call: ts.CallExpression): string {
+    const name = this.ownerName(call);
+    if (name && ts.isSourceFile(name.parent.parent.parent.parent))
+      this.declarations.set(id, { fileName: call.getSourceFile().fileName, name: name.text });
+    return id;
   }
 
   exportNameOf(call: ts.CallExpression): string | undefined {
@@ -979,7 +1000,7 @@ class ModuleProducer {
         exportName = this.exportNameOf(call);
       return {
         binding: {
-          id: `ctxk:${this.keys.length}`,
+          id: this.declare(`ctxk:${this.keys.length}`, call),
           name: this.ownerName(call)?.text ?? debugName,
           type: vt,
           source: this.spanOf(call),
@@ -1185,7 +1206,7 @@ class ModuleProducer {
         };
       });
       return {
-        id: `fam:${this.families.length}`,
+        id: this.declare(`fam:${this.families.length}`, call),
         debugName,
         roles,
         ...(relationsV !== undefined ? { relations } : {}),
@@ -5275,7 +5296,13 @@ export function produceComponentIR(
         ],
       };
     }
-    return { status: 'produced', sourceClosure, component, diagnostics: [] };
+    return {
+      status: 'produced',
+      sourceClosure,
+      component,
+      declarations: prod.declarations,
+      diagnostics: [],
+    };
   } catch (error) {
     if (error instanceof ProducerIssue) {
       return {

@@ -12,6 +12,8 @@ export interface RecordEntry {
   source: string;
   export: string;
   target: string;
+  /** A declaration that units share, which stays while any of them can still import it. */
+  shared?: true;
 }
 
 async function existing(file: string): Promise<Buffer | undefined> {

@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { svgAttributeName } from '../capabilities.ts';
 import { eventPropName, vueEvents, vueProp } from '../targets/host-props.ts';
 import type {
+  DeclarationBinding,
   LocalHostBinding,
   NativeInput,
   NativeContextRead,
@@ -166,9 +167,62 @@ export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
 function vueLocalBinding<const T extends { target: string; composition: boolean }>(api: T) {
   const legacy = !api.composition;
+  const declarationBinding: DeclarationBinding = ({ names, imports, declarations }) => {
+    const vue = (name: string, typeOnly = false) => id(imports.add('vue', name, name, typeOnly));
+    return {
+      contextKey(key, type, _check, _same, imported) {
+        const local = imported ?? names.take(key.binding.name),
+          valueType = f.createFunctionTypeNode(undefined, [], type),
+          keyType = !legacy
+            ? f.createTypeReferenceNode(vue('InjectionKey', true), [valueType])
+            : undefined;
+        if (!imported)
+          declarations.push(
+            variable(
+              local,
+              f.createCallExpression(id('Symbol'), undefined, [
+                f.createStringLiteral(key.debugName),
+              ]),
+              keyType
+            )
+          );
+        if (key.exportName)
+          declarations.push(
+            f.createExportDeclaration(
+              undefined,
+              false,
+              f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+            )
+          );
+        return id(local);
+      },
+      family(table, channel, imported) {
+        if (imported) return id(channel);
+        const domain = id(
+          imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+        );
+        const domainType = f.createUnionTypeNode([
+          f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+          f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+        ]);
+        const keyType = !legacy
+          ? f.createTypeReferenceNode(vue('InjectionKey', true), [domainType])
+          : undefined;
+        declarations.push(
+          variable(
+            channel,
+            f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(channel)]),
+            keyType
+          )
+        );
+        return id(channel);
+      },
+    };
+  };
   const bind: LocalHostBinding = ({
     names,
     imports,
+    declarations,
     localName,
     authoredName,
     props,
@@ -219,7 +273,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           )
         : undefined;
     const inputNames = new Set<string>();
-    const contextDeclarations: ts.Statement[] = [];
+    const declare = declarationBinding({ names, imports, declarations });
     const anatomyProvides: ts.Statement[] = [];
     const contextInjections: {
       name: string;
@@ -381,28 +435,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         );
         return (args) => call(publish, args);
       },
-      contextKey(key, type, check, _same) {
-        const local = names.take(key.binding.name),
-          valueType = f.createFunctionTypeNode(undefined, [], type),
-          keyType = !legacy
-            ? f.createTypeReferenceNode(vue('InjectionKey', true), [valueType])
-            : undefined;
-        contextDeclarations.push(
-          variable(
-            local,
-            f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(key.debugName)]),
-            keyType
-          )
-        );
-        if (key.exportName)
-          contextDeclarations.push(
-            f.createExportDeclaration(
-              undefined,
-              false,
-              f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
-            )
-          );
-        const reference = id(local);
+      contextKey(key, type, check, same, imported) {
+        const reference = declare.contextKey(key, type, check, same, imported);
         contextChecks.set(reference, check);
         return reference;
       },
@@ -556,25 +590,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         );
       },
       anatomy: {
-        family(table, channel) {
-          const domain = id(
-            imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
-          );
-          const domainType = f.createUnionTypeNode([
-            f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
-            f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
-          ]);
-          const keyType = !legacy
-            ? f.createTypeReferenceNode(vue('InjectionKey', true), [domainType])
-            : undefined;
-          contextDeclarations.push(
-            variable(
-              channel,
-              f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(channel)]),
-              keyType
-            )
-          );
-          const reference = id(channel);
+        family(table, channel, imported) {
+          const reference = declare.family(table, channel, imported);
           anatomyTables.set(reference, table);
           return reference;
         },
@@ -1378,12 +1395,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           variable(localName, call(member(ctor, 'extend'), [object(entries)])),
         ];
       },
-      declarations() {
-        return contextDeclarations;
-      },
     };
   };
-  return Object.freeze(Object.assign(bind, api));
+  return Object.freeze(Object.assign(bind, api, { declarations: declarationBinding }));
 }
 export const vue2LocalBinding = vueLocalBinding({ target: 'vue2', composition: false });
 export const vue3LocalBinding = vueLocalBinding({ target: 'vue3', composition: true });

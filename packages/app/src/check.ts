@@ -64,7 +64,13 @@ export async function check(project: Project, options: CheckOptions = {}): Promi
       };
       if (result.ok && options.audit) {
         const { auditUnit } = await import('./audit.ts');
-        checked.audit = await auditUnit(project, unit, result.text, result.boundExterns ?? []);
+        checked.audit = await auditUnit(
+          project,
+          unit,
+          result.text,
+          result.boundExterns ?? [],
+          result.shared
+        );
         if (checked.audit.bundleError)
           checked.diagnostics.push({
             code: 'audit',
