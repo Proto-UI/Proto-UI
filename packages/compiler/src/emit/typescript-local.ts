@@ -403,7 +403,7 @@ export interface LocalHost {
     readonly setup: readonly ts.Statement[];
     readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
   };
-  appearance(type: ts.TypeNode, origin: string): ts.Expression;
+  styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
   render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
@@ -1094,9 +1094,13 @@ function lowerLocalBody({
     listeners.push(property(key, callback));
   }
   const readsListener = listeners.length > 0;
-  const appearance = () =>
-    host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
-  if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
+  const styleProjection = () =>
+    host.styleProjection(
+      f.createTypeReferenceNode(projectionName),
+      `${publicName}.styleProjection`
+    );
+  if (fixed.length && ir.projections.length)
+    listeners.push(property('styleProjection', styleProjection()));
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -3972,8 +3976,8 @@ function lowerLocalBody({
       );
     if (ir.projections.length)
       publicAppearance = fixed.length
-        ? member(published ?? id(renderInputs), 'appearance')
-        : appearance();
+        ? member(published ?? id(renderInputs), 'styleProjection')
+        : styleProjection();
     for (const fn of functions.values()) {
       if (fn.phase !== 'action') continue;
       const key = fn.binding.id,

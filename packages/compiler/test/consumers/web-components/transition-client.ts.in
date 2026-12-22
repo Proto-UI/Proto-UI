@@ -77,8 +77,8 @@ Object.assign(window, {
       const element = document.createElement('proto-transition') as AuthoringTransition;
       const colors: string[] = [];
       element.appear = true;
-      element.appearance = () => {
-        element.appearance = () => ({ color: 'red' });
+      element.styleProjection = () => {
+        element.styleProjection = () => ({ color: 'red' });
         element.remove();
         return { color: 'blue' };
       };

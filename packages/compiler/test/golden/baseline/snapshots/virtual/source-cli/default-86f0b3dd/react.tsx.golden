@@ -8,7 +8,7 @@ export interface ToggleProps {
     readonly constructor?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: ToggleProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ToggleProjection) => CSSProperties;
     readonly ref?: Ref<ToggleHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         constructor: Object.hasOwn(props, "constructor") ? readBool(props.constructor, "Toggle.constructor") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "Toggle.onActiveChange"),
-        appearance: readCallback(props.appearance, "Toggle.appearance")
+        styleProjection: readCallback(props.styleProjection, "Toggle.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "Toggle.active");
@@ -82,7 +82,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

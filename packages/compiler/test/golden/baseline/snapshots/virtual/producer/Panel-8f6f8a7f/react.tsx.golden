@@ -3,7 +3,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PanelProps {
     readonly onAnnounced?: (value: string) => void;
-    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface InnerProps {
@@ -25,7 +25,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
             return count;
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count
         }))
     }, createElement(Inner, { key: "inner" })));

@@ -187,7 +187,7 @@ type DuostrapToggleView = {
 class DuostrapToggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -242,12 +242,12 @@ class DuostrapToggle extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -265,7 +265,7 @@ class DuostrapToggle extends HTMLElement {
         variant: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
         size: ("default" | "large" | "small" | "mini") | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
@@ -311,10 +311,10 @@ class DuostrapToggle extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -587,7 +587,7 @@ class DuostrapToggle extends HTMLElement {
             this.#sync?.();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "gap-1", "border", "font-sans", "font-normal", "leading-[20px]", "text-center", "align-middle", "whitespace-nowrap", "select-none", "cursor-pointer", "transition-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["px-[12px]", "py-[4px]", "rounded-[4px]", "text-[14px]"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["px-[19px]", "py-[11px]", "text-[17.5px]", "rounded-[6px]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["px-[10px]", "py-[2px]", "text-[11.9px]", "rounded-[3px]"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-[6px]", "py-[0px]", "text-[10.5px]", "rounded-[3px]"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_7($renderInputs.variant) ? Object.freeze(["text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_8(focused, disabled, hovered) ? Object.freeze(["transition-[background-position]", "duration-100", "ease-linear"]) : []), ...(when_9($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"]) : []), ...(when_10($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_11($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]"]) : []), ...(when_12($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]"]) : []), ...(when_13($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"]) : []), ...(when_14($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"]) : []), ...(when_15($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]"]) : []), ...(when_16($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_-15px_repeat-x]"]) : []), ...(when_17($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"]) : []), ...(when_18($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]"]) : []), ...(when_19($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_0_repeat-x]"]) : []), ...(when_20($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_-15px_repeat-x]"]) : []), ...(when_21($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"]) : []), ...(when_22($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]"]) : []), ...(when_23($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_0_repeat-x]"]) : []), ...(when_24($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_-15px_repeat-x]"]) : []), ...(when_25($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"]) : []), ...(when_26($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]"]) : []), ...(when_27($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_0_repeat-x]"]) : []), ...(when_28($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_-15px_repeat-x]"]) : []), ...(when_29($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"]) : []), ...(when_30($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]"]) : []), ...(when_31($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_0_repeat-x]"]) : []), ...(when_32($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_-15px_repeat-x]"]) : []), ...(when_33($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"]) : []), ...(when_34($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]"]) : []), ...(when_35($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_0_repeat-x]"]) : []), ...(when_36($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_-15px_repeat-x]"]) : []), ...(when_37(active, disabled, pressed) ? Object.freeze(["shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "forced-colors-focus-outline"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "DuostrapToggle.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,

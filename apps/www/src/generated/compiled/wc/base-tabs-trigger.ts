@@ -114,7 +114,7 @@ type BaseTabsTriggerView = {
 class BaseTabsTrigger extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "disabled", "puiTriggerParent", "appearance"]);
+        upgradeProperties(this, ["value", "disabled", "puiTriggerParent", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -138,19 +138,19 @@ class BaseTabsTrigger extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         value: string | undefined;
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -172,10 +172,10 @@ class BaseTabsTrigger extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -516,7 +516,7 @@ class BaseTabsTrigger extends HTMLElement {
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseTabsTrigger.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,
                 selected: selected,

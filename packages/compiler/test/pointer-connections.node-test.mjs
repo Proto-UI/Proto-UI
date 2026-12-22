@@ -128,23 +128,26 @@ async function traceGlobalPointers({ target, name }) {
   const steps = [],
     seen = [];
   let handle, dispose;
-  const appearance = ({ count }) => ({ zIndex: String(count) });
+  const styleProjection = ({ count }) => ({ zIndex: String(count) });
   const onSeen = (value) => seen.push([value, handle.count]);
   if (target === 'react') {
     const root = sdk.createRoot(host),
       ref = { current: null };
-    sdk.flushSync(() => root.render(sdk.createElement(Component, { ref, appearance, onSeen })));
+    sdk.flushSync(() =>
+      root.render(sdk.createElement(Component, { ref, styleProjection, onSeen }))
+    );
     handle = ref.current;
     dispose = () => root.unmount();
   } else if (target === 'vue2') {
     const vm = new sdk.Vue({
-      render: (h) => h(Component, { ref: 'probe', props: { appearance }, on: { seen: onSeen } }),
+      render: (h) =>
+        h(Component, { ref: 'probe', props: { styleProjection }, on: { seen: onSeen } }),
     }).$mount();
     host.append(vm.$el);
     handle = vm.$refs.probe.handle;
     dispose = () => vm.$destroy();
   } else {
-    const app = sdk.createApp(Component, { appearance, onSeen });
+    const app = sdk.createApp(Component, { styleProjection, onSeen });
     handle = app.mount(host);
     dispose = () => app.unmount();
   }

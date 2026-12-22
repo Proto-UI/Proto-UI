@@ -16,7 +16,7 @@ export interface NativeTaskResultHandle extends NativeTaskResultProjection {
 const NativeTaskResult = defineComponent({
     name: "NativeTaskResult",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NativeTaskResultProjection) => CSSProperties>,
             default: undefined
         }
@@ -87,7 +87,7 @@ const NativeTaskResult = defineComponent({
         return () => h("button", {
             ref: $bindView,
             type: "button",
-            style: readCallback(_props.appearance, "NativeTaskResult.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "NativeTaskResult.styleProjection")?.(Object.freeze({
                 status: status.value
             })),
             onClick: () => {

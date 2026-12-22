@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface NestedTaggedProbeProps {
-    readonly appearance?: (projection: NestedTaggedProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: NestedTaggedProbeProjection) => CSSProperties;
     readonly ref?: Ref<NestedTaggedProbeHandle>;
 }
 type Data0 = {
@@ -98,7 +98,7 @@ const NestedTaggedProbe = forwardRef<NestedTaggedProbeHandle, NestedTaggedProbeP
         },
         apply: apply
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
             value: value(outcome),
             error: error(outcome),
             aliasedValue: aliasedValue(outcome),

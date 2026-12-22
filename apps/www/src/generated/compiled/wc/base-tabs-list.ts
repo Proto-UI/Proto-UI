@@ -103,7 +103,7 @@ type BaseTabsListView = {
 class BaseTabsList extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["orientation", "loop", "a11yLabel", "appearance"]);
+        upgradeProperties(this, ["orientation", "loop", "a11yLabel", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_orientation: ("horizontal" | "vertical") | undefined;
@@ -127,19 +127,19 @@ class BaseTabsList extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_appearance: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         orientation: ("horizontal" | "vertical") | undefined;
         loop: boolean | undefined;
         a11yLabel: string | undefined;
-        appearance: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
             this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
@@ -162,10 +162,10 @@ class BaseTabsList extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -299,7 +299,7 @@ class BaseTabsList extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseTabsList.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));

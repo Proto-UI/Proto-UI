@@ -83,7 +83,7 @@ export function TaskNames(props: TaskNamesProps) {
   });
   useInsertionEffect(() => owner.retire, [owner]);
   useImperativeHandle(props.ref, () => owner.handle, [owner]);
-  return <span style={props.appearance?.(Object.freeze({ current, other }))}>
+  return <span style={props.styleProjection?.(Object.freeze({ current, other }))}>
     {current > 0 ? 'loaded' : 'waiting'}
   </span>;
 }

@@ -80,7 +80,7 @@ impl Mounted {
         self.expect_drops(&["outside SDK update"]);
         let appearance = self.capture("appearance", cx);
         let appearance_paints = appearance.paints.clone();
-        self.leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| appearance.painted(), cx));
+        self.leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| appearance.painted(), cx));
         let resolver = self.capture("resolver", cx);
         let resolver_paints = resolver.paints.clone();
         let scope = (self.make_scope)(resolver);
@@ -121,7 +121,7 @@ fn key_removal_releases_host_captures_after_logical_withdrawal(cx: &mut TestAppC
     ui.expect_drops(&["appearance", "resolver", "queued resolver"]);
 
     let late = ui.capture("rejected appearance", cx);
-    ui.leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| late.painted(), cx));
+    ui.leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| late.painted(), cx));
     cx.run_until_parked();
     ui.expect_drops(&["rejected appearance"]);
 }
@@ -132,7 +132,7 @@ fn live_replacement_releases_old_appearance_and_resolver_captures(cx: &mut TestA
     ui.bind(cx);
     let new_paints = Rc::new(Cell::new(0));
     let observed = new_paints.clone();
-    ui.leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| observed.set(observed.get() + 1), cx));
+    ui.leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| observed.set(observed.get() + 1), cx));
     ui.a.update(cx, |branch, cx| branch.rebind(&ui.scope, cx)).unwrap();
     painted(ui.window, cx, 2);
     ui.expect_drops(&["appearance", "resolver"]);
@@ -155,7 +155,7 @@ fn independent_leaf_release_drops_host_resources_while_another_owner_is_live(cx:
     let dead = leaf.downgrade();
     let appearance = ui.capture("standalone appearance", cx);
     let appearance_paints = appearance.paints.clone();
-    leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| appearance.painted(), cx));
+    leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| appearance.painted(), cx));
     let window = cx.add_window(|_, _| Surface { view: Some(leaf.clone().into()), hidden: false });
     painted(window, cx, 1);
     assert!(resolver_paints.get() > 0 && appearance_paints.get() > 0);
@@ -181,7 +181,7 @@ fn host_appearance_on_an_unstyled_reader_releases_after_the_window_drops_it(cx: 
     let weak = reader.downgrade();
     let appearance = ui.capture("host-supplied appearance", cx);
     let paints = appearance.paints.clone();
-    reader.update(cx, |reader, cx| reader.set_appearance(move |_, style| {
+    reader.update(cx, |reader, cx| reader.set_style_projection(move |_, style| {
         appearance.painted();
         style.background = Some(rgb(LEAF_FILL).into());
         style.size.height = Some(px(28.).into());

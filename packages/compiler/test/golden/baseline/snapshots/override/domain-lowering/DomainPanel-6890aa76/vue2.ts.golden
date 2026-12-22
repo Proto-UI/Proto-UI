@@ -33,7 +33,7 @@ const DomainPanel = Vue.extend({
             type: null as unknown as PropType<WebPreferenceSource>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: DomainPanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -99,7 +99,7 @@ const DomainPanel = Vue.extend({
         Object.defineProperty($vm, DomainPanelKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.appearance, "DomainPanel.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "DomainPanel.styleProjection")?.(Object.freeze({
                         focused: stateCell.value["st_focused:1"],
                         focusVisible: stateCell.value["st_focusVisible:2"],
                         contrast: stateCell_2.value["st_preference_contrast:3"],

@@ -30,7 +30,7 @@ const readCountdownOwner = (vm: object) => (vm as {
 const Countdown = Vue.extend({
     name: "Countdown",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CountdownProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -145,7 +145,7 @@ const Countdown = Vue.extend({
         Object.defineProperty($vm, CountdownKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "Countdown.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
                         remaining: stateCell.value["st_remaining:1"],
                         fired: stateCell.value["st_fired:5"],
                         status: stateCell.value["st_status:7"]

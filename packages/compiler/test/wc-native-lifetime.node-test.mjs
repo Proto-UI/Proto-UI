@@ -627,7 +627,7 @@ test('every admitted corpus program typechecks and preserves native Web Componen
         for (const [name, values] of inputs) {
           try { element[name] = values[variant]; } catch (error) { trace.push('set:' + error.name); }
         }
-        if (appearance) element.appearance = styles[variant];
+        if (appearance) element.styleProjection = styles[variant];
       };
       assign(0);
       customElements.define(tag, Element);

@@ -33,11 +33,11 @@ function render() {
     <StrictMode>
       <section id="counter"><LocalCounter ref={counter} initial={7} /></section>
       <section id="badge"><DeliveryBadge connected={connected} caption={caption}
-        appearance={({ available }) => ({ color: available ? 'green' : 'gray' })} /></section>
+        styleProjection={({ available }) => ({ color: available ? 'green' : 'gray' })} /></section>
       <section id="authored"><AuthoringBadge ref={authored} {...authoredProps} /></section>
       <section id="primary"><Primary key={retired ? 'replacement' : 'original'} ref={primary} controlled={true}
         accepted={accepted} candidate="B" initial="unused" disabled={disabled} prefix={prefix}
-        appearance={({ selection }) => ({ borderTopWidth: selection === 'C' ? 7 : 2, borderTopStyle: 'solid' })}
+        styleProjection={({ selection }) => ({ borderTopWidth: selection === 'C' ? 7 : 2, borderTopStyle: 'solid' })}
         onRequested={(value) => {
           const handle = primary.current!;
           requests.push([value, handle.selection, handle.attempts]);

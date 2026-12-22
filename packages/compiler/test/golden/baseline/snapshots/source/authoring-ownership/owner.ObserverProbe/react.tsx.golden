@@ -15,7 +15,7 @@ export interface ObserverProbeProps {
     readonly onRequest?: (value: boolean) => void;
     readonly onEntry?: (value: string) => void;
     readonly onSample?: (value: Data2) => void;
-    readonly appearance?: (projection: ObserverProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ObserverProbeProjection) => CSSProperties;
     readonly ref?: Ref<ObserverProbeHandle>;
 }
 type Data0 = {
@@ -96,7 +96,7 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>((props
         $signal_request: readCallback(props.onRequest, "ObserverProbe.onRequest"),
         $signal_entry: readCallback(props.onEntry, "ObserverProbe.onEntry"),
         $signal_sample: readCallback(props.onSample, "ObserverProbe.onSample"),
-        appearance: readCallback(props.appearance, "ObserverProbe.appearance")
+        styleProjection: readCallback(props.styleProjection, "ObserverProbe.styleProjection")
     }), ($before, $after) => {
         if ($before.fixed.kind !== $after.fixed.kind)
             throw new HostValueError("the same input presence for this instance", "ObserverProbe.fixed");
@@ -290,7 +290,7 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>((props
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,
             left: left,

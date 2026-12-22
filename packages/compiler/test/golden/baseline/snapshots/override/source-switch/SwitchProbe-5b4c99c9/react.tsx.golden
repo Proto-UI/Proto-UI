@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface SwitchProbeProps {
-    readonly appearance?: (projection: SwitchProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: SwitchProbeProjection) => CSSProperties;
     readonly ref?: Ref<SwitchProbeHandle>;
 }
 type Data0 = {};
@@ -78,7 +78,7 @@ const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((_props, ref
         },
         choose: choose
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "SwitchProbe.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "SwitchProbe.styleProjection")?.(Object.freeze({
             log: log
         }))
     }, log));

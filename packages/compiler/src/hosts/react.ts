@@ -202,9 +202,9 @@ export function reactLocalBinding(
         },
       };
     },
-    appearance(type, origin) {
+    styleProjection(type, origin) {
       return callback(
-        'appearance',
+        'styleProjection',
         origin,
         [param('projection', type)],
         f.createTypeReferenceNode(react('CSSProperties', true))

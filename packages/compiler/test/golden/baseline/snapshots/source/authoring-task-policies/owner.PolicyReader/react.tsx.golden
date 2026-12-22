@@ -9,7 +9,7 @@ const POLICY_ZONEId = Symbol();
 const POLICY_ZONE = createNativeContext<string, typeof POLICY_ZONEId>(POLICY_ZONEId, "policy-zone", $contextValue => readText($contextValue, "Context \"policy-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { POLICY_ZONE as POLICY_ZONE };
 export interface PolicyReaderProps {
-    readonly appearance?: (projection: PolicyReaderProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PolicyReaderProjection) => CSSProperties;
     readonly ref?: Ref<PolicyReaderHandle>;
 }
 export type LoadItemResult = string;
@@ -148,7 +148,7 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         restartOrdered: restartOrdered,
         submit: submit
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "PolicyReader.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "PolicyReader.styleProjection")?.(Object.freeze({
             orderedLog: orderedLog,
             parallelLog: parallelLog
         }))

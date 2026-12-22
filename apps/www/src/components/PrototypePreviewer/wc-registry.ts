@@ -282,7 +282,7 @@ export function applyCompiledPreviewWcProps(
       const base = token.includes(':') ? token.slice(token.lastIndexOf(':') + 1) : token;
       return FLEX_OR_GRID_CLASS_RE.test(base);
     });
-    target.appearance = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
+    target.styleProjection = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
   }
 
   const nextStyleEntries: Record<string, string> = {};

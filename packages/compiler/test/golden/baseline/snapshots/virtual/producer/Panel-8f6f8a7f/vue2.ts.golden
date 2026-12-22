@@ -17,7 +17,7 @@ const readPanelOwner = (vm: object) => (vm as {
 const Panel = Vue.extend({
     name: "Panel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -29,7 +29,7 @@ const Panel = Vue.extend({
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         count: count
                     }))
                 }, [h(Inner, { key: ":inner" })]),

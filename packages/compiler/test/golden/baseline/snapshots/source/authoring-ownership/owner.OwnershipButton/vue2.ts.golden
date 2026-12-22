@@ -103,7 +103,7 @@ const OwnershipButton = (Vue as VueConstructor<Vue & {
             type: null as unknown as PropType<boolean>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: OwnershipButtonProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -122,7 +122,7 @@ const OwnershipButton = (Vue as VueConstructor<Vue & {
             initial: $vm.initial as unknown === undefined ? false : readBool($vm.initial, "OwnershipButton.initial"),
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "OwnershipButton.disabled"),
             fixed: $vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "OwnershipButton.fixed")),
-            appearance: readCallback($vm.appearance, "OwnershipButton.appearance"),
+            styleProjection: readCallback($vm.styleProjection, "OwnershipButton.styleProjection"),
             context_level: context_level
         }), ($before, $after) => {
             if ($before.fixed.kind !== $after.fixed.kind)
@@ -295,7 +295,7 @@ const OwnershipButton = (Vue as VueConstructor<Vue & {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("button", {
-                        style: $renderInputs.appearance?.(Object.freeze({
+                        style: $renderInputs.styleProjection?.(Object.freeze({
                             active: stateCell.value["st_active:1"],
                             pressed: pressed.value,
                             left: stateCell_2.value["st_left:5"],

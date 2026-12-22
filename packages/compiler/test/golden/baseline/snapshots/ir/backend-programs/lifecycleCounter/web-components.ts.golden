@@ -38,24 +38,24 @@ type LifecycleCounterView = {
 class LifecycleCounter extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -98,7 +98,7 @@ class LifecycleCounter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "LifecycleCounter.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
                 count: count
             })));
             text.data = count;

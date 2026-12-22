@@ -106,7 +106,7 @@ const client = `
         events: lefts.map((event) => ({ ...event })),
       };
     };
-    element.appearance = (projection) => {
+    element.styleProjection = (projection) => {
       appearances.push({
         hovered: projection.hovered,
         pressed: projection.pressed,
@@ -334,8 +334,8 @@ test('Web Components generated Base Button transient states match an independent
   typecheckNativeModule(native, 'web-components');
 
   const doubledSource = handwrittenSource.replace(
-    'const style = host.#in_appearance?.(projection());',
-    'const style = (host.#in_appearance?.(projection()), host.#in_appearance?.(projection()));'
+    'const style = host.#in_styleProjection?.(projection());',
+    'const style = (host.#in_styleProjection?.(projection()), host.#in_styleProjection?.(projection()));'
   );
   assert.notEqual(doubledSource, handwrittenSource, 'doubled projection mutation applies');
   const unguardedSource = handwrittenSource.replace(

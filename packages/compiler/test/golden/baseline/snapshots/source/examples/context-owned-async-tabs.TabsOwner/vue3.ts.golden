@@ -91,7 +91,7 @@ const TabsOwner = defineComponent({
             type: String as unknown as PropType<string>,
             default: "alpha"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: TabsOwnerProjection) => CSSProperties>,
             default: undefined
         }
@@ -126,7 +126,7 @@ const TabsOwner = defineComponent({
             const $renderInputs = $owner.read();
             return h("div", {
                 class: "authoring-tabs",
-                style: readCallback(props.appearance, "TabsOwner.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "TabsOwner.styleProjection")?.(Object.freeze({
                     value: value.value
                 }))
             }, [value.value, h(AsyncTabPanel, { key: "panel" })]);
@@ -180,7 +180,7 @@ export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
 const AsyncTabPanel = defineComponent({
     name: "AsyncTabPanel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: AsyncTabPanelProjection) => CSSProperties>,
             default: undefined
         }
@@ -265,7 +265,7 @@ const AsyncTabPanel = defineComponent({
         });
         return () => h("section", {
             class: "authoring-tab-panel",
-            style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
                 panel: panel.value,
                 label: label(panel.value)
             }))
