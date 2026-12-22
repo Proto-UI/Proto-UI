@@ -57,7 +57,11 @@ const tabsTrigger = definePrototype<BrutalistTabsTriggerProps, BrutalistTabsTrig
         'reason: observe Base Tabs orientation for paint'
       );
       variant.set(
-        run.context.tryRead(BRUTALIST_TABS_LIST_VARIANT)?.variant ?? 'default',
+        (
+          run.context.tryRead(BRUTALIST_TABS_LIST_VARIANT as never) as
+            | { variant?: 'default' | 'line' }
+            | undefined
+        )?.variant ?? 'default',
         'reason: observe Brutalist Tabs List variant for paint'
       );
     };

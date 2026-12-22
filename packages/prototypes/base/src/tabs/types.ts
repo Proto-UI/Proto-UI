@@ -6,7 +6,13 @@ import type {
   FocusRequestOptions,
   State,
 } from '@proto.ui/core';
-import type { ActionHandle, EventHandle, Focusable, StateHandle } from '@proto.ui/core/authoring';
+import type {
+  ActionHandle,
+  DerivedHandle,
+  EventHandle,
+  Focusable,
+  StateHandle,
+} from '@proto.ui/core/authoring';
 import type { TabsActivationMode, TabsOrientation } from './shared';
 
 export interface TabsRootProps {
@@ -17,6 +23,7 @@ export interface TabsRootProps {
 }
 export interface TabsRootHookResult {
   readonly value: StateHandle<string>;
+  readonly orientation: DerivedHandle<TabsOrientation>;
   readonly valueChange: EventHandle<{ value: string }>;
 }
 export type TabsRootExposes = {

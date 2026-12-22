@@ -111,6 +111,18 @@
       "import": "./dist/switch/index.js",
       "default": "./dist/switch/index.js"
     },
+    "./switch/root/proto": {
+      "proto": "./src/switch/root.proto.ts",
+      "types": "./dist/switch/root.proto.d.ts",
+      "import": "./dist/switch/root.proto.js",
+      "default": "./dist/switch/root.proto.js"
+    },
+    "./switch/thumb/proto": {
+      "proto": "./src/switch/thumb.proto.ts",
+      "types": "./dist/switch/thumb.proto.d.ts",
+      "import": "./dist/switch/thumb.proto.js",
+      "default": "./dist/switch/thumb.proto.js"
+    },
     "./tabs": {
       "proto": "./src/tabs/index.ts",
       "types": "./dist/tabs/index.d.ts",
@@ -206,6 +218,12 @@
       "types": "./dist/async-region/index.d.ts",
       "import": "./dist/async-region/index.js",
       "default": "./dist/async-region/index.js"
+    },
+    "./async-region/root/proto": {
+      "proto": "./src/async-region/root.proto.ts",
+      "types": "./dist/async-region/root.proto.d.ts",
+      "import": "./dist/async-region/root.proto.js",
+      "default": "./dist/async-region/root.proto.js"
     },
     "./table": {
       "proto": "./src/table/index.ts",

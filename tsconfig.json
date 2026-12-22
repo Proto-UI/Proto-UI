@@ -51,6 +51,15 @@
       "@proto.ui/prototypes-base/scroll-area/thumb/proto": [
         "packages/prototypes/base/src/scroll-area/thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/async-region/root/proto": [
+        "packages/prototypes/base/src/async-region/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/switch/root/proto": [
+        "packages/prototypes/base/src/switch/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/switch/thumb/proto": [
+        "packages/prototypes/base/src/switch/thumb.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

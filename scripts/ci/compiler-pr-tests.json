@@ -174,6 +174,11 @@
       "reason": "Focused PR guard for Styled Families Slice 2A Collapsible + Tabs: orthogonal anatomy+preferences/material/presence lowering, per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest WC/GPUI/Flutter fail-closed checks, and React Adapter vs Compiled React parity across all 17 migrated prototypes (11 Collapsible + 6 Tabs)."
     },
     {
+      "file": "packages/compiler/test/styled-slice2c-tabs-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Styled Families Slice 2C Tabs: per-file independent source/producer verification across all 5 zero-collision Tabs prototypes (4 slot-root tabs/root + brutalist/tabs/content), Web Components slot-root style-rule strict typecheck and live execution, 4-Web lowering and React Adapter vs Compiled parity for brutalist/tabs/content, and honest fail-closed checks on unsupported targets."
+    },
+    {
       "file": "packages/compiler/test/styled-wave3a-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Styled Families Wave 3A pure primitives: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live 4-Web execution, and React Adapter vs Compiled React parity for Brutalist Badge/Card (5) and Shadcn Card parts (3)."
@@ -187,6 +192,11 @@
       "file": "packages/compiler/test/wave0a-6b-core-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Wave 0A + Wave 6B-Core: Adapter multi-child root unwrapping, non-boolean expose.state Web projection, and per-file independent compilation, strict 4-Web typecheck, live execution, honest GPUI/Flutter checks, and Adapter parity for LiquidGlassToggle and Base ScrollArea {Root, Scrollbar, Thumb}."
+    },
+    {
+      "file": "packages/compiler/test/styled-slice2b-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Styled Families Slice 2B: per-file independent source analysis, 0-diagnostic IR, strict 4-Web typecheck, live Web execution, honest fail-closed diagnostics, and React Adapter vs Compiled React parity for 19 migrated Styled AsyncRegion, ScrollArea, and Switch prototypes."
     },
     {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
