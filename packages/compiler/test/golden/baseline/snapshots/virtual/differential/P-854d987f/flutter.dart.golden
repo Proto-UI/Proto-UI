@@ -1,0 +1,39 @@
+import 'package:flutter/widgets.dart';
+
+class P extends StatefulWidget {
+  const P({super.key});
+
+  @override
+  State<P> createState() => PState();
+}
+
+class PState extends State<P> {
+  String _shout(String s, double times) {
+    return times > 1.0 ? s + '!' + s : s;
+  }
+
+  String _text() {
+    return _shout('ok', 2.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(_text()),
+        const CustomPaint(size: Size.square(4), painter: _PPainter()),
+      ],
+    );
+  }
+}
+
+final class _PPainter extends CustomPainter {
+  const _PPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_PPainter oldDelegate) => false;
+}

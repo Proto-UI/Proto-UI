@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "entry.ts:502-514: Inline SVG is not supported on Flutter."
+  "message": "entry.ts:502-514: Flutter: SVG geometry outside view.svg.root has no viewport to draw in."
 }

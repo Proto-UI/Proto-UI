@@ -53,7 +53,7 @@ function readSvgSnapshot(svg) {
   };
 }
 
-test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pass official measureEntry and strict 5-target lowering (with Flutter fail-closed)', async () => {
+test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pass official measureEntry and strict 6-target lowering', async () => {
   const inventory = discoverFamilies();
   const lucide = inventory.families.find((family) => family.family === 'lucide');
   assert.ok(lucide, 'lucide family present');
@@ -75,11 +75,9 @@ test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pas
     }
     assert.equal(
       measured.experimentalTargets.flutter.sourceGenerated,
-      false,
-      `${entry.id}: flutter fail-closed`
+      true,
+      `${entry.id}: flutter`
     );
-    assert.equal(measured.experimentalTargets.flutter.code, 'host-lowering');
-    assert.match(measured.experimentalTargets.flutter.message, /Inline SVG/);
   }
 
   // Strict TypeScript verification of emitted four Web modules across all 7 supported SVG tags:

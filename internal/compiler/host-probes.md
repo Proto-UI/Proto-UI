@@ -15,6 +15,7 @@ The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. F
 | Widget model | Dart `StatefulWidget` / `State`, typed data classes and selected native widgets |
 | Context, styles and native support | Reached declarations import `support/flutter/proto_support.dart`; dispatch and tasks live in `proto_async.dart` |
 | Capability availability | Shared `CAPABILITY_REGISTRY`, followed by per-use checks |
+| Inline SVG | `src/svg-drawing.ts` and `hosts/flutter-svg.ts` |
 | Native verification | Optional real Flutter SDK tests selected by `PUI_FLUTTER` |
 
 The probe consumes shared commits and task suspension plans. Real SDK consumers cover atomic writes, operand timing, typed action outcomes, committed observers, per-segment task publication, current Context reads, cancellation and terminal cleanup. A proven local scalar component uses native state and callbacks without support imports.
@@ -29,6 +30,12 @@ Instance-owned and view-owned tasks implement latest, parallel and serial polici
 - Global pointer down/move/up/cancel uses the native pointer router, filters by owner `viewId`, and unbinds immediately on detach. Move includes hover.
 
 Global keyboard routing, keyboard payloads and deadline responses still diagnose. Axis, geometry, window, material and positioning lack Flutter bindings. Text controls lack portable edit feedback; all supplied options are checked against the registry.
+
+### Inline SVG
+
+The shared drawing plan parses geometry, transforms and lengths and resolves paint inheritance at compile time. Flutter prints one private `CustomPainter` per SVG root, whose fields are the values that may change.
+
+Root size, fill, stroke, stroke width and the choice of geometry may change at run time. Every other attribute must be constant.
 
 ### Native verification
 

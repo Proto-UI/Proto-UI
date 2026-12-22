@@ -41,6 +41,8 @@ export type Expr =
   /** A record of positional fields. */
   | { kind: 'record'; items: Expr[] }
   | { kind: 'throw'; expr: Expr }
+  /** `on..member(args)..member = value`, one section per entry. */
+  | { kind: 'cascade'; on: Expr; sections: Expr[] }
   /** A type test or a cast. */
   | { kind: 'is' | 'as'; expr: Expr; type: Type }
   /** Collection-literal spread `...expr` and conditional element `if (cond) item`. */
@@ -78,8 +80,12 @@ export type Stmt =
   | { kind: 'try'; body: Stmt[]; error: string; stack?: string; catchBody: Stmt[] }
   | { kind: 'forIn'; name: string; iterable: Expr; body: Stmt[] }
   | { kind: 'block'; label?: string; body: Stmt[] }
-  /** `switch (subject)` with one object pattern `Type()` per case. */
-  | { kind: 'switch'; subject: Expr; cases: { type: Type; body: Stmt[] }[] }
+  /** `switch (subject)` with one object pattern `Type()` or constant per case. */
+  | {
+      kind: 'switch';
+      subject: Expr;
+      cases: (({ type: Type } | { value: Expr }) & { body: Stmt[] })[];
+    }
   | { kind: 'break'; label?: string };
 
 export type Param = {
@@ -188,6 +194,7 @@ const PREC: Record<string, number> = {
 function prec(e: Expr): number {
   switch (e.kind) {
     case 'throw':
+    case 'cascade':
       return 0;
     case 'closure':
       return Array.isArray(e.body) ? 16 : 0;
@@ -300,6 +307,8 @@ function flat(e0: Expr): string {
     }
     case 'throw':
       return `throw ${flat(e.expr)}`;
+    case 'cascade':
+      return `${flat(e.on)}${e.sections.map((section) => `..${flat(section)}`).join('')}`;
     case 'is':
     case 'as':
       return `${flat(e.expr)} ${e.kind} ${printType(e.type)}`;
@@ -428,6 +437,13 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     }
     case 'throw':
       return `throw ${layout(e.expr, indent, col + 6, tail)}`;
+    case 'cascade': {
+      const lines = e.sections.map(
+        (section, i) =>
+          `\n${pad(indent + 2)}..${layout(section, indent + 2, indent + 4, i === e.sections.length - 1 ? tail : 0)}`
+      );
+      return `${flat(e.on)}${lines.join('')}`;
+    }
     case 'spread':
       return `...${layout(e.expr, indent, col + 3, tail)}`;
     case 'ifItem': {
@@ -477,6 +493,9 @@ function hasBlock(e: Expr): boolean {
       return true;
     case 'member':
       return hasBlock(e.on);
+    // Several sections never share a line.
+    case 'cascade':
+      return e.sections.length > 1;
     case 'switchExpr':
       return true;
     default:
@@ -510,7 +529,7 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
       e.expr.kind === 'call' &&
       e.expr.args.length > 0 &&
       col + e.op.length + (e.expr.const ? 6 : 0) + callHead(e.expr).length + 1 <= WIDTH) ||
-    /^(cond|list|closure|record)$/.test(e.kind)
+    /^(cond|list|closure|record|cascade)$/.test(e.kind)
   )
     return ` ${layout(e, indent, col, tail)}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
@@ -561,7 +580,8 @@ function printStmt(s: Stmt, indent: number): string {
       return `${p}${s.label ? `${s.label}:\n${p}` : ''}{\n${printStmts(s.body, indent + 2)}${p}}\n`;
     case 'switch': {
       const arms = s.cases.map(
-        (c) => `${pad(indent + 2)}case ${printType(c.type)}():\n${printStmts(c.body, indent + 4)}`
+        (c) =>
+          `${pad(indent + 2)}case ${'type' in c ? `${printType(c.type)}()` : flat(c.value)}:\n${printStmts(c.body, indent + 4)}`
       );
       return `${p}switch (${layout(s.subject, indent, indent + 8, 3)}) {\n${arms.join('')}${p}}\n`;
     }
@@ -690,13 +710,17 @@ function printMember(m: Member, indent: number): string {
           return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
         return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent, indent + 4, 1)};\n`;
       }
-      return `${annot}${sig} {\n${printStmts(m.body as Stmt[], indent + 2)}${p}}\n`;
+      const stmts = printStmts(m.body as Stmt[], indent + 2);
+      return `${annot}${sig} {${stmts && `\n${stmts}${p}`}}\n`;
     }
   }
 }
 
 function printClass(c: Class): string {
-  const head = `${c.mods ? `${c.mods} ` : ''}class ${c.name}${c.extends ? ` extends ${printType(c.extends)}` : ''}`;
+  const own = `${c.mods ? `${c.mods} ` : ''}class ${c.name}`;
+  const parent = c.extends ? `extends ${printType(c.extends)}` : '';
+  const line = parent ? `${own} ${parent}` : own;
+  const head = line.length + 2 <= WIDTH || !parent ? line : `${own}\n    ${parent}`;
   const body = c.members.map((m) => (m ? printMember(m, 2) : '\n')).join('');
   return `${head} {\n${body}}\n`;
 }

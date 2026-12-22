@@ -1,0 +1,81 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Other extends StatefulWidget {
+  const Other({
+    super.key,
+    this.size = 24.0,
+    this.strokeWidth = 2.0,
+    this.stroke = 'currentColor',
+    this.fill = 'none',
+  });
+
+  final double size;
+  final double strokeWidth;
+  final String stroke;
+  final String fill;
+
+  @override
+  State<Other> createState() => OtherState();
+}
+
+class OtherState extends State<Other> {
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(widget.size),
+      painter: _OtherPainter(
+        fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
+        strokeWidth: protoSvgWidth(widget.strokeWidth),
+        stroke: protoSvgColor(context, widget.stroke),
+      ),
+    );
+  }
+}
+
+final class _OtherPainter extends CustomPainter {
+  const _OtherPainter({
+    required this.fill,
+    required this.strokeWidth,
+    required this.stroke,
+  });
+
+  final Color? fill;
+  final double strokeWidth;
+  final Color? stroke;
+
+  static final _path = Path()
+    ..moveTo(8, 8)
+    ..lineTo(7, 7);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    protoSvgViewBox(canvas, size, const Rect.fromLTWH(0, 0, 24, 24));
+    final fillPaint = protoSvgFill(fill);
+    final strokePaint = protoSvgStroke(
+      stroke,
+      strokeWidth,
+      cap: StrokeCap.round,
+      join: StrokeJoin.round,
+    );
+    canvas.save();
+    canvas.translate(1, 1);
+    if (fillPaint != null) {
+      canvas.drawCircle(const Offset(4, 5), 3, fillPaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawCircle(const Offset(4, 5), 3, strokePaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawPath(_path, strokePaint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OtherPainter oldDelegate) =>
+      fill != oldDelegate.fill ||
+      strokeWidth != oldDelegate.strokeWidth ||
+      stroke != oldDelegate.stroke;
+}

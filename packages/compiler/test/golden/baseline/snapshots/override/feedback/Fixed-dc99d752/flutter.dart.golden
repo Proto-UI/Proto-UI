@@ -1,0 +1,107 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Fixed extends StatefulWidget {
+  const Fixed({
+    super.key,
+    this.size = 24.0,
+    this.strokeWidth = 2.0,
+    this.stroke = 'currentColor',
+    this.fill = 'none',
+  });
+
+  final double size;
+  final double strokeWidth;
+  final String stroke;
+  final String fill;
+
+  @override
+  State<Fixed> createState() => FixedState();
+}
+
+class FixedState extends State<Fixed> {
+  double _svg_width() {
+    return widget.size * 2.0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(_svg_width(), widget.size),
+      painter: _FixedPainter(
+        fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
+        strokeWidth: protoSvgWidth(widget.strokeWidth),
+        stroke: protoSvgColor(context, widget.stroke),
+      ),
+    );
+  }
+}
+
+final class _FixedPainter extends CustomPainter {
+  const _FixedPainter({
+    required this.fill,
+    required this.strokeWidth,
+    required this.stroke,
+  });
+
+  final Color? fill;
+  final double strokeWidth;
+  final Color? stroke;
+
+  static final _rrect = RRect.fromRectXY(const Rect.fromLTWH(1, 2, 3, 4), 1, 1);
+
+  static final _path = Path()
+    ..moveTo(0, 1)
+    ..lineTo(2, 3);
+
+  static final _path_2 = Path()
+    ..moveTo(1, 2)
+    ..lineTo(3, 4)
+    ..lineTo(5, 6)
+    ..close();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    protoSvgViewBox(canvas, size, const Rect.fromLTWH(0, 0, 24, 24));
+    final fillPaint = protoSvgFill(fill);
+    final strokePaint = protoSvgStroke(
+      stroke,
+      strokeWidth,
+      cap: StrokeCap.round,
+      join: StrokeJoin.round,
+    );
+    canvas.saveLayer(null, Paint()..color = const Color(0x80000000));
+    if (fillPaint != null) {
+      canvas.drawRRect(_rrect, fillPaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawRRect(_rrect, strokePaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawLine(const Offset(0, 1), const Offset(2, 3), strokePaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawPath(_path, strokePaint);
+    }
+    if (fillPaint != null) {
+      canvas.drawOval(const Rect.fromLTWH(-2, -2, 6, 8), fillPaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawOval(const Rect.fromLTWH(-2, -2, 6, 8), strokePaint);
+    }
+    if (fillPaint != null) {
+      canvas.drawPath(_path_2, fillPaint);
+    }
+    if (strokePaint != null) {
+      canvas.drawPath(_path_2, strokePaint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FixedPainter oldDelegate) =>
+      fill != oldDelegate.fill ||
+      strokeWidth != oldDelegate.strokeWidth ||
+      stroke != oldDelegate.stroke;
+}

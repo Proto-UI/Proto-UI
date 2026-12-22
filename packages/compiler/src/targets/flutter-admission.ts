@@ -10,9 +10,11 @@ import {
   walkStmts,
   type ComponentBody,
   type SourceSpan,
+  type SvgView,
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
 import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
@@ -41,6 +43,8 @@ const GLOBAL_POINTER_EVENTS = new Set([
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
   readonly externBindings: ReadonlyMap<string, FlutterBinding>;
+  /** The drawing planned for each SVG root the host prints. */
+  readonly drawings: ReadonlyMap<SvgView, SvgDrawing>;
 }
 
 export function isSupportedFlutterCapOp(cap: string, op: string): boolean {
@@ -155,6 +159,8 @@ export function admitFlutter(
     }
   });
 
+  const drawings = new Map<SvgView, SvgDrawing>();
+
   // 4. Validate each body's connections, topology, widget/handle surface, capOps, and views.
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
@@ -240,10 +246,16 @@ export function admitFlutter(
 
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
+    const planGeometry = (node: ViewNode): void => {
+      const fail = (source: SourceSpan, message: string) =>
+        reject('host-lowering', source, `Flutter: ${message}`, [body.id]);
+      if (node.kind === 'svg' && node.tag === 'svg') drawings.set(node, planSvg(body, node, fail));
+      else if (node.kind === 'svg' || node.kind === 'geometry-choice')
+        fail(node.source, 'SVG geometry outside view.svg.root has no viewport to draw in.');
+      else if (node.kind === 'element') node.children.forEach(planGeometry);
+    };
+    planGeometry(body.view);
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'svg' || node.kind === 'geometry-choice') {
-        reject('host-lowering', node.source, 'Inline SVG is not supported on Flutter.', [body.id]);
-      }
       if (node.kind === 'element' && node.tabIndex !== undefined) {
         reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [
           body.id,
@@ -280,5 +292,5 @@ export function admitFlutter(
     }
   }
 
-  return { claimed: new Set(claimed.keys()), externBindings };
+  return { claimed: new Set(claimed.keys()), externBindings, drawings };
 }

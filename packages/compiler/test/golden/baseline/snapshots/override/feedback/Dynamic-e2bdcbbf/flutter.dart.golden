@@ -1,0 +1,65 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Dynamic extends StatefulWidget {
+  const Dynamic({super.key, this.name = 'curve'});
+
+  final String name;
+
+  @override
+  State<Dynamic> createState() => DynamicState();
+}
+
+class DynamicState extends State<Dynamic> {
+  String _geo_sel() {
+    return widget.name == 'curve' ? 'ring' : 'curve';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(18),
+      painter: _DynamicPainter(geometry: _geo_sel()),
+    );
+  }
+}
+
+final class _DynamicPainter extends CustomPainter {
+  const _DynamicPainter({required this.geometry});
+
+  final String geometry;
+
+  static final _path = Path()
+    ..moveTo(1, 2)
+    ..lineTo(9, 10);
+
+  static final _path_2 = Path()
+    ..moveTo(8, 8)
+    ..lineTo(7, 7);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    protoSvgViewBox(canvas, size, const Rect.fromLTWH(0, 0, 24, 24));
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0xFF000000)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    switch (geometry) {
+      case 'curve':
+        canvas.drawPath(_path, strokePaint);
+      case 'ring':
+        canvas.save();
+        canvas.translate(1, 1);
+        canvas.drawCircle(const Offset(4, 5), 3, strokePaint);
+        canvas.drawPath(_path_2, strokePaint);
+        canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DynamicPainter oldDelegate) =>
+      geometry != oldDelegate.geometry;
+}

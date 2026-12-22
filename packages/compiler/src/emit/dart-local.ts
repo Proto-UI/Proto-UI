@@ -112,13 +112,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     )
       return false;
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'text' || node.kind === 'slot' || node.kind === 'child') continue;
-      if (
-        node.kind !== 'element' ||
-        (node.tag === 'native-control' && !hasNativeControl) ||
-        node.tabIndex
-      )
-        return false;
+      if (node.kind !== 'element') continue;
+      if ((node.tag === 'native-control' && !hasNativeControl) || node.tabIndex) return false;
       if (node.activate && paramsOf(node.activate)) return false;
     }
     return body.behaviors.every((fn) => {
