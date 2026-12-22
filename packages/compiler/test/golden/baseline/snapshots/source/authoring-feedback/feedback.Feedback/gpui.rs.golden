@@ -1,0 +1,1255 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    impl MissingContext {
+        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ChildKeyConflict {
+        pub key: Str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {
+        resolve_token: Option<Res>,
+    }
+
+    impl ContextScope {
+        pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self {
+            Self {
+                resolve_token: Some(::std::rc::Rc::new(r)),
+            }
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            match (&self.resolve_token, &o.resolve_token) {
+                (Some(a), Some(b)) => ::std::rc::Rc::ptr_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {
+            if let Some(r) = self.resolve_token.take() {
+                if ::std::rc::Rc::strong_count(&r) == 1 {
+                    p::release_after_update(cx, r);
+                }
+            }
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FeedbackProps {}
+
+    impl FeedbackProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for FeedbackProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FeedbackProjection {}
+
+    impl FeedbackProjection {}
+    impl g::EventEmitter<ChildKeyConflict> for Feedback {}
+
+    pub struct Feedback {
+        props: FeedbackProps,
+        style_projection: Option<Box<dyn Fn(&FeedbackProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+        child_0: Option<(Str, g::Entity<Wrapper>)>,
+        child_1: Option<(Str, g::Entity<Fixed>)>,
+        child_2: Option<(Str, g::Entity<Dynamic>)>,
+        child_3: Option<(Str, g::Entity<OnlyContent>)>,
+    }
+
+    impl Feedback {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_1.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_2.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_3.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: FeedbackProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file:
+                        "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    start: 2622,
+                    end: 2687,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: FeedbackProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                    child_0: None,
+                    child_1: None,
+                    child_2: None,
+                    child_3: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&FeedbackProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file:
+                        "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    start: 2622,
+                    end: 2687,
+                });
+            }
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<FeedbackProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("w");
+            let key_1 = Str::from("f");
+            let key_2 = Str::from("d");
+            let key_3 = Str::from("c");
+            let keys = [
+                (
+                    &key_0,
+                    "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    3014,
+                    3058,
+                ),
+                (
+                    &key_1,
+                    "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    3060,
+                    3102,
+                ),
+                (
+                    &key_2,
+                    "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    3104,
+                    3148,
+                ),
+                (
+                    &key_3,
+                    "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    3150,
+                    3198,
+                ),
+            ];
+            for (i, &(k, file, start, end)) in keys.iter().enumerate() {
+                if keys.iter().take(i).any(|e| e.0 == k) {
+                    cx.emit(ChildKeyConflict {
+                        key: k.clone(),
+                        file,
+                        start,
+                        end,
+                    });
+                    return;
+                }
+            }
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            let mut prev_2 = [self.child_1.take()];
+            let mut prev_3 = [self.child_2.take()];
+            let mut prev_4 = [self.child_3.take()];
+            {
+                let props = WrapperProps {
+                    label: String::from("before"),
+                };
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Wrapper::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            {
+                let props = FixedProps {
+                    size: 24.0,
+                    strokeWidth: 2.0,
+                    stroke: String::from("currentColor"),
+                    fill: String::from("none"),
+                };
+                let mut ret = None;
+                for slot in &mut prev_2 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_1) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Fixed::__pui_mount(props, &scope, cx)
+                };
+                self.child_1 = Some((key_1, ch));
+            }
+            {
+                let props = DynamicProps {
+                    name: String::from("curve"),
+                };
+                let mut ret = None;
+                for slot in &mut prev_3 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_2) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Dynamic::__pui_mount(props, &scope, cx)
+                };
+                self.child_2 = Some((key_2, ch));
+            }
+            {
+                let props = OnlyContentProps {};
+                let mut ret = None;
+                for slot in &mut prev_4 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_3) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    OnlyContent::__pui_mount(props, &scope, cx)
+                };
+                self.child_3 = Some((key_3, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_2.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_3.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_4.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(&mut self, props: FeedbackProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> FeedbackProjection {
+            FeedbackProjection {}
+        }
+
+        pub fn set_props(&mut self, props: FeedbackProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Feedback {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_1.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_2.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_3.as_ref().map(|(_, c)| c.clone()));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct WrapperProps {
+        pub label: String,
+    }
+
+    impl WrapperProps {
+        pub fn new() -> Self {
+            Self {
+                label: String::from("before"),
+            }
+        }
+    }
+
+    impl Default for WrapperProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct WrapperProjection {}
+
+    impl WrapperProjection {}
+
+    pub struct Wrapper {
+        props: WrapperProps,
+        style_projection: Option<Box<dyn Fn(&WrapperProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: bool,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    pub struct WrapperActions<'a, 'app> {
+        owner: &'a mut Wrapper,
+        cx: &'a mut Cx<'app, Wrapper>,
+    }
+
+    impl WrapperActions<'_, '_> {
+        pub fn toggle(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    impl Wrapper {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: WrapperProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file:
+                        "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    start: 2622,
+                    end: 2687,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: WrapperProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = false;
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    content: None,
+                    field_0,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&WrapperProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, content);
+                return;
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file:
+                        "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+                    start: 2622,
+                    end: 2687,
+                });
+            }
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<WrapperProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.label != props.label;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: WrapperProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> WrapperProjection {
+            WrapperProjection {}
+        }
+
+        pub fn set_props(&mut self, props: WrapperProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            self.__pui_sync(None, Some(props), cx);
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> WrapperActions<'a, 'app> {
+            WrapperActions { owner: self, cx }
+        }
+
+        fn __pui_action_1(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_0 = self.field_0;
+            self.field_0 = !self.field_0;
+            if __prev_0 != self.field_0 {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+    }
+
+    impl g::Render for Wrapper {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.props.label.as_str());
+            let text_3 = Str::from("after");
+            let mut node = g::div()
+                .id(("Wrapper", cx.entity_id()))
+                .role(g::Role::Section);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Wrapper/1", cx.entity_id()).into(), text_1));
+            node = node.child({
+                let mut node = g::div();
+                node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+                node
+            });
+            node = node.child(g::Text::new(("Wrapper/3", cx.entity_id()).into(), text_3));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FixedProps {
+        pub size: f64,
+        pub strokeWidth: f64,
+        pub stroke: String,
+        pub fill: String,
+    }
+
+    impl FixedProps {
+        pub fn new() -> Self {
+            Self {
+                size: 24.0,
+                strokeWidth: 2.0,
+                stroke: String::from("currentColor"),
+                fill: String::from("none"),
+            }
+        }
+    }
+
+    impl Default for FixedProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FixedProjection {}
+
+    impl FixedProjection {}
+
+    pub struct Fixed {
+        props: FixedProps,
+        style_projection: Option<Box<dyn Fn(&FixedProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    impl Fixed {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: FixedProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: FixedProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&FixedProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<FixedProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: FixedProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> FixedProjection {
+            FixedProjection {}
+        }
+
+        pub fn set_props(&mut self, props: FixedProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Fixed {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(
+                p::SvgBuilder::new("svg")
+                    .attr("viewBox", "0 0 24 24")
+                    .attr("width", self.props.size)
+                    .attr("height", self.props.size)
+                    .attr("stroke-width", self.props.strokeWidth)
+                    .attr("stroke", self.props.stroke.as_str())
+                    .attr("fill", self.props.fill.as_str())
+                    .attr("stroke-linecap", "round")
+                    .attr("stroke-linejoin", "round")
+                    .child(p::SvgBuilder::new("path").attr("d", "M1 2L9 10"))
+                    .build(),
+            );
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct DynamicProps {
+        pub name: String,
+    }
+
+    impl DynamicProps {
+        pub fn new() -> Self {
+            Self {
+                name: String::from("curve"),
+            }
+        }
+    }
+
+    impl Default for DynamicProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct DynamicProjection {}
+
+    impl DynamicProjection {}
+
+    pub struct Dynamic {
+        props: DynamicProps,
+        style_projection: Option<Box<dyn Fn(&DynamicProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    impl Dynamic {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: DynamicProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: DynamicProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&DynamicProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<DynamicProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: DynamicProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> DynamicProjection {
+            DynamicProjection {}
+        }
+
+        pub fn set_props(&mut self, props: DynamicProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Dynamic {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(
+                p::SvgBuilder::new("svg")
+                    .attr("viewBox", "0 0 24 24")
+                    .attr("width", 18.0)
+                    .attr("height", 18.0)
+                    .attr("stroke-width", 1.0)
+                    .attr("stroke", "black")
+                    .attr("fill", "none")
+                    .attr("stroke-linecap", "round")
+                    .attr("stroke-linejoin", "round")
+                    .child(match self.props.name.as_str() {
+                        "curve" => p::SvgBuilder::new("g")
+                            .child(p::SvgBuilder::new("path").attr("d", "M1 2L9 10")),
+                        "ring" => p::SvgBuilder::new("g").child(
+                            p::SvgBuilder::new("g")
+                                .attr("transform", "translate(1 1)")
+                                .child(
+                                    p::SvgBuilder::new("circle")
+                                        .attr("cx", 4.0)
+                                        .attr("cy", 5.0)
+                                        .attr("r", 3.0),
+                                )
+                                .child(p::SvgBuilder::new("path").attr("d", "M8 8L7 7")),
+                        ),
+                        _ => p::SvgBuilder::new("g"),
+                    })
+                    .build(),
+            );
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct OnlyContentProps {}
+
+    impl OnlyContentProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for OnlyContentProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct OnlyContentProjection {}
+
+    impl OnlyContentProjection {}
+
+    pub struct OnlyContent {
+        props: OnlyContentProps,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    impl OnlyContent {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: OnlyContentProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: OnlyContentProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    content: None,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, content);
+                return;
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<OnlyContentProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: OnlyContentProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> OnlyContentProjection {
+            OnlyContentProjection {}
+        }
+
+        pub fn set_props(&mut self, props: OnlyContentProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for OnlyContent {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.content
+                .as_ref()
+                .map(|content| content(window, cx))
+                .unwrap_or_else(|| g::Empty.into_any_element())
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

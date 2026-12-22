@@ -81,7 +81,7 @@ React also composes native modules across static keyed, prop-free element-root l
 
 The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key and supplied props without rebuilding child lifetime logic.
 
-Prop-bearing child signals, slots, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
+Prop-bearing child signals, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
 
 ## Synchronous action realization
 

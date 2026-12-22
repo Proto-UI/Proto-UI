@@ -1,0 +1,209 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type LevelValue = String;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = String;
+
+        fn changed(a: &String, b: &String) -> bool {
+            *a != *b
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "levelKey"
+        }
+
+        pub fn provider(self, v: String) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ContextProviderProps {
+        pub value: String,
+    }
+
+    impl ContextProviderProps {
+        pub fn new(arg_0: String) -> Self {
+            Self { value: arg_0 }
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ContextProviderProjection {}
+
+    impl ContextProviderProjection {}
+
+    pub struct ContextProvider {
+        props: ContextProviderProps,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        scope: ContextScope,
+        provider_0: Prov<__PuiContextKey0>,
+    }
+
+    impl ContextProvider {
+        pub fn mount(
+            props: ContextProviderProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            Ok(app.new(|cx| {
+                let provider_0 =
+                    cx.new(|_| __PuiContextKey0::KEY.provider(String::from(props.value.as_str())));
+                Self {
+                    props,
+                    content: None,
+                    scope: scope.clone(),
+                    provider_0,
+                }
+            }))
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: Some(self.provider_0.clone()),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            self.__pui_rebind(scope.clone(), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_refresh(cx);
+            cx.notify();
+        }
+
+        fn __pui_refresh(&mut self, cx: &mut Cx<Self>) {
+            let value = String::from(self.props.value.as_str());
+            self.provider_0
+                .update(cx, |provider, cx| provider.publish(value, cx));
+        }
+
+        pub fn projection(&self) -> ContextProviderProjection {
+            ContextProviderProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ContextProviderProps, cx: &mut Cx<Self>) {
+            let changed = self.props.value != props.value;
+            self.props = props;
+            if changed {
+                self.__pui_publish(cx);
+            }
+        }
+    }
+
+    impl g::Render for ContextProvider {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.content
+                .as_ref()
+                .map(|content| content(window, cx))
+                .unwrap_or_else(|| g::Empty.into_any_element())
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
+
+#[allow(non_upper_case_globals)]
+pub const LEVEL: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

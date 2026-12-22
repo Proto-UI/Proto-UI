@@ -46,6 +46,7 @@ import {
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
 import {
+  contextProvider,
   contextReader,
   dynamicSelection,
   latchedVersion,
@@ -497,7 +498,12 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   );
 
   const unsupportedView = readonlyBadge();
-  unsupportedView.view.children.push({ kind: 'slot', source: src });
+  unsupportedView.view.children.push({
+    kind: 'element',
+    tag: 'native-control',
+    children: [],
+    source: src,
+  });
   assert.throws(
     () => emitGpui(unsupportedView),
     (error) => {
@@ -776,6 +782,15 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['scoped_effects', scopedEffects.component],
     ['context_reader', contextReader()],
     ['context_relay', contextRelay()],
+    ['context_provider', contextProvider()],
+    [
+      'slot_wrapper',
+      authoredSource(
+        new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url),
+        'Wrapper',
+        'Wrapper'
+      ).component,
+    ],
     ['lifecycle_counter', lifecycleCounter()],
     [
       'conditional_task_flow',
@@ -979,6 +994,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
     /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
     /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
+    /^test slot_content::content_keeps_its_element_state_through_an_input_change_and_a_style_rule \.\.\. ok\r?$/m,
+    /^test slot_content::a_root_slot_draws_the_current_content_and_releases_what_it_replaced \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,

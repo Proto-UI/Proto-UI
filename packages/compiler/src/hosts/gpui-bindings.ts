@@ -6,6 +6,7 @@
  */
 import {
   capabilityOf,
+  hasSlot,
   viewNodes,
   type CapabilityUse,
   type ComponentBody,
@@ -14,7 +15,15 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
-import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
+import {
+  path,
+  type Bound,
+  type Expr,
+  type Field,
+  type Param,
+  type Stmt,
+  type Type,
+} from '../emit/rust-ast.ts';
 import {
   rBin,
   rBorrow,
@@ -37,9 +46,9 @@ export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name
 export const gpuiCx = rPath('cx');
 export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
 export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
-export const gpuiFnBound = (params: Type[]) => ({
+export const gpuiFnBound = (params: Type[], ret?: Type) => ({
   kind: 'path' as const,
-  path: { segments: [{ name: 'Fn', fn: { params } }] },
+  path: { segments: [{ name: 'Fn', fn: { params, ret } }] },
 });
 
 export const gpuiClosure = (params: string[], body: Expr, move = false): Expr => ({
@@ -189,9 +198,49 @@ export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt
 }
 
 /** Entity struct fields and constructor bindings for GPUI storage and capabilities. */
+/** A closure the embedding application hands to the view. The view owns it until it is released. */
+export interface HostCapture {
+  readonly name: 'style_projection' | 'content';
+  readonly param: string;
+  readonly bounds: readonly Bound[];
+}
+
+export const gpuiCaptures = (body: ComponentBody, appearance: readonly Bound[]): HostCapture[] => [
+  // A slot root draws no element of its own to style.
+  ...(body.view.kind === 'slot'
+    ? []
+    : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
+  ...(hasSlot(body.view)
+    ? [
+        {
+          name: 'content' as const,
+          param: 'content',
+          bounds: [
+            gpuiFnBound(
+              [
+                { kind: 'ref', mut: true, to: rType('g::Window') },
+                { kind: 'ref', mut: true, to: rType('g::App') },
+              ],
+              rType('g::AnyElement')
+            ),
+          ],
+        },
+      ]
+    : []),
+];
+
+export const captureFields = (captures: readonly HostCapture[]): Field[] =>
+  captures.map(({ name, bounds }) => ({
+    name,
+    type: rType('Option', [rType('Box', [{ kind: 'dyn', bounds: [...bounds] }])]),
+  }));
+
+export const captureInits = (captures: readonly HostCapture[]) =>
+  captures.map(({ name }) => ({ name, value: rPath('None') }));
+
 export function gpuiEntityStorage(
   b: RustBody,
-  appearance: Type,
+  captures: readonly HostCapture[],
   caps: GpuiCapabilities
 ): {
   fields: Field[];
@@ -204,7 +253,7 @@ export function gpuiEntityStorage(
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },
-    { name: 'style_projection', type: rType('Option', [rType('Box', [appearance])]) },
+    ...captureFields(captures),
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...b.observerFields,
     ...(queued
@@ -246,7 +295,7 @@ export function gpuiEntityStorage(
   ];
   const ctorFields: { name: string; value?: Expr }[] = [
     { name: 'props' },
-    { name: 'style_projection', value: rPath('None') },
+    ...captureInits(captures),
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),

@@ -8,6 +8,7 @@
 import {
   capabilityOf,
   componentBodies,
+  hasSlot,
   lookupDataType,
   viewNodes,
   walkStmts,
@@ -75,6 +76,16 @@ export function gpuiRole(
   // accessible facts is a group, which is what platform mappings give the generic role.
   return accessible?.inputs.length ? 'Group' : undefined;
 }
+
+/** Whether the element's own text is its accessible name, because the author gave no other. */
+const namedByContent = (
+  view: ViewNode,
+  accessible: CapabilityUse<'accessible'> | undefined,
+  connections?: readonly EventConnection[]
+) =>
+  !accessible?.inputs.some((input) => input.name === 'name') &&
+  (gpuiRole(view, accessible, connections) === 'Button' ||
+    accessible?.meta?.nameFromContent === true);
 
 function connectionReason({ scope, event, payload, response }: EventConnection) {
   if (scope && !GPUI_GLOBAL_EVENTS.has(event))
@@ -171,12 +182,32 @@ export function admitGpui(unit: LoweredUnit): void {
           );
       }
     }
+    const [attached] = [...(body.capabilities ?? []), ...(body.connections ?? [])];
+    if (body.view.kind === 'slot' && attached)
+      reject(
+        'host-lowering',
+        attached.source,
+        'GPUI: a root slot draws no element for this to attach to.',
+        [body.id]
+      );
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'slot' || (node.kind === 'element' && node.tag === 'native-control'))
+      if (node.kind === 'element' && node.tag === 'native-control')
         reject(
           'host-lowering',
           node.source,
-          `GPUI does not yet support native lowering for ${node.kind === 'element' ? node.tag : node.kind} view nodes.`,
+          'GPUI does not yet support native lowering for native-control view nodes.',
+          [body.id]
+        );
+      const root = node === body.view;
+      if (
+        node.kind === 'element' &&
+        hasSlot(node) &&
+        namedByContent(node, root ? accessible : undefined, root ? body.connections : undefined)
+      )
+        reject(
+          'host-lowering',
+          [...viewNodes(node)].find((inner) => inner.kind === 'slot')!.source,
+          'GPUI: a slot supplies text that the name of its button cannot read. Give the button an accessible name.',
           [body.id]
         );
       if (node.kind === 'svg') {
