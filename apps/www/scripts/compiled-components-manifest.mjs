@@ -98,6 +98,12 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     exportName: 'default',
     componentName: 'BrutalistImageRoot',
   },
+  {
+    id: 'shadcn-label-root',
+    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnLabelRoot',
+  },
 ]);
 
 /** @type {readonly CompiledWcEntry[]} */
@@ -546,13 +552,6 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
     exportName: 'default',
     componentName: 'BaseCheckboxIndicator',
-    surface: 'compiled-interactive-ready',
-  },
-  {
-    id: 'shadcn-label-root',
-    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnLabelRoot',
     surface: 'compiled-interactive-ready',
   },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
