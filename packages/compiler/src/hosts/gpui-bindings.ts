@@ -77,8 +77,52 @@ const capInput = (cap: CapabilityUse | undefined, name: string) =>
 export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
   root && Boolean(caps.focusDisabled || caps.focusPublish);
 
-/** Entity storage of the focus handle and of the listeners that publish its state. */
-export const gpuiFocusFields = (caps: GpuiCapabilities) => [
+/** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
+const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
+  ['preference.reducedMotion', rCall('p::reduced_motion', [gpuiCx])],
+  [
+    'preference.colorScheme',
+    rMethod(rField(rPath('self'), 'color_scheme'), 'read', [rPath('window'), gpuiCx]),
+  ],
+]);
+
+/** Publishes changed preferences before the view renders, so no frame shows the old ones. */
+export function gpuiPreferenceStmts(
+  caps: GpuiCapabilities,
+  dispatch: (fn: string, args: Expr[], owner: Expr) => Stmt
+): Stmt[] {
+  if (!caps.preferences) return [];
+  const { publish, keys } = caps.preferences;
+  const [now, last] = [rPath('preferences'), rField(rPath('self'), 'preferences')];
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('preferences'),
+      init: {
+        kind: 'tuple',
+        items: keys.map((key) => gpuiPreferences.get(key) ?? rStr('unknown')),
+      },
+    },
+    gpuiStmt({
+      kind: 'if',
+      cond: rBin('!=', last, now),
+      then: {
+        stmts: [
+          gpuiAssign(last, now),
+          dispatch(
+            publish,
+            keys.map((_, i) => rCall('String::from', [rField(now, String(i))])),
+            rPath('self')
+          ),
+        ],
+      },
+    }),
+  ];
+}
+
+/** Entity storage of the focus handle, of the listeners that publish its state and of the last
+ * published preferences. */
+export const gpuiHostFields = (caps: GpuiCapabilities) => [
   ...(caps.focus
     ? [
         {
@@ -96,6 +140,34 @@ export const gpuiFocusFields = (caps: GpuiCapabilities) => [
           name: 'focus_events',
           type: rType('p::FocusEvents'),
           value: rCall('p::FocusEvents::default'),
+        },
+      ]
+    : []),
+  ...(caps.preferences
+    ? [
+        {
+          name: 'preferences',
+          type: {
+            kind: 'tuple',
+            items: caps.preferences.keys.map(() => ({
+              kind: 'ref',
+              lifetime: 'static',
+              to: rType('str'),
+            })),
+          } satisfies Type as Type,
+          value: {
+            kind: 'tuple',
+            items: caps.preferences.keys.map(() => rStr('unknown')),
+          } satisfies Expr as Expr,
+        },
+      ]
+    : []),
+  ...(caps.preferences?.keys.includes('preference.colorScheme')
+    ? [
+        {
+          name: 'color_scheme',
+          type: rType('p::ColorScheme'),
+          value: rCall('p::ColorScheme::default'),
         },
       ]
     : []),
@@ -130,6 +202,8 @@ export interface GpuiCapabilities {
   readonly focusDisabled: string | undefined;
   /** The action that receives each focus change. */
   readonly focusPublish: string | undefined;
+  /** The declared preferences and the action that receives them. */
+  readonly preferences: { readonly publish: string; readonly keys: readonly string[] } | undefined;
   /** The public method that focuses the root. */
   readonly focusCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
@@ -158,6 +232,7 @@ export interface GpuiCapabilities {
 export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
   const focus = capabilityOf(body.capabilities, 'focus');
+  const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
@@ -177,6 +252,10 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     focusDisabled: capInput(focus, 'disabled'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
+    preferences:
+      preferences?.publish && preferences.items?.some((item) => gpuiPreferences.has(item.key))
+        ? { publish: preferences.publish, keys: preferences.items.map((item) => item.key) }
+        : undefined,
     controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
@@ -301,7 +380,7 @@ export function gpuiEntityStorage(
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
-    ...gpuiFocusFields(caps).map(({ name, type }) => ({ name, type })),
+    ...gpuiHostFields(caps).map(({ name, type }) => ({ name, type })),
     ...(caps.controlLabel ? [controlLabelField] : []),
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
@@ -341,7 +420,7 @@ export function gpuiEntityStorage(
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
-    ...gpuiFocusFields(caps).map(({ name, value }) => ({ name, value })),
+    ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled

@@ -13,33 +13,23 @@ import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
-  'base/button/button',
   'base/surface/root',
   'base/text/root',
-  'base/toggle/toggle',
   'brutalist/badge/root',
   'brutalist/card/content',
   'brutalist/card/footer',
   'brutalist/card/header',
   'brutalist/card/root',
   'brutalist/text/root',
-  'brutalist/toggle/toggle',
-  'duostrap/button/button',
-  'duostrap/toggle/toggle',
   'shadcn/style-scope/scope04',
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+    `${library}/button/button`,
+    `${library}/toggle/toggle`,
+  ]),
 ];
 const targets = {
   gpui: { emit: emitGpui, compiles: ['base/async-region/root', ...both] },
-  flutter: {
-    emit: emitFlutter,
-    compiles: [
-      ...both,
-      // GPUI has no preference publisher for these.
-      'brutalist/button/button',
-      'shadcn/button/button',
-      'shadcn/toggle/toggle',
-    ],
-  },
+  flutter: { emit: emitFlutter, compiles: both },
 };
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];

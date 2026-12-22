@@ -4,6 +4,7 @@ pub mod control_label;
 mod focus;
 pub mod input_boundary;
 mod key;
+mod preferences;
 pub mod owned_tasks;
 pub mod svg;
 pub mod view_epoch;
@@ -11,6 +12,7 @@ pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;
+pub use preferences::{reduced_motion, ColorScheme};
 pub use svg::SvgBuilder;
 
 use gpui::{accesskit as ak, *};

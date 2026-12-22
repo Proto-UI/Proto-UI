@@ -58,6 +58,7 @@ const CAPABILITIES = new Set([
   'geometry',
   'control-label',
   'trigger',
+  'preferences',
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {

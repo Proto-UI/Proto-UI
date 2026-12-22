@@ -64,11 +64,12 @@ import {
   captureInits,
   gpuiCaptures,
   gpuiEntityStorage,
-  gpuiFocusFields,
+  gpuiHostFields,
   gpuiGeometryInitStmts,
   gpuiManagesFocus,
   gpuiNamedByContent,
   gpuiNeedsStatefulId,
+  gpuiPreferenceStmts,
   gpuiReportFailure as report,
   gpuiStorage,
   resolveGpuiCapabilities,
@@ -680,7 +681,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               },
             ]
           : []),
-        ...gpuiFocusFields(caps).map(({ name, type }) => ({ name, type })),
+        ...gpuiHostFields(caps).map(({ name, type }) => ({ name, type })),
         ...(caps.controlLabel ? [controlLabelField] : []),
         ...(hasGeometry
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
@@ -1581,7 +1582,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                         { name: 'cleanup_owner', value: rPath('None') },
                       ]
                     : []),
-                  ...gpuiFocusFields(caps).map(({ name, value }) => ({ name, value })),
+                  ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
                   ...(caps.controlLabel ? [controlLabelInit] : []),
                   ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
@@ -3490,7 +3491,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
     let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
     /** A window listener on the view, which stops listening while it is unavailable. */
-    const windowListener = (event: string, eventType: Type, stmts: Stmt[]): Expr => {
+    const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
       const unavailable: Expr[] = [
         ...(scoped ? [inactive(rPath('view'))] : []),
         ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
@@ -3504,8 +3505,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
             }),
           ]
         : [];
-      // A closure whose whole body is one match needs no block around it.
-      const only = stmts.length === 1 ? stmts[0] : undefined;
       return rMethod(cx, 'listener', [
         {
           kind: 'closure',
@@ -3519,9 +3518,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
             { pat: rIdent('cx') },
           ],
           body:
-            !guard.length && only?.kind === 'expr' && only.expr.kind === 'match'
-              ? only.expr
-              : { kind: 'block', block: { stmts: [...guard, ...stmts] } },
+            Array.isArray(run) || guard.length
+              ? {
+                  kind: 'block',
+                  block: { stmts: [...guard, ...(Array.isArray(run) ? run : [stmt(run)])] },
+                }
+              : run,
         },
       ]);
     };
@@ -3542,29 +3544,27 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (globalPointers.length)
       tail = rCall('p::input_boundary::global_pointer_input', [
         tail,
-        windowListener('ev', rType('p::input_boundary::GlobalPointerEvent'), [
-          stmt({
-            kind: 'match',
-            on: rField(rPath('ev'), 'kind'),
-            arms: [
-              ...[...NATIVE_GLOBAL_POINTER_EVENTS].map((event) => ({
-                pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
-                body: {
-                  kind: 'block' as const,
-                  block: {
-                    stmts: eventStatements(
-                      event,
-                      globalPointers.filter((c) => c.event === event),
-                      undefined,
-                      true
-                    ),
-                  },
+        windowListener('ev', rType('p::input_boundary::GlobalPointerEvent'), {
+          kind: 'match',
+          on: rField(rPath('ev'), 'kind'),
+          arms: [
+            ...[...NATIVE_GLOBAL_POINTER_EVENTS].map((event) => ({
+              pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
+              body: {
+                kind: 'block' as const,
+                block: {
+                  stmts: eventStatements(
+                    event,
+                    globalPointers.filter((c) => c.event === event),
+                    undefined,
+                    true
+                  ),
                 },
-              })),
-              { pat: { kind: 'wild' as const }, body: { kind: 'block', block: { stmts: [] } } },
-            ],
-          }),
-        ]),
+              },
+            })),
+            { pat: { kind: 'wild' as const }, body: { kind: 'block', block: { stmts: [] } } },
+          ],
+        }),
       ]);
     const cancels = rootConnections.filter((c) => c.event === 'press.cancel');
     if (cancels.length)
@@ -3718,7 +3718,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
       )
     );
   // A handle that stops being focusable also gives up the focus it has.
-  const focusStmts: Stmt[] = [
+  const hostStmts: Stmt[] = [
+    ...gpuiPreferenceStmts(caps, dispatchEntry),
     ...(caps.focusDisabled
       ? [
           stmt({
@@ -3816,7 +3817,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         'render',
         [
           selfRef(true),
-          param(hasSlot(body.view) || focusStmts.length ? 'window' : '_window', {
+          param(hasSlot(body.view) || hostStmts.length ? 'window' : '_window', {
             kind: 'ref',
             mut: true,
             to: rType('g::Window'),
@@ -3833,7 +3834,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               })
             ),
             ...renderGeometryStmts,
-            ...focusStmts,
+            ...hostStmts,
             ...texts,
             ...root.stmts,
           ],

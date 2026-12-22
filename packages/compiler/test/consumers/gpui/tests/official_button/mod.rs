@@ -1,12 +1,18 @@
 //! The official Button, from its unchanged source: presses, focus and the default of Space.
 
-use generated_gpui_consumer::official::button::{Button, ButtonProps, ButtonSignal, ContextScope};
+use generated_gpui_consumer::official::{
+    button::{Button, ButtonProps, ButtonSignal, ContextScope},
+    shadcn_button,
+};
 use gpui::{
     div, point, prelude::*, px, Entity, FocusHandle, KeyDownEvent,
     KeyUpEvent, Keystroke, Modifiers, MouseButton, PlatformInput, TestAppContext,
     VisualTestContext, Window,
 };
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 /// A window with the button and another focus target below it.
 struct App {
@@ -152,4 +158,36 @@ fn it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted(cx: &m
     // The owner still holds the view, and its focus handle still has the focus.
     assert!(t.key("space"), "an unmounted button listens to no key");
     assert_eq!(t.clicks.get(), 0);
+}
+
+#[gpui::test]
+fn it_styles_for_reduced_motion_before_it_paints(cx: &mut TestAppContext) {
+    let tokens = Rc::new(RefCell::new(Vec::new()));
+    let resolved = tokens.clone();
+    let scope = shadcn_button::ContextScope::new(move |token, _| resolved.borrow_mut().push(token.to_owned()));
+    let mount = |app: &mut gpui::App| shadcn_button::Button::mount(Default::default(), &scope, app);
+    // Every render resolves the whole token list once.
+    let renders = || {
+        let tokens = std::mem::take(&mut *tokens.borrow_mut());
+        let still = tokens.iter().filter(|token| *token == "transition-none").count();
+        (tokens.iter().filter(|token| *token == "inline-flex").count(), still)
+    };
+    cx.update(|app| app.set_reduce_motion(true));
+    let button = cx.update(mount).unwrap();
+    cx.add_window(|_, _| Shown(button));
+    cx.run_until_parked();
+    let (all, still) = renders();
+    assert!(all > 0 && still == all, "{still} of {all} renders were still");
+
+    cx.update(|app| app.set_reduce_motion(false));
+    cx.run_until_parked();
+    let (all, still) = renders();
+    assert!(all > 0 && still == 0, "{still} of {all} renders were still");
+}
+
+struct Shown(Entity<shadcn_button::Button>);
+impl Render for Shown {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().child(self.0.clone())
+    }
 }
