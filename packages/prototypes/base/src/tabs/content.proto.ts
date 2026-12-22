@@ -1,102 +1,62 @@
-import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asFocusEntry } from '@proto.ui/hooks';
-import { matchesTab } from './selection';
-import { TABS_CONTEXT, TABS_FAMILY, type TabsContextValue } from './shared';
-import type { TabsContentAsHookContract, TabsContentExposes, TabsContentProps } from './types';
+import {
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AsHook,
+} from '@proto.ui/core/authoring';
+import { TABS_AUTHORING_CONTEXT, TABS_FAMILY, type TabsContextValue } from './shared';
+import type { TabsContentHookResult } from './types';
 
-function setupTabsContent(def: DefHandle<TabsContentProps, TabsContentExposes>): void {
-  const accessible = asAccessible();
-  // P-BASE-TABS-CONTENT-ROLE-PANEL, P-BASE-TABS-CONTENT-PROTOCOL-DEPENDENCY
-  // P-BASE-TABS-CONTENT-CLAIM-ROLE, P-BASE-TABS-CONTENT-SAME-DOMAIN
-  def.anatomy.claim(TABS_FAMILY, { role: 'content' });
-  // P-BASE-TABS-CONTENT-CURRENT-DERIVED
-  const current = def.state.bool('current', false);
-  const hidden = def.state.bool('hidden', true);
-  const relationshipKey = def.state.string('relationshipKey', '');
-  // P-BASE-TABS-CONTENT-FOCUS-ENTRY
-  const focusEntry = asFocusEntry<TabsContentProps>();
-  focusEntry.configure({
-    strategy: 'descendant-first',
-    fallback: 'self',
-    disabled: true,
-  });
-
-  // P-BASE-TABS-CONTENT-PROP-VALUE, P-BASE-TABS-CONTENT-PRESENCE-POLICY
-  def.props.define({
-    value: { type: 'string', empty: 'fallback' },
-    keepMounted: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    value: '',
-    keepMounted: false,
-  });
-
-  // P-BASE-TABS-CONTENT-CURRENT-EXPOSE
-  def.expose.state('current', current);
-  def.expose.state('hidden', hidden);
-
-  // P-BASE-TABS-CONTENT-A11Y-ROLE, P-BASE-TABS-CONTENT-A11Y-LABELLEDBY-TARGET
-  // P-BASE-TABS-CONTENT-A11Y-HIDDEN, P-BASE-TABS-CONTENT-HIDDEN-WHEN-INACTIVE
-  accessible.part(TABS_FAMILY, { key: relationshipKey });
-  accessible.role('tabpanel');
-  accessible.state('hidden', hidden);
-  accessible.relation('labelledBy', {
-    target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
-  });
-
-  const syncContext = (run: RunHandle<TabsContentProps>, next: TabsContextValue) => {
-    // P-BASE-TABS-CONTENT-CONTEXT-CONSUME, P-BASE-TABS-CONTENT-CURRENT-DERIVED
-    const props = run.props.get();
-    const nextCurrent = matchesTab(props.value ?? '', next.value);
-    current.set(nextCurrent, 'reason: tabs context sync => current');
-    hidden.set(!nextCurrent, 'reason: tabs context sync => hidden');
-    focusEntry.setDisabled(!nextCurrent);
-    // P-BASE-TABS-CONTENT-DEFAULT-L1-DETACH, P-BASE-TABS-CONTENT-PRESENCE-POLICY
-    run.lifecycle.setPresent(props.keepMounted || nextCurrent);
-  };
-
-  def.context.subscribe(TABS_CONTEXT, syncContext);
-
-  const syncProps = (run: RunHandle<TabsContentProps>) => {
-    relationshipKey.set(run.props.get().value ?? '', 'reason: tabs relationship key sync');
-    syncContext(run, run.context.read(TABS_CONTEXT));
-  };
-
-  def.lifecycle.onCreated(syncProps);
-
-  def.lifecycle.onMounted((run) => {
-    syncContext(run, run.context.read(TABS_CONTEXT));
-  });
-
-  def.props.watch(['value', 'keepMounted'], syncProps);
-
-  // TODO(P-BASE-TABS-CONTENT-HIDDEN-WHEN-INACTIVE): Web currently also receives
-  // a host hidden attribute from a11y state projection; this style fallback
-  // keeps current feedback-style demos stable until hidden is modeled as a
-  // dedicated host capability outside a11y.
-  def.rule({
-    when: (w) => w.state(hidden).eq(true),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
-  });
-}
-
-/*
- * P-BASE-TABS-CONTENT-TABINDEX-DEFERRED is deprecated and intentionally has no implementation.
- */
-
-// P-BASE-TABS-CONTENT-AUTHORING-ENTRIES
-export const asTabsContent = defineAsHook<
-  TabsContentProps,
-  TabsContentExposes,
-  TabsContentAsHookContract
->({
+export const asTabsContent: AsHook<TabsContentHookResult> = defineAsHook<TabsContentHookResult>({
   name: 'as-tabs-content',
-  setup: setupTabsContent,
+  setup(def) {
+    def.anatomy.claim(TABS_FAMILY, { role: 'content' });
+    const props = def.props.define({
+      value: { type: 'string', default: '' },
+      keepMounted: { type: 'boolean', default: false },
+    });
+    const current = def.state.define<boolean>('current', { initialize: () => false });
+    const hidden = def.state.define<boolean>('hidden', { initialize: () => true });
+    const relationshipKey = def.state.define<string>('relationshipKey', {
+      initialize: (read) => read.get(props.value),
+    });
+    const context = def.context.consume(TABS_AUTHORING_CONTEXT);
+    const sync = def.action('syncContext', (run) => {
+      const next: TabsContextValue = run.get(context);
+      const own = run.get(props.value);
+      run.set(relationshipKey, own);
+      const isCurrent = own !== '' && own === next.value;
+      run.set(current, isCurrent);
+      run.set(hidden, !isCurrent);
+    });
+    def.observe([context, props.value], sync);
+    def.lifecycle.onCreated(sync);
+    const present = def.derive(
+      'present',
+      (read) => read.get(props.keepMounted) || read.get(current)
+    );
+    def.view.presence({ present, mode: 'immediate' });
+    const accessible = asAccessible();
+    accessible.part(TABS_FAMILY, { key: relationshipKey });
+    accessible.role('tabpanel');
+    accessible.relation('labelledBy', {
+      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
+    });
+    def.rule({ when: (read) => read.get(hidden), style: tw('hidden') });
+    def.expose.state('value', props.value);
+    def.expose.state('current', current);
+    def.expose.state('hidden', hidden);
+    return { current, hidden };
+  },
 });
 
 const tabsContent = definePrototype({
   name: 'base-tabs-content',
-  setup: setupTabsContent,
+  setup() {
+    asTabsContent();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default tabsContent;

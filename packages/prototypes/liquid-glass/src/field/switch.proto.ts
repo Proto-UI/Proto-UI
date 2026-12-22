@@ -22,7 +22,7 @@ export default definePrototype<LiquidGlassFieldSwitchProps, LiquidGlassFieldSwit
     const binding = inherited.getAsHookHandle!('as-optional-field-control');
     if (!state || !binding)
       throw new Error('[liquid-glass-field-switch] Base Switch and Field facts are required.');
-    setupLiquidSwitchRootVisual(def, state, binding.state.invalid);
+    setupLiquidSwitchRootVisual(def, state, inherited.stateHandles!.invalid);
     return inherited.render;
   },
 });

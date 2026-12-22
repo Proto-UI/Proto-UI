@@ -29,6 +29,7 @@ function lowerVueFile(authored: ComponentIR, host: VueApi, options: EmitVueOptio
       'image-view',
       'text-control',
       'accessible',
+      'focusRoving',
       'control-label',
       'geometry',
       'hitParticipation',

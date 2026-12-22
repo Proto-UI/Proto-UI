@@ -93,6 +93,25 @@ export function admitGpui(unit: LoweredUnit): void {
         reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const roving = capabilityOf(body.capabilities, 'focusRoving');
+    if (roving)
+      reject(
+        'host-lowering',
+        roving.source,
+        'GPUI: ordered focus-roving groups are unsupported by the native host.',
+        [body.id]
+      );
+    const focus = capabilityOf(body.capabilities, 'focus');
+    const memberStatus = focus?.inputs.find(
+      (input) => input.name === 'selected' || input.name === 'active'
+    );
+    if (memberStatus)
+      reject(
+        'host-lowering',
+        memberStatus.source,
+        'GPUI: focus-roving member status is unsupported by the native host.',
+        [body.id, memberStatus.fn]
+      );
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
     const checked = accessible?.inputs.find((input) => input.name === 'checked');
     if (pressed && checked)

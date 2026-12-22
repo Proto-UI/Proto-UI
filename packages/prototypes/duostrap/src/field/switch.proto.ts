@@ -18,7 +18,7 @@ export default definePrototype<FieldSwitchProps, FieldSwitchExposes>({
     if (!control.stateHandles || !binding) {
       throw new Error('[duostrap-field-switch] Missing Base/Field facts.');
     }
-    setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
+    setupSwitchRootVisual(def, control.stateHandles, control.stateHandles.invalid);
     return control.render;
   },
 });

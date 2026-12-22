@@ -20,7 +20,6 @@ export type {
   TabsIndicatorAsHookContract,
 } from './types';
 export type { TabsActivationMode, TabsContextValue, TabsOrientation } from './shared';
-
 export { TABS_CONTEXT, TABS_FAMILY } from './shared';
 export { asTabsRoot, default as tabsRoot } from './root.proto';
 export { asTabsList, default as tabsList } from './list.proto';

@@ -269,6 +269,7 @@ type HandleValue =
     }
   | { kind: 'action' | 'task'; id: string }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
+  | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
   | {
       kind: 'sub-cancel';
@@ -1087,9 +1088,72 @@ class ModuleProducer {
           ['number', 'number'],
           ['string', 'text'],
         ]),
-        rolesV = pick(m.spec, 'roles');
+        rolesV = pick(m.spec, 'roles'),
+        cardinalityV = pick(m.spec, 'cardinality'),
+        relationsV = pick(m.spec, 'relations');
       this.dataOf(rolesV, 'The roles', call);
+      const cardinalities = this.dataOf(cardinalityV, 'The anatomy cardinality', call);
+      const relationData = this.dataOf(relationsV, 'The anatomy relations', call);
+      const readCardinality = (role: string, roleAt: ts.Node): IR.AnatomyCardinalityIR => {
+        const raw = pick(cardinalities, role);
+        if (raw === undefined) return { min: 0, max: '*', source: this.spanOf(roleAt) };
+        const min = pick(raw, 'min');
+        const max = pick(raw, 'max');
+        if (typeof min !== 'number' || (typeof max !== 'number' && max !== '*')) {
+          rejectSource(
+            'PUI_ANATOMY_CARDINALITY',
+            'anatomy',
+            roleAt,
+            `Anatomy role ${role} cardinality requires numeric min and numeric or '*' max.`
+          );
+        }
+        if (!Number.isInteger(min) || min < 0 || (typeof max === 'number' && (!Number.isInteger(max) || max < min))) {
+          rejectSource(
+            'PUI_ANATOMY_CARDINALITY',
+            'anatomy',
+            roleAt,
+            `Anatomy role ${role} cardinality must satisfy integer 0 <= min <= max.`
+          );
+        }
+        return { min, max, source: this.spanOf(roleAt) };
+      };
+      const relations: IR.AnatomyRelationIR[] = Array.isArray(relationData)
+        ? relationData.map((relation) => {
+            const relationAt = call;
+            const kind = pick(relation, 'kind');
+            const parent = pick(relation, 'parent');
+            const child = pick(relation, 'child');
+            if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string') {
+              rejectSource(
+                'PUI_ANATOMY_RELATION',
+                'anatomy',
+                relationAt,
+                'Anatomy relations require kind "contains" and string parent/child roles.'
+              );
+            }
+            if (typeof parent === 'string' && typeof child === 'string') {
+              const roleTable =
+                rolesV !== null && typeof rolesV === 'object' && !Array.isArray(rolesV)
+                  ? (rolesV as Record<string, unknown>)
+                  : undefined;
+              if (
+                roleTable &&
+                (!Object.hasOwn(roleTable, parent) || !Object.hasOwn(roleTable, child))
+              ) {
+                rejectSource(
+                  'PUI_ANATOMY_RELATION',
+                  'anatomy',
+                  relationAt,
+                  'Anatomy relation endpoints must reference declared roles.'
+                );
+              }
+            }
+            return { kind, parent, child, source: this.spanOf(relationAt) };
+          })
+        : [];
       const roles: IR.AnatomyRole[] = Object.entries(rolesV ?? {}).map(([name, ro]) => {
+        const roleAt = this.at(rolesV, name, call);
+        const cardinality = readCardinality(name, roleAt);
         const part = <T>(k: string, f: (d: unknown, s: (x: unknown) => IR.ValueType) => T) =>
           Object.entries(pick(ro, k) ?? {}).map(([n, d]) => {
             const pAt = this.at(pick(ro, k), n, call);
@@ -1108,10 +1172,17 @@ class ModuleProducer {
           states: part('states', (d, s) => ({ type: s(d) })),
           actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })),
           focusSelf: !!pick(ro, 'focusSelf'),
+          cardinality,
           source: this.spanOf(this.at(rolesV, name, call)),
         };
       });
-      return { id: `fam:${this.families.length}`, debugName, roles, source: this.spanOf(call) };
+      return {
+        id: `fam:${this.families.length}`,
+        debugName,
+        roles,
+        relations,
+        source: this.spanOf(call),
+      };
     });
   }
 
@@ -2151,6 +2222,28 @@ class ModuleProducer {
       if (member) {
         const recv = unwrap(member.expression),
           m = member.name.text;
+        const roving = this.lookupHandle(comp, recv, bound);
+        if (roving?.kind === 'focus-roving') {
+          const operations = new Set([
+            'focusFirst',
+            'focusLast',
+            'focusNext',
+            'focusPrev',
+            'focusSelected',
+            'configure',
+          ]);
+          if (!operations.has(m)) return undefined;
+          checkArguments(callExpr, m === 'configure' ? 1 : 0);
+          return {
+            kind: 'call',
+            fn: `focusRoving.${m}`,
+            effect: 'cap',
+            cap: 'focusRoving',
+            op: m,
+            args: callExpr.arguments.map((a) => lowerExpr(a).expr),
+            source,
+          };
+        }
         if (isCtx(recv)) {
           if (m === 'set' || m === 'emit') checkArguments(callExpr, 2);
           if (m === 'cancel') checkArguments(callExpr, 1);
@@ -2617,14 +2710,23 @@ class ModuleProducer {
           );
         mode = v;
       } else if (spec.policies && Object.hasOwn(spec.policies, name)) {
-        if (typeof v !== 'string' || !spec.policies[name]!.includes(v))
-          rejectSource(
-            'PUI_CAPABILITY_POLICY',
-            'capability-policy',
-            at,
-            `Unknown ${kind} ${name} policy ${String(v)}.`
-          );
-        policies[name] = v;
+        const handle = this.asHandle(v);
+        if (handle.kind !== 'value') {
+          inputs.push({
+            name,
+            fn: this.readOf(comp, `${kind}_${name}`, handle, 'text', at),
+            source: this.spanOf(entry),
+          });
+        } else {
+          if (typeof v !== 'string' || !spec.policies[name]!.includes(v))
+            rejectSource(
+              'PUI_CAPABILITY_POLICY',
+              'capability-policy',
+              at,
+              `Unknown ${kind} ${name} policy ${String(v)}.`
+            );
+          policies[name] = v;
+        }
       } else if (name === spec.callbackKey) {
         const handle = this.asHandle(v);
         if (handle.kind !== 'action')
@@ -3115,6 +3217,29 @@ class ModuleProducer {
             source: this.spanOf(at),
           });
         }),
+        roving: m('roving', 1, (s, o) => {
+          this.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);
+          let declared = false;
+          for (const name of ['selected', 'active'] as const) {
+            const value = pick(o, name);
+            if (value === undefined) continue;
+            declared = true;
+            const at = init(this.at(o, name, s));
+            const status = input(value, 'bool', at, `focus.roving.${name}`);
+            (cap.inputs as IR.CapabilityProp[]).push({
+              name,
+              fn: this.readOf(comp, `focus_roving_${name}`, status, 'bool', at),
+              source: this.spanOf(at),
+            });
+          }
+          if (!declared)
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              'focus.roving requires selected or active.'
+            );
+        }),
       });
     }
     if (cap.kind === 'accessible') {
@@ -3183,6 +3308,92 @@ class ModuleProducer {
             fn: this.readOf(comp, 'acc_name', value, 'text', at),
             source: this.spanOf(s),
           });
+        }),
+        part: m('part', 2, (s, familyValue, declaration) => {
+          const family = this.familyOf(familyValue, s.arguments[0] ?? s);
+          const sourceClaim = comp.capabilities.find(
+            (candidate): candidate is IR.CapabilityUse<'anatomy'> =>
+              candidate.kind === 'anatomy' && candidate.meta?.family === family.id
+          );
+          const role = sourceClaim?.meta?.role;
+          if (!role)
+            rejectSource(
+              'PUI_A11Y_PART',
+              'a11y-part',
+              s.arguments[0] ?? s,
+              'accessible.part requires an anatomy claim in the same family.'
+            );
+          const keyAt = this.at(declaration, 'key', s);
+          const key = input(pick(declaration, 'key'), 'text', keyAt, 'accessible.part.key');
+          const keyValue =
+            key.kind === 'value'
+              ? { key: key.value as string }
+              : { key: { fn: this.readOf(comp, 'acc_part_key', key, 'text', keyAt) } };
+          cap.meta = {
+            ...cap.meta,
+            parts: [...(cap.meta?.parts ?? []), { family: family.id, role, ...keyValue }],
+          };
+        }),
+        relation: m('relation', 2, (s, relationKey, spec) => {
+          if (typeof relationKey !== 'string')
+            rejectSource(
+              'PUI_A11Y_RELATION',
+              'a11y-relation',
+              s.arguments[0] ?? s,
+              'accessible.relation requires a string relation key.'
+            );
+          const mode = pick(spec, 'mode');
+          if (mode !== undefined && mode !== 'replace' && mode !== 'append')
+            rejectSource(
+              'PUI_A11Y_RELATION',
+              'a11y-relation',
+              this.at(spec, 'mode', s),
+              'accessible.relation mode must be replace or append.'
+            );
+          const target = pick(spec, 'target');
+          let targetValue:
+            | string
+            | { fn: string }
+            | { kind: 'part'; family: string; role: string; key: string | { fn: string } };
+          if (pick(target, 'kind') === 'part') {
+            const family = this.familyOf(pick(target, 'family'), this.at(target, 'family', s));
+            const role = pick(target, 'role');
+            if (typeof role !== 'string' || !family.roles.some((item) => item.name === role))
+              rejectSource(
+                'PUI_A11Y_RELATION',
+                'a11y-relation',
+                this.at(target, 'role', s),
+                'accessible.relation part target requires a declared anatomy role.'
+              );
+            const keyAt = this.at(target, 'key', s);
+            const key = input(pick(target, 'key'), 'text', keyAt, 'accessible.relation target key');
+            targetValue = {
+              kind: 'part',
+              family: family.id,
+              role,
+              ...(key.kind === 'value'
+                ? { key: key.value as string }
+                : { key: { fn: this.readOf(comp, 'acc_relation_key', key, 'text', keyAt) } }),
+            };
+          } else {
+            const keyAt = this.at(spec, 'target', s);
+            const key = input(target, 'text', keyAt, 'accessible.relation target');
+            targetValue =
+              key.kind === 'value'
+                ? (key.value as string)
+                : { fn: this.readOf(comp, 'acc_relation_target', key, 'text', keyAt) };
+          }
+          cap.meta = {
+            ...cap.meta,
+            relations: [
+              ...(cap.meta?.relations ?? []),
+              {
+                key: relationKey,
+                target: targetValue,
+                ...(mode === undefined ? {} : { mode }),
+              },
+            ],
+          };
         }),
         state: m('state', 2, (s, k, x) => {
           if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
@@ -4046,6 +4257,18 @@ class ModuleProducer {
         domain.entries = [...domain.entries, entry];
       }
       return this.handle({ kind: 'state', id: entry.binding.id, type: 'text' });
+    }
+    if (ns === 'view' && method === 'focusRoving') {
+      const cap = this.lowerCap(comp, 'focusRoving', site, a[0]);
+      const roving = this.run.obj({
+        focusFirst: this.authFn('focusRoving.focusFirst', () => undefined),
+        focusLast: this.authFn('focusRoving.focusLast', () => undefined),
+        focusNext: this.authFn('focusRoving.focusNext', () => undefined),
+        focusPrev: this.authFn('focusRoving.focusPrev', () => undefined),
+        focusSelected: this.authFn('focusRoving.focusSelected', () => undefined),
+        configure: this.authFn('focusRoving.configure', () => undefined),
+      });
+      return this.handle({ kind: 'focus-roving', cap }, roving);
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const o = a[0],

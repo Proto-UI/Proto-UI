@@ -1,4 +1,5 @@
 import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
+import type { A11yRelationKey } from './a11y';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
 import type {
   AuthoringAccessibleRole,
@@ -86,6 +87,13 @@ export type PartRole = {
   focusSelf?: true;
 };
 export type PartRoles = Record<string, PartRole> & { root: PartRole };
+export type AnatomyCardinality = Readonly<{ min: number; max: number | '*' }>;
+export type AnatomyRelation = Readonly<{ kind: 'contains'; parent: string; child: string }>;
+export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
+  roles: R;
+  cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
+  relations?: readonly AnatomyRelation[];
+}>;
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
@@ -498,6 +506,7 @@ export interface ViewDefinition {
     onDismiss: Handler<DismissReason>;
   }): void;
   focusScope(options: FocusScopeOptions): void;
+  focusRoving(options?: FocusRovingOptions): FocusRoving;
   geometry(options: {
     revision: NumIn;
     request?: NumIn;
@@ -569,11 +578,32 @@ export type FocusRequestOptions = {
   preventScroll?: boolean;
 };
 
+export type FocusRovingOptions = {
+  navigation?: 'none' | 'tab' | 'arrow' | 'tab+arrow';
+  orientation?: 'vertical' | 'horizontal' | 'both' | ReadHandle<'vertical' | 'horizontal' | 'both'>;
+  entry?: 'first' | 'selected' | 'active' | 'manual';
+  loop?: boolean | ReadHandle<boolean>;
+  selectOnFocus?: boolean | ReadHandle<boolean>;
+};
+
+export interface FocusRoving {
+  focusFirst(): void;
+  focusLast(): void;
+  focusNext(): void;
+  focusPrev(): void;
+  focusSelected(): void;
+  configure(options: FocusRovingOptions): void;
+}
+
 export interface Focusable {
   readonly focused: TypedHandle<'focus-fact', boolean>;
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   configure(options: { disabled: BoolIn }): void;
+  roving(options: {
+    selected?: boolean | ReadHandle<boolean>;
+    active?: boolean | ReadHandle<boolean>;
+  }): void;
 }
 
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
@@ -626,7 +656,26 @@ export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
+  part<R extends PartRoles>(
+    family: AnatomyFamily<R>,
+    declaration: { key: string | ReadHandle<string> }
+  ): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  relation<R extends PartRoles>(
+    key: A11yRelationKey,
+    spec: {
+      target:
+        | string
+        | ReadHandle<string>
+        | {
+            kind: 'part';
+            family: AnatomyFamily<R>;
+            role: string;
+            key: string | ReadHandle<string>;
+          };
+      mode?: 'replace' | 'append';
+    }
+  ): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 

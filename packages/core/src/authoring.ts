@@ -4,12 +4,17 @@ import type {
   PropsBaseType,
   SemanticEventType,
 } from '@proto.ui/types';
-import type { AccessibleHandle } from './a11y';
+import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle } from './axis-input';
 import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
-import type { FocusableHandle, FocusScopeHandle } from './focus';
+import type {
+  FocusableHandle,
+  FocusRovingConfigPatch,
+  FocusRovingHandle,
+  FocusScopeHandle,
+} from './focus';
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
 import type { HitParticipationHandle } from './hit-participation';
 import type { ImageViewHandle } from './image-view';
@@ -61,6 +66,9 @@ import type {
   ActionContext,
   ActionHandle,
   AnatomyDefinition,
+  AnatomyCardinality,
+  AnatomyFamilySpec,
+  AnatomyRelation,
   AnatomyFamily,
   AnatomyOrder,
   AsHook,
@@ -80,6 +88,8 @@ import type {
   FileSelectionFacts,
   Focusable,
   FocusRequestOptions,
+  FocusRoving,
+  FocusRovingOptions,
   FocusScopeOptions,
   GeometrySample,
   Handle,
@@ -196,6 +206,9 @@ export type {
   ActionContext,
   ActionHandle,
   AnatomyDefinition,
+  AnatomyCardinality,
+  AnatomyFamilySpec,
+  AnatomyRelation,
   AnatomyFamily,
   AnatomyOrder,
   AsHook,
@@ -214,6 +227,8 @@ export type {
   FileSelectionFacts,
   Focusable,
   FocusRequestOptions,
+  FocusRoving,
+  FocusRovingOptions,
   FocusScopeOptions,
   GeometrySample,
   HitParticipationMode,
@@ -310,6 +325,7 @@ interface Installation {
   trigger(): void;
   controlLabel(): ControlLabel;
   focusScope(options: FocusScopeOptions): void;
+  focusRoving(options?: FocusRovingOptions): FocusRoving;
 }
 let installation: Installation | undefined;
 const bridgedOwners = new WeakMap<
@@ -365,6 +381,7 @@ export function asFocusScope(options: FocusScopeOptions): void {
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
+  projectHandle?(captured: any, setupResult: T): T;
 }): AsHook<T> {
   function install(): T {
     if (installation) {
@@ -462,10 +479,13 @@ export function defineAsHook<T>(declaration: {
           : {}),
       };
       reg.state.result = captured;
+      const projected = declaration.projectHandle?.(captured, hookResult);
       const merged = (
-        hookResult && typeof hookResult === 'object'
-          ? Object.assign(Object.create(null), captured, hookResult)
-          : captured
+        projected && typeof projected === 'object'
+          ? Object.assign(Object.create(null), captured, projected)
+          : hookResult && typeof hookResult === 'object'
+            ? Object.assign(Object.create(null), captured, hookResult)
+            : captured
       ) as T;
       owner.hooks.set(install, merged);
       ctx.rt.recordAsHookResult({
@@ -551,6 +571,7 @@ type ReactiveSync = {
 
 type FocusRuntimeFacade = {
   getFocusable<P extends PropsBaseType = PropsBaseType>(): FocusableHandle<P>;
+  getRoving<P extends PropsBaseType = PropsBaseType>(): FocusRovingHandle<P>;
   getScope<P extends PropsBaseType = PropsBaseType>(): FocusScopeHandle<P>;
 };
 type TriggerRuntimeFacade = { apply(): void };
@@ -1075,7 +1096,9 @@ function createAuthoringOwner(
   function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
     const next = run.context.tryReadAncestor(key);
     if (!next || !Object.hasOwn(next, 'value'))
-      throw new Error(`[Authoring] required Context unavailable: ${key.debugName}`);
+      throw new Error(
+        `[Authoring] required Context unavailable: ${key.debugName} (provider missing)`
+      );
     return snapshot(next.value);
   }
   function consumeOptionalValue(key: HostKey, run: RunHandle<PropsBaseType>) {
@@ -1176,6 +1199,57 @@ function createAuthoringOwner(
     );
   }
 
+  function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
+    ensureSetup('view.focusRoving');
+    claimSingletonCap('focusRoving');
+    const roving = (facades.focus as FocusRuntimeFacade | undefined)?.getRoving();
+    const orientation = options.orientation;
+    const loop = options.loop;
+    const orientationHandle =
+      typeof orientation === 'object' && orientation !== null && isCoreHandle(orientation);
+    const loopHandle = typeof loop === 'object' && loop !== null && isCoreHandle(loop);
+    if (roving) {
+      const initial: FocusRovingConfigPatch = {
+        ...(options.navigation !== undefined ? { navigation: options.navigation } : {}),
+        ...(options.entry !== undefined ? { entry: options.entry } : {}),
+        ...(!orientationHandle && orientation !== undefined
+          ? {
+              orientation: orientation as 'vertical' | 'horizontal' | 'both',
+            }
+          : {}),
+        ...(!loopHandle && loop !== undefined ? { loop: Boolean(loop) } : {}),
+        ...(options.selectOnFocus !== undefined && !isCoreHandle(options.selectOnFocus)
+          ? { selectOnFocus: Boolean(options.selectOnFocus) }
+          : {}),
+      };
+      roving.configure(initial);
+      if (orientationHandle) {
+        addSync(
+          (read) => String(resolveInput(read, orientation as ReadHandle<unknown>)),
+          (next) =>
+            roving.setOrientation(next as Exclude<FocusRovingConfigPatch['orientation'], undefined>)
+        );
+      }
+      if (loopHandle) {
+        addSync(
+          (read) => Boolean(resolveInput(read, loop as ReadHandle<unknown>)),
+          (next) => roving.setLoop(Boolean(next))
+        );
+      }
+    }
+    return Object.freeze({
+      focusFirst: () => roving?.focusFirst(),
+      focusLast: () => roving?.focusLast(),
+      focusNext: () => roving?.focusNext(),
+      focusPrev: () => roving?.focusPrev(),
+      focusSelected: () => roving?.focusSelected(),
+      configure(next: FocusRovingOptions) {
+        if (!next) throw new TypeError('[Authoring] focusRoving.configure requires options');
+        roving?.configure(next as FocusRovingConfigPatch);
+      },
+    });
+  }
+
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
@@ -1221,6 +1295,37 @@ function createAuthoringOwner(
           }
         );
       },
+      roving(options: {
+        selected?: boolean | ReadHandle<boolean>;
+        active?: boolean | ReadHandle<boolean>;
+      }) {
+        ensureSetup('asFocusable.roving');
+        if (!options || (options.selected === undefined && options.active === undefined))
+          throw new TypeError('[Authoring] asFocusable().roving requires selected or active');
+        let selected: boolean | undefined;
+        let active: boolean | undefined;
+        const apply = () => {
+          focusable?.setRovingStatus({ selected, active });
+        };
+        if (options.selected !== undefined) {
+          addSync(
+            (read) => Boolean(resolveInput(read, options.selected!)),
+            (next) => {
+              selected = Boolean(next);
+              apply();
+            }
+          );
+        }
+        if (options.active !== undefined) {
+          addSync(
+            (read) => Boolean(resolveInput(read, options.active!)),
+            (next) => {
+              active = Boolean(next);
+              apply();
+            }
+          );
+        }
+      },
     });
   }
 
@@ -1238,6 +1343,18 @@ function createAuthoringOwner(
         );
       }
       return raw as AuthoringAccessibleRoleValue;
+    };
+    const bridgeA11yString = (value: string | ReadHandle<string>, prefix: string) => {
+      if (typeof value === 'string') return value;
+      if (!a11y || !def.state?.string) return '';
+      const bridge = def.state.string(`__authoring_a11y_${prefix}_${bridgeSeq++}`, '');
+      addSync(
+        (read) => String(resolveInput(read, value)),
+        (next) => {
+          if (typeof statePort?.set === 'function') statePort.set(bridge, String(next));
+        }
+      );
+      return bridge;
     };
     return Object.freeze({
       role(value: AccessibleRole | ReadHandle<AccessibleRoleValue>) {
@@ -1263,7 +1380,6 @@ function createAuthoringOwner(
           a11y.role(bridge);
           addSync(compute, (next) => {
             if (typeof statePort?.set === 'function') statePort.set(bridge, next);
-            else bridge.set(next as string);
           });
           return;
         }
@@ -1284,9 +1400,54 @@ function createAuthoringOwner(
           a11y.name(bridge);
           addSync(
             (read) => String(resolveInput(read, value)),
-            (next) => bridge.set(String(next))
+            (next) => {
+              if (typeof statePort?.set === 'function') statePort.set(bridge, String(next));
+            }
           );
         }
+      },
+      part<R extends PartRoles>(
+        family: AnatomyFamily<R>,
+        declaration: { key: string | ReadHandle<string> }
+      ) {
+        ensureSetup('asAccessible.part');
+        a11y?.part(family, {
+          key: bridgeA11yString(declaration.key, 'part'),
+        });
+      },
+      relation<R extends PartRoles>(
+        key: string,
+        spec: {
+          target:
+            | string
+            | ReadHandle<string>
+            | (A11yPartRelationTarget & { family: AnatomyFamily<R>; key: string | ReadHandle<string> });
+          mode?: 'replace' | 'append';
+        }
+      ) {
+        ensureSetup('asAccessible.relation');
+        const target = spec.target;
+        if (
+          typeof target === 'object' &&
+          target !== null &&
+          'kind' in target &&
+          target.kind === 'part'
+        ) {
+          a11y?.relation(key, {
+            target: {
+              kind: 'part',
+              family: target.family,
+              role: target.role,
+              key: bridgeA11yString(target.key, 'relation'),
+            },
+            mode: spec.mode,
+          });
+          return;
+        }
+        a11y?.relation(key, {
+          target: bridgeA11yString(target as string | ReadHandle<string>, 'relation'),
+          mode: spec.mode,
+        });
       },
       state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
         ensureSetup('asAccessible.state');
@@ -1312,7 +1473,6 @@ function createAuthoringOwner(
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
               if (typeof statePort?.set === 'function') statePort.set(bridge, next);
-              else bridge.set(next as boolean);
             });
             return;
           }
@@ -1327,7 +1487,6 @@ function createAuthoringOwner(
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
               if (typeof statePort?.set === 'function') statePort.set(bridge, next);
-              else bridge.set(next as string);
             });
             return;
           }
@@ -1337,7 +1496,6 @@ function createAuthoringOwner(
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
               if (typeof statePort?.set === 'function') statePort.set(bridge, next);
-              else bridge.set(next as string);
             });
             return;
           }
@@ -1346,7 +1504,6 @@ function createAuthoringOwner(
           a11y.state(stateKey, bridge);
           addSync(compute, (next) => {
             if (typeof statePort?.set === 'function') statePort.set(bridge, next);
-            else bridge.set(next as number);
           });
           return;
         }
@@ -1483,6 +1640,9 @@ function createAuthoringOwner(
       },
       focusScope(options) {
         installFocusScope(options);
+      },
+      focusRoving(options) {
+        return installFocusRoving(options);
       },
       geometry(options) {
         claimSingletonCap('geometry');
@@ -2142,6 +2302,7 @@ function createAuthoringOwner(
     trigger: installTrigger,
     controlLabel: installControlLabel,
     focusScope: installFocusScope,
+    focusRoving: installFocusRoving,
   };
   let lifecycleInstalled = false;
   function installLifecycle() {

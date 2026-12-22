@@ -1,139 +1,120 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
 import {
   COLLAPSIBLE_CONTEXT,
   COLLAPSIBLE_FAMILY,
-  rejectDuplicateCollapsiblePart,
   requestCollapsibleOpen,
+  type CollapsibleContextValue,
 } from './shared';
-import type {
-  CollapsibleTriggerAsHookContract,
-  CollapsibleTriggerExposes,
-  CollapsibleTriggerProps,
-} from './types';
+import type { CollapsibleTriggerHookResult } from './types';
 
-function setupCollapsibleTrigger(
-  def: DefHandle<CollapsibleTriggerProps, CollapsibleTriggerExposes>
-): void {
-  // P-BASE-COLLAPSIBLE-TRIGGER-INDEPENDENCE
-  def.anatomy.claim(COLLAPSIBLE_FAMILY, { role: 'trigger' });
-  asTrigger();
-  const accessible = asAccessible();
-  const focusable = asFocusable<CollapsibleTriggerProps>();
-  focusable.configure({ disabled: false });
-  def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } });
-  def.props.setDefaults({ disabled: false });
-
-  const expanded = def.state.bool('expanded', false);
-  const disabled = def.state.bool('disabled', false);
-  const hovered = def.state.bool('hovered', false);
-  const pressed = def.state.bool('pressed', false);
-  const focused = focusable.focused;
-  const focusVisible = focusable.focusVisible;
-  def.expose.state('expanded', expanded);
-  def.expose.state('disabled', disabled);
-  def.expose.state('hovered', hovered);
-  def.expose.state('pressed', pressed);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focusable.focusSelf(options);
+export const asCollapsibleTrigger: AsHook<CollapsibleTriggerHookResult> =
+  defineAsHook<CollapsibleTriggerHookResult>({
+    name: 'as-collapsible-trigger',
+    setup(def) {
+      def.anatomy.claim(COLLAPSIBLE_FAMILY, { role: 'trigger' });
+      asTrigger();
+      const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+      const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
+      const disabled = def.state.define<boolean>('disabled', {
+        initialize: (read) => read.get(props.disabled),
+      });
+      const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+      const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+      const focus = asFocusable();
+      focus.configure({ disabled });
+      const context = def.context.consume(COLLAPSIBLE_CONTEXT);
+      const sync = def.action('syncContext', (run) => {
+        const next: CollapsibleContextValue = run.get(context);
+        run.set(expanded, next.open);
+        run.set(disabled, next.disabled || run.get(props.disabled));
+        if (run.get(disabled)) {
+          run.set(hovered, false);
+          run.set(pressed, false);
+        }
+      });
+      def.observe([context, props.disabled], sync);
+      def.lifecycle.onCreated(sync);
+      const activate = def.action('activate', (run) => {
+        if (run.get(disabled)) return;
+        run.set(pressed, false);
+        requestCollapsibleOpen(run, !run.get(expanded), 'pointer');
+      });
+      const keyActivate = def.action<[KeyFacts], void>('keyActivate', (run, event) => {
+        if (run.get(disabled) || !run.get(focus.focused) || event.key !== ' ') return;
+        requestCollapsibleOpen(run, !run.get(expanded), 'keyboard');
+      });
+      const clear = def.action('clearTransient', (run) => {
+        run.set(hovered, false);
+        run.set(pressed, false);
+      });
+      const accessible = asAccessible();
+      accessible.role('button');
+      accessible.nameFromContent();
+      accessible.part(COLLAPSIBLE_FAMILY, { key: 'content' });
+      accessible.relation('controls', {
+        target: { kind: 'part', family: COLLAPSIBLE_FAMILY, role: 'content', key: 'content' },
+      });
+      accessible.state('expanded', expanded);
+      accessible.state('disabled', disabled);
+      accessible.action('activate', activate);
+      def.event.onGlobal('key.down', keyActivate, {
+        preventDefault: (read, event) =>
+          !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
+      });
+      def.event.on('press.commit', activate);
+      def.event.on(
+        'pointer.enter',
+        def.action('pointerEnter', (run) => {
+          if (!run.get(disabled)) run.set(hovered, true);
+        })
+      );
+      def.event.on(
+        'pointer.down',
+        def.action('pointerDown', (run) => {
+          if (!run.get(disabled)) run.set(pressed, true);
+        })
+      );
+      def.event.on(
+        'pointer.up',
+        def.action('pointerUp', (run) => run.set(pressed, false))
+      );
+      def.event.on('pointer.leave', clear);
+      def.event.on('pointer.cancel', clear);
+      def.event.on('press.cancel', clear);
+      def.lifecycle.onUnmounted(clear);
+      def.expose.state('expanded', expanded);
+      def.expose.state('disabled', disabled);
+      def.expose.state('hovered', hovered);
+      def.expose.state('pressed', pressed);
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      def.expose.method('focusSelf', focus.focusSelf);
+      return {
+        expanded,
+        disabled,
+        hovered,
+        pressed,
+        focused: focus.focused,
+        focusVisible: focus.focusVisible,
+        focusSelf: focus.focusSelf,
+      };
+    },
   });
-
-  // P-BASE-COLLAPSIBLE-TRIGGER-A11Y, P-BASE-COLLAPSIBLE-TRIGGER-RELATIONSHIP
-  accessible.part(COLLAPSIBLE_FAMILY, { key: 'content' });
-  accessible.role('button');
-  accessible.nameFromContent();
-  accessible.state('expanded', expanded);
-  accessible.state('disabled', disabled);
-  accessible.action('activate', { event: 'click' });
-  accessible.relation('controls', {
-    target: { kind: 'part', family: COLLAPSIBLE_FAMILY, role: 'content', key: 'content' },
-  });
-
-  const clearTransient = () => {
-    hovered.set(false, 'reason: collapsible transient reset');
-    pressed.set(false, 'reason: collapsible transient reset');
-  };
-  const syncContext = (run: RunHandle<CollapsibleTriggerProps>) => {
-    rejectDuplicateCollapsiblePart(run, 'trigger');
-    // A synchronous owner response may supersede this notification's snapshot.
-    // P-BASE-COLLAPSIBLE-TRIGGER-EXPANDED, P-BASE-COLLAPSIBLE-TRIGGER-DISABLED
-    expanded.set(
-      run.context.read(COLLAPSIBLE_CONTEXT).open,
-      'reason: collapsible canonical expansion'
-    );
-    // An expansion observer can publish new owner props before disabled is derived.
-    const effectiveDisabled =
-      run.context.read(COLLAPSIBLE_CONTEXT).disabled || !!run.props.get().disabled;
-    disabled.set(effectiveDisabled, 'reason: collapsible effective disabled');
-    // Disabled observers may synchronously supersede this owner input.
-    focusable.setDisabled(disabled.get());
-    if (disabled.get()) clearTransient();
-  };
-  def.context.subscribe(COLLAPSIBLE_CONTEXT, syncContext);
-  def.lifecycle.onCreated(syncContext);
-  def.lifecycle.onUpdated(syncContext);
-  def.lifecycle.onUnmounted(clearTransient);
-  def.props.watch(['disabled'], syncContext);
-
-  // P-BASE-COLLAPSIBLE-TRIGGER-ACTIVATION: one semantic route, no raw key toggles.
-  def.event.on('press.commit', (run, event) => {
-    if (
-      event?.repeat ||
-      (event?.key && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))
-    )
-      return;
-    pressed.set(false, 'reason: collapsible press committed');
-    if (disabled.get()) return;
-    let context;
-    try {
-      context = run.context.read(COLLAPSIBLE_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-      throw error;
-    }
-    requestCollapsibleOpen(run, !context.open, event?.key ? 'keyboard' : 'pointer');
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (
-      disabled.get() ||
-      !focused.get() ||
-      event.key !== ' ' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'collapsible.space-activation',
-      source: 'base-collapsible-trigger',
-    });
-  });
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'reason: collapsible pointer enter');
-  });
-  def.event.on('pointer.down', () => {
-    if (!disabled.get()) pressed.set(true, 'reason: collapsible pointer down');
-  });
-  def.event.on('pointer.up', () => {
-    pressed.set(false, 'reason: collapsible pointer up');
-  });
-  def.event.on('pointer.leave', clearTransient);
-  def.event.on('pointer.cancel', clearTransient);
-  def.event.on('press.cancel', clearTransient);
-}
-
-export const asCollapsibleTrigger = defineAsHook<
-  CollapsibleTriggerProps,
-  CollapsibleTriggerExposes,
-  CollapsibleTriggerAsHookContract
->({ name: 'as-collapsible-trigger', setup: setupCollapsibleTrigger });
 
 const collapsibleTrigger = definePrototype({
   name: 'base-collapsible-trigger',
-  setup: setupCollapsibleTrigger,
+  setup() {
+    asCollapsibleTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default collapsibleTrigger;

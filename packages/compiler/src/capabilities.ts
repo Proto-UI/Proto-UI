@@ -187,14 +187,23 @@ const CAPABILITY_ROWS = {
   },
   focus: {
     category: 'trait',
-    inputs: { disabled: 'bool' },
+    inputs: { disabled: 'bool', selected: 'bool', active: 'bool' },
     metadata: { publish: 'text', command: 'text' },
+  },
+  focusRoving: {
+    category: 'presentation',
+    inputs: { loop: 'bool', selectOnFocus: 'bool', orientation: 'text' },
+    policies: {
+      navigation: ['none', 'tab', 'arrow', 'tab+arrow'],
+      orientation: ['vertical', 'horizontal', 'both'],
+      entry: ['first', 'selected', 'active', 'manual'],
+    },
   },
   accessible: {
     category: 'trait',
     inputs: { name: 'text', role: 'text', ...ACCESSIBLE_STATE_INPUTS },
     callbackKey: 'activate',
-    metadata: { role: 'text', nameFromContent: [true] },
+    metadata: { role: 'text', nameFromContent: [true], parts: 'list', relations: 'list' },
   },
   trigger: {
     category: 'trait',

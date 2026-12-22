@@ -8,7 +8,8 @@ const handleKey = () => Symbol.for('@proto.ui/core/handle-identity/v1');
 let resolved: HandleIdentityAuthority | undefined;
 
 // Pure data comparisons before the first allocation must not install a registry.
-export function isCoreHandle(value: object): boolean {
+export function isCoreHandle(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
   if (!resolved && !Object.hasOwn(globalThis, handleKey())) return false;
   return (resolved ??= resolveHandleAuthority()).is(value);
 }

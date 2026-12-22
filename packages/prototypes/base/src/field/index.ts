@@ -1,3 +1,19 @@
+import type { ExposeMethod, ExposeState, Prototype } from '@proto.ui/core';
+import fieldSwitchProto, { asFieldSwitch } from './switch.proto';
+import type { FieldSwitchProps } from './switch.proto';
+import type { SwitchRootExposes } from '../switch/types';
+
+export type FieldSwitchExposes = SwitchRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+  resetValue: ExposeMethod<() => boolean>;
+};
+
+const fieldSwitch: Prototype<FieldSwitchProps, FieldSwitchExposes> = fieldSwitchProto as Prototype<
+  FieldSwitchProps,
+  FieldSwitchExposes
+>;
+
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
@@ -22,12 +38,8 @@ export type {
   FieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
 
-export { default as fieldSwitch, asFieldSwitch } from './switch.proto';
-export type {
-  FieldSwitchProps,
-  FieldSwitchExposes,
-  FieldSwitchAsHookContract,
-} from './switch.proto';
+export { fieldSwitch, asFieldSwitch };
+export type { FieldSwitchProps, FieldSwitchAsHookContract } from './switch.proto';
 
 export { default as fieldCheckbox, asFieldCheckbox } from './checkbox.proto';
 export type {
