@@ -4,7 +4,6 @@
  * scoped lifecycle and keyed child composition remain in this owner shell.
  * Behaviors arrive already lowered. */
 import {
-  capabilityOf,
   type EventConnection,
   hasSlot,
   viewNodes,
@@ -51,7 +50,6 @@ import {
 import { svgAttributeName } from '../capabilities.ts';
 import { rustName } from '../emit/rust-names.ts';
 import {
-  applyGpuiAccessible,
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
@@ -3314,8 +3312,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         );
       return inputs;
     };
+    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped));
     if (!scoped) {
-      lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps));
       lines.push(
         ...bindGpuiElementEvents(
           b,
@@ -3331,83 +3329,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
       lines.push(...pointerInputs());
     } else {
-      lines.push(...applyGpuiAccessible(b, root, label, caps));
-      if (el.style) {
-        const resolveCall = (resolver: Expr): Stmt[] => [
-          { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
-          stmt({
-            kind: 'for',
-            pat: rIdent('t'),
-            iter: rMethod(rPath('tokens'), 'iter'),
-            body: {
-              stmts: [
-                stmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
-              ],
-            },
-          }),
-        ];
-        if (scoped) {
-          lines.push(
-            stmt({
-              kind: 'if',
-              cond: {
-                kind: 'let',
-                pat: somePat(rIdent('r')),
-                expr: rBorrow(rField(rField(self, 'scope'), 'resolve_token')),
-              },
-              then: { stmts: resolveCall(rPath('r')) },
-            })
-          );
-        } else {
-          lines.push(...resolveCall(rField(self, 'resolve_token')));
-        }
-      }
-      const position = root ? capabilityOf(body.capabilities, 'positioning') : undefined;
-      if (position) {
-        lines.push(setNode(rMethod(node, 'absolute')));
-        for (const [input, side] of [
-          ['x', 'left'],
-          ['y', 'top'],
-        ] as const) {
-          const fnId = position.inputs.find((p) => p.name === input)?.fn;
-          if (fnId)
-            lines.push(
-              setNode(
-                rMethod(node, side, [
-                  rCall('g::px', [
-                    { kind: 'cast', expr: b.value(fnId, 'self').e, to: rType('f32') },
-                  ]),
-                ])
-              )
-            );
-        }
-      }
-      if (root && focus)
-        lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
-      if (root)
-        lines.push(
-          stmt({
-            kind: 'if',
-            cond: {
-              kind: 'let',
-              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-              expr: rBorrow(rField(self, 'style_projection')),
-            },
-            then: {
-              stmts: [
-                stmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
-              ],
-            },
-          })
-        );
-      if (el.tabIndex)
-        lines.push(
-          setNode(
-            rMethod(node, 'tab_index', [
-              { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
-            ])
-          )
-        );
       // A button is focusable and commits on click unless its disabled value holds, which the
       // listener reads again from the view it is delivered to.
       const inputs: Stmt[] = [];
@@ -3460,7 +3381,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           );
       } else lines.push(...inputs);
     }
-    if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
       ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),

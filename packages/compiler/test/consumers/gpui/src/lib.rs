@@ -25,6 +25,7 @@ pub mod handwritten_toggle;
 pub mod host_bindings;
 pub mod slot_wrapper;
 pub mod context_provider;
+pub mod styled_context_reader;
 pub mod keyed_loader;
 pub mod keyed_task_owner;
 pub mod labelled_button;

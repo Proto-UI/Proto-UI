@@ -673,6 +673,17 @@ mod __pui_generated {
             let mut node = g::div()
                 .id(("Wrapper", cx.entity_id()))
                 .role(g::Role::Section);
+            if self.field_0 {
+                if let Some(r) = &self.scope.resolve_token {
+                    let tokens = {
+                        static T: &[Str] = &[Str::new_static("active")];
+                        g::ArcCow::Borrowed(T)
+                    };
+                    for t in tokens.iter() {
+                        r(t.as_str(), node.style());
+                    }
+                }
+            }
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

@@ -379,29 +379,35 @@ export function gpuiDisabledFn(
   return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
 }
 
-function applyGpuiTokens(tokens: Expr): Stmt[] {
-  return [
+/** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
+function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
+  const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
       kind: 'for',
       pat: rIdent('t'),
       iter: rMethod(rPath('tokens'), 'iter'),
       body: {
-        stmts: [
-          gpuiStmt(
-            rCall(rField(rPath('self'), 'resolve_token'), [
-              rMethod(rPath('t'), 'as_str'),
-              rMethod(node, 'style'),
-            ])
-          ),
-        ],
+        stmts: [gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]))],
       },
+    }),
+  ];
+  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
+  return [
+    gpuiStmt({
+      kind: 'if',
+      cond: {
+        kind: 'let',
+        pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('r')] },
+        expr: rBorrow(rField(rField(rPath('self'), 'scope'), 'resolve_token')),
+      },
+      then: { stmts: resolve(rPath('r')) },
     }),
   ];
 }
 
 /** Bind the root's accessible state and name; a name comes from the element's own text otherwise. */
-export function applyGpuiAccessible(
+function applyGpuiAccessible(
   b: RustBody,
   root: boolean,
   label: readonly string[],
@@ -500,18 +506,19 @@ export function applyGpuiPreChildCapabilities(
   el: HtmlView,
   root: boolean,
   label: readonly string[],
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  scoped: boolean
 ): Stmt[] {
   const self = rPath('self');
   const lines = applyGpuiAccessible(b, root, label, caps);
-  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e));
+  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped));
   if (root) {
     for (const rule of caps.styleRules) {
       lines.push(
         gpuiStmt({
           kind: 'if',
           cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e) },
+          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped) },
         })
       );
     }

@@ -181,58 +181,30 @@ function supportsRustConnection(
   return true;
 }
 
+/** Capabilities a root mounted without the scoped lifecycle can carry. */
+const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label']);
+
+/**
+ * How the unit's views are constructed. `plain` takes its props and host closures directly.
+ * `rooted` mounts one body into a context scope. `scoped` adds the style resolver, focus handle,
+ * tasks and keyed children to that scope.
+ */
+function rustShape({ ir }: LoweredUnit): 'plain' | 'rooted' | 'scoped' {
+  if (ir.components.length || ir.tasks.length) return 'scoped';
+  if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
+  return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
+    ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
+    ? 'rooted'
+    : 'scoped';
+}
+
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
 export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
   if (ir.families?.length || ir.types.some((t) => t.kind === 'part' || t.kind === 'parts'))
     return false;
-  if (bodies.length === 1) {
-    const info = unit.bodies.get(ir.id)!;
-    const valueEntry = (id: string) =>
-      ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
-    const paramsOf = (id: string) =>
-      ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
-    // A committed entry the host dispatches: no arguments, and a value only when it can return
-    // it directly.
-    const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
-    // A single non-task scoped body mounts as a root into a context scope; its scope carries no
-    // style resolver and its mount takes no focus handle. Task-bearing single bodies use the full
-    // scoped lifecycle (without unmounted hooks yet).
-    const rooted =
-      !ir.tasks.length && Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
-    if (
-      ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
-      ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
-      (rooted &&
-        (ir.capabilities.some(
-          (c) => !['geometry', 'accessible', 'control-label'].includes(c.kind)
-        ) ||
-          [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
-      ir.connections?.some(
-        (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))
-      ) ||
-      ir.capabilities.some((c) => !supportsRustCapability(ir, ir, info, c, false))
-    )
-      return false;
-    for (const node of viewNodes(ir.view)) {
-      if (node.kind === 'text' || node.kind === 'slot') continue;
-      if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
-      if (node.kind !== 'element') return false;
-      if (node.activate && !plainEntry(node.activate)) return false;
-    }
-    return ir.behaviors.every((fn) => {
-      const facts = info.behaviors.get(fn.binding.id);
-      if (!facts) return true;
-      if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
-      if (fn.phase === 'pure' || fn.phase === 'init') return true;
-      const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-      return (
-        (fn.phase === 'action' || fn.phase === 'task') &&
-        [...facts.capOps].every((op) => sites.has(op))
-      );
-    });
-  }
+  const scoped = rustShape(unit) === 'scoped';
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -250,7 +222,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       body.connections?.some(
         (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      body.capabilities.some((c) => !supportsRustCapability(ir, body, info, c, true))
+      body.capabilities.some((c) => !supportsRustCapability(ir, body, info, c, scoped))
     )
       return false;
     for (const node of viewNodes(body.view)) {
@@ -1100,7 +1072,8 @@ export function lowerRustModule(
 ): Item[] {
   const rawBodies = componentBodies(unit.ir);
   const hasTasks = rawBodies.some((b) => b.tasks.length > 0);
-  const scoped = rawBodies.length > 1 || hasTasks;
+  const shape = rustShape(unit);
+  const scoped = shape === 'scoped';
   const rootName = rustName(unit.ir.name);
   const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
   const reachedExterns = [
@@ -1157,9 +1130,7 @@ export function lowerRustModule(
     mod,
     types,
     scoped,
-    rooted:
-      !scoped &&
-      Boolean(unit.ir.keys.length || unit.ir.created.length || unit.ir.unmounted?.length),
+    rooted: shape === 'rooted',
     unitStyled: styleSpans.some(Boolean),
     hasMultiChild: sitesByBody.some((sites) => sites.length > 1),
     hasTasks,
