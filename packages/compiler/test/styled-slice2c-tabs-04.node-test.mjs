@@ -15,8 +15,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -240,8 +238,6 @@ test('Styled Slice 2C: per-file independent IR & lowering across all 5 zero-coll
     assertFailsClosed(emitReact, 'react', component, entry.id);
     assertFailsClosed(emitVue3, 'vue3', component, entry.id);
     assertFailsClosed(emitVue2, 'vue2', component, entry.id);
-    assertFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertFailsClosed(emitFlutter, 'flutter', component, entry.id);
   }
   typecheckNativeModule(wcModules, 'web-components');
 
@@ -268,8 +264,6 @@ test('Styled Slice 2C: per-file independent IR & lowering across all 5 zero-coll
       err.message.includes('hidden'),
     `${BRUTALIST_CONTENT_ENTRY.id}: WC must fail closed on hidden collision`
   );
-  assertFailsClosed(emitGpui, 'gpui', contentIr, BRUTALIST_CONTENT_ENTRY.id);
-  assertFailsClosed(emitFlutter, 'flutter', contentIr, BRUTALIST_CONTENT_ENTRY.id);
 });
 
 test('Styled Slice 2C: compiled Web Components TabsRoot preserves direct light-DOM parent and orientation classes across all 4 families', async () => {

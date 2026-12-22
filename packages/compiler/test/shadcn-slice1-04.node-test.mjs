@@ -9,12 +9,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -120,19 +118,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   assert.equal(analysis.analysisComplete, true, JSON.stringify(analysis.diagnostics));
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   return produced.component;
-}
-
-function assertGpuiFailsClosed(component) {
-  assert.throws(
-    () => emitGpui(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.code, 'host-lowering');
-      assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, /gpui does not implement/);
-      return true;
-    }
-  );
 }
 
 function loadGenerated(text, dependencies = {}) {
@@ -361,7 +346,6 @@ test('PU-3 Slice 1: per-file independent program verification separates source a
     vue3: 0,
     vue2: 0,
     'web-components': 0,
-    gpuiFailClosed: 0,
   };
   const modulesByTarget = {
     react: [],
@@ -391,8 +375,6 @@ test('PU-3 Slice 1: per-file independent program verification separates source a
       modulesByTarget[target].push(code);
       hostLoweringCounts[target]++;
     }
-    assertGpuiFailsClosed(produced.component);
-    hostLoweringCounts.gpuiFailClosed++;
   }
 
   assert.equal(sourceValidCount, MIGRATED_ENTRIES.length);
@@ -401,7 +383,6 @@ test('PU-3 Slice 1: per-file independent program verification separates source a
     assert.equal(hostLoweringCounts[target], MIGRATED_ENTRIES.length);
     typecheckNativeModule(modules, target);
   }
-  assert.equal(hostLoweringCounts.gpuiFailClosed, MIGRATED_ENTRIES.length);
 });
 
 test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles, wrap, dark preference.colorScheme, and disabled across all 4 Web targets', async () => {
@@ -461,9 +442,17 @@ test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles,
       assert.ok(tokens.has('shadow-xs'), `${target} new-york outline shadow-xs`);
 
       // Reactive dark preference.colorScheme transition
-      await mounted.setProps({ styleProfile: 'nova', variant: 'outline', size: 'default', wrap: false });
+      await mounted.setProps({
+        styleProfile: 'nova',
+        variant: 'outline',
+        size: 'default',
+        wrap: false,
+      });
       assert.ok(classTokens(rootEl).has('border-border'), `${target} nova light outline`);
-      assert.ok(!classTokens(rootEl).has('border-input'), `${target} nova light has no border-input`);
+      assert.ok(
+        !classTokens(rootEl).has('border-input'),
+        `${target} nova light has no border-input`
+      );
       await mounted.run(() => prefSource.set('preference.colorScheme', 'dark'));
       tokens = classTokens(rootEl);
       assert.ok(tokens.has('border-input'), `${target} nova dark outline border-input`);
@@ -471,7 +460,10 @@ test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles,
 
       // Reduced motion disables transition
       await mounted.run(() => prefSource.set('preference.reducedMotion', 'reduce'));
-      assert.ok(classTokens(rootEl).has('transition-none'), `${target} reducedMotion transition-none`);
+      assert.ok(
+        classTokens(rootEl).has('transition-none'),
+        `${target} reducedMotion transition-none`
+      );
 
       // Disabled suppresses activation and applies disabled tokens
       await mounted.setProps({ disabled: true });
@@ -600,11 +592,7 @@ test('PU-3 Slice 1: Adapter React and Compiled React share identical ShadcnButto
     const render = async (props) => {
       await React.act(async () => {
         root.render(
-          React.createElement(
-            Component,
-            { ref, ...props, onClick: () => clicks.push(1) },
-            'Go'
-          )
+          React.createElement(Component, { ref, ...props, onClick: () => clicks.push(1) }, 'Go')
         );
         await flush();
       });

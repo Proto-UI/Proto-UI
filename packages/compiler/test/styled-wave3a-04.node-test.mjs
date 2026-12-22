@@ -14,8 +14,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -322,7 +320,7 @@ function getCompiled(entry) {
   return record;
 }
 
-test('Wave 3A element-root Brutalist primitives analyze independently, emit all 4 Web targets, typecheck cleanly, and report honest GPUI/Flutter status', (t) => {
+test('Wave 3A element-root Brutalist primitives analyze independently, emit all 4 Web targets, and typecheck cleanly', (t) => {
   const modulesByTarget = {
     react: [],
     vue3: [],
@@ -336,24 +334,6 @@ test('Wave 3A element-root Brutalist primitives analyze independently, emit all 
       assert.ok(code.length > 0, `${entry.publicName}/${target} emitted empty source`);
       modulesByTarget[target].push(code);
     }
-    for (const [nativeName, emit] of [
-      ['gpui', emitGpui],
-      ['flutter', emitFlutter],
-    ]) {
-      let status = 'emitted';
-      try {
-        const out = emit(ir);
-        assert.equal(typeof out, 'string');
-        assert.ok(out.length > 0);
-      } catch (err) {
-        assert.ok(
-          err instanceof ComponentIRDiagnostic,
-          `${entry.publicName}/${nativeName} threw non-diagnostic: ${err}`
-        );
-        status = `rejected:${err.category}:${err.code}`;
-      }
-      t.diagnostic(`${entry.publicName}/${nativeName}: ${status}`);
-    }
   }
   for (const [target, modules] of Object.entries(modulesByTarget)) {
     assert.equal(modules.length, ELEMENT_ROOT_ENTRIES.length);
@@ -366,11 +346,7 @@ test('Wave 3A bare-slot Shadcn Card parts analyze independently, emit natively o
   for (const entry of BARE_SLOT_STYLE_RULE_ENTRIES) {
     const ir = produceFile(entry.fileName, entry.publicName, entry.exportName);
     assert.equal(ir.view.kind, 'slot');
-    for (const [targetName, emit] of [
-      ...Object.entries(WEB_EMITTERS),
-      ['gpui', emitGpui],
-      ['flutter', emitFlutter],
-    ]) {
+    for (const [targetName, emit] of Object.entries(WEB_EMITTERS)) {
       if (targetName === 'web-components') {
         const out = emit(ir);
         assert.equal(typeof out, 'string');

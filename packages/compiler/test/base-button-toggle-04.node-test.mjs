@@ -9,12 +9,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -121,19 +119,6 @@ function produceVirtual(entryName, source, publicName, { expectProduced = true }
     return result.component;
   }
   return result;
-}
-
-function assertGpuiFailsClosed(component, expectedPattern) {
-  assert.throws(
-    () => emitGpui(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.code, 'host-lowering');
-      assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, expectedPattern);
-      return true;
-    }
-  );
 }
 
 function loadGenerated(text, dependencies = {}) {
@@ -326,7 +311,7 @@ function dispatchPressCommit(el) {
   );
 }
 
-test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck on all 4 Web targets and fail closed on GPUI', () => {
+test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck on all 4 Web targets', () => {
   const baseButtonIR = produceFile(buttonEntry, 'BaseButton');
   const baseToggleIR = produceFile(toggleEntry, 'BaseToggle');
 
@@ -391,10 +376,6 @@ test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck
   for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
     const modules = allIRs.map((ir) => emit(ir));
     typecheckNativeModule(modules, target);
-  }
-
-  for (const ir of allIRs) {
-    assertGpuiFailsClosed(ir, /gpui does not implement/);
   }
 });
 

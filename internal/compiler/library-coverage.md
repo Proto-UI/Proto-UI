@@ -61,6 +61,10 @@ The full export denominator and remaining migration waves are listed in the [off
 
 React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default slot. Web Components move caller nodes between light-DOM anchors and restore them on disconnect. In Chromium, a typed input keeps the same DOM node, value and change listener through a style-rule toggle and a parent update. [Browser consumers](../../packages/compiler/test/feedback-hosts.node-test.mjs)
 
+Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
+
+GPUI rejects a slot inside a button that has no authored accessible name, because it takes the name from the button's own text. It also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
 ## Ordered parts and keyboard focus
@@ -94,7 +98,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
 
-**Known gap:** GPUI and Flutter still print a private copy of each key and family, so parts there have to be compiled into one module.
+**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there have to be compiled into one module. Both reject anatomy families.
 
 ### Scroll and other geometry
 
@@ -144,6 +148,8 @@ The portable-traits fixture checks an outer Button and its inner Toggle against 
 GPUI supports ordered style rules and bounded focus/accessibility capabilities. Trigger retains a source-bound `host-lowering` diagnostic. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
 
 ### Root bindings on the native hosts
+
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) lists the official parts that compile to each native target. Every other part has to carry a source-bound diagnostic. A new capability updates that list and no other test.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |

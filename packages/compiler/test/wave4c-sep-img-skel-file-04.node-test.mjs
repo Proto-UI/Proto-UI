@@ -15,8 +15,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -36,24 +34,18 @@ const WAVE4C_ENTRIES = [
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/separator/root.proto.ts'),
     publicName: 'BrutalistSeparatorRoot',
     exportName: 'BrutalistSeparatorRoot',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'duostrap/separator/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/separator/root.proto.ts'),
     publicName: 'DuostrapSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'liquid-glass/separator/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/separator/root.proto.ts'),
     publicName: 'LiquidGlassSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|preferences|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'brutalist/image/root.proto.ts',
@@ -62,24 +54,18 @@ const WAVE4C_ENTRIES = [
     exportName: 'default',
     webExpected: 'fail-closed',
     webExpectedPattern: /capabilities|image-view|preferences/i,
-    gpuiExpectedPattern: /image-view|native-control|preferences/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
   {
     id: 'shadcn/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/image/root.proto.ts'),
     publicName: 'ShadcnImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
   {
     id: 'liquid-glass/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/image/root.proto.ts'),
     publicName: 'LiquidGlassImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
 ];
 
@@ -428,7 +414,7 @@ function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
 
-test('Wave 4C: independent per-file compilation, strict 4-Web typecheck, and honest GPUI/Flutter checks across all 6 prototypes', () => {
+test('Wave 4C: independent per-file compilation and strict 4-Web typecheck across all 6 prototypes', () => {
   for (const entry of WAVE4C_ENTRIES) {
     const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
     for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
@@ -444,18 +430,6 @@ test('Wave 4C: independent per-file compilation, strict 4-Web typecheck, and hon
         typecheckNativeModule(code, target);
       }
     }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}/gpui`
-    );
-    assertNativeTargetFailsClosed(
-      emitFlutter,
-      component,
-      entry.flutterExpectedPattern,
-      `${entry.id}/flutter`
-    );
   }
 });
 

@@ -14,13 +14,10 @@ import {
   createProtoProgram,
 } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -36,8 +33,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asTextRoot',
     hookImport: './text/root.proto.ts',
     bareSlot: true,
-    gpuiExpectedPattern: /slot|empty: 'fallback'|fallback/i,
-    flutterExpected: 'lowered',
   },
   {
     id: 'live-region/root.proto.ts',
@@ -47,9 +42,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asLiveRegionRoot',
     hookImport: './live-region/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /accessible|live|atomic|role|slot/i,
-    flutterExpected: 'fail-closed',
-    flutterExpectedPattern: /accessible|live|atomic|role|slot/i,
   },
   {
     id: 'label/root.proto.ts',
@@ -59,9 +51,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asLabelRoot',
     hookImport: './label/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /control-label|slot/i,
-    flutterExpected: 'fail-closed',
-    flutterExpectedPattern: /control-label|slot/i,
   },
 ];
 
@@ -199,22 +188,6 @@ function produceVirtual(entryName, source, publicName) {
     `Producer failed for ${entryName}: ${JSON.stringify(result.diagnostics)}`
   );
   return result.component;
-}
-
-function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.code, 'host-lowering', `[${label}] code`);
-      assert.equal(err.category, 'backend-missing', `[${label}] category`);
-      assert.match(err.message, expectedPattern, `[${label}] message`);
-      return true;
-    }
-  );
 }
 
 function loadGenerated(text, dependencies = {}) {
@@ -396,7 +369,7 @@ function dispatchClickGesture(target) {
   );
 }
 
-test('PU-1 Wave 4A: per-file single-program verification (source analysis, producer, 4-Web strict typecheck, GPUI/Flutter status)', () => {
+test('PU-1 Wave 4A: per-file single-program verification (source analysis, producer, 4-Web strict typecheck)', () => {
   const report = [];
 
   for (const entry of WAVE4A_ENTRIES) {
@@ -411,33 +384,12 @@ test('PU-1 Wave 4A: per-file single-program verification (source analysis, produ
       typecheckNativeModule(code, target);
       webTargets[target] = 'lowered';
     }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}:gpui`
-    );
-    let flutterStatus;
-    if (entry.flutterExpected === 'lowered') {
-      const dartCode = emitFlutter(component);
-      assert.ok(dartCode.length > 0, `${entry.id}: flutter emitted non-empty Dart`);
-      flutterStatus = 'lowered';
-    } else {
-      assertNativeTargetFailsClosed(
-        emitFlutter,
-        component,
-        entry.flutterExpectedPattern,
-        `${entry.id}:flutter`
-      );
-      flutterStatus = 'fail-closed';
-    }
 
     report.push({
       file: entry.id,
       sourceDiagnostics: analysis.diagnostics.length,
       producerStatus: 'produced',
       webTargets,
-      flutter: flutterStatus,
     });
 
     // Verify the exported defineAsHook in an independent single-file consumer program.

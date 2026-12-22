@@ -22,6 +22,7 @@ mod public_action_values;
 mod pair_source;
 mod resumed_failure;
 mod scoped_mount;
+mod slot_content;
 mod staged_failure;
 mod support;
 mod structured_flow;

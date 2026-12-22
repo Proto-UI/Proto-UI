@@ -642,8 +642,6 @@ test('Wave 0C-2 Part 2: Base CheckboxIndicator compiles independently across all
   typecheckNativeModule(emitVue3(indIr), 'vue3');
   typecheckNativeModule(emitVue2(indIr), 'vue2');
   typecheckNativeModule(emitWebComponents(indIr), 'web-components');
-  assertFailsClosed(emitGpui, 'gpui', indIr, 'BaseCheckboxIndicator');
-  assertFailsClosed(emitFlutter, 'flutter', indIr, 'BaseCheckboxIndicator');
 
   // Verify compiled React module loads cleanly
   const { CheckboxIndicator: CompiledCheckboxIndicator } = loadGenerated(emitReact(indIr), {

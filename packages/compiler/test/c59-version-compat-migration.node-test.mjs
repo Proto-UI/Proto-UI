@@ -805,24 +805,16 @@ test('C59: real multi-component 0.3 -> 0.4 migration preserves exact observable 
       }
     };
 
-    await runCase(
-      'uncontrolled',
-      { defaultActive: false, disabled: false },
-      [
-        ['press1', { type: 'press' }],
-        ['press2', { type: 'press' }],
-        ['disable', { type: 'props', next: { disabled: true } }],
-        ['disabledPress', { type: 'press' }],
-      ]
-    );
-    await runCase(
-      'controlled',
-      { active: true, disabled: false },
-      [
-        ['pressControlled', { type: 'press' }],
-        ['parentFalse', { type: 'props', next: { active: false } }],
-      ]
-    );
+    await runCase('uncontrolled', { defaultActive: false, disabled: false }, [
+      ['press1', { type: 'press' }],
+      ['press2', { type: 'press' }],
+      ['disable', { type: 'props', next: { disabled: true } }],
+      ['disabledPress', { type: 'press' }],
+    ]);
+    await runCase('controlled', { active: true, disabled: false }, [
+      ['pressControlled', { type: 'press' }],
+      ['parentFalse', { type: 'props', next: { active: false } }],
+    ]);
     return trace;
   }
 
@@ -860,24 +852,16 @@ test('C59: real multi-component 0.3 -> 0.4 migration preserves exact observable 
       }
     };
 
-    await runCase(
-      'uncontrolled',
-      { defaultActive: false, disabled: false },
-      [
-        ['press1', { type: 'press' }],
-        ['press2', { type: 'press' }],
-        ['disable', { type: 'props', next: { disabled: true } }],
-        ['disabledPress', { type: 'press' }],
-      ]
-    );
-    await runCase(
-      'controlled',
-      { active: true, disabled: false },
-      [
-        ['pressControlled', { type: 'press' }],
-        ['parentFalse', { type: 'props', next: { active: false } }],
-      ]
-    );
+    await runCase('uncontrolled', { defaultActive: false, disabled: false }, [
+      ['press1', { type: 'press' }],
+      ['press2', { type: 'press' }],
+      ['disable', { type: 'props', next: { disabled: true } }],
+      ['disabledPress', { type: 'press' }],
+    ]);
+    await runCase('controlled', { active: true, disabled: false }, [
+      ['pressControlled', { type: 'press' }],
+      ['parentFalse', { type: 'props', next: { active: false } }],
+    ]);
     return trace;
   }
 
@@ -1182,7 +1166,10 @@ export default definePrototype({
     assert.throws(
       () => validateComponent({ ...validIR, version: badVersion }),
       (err) => {
-        assert.ok(err instanceof ComponentIRDiagnostic, `expected ComponentIRDiagnostic for ${String(badVersion)}`);
+        assert.ok(
+          err instanceof ComponentIRDiagnostic,
+          `expected ComponentIRDiagnostic for ${String(badVersion)}`
+        );
         assert.equal(err.code, 'ir-shape');
         assert.equal(err.category, 'invalid-ir');
         assert.match(err.message, /Unsupported IR version/);
@@ -1359,7 +1346,14 @@ export default definePrototype({
     spawnSync(process.execPath, [cliEntry, ...args], { cwd: dir, encoding: 'utf8' });
 
   // Unknown target -> exit 64, existing output untouched.
-  const badTarget = runCli(['compile', 'valid.proto.ts', '--target', 'qt', '--out', 'existing-out.ts']);
+  const badTarget = runCli([
+    'compile',
+    'valid.proto.ts',
+    '--target',
+    'qt',
+    '--out',
+    'existing-out.ts',
+  ]);
   assert.equal(badTarget.status, 64, badTarget.stderr);
   assert.equal(readFileSync(outFile, 'utf8'), sentinel);
 
@@ -1532,7 +1526,11 @@ export const AbiContractWidget = definePrototype({
   assert.match(vue2Code, /name:\s*["']AbiContractWidget["']/);
   assert.match(vue2Code, /props:\s*\{/);
   assert.match(vue2Code, /Symbol\(\)/, 'Vue 2 must isolate private state on a hidden Symbol');
-  assert.match(vue2Code, /return \{\s*\};/, 'Vue 2 data() must return empty object to keep closure private');
+  assert.match(
+    vue2Code,
+    /return \{\s*\};/,
+    'Vue 2 data() must return empty object to keep closure private'
+  );
   assert.match(vue2Code, /computed:\s*\{[\s\S]*handle\(\): AbiContractWidgetHandle/);
   assert.match(vue2Code, /\$emit\(["']changed["']/);
   assert.match(vue2Code, /export \{ AbiContractWidget \}/);
@@ -1598,27 +1596,28 @@ export default definePrototype({
   );
   assert.match(gpuiCode, /pub fn actions<'a, 'app>\(/);
 
-  // GPUI must fail closed (never silently fall back) on unsupported view nodes such as slot.
-  const slotSource = `import { definePrototype } from '@proto.ui/core/authoring';
+  // GPUI must fail closed (never silently fall back) on an event it never reports.
+  const cancelSource = `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'gpui-slot-reject',
-  setup() {
-    return (r) => r.el('div', {}, [r.slot()]);
+  name: 'gpui-cancel-reject',
+  setup(def) {
+    def.event.on('pointer.cancel', def.action('cancel', () => undefined));
+    return (r) => r.el('div');
   },
 });
 `;
-  const { dir: slotDir, tsconfigPath: slotTsconfig } = createTempProject(t, {
-    'slot.proto.ts': slotSource,
+  const { dir: cancelDir, tsconfigPath: cancelTsconfig } = createTempProject(t, {
+    'cancel.proto.ts': cancelSource,
   });
-  const slotIR = produceFromFile(
-    path.join(slotDir, 'slot.proto.ts'),
-    slotDir,
-    slotTsconfig,
+  const cancelIR = produceFromFile(
+    path.join(cancelDir, 'cancel.proto.ts'),
+    cancelDir,
+    cancelTsconfig,
     'default',
-    'GpuiSlotReject'
+    'GpuiCancelReject'
   ).result.component;
   assert.throws(
-    () => emitGpui(slotIR),
+    () => emitGpui(cancelIR),
     (err) => {
       assert.ok(err instanceof ComponentIRDiagnostic);
       assert.equal(err.code, 'host-lowering');
@@ -1694,7 +1693,10 @@ export default definePrototype({ name: 'doc-check', setup: () => (r) => r.el('di
     '`6`',
   ];
   for (const snippet of expectedSnippets) {
-    assert.ok(doc.includes(snippet), `compatibility-and-migration.md missing version/fact: ${snippet}`);
+    assert.ok(
+      doc.includes(snippet),
+      `compatibility-and-migration.md missing version/fact: ${snippet}`
+    );
   }
   assert.ok(
     doc.includes('^18.3.0') && doc.includes('^19.0.0'),
@@ -1730,6 +1732,13 @@ export default definePrototype({ name: 'doc-check', setup: () => (r) => r.el('di
   }
 
   // Guard against obsolete 0.2 or 0.3-rc framing.
-  assert.ok(doc.includes('`v0.3`'), 'compatibility-and-migration.md must frame v0.3 as official release');
-  assert.doesNotMatch(doc, /\b0\.3-rc\b/i, 'compatibility-and-migration.md must not reintroduce 0.3-rc framing');
+  assert.ok(
+    doc.includes('`v0.3`'),
+    'compatibility-and-migration.md must frame v0.3 as official release'
+  );
+  assert.doesNotMatch(
+    doc,
+    /\b0\.3-rc\b/i,
+    'compatibility-and-migration.md must not reintroduce 0.3-rc framing'
+  );
 });
