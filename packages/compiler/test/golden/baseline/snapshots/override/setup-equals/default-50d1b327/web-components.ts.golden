@@ -46,6 +46,44 @@ class Parity extends HTMLElement {
         this.#in_nested_different_false = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        same_true: boolean | undefined;
+        equal_true: boolean | undefined;
+        different_false: boolean | undefined;
+        nested_true: boolean | undefined;
+        nested_different_false: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "same_true"))
+            this.same_true = $nextProps["same_true"] as boolean | undefined;
+        else if (this.#in_same_true !== undefined) {
+            this.#in_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "equal_true"))
+            this.equal_true = $nextProps["equal_true"] as boolean | undefined;
+        else if (this.#in_equal_true !== undefined) {
+            this.#in_equal_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "different_false"))
+            this.different_false = $nextProps["different_false"] as boolean | undefined;
+        else if (this.#in_different_false !== undefined) {
+            this.#in_different_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "nested_true"))
+            this.nested_true = $nextProps["nested_true"] as boolean | undefined;
+        else if (this.#in_nested_true !== undefined) {
+            this.#in_nested_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "nested_different_false"))
+            this.nested_different_false = $nextProps["nested_different_false"] as boolean | undefined;
+        else if (this.#in_nested_different_false !== undefined) {
+            this.#in_nested_different_false = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

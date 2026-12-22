@@ -68,6 +68,37 @@ class Panel extends HTMLElement {
         this.#in_rightName = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        leftBrand: string | undefined;
+        rightBrand: string | undefined;
+        leftName: string | undefined;
+        rightName: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "leftBrand"))
+            this.leftBrand = $nextProps["leftBrand"] as string | undefined;
+        else if (this.#in_leftBrand !== undefined) {
+            this.#in_leftBrand = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "rightBrand"))
+            this.rightBrand = $nextProps["rightBrand"] as string | undefined;
+        else if (this.#in_rightBrand !== undefined) {
+            this.#in_rightBrand = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "leftName"))
+            this.leftName = $nextProps["leftName"] as string | undefined;
+        else if (this.#in_leftName !== undefined) {
+            this.#in_leftName = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "rightName"))
+            this.rightName = $nextProps["rightName"] as string | undefined;
+        else if (this.#in_rightName !== undefined) {
+            this.#in_rightName = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

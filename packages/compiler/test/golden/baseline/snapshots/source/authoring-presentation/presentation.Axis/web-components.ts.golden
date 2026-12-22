@@ -70,6 +70,25 @@ class Axis extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        reverse: boolean | undefined;
+        disabled: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "reverse"))
+            this.reverse = $nextProps["reverse"] as boolean | undefined;
+        else if (this.#in_reverse !== undefined) {
+            this.#in_reverse = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: AxisView | undefined;

@@ -74,6 +74,33 @@ class Fade extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        shown: boolean | undefined;
+        ms: number | undefined;
+        noise: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "shown"))
+            this.shown = $nextProps["shown"] as boolean | undefined;
+        else if (this.#in_shown !== undefined) {
+            this.#in_shown = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "ms"))
+            this.ms = $nextProps["ms"] as number | undefined;
+        else if (this.#in_ms !== undefined) {
+            this.#in_ms = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "noise"))
+            this.noise = $nextProps["noise"] as number | undefined;
+        else if (this.#in_noise !== undefined) {
+            this.#in_noise = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: FadeView | undefined;

@@ -50,6 +50,37 @@ class LucideCheckIcon extends HTMLElement {
         this.#in_fill = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        size: number | undefined;
+        strokeWidth: number | undefined;
+        stroke: string | undefined;
+        fill: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "size"))
+            this.size = $nextProps["size"] as number | undefined;
+        else if (this.#in_size !== undefined) {
+            this.#in_size = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "strokeWidth"))
+            this.strokeWidth = $nextProps["strokeWidth"] as number | undefined;
+        else if (this.#in_strokeWidth !== undefined) {
+            this.#in_strokeWidth = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "stroke"))
+            this.stroke = $nextProps["stroke"] as string | undefined;
+        else if (this.#in_stroke !== undefined) {
+            this.#in_stroke = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "fill"))
+            this.fill = $nextProps["fill"] as string | undefined;
+        else if (this.#in_fill !== undefined) {
+            this.#in_fill = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: SVGElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

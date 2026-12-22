@@ -21,6 +21,16 @@ class Panel extends HTMLElement {
         this.#in_locked = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        locked: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "locked"))
+            this.locked = $nextProps["locked"] as boolean | undefined;
+        else if (this.#in_locked !== undefined) {
+            this.#in_locked = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;

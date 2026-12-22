@@ -97,6 +97,30 @@ class BlurPanel extends HTMLElement {
         this.#in_materialProvider = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        mode: ("auto" | "opaque") | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "mode"))
+            this.mode = $nextProps["mode"] as ("auto" | "opaque") | undefined;
+        else if (this.#in_mode !== undefined) {
+            this.#in_mode = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "materialProvider"))
+            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: BlurPanelView | undefined;

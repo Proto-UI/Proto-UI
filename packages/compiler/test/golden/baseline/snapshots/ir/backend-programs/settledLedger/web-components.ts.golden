@@ -86,6 +86,44 @@ class Ledger extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        allowed: string | undefined;
+        next: string | undefined;
+        locked: boolean | undefined;
+        initial: string | undefined;
+        appearance: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "allowed"))
+            this.allowed = $nextProps["allowed"] as string | undefined;
+        else if (this.#in_allowed !== undefined) {
+            this.#in_allowed = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "next"))
+            this.next = $nextProps["next"] as string | undefined;
+        else if (this.#in_next !== undefined) {
+            this.#in_next = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "locked"))
+            this.locked = $nextProps["locked"] as boolean | undefined;
+        else if (this.#in_locked !== undefined) {
+            this.#in_locked = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "initial"))
+            this.initial = $nextProps["initial"] as string | undefined;
+        else if (this.#in_initial !== undefined) {
+            this.#in_initial = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: LedgerView | undefined;

@@ -86,6 +86,23 @@ class AuthoringTransition extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        appear: boolean | undefined;
+        appearance: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "appear"))
+            this.appear = $nextProps["appear"] as boolean | undefined;
+        else if (this.#in_appear !== undefined) {
+            this.#in_appear = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: AuthoringTransitionView | undefined;

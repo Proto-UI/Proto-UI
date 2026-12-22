@@ -94,6 +94,38 @@ class Rows extends HTMLElement {
         this.#in_position = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        renderItem: ((key: string) => HTMLElement) | undefined;
+        items: Data0 | undefined;
+        extent: number | undefined;
+        position: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "renderItem"))
+            this.renderItem = $nextProps["renderItem"] as ((key: string) => HTMLElement) | undefined;
+        else if (this.#in_renderItem !== undefined) {
+            this.#in_renderItem = undefined;
+            this.#view?.resetWindow();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "items"))
+            this.items = $nextProps["items"] as Data0 | undefined;
+        else if (this.#in_items !== undefined) {
+            this.#in_items = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "extent"))
+            this.extent = $nextProps["extent"] as number | undefined;
+        else if (this.#in_extent !== undefined) {
+            this.#in_extent = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "position"))
+            this.position = $nextProps["position"] as number | undefined;
+        else if (this.#in_position !== undefined) {
+            this.#in_position = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: RowsView | undefined;

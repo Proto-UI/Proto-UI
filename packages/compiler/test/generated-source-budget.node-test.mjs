@@ -19,33 +19,34 @@ const targets = {
 // these fixtures at main 4af3df0d2f74f02a803fd10fdade2c5d1478e8c8, except the multi-prop Vue 2
 // entries, re-measured for #2705's atomic Vue 2 input frame (snapshot, observable, watcher), and
 // the Badge and Toggle Web Components entries, re-measured for #2767's typed handle getters
-// (`get label(): AuthoringBadgeHandle["label"]`; type-only, erased before bundling). Generated
-// source is the artifact consumers receive before bundling; minified retained
-// bundle budgets remain in segment-size.node-test.mjs.
+// (`get label(): AuthoringBadgeHandle["label"]`; type-only, erased before bundling), then all
+// Web Components entries for #2901's generated setProps withdrawal path. Generated source is the
+// artifact consumers receive before bundling; minified retained bundle budgets remain in
+// segment-size.node-test.mjs.
 const budgets = {
   Badge: {
     react: { bytes: 2544, gzipBytes: 743, brotliBytes: 656 },
     vue3: { bytes: 3191, gzipBytes: 882, brotliBytes: 768 },
     vue2: { bytes: 4504, gzipBytes: 1133, brotliBytes: 984 },
-    'web-components': { bytes: 5385, gzipBytes: 1330, brotliBytes: 1154 },
+    'web-components': { bytes: 6450, gzipBytes: 1466, brotliBytes: 1279 },
   },
   LatchedVersion: {
     react: { bytes: 2227, gzipBytes: 828, brotliBytes: 706 },
     vue3: { bytes: 2453, gzipBytes: 840, brotliBytes: 714 },
     vue2: { bytes: 3343, gzipBytes: 1041, brotliBytes: 885 },
-    'web-components': { bytes: 4761, gzipBytes: 1339, brotliBytes: 1148 },
+    'web-components': { bytes: 5560, gzipBytes: 1447, brotliBytes: 1258 },
   },
   LocalCounter: {
     react: { bytes: 1997, gzipBytes: 724, brotliBytes: 632 },
     vue3: { bytes: 1946, gzipBytes: 673, brotliBytes: 571 },
     vue2: { bytes: 2975, gzipBytes: 878, brotliBytes: 745 },
-    'web-components': { bytes: 4481, gzipBytes: 1234, brotliBytes: 1065 },
+    'web-components': { bytes: 5276, gzipBytes: 1341, brotliBytes: 1168 },
   },
   Toggle: {
     react: { bytes: 4400, gzipBytes: 1285, brotliBytes: 1126 },
     vue3: { bytes: 5271, gzipBytes: 1385, brotliBytes: 1193 },
     vue2: { bytes: 7084, gzipBytes: 1646, brotliBytes: 1433 },
-    'web-components': { bytes: 9834, gzipBytes: 2138, brotliBytes: 1873 },
+    'web-components': { bytes: 11271, gzipBytes: 2309, brotliBytes: 2012 },
   },
 };
 

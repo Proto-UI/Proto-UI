@@ -68,6 +68,37 @@ class Picture extends HTMLElement {
         this.#in_fit = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        uri: string | undefined;
+        description: string | undefined;
+        decorative: boolean | undefined;
+        fit: ("contain" | "cover" | "fill") | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "uri"))
+            this.uri = $nextProps["uri"] as string | undefined;
+        else if (this.#in_uri !== undefined) {
+            this.#in_uri = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "description"))
+            this.description = $nextProps["description"] as string | undefined;
+        else if (this.#in_description !== undefined) {
+            this.#in_description = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "decorative"))
+            this.decorative = $nextProps["decorative"] as boolean | undefined;
+        else if (this.#in_decorative !== undefined) {
+            this.#in_decorative = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "fit"))
+            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+        else if (this.#in_fit !== undefined) {
+            this.#in_fit = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PictureView | undefined;
