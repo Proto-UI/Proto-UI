@@ -243,3 +243,39 @@ for (const [description, change] of invalid) {
     );
   });
 }
+
+test('reused IR with a post-emission forward type reference fails like a fresh clone', () => {
+  const fixture = compositeFixture();
+  fixture.inner.fields.reverse();
+  const emitted = emitReact(fixture.program);
+  assert.equal(emitReact(fixture.program), emitted);
+
+  fixture.program.types.push(
+    { kind: 'record', fields: [field('later', 'data:4')], source },
+    { kind: 'record', fields: [field('flag', 'bool')], source }
+  );
+  const forwardTypeDiagnostic = (error) => {
+    assert.equal(error.name, 'ComponentIRDiagnostic');
+    assert.equal(error.category, 'invalid-ir');
+    assert.match(error.message, /Invalid or forward type reference data:4\./);
+    assert.equal(error.source?.file, source.file);
+    return true;
+  };
+  let reusedError;
+  assert.throws(
+    () => emitReact(fixture.program),
+    (error) => {
+      forwardTypeDiagnostic(error);
+      reusedError = error;
+      return true;
+    }
+  );
+  assert.throws(
+    () => emitReact(structuredClone(fixture.program)),
+    (error) => {
+      forwardTypeDiagnostic(error);
+      assert.equal(error.message, reusedError.message);
+      return true;
+    }
+  );
+});

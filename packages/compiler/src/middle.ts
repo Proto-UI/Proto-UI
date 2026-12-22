@@ -1167,13 +1167,40 @@ function checkComposedRootInput(
   }
 }
 
+/**
+ * ComponentIR is mutable plain data and validation or lowering uses `in` checks, so the
+ * content key keeps undefined fields, array holes, and -0 distinct and sorts object keys.
+ */
+function analysisContentKey(value: unknown): string {
+  if (value === undefined) return 'u';
+  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    const items: string[] = [];
+    for (let i = 0; i < value.length; i++)
+      items.push(i in value ? analysisContentKey(value[i]) : 'h');
+    return `[${items.join(',')}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const fields = Object.getOwnPropertyNames(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${analysisContentKey(record[key])}`);
+  return `{${fields.join(',')}}`;
+}
+
+interface CachedAnalysis {
+  readonly contentKey: string;
+  readonly unit: LoweredUnit;
+}
+
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
-const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, LoweredUnit>>();
+const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
+  const contentKey = analysisContentKey(ir);
   const cachedUnits = analyzedUnits.get(ir);
   const cached = cachedUnits?.get(target);
-  if (cached) return cached;
+  if (cached?.contentKey === contentKey) return cached.unit;
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const result = runComponentPasses(ir, [
@@ -1254,8 +1281,9 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     bodies,
     contextRequirements: contextRequirements(result.ir),
   };
-  if (cachedUnits) cachedUnits.set(target, unit);
-  else analyzedUnits.set(ir, new Map([[target, unit]]));
+  const entry = { contentKey, unit };
+  if (cachedUnits) cachedUnits.set(target, entry);
+  else analyzedUnits.set(ir, new Map([[target, entry]]));
   return unit;
 }
 

@@ -295,6 +295,39 @@ test('synchronous publication can reenter on one projected write and stages repe
   }
 });
 
+test('analysis cache reuses unchanged content and recomputes after nested in-place edits', () => {
+  const ir = capturedPair();
+  ir.tasks = [];
+  ir.externs = [];
+  ir.behaviors = ir.behaviors.filter((fn) => fn.phase !== 'task');
+  ir.projections = ir.projections.filter((p) => p.fn === 'readFirst');
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin');
+  const writeFirst = (count) => {
+    begin.body = ['left', 'right'].slice(0, count).map((id) => ({
+      kind: 'set',
+      target: 'first',
+      value: { kind: 'ref', id },
+      source: ir.source,
+    }));
+  };
+
+  writeFirst(1);
+  const initial = analyzeComponent(ir, 'vue2');
+  assert.equal(analyzeComponent(ir, 'vue2'), initial);
+  assert.equal(initial.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, false);
+
+  writeFirst(2);
+  const updated = analyzeComponent(ir, 'vue2');
+  assert.notEqual(updated, initial);
+  assert.equal(updated.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, true);
+  assert.equal(analyzeComponent(ir, 'vue2'), updated);
+
+  const otherTarget = analyzeComponent(ir, 'react');
+  assert.notEqual(otherTarget, updated);
+  assert.equal(otherTarget.target, 'react');
+  assert.equal(analyzeComponent(ir, 'vue2'), updated);
+});
+
 test('analysis distinguishes successful publication from failed-only writes', () => {
   const ir = capturedPair();
   const task = ir.behaviors.find((behavior) => behavior.binding.id === 'capture');

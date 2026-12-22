@@ -189,6 +189,36 @@ test('GPUI rejects event realizations it does not implement', () => {
   );
 });
 
+test('GPUI re-emission rejects pointer.cancel after a cached press.commit on the same IR', () => {
+  const component = localComponent();
+  const connection = (event) => ({ event, fn: 'noop', source: component.source });
+  component.connections = [connection('press.commit')];
+  const emitted = emitGpui(component);
+  assert.match(emitted, /node\.on_click\(/);
+  assert.equal(emitGpui(component), emitted);
+
+  component.connections = [connection('pointer.cancel')];
+  let reusedError;
+  assert.throws(
+    () => emitGpui(component),
+    (error) => {
+      assert.equal(error.name, 'ComponentIRDiagnostic');
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.match(error.message, /The native pointer\.cancel lifecycle is not implemented\./);
+      reusedError = error;
+      return true;
+    }
+  );
+  assert.throws(
+    () => emitGpui(structuredClone(component)),
+    (error) => {
+      assert.equal(error.message, reusedError.message);
+      return true;
+    }
+  );
+});
+
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {
   const rust = emitGpui(capturedPair(), {
     bindings: { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
