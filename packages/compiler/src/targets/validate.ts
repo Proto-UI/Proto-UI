@@ -901,9 +901,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (dtOf(p.type)?.kind === 'presence') {
           fail('ir-shape', p.source, `Optional prop ${p.name} cannot declare empty fallback.`);
         }
-        if (dtOf(p.type)?.kind === 'text-list') {
-          fail('ir-shape', p.source, `String-list prop ${p.name} cannot declare empty fallback.`);
-        }
         if (p.default === undefined) {
           fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
         }
@@ -933,9 +930,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const matchesDefault =
           type?.kind === 'text-literal'
             ? p.default.kind === 'text' && type.value === p.default.value
-            : type?.kind === 'number-list'
-              ? p.default.kind === 'numbers'
-              : p.type === actual;
+            : type?.kind === 'text-list'
+              ? p.default.kind === 'texts'
+              : type?.kind === 'number-list'
+                ? p.default.kind === 'numbers'
+                : p.type === actual;
         if (!matchesDefault) fail('type-mismatch', p.source, 'Default value mismatch.');
         if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
           fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);
@@ -973,7 +972,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const meta = cap.meta as Partial<Record<'command' | 'blurCommand', unknown>> | undefined;
         if (meta && 'command' in meta) out.push({ name: meta.command, source: cap.source });
         if (meta && 'blurCommand' in meta) out.push({ name: meta.blurCommand, source: cap.source });
-      } else if (cap.kind === 'file-picker') {
+      } else if (cap.kind === 'file-picker' || cap.kind === 'text-control') {
         const meta = cap.meta as Partial<Record<'reset', unknown>> | undefined;
         if (meta && 'reset' in meta) out.push({ name: meta.reset, source: cap.source });
       }
@@ -1233,15 +1232,31 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (cb && (!nf || dtOf(nf.type)?.kind !== 'text-list'))
           fail('type-mismatch', cap.source, 'Invalid file-picker callback type.');
       }
-      if (cap.kind === 'text-control' && cap.callback) {
-        const cb = fns.get(cap.callback),
-          rec = dtOf(cb?.params[0]?.type);
-        const selF =
-          rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'selection') : undefined;
-        if (selF) {
-          const selT = dtOf(selF.type);
-          if (!selT || selT.kind !== 'tagged' || !selT.cases.some((c) => c.tag === 'none'))
-            fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
+      if (cap.kind === 'text-control') {
+        if (
+          cap.meta &&
+          'reset' in cap.meta &&
+          (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())
+        )
+          shapeFail('Invalid text-control reset command.');
+        if (
+          cap.mode === 'single' &&
+          cap.inputs.some(
+            (inp) => inp.name === 'rows' || inp.name === 'cols' || inp.name === 'wrap'
+          )
+        ) {
+          shapeFail('text-control rows, cols, and wrap require multiline mode.');
+        }
+        if (cap.callback) {
+          const cb = fns.get(cap.callback),
+            rec = dtOf(cb?.params[0]?.type);
+          const selF =
+            rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'selection') : undefined;
+          if (selF) {
+            const selT = dtOf(selF.type);
+            if (!selT || selT.kind !== 'tagged' || !selT.cases.some((c) => c.tag === 'none'))
+              fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
+          }
         }
       }
       if (

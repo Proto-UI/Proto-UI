@@ -184,6 +184,14 @@ export function admitFlutter(
           [body.id, connection.fn]
         );
       }
+      if (connection.payload && connection.event === 'press.commit') {
+        reject(
+          'host-lowering',
+          connection.source,
+          'Flutter does not yet translate portable press.commit key and modifier facts.',
+          [body.id, connection.fn]
+        );
+      }
     }
     checkFlutterTopology(body);
     admitNativeControlLabel('Flutter', body, analysis.controlLabel, true);
