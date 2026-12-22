@@ -55,6 +55,9 @@
       "@proto.ui/prototypes-base/scroll-area/thumb/proto": [
         "packages/prototypes/base/src/scroll-area/thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/async-region/proto": [
+        "packages/prototypes/base/src/async-region/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/async-region/root/proto": [
         "packages/prototypes/base/src/async-region/root.proto.ts"
       ],
@@ -63,6 +66,30 @@
       ],
       "@proto.ui/prototypes-base/switch/thumb/proto": [
         "packages/prototypes/base/src/switch/thumb.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/collapsible/root/proto": [
+        "packages/prototypes/base/src/collapsible/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/collapsible/trigger/proto": [
+        "packages/prototypes/base/src/collapsible/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/collapsible/content/proto": [
+        "packages/prototypes/base/src/collapsible/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tabs/root/proto": [
+        "packages/prototypes/base/src/tabs/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tabs/list/proto": [
+        "packages/prototypes/base/src/tabs/list.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tabs/trigger/proto": [
+        "packages/prototypes/base/src/tabs/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tabs/content/proto": [
+        "packages/prototypes/base/src/tabs/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/tabs/indicator/proto": [
+        "packages/prototypes/base/src/tabs/indicator.proto.ts"
       ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
