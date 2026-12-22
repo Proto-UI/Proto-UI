@@ -63,7 +63,13 @@ React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default s
 
 Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
 
-GPUI rejects a slot inside a button that has no authored accessible name, because it takes the name from the button's own text. It also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+### Names and slots on GPUI
+
+A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside, so the caller has to fill the slot with `gpui::Text`, which reports itself, and not with a plain string. Another role that takes its name from a slot diagnoses.
+
+GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+
+### Vector icons
 
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
@@ -155,9 +161,14 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
-| `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
+| `asTrigger` | As on Flutter, except that a press on a trigger in the slot also reaches the outer one, as GPUI clicks do. | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
+| Focus | `asFocusable` makes the root a tab stop with its own focus handle. While disabled it is not focusable and gives up the focus it has. `focused` follows an active window only. `focusVisible` holds after keyboard input. | `asFocusable` makes a `Focus` node with the same `disabled` rule. |
 | Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
-| Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| Global `key.down`, `key.up` | `key.down` in the window that shows the view, before GPUI's key bindings. Reading `code` or `repeat` diagnoses, and so does `key.up`. Prevention is described below. | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| Local key facts | Every fact except `code`, which diagnoses when read. A key without a W3C name or a typed character is `Unidentified`. | Every fact |
+| `press.cancel`, `pointer.cancel` | A primary press released outside the root is cancelled. GPUI never cancels a pointer, so a `pointer.cancel` listener is dropped. | `Listener.onPointerCancel` and the press recognizer |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
-[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)
+On GPUI, a prevented global key that goes to the root still runs the app's key bindings, the root's own listeners and its press. It then stops, so the platform makes no text of it. Any other prevented key stops before the bindings. GPUI cannot tell the two apart without a focus handle, so a root that takes presses or keys has to be focusable to prevent one.
+
+[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [GPUI Button](../../packages/compiler/test/consumers/gpui/tests/official_button/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

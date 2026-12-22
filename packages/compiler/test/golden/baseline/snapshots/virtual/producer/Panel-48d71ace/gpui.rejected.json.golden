@@ -1,5 +1,5 @@
 {
-  "code": "host-lowering",
+  "code": "host-name",
   "category": "backend-missing",
-  "message": "entry.ts:1089-1102: gpui does not implement focus metadata command."
+  "message": "entry.ts:1212-1233: GPUI cannot expose \" \" with its exact spelling as a Rust identifier."
 }

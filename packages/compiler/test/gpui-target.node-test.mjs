@@ -920,6 +920,38 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // The official parts, from their unchanged sources. The Button is driven; the others compile.
+  const repository = new URL('../../../', import.meta.url);
+  const parts = [
+    'base/button',
+    'base/toggle',
+    'brutalist/toggle',
+    'duostrap/button',
+    'duostrap/toggle',
+  ].map((part) => {
+    const [library, name] = part.split('/');
+    const file = `packages/prototypes/${library}/src/${name}/${name}.proto.ts`;
+    return {
+      module: library === 'base' ? name : `${library}_${name}`,
+      publicName: name[0].toUpperCase() + name.slice(1),
+      fileName: fileURLToPath(new URL(file, repository)),
+    };
+  });
+  const officialProgram = createProtoProgram({
+    rootNames: parts.map((part) => part.fileName),
+    project: fileURLToPath(new URL('tsconfig.json', repository)),
+  });
+  writeFileSync(
+    join(crate, 'src', 'official.rs'),
+    parts
+      .map(({ module, ...source }) => {
+        const produced = produceComponentIR(officialProgram, source);
+        assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1028,6 +1060,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
+    /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
+    /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,

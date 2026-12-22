@@ -13,14 +13,19 @@ import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  'base/button/button',
   'base/surface/root',
   'base/text/root',
+  'base/toggle/toggle',
   'brutalist/badge/root',
   'brutalist/card/content',
   'brutalist/card/footer',
   'brutalist/card/header',
   'brutalist/card/root',
   'brutalist/text/root',
+  'brutalist/toggle/toggle',
+  'duostrap/button/button',
+  'duostrap/toggle/toggle',
   'shadcn/style-scope/scope04',
 ];
 const targets = {
@@ -29,10 +34,10 @@ const targets = {
     emit: emitFlutter,
     compiles: [
       ...both,
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-        `${library}/button/button`,
-        `${library}/toggle/toggle`,
-      ]),
+      // GPUI has no preference publisher for these.
+      'brutalist/button/button',
+      'shadcn/button/button',
+      'shadcn/toggle/toggle',
     ],
   },
 };

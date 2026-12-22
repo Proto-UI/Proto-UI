@@ -129,36 +129,33 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
   );
 });
 
-// Each boundary is authored independently: the composed Toggle also reaches text.fold
-// through its focus hook, which GPUI correctly rejects before rendering a label.
-for (const [name, capability] of [['NativeTrigger', 'trigger']]) {
-  test(`GPUI 在 ${name} 的准确源码位置拒绝未实现的 ${capability}`, () => {
-    const nativeSource = new URL(
-      './fixtures/authoring-native-traits/traits.proto.ts.txt',
-      import.meta.url
-    );
-    const result = authoredSource(nativeSource, name, name);
-    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-    const ir = result.component;
-    assert.deepEqual(
-      ir.capabilities.map((cap) => cap.kind),
-      [capability]
-    );
-    const at = ir.capabilities[0].source;
-    validateComponent(ir);
-    assert.throws(
-      () => emitGpui(ir),
-      (error) => {
-        assert.equal(error.code, 'host-lowering', error.message);
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, at);
-        assert.equal(error.bindings[0], ir.id);
-        assert.ok(error.message.includes(capability), error.message);
-        return true;
-      }
-    );
-  });
-}
+test('GPUI rejects a trigger that composes a trigger at its source, and lowers a single one', () => {
+  const nativeSource = new URL(
+    './fixtures/authoring-native-traits/traits.proto.ts.txt',
+    import.meta.url
+  );
+  const single = authoredSource(nativeSource, 'NativeTrigger', 'NativeTrigger').component;
+  assert.deepEqual(
+    single.capabilities.map((cap) => cap.kind),
+    ['trigger']
+  );
+  assert.ok(emitGpui(single).length > 0);
+  const composed = controls();
+  const outer = composed.components.find((body) => body.name === 'Button');
+  assert.throws(
+    () => emitGpui(composed),
+    (error) => {
+      assert.equal(error.code, 'host-lowering', error.message);
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(
+        error.source,
+        outer.capabilities.find((cap) => cap.kind === 'trigger').source
+      );
+      assert.equal(error.bindings[0], outer.id);
+      return true;
+    }
+  );
+});
 
 test('native hosts reject a control label whose text or press the target cannot take over', () => {
   const nativeSource = new URL(

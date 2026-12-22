@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/domains.proto.ts:165-178: gpui does not implement focus metadata publish."
+  "message": "packages/compiler/test/fixtures/domains.proto.ts:238-280: gpui does not implement capability preferences. There is no preference publisher."
 }

@@ -15,6 +15,7 @@ import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from '
 import {
   capabilityOf,
   componentBodies,
+  inputFields,
   lookupDataType,
   rootBehaviorIds,
   viewNodes,
@@ -27,6 +28,7 @@ import {
   type ComponentIR,
   type ControlledPair,
   type DataType,
+  type EventConnection,
   type Expr,
   type ProtoTarget,
   type SourceSpan,
@@ -260,6 +262,34 @@ export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
   const statement = fn.body[0]!;
   const value = statement.kind === 'return' ? statement.value : undefined;
   return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
+}
+
+/** The facts of its input event that a connection's listener and response can read. */
+export function factsRead(
+  body: ComponentBody,
+  { event, fn, response }: EventConnection
+): ReadonlySet<string> {
+  const read = new Set<string>();
+  for (const id of [fn, ...(response ? [response.when] : [])]) {
+    const behavior = body.behaviors.find((candidate) => candidate.binding.id === id);
+    const param = behavior?.params[0]?.id;
+    const visit = (node: unknown): void => {
+      if (!node || typeof node !== 'object') return;
+      const { kind, id, field, value } = node as Partial<Record<string, unknown>>;
+      if (
+        kind === 'field' &&
+        (value as Expr).kind === 'ref' &&
+        (value as { id: string }).id === param
+      )
+        read.add(field as string);
+      // The record leaves the behavior whole.
+      else if (kind === 'ref' && id === param)
+        for (const name of Object.keys(inputFields(event) ?? {})) read.add(name);
+      else Object.values(node).forEach(visit);
+    };
+    if (param) visit(behavior!.body);
+  }
+  return read;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {
@@ -1442,7 +1472,14 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
           // Set iteration visits appended ancestors once, independent of declaration order.
           for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
         }
-        const select = <T extends ComponentBody>(body: T): T => {
+        const { absentEvents } = description;
+        const select = <T extends ComponentBody>(authored: T): T => {
+          const body = authored.connections?.some((c) => absentEvents?.includes(c.event))
+            ? {
+                ...authored,
+                connections: authored.connections.filter((c) => !absentEvents!.includes(c.event)),
+              }
+            : authored;
           const analysis = selectBody(
             body,
             description,

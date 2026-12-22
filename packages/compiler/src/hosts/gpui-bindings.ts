@@ -14,7 +14,11 @@ import {
   type HtmlView,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
-import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
+import {
+  gpuiNamedByDescendants,
+  gpuiRole,
+  isActivationSurface,
+} from '../targets/gpui-admission.ts';
 import {
   path,
   type Bound,
@@ -69,6 +73,34 @@ const setNode = (value: Expr) => gpuiAssign(node, value);
 const capInput = (cap: CapabilityUse | undefined, name: string) =>
   cap?.inputs.find((input) => input.name === name)?.fn;
 
+/** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
+export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
+  root && Boolean(caps.focusDisabled || caps.focusPublish);
+
+/** Entity storage of the focus handle and of the listeners that publish its state. */
+export const gpuiFocusFields = (caps: GpuiCapabilities) => [
+  ...(caps.focus
+    ? [
+        {
+          name: 'focus_handle',
+          type: rType('g::FocusHandle'),
+          value: gpuiManagesFocus(true, caps)
+            ? rMethod(rMethod(gpuiCx, 'focus_handle'), 'tab_stop', [{ kind: 'bool', value: true }])
+            : rMethod(gpuiCx, 'focus_handle'),
+        },
+      ]
+    : []),
+  ...(caps.focusPublish
+    ? [
+        {
+          name: 'focus_events',
+          type: rType('p::FocusEvents'),
+          value: rCall('p::FocusEvents::default'),
+        },
+      ]
+    : []),
+];
+
 /** GPUI entity storage layout for props (`props.<name>`) and state (`field_<i>`). */
 export const gpuiStorage: RustStorageBinding = {
   prop: (name, at) => rField(at === 'new' ? rPath('props') : rField(rPath(at), 'props'), name),
@@ -94,6 +126,12 @@ export const gpuiStorage: RustStorageBinding = {
 /** Resolved native GPUI capability declarations for one component body. */
 export interface GpuiCapabilities {
   readonly focus: boolean;
+  /** While this value holds, the root is neither a tab stop nor focusable. */
+  readonly focusDisabled: string | undefined;
+  /** The action that receives each focus change. */
+  readonly focusPublish: string | undefined;
+  /** The public method that focuses the root. */
+  readonly focusCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
@@ -119,6 +157,7 @@ export interface GpuiCapabilities {
 
 export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
+  const focus = capabilityOf(body.capabilities, 'focus');
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
@@ -135,6 +174,9 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   );
   return {
     focus: info.realizations.has('focus'),
+    focusDisabled: capInput(focus, 'disabled'),
+    focusPublish: focus?.meta?.publish,
+    focusCommand: focus?.meta?.command,
     controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
@@ -259,7 +301,7 @@ export function gpuiEntityStorage(
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
-    ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...gpuiFocusFields(caps).map(({ name, type }) => ({ name, type })),
     ...(caps.controlLabel ? [controlLabelField] : []),
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
@@ -299,7 +341,7 @@ export function gpuiEntityStorage(
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
-    ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...gpuiFocusFields(caps).map(({ name, value }) => ({ name, value })),
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled
@@ -340,14 +382,16 @@ export const gpuiElementRole = (
   return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
 };
 
-/** Text under a button, or under a root that asks for it, names the element. */
+/** Text under a button, or under a root that asks for it, is the element's label. */
 export const gpuiNamedByContent = (
+  el: HtmlView,
   root: boolean,
   role: ReturnType<typeof gpuiElementRole>,
   caps: GpuiCapabilities
 ): boolean =>
-  role === 'Button' ||
-  (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true);
+  !gpuiNamedByDescendants(el, role) &&
+  (role === 'Button' ||
+    (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true));
 
 /** Entries a click runs: declared presses, element activation, and an accessible activation that
  * no press already commits. AccessKit clicks arrive through the same listener. */
@@ -546,8 +590,32 @@ export function applyGpuiPreChildCapabilities(
         )
       );
   }
-  if (root && caps.focus)
-    lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
+  const tabIndex: Expr = el.tabIndex
+    ? { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') }
+    : { kind: 'int', value: 0 };
+  const managed = gpuiManagesFocus(root, caps);
+  if (root && caps.focus) {
+    // GPUI reads the tab order of a tracked handle from the handle and not from the element.
+    const handle = rField(self, 'focus_handle');
+    const focusable = setNode(
+      rMethod(node, 'track_focus', [
+        rBorrow(
+          managed && el.tabIndex
+            ? rMethod(rMethod(handle, 'clone'), 'tab_index', [tabIndex])
+            : handle
+        ),
+      ])
+    );
+    lines.push(
+      caps.focusDisabled
+        ? gpuiStmt({
+            kind: 'if',
+            cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
+            then: { stmts: [focusable] },
+          })
+        : focusable
+    );
+  }
   if (root)
     lines.push(
       gpuiStmt({
@@ -564,14 +632,7 @@ export function applyGpuiPreChildCapabilities(
         },
       })
     );
-  if (el.tabIndex)
-    lines.push(
-      setNode(
-        rMethod(node, 'tab_index', [
-          { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
-        ])
-      )
-    );
+  if (el.tabIndex && !managed) lines.push(setNode(rMethod(node, 'tab_index', [tabIndex])));
   return lines;
 }
 
@@ -664,7 +725,7 @@ export function bindGpuiElementEvents(
         ]
       : [];
   const inputs: Stmt[] = [];
-  if (button && !el.tabIndex)
+  if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
   if (clicks.length) {
     const listener: Expr = {
