@@ -2558,10 +2558,9 @@ function lowerLocalBody({
             );
           }
         }
-        const axisOptionEntries = axisCap.inputs
-          // A new epoch reaches the gesture as a new geometry revision.
-          .filter((input) => input.name !== 'epoch')
-          .map((input) => property(input.name, read(input.fn, snapshot)));
+        const axisOptionEntries = axisCap.inputs.map((input) =>
+          property(input.name, read(input.fn, snapshot))
+        );
         const readAxisOptions = arrow(
           block([
             ...(axisReadsInputs ? [variable(current, readOwner())] : []),

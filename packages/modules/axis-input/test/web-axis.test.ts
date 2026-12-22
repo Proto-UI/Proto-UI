@@ -1118,6 +1118,19 @@ describe('bindAxis direction and readOnly', () => {
     expect(reports.slice(0, 2)).toMatchObject([{ phase: 'start' }, { phase: 'move', ratioY: 0.3 }]);
   });
 
+  it('cancels a held gesture when its epoch changes', () => {
+    let epoch = 0;
+    const { reports, send, end } = contact('horizontal', () => ({ epoch }));
+    send('pointerdown', 20, 20);
+    epoch = 1;
+    send('pointermove', 30, 20);
+    end();
+    expect(reports).toMatchObject([
+      { phase: 'start' },
+      { phase: 'cancel', reason: 'configuration-changed' },
+    ]);
+  });
+
   it('starts no gesture while read-only and cancels a held one', () => {
     let readOnly = true;
     const { reports, send, end } = contact('horizontal', () => ({ readOnly }));

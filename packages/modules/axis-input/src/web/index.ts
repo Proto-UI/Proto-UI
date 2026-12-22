@@ -32,6 +32,7 @@ export interface AxisGeometryHost {
   listen(signal: AbortSignal, listener: (frame: AxisLayoutFrame) => void): void;
 }
 
+/** The axes that count down, one bit each. */
 const FLIP_X = 1;
 const FLIP_Y = 2;
 
@@ -45,6 +46,8 @@ export function bindAxis(
     disabled?: boolean;
     readOnly?: boolean;
     direction?: string;
+    /** A new value ends the current gesture. */
+    epoch?: number;
   },
   report: (sample: AxisSample) => void
 ) {
@@ -74,15 +77,17 @@ export function bindAxis(
     firstY: number;
     x: number;
     y: number;
-    flip: number;
+    policy: Policy;
     last: AxisSample;
   };
-  /** `flip` names the axes that count down: one bit each, so one comparison sees any change. */
+  type Policy = { readonly flip: number; readonly epoch: number | undefined };
   const config = () => {
-    const { reverse = false, disabled, readOnly, direction } = options();
+    const { reverse = false, disabled, readOnly, direction, epoch } = options();
     const flipX = reverse !== (mode !== 'vertical' && direction === 'rtl');
-    return { disabled: disabled || readOnly, flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0) };
+    const policy: Policy = { flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0), epoch };
+    return { disabled: disabled || readOnly, policy };
   };
+  const samePolicy = (a: Policy, b: Policy) => a.flip === b.flip && Object.is(a.epoch, b.epoch);
   let pending: Pending | undefined;
   let contact: Contact | undefined;
   let releasing = false;
@@ -149,14 +154,15 @@ export function bindAxis(
   const validAttempt = (
     attempt: Pending,
     frame: FrameIdentity,
-    flip: number,
+    policy: Policy,
     inputDocument: Document,
     geometryDocument: Document | undefined
   ) => {
     if (!pendingIsLive(attempt) || !matchesFrame(frame, geometry.current())) return false;
     if (!pendingIsLive(attempt)) return false;
     const latest = config();
-    if (!pendingIsLive(attempt) || latest.disabled || latest.flip !== flip) return false;
+    if (!pendingIsLive(attempt) || latest.disabled || !samePolicy(latest.policy, policy))
+      return false;
     if (
       !matchesFrame(frame, geometry.current()) ||
       !connected(inputDocument, frame.root, geometryDocument) ||
@@ -164,7 +170,9 @@ export function bindAxis(
     )
       return false;
     const finalConfig = config();
-    return pendingIsLive(attempt) && !finalConfig.disabled && finalConfig.flip === flip;
+    return (
+      pendingIsLive(attempt) && !finalConfig.disabled && samePolicy(finalConfig.policy, policy)
+    );
   };
 
   function start(event: PointerEvent) {
@@ -217,7 +225,7 @@ export function bindAxis(
       const geometryDocument = identity.root?.ownerDocument;
       attempt.geometryDocument = geometryDocument;
       attempt.frame = identity;
-      const { disabled, flip } = config();
+      const { disabled, policy } = config();
       if (
         !pendingIsLive(attempt) ||
         disabled ||
@@ -239,14 +247,14 @@ export function bindAxis(
         !pendingIsLive(attempt) ||
         (mode !== 'vertical' && b.width <= 0) ||
         (mode !== 'horizontal' && b.height <= 0) ||
-        !validAttempt(attempt, identity, flip, inputDocument, geometryDocument)
+        !validAttempt(attempt, identity, policy, inputDocument, geometryDocument)
       )
         return;
 
       const x = event.clientX;
       const y = event.clientY;
       const ratio = (pos: number, axis: number) =>
-        Math.max(0, Math.min(1, flip & axis ? 1 - pos : pos));
+        Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
       const facts: AxisSample = {
         generation: identity.generation,
         revision: identity.revision,
@@ -271,7 +279,7 @@ export function bindAxis(
       } catch {
         return;
       }
-      if (!validAttempt(attempt, identity, flip, inputDocument, geometryDocument)) return;
+      if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
       if (!consumePointerEvent(lease, event)) return;
       contact = {
         id: attempt.id,
@@ -285,7 +293,7 @@ export function bindAxis(
         y,
         firstX: x,
         firstY: y,
-        flip,
+        policy,
         last: facts,
       };
       pending = undefined;
@@ -332,9 +340,9 @@ export function bindAxis(
     const identity: FrameIdentity | undefined = frame?.measurable
       ? { generation: frame.generation, revision: frame.revision, root: frame.root }
       : undefined;
-    const { disabled, flip } = config();
+    const { disabled, policy } = config();
     if (contact !== held) return;
-    if (disabled || held.flip !== flip) {
+    if (disabled || !samePolicy(held.policy, policy)) {
       cancel(disabled ? 'disabled' : 'configuration-changed', held);
       return;
     }
@@ -353,7 +361,7 @@ export function bindAxis(
     const observedNotifications = geometryNotifications;
     const finalConfig = config();
     if (contact !== held) return;
-    if (finalConfig.disabled || finalConfig.flip !== held.flip) {
+    if (finalConfig.disabled || !samePolicy(finalConfig.policy, held.policy)) {
       cancel(finalConfig.disabled ? 'disabled' : 'configuration-changed', held);
       return;
     }
@@ -371,9 +379,9 @@ export function bindAxis(
       if (contact !== held) return;
     }
     const b = held.bounds;
-    const sign = (axis: number) => (flip & axis ? -1 : 1);
+    const sign = (axis: number) => (policy.flip & axis ? -1 : 1);
     const ratio = (pos: number, axis: number) =>
-      Math.max(0, Math.min(1, flip & axis ? 1 - pos : pos));
+      Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
     const facts: AxisSample = {
       generation: identity.generation,
       revision: identity.revision,
@@ -459,11 +467,11 @@ export function bindAxis(
       invalidatePending(attempt.id);
     const held = contact;
     if (!held) return;
-    const { disabled, flip } = config();
+    const { disabled, policy } = config();
     if (contact !== held) return;
     if (
       disabled ||
-      held.flip !== flip ||
+      !samePolicy(held.policy, policy) ||
       !frame.measurable ||
       frame.generation !== held.generation ||
       frame.root !== held.geometryRoot ||
@@ -471,7 +479,11 @@ export function bindAxis(
       !ownsPointer(held.lease)
     )
       cancel(
-        disabled ? 'disabled' : held.flip !== flip ? 'configuration-changed' : 'invalid-geometry',
+        disabled
+          ? 'disabled'
+          : !samePolicy(held.policy, policy)
+            ? 'configuration-changed'
+            : 'invalid-geometry',
         held
       );
   });
