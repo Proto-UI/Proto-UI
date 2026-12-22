@@ -8,25 +8,9 @@ use generated_gpui_consumer::{
     record_store::{Delivery, OutcomePlan, RecordStore},
     records_workspace,
 };
-use gpui::{
-    div, prelude::*, px, rgb, AnyView, Display, Entity, FlexDirection, StyleRefinement,
-    TestAppContext, TestDispatcher, Window,
-};
+use gpui::{div, prelude::*, AnyView, Entity, TestAppContext, TestDispatcher, Window};
 use proto_ui_gpui_support::{owned_tasks::TaskOutcome, ActionOutcome};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
-
-fn theme(token: &str, style: &mut StyleRefinement) {
-    match token {
-        "c45-workspace" | "c45-tab-panel" | "c45-record-editor" => {
-            style.display = Some(Display::Flex);
-            style.flex_direction = Some(FlexDirection::Column);
-            style.size.width = Some(px(720.).into());
-            style.text.color = Some(rgb(0x223344).into());
-            style.text.font_size = Some(px(14.).into());
-        }
-        _ => panic!("unexpected C45 style token {token:?}"),
-    }
-}
 
 struct Surface(Option<AnyView>);
 
@@ -54,7 +38,7 @@ fn editor_scope(cx: &mut TestAppContext, selected_id: &str) -> record_editor::Co
             selectedId: selected_id.to_owned(),
         })
     });
-    record_editor::ContextScope::new(theme).with(record_editor::WORKSPACE_CTX, channel)
+    record_editor::ContextScope::default().with(record_editor::WORKSPACE_CTX, channel)
 }
 
 fn editor_v2_scope(cx: &mut TestAppContext, selected_id: &str) -> record_editor_v2::ContextScope {
@@ -66,7 +50,7 @@ fn editor_v2_scope(cx: &mut TestAppContext, selected_id: &str) -> record_editor_
             selectedId: selected_id.to_owned(),
         })
     });
-    record_editor_v2::ContextScope::new(theme).with(record_editor_v2::WORKSPACE_CTX, channel)
+    record_editor_v2::ContextScope::default().with(record_editor_v2::WORKSPACE_CTX, channel)
 }
 
 #[test]
@@ -88,7 +72,7 @@ fn workspace_list_detail_tabs_and_leave_during_pending_request() {
         });
 
         store.plan_tab(Delivery::Cancellable, OutcomePlan::Ok);
-        let scope = records_workspace::ContextScope::new(theme);
+        let scope = records_workspace::ContextScope::default();
         let workspace = cx
             .update(|app| {
                 records_workspace::RecordsWorkspace::mount(
@@ -443,7 +427,8 @@ fn shared_rule_edit_propagates_to_gpui_compiled_editor() {
         cx.run_until_parked();
         assert_eq!(store.save_call_count(), 1);
         editor_v2.read_with(cx, |view, _| {
-            let err = view.projection().feedback().as_validation_error().unwrap();
+            let projection = view.projection();
+            let err = projection.feedback().as_validation_error().unwrap();
             assert_eq!(err.code, "priority-range");
             assert_eq!(err.message, "Priority out of range");
         });
