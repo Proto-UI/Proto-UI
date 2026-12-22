@@ -269,6 +269,7 @@ type HandleValue =
     }
   | { kind: 'action' | 'task'; id: string }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
+  | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
   | {
@@ -2272,6 +2273,34 @@ class ModuleProducer {
             };
           if (m === 'cancel' && h?.kind === 'task')
             return { kind: 'call', fn: h.id, effect: 'cancel', args: [], source };
+          if (m === 'focusSelf') {
+            checkArguments(callExpr, 0, 1);
+            const focusCap = comp.capabilities.find((c) => c.kind === 'focus');
+            if (!focusCap)
+              rejectSource(
+                'PUI_FOCUS_REQUIRED',
+                'focus',
+                stmtNode,
+                'ActionContext.focusSelf requires asFocusable().'
+              );
+            const argument = callExpr.arguments[0],
+              o =
+                argument &&
+                (this.known(argument, 'The focus request') as {
+                  reason?: string;
+                  preventScroll?: boolean;
+                }),
+              cfg = o ? JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }) : '';
+            return {
+              kind: 'call',
+              fn: 'focus.focusSelf',
+              effect: 'cap',
+              cap: 'focus',
+              op: 'focusSelf',
+              args: cfg ? [text(cfg)] : [],
+              source,
+            };
+          }
         } else if (m === 'call' || m === 'focusSelf') {
           const base = lowerExpr(recv),
             dt = lookupDataType(this.types, base.type);
@@ -3234,6 +3263,7 @@ class ModuleProducer {
         focused: st(domain.focused),
         focusVisible: st(domain.focusVisible),
         focusSelf: this.handle({ kind: 'focus-cmd', cap }),
+        blurSelf: this.handle({ kind: 'blur-cmd', cap }),
         configure: m('configure', 1, (s, o) => {
           this.setupOptions(o, ['disabled'], s.arguments[0] ?? s, 'focus.configure', false);
           const at = init(this.at(o, 'disabled', s));
@@ -3451,11 +3481,11 @@ class ModuleProducer {
           const dt = lookupDataType(this.types, h.type);
           const isTextHandle = h.type === 'text' || dt?.kind === 'text-literal';
           const textLiterals = dt?.kind === 'text-literal' ? [dt.value] : h.literals;
-          const assertEnumValues = (allowed: readonly string[]) => {
+          const assertEnumValues = (allowed: readonly string[], allowEmpty = false) => {
             if (
               !textLiterals ||
               !textLiterals.length ||
-              textLiterals.some((val) => !allowed.includes(val))
+              textLiterals.some((val) => (!allowEmpty || val !== '') && !allowed.includes(val))
             ) {
               rejectSource(
                 'PUI_TRAIT_ARGUMENT',
@@ -3505,7 +3535,7 @@ class ModuleProducer {
                 at,
                 `accessible.state(${stateKey}) requires a ${spec.values.join(' | ')} read handle.`
               );
-            assertEnumValues(spec.values);
+            assertEnumValues(spec.values, 'allowEmpty' in spec && spec.allowEmpty === true);
             expected = 'text';
           } else {
             if (h.type === 'bool') {
@@ -3525,6 +3555,23 @@ class ModuleProducer {
           ins.push({
             name: stateKey,
             fn: this.readOf(comp, `acc_${stateKey}`, h, expected, at),
+            source: this.spanOf(s),
+          });
+        }),
+        tree: m('tree', 1, (s, spec) => {
+          this.setupOptions(spec, ['hidden'], s.arguments[0] ?? s, 'accessible.tree', false);
+          if (ins.some((entry) => entry.name === 'treeHidden'))
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              'Duplicate accessible.tree declaration.'
+            );
+          const at = init(this.at(spec, 'hidden', s));
+          const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
+          ins.push({
+            name: 'treeHidden',
+            fn: this.readOf(comp, 'acc_tree_hidden', hidden, 'bool', at),
             source: this.spanOf(s),
           });
         }),
@@ -4126,9 +4173,16 @@ class ModuleProducer {
               : this.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
         });
       else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
-      else if (method === 'method' && (x.kind === 'focus-cmd' || x.kind === 'picker-reset')) {
-        const m = (x.cap.meta ??= {}) as { command?: string; reset?: string },
-          k = x.kind === 'focus-cmd' ? 'command' : 'reset';
+      else if (
+        method === 'method' &&
+        (x.kind === 'focus-cmd' || x.kind === 'blur-cmd' || x.kind === 'picker-reset')
+      ) {
+        const m = (x.cap.meta ??= {}) as {
+            command?: string;
+            blurCommand?: string;
+            reset?: string;
+          },
+          k = x.kind === 'focus-cmd' ? 'command' : x.kind === 'blur-cmd' ? 'blurCommand' : 'reset';
         if (m[k] !== undefined)
           fail('producer/expose', site, 'One command exposed under two names.');
         m[k] = name;
@@ -4969,7 +5023,15 @@ class ModuleProducer {
       } else {
         rootExpr = comp.renderFn.body;
       }
-      const rootView = lowerView(rootExpr, topRenderEnv) as IR.RootView;
+      const rootView =
+        unwrap(rootExpr).kind === ts.SyntaxKind.NullKeyword
+          ? ({
+              kind: 'element',
+              tag: 'div',
+              children: [],
+              source: this.spanOf(rootExpr),
+            } satisfies IR.HtmlView)
+          : (lowerView(rootExpr, topRenderEnv) as IR.RootView);
       const controlIssue = nativeControlIssue(comp.capabilities, rootView);
       if (controlIssue) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, controlIssue);
       if (comp.capabilities.some((c) => c.kind === 'trigger')) {
