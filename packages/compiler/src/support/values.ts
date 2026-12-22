@@ -52,12 +52,7 @@ const tryFallback = <T>(
 export const prevProp = (prev: unknown, key: string): unknown =>
   prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
 
-export const hasVueProp = (
-  raw: unknown,
-  name: string,
-  camel: string,
-  kebab: string
-): boolean =>
+export const hasVueProp = (raw: unknown, name: string, camel: string, kebab: string): boolean =>
   raw !== null &&
   typeof raw === 'object' &&
   (Object.hasOwn(raw, camel) ||
@@ -69,14 +64,16 @@ export const readFallbackBool = (
   raw: unknown,
   prev: unknown,
   fallback: boolean
-): boolean => tryFallback(present, raw, prev, fallback, (v) => (typeof v === 'boolean' ? v : FALLBACK_INVALID));
+): boolean =>
+  tryFallback(present, raw, prev, fallback, (v) => (typeof v === 'boolean' ? v : FALLBACK_INVALID));
 
 export const readFallbackText = (
   present: boolean,
   raw: unknown,
   prev: unknown,
   fallback: string
-): string => tryFallback(present, raw, prev, fallback, (v) => (isScalarText(v) ? v : FALLBACK_INVALID));
+): string =>
+  tryFallback(present, raw, prev, fallback, (v) => (isScalarText(v) ? v : FALLBACK_INVALID));
 
 export const readFallbackEnum = <const K extends string>(
   present: boolean,
@@ -119,6 +116,23 @@ export const readFallbackNumberList = (
     for (let i = 0, len = v.length; i < len; i++) {
       const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
       if (typeof item !== 'number' || !Number.isFinite(item)) return FALLBACK_INVALID;
+      out.push(item);
+    }
+    return Object.freeze(out);
+  });
+
+export const readFallbackTextList = (
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: readonly string[]
+): readonly string[] =>
+  tryFallback(present, raw, prev, fallback, (v) => {
+    if (!Array.isArray(v)) return FALLBACK_INVALID;
+    const out: string[] = [];
+    for (let i = 0, len = v.length; i < len; i++) {
+      const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
+      if (!isScalarText(item)) return FALLBACK_INVALID;
       out.push(item);
     }
     return Object.freeze(out);

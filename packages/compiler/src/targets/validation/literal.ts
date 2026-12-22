@@ -22,6 +22,8 @@ export function literalType(value: LiteralValue): LiteralValue['kind'] | undefin
       return isScalarText(value.value) ? 'text' : undefined;
     case 'tokens':
       return validSequence(value.values, isStyleToken) ? 'tokens' : undefined;
+    case 'texts':
+      return validSequence(value.values, isScalarText) ? 'texts' : undefined;
     case 'numbers':
       return validSequence(
         value.values,
