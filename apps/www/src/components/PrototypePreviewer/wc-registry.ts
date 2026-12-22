@@ -104,6 +104,7 @@ const TEXT_PROP_KEYS = [
   'emphasis',
   'decoration',
 ] as const;
+const SHADCN_TEXT_PROP_KEYS = [...TEXT_PROP_KEYS, 'actionProfile'] as const;
 const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
 const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
@@ -273,7 +274,7 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   },
   'shadcn-text-root': {
     ctor: ShadcnTextRoot,
-    propKeys: TEXT_PROP_KEYS,
+    propKeys: SHADCN_TEXT_PROP_KEYS,
     defaultDisplay: 'inline-block',
   },
   'duostrap-text-root': {
