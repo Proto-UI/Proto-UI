@@ -1361,10 +1361,20 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
     createHash('sha256').update(editorRsV2).digest('hex')
   );
 
-  // 3. When PROTO_UI_REQUIRE_RUST_TOOLS=1 (compiler-04-consumers lane with cached CARGO_TARGET_DIR),
-  //    drive a REAL standalone GPUI Cargo app workspace through pui build / pui run / pui package
-  //    for BOTH rules.ts v1 and rules.ts v2!
-  if (!isRustToolsRequired()) return;
+  // 3. When PROTO_UI_REQUIRE_RUST_TOOLS=1 (compiler-04-consumers lane with cached CARGO_TARGET_DIR,
+  //    test-governance), drive a REAL standalone GPUI Cargo app workspace through pui build / pui run /
+  //    pui package for BOTH rules.ts v1 and rules.ts v2. Without enforcement, mark Test 4 skipped
+  //    explicitly so this unenforced run is never reported as full native verification evidence.
+  if (!isRustToolsRequired()) {
+    const diagnostic =
+      'C45 GPUI Cargo app build/run/package requires PROTO_UI_REQUIRE_RUST_TOOLS=1. ' +
+      'Skipping native Cargo execution; this skip is not verification evidence ' +
+      '(set PROTO_UI_REQUIRE_RUST_TOOLS=1 to fail closed).';
+    t.diagnostic(diagnostic);
+    t.skip(diagnostic);
+    return;
+  }
+  resolveRustTools(t, ['rustfmt', 'cargo'], 'C45 GPUI app build/run/package');
 
   const pkgName = `proto-c45-gpui-app-${randomUUID()}`;
   writeFileSync(
@@ -1445,7 +1455,7 @@ pub fn save_record(
   writeFileSync(
     path.join(root, 'tests/app_rule_trace.rs'),
     `use c45_gpui_app::{record_editor, store::AppStore};
-use gpui::{NoopTextSystem, TestAppContext, TestDispatcher};
+use gpui::{AppContext, NoopTextSystem, TestAppContext, TestDispatcher};
 use proto_ui_gpui_support::ActionOutcome;
 use std::{fs, sync::Arc};
 
@@ -1468,7 +1478,7 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
             selectedId: "rec-1".to_owned(),
         })
     });
-    let scope = record_editor::ContextScope::new(|_, _| {}).with(record_editor::WORKSPACE_CTX, channel);
+    let scope = record_editor::ContextScope::default().with(record_editor::WORKSPACE_CTX, channel);
     let editor = cx
         .update(|app| {
             record_editor::RecordEditor::mount(
@@ -1504,7 +1514,8 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
         assert_eq!(store.0.get(), 0);
         editor.read_with(&cx, |view, _| {
             assert_eq!(view.projection().feedback().kind(), "validation_error");
-            let err = view.projection().feedback().as_validation_error().unwrap();
+            let projection = view.projection();
+            let err = projection.feedback().as_validation_error().unwrap();
             assert_eq!(err.code, "missing-tag");
             assert_eq!(err.message, "Title must contain [ship]");
         });
