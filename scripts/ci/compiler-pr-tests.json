@@ -169,6 +169,11 @@
       "reason": "Focused PR guard for Styled Families Wave 3A pure primitives: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live 4-Web execution, and React Adapter vs Compiled React parity for Brutalist Badge/Card (5) and Shadcn Card parts (3)."
     },
     {
+      "file": "packages/compiler/test/styled-wave4a-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Styled Families Wave 4A: per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest GPUI/Flutter status, and React Adapter vs Compiled React parity for Brutalist Text/LiveRegion/Label, Duostrap Label, and Liquid Glass LiveRegion/Label."
+    },
+    {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."
