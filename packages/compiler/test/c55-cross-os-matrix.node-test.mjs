@@ -11,6 +11,7 @@
 //  4. Dedicated .github/workflows/compiler-04-cross-os-matrix.yml workflow governance and
 //     3-OS official + separated probe coverage.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -32,6 +33,8 @@ import {
   OFFICIAL_TARGETS,
   PROBE_TARGETS,
   REQUIRED_OFFICIAL_OS,
+  EXPECTED_OFFICIAL_MATRIX_CELLS,
+  EXPECTED_PROBE_MATRIX_CELLS,
   aggregateMatrixReport,
   parseCargoTestSummary,
   parseTapSummary,
@@ -132,17 +135,20 @@ test('locked workspace exposes distinct real React current/previous, Vue 3, Vue 
 });
 
 test('all 5 official targets and Flutter probe emit byte-identical LF output across LF and CRLF sources', (t) => {
-  assert.ok(!PRELUDE_PATH.includes('\\'), `PRELUDE_PATH must use TypeScript POSIX slashes: ${PRELUDE_PATH}`);
+  assert.ok(
+    !PRELUDE_PATH.includes('\\'),
+    `PRELUDE_PATH must use TypeScript POSIX slashes: ${PRELUDE_PATH}`
+  );
   assert.ok(
     !AUTHORING_DECLARATIONS.includes('\\'),
     `AUTHORING_DECLARATIONS must use TypeScript POSIX slashes: ${AUTHORING_DECLARATIONS}`
   );
   const lfComponent = compileFromSource(t, CROSS_OS_SOURCE_LF, ['src', 'unix']);
-  const crlfComponent = compileFromSource(
-    t,
-    CROSS_OS_SOURCE_LF.replaceAll('\n', '\r\n'),
-    ['src', 'win', 'nested']
-  );
+  const crlfComponent = compileFromSource(t, CROSS_OS_SOURCE_LF.replaceAll('\n', '\r\n'), [
+    'src',
+    'win',
+    'nested',
+  ]);
 
   assert.equal(COMPILER_STATUS.targets.flutter, 'probe');
   const targets = [
@@ -157,11 +163,7 @@ test('all 5 official targets and Flutter probe emit byte-identical LF output acr
   for (const [name, emit] of targets) {
     const fromLf = emit(lfComponent);
     const fromCrlf = emit(crlfComponent);
-    assert.equal(
-      fromCrlf,
-      fromLf,
-      `${name} emitted different bytes for CRLF vs LF source inputs`
-    );
+    assert.equal(fromCrlf, fromLf, `${name} emitted different bytes for CRLF vs LF source inputs`);
     assert.ok(!fromLf.includes('\r'), `${name} emitted stray CR characters`);
     assert.ok(
       !/from\s+["'][^"']*\\[^"']*["']/.test(fromLf),
@@ -292,7 +294,11 @@ test('matrix aggregator prevents single-OS substitution, separates probes, and r
   const singleOs = aggregateMatrixReport(
     [mkCell({ cellId: 'linux-only-react', os: 'linux' })],
     { sourceSha: 'a'.repeat(40) },
-    { requireAllOfficialOs: true }
+    {
+      requireAllOfficialOs: true,
+      expectedOfficialCells: ['linux-only-react'],
+      expectedProbeCells: null,
+    }
   );
   assert.equal(singleOs.officialPassed, false);
   assert.deepEqual(singleOs.missingOfficialOs, ['macos', 'windows']);
@@ -338,7 +344,13 @@ test('matrix aggregator prevents single-OS substitution, separates probes, and r
   const fullReport = aggregateMatrixReport(
     fullCells,
     { sourceSha: 'b'.repeat(40), sourceRef: 'refs/heads/main', runId: '12345' },
-    { requireAllOfficialOs: true }
+    {
+      requireAllOfficialOs: true,
+      expectedOfficialCells: fullCells
+        .filter((cell) => cell.category === 'official')
+        .map((cell) => cell.cellId),
+      expectedProbeCells: null,
+    }
   );
   assert.equal(fullReport.officialPassed, true);
   assert.deepEqual(fullReport.missingOfficialOs, []);
@@ -374,7 +386,13 @@ test('matrix aggregator prevents single-OS substitution, separates probes, and r
       }),
     ],
     { sourceSha: 'c'.repeat(40) },
-    { requireAllOfficialOs: true }
+    {
+      requireAllOfficialOs: true,
+      expectedOfficialCells: fullCells
+        .filter((cell) => cell.category === 'official')
+        .map((cell) => cell.cellId),
+      expectedProbeCells: null,
+    }
   );
   assert.equal(windowsFailed.officialPassed, false);
   assert.ok(windowsFailed.strictViolations.some((msg) => /1 official matrix cell/.test(msg)));
@@ -383,6 +401,397 @@ test('matrix aggregator prevents single-OS substitution, separates probes, and r
   assert.ok(OFFICIAL_TARGETS.includes('gpui'));
   assert.ok(!OFFICIAL_TARGETS.includes('flutter'));
   assert.deepEqual(PROBE_TARGETS, ['flutter', 'qt-cpp']);
+});
+
+const AUDITED_29_OFFICIAL_IDS = [
+  'linux-node-ts-core',
+  'linux-react-current',
+  'linux-react-previous',
+  'linux-vue3',
+  'linux-vue2',
+  'linux-web-components',
+  'linux-gpui-rust-hygiene',
+  'linux-gpui-headless-consumer',
+  'linux-gpui-protocol-style',
+  'linux-gpui-adapter-window',
+  'macos-node-ts-core',
+  'macos-react-current',
+  'macos-react-previous',
+  'macos-vue3',
+  'macos-vue2',
+  'macos-web-components',
+  'macos-gpui-rust-hygiene',
+  'macos-gpui-headless-consumer',
+  'macos-gpui-workspace',
+  'windows-node-ts-core',
+  'windows-react-current',
+  'windows-react-previous',
+  'windows-vue3',
+  'windows-vue2',
+  'windows-web-components',
+  'windows-gpui-rust-hygiene',
+  'windows-gpui-headless-consumer',
+  'windows-gpui-protocol-style',
+  'windows-gpui-adapter-window',
+];
+
+const GPUI_ADAPTER_NA_REASON =
+  'Real-window proto-ui-gpui adapter crate is pinned to macOS (ci.yml rust-macos & internal/records/2026-09-22-gpui-adapter-architecture-decision.md)';
+const WINDOWS_FLUTTER_SKIP_REASON =
+  'flutter-target/flutter-segments spawn PUI_FLUTTER directly without Windows .bat shell wrapping; full Flutter SDK probe runs on linux and macos';
+const WINDOWS_QT_SKIP_REASON =
+  'Qt6Widgets SDK not installed on GitHub-hosted windows-latest runner; Qt6 native compile/replay is executed on ubuntu-24.04';
+
+function makeMatrixReceipt(spec, { status = 'passed', reason = null, ...rest } = {}) {
+  const counts =
+    status === 'passed'
+      ? { tests: 5, passed: 5, failed: 0, skipped: 0, durationMs: 100 }
+      : status === 'failed'
+        ? { tests: 5, passed: 4, failed: 1, skipped: 0, durationMs: 100 }
+        : { tests: 0, passed: 0, failed: 0, skipped: 0, durationMs: 0 };
+  return {
+    schemaVersion: MATRIX_SCHEMA_VERSION,
+    cellId: spec.cellId,
+    category: spec.category,
+    os: spec.os,
+    arch: spec.os === 'macos' ? 'arm64' : 'x64',
+    runnerOs: spec.os === 'macos' ? 'macOS' : spec.os === 'windows' ? 'Windows' : 'Linux',
+    target: spec.target,
+    sdk: `${spec.target} matrix sdk`,
+    sdkVersion: '1.0.0',
+    status,
+    skipOrNaReason: reason,
+    note: null,
+    command: status === 'passed' || status === 'failed' ? 'NODE --test' : null,
+    exitCode: status === 'passed' ? 0 : status === 'failed' ? 1 : null,
+    counts,
+    startedAt: '2026-12-22T00:00:00.000Z',
+    finishedAt: '2026-12-22T00:00:01.000Z',
+    toolchainVersions: { node: 'v24.22.1' },
+    ...rest,
+  };
+}
+
+function buildFullOfficialReceipts() {
+  return EXPECTED_OFFICIAL_MATRIX_CELLS.map((spec) =>
+    spec.cellId === 'linux-gpui-adapter-window' || spec.cellId === 'windows-gpui-adapter-window'
+      ? makeMatrixReceipt(spec, { status: 'not-applicable', reason: GPUI_ADAPTER_NA_REASON })
+      : makeMatrixReceipt(spec)
+  );
+}
+
+function buildFullProbeReceipts() {
+  return EXPECTED_PROBE_MATRIX_CELLS.map((spec) => {
+    if (spec.cellId === 'windows-probe-flutter-sdk') {
+      return makeMatrixReceipt(spec, {
+        status: 'skipped',
+        reason: WINDOWS_FLUTTER_SKIP_REASON,
+      });
+    }
+    if (spec.cellId === 'windows-probe-qt-native') {
+      return makeMatrixReceipt(spec, {
+        status: 'skipped',
+        reason: WINDOWS_QT_SKIP_REASON,
+      });
+    }
+    return makeMatrixReceipt(spec);
+  });
+}
+
+// Exact composition of GitHub run 50982347775 (attempt 1, main b72c3c1e, artifact 17515852292):
+// Official Native GPUI (macos) and Probe Qt6 macOS were cancelled after partial/no upload, so
+// 3 official cells (macos-gpui-rust-hygiene, macos-gpui-headless-consumer, macos-gpui-workspace)
+// and 2 non-official macOS Qt probe cells produced no JSON receipts.
+function buildAudited26Of29Receipts() {
+  const missingOfficial = new Set([
+    'macos-gpui-headless-consumer',
+    'macos-gpui-rust-hygiene',
+    'macos-gpui-workspace',
+  ]);
+  const missingProbe = new Set(['macos-probe-qt-emit', 'macos-probe-qt-native']);
+  return [
+    ...buildFullOfficialReceipts().filter((cell) => !missingOfficial.has(cell.cellId)),
+    ...buildFullProbeReceipts().filter((cell) => !missingProbe.has(cell.cellId)),
+  ];
+}
+
+test('matrix aggregator enforces exact 29 official-cell manifest (C58 F02 26/29 denominator shrink)', () => {
+  assert.equal(EXPECTED_OFFICIAL_MATRIX_CELLS.length, 29);
+  assert.deepEqual(
+    EXPECTED_OFFICIAL_MATRIX_CELLS.map((cell) => cell.cellId).sort(),
+    [...AUDITED_29_OFFICIAL_IDS].sort()
+  );
+  assert.equal(EXPECTED_PROBE_MATRIX_CELLS.length, 11);
+  for (const spec of EXPECTED_OFFICIAL_MATRIX_CELLS) {
+    assert.equal(spec.category, 'official');
+    assert.ok(spec.cellId.startsWith(`${spec.os}-`), `${spec.cellId} must belong to ${spec.os}`);
+  }
+
+  const auditedCells = buildAudited26Of29Receipts();
+  assert.equal(auditedCells.filter((c) => c.category === 'official').length, 26);
+  assert.equal(auditedCells.filter((c) => c.category === 'probe').length, 9);
+  const metadata = {
+    sourceSha: 'b72c3c1e9d48d56573f145823ea9f64cfe0aa834',
+    sourceRef: 'refs/heads/main',
+    runId: '50982347775',
+    generatedAt: '2026-12-22T00:00:00.000Z',
+  };
+
+  // Exact options used by aggregate --strict and by the C58 minimal reproduction.
+  const strictReport = aggregateMatrixReport(auditedCells, metadata, {
+    requireAllOfficialOs: true,
+  });
+  assert.equal(strictReport.officialPassed, false);
+  assert.equal(strictReport.summary.official.totalCells, 29);
+  assert.equal(strictReport.summary.official.expectedCells, 29);
+  assert.equal(strictReport.summary.official.receivedCells, 26);
+  assert.equal(strictReport.summary.official.passed, 24);
+  assert.equal(strictReport.summary.official.failed, 0);
+  assert.equal(strictReport.summary.official.skipped, 0);
+  assert.equal(strictReport.summary.official.notApplicable, 2);
+  assert.equal(strictReport.summary.official.missing, 3);
+  assert.deepEqual(strictReport.missingOfficialCellIds, [
+    'macos-gpui-headless-consumer',
+    'macos-gpui-rust-hygiene',
+    'macos-gpui-workspace',
+  ]);
+  // OS-level presence check alone cannot detect this partial cancellation: macOS still has 6 web cells.
+  assert.deepEqual(strictReport.missingOfficialOs, []);
+  assert.ok(
+    strictReport.strictViolations.some(
+      (msg) =>
+        msg.includes('Missing official matrix cell receipts') &&
+        msg.includes('macos-gpui-workspace') &&
+        msg.includes('macos-gpui-rust-hygiene') &&
+        msg.includes('macos-gpui-headless-consumer')
+    )
+  );
+
+  // Missing official cells also fail without requireAllOfficialOs; officialPassed cannot be true.
+  const defaultReport = aggregateMatrixReport(auditedCells, metadata);
+  assert.equal(defaultReport.officialPassed, false);
+  assert.equal(defaultReport.summary.official.totalCells, 29);
+  assert.deepEqual(defaultReport.missingOfficialCellIds, strictReport.missingOfficialCellIds);
+
+  // Intentional probe skips and official N/A cells keep their explicit reasons and statuses.
+  assert.equal(strictReport.summary.probes.passed, 7);
+  assert.equal(strictReport.summary.probes.skipped, 2);
+  assert.equal(strictReport.summary.probes.missing, 2);
+  assert.deepEqual(strictReport.missingProbeCellIds, [
+    'macos-probe-qt-emit',
+    'macos-probe-qt-native',
+  ]);
+  const skippedById = new Map(strictReport.skippedOrNaCells.map((item) => [item.cellId, item]));
+  assert.equal(skippedById.size, 4);
+  assert.equal(skippedById.get('linux-gpui-adapter-window')?.status, 'not-applicable');
+  assert.equal(skippedById.get('linux-gpui-adapter-window')?.reason, GPUI_ADAPTER_NA_REASON);
+  assert.equal(skippedById.get('windows-gpui-adapter-window')?.status, 'not-applicable');
+  assert.equal(skippedById.get('windows-probe-flutter-sdk')?.status, 'skipped');
+  assert.equal(skippedById.get('windows-probe-flutter-sdk')?.reason, WINDOWS_FLUTTER_SKIP_REASON);
+  assert.equal(skippedById.get('windows-probe-qt-native')?.status, 'skipped');
+  assert.equal(skippedById.get('windows-probe-qt-native')?.reason, WINDOWS_QT_SKIP_REASON);
+
+  const md = renderMatrixMarkdown(strictReport);
+  assert.match(md, /\*\*Official Matrix Verdict:\*\* FAIL/);
+  assert.match(
+    md,
+    /\*\*Missing Official Cells \(3\):\*\* macos-gpui-headless-consumer, macos-gpui-rust-hygiene, macos-gpui-workspace/
+  );
+  assert.match(md, /24 passed, 0 failed, 0 skipped, 2 N\/A, 3 missing/);
+  assert.match(md, /## Missing Official Cells/);
+  assert.ok(md.includes(GPUI_ADAPTER_NA_REASON));
+  assert.ok(md.includes(WINDOWS_FLUTTER_SKIP_REASON));
+
+  // Deterministic regardless of input cell order or wall-clock when metadata is fixed.
+  const reversedReport = aggregateMatrixReport([...auditedCells].reverse(), metadata, {
+    requireAllOfficialOs: true,
+  });
+  assert.equal(JSON.stringify(reversedReport), JSON.stringify(strictReport));
+});
+
+test('matrix aggregator admits complete 29 official cells and rejects single omissions, spoofs, and extras', () => {
+  const fullOfficial = buildFullOfficialReceipts();
+  const fullProbes = buildFullProbeReceipts();
+  const fullReport = aggregateMatrixReport(fullOfficial, {
+    sourceSha: 'c'.repeat(40),
+    generatedAt: '2026-12-22T00:00:00.000Z',
+  });
+  assert.equal(fullReport.officialPassed, true);
+  assert.deepEqual(fullReport.strictViolations, []);
+  assert.deepEqual(fullReport.missingOfficialCellIds, []);
+  assert.equal(fullReport.summary.official.totalCells, 29);
+  assert.equal(fullReport.summary.official.passed, 27);
+  assert.equal(fullReport.summary.official.notApplicable, 2);
+  assert.equal(fullReport.summary.official.missing, 0);
+  assert.equal(fullReport.summary.official.executedTests, 27 * 5);
+  assert.equal(fullReport.summary.official.passedTests, 27 * 5);
+  assert.match(renderMatrixMarkdown(fullReport), /\*\*Official Matrix Verdict:\*\* PASS/);
+
+  // Non-official probe failures and missing probe receipts do not block or shrink official results.
+  const probesFailedOrMissing = aggregateMatrixReport(
+    [
+      ...fullOfficial,
+      makeMatrixReceipt(
+        EXPECTED_PROBE_MATRIX_CELLS.find((c) => c.cellId === 'linux-probe-flutter-admission'),
+        { status: 'failed' }
+      ),
+    ],
+    { sourceSha: 'c'.repeat(40) },
+    { requireAllOfficialOs: true }
+  );
+  assert.equal(probesFailedOrMissing.officialPassed, true);
+  assert.equal(probesFailedOrMissing.summary.probes.failed, 1);
+  assert.equal(probesFailedOrMissing.summary.probes.totalCells, 1);
+  assert.equal(probesFailedOrMissing.missingProbeCellIds.length, 10);
+
+  // Every one of the 29 expected official cellIds is individually required (incl. N/A receipts).
+  for (const spec of EXPECTED_OFFICIAL_MATRIX_CELLS) {
+    const withoutOne = fullOfficial.filter((cell) => cell.cellId !== spec.cellId);
+    const report = aggregateMatrixReport(withoutOne, {}, { requireAllOfficialOs: true });
+    assert.equal(report.officialPassed, false, `omitting ${spec.cellId} must fail official gate`);
+    assert.equal(report.summary.official.totalCells, 29);
+    assert.equal(report.summary.official.missing, 1);
+    assert.deepEqual(report.missingOfficialCellIds, [spec.cellId]);
+  }
+
+  // A receipt cannot fill another OS/target's slot by borrowing its cellId.
+  const spoofedOs = fullOfficial.map((cell) =>
+    cell.cellId === 'macos-gpui-workspace' ? { ...cell, os: 'linux' } : cell
+  );
+  const spoofedReport = aggregateMatrixReport(spoofedOs, {}, { requireAllOfficialOs: true });
+  assert.equal(spoofedReport.officialPassed, false);
+  assert.deepEqual(spoofedReport.missingOfficialCellIds, ['macos-gpui-workspace']);
+  assert.equal(spoofedReport.mismatchedOfficialCells.length, 1);
+  assert.equal(spoofedReport.mismatchedOfficialCells[0].cellId, 'macos-gpui-workspace');
+
+  const spoofedTarget = fullOfficial.map((cell) =>
+    cell.cellId === 'macos-gpui-workspace' ? { ...cell, target: 'react' } : cell
+  );
+  assert.equal(
+    aggregateMatrixReport(spoofedTarget, {}, { requireAllOfficialOs: true }).officialPassed,
+    false
+  );
+
+  // Extra official cells outside the manifest are rejected under admission.
+  const extraOfficial = aggregateMatrixReport(
+    [
+      ...fullOfficial,
+      makeMatrixReceipt({
+        cellId: 'linux-unexpected-extra-official',
+        category: 'official',
+        os: 'linux',
+        target: 'react',
+      }),
+    ],
+    {},
+    { requireAllOfficialOs: true }
+  );
+  assert.equal(extraOfficial.officialPassed, false);
+  assert.deepEqual(extraOfficial.unexpectedOfficialCellIds, ['linux-unexpected-extra-official']);
+});
+
+test('aggregate CLI exits non-zero on 26/29 official cells and passes on 29-cell re-run recovery', (t) => {
+  const workspace = mkdtempSync(path.join(os.tmpdir(), 'proto-c55-f02-cli-'));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  const inputDir = path.join(workspace, 'c55-cells');
+  const scriptFile = path.join(repoRoot, 'scripts/ci/compiler-matrix-report.mjs');
+
+  const writeReceipts = (subdir, receipts) => {
+    const dir = path.join(inputDir, subdir);
+    mkdirSync(dir, { recursive: true });
+    for (const cell of receipts) {
+      writeFileSync(path.join(dir, `${cell.cellId}.json`), JSON.stringify(cell, null, 2) + '\n');
+    }
+  };
+
+  const runAggregate = (label, extraArgs = []) => {
+    const outJson = path.join(workspace, `${label}.json`);
+    const outMd = path.join(workspace, `${label}.md`);
+    const result = spawnSync(
+      process.execPath,
+      [
+        scriptFile,
+        'aggregate',
+        '--input-dir',
+        inputDir,
+        '--out-json',
+        outJson,
+        '--out-md',
+        outMd,
+        '--source-sha',
+        'b72c3c1e9d48d56573f145823ea9f64cfe0aa834',
+        '--source-ref',
+        'refs/heads/main',
+        '--run-id',
+        '50982347775',
+        ...extraArgs,
+      ],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+      }
+    );
+    assert.equal(result.error, undefined, result.error?.message);
+    assert.ok(existsSync(outJson), `Expected report JSON to be written: ${result.stderr}`);
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      report: JSON.parse(readFileSync(outJson, 'utf8')),
+      markdown: readFileSync(outMd, 'utf8'),
+    };
+  };
+
+  const audited = buildAudited26Of29Receipts();
+  writeReceipts(
+    'c55-cells-web-all',
+    audited.filter((cell) => cell.category === 'official')
+  );
+  writeReceipts(
+    'c55-cells-probe-all',
+    audited.filter((cell) => cell.category === 'probe')
+  );
+
+  const strictPartial = runAggregate('partial-strict', ['--strict']);
+  assert.equal(strictPartial.status, 1, strictPartial.stdout + strictPartial.stderr);
+  assert.equal(strictPartial.report.officialPassed, false);
+  assert.equal(strictPartial.report.summary.official.totalCells, 29);
+  assert.equal(strictPartial.report.summary.official.passed, 24);
+  assert.equal(strictPartial.report.summary.official.notApplicable, 2);
+  assert.equal(strictPartial.report.summary.official.missing, 3);
+  assert.match(strictPartial.stderr, /\[c55-matrix\] FAIL:/);
+  assert.match(strictPartial.stderr, /Missing official matrix cell receipts \(3 of 29 expected/);
+  assert.match(strictPartial.markdown, /macos-gpui-workspace/);
+
+  // Even non-strict aggregate writes officialPassed=false when official receipts are missing.
+  const nonStrictPartial = runAggregate('partial-nonstrict');
+  assert.equal(nonStrictPartial.status, 0);
+  assert.equal(nonStrictPartial.report.officialPassed, false);
+  assert.equal(nonStrictPartial.report.summary.official.totalCells, 29);
+
+  // Re-run supplies the cancelled macOS GPUI official cells; strict aggregate recomputes 29 and passes.
+  const recoveredOfficial = buildFullOfficialReceipts().filter((cell) =>
+    ['macos-gpui-headless-consumer', 'macos-gpui-rust-hygiene', 'macos-gpui-workspace'].includes(
+      cell.cellId
+    )
+  );
+  writeReceipts('c55-cells-gpui-macos-rerun', recoveredOfficial);
+  const strictRecovered = runAggregate('recovered-strict', ['--strict']);
+  assert.equal(strictRecovered.status, 0, strictRecovered.stdout + strictRecovered.stderr);
+  assert.equal(strictRecovered.report.officialPassed, true);
+  assert.deepEqual(strictRecovered.report.strictViolations, []);
+  assert.equal(strictRecovered.report.summary.official.totalCells, 29);
+  assert.equal(strictRecovered.report.summary.official.passed, 27);
+  assert.equal(strictRecovered.report.summary.official.notApplicable, 2);
+  assert.equal(strictRecovered.report.summary.official.missing, 0);
+  // Probe receipts from cancelled macOS Qt job remain reported as missing probes; Windows skips stay skipped.
+  assert.deepEqual(strictRecovered.report.missingProbeCellIds, [
+    'macos-probe-qt-emit',
+    'macos-probe-qt-native',
+  ]);
+  assert.equal(strictRecovered.report.summary.probes.skipped, 2);
+  assert.equal(strictRecovered.report.skippedOrNaCells.length, 4);
 });
 
 test('compiler-04-cross-os-matrix workflow complies with CI policy and separates official OS matrix from probes', () => {
@@ -418,4 +827,58 @@ test('compiler-04-cross-os-matrix workflow complies with CI policy and separates
     .join('\n');
   assert.match(aggregateRun, /compiler-matrix-report\.mjs aggregate/);
   assert.match(aggregateRun, /--strict/);
+
+  // Bind the report's expected manifests 1:1 to the workflow's declared matrix --cell-id templates.
+  const extractExpandedCellIds = (jobNames) => {
+    const ids = new Set();
+    for (const jobName of jobNames) {
+      for (const step of doc.jobs[jobName].steps ?? []) {
+        const run = String(step.run ?? '');
+        for (const match of run.matchAll(/--cell-id\s+"([^"]+)"/g)) {
+          const template = match[1];
+          if (template.includes('${{ matrix.os }}')) {
+            for (const osName of REQUIRED_OFFICIAL_OS) {
+              ids.add(template.replaceAll('${{ matrix.os }}', osName));
+            }
+          } else {
+            assert.ok(!template.includes('${{'), `Unexpected expression in --cell-id: ${template}`);
+            ids.add(template);
+          }
+        }
+      }
+    }
+    return [...ids].sort();
+  };
+
+  const workflowOfficialIds = extractExpandedCellIds([
+    'official-web-matrix',
+    'official-native-gpui',
+  ]);
+  const manifestOfficialIds = EXPECTED_OFFICIAL_MATRIX_CELLS.map((cell) => cell.cellId).sort();
+  for (const id of manifestOfficialIds) {
+    assert.ok(
+      workflowOfficialIds.includes(id),
+      `Manifest official cell ${id} missing from workflow`
+    );
+  }
+  // Only the non-selected branch alternatives may appear as extra workflow templates:
+  // macos runs macos-gpui-workspace, while linux/windows run *-gpui-protocol-style + N/A adapter-window.
+  assert.deepEqual(
+    workflowOfficialIds.filter((id) => !manifestOfficialIds.includes(id)),
+    ['macos-gpui-adapter-window', 'macos-gpui-protocol-style']
+  );
+  for (const osName of REQUIRED_OFFICIAL_OS) {
+    const count = EXPECTED_OFFICIAL_MATRIX_CELLS.filter((cell) => cell.os === osName).length;
+    assert.equal(count, osName === 'macos' ? 9 : 10);
+  }
+
+  const workflowProbeIds = extractExpandedCellIds(['probe-flutter-dart', 'probe-qt-cpp']);
+  const manifestProbeIds = EXPECTED_PROBE_MATRIX_CELLS.map((cell) => cell.cellId).sort();
+  for (const id of manifestProbeIds) {
+    assert.ok(workflowProbeIds.includes(id), `Manifest probe cell ${id} missing from workflow`);
+  }
+  assert.deepEqual(
+    workflowProbeIds.filter((id) => !manifestProbeIds.includes(id)),
+    ['linux-probe-qt-emit', 'linux-probe-qt-native']
+  );
 });

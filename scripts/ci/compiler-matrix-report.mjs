@@ -48,12 +48,69 @@ const OFFICIAL_TARGET_SET = new Set(OFFICIAL_TARGETS);
 const PROBE_TARGET_SET = new Set(PROBE_TARGETS);
 const VALID_STATUS_SET = new Set(VALID_STATUSES);
 
+const OFFICIAL_WEB_CELL_DEFINITIONS = Object.freeze([
+  ['node-ts-core', 'node-ts-core'],
+  ['react-current', 'react'],
+  ['react-previous', 'react'],
+  ['vue3', 'vue3'],
+  ['vue2', 'vue2'],
+  ['web-components', 'web-components'],
+]);
+
+function freezeMatrixCellSpecs(entries, category) {
+  return Object.freeze(
+    entries.map(([cellId, os, target]) => Object.freeze({ cellId, category, os, target }))
+  );
+}
+
+// Expected official cell receipts produced by .github/workflows/compiler-04-cross-os-matrix.yml
+// (29 official cells: linux 10 including 1 N/A, windows 10 including 1 N/A, macos 9).
+// Cancelled, timed-out, or crashed jobs upload no receipt JSON for their unfinished cells;
+// admission checks against this manifest so absent receipts cannot shrink the denominator.
+export const EXPECTED_OFFICIAL_MATRIX_CELLS = freezeMatrixCellSpecs(
+  [
+    ...REQUIRED_OFFICIAL_OS.flatMap((os) =>
+      OFFICIAL_WEB_CELL_DEFINITIONS.map(([suffix, target]) => [`${os}-${suffix}`, os, target])
+    ),
+    ...REQUIRED_OFFICIAL_OS.flatMap((os) => [
+      [`${os}-gpui-rust-hygiene`, os, 'gpui'],
+      [`${os}-gpui-headless-consumer`, os, 'gpui'],
+    ]),
+    ['macos-gpui-workspace', 'macos', 'gpui'],
+    ...['linux', 'windows'].flatMap((os) => [
+      [`${os}-gpui-protocol-style`, os, 'gpui'],
+      [`${os}-gpui-adapter-window`, os, 'gpui'],
+    ]),
+  ],
+  'official'
+);
+
+// Expected non-official probe receipts (11 probe cells). Explicit skipped/N/A probe receipts
+// remain valid probe outcomes; absent probe receipts are reported separately and never
+// relax or block the official gate.
+export const EXPECTED_PROBE_MATRIX_CELLS = freezeMatrixCellSpecs(
+  [
+    ...REQUIRED_OFFICIAL_OS.flatMap((os) => [
+      [`${os}-probe-flutter-admission`, os, 'flutter'],
+      [`${os}-probe-flutter-sdk`, os, 'flutter'],
+    ]),
+    ['linux-probe-qt-cpp', 'linux', 'qt-cpp'],
+    ...['macos', 'windows'].flatMap((os) => [
+      [`${os}-probe-qt-emit`, os, 'qt-cpp'],
+      [`${os}-probe-qt-native`, os, 'qt-cpp'],
+    ]),
+  ],
+  'probe'
+);
+
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
 function normalizeOsKey(raw) {
-  const lower = String(raw ?? '').trim().toLowerCase();
+  const lower = String(raw ?? '')
+    .trim()
+    .toLowerCase();
   if (lower === 'linux' || lower.startsWith('ubuntu')) return 'linux';
   if (lower === 'darwin' || lower === 'macos' || lower.startsWith('macos')) return 'macos';
   if (lower === 'win32' || lower === 'windows' || lower.startsWith('windows')) return 'windows';
@@ -65,10 +122,12 @@ function readJson(file) {
 }
 
 function firstLine(text) {
-  return String(text ?? '')
-    .trim()
-    .split(/\r?\n/)[0]
-    ?.trim() ?? '';
+  return (
+    String(text ?? '')
+      .trim()
+      .split(/\r?\n/)[0]
+      ?.trim() ?? ''
+  );
 }
 
 function probeCommand(executable, args, options = {}) {
@@ -93,8 +152,7 @@ function probeCommand(executable, args, options = {}) {
 }
 
 function probeCommandShellSafe(executable, args, options = {}) {
-  const isBatch =
-    process.platform === 'win32' && /\.(?:bat|cmd)$/i.test(String(executable ?? ''));
+  const isBatch = process.platform === 'win32' && /\.(?:bat|cmd)$/i.test(String(executable ?? ''));
   return probeCommand(executable, args, {
     shell: isBatch,
     ...options,
@@ -250,7 +308,9 @@ export function collectToolchainVersions(
   if (!probeExternal) return info;
 
   const corepackBin = process.platform === 'win32' ? 'corepack.cmd' : 'corepack';
-  const pnpmProbe = probeCommandShellSafe(corepackBin, ['pnpm@10.32.1', '--version'], { cwd: root });
+  const pnpmProbe = probeCommandShellSafe(corepackBin, ['pnpm@10.32.1', '--version'], {
+    cwd: root,
+  });
   if (pnpmProbe.available) info.pnpm = pnpmProbe.output;
 
   const chromePath = findChromiumExecutable(process.platform, env);
@@ -262,7 +322,8 @@ export function collectToolchainVersions(
         '-Command',
         `(Get-Item -LiteralPath '${chromePath.replaceAll("'", "''")}').VersionInfo.ProductVersion`,
       ]);
-      info.chromium = ver.available && ver.output ? `Chrome ${ver.output}` : path.basename(chromePath);
+      info.chromium =
+        ver.available && ver.output ? `Chrome ${ver.output}` : path.basename(chromePath);
     } else {
       const ver = probeCommand(chromePath, ['--version']);
       info.chromium = ver.available && ver.output ? ver.output : path.basename(chromePath);
@@ -366,7 +427,9 @@ export function validateMatrixCell(cell) {
       `cell ${cell.cellId}: target ${JSON.stringify(cell.target)} is not an official target (probes must use category="probe")`
     );
   } else if (cell.category === 'probe' && !PROBE_TARGET_SET.has(cell.target)) {
-    errors.push(`cell ${cell.cellId}: target ${JSON.stringify(cell.target)} is not a known probe target`);
+    errors.push(
+      `cell ${cell.cellId}: target ${JSON.stringify(cell.target)} is not a known probe target`
+    );
   }
   if (!VALID_STATUS_SET.has(cell.status)) {
     errors.push(`cell ${cell.cellId}: invalid status ${JSON.stringify(cell.status)}`);
@@ -395,7 +458,40 @@ export function validateMatrixCell(cell) {
   return cell;
 }
 
-export function aggregateMatrixReport(cells, metadata = {}, { requireAllOfficialOs = false } = {}) {
+function normalizeExpectedCellSpecs(expectedCells, fallbackCategory, label) {
+  if (expectedCells === null || expectedCells === false) return null;
+  if (!Array.isArray(expectedCells)) {
+    throw new Error(`${label} must be an array of cellId strings or cell descriptors, or null`);
+  }
+  const byId = new Map();
+  for (const entry of expectedCells) {
+    const isString = typeof entry === 'string';
+    const cellId = isString ? entry : entry?.cellId;
+    if (!isNonEmptyString(cellId)) {
+      throw new Error(`${label} contains an entry without a non-empty cellId`);
+    }
+    if (byId.has(cellId)) {
+      throw new Error(`${label} contains duplicate cellId: ${cellId}`);
+    }
+    byId.set(cellId, {
+      cellId,
+      category: isString ? fallbackCategory : (entry.category ?? fallbackCategory),
+      os: !isString && isNonEmptyString(entry.os) ? normalizeOsKey(entry.os) : null,
+      target: !isString && isNonEmptyString(entry.target) ? entry.target : null,
+    });
+  }
+  return byId;
+}
+
+export function aggregateMatrixReport(
+  cells,
+  metadata = {},
+  {
+    requireAllOfficialOs = false,
+    expectedOfficialCells = EXPECTED_OFFICIAL_MATRIX_CELLS,
+    expectedProbeCells = EXPECTED_PROBE_MATRIX_CELLS,
+  } = {}
+) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new Error('Cannot aggregate an empty list of matrix cells');
   }
@@ -458,8 +554,69 @@ export function aggregateMatrixReport(cells, metadata = {}, { requireAllOfficial
     return summary;
   };
 
-  const officialOsPresent = [...new Set(officialCells.map((cell) => normalizeOsKey(cell.os)))].sort();
-  const missingOfficialOs = REQUIRED_OFFICIAL_OS.filter((osName) => !officialOsPresent.includes(osName));
+  const officialOsPresent = [
+    ...new Set(officialCells.map((cell) => normalizeOsKey(cell.os))),
+  ].sort();
+  const missingOfficialOs = REQUIRED_OFFICIAL_OS.filter(
+    (osName) => !officialOsPresent.includes(osName)
+  );
+
+  const expectedOfficialById = normalizeExpectedCellSpecs(
+    expectedOfficialCells,
+    'official',
+    'expectedOfficialCells'
+  );
+  const expectedProbeById = normalizeExpectedCellSpecs(
+    expectedProbeCells,
+    'probe',
+    'expectedProbeCells'
+  );
+
+  let admittedOfficialCells = officialCells;
+  let missingOfficialCells = [];
+  let unexpectedOfficialCellIds = [];
+  let mismatchedOfficialCells = [];
+  if (expectedOfficialById) {
+    const matchedIds = new Set();
+    const admitted = [];
+    const unexpected = [];
+    const mismatched = [];
+    for (const cell of officialCells) {
+      const spec = expectedOfficialById.get(cell.cellId);
+      if (!spec) {
+        unexpected.push(cell.cellId);
+        continue;
+      }
+      const cellOs = normalizeOsKey(cell.os);
+      if (
+        (spec.os !== null && cellOs !== spec.os) ||
+        (spec.target !== null && cell.target !== spec.target)
+      ) {
+        mismatched.push({
+          cellId: cell.cellId,
+          expectedOs: spec.os,
+          actualOs: cellOs,
+          expectedTarget: spec.target,
+          actualTarget: cell.target,
+        });
+        continue;
+      }
+      matchedIds.add(cell.cellId);
+      admitted.push(cell);
+    }
+    admittedOfficialCells = admitted;
+    missingOfficialCells = [...expectedOfficialById.values()]
+      .filter((spec) => !matchedIds.has(spec.cellId))
+      .map((spec) => ({ cellId: spec.cellId, os: spec.os, target: spec.target }))
+      .sort((a, b) => a.cellId.localeCompare(b.cellId));
+    unexpectedOfficialCellIds = unexpected.sort();
+    mismatchedOfficialCells = mismatched.sort((a, b) => a.cellId.localeCompare(b.cellId));
+  }
+  const missingOfficialCellIds = missingOfficialCells.map((cell) => cell.cellId);
+  const probeCellIds = new Set(probeCells.map((cell) => cell.cellId));
+  const missingProbeCellIds = expectedProbeById
+    ? [...expectedProbeById.keys()].filter((id) => !probeCellIds.has(id)).sort()
+    : [];
 
   const perOsToolchains = {};
   for (const cell of validated) {
@@ -477,9 +634,45 @@ export function aggregateMatrixReport(cells, metadata = {}, { requireAllOfficial
     perOsToolchains[osKey] = merged;
   }
 
-  const officialSummary = summarize(officialCells);
-  const probeSummary = summarize(probeCells);
+  // When official admission is active, totalCells is the fixed expected denominator and
+  // missing receipts occupy an explicit missing bucket (never silently dropped):
+  // passed + failed + skipped + notApplicable + missing === totalCells.
+  const officialSummary = {
+    ...summarize(admittedOfficialCells),
+    totalCells: expectedOfficialById ? expectedOfficialById.size : admittedOfficialCells.length,
+    expectedCells: expectedOfficialById ? expectedOfficialById.size : admittedOfficialCells.length,
+    receivedCells: officialCells.length,
+    matchedCells: admittedOfficialCells.length,
+    missing: missingOfficialCells.length,
+    unexpected: unexpectedOfficialCellIds.length,
+    mismatched: mismatchedOfficialCells.length,
+  };
+  const probeSummary = {
+    ...summarize(probeCells),
+    expectedCells: expectedProbeById ? expectedProbeById.size : probeCells.length,
+    missing: missingProbeCellIds.length,
+  };
   const strictViolations = [];
+  if (missingOfficialCellIds.length > 0) {
+    strictViolations.push(
+      `Missing official matrix cell receipts (${missingOfficialCellIds.length} of ${officialSummary.expectedCells} expected; denominator stays ${officialSummary.totalCells}): ${missingOfficialCellIds.join(', ')}`
+    );
+  }
+  if (mismatchedOfficialCells.length > 0) {
+    strictViolations.push(
+      `Official matrix cell(s) do not match expected OS/target for their cellId: ${mismatchedOfficialCells
+        .map(
+          (item) =>
+            `${item.cellId} (expected ${item.expectedOs ?? '*'}/${item.expectedTarget ?? '*'}, got ${item.actualOs}/${item.actualTarget})`
+        )
+        .join('; ')}`
+    );
+  }
+  if (unexpectedOfficialCellIds.length > 0) {
+    strictViolations.push(
+      `Unexpected official matrix cell(s) outside expected manifest: ${unexpectedOfficialCellIds.join(', ')}`
+    );
+  }
   if (requireAllOfficialOs && missingOfficialOs.length > 0) {
     strictViolations.push(
       `Missing official OS coverage: ${missingOfficialOs.join(', ')} (one OS passing cannot substitute for another)`
@@ -507,6 +700,11 @@ export function aggregateMatrixReport(cells, metadata = {}, { requireAllOfficial
     strictViolations,
     officialOsPresent,
     missingOfficialOs,
+    missingOfficialCellIds,
+    missingOfficialCells,
+    unexpectedOfficialCellIds,
+    mismatchedOfficialCells,
+    missingProbeCellIds,
     perOsToolchains,
     summary: {
       official: officialSummary,
@@ -553,11 +751,16 @@ export function renderMatrixMarkdown(report) {
   if (report.missingOfficialOs.length > 0) {
     lines.push(`- **Missing Official OSes:** ${report.missingOfficialOs.join(', ')}`);
   }
+  if (report.missingOfficialCellIds?.length > 0) {
+    lines.push(
+      `- **Missing Official Cells (${report.missingOfficialCellIds.length}):** ${report.missingOfficialCellIds.join(', ')}`
+    );
+  }
   lines.push(
-    `- **Official Cells:** ${report.summary.official.passed} passed, ${report.summary.official.failed} failed, ${report.summary.official.skipped} skipped, ${report.summary.official.notApplicable} N/A (${report.summary.official.passedTests}/${report.summary.official.executedTests} test cases passed)`
+    `- **Official Cells:** ${report.summary.official.passed} passed, ${report.summary.official.failed} failed, ${report.summary.official.skipped} skipped, ${report.summary.official.notApplicable} N/A, ${report.summary.official.missing ?? 0} missing (expected ${report.summary.official.expectedCells ?? report.summary.official.totalCells}, received ${report.summary.official.receivedCells ?? report.summary.official.totalCells}; ${report.summary.official.passedTests}/${report.summary.official.executedTests} test cases passed)`
   );
   lines.push(
-    `- **Probe Cells (Separated):** ${report.summary.probes.passed} passed, ${report.summary.probes.failed} failed, ${report.summary.probes.skipped} skipped, ${report.summary.probes.notApplicable} N/A (${report.summary.probes.passedTests}/${report.summary.probes.executedTests} test cases passed)`
+    `- **Probe Cells (Separated):** ${report.summary.probes.passed} passed, ${report.summary.probes.failed} failed, ${report.summary.probes.skipped} skipped, ${report.summary.probes.notApplicable} N/A, ${report.summary.probes.missing ?? 0} missing (${report.summary.probes.passedTests}/${report.summary.probes.executedTests} test cases passed)`
   );
   if (report.strictViolations.length > 0) {
     lines.push('');
@@ -599,12 +802,12 @@ export function renderMatrixMarkdown(report) {
       lines.push('_No cells recorded._');
       return;
     }
-    lines.push('| OS | Target | SDK / Environment | SDK Version | Status | Passed / Total | Duration (ms) | Notes / Reason |');
+    lines.push(
+      '| OS | Target | SDK / Environment | SDK Version | Status | Passed / Total | Duration (ms) | Notes / Reason |'
+    );
     lines.push('| --- | --- | --- | --- | --- | --- | ---: | --- |');
     for (const cell of cells) {
-      const counts = cell.counts
-        ? `${cell.counts.passed} / ${cell.counts.tests}`
-        : '—';
+      const counts = cell.counts ? `${cell.counts.passed} / ${cell.counts.tests}` : '—';
       const duration = cell.counts?.durationMs ?? '—';
       const note = cell.skipOrNaReason || cell.note || (cell.command ? `\`${cell.command}\`` : '—');
       lines.push(
@@ -614,6 +817,18 @@ export function renderMatrixMarkdown(report) {
   };
 
   renderCellsTable('Official Targets Matrix (5 Official Targets + Core)', report.officialCells);
+  if (report.missingOfficialCells?.length > 0) {
+    lines.push('');
+    lines.push('## Missing Official Cells (Absent Receipts — Job Cancelled, Crashed, or Omitted)');
+    lines.push('');
+    lines.push('| OS | Target | Cell ID | Status |');
+    lines.push('| --- | --- | --- | --- |');
+    for (const cell of report.missingOfficialCells) {
+      lines.push(
+        `| ${escapeMd(cell.os)} | ${escapeMd(cell.target)} | ${escapeMd(cell.cellId)} | MISSING |`
+      );
+    }
+  }
   renderCellsTable('Probes Matrix (Non-Official — Kept Separate)', report.probeCells);
 
   lines.push('');
@@ -705,7 +920,8 @@ function cmdResolveEnv(flags) {
     PUI_PREVIOUS_REACT_DOM_DIR: frameworks.reactDomPreviousDir,
     ...(chromium ? { PUI_CHROMIUM_EXECUTABLE: chromium } : {}),
   };
-  const githubEnv = typeof flags['github-env'] === 'string' ? flags['github-env'] : process.env.GITHUB_ENV;
+  const githubEnv =
+    typeof flags['github-env'] === 'string' ? flags['github-env'] : process.env.GITHUB_ENV;
   if (githubEnv) {
     for (const [key, value] of Object.entries(exportsMap)) {
       assert.ok(!/[\r\n\0]/.test(value), `Unsafe env value for ${key}`);
@@ -916,11 +1132,18 @@ function cmdAggregate(flags) {
     writeFileSync(outMd, markdown);
   }
   const summaryFile =
-    typeof flags['summary-file'] === 'string' ? flags['summary-file'] : process.env.GITHUB_STEP_SUMMARY;
+    typeof flags['summary-file'] === 'string'
+      ? flags['summary-file']
+      : process.env.GITHUB_STEP_SUMMARY;
   if (summaryFile) {
     appendFileSync(summaryFile, markdown + '\n');
   }
   process.stdout.write(markdown);
+  if (report.missingProbeCellIds?.length > 0) {
+    console.error(
+      `[c55-matrix] WARNING: missing non-official probe cell receipts (reported separately, official gate unchanged): ${report.missingProbeCellIds.join(', ')}`
+    );
+  }
   if (strict && !report.officialPassed) {
     console.error(`[c55-matrix] FAIL:\n- ${report.strictViolations.join('\n- ')}`);
     process.exitCode = 1;
