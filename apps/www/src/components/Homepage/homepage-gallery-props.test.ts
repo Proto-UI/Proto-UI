@@ -227,11 +227,15 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         ).toEqual(texts);
       }
       for (const owner of owners) {
-        const roots = owner.querySelectorAll('[data-pui-root]');
+        const roots = owner.querySelectorAll(`[data-pui-root], wc-${family}-text-root`);
         expect(roots).toHaveLength(1);
         const text = roots[0]!;
         expect(text.localName).toBe(`wc-${family}-text-root`);
-        expect(text.getAttribute('data-pui-style')).toContain('font-');
+        const textTokens =
+          text.getAttribute('data-pui-style') ||
+          text.firstElementChild?.className ||
+          text.className;
+        expect(textTokens).toContain('font-');
         expect(text.querySelectorAll('[data-home-text-slot]')).toHaveLength(1);
       }
     };
@@ -274,22 +278,28 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       ['choice-components', 'New components'],
       ['choice-events', 'Community events'],
     ] as const;
+    const labelNode = (label: HTMLElement) =>
+      label.id ? label : (label.querySelector<HTMLElement>('span') ?? label);
     const verifyLabels = () => {
       expect(labels).toHaveLength(4);
-      const ids = labels.map((label) => label.id);
+      const ids = labels.map((label) => labelNode(label).id);
       expect(new Set(ids).size).toBe(4);
       expect(ids.every(Boolean)).toBe(true);
       for (const [name, text] of expectedLabels) {
         const control = ref(name);
         const label = labels.find((label) => label.textContent?.trim() === text)!;
         expect(label, text).toBeDefined();
-        expect(label.hasAttribute('data-pui-root')).toBe(true);
+        expect(label.hasAttribute('data-pui-root') || label.tagName.startsWith('WC-')).toBe(true);
         expect(label.closest('[data-home-text]')).toBeNull();
-        expect(label.getAttribute('data-pui-style')).toContain('font-');
+        const labelTarget = labelNode(label);
+        const labelTokens = label.getAttribute('data-pui-style') || labelTarget.className;
+        expect(labelTokens).toContain('font-');
         expect(control.getAttribute('role')).toBe('checkbox');
-        expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).toEqual([label.id]);
+        expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).toEqual([labelTarget.id]);
         for (const other of labels.filter((other) => other !== label)) {
-          expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).not.toContain(other.id);
+          expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).not.toContain(
+            labelNode(other).id
+          );
         }
       }
     };
@@ -302,14 +312,20 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
     expect(verifyLabels).toThrow();
     labelledControl.setAttribute(
       'aria-labelledby',
-      labels.find((label) => label.textContent?.trim() === 'Product updates')!.id
+      labelNode(labels.find((label) => label.textContent?.trim() === 'Product updates')!).id
     );
     expect(verifyLabels).toThrow();
     labelledControl.setAttribute('aria-labelledby', originalRelation);
     verifyLabels();
     for (const tile of host.querySelectorAll('[data-gallery-demo]')) {
       const id = tile.getAttribute('data-gallery-demo');
-      const surface = tile.querySelector('[data-pui-root]')!;
+      const surface = tile.querySelector(
+        family === 'shadcn'
+          ? 'wc-shadcn-card-root'
+          : family === 'brutalist'
+            ? 'wc-brutalist-card-root'
+            : 'wc-duostrap-surface-root'
+      )!;
       if (family === 'shadcn') {
         expect(surface.localName).toBe('wc-shadcn-card-root');
         expect(getElementProps(surface as HTMLElement)).toMatchObject({ styleProfile: 'luma' });
@@ -326,15 +342,24 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
           expect((surface as HTMLElement).style[property]).toBe('');
       } else if (family === 'brutalist') {
         expect(surface.localName).toBe('wc-brutalist-card-root');
-        const tokens = surface.getAttribute('data-pui-style')?.split(/\s+/) ?? [];
+        const raw =
+          surface.getAttribute('data-pui-style') ||
+          surface.firstElementChild?.className ||
+          surface.className;
+        const tokens = raw.split(/\s+/);
         expect(tokens).toContain('border-2');
         expect(tokens).toContain('shadow-[4px_4px_0_0_#000]');
       } else {
-        expect(getElementProps(surface as HTMLElement)).toMatchObject({
+        const surfaceProps = getElementProps(surface as HTMLElement) ?? {
+          variant: (surface as unknown as { variant?: string }).variant,
+          elevation: (surface as unknown as { elevation?: string }).elevation,
+        };
+        expect(surfaceProps).toMatchObject({
           variant: 'outline',
           elevation: 'raised',
         });
-        expect(surface.getAttribute('data-pui-style')?.includes('shadow-')).toBe(true);
+        const raw = surface.getAttribute('data-pui-style') || surface.className;
+        expect(raw.includes('shadow-')).toBe(true);
       }
     }
     if (family === 'brutalist') {

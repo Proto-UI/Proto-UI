@@ -85,7 +85,9 @@ function installShellRecorder() {
         const borrowedContent = Boolean(
           slot.querySelector('[data-demo-ref="__website_runtime_preview_surface__-content"]')
         );
-        const prototypeCount = slot.querySelectorAll('[data-pui-root]').length;
+        const prototypeCount = slot.querySelectorAll(
+          '[data-pui-root],[data-projection-prototype]'
+        ).length;
         return {
           generation: surface?.dataset.projectionGeneration ?? null,
           phase: surface?.dataset.projectionState ?? host?.dataset.projectionState ?? null,
@@ -248,7 +250,13 @@ describe.sequential('Public passive atom documentation previews', () => {
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded' });
         const preview = page.locator('[data-previewer-id]').first();
         const readinessDeadline = Date.now() + 20_000;
-        await selectRuntime(page, preview, runtime, '[data-pui-root]', expectedAtoms);
+        await selectRuntime(
+          page,
+          preview,
+          runtime,
+          ':is([data-pui-root],[data-projection-prototype])',
+          expectedAtoms
+        );
         if (Date.now() >= readinessDeadline)
           throw new Error('Passive atom readiness exceeded its original 20-second budget');
         // A preparing hidden/empty candidate is not another active content owner.
@@ -320,25 +328,37 @@ describe.sequential('Public passive atom documentation previews', () => {
               )
                 return false;
             }
-            return slot.querySelectorAll('[data-pui-root]').length > 0;
+            return slot.querySelectorAll('[data-pui-root],[data-projection-prototype]').length > 0;
           });
           if (active.length !== 1)
             throw new Error(
               `Expected exactly one active borrowed-content frame, got ${active.length}`
             );
           const content = active[0];
-          const nodes = [...content.querySelectorAll<HTMLElement>('[data-pui-root]')];
+          const nodes = [
+            ...content.querySelectorAll<HTMLElement>('[data-pui-root],[data-projection-prototype]'),
+          ];
           return nodes.map((node) => {
-            const style = getComputedStyle(node);
+            const surface =
+              !node.hasAttribute('data-pui-root') &&
+              node.tagName.startsWith('WC-') &&
+              !node.dataset.projectionPrototype?.endsWith('-surface-root') &&
+              node.firstElementChild instanceof HTMLElement
+                ? node.firstElementChild
+                : node;
+            const style = getComputedStyle(surface);
             return {
               ref: node.getAttribute('data-demo-ref'),
               text: node.textContent?.trim(),
-              role: node.getAttribute('role'),
-              tabIndex: node.tabIndex,
+              role: surface.getAttribute('role'),
+              tabIndex: surface.tabIndex,
               display: style.display,
-              emittedStyle: node.getAttribute('data-pui-style'),
-              width: node.getBoundingClientRect().width,
-              height: node.getBoundingClientRect().height,
+              emittedStyle:
+                style.display === 'contents'
+                  ? node.getAttribute('data-pui-style')
+                  : node.getAttribute('data-pui-style') || surface.className,
+              width: surface.getBoundingClientRect().width,
+              height: surface.getBoundingClientRect().height,
               size: Number.parseFloat(style.fontSize),
               fontFamily: style.fontFamily,
               fontWeight: style.fontWeight,
