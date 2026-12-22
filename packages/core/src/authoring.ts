@@ -20,7 +20,12 @@ import type { DefHandle, RendererHandle, RunHandle } from './handles';
 import type { HitParticipationHandle } from './hit-participation';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
-import type { Prototype } from './prototype';
+import {
+  declareModule,
+  moduleDeclaration,
+  type Prototype,
+  type PrototypeModuleDeclaration,
+} from './prototype.ts';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
@@ -379,12 +384,92 @@ export function asFocusScope(options: FocusScopeOptions): void {
   requireSetup('asFocusScope').focusScope(options);
 }
 
+const IMAGE_VIEW_MODULE_DECLARATION: PrototypeModuleDeclaration<{
+  source: string;
+  alternativeText: string;
+  a11yMode: 'informative' | 'decorative';
+  fit: 'contain' | 'cover' | 'fill';
+}> = declareModule(moduleDeclaration('@proto.ui/image-view/declaration'), {
+  source: '',
+  alternativeText: '',
+  a11yMode: 'informative',
+  fit: 'contain',
+});
+
+let probingModules: Set<PrototypeModuleDeclaration> | null = null;
+const probeStub: any = new Proxy(() => probeStub, {
+  get(_target, prop) {
+    if (prop === Symbol.toPrimitive) return () => '';
+    if (prop === 'then') return undefined;
+    return probeStub;
+  },
+  apply() {
+    return probeStub;
+  },
+});
+
+const probeDef: Definition = new Proxy(probeStub, {
+  get(_target, prop) {
+    if (prop === 'native') {
+      return new Proxy(probeStub, {
+        get(_t, nativeProp) {
+          if (nativeProp === 'imageView') {
+            return () => {
+              probingModules?.add(IMAGE_VIEW_MODULE_DECLARATION);
+              return probeStub;
+            };
+          }
+          return probeStub;
+        },
+      });
+    }
+    return probeStub;
+  },
+}) as unknown as Definition;
+
+function discoverAuthoringModules(
+  setup: (def: Definition) => unknown
+): readonly PrototypeModuleDeclaration[] {
+  const collected = new Set<PrototypeModuleDeclaration>();
+  const prevInstallation = installation;
+  const prevProbing = probingModules;
+  const probeInstallation: Installation = {
+    def: probeDef,
+    hooks: new Map(),
+    active: new Set(),
+    traits: new Map(),
+    sourceName: '<module-probe>',
+    focusable: () => probeStub as unknown as Focusable,
+    accessible: () => probeStub as unknown as Accessible,
+    trigger: () => undefined,
+    controlLabel: () => probeStub as unknown as ControlLabel,
+    focusScope: () => undefined,
+    focusRoving: () => probeStub as unknown as FocusRoving,
+  };
+  installation = probeInstallation;
+  probingModules = collected;
+  try {
+    setup(probeDef);
+  } catch {
+    // Module discovery is best-effort static probing; setup validation happens at real install time.
+  } finally {
+    installation = prevInstallation;
+    probingModules = prevProbing;
+  }
+  return Object.freeze([...collected]);
+}
+
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
   projectHandle?(captured: any, setupResult: T): T;
 }): AsHook<T> {
+  const discoveredModules = discoverAuthoringModules(declaration.setup);
   function install(): T {
+    if (probingModules) {
+      for (const mod of discoveredModules) probingModules.add(mod);
+      return probeStub as T;
+    }
     if (installation) {
       const owner = installation;
       const ctx = tryGetActiveAsHookContext();
@@ -513,7 +598,7 @@ export function defineAsHook<T>(declaration: {
   }
   Object.defineProperty(install, 'kind', { value: 'asHook' });
   Object.defineProperty(install, 'definition', { value: declaration });
-  Object.defineProperty(install, 'modules', { value: Object.freeze([]) });
+  Object.defineProperty(install, 'modules', { value: discoveredModules });
   return install as AsHook<T>;
 }
 
@@ -525,7 +610,7 @@ export interface AuthoringHost {
 }
 interface Declaration {
   name: string;
-  setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode;
+  setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode | null;
 }
 type Bridge = (spec: Prototype) => Prototype;
 const declarations = new WeakMap<Prototype, Declaration>();
@@ -540,6 +625,7 @@ export function bindAuthoring(proto: Prototype, host: AuthoringHost): Prototype 
     if (!decl) throw new TypeError('[Authoring] expected an authored prototype');
     const result: Prototype = {
       name: decl.name,
+      ...(source.modules ? { modules: source.modules } : {}),
       setup: (def) => installOwner(def, decl, bind, host),
     };
     bound.set(source, result);
@@ -551,8 +637,10 @@ export function bindAuthoring(proto: Prototype, host: AuthoringHost): Prototype 
 export function definePrototype(decl: Declaration): Prototype {
   if (!decl.name.trim() || typeof decl.setup !== 'function')
     throw new TypeError('[Authoring] expected a named prototype with setup');
+  const discoveredModules = discoverAuthoringModules(decl.setup);
   const proto: Prototype = {
     name: decl.name,
+    ...(discoveredModules.length > 0 ? { modules: discoveredModules } : {}),
     setup: (def) => installOwner(def, decl, (child) => child),
   };
   declarations.set(proto, decl);
@@ -669,11 +757,13 @@ function createAuthoringOwner(
   const coreFocusStates = new Map<object, unknown>();
   const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
+  let focusableDeclared = false;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
   let declaredAccessibleRole = false;
+  let declaredAccessibleTree = false;
   let declaredControlLabel = false;
   const disposers: Effect[] = [];
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
@@ -937,7 +1027,11 @@ function createAuthoringOwner(
       return raw;
     }
     if (spec.kind === 'enum') {
-      if (typeof raw !== 'string' || !(spec.values as readonly string[]).includes(raw)) {
+      const allowEmpty = 'allowEmpty' in spec && spec.allowEmpty;
+      if (
+        typeof raw !== 'string' ||
+        ((!allowEmpty || raw !== '') && !(spec.values as readonly string[]).includes(raw))
+      ) {
         throw new TypeError(
           `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires one of: ${spec.values.join(', ')}`
         );
@@ -1233,6 +1327,16 @@ function createAuthoringOwner(
       cancel(task) {
         groups.get(task).cancel(stage);
       },
+      focusSelf(options?: FocusRequestOptions) {
+        check();
+        if (!focusableDeclared) {
+          throw new Error('[Authoring] run.focusSelf requires asFocusable()');
+        }
+        const opts = options !== undefined ? (snapshot(options) as FocusRequestOptions) : undefined;
+        stage(() => {
+          if (!focusDisabled) installedFocusable?.focusSelf(opts);
+        });
+      },
     };
     return {
       run,
@@ -1454,11 +1558,13 @@ function createAuthoringOwner(
 
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
+    focusableDeclared = true;
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
     installedFocusable = focusable;
     const focused = make<Focusable['focused']>();
     const focusVisible = make<Focusable['focusVisible']>();
     const focusSelf = make<Focusable['focusSelf']>();
+    const blurSelf = make<Focusable['blurSelf']>();
     if (focusable) {
       coreFocusStates.set(focused, focusable.focused);
       coreFocusStates.set(focusVisible, focusable.focusVisible);
@@ -1481,6 +1587,9 @@ function createAuthoringOwner(
     commands.set(focusSelf, (options?: unknown) => {
       focusable?.focusSelf(options as FocusRequestOptions | undefined);
     });
+    commands.set(blurSelf, () => {
+      focusable?.blur();
+    });
     let rovingConfigured = false;
     let rovingSelected: boolean | undefined;
     let rovingActive: boolean | undefined;
@@ -1498,6 +1607,7 @@ function createAuthoringOwner(
       focused,
       focusVisible,
       focusSelf,
+      blurSelf,
       configure(options: { disabled: boolean | ReadHandle<boolean> }) {
         ensureSetup('asFocusable.configure');
         if (!options || !Object.hasOwn(options, 'disabled'))
@@ -1694,11 +1804,13 @@ function createAuthoringOwner(
           }
         } else if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
           if (a11y && def.state?.string) {
-            const fallback = spec.kind === 'enum' ? spec.values[0] : 'false';
+            const allowEmpty = spec.kind === 'enum' && 'allowEmpty' in spec && spec.allowEmpty;
+            const fallback = allowEmpty ? '' : spec.kind === 'enum' ? spec.values[0] : 'false';
+            const options = allowEmpty ? [...spec.values, ''] : [...spec.values];
             const bridge = def.state.string(
               `__authoring_a11y_${stateKey}_${bridgeSeq++}`,
               fallback,
-              { options: [...spec.values] }
+              { options }
             );
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
@@ -1720,6 +1832,44 @@ function createAuthoringOwner(
           a11y.state(stateKey, bridge);
           addSync(compute, (next) => {
             setCoreState(bridge, next);
+          });
+          return;
+        }
+        addSync(compute, () => undefined);
+      },
+      tree(options: { hidden: boolean | ReadHandle<boolean> }) {
+        ensureSetup('asAccessible.tree');
+        if (declaredAccessibleTree) {
+          throw new Error('[Authoring] duplicate asAccessible().tree declaration');
+        }
+        if (
+          !options ||
+          typeof options !== 'object' ||
+          (typeof options.hidden !== 'boolean' && !isOwnedReadHandle(options.hidden))
+        ) {
+          throw new TypeError(
+            '[Authoring] asAccessible().tree requires { hidden } as a boolean or owned read handle'
+          );
+        }
+        declaredAccessibleTree = true;
+        const compute = (read: ReadContext) => {
+          const resolved = resolveInput(read, options.hidden);
+          if (typeof resolved !== 'boolean') {
+            throw new TypeError(
+              '[Authoring] asAccessible().tree({ hidden }) requires a boolean value'
+            );
+          }
+          return resolved;
+        };
+        if (typeof options.hidden === 'boolean') {
+          a11y?.tree({ hidden: options.hidden });
+          return;
+        }
+        if (a11y && typeof def.state?.bool === 'function') {
+          const bridge = def.state.bool(`__authoring_a11y_tree_hidden_${bridgeSeq++}`, false);
+          a11y.tree({ hidden: bridge });
+          addSync(compute, (next) => {
+            setCoreState(bridge, Boolean(next));
           });
           return;
         }
@@ -2146,11 +2296,10 @@ function createAuthoringOwner(
         nativeControlHosted = true;
         if (options.onStatus) {
           const onStatus = options.onStatus;
-          disposers.push(
-            handle.on('loadingStatusChange', (_run, event) => {
-              if (alive) observeDelivery(submit(onStatus, event.status));
-            })
-          );
+          // ImageViewModuleImpl.off() enforces setup-phase execution; module dispose clears listeners.
+          handle.on('loadingStatusChange', (_run, event) => {
+            if (alive) observeDelivery(submit(onStatus, event.status));
+          });
         }
         addSync(
           (read) => {
@@ -2837,6 +2986,18 @@ function createAuthoringOwner(
             return renderer.el(type);
           },
         });
+        if (result === null) return null;
+        if (
+          nativeControlKind === 'image-view' &&
+          nativeControlHosted &&
+          typeof result === 'object' &&
+          'type' in result &&
+          typeof result.type === 'object' &&
+          result.type !== null &&
+          (result.type as { kind?: unknown }).kind === 'native-control'
+        ) {
+          return null;
+        }
         // Unwrap a plain unstyled multi-child div root in the Adapter bridge so
         // direct-child host geometry matches compiled targets without affecting
         // single-slot, empty, or styled/attributed element roots.

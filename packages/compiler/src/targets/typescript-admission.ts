@@ -376,6 +376,7 @@ const loweredOp = (op: string): boolean =>
   hasTsOperation(op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
+  op === 'focus.focusSelf' ||
   op.startsWith('anatomy:');
 
 const onlyReadsInputs = (body: ComponentBody, info: BodyAnalysis): boolean =>

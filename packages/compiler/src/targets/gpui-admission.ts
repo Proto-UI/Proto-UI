@@ -10,6 +10,7 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
+  walkStmts,
   type CapabilityUse,
   type EventConnection,
   type ValueType,
@@ -204,6 +205,19 @@ export function admitGpui(unit: LoweredUnit): void {
           [body.id]
         );
       }
+      walkStmts(fn.body, (stmt) => {
+        if (stmt.kind !== 'commit') return;
+        for (const effect of stmt.effects) {
+          if (effect.kind === 'call' && effect.effect === 'cap') {
+            reject(
+              'host-lowering',
+              effect.source,
+              `GPUI does not implement ${effect.cap}.${effect.op}.`,
+              [body.id]
+            );
+          }
+        }
+      });
     }
   }
   validateGpuiNames(unit);

@@ -83,6 +83,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base Label and asLabelRoot used by closed-world compiler consumers; the component family is documented at ./label (P-BASE-LABEL).',
         },
+        './separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Separator and asSeparatorRoot used by closed-world compiler consumers; the component family is documented at ./separator (P-BASE-SEPARATOR).',
+        },
+        './image/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Image and asImageRoot used by closed-world compiler consumers; the component family is documented at ./image (P-BASE-IMAGE).',
+        },
         './scroll-area/root/proto': {
           kind: 'non-component',
           reason:

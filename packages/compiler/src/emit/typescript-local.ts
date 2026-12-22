@@ -76,6 +76,8 @@ function rootA11yFacts(
   }
   const nameFn = capInputFn(acc, 'name');
   if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
+  const treeHiddenFn = capInputFn(acc, 'treeHidden');
+  if (treeHiddenFn) out.push({ name: 'aria-hidden', fn: treeHiddenFn, mode: 'bool' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
     AuthoringAccessibleStateKey,
     (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey],
@@ -507,9 +509,11 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const focusCmd = capabilityOf(body.capabilities, 'focus')?.meta?.command;
+    const focusCap = capabilityOf(body.capabilities, 'focus');
+    const focusCmd = focusCap?.meta?.command;
+    const blurCmd = focusCap?.meta?.blurCommand;
     const hasHandle = Boolean(
-      body.projections.length || body.actions.length || resetCmd || focusCmd
+      body.projections.length || body.actions.length || resetCmd || focusCmd || blurCmd
     );
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
@@ -2781,12 +2785,16 @@ function lowerLocalBody({
             ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
             : undefined
         ),
-      ...(focusRovingProvider
+      ...(focusRovingProvider || focusTarget
         ? {
             capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
-              if (cap !== 'focusRoving' || !op)
-                reject('host-lowering', ir.source, `Cannot deliver ${cap}.${op ?? ''}.`);
-              return call(member(focusRovingProvider!, op), args);
+              if (cap === 'focusRoving' && op && focusRovingProvider) {
+                return call(member(focusRovingProvider, op), args);
+              }
+              if (cap === 'focus' && op === 'focusSelf' && focusTarget) {
+                return call(member(focusTarget, 'focusSelf'), args);
+              }
+              reject('host-lowering', ir.source, `Cannot deliver ${cap}.${op ?? ''}.`);
             },
           }
         : {}),
@@ -4127,6 +4135,31 @@ function lowerLocalBody({
           ],
           f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
           block([exprStmt(call(member(focusTarget, 'focusSelf'), [id('options')]))])
+        )
+      );
+    }
+    if (focus?.meta?.blurCommand && focusTarget) {
+      const command = focus.meta.blurCommand;
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+          block([exprStmt(call(member(focusTarget, 'blurSelf')))])
         )
       );
     }

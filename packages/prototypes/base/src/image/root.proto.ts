@@ -1,99 +1,100 @@
 import {
   defineAsHook,
   definePrototype,
-  type DefHandle,
-  type ImageViewFit,
-  type ImageViewStatus,
-} from '@proto.ui/core';
-import { asImageView } from '@proto.ui/hooks';
-import { declareImageView } from '@proto.ui/module-image-view';
-import type { ImageRootExposes, ImageRootProps } from './types';
+  type AsHook,
+  type DerivedHandle,
+  type EventHandle,
+  type ImageStatus,
+  type PropHandle,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 
-function setupImageRoot(def: DefHandle<ImageRootProps, ImageRootExposes>) {
-  def.props.define({
-    source: { type: 'string', empty: 'fallback' },
-    a11yMode: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['informative', 'decorative'],
-    },
-    alternativeText: { type: 'string', empty: 'fallback' },
-    fit: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['contain', 'cover', 'fill'],
-    },
-  });
-  def.props.setDefaults({
-    a11yMode: 'informative',
-    alternativeText: '',
-    fit: 'contain',
-  });
-
-  const image = asImageView<ImageRootProps>();
-  const source = def.state.string('source', '');
-  const loadingStatus = def.state.enum<['idle', 'loading', 'loaded', 'error']>(
-    'loadingStatus',
-    'idle',
-    { options: ['idle', 'loading', 'loaded', 'error'] }
-  );
-  const fit = def.state.enum<['contain', 'cover', 'fill']>('fit', 'contain', {
-    options: ['contain', 'cover', 'fill'],
-  });
-
-  def.expose.state('source', source);
-  def.expose.state('loadingStatus', loadingStatus);
-  def.expose.state('fit', fit);
-  def.expose.event('loadingStatusChange', { payload: 'json' });
-
-  const projectSnapshot = () => {
-    const snapshot = image.snapshot();
-    source.set(snapshot?.source ?? '', 'reason: image-view source snapshot');
-    loadingStatus.set(
-      (snapshot?.loadingStatus ?? 'idle') as ImageViewStatus,
-      'reason: image-view loading status snapshot'
-    );
-    fit.set((snapshot?.fit ?? 'contain') as ImageViewFit, 'reason: image-view fit snapshot');
-  };
-
-  const sync = (props: Readonly<ImageRootProps>) => {
-    image.sync({
-      source: props.source ?? '',
-      a11yMode: props.a11yMode ?? 'informative',
-      alternativeText: props.alternativeText ?? '',
-      fit: props.fit ?? 'contain',
-    });
-    projectSnapshot();
-  };
-
-  def.lifecycle.onCreated((run) => sync(run.props.get()));
-  def.props.watch(['source', 'a11yMode', 'alternativeText', 'fit'], (_run, next) => sync(next));
-
-  image.on('loadingStatusChange', (run, event) => {
-    projectSnapshot();
-    run.expose.emit('loadingStatusChange', event);
-  });
-
-  return () => null;
+export interface ImageRootStatusChangePayload {
+  readonly source: string;
+  readonly previousStatus: ImageStatus;
+  readonly status: ImageStatus;
 }
 
-export const asImageRoot = defineAsHook<ImageRootProps, ImageRootExposes, {}>({
+export interface ImageRootHookResult {
+  readonly source: DerivedHandle<string>;
+  readonly loadingStatus: StateHandle<ImageStatus>;
+  readonly fit: PropHandle<'contain' | 'cover' | 'fill'>;
+  readonly loadingStatusChange: EventHandle<ImageRootStatusChangePayload>;
+}
+
+export const asImageRoot: AsHook<ImageRootHookResult> = defineAsHook<ImageRootHookResult>({
   name: 'as-image-root',
-  modules: [
-    declareImageView({
-      source: '',
-      alternativeText: '',
-      a11yMode: 'informative',
-      fit: 'contain',
-    }),
-  ],
-  setup: setupImageRoot,
+  setup(def) {
+    const props = def.props.define({
+      source: { type: 'string', default: '', empty: 'fallback' },
+      a11yMode: {
+        type: 'enum',
+        options: ['informative', 'decorative'],
+        default: 'informative',
+        empty: 'fallback',
+      },
+      alternativeText: { type: 'string', default: '', empty: 'fallback' },
+      fit: {
+        type: 'enum',
+        options: ['contain', 'cover', 'fill'],
+        default: 'contain',
+        empty: 'fallback',
+      },
+    });
+
+    const decorative = def.derive(
+      'decorative',
+      (read) => read.get(props.a11yMode) === 'decorative'
+    );
+    const source = def.derive('source', (read) => {
+      const requested = read.get(props.source);
+      const isDecorative = read.get(decorative);
+      const hasAlt = read.get(props.alternativeText) !== '';
+      const valid = isDecorative ? !hasAlt : hasAlt;
+      return requested !== '' && valid ? requested : '';
+    });
+    const loadingStatus = def.state.define<ImageStatus>('loadingStatus', {
+      initialize: () => 'idle',
+    });
+    const loadingStatusChange =
+      def.expose.event<ImageRootStatusChangePayload>('loadingStatusChange');
+
+    const handleStatus = def.action<[ImageStatus], void>('handleStatus', (run, status) => {
+      const previousStatus = run.get(loadingStatus);
+      if (previousStatus === status) return;
+      run.set(loadingStatus, status);
+      run.emit(loadingStatusChange, {
+        source: run.get(source),
+        previousStatus,
+        status,
+      });
+    });
+
+    def.native.imageView({
+      src: props.source,
+      alt: props.alternativeText,
+      decorative,
+      fit: props.fit,
+      onStatus: handleStatus,
+    });
+
+    def.expose.state('source', source);
+    def.expose.state('loadingStatus', loadingStatus);
+    def.expose.state('fit', props.fit);
+
+    return { source, loadingStatus, fit: props.fit, loadingStatusChange };
+  },
+  projectHandle(_captured, setupResult) {
+    return { ...setupResult, render: () => null } as ImageRootHookResult;
+  },
 });
 
 export const imageRoot = definePrototype({
   name: 'base-image-root',
-  modules: asImageRoot.modules,
-  setup: setupImageRoot,
+  setup() {
+    asImageRoot();
+    return (r) => r.nativeControl();
+  },
 });
 
 export default imageRoot;
