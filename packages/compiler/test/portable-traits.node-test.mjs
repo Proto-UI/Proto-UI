@@ -168,13 +168,25 @@ test('native hosts reject a control label whose text or press the target cannot 
   const label = (edit) => {
     const { component } = authoredSource(nativeSource, 'NativeControlLabel', 'NativeControlLabel');
     const ir = structuredClone(component);
-    edit?.(ir.view, ir.view.source);
+    edit?.(ir.view, ir.view.source, ir);
     return ir;
   };
   const button = (view, source) =>
     view.children.push({ kind: 'element', tag: 'button', source, children: [...view.children] });
   const slot = (view, source) => view.children.push({ kind: 'slot', source });
   const pressed = (view) => (view.tag = 'button');
+  const activated = (view, source, ir) => {
+    ir.behaviors.push({
+      binding: { id: 'activate', name: 'activate', type: 'unit', source },
+      phase: 'action',
+      params: [],
+      dependencies: [],
+      body: [{ kind: 'return', source }],
+    });
+    ir.capabilities.push({ kind: 'accessible', inputs: [], callback: 'activate', source });
+  };
+  const heading = (view, source, ir) =>
+    ir.capabilities.push({ kind: 'accessible', inputs: [], meta: { role: 'heading' }, source });
   for (const [target, emit] of [
     ['GPUI', emitGpui],
     ['Flutter', emitFlutter],
@@ -183,6 +195,7 @@ test('native hosts reject a control label whose text or press the target cannot 
     for (const [edit, message] of [
       [slot, /a naming control label must render all of its own text; this slot/],
       [pressed, /an activating control label cannot also contain press input/],
+      [activated, /an activating control label cannot also contain press input/],
       // Flutter's gesture arena already gives a nested press to the nested button alone.
       [button, target === 'GPUI' && /an activating control label cannot also contain press input/],
     ]) {
@@ -195,6 +208,9 @@ test('native hosts reject a control label whose text or press the target cannot 
         );
     }
   }
+  // AccessKit reads the text of a label from its value, and of any other role from its name.
+  assert.match(emitGpui(label()), /role\(g::Role::Label\)[^]*aria_value\(label_text/);
+  assert.match(emitGpui(label(heading)), /role\(g::Role::Heading\)[^]*aria_label\(label_text/);
 });
 
 test('GPUI 保留原生焦点句柄与常量样式规则的独立支持范围', () => {
