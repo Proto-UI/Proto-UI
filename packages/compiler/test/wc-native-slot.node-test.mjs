@@ -722,3 +722,35 @@ test('Web Components applies style-rule tokens directly to slot-root host, prese
     await window.happyDOM.close();
   }
 });
+
+test('an accessible slot root needs a host element to carry it', async () => {
+  const [{ emitReact }, { emitVue2 }, { emitVue3 }, { emitWebComponents }] = await Promise.all([
+    import('@proto.ui/compiler/targets/react'),
+    import('@proto.ui/compiler/targets/vue2'),
+    import('@proto.ui/compiler/targets/vue3'),
+    import('@proto.ui/compiler/targets/web-components'),
+  ]);
+  const ir = {
+    ...baseIR,
+    id: 'named-slot',
+    name: 'NamedSlot',
+    props: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    capabilities: [
+      {
+        kind: 'accessible',
+        source,
+        inputs: [{ name: 'name', fn: 'label' }],
+        meta: { role: 'region' },
+      },
+    ],
+    behaviors: [beh('label', 'text', 'pure', [], [ret(textLit('Results'))])],
+    view: { kind: 'slot', source },
+  };
+  assert.match(emitWebComponents(ir), /this\.setAttribute\("aria-label", "Results"\)/);
+  for (const emit of [emitReact, emitVue2, emitVue3])
+    assert.throws(() => emit(ir), /accessible on a root that is not an element/);
+});

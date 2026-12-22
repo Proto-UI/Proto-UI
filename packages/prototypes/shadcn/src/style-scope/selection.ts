@@ -1,5 +1,5 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
-import { SHADCN_STYLE_SCOPE_04 } from './authoring';
+import { SHADCN_STYLE_SCOPE_04, type ShadcnStyleScopeValue04 } from './authoring';
 import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
@@ -51,7 +51,17 @@ export function setupShadcnStyleSelection<
   });
   const sync = (run: RunHandle<Props>) => {
     const explicit = normalizeShadcnStyle(run.props.getRaw().styleProfile);
-    const inherited = run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null;
+    const inherited04 = (
+      run.context.tryRead(SHADCN_STYLE_SCOPE_04 as never) as
+        | { value?: ShadcnStyleScopeValue04 }
+        | undefined
+    )?.value;
+    const inherited =
+      inherited04 !== undefined
+        ? inherited04 === 'inherit'
+          ? null
+          : inherited04
+        : (run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null);
     const next = explicit ?? inherited ?? compatibilityStyle;
     if (options.supportedStyles !== undefined && !options.supportedStyles.includes(next)) {
       throw new Error(`[shadcn-style-scope] Unsupported style for this consumer: ${next}`);
@@ -59,6 +69,7 @@ export function setupShadcnStyleSelection<
     selected.set(next, 'reason: shadcn style selection');
   };
   def.context.trySubscribe(SHADCN_STYLE_SCOPE, sync);
+  def.context.trySubscribe(SHADCN_STYLE_SCOPE_04 as never, sync);
   def.props.watchRaw(['styleProfile'], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
