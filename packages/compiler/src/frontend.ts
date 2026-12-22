@@ -250,6 +250,83 @@ function mapsAuthoringModule(pattern: string): boolean {
   );
 }
 
+// --- Compiler-owned declarations shared by every Program ---
+
+const isPreludeDeclaration = (file: string): boolean =>
+  isCanonicalTsPath(file, PRELUDE_PATH) || isCanonicalTsPath(file, AUTHORING_DECLARATIONS);
+
+/** TypeScript's own list of the options that decide how a file is parsed and bound. */
+const sourceFileOptionsKey = ts.createDocumentRegistry().getKeyForCompilationSettings;
+const MAX_SHARED_DECLARATIONS = 16;
+const sharedDeclarations = new Map<string, ts.SourceFile>();
+
+/**
+ * One parsed and bound file for every Program that reads the same declaration text under the
+ * same parse and bind options, as TypeScript's document registry shares them. A checker keeps
+ * its results outside the tree. The key holds the digest of the text this Program read, so an
+ * edited declaration never meets an earlier parse. The least recently used entry leaves at the
+ * cap.
+ */
+function sharedDeclaration(
+  fileName: string,
+  { sha256, text }: FileSnapshot,
+  options: ts.CompilerOptions,
+  parse: ts.ScriptTarget | ts.CreateSourceFileOptions
+): ts.SourceFile {
+  const key = [
+    fileName,
+    sha256,
+    typeof parse === 'object' ? parse.impliedNodeFormat : undefined,
+    // The base of `paths` follows the project and only decides module resolution.
+    sourceFileOptionsKey({ ...options, pathsBasePath: undefined }),
+  ].join('\0');
+  const file = sharedDeclarations.get(key) ?? ts.createSourceFile(fileName, text, parse, true);
+  sharedDeclarations.delete(key);
+  sharedDeclarations.set(key, file);
+  if (sharedDeclarations.size > MAX_SHARED_DECLARATIONS)
+    sharedDeclarations.delete(sharedDeclarations.keys().next().value!);
+  return file;
+}
+
+/** A module that declares nothing outside itself. */
+const isSelfContainedModule = (file: ts.SourceFile): boolean =>
+  ts.isExternalModule(file) &&
+  !file.statements.some(
+    (statement) =>
+      ts.isNamespaceExportDeclaration(statement) ||
+      (ts.isModuleDeclaration(statement) &&
+        (ts.isStringLiteral(statement.name) ||
+          (statement.flags & ts.NodeFlags.GlobalAugmentation) !== 0))
+  );
+
+/**
+ * Semantic diagnostics of the Program without checking the compiler's own declarations again.
+ * On their own they are clean under every module option, which `frontend.node-test.mjs`
+ * proves. Only a missing or replaced compiler file, or another file that declares globals or
+ * augments a module, can change that; then the whole Program is checked.
+ */
+function semanticDiagnostics(program: ts.Program): readonly ts.Diagnostic[] {
+  const record = programRecords.get(program)!,
+    files = program.getSourceFiles();
+  const settled =
+    record.missing.length === 0 &&
+    files.every((file) => {
+      const prelude = isPreludeDeclaration(file.fileName);
+      return (
+        (prelude || isSelfContainedModule(file)) &&
+        (!(prelude || isTrustedRuntimeImplementationSource(file.fileName)) ||
+          record.files.get(path.resolve(file.fileName))?.sourceKind === 'disk')
+      );
+    });
+  return settled
+    ? ts.sortAndDeduplicateDiagnostics(
+        files
+          .filter((file) => !isPreludeDeclaration(file.fileName))
+          .flatMap((file) => program.getSemanticDiagnostics(file))
+      )
+    : program.getSemanticDiagnostics();
+}
+
 export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const cwd = path.resolve(input.currentDirectory ?? process.cwd());
   const abs = (file: string) => path.resolve(cwd, file);
@@ -452,7 +529,10 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     }
     const absPath = abs(name),
-      sourceFile = ts.createSourceFile(normalizeTsPath(absPath), text, languageVersion, true);
+      fileName = normalizeTsPath(absPath),
+      sourceFile = isPreludeDeclaration(fileName)
+        ? sharedDeclaration(fileName, files.get(absPath)!, options, languageVersion)
+        : ts.createSourceFile(fileName, text, languageVersion, true);
     for (const ref of sourceFile.referencedFiles) {
       const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
@@ -1867,7 +1947,7 @@ export function analyzeProtoProgram(
     ...syntactic,
     ...program.getOptionsDiagnostics(),
     ...program.getGlobalDiagnostics(),
-    ...program.getSemanticDiagnostics(),
+    ...semanticDiagnostics(program),
   ]) {
     const file = diag.file,
       targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
