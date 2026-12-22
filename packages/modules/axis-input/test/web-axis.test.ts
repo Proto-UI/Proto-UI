@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWebMoveGestureHost } from '../../../adapters/base/src/gestures/web-move-gesture-host';
-import {
-  bindAxis,
-  type AxisGeometryHost,
-  type AxisLayoutFrame,
-  type AxisSample,
-} from '../src/web';
+import { bindAxis, type AxisGeometryHost, type AxisLayoutFrame, type AxisSample } from '../src/web';
 
 describe('bindAxis configuration changes', () => {
   it('reports configuration-changed when reverse toggles before the geometry listener', () => {
@@ -85,7 +80,9 @@ describe('bindAxis configuration changes', () => {
     const geometryRoot = {
       ownerDocument,
       isConnected: true,
-      getBoundingClientRect() { return bounds; },
+      getBoundingClientRect() {
+        return bounds;
+      },
     } as unknown as HTMLElement;
     const root = {
       ownerDocument,
@@ -93,9 +90,13 @@ describe('bindAxis configuration changes', () => {
       addEventListener(type: string, fn: (event: PointerEvent) => void) {
         listeners.set(type, fn);
       },
-      getBoundingClientRect() { throw new Error('input is not the geometry root'); },
+      getBoundingClientRect() {
+        throw new Error('input is not the geometry root');
+      },
       setPointerCapture() {},
-      hasPointerCapture() { return true; },
+      hasPointerCapture() {
+        return true;
+      },
       releasePointerCapture() {},
     } as unknown as HTMLElement;
     const geometry: AxisGeometryHost = {
@@ -110,19 +111,37 @@ describe('bindAxis configuration changes', () => {
     };
     const reports: AxisSample[] = [];
     const life = new AbortController();
-    bindAxis(geometry, root, life.signal, 'both', () => ({}), (sample) => reports.push(sample));
-    const send = (type: string, x: number, y: number) => listeners.get(type)!({
-      pointerId: 1, button: 0, isPrimary: true, clientX: x, clientY: y,
-    } as PointerEvent);
+    bindAxis(
+      geometry,
+      root,
+      life.signal,
+      'both',
+      () => ({}),
+      (sample) => reports.push(sample)
+    );
+    const send = (type: string, x: number, y: number) =>
+      listeners.get(type)!({
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+      } as PointerEvent);
 
     send('pointerdown', 125, 75);
     bounds = { left: 200, top: 150, width: 100, height: 100 };
     send('pointermove', 150, 100);
     send('pointerup', 150, 100);
     send('pointerdown', 225, 175);
-    expect(reports.map(({ phase, ratioX, ratioY, totalX, totalY }) =>
-      [phase, ratioX, ratioY, totalX, totalY]
-    )).toEqual([
+    expect(
+      reports.map(({ phase, ratioX, ratioY, totalX, totalY }) => [
+        phase,
+        ratioX,
+        ratioY,
+        totalX,
+        totalY,
+      ])
+    ).toEqual([
       ['start', 0.25, 0.25, 0, 0],
       ['move', 0.5, 0.5, 0.25, 0.25],
       ['end', 0.5, 0.5, 0.25, 0.25],
@@ -150,8 +169,12 @@ describe('bindAxis configuration changes', () => {
       addEventListener(type: string, fn: (event: PointerEvent) => void) {
         listeners.set(type, fn);
       },
-      setPointerCapture() { captures++; },
-      hasPointerCapture() { return false; },
+      setPointerCapture() {
+        captures++;
+      },
+      hasPointerCapture() {
+        return false;
+      },
       releasePointerCapture() {},
     } as unknown as HTMLElement;
     const geometry: AxisGeometryHost = {
@@ -165,9 +188,20 @@ describe('bindAxis configuration changes', () => {
       listen() {},
     };
     const reports: AxisSample[] = [];
-    bindAxis(geometry, root, life.signal, 'both', () => ({}), (sample) => reports.push(sample));
+    bindAxis(
+      geometry,
+      root,
+      life.signal,
+      'both',
+      () => ({}),
+      (sample) => reports.push(sample)
+    );
     listeners.get('pointerdown')!({
-      pointerId: 1, button: 0, isPrimary: true, clientX: 25, clientY: 25,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+      clientX: 25,
+      clientY: 25,
     } as PointerEvent);
     expect(captures).toBe(0);
     expect(reports).toEqual([]);
@@ -321,9 +355,13 @@ function nativePointer(type: string) {
 
 function installCapture(element: HTMLElement) {
   const captured = new Set<number>();
-  element.setPointerCapture = (id) => { captured.add(id); };
+  element.setPointerCapture = (id) => {
+    captured.add(id);
+  };
   element.hasPointerCapture = (id) => captured.has(id);
-  element.releasePointerCapture = (id) => { captured.delete(id); };
+  element.releasePointerCapture = (id) => {
+    captured.delete(id);
+  };
 }
 
 function nativeCollisionFixture() {
@@ -343,7 +381,14 @@ function nativeCollisionFixture() {
   };
   const reports: AxisSample[] = [];
   const life = new AbortController();
-  bindAxis(geometry, input, life.signal, 'both', () => ({}), (sample) => reports.push(sample));
+  bindAxis(
+    geometry,
+    input,
+    life.signal,
+    'both',
+    () => ({}),
+    (sample) => reports.push(sample)
+  );
   const moves: string[] = [];
   const moveLease = createWebMoveGestureHost().attach({
     target: moveTarget,
@@ -372,8 +417,14 @@ function nativeCollisionFixture() {
         current: () => ({ generation: 1, revision: 1, measurable: true, bounds }),
         listen() {},
       };
-      bindAxis(recoveryGeometry, target, recoveryLife.signal, 'both', () => ({}),
-        (sample) => recoveryReports.push(sample));
+      bindAxis(
+        recoveryGeometry,
+        target,
+        recoveryLife.signal,
+        'both',
+        () => ({}),
+        (sample) => recoveryReports.push(sample)
+      );
       return { target, reports: recoveryReports, life: recoveryLife };
     },
     dispose() {
@@ -393,9 +444,13 @@ describe('bindAxis ownership and physical geometry', () => {
       addEventListener(type: string, listener: (event: PointerEvent) => void) {
         listeners.set(type, listener);
       },
-      getBoundingClientRect() { throw new Error('unexpected input measurement'); },
+      getBoundingClientRect() {
+        throw new Error('unexpected input measurement');
+      },
       setPointerCapture() {},
-      hasPointerCapture() { return true; },
+      hasPointerCapture() {
+        return true;
+      },
       releasePointerCapture() {},
     } as unknown as HTMLElement;
     const bounds = { left: 0, top: 0, width: 100, height: 100 };
@@ -405,10 +460,22 @@ describe('bindAxis ownership and physical geometry', () => {
     };
     const reports: AxisSample[] = [];
     const life = new AbortController();
-    bindAxis(geometry, root, life.signal, 'horizontal', () => ({}), (sample) => reports.push(sample));
-    const send = (type: string, x: number) => listeners.get(type)!({
-      pointerId: 1, button: 0, isPrimary: true, clientX: x, clientY: 0,
-    } as PointerEvent);
+    bindAxis(
+      geometry,
+      root,
+      life.signal,
+      'horizontal',
+      () => ({}),
+      (sample) => reports.push(sample)
+    );
+    const send = (type: string, x: number) =>
+      listeners.get(type)!({
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        clientX: x,
+        clientY: 0,
+      } as PointerEvent);
 
     send('pointerdown', 25);
     bounds.left = 100;
@@ -436,9 +503,16 @@ describe('bindAxis ownership and physical geometry', () => {
     expect(fixture.calls.measurements).toBe(1);
     fixture.send('pointerdown', 1, 225, 175);
     expect(fixture.calls.measurements).toBe(2);
-    expect(fixture.reports.map(({ phase, revision, ratioX, ratioY, totalX, totalY }) =>
-      [phase, revision, ratioX, ratioY, totalX, totalY]
-    )).toEqual([
+    expect(
+      fixture.reports.map(({ phase, revision, ratioX, ratioY, totalX, totalY }) => [
+        phase,
+        revision,
+        ratioX,
+        ratioY,
+        totalX,
+        totalY,
+      ])
+    ).toEqual([
       ['start', 1, 0.25, 0.25, 0, 0],
       ['move', 2, 0.5, 0.5, 0.25, 0.25],
       ['end', 2, 0.5, 0.5, 0.25, 0.25],
@@ -533,7 +607,8 @@ describe('bindAxis ownership and physical geometry', () => {
     };
     fixture.send('pointermove');
     expect(fixture.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-      ['start', ''], ['cancel', 'configuration-changed'],
+      ['start', ''],
+      ['cancel', 'configuration-changed'],
     ]);
   });
 
@@ -548,7 +623,8 @@ describe('bindAxis ownership and physical geometry', () => {
     };
     fixture.send('pointermove');
     expect(fixture.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-      ['start', ''], ['cancel', 'invalid-geometry'],
+      ['start', ''],
+      ['cancel', 'invalid-geometry'],
     ]);
   });
 
@@ -651,9 +727,10 @@ describe('bindAxis ownership and physical geometry', () => {
       const other = axisFixture(document);
       if (condition === 'disabled') first.configuration.disabled = true;
       else if (condition === 'unmeasurable') first.replaceFrame({ measurable: false }, false);
-      else if (condition === 'capture-failed') first.hooks.capture = () => {
-        throw undefined;
-      };
+      else if (condition === 'capture-failed')
+        first.hooks.capture = () => {
+          throw undefined;
+        };
       else first.hooks.capture = () => first.life.abort();
       const event = {
         pointerId: 1,
@@ -772,7 +849,8 @@ describe('bindAxis ownership and physical geometry', () => {
     first.dispatch('lostpointercapture', event);
     other.dispatch('lostpointercapture', event);
     expect(other.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-      ['start', ''], ['cancel', 'lostpointercapture'],
+      ['start', ''],
+      ['cancel', 'lostpointercapture'],
     ]);
     first.life.abort();
   });
@@ -832,7 +910,10 @@ describe('bindAxis ownership and physical geometry', () => {
     fixture.send('lostpointercapture');
     fixture.send('lostpointercapture');
     expect(fixture.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-      ['start', ''], ['end', ''], ['start', ''], ['move', ''],
+      ['start', ''],
+      ['end', ''],
+      ['start', ''],
+      ['move', ''],
       ['cancel', 'lostpointercapture'],
     ]);
   });
@@ -850,7 +931,8 @@ describe('bindAxis ownership and physical geometry', () => {
     first.input.ownerDocument = testDocument();
     first.send('pointermove');
     expect(first.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-      ['start', ''], ['cancel', 'invalid-geometry'],
+      ['start', ''],
+      ['cancel', 'invalid-geometry'],
     ]);
     expect(nestedCaptures).toBe(0);
     other.send('pointerdown');
@@ -906,7 +988,8 @@ describe('bindAxis ownership and physical geometry', () => {
         }
         expect(fixture.moves).toEqual(['start', 'move']);
         expect(fixture.reports.map(({ phase, reason }) => [phase, reason])).toEqual([
-          ['start', ''], ['cancel', 'invalid-geometry'],
+          ['start', ''],
+          ['cancel', 'invalid-geometry'],
         ]);
         recovery.target.dispatchEvent(nativePointer('pointerdown'));
         expect(recovery.reports.map(({ phase }) => phase)).toEqual(['start']);
@@ -950,7 +1033,8 @@ describe('bindAxis ownership and physical geometry', () => {
         };
         fixture.input.dispatchEvent(nativePointer('pointerdown'));
         expect(fixture.moves).toEqual([
-          'start', type === 'pointermove' ? 'move' : type === 'pointerup' ? 'end' : 'cancel',
+          'start',
+          type === 'pointermove' ? 'move' : type === 'pointerup' ? 'end' : 'cancel',
         ]);
         expect(fixture.reports).toEqual([]);
         expect(recovery.reports.map(({ phase }) => phase)).toEqual(['start']);
@@ -976,5 +1060,74 @@ describe('bindAxis ownership and physical geometry', () => {
     fixture.configuration.disabled = false;
     fixture.send('pointerup');
     expect(fixture.reports.map(({ phase }) => phase)).toEqual(['start', 'end', 'start', 'end']);
+  });
+});
+
+describe('bindAxis direction and readOnly', () => {
+  const contact = (mode: string, options: () => object) => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const bounds = { left: 0, top: 0, width: 100, height: 100 } as DOMRect;
+    root.setPointerCapture = root.releasePointerCapture = () => {};
+    root.hasPointerCapture = () => true;
+    root.getBoundingClientRect = () => bounds;
+    const reports: AxisSample[] = [];
+    const life = new AbortController();
+    bindAxis(
+      {
+        current: () => ({ generation: 1, revision: 1, measurable: true, bounds, root }),
+        listen() {},
+      },
+      root,
+      life.signal,
+      mode,
+      options,
+      (sample) => reports.push(sample)
+    );
+    return {
+      reports,
+      send(type: string, clientX: number, clientY: number) {
+        const event = new MouseEvent(type, { clientX, clientY, button: 0 });
+        Object.assign(event, { pointerId: 1, isPrimary: true });
+        root.dispatchEvent(event);
+      },
+      end() {
+        life.abort();
+        root.remove();
+      },
+    };
+  };
+
+  it('counts a right-to-left horizontal axis from the right and leaves the vertical one alone', () => {
+    const { reports, send, end } = contact('both', () => ({ direction: 'rtl' }));
+    send('pointerdown', 20, 20);
+    send('pointermove', 30, 30);
+    end();
+    expect(reports.slice(0, 2)).toMatchObject([
+      { phase: 'start', ratioX: 0.8, ratioY: 0.2 },
+      { phase: 'move', ratioX: 0.7, ratioY: 0.3, deltaX: -0.1, deltaY: 0.1 },
+    ]);
+  });
+
+  it('ignores direction on a vertical axis', () => {
+    let direction = 'ltr';
+    const { reports, send, end } = contact('vertical', () => ({ direction }));
+    send('pointerdown', 20, 20);
+    direction = 'rtl';
+    send('pointermove', 30, 30);
+    end();
+    expect(reports.slice(0, 2)).toMatchObject([{ phase: 'start' }, { phase: 'move', ratioY: 0.3 }]);
+  });
+
+  it('starts no gesture while read-only and cancels a held one', () => {
+    let readOnly = true;
+    const { reports, send, end } = contact('horizontal', () => ({ readOnly }));
+    send('pointerdown', 20, 20);
+    expect(reports).toEqual([]);
+    readOnly = false;
+    send('pointerdown', 20, 20);
+    readOnly = true;
+    send('pointermove', 30, 20);
+    end();
+    expect(reports).toMatchObject([{ phase: 'start' }, { phase: 'cancel', reason: 'disabled' }]);
   });
 });

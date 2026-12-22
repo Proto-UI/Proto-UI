@@ -32,12 +32,20 @@ export interface AxisGeometryHost {
   listen(signal: AbortSignal, listener: (frame: AxisLayoutFrame) => void): void;
 }
 
+const FLIP_X = 1;
+const FLIP_Y = 2;
+
 export function bindAxis(
   geometry: AxisGeometryHost,
   root: HTMLElement,
   signal: AbortSignal,
   mode: string,
-  config: () => { reverse?: boolean; disabled?: boolean },
+  options: () => {
+    reverse?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    direction?: string;
+  },
   report: (sample: AxisSample) => void
 ) {
   type FrameIdentity = {
@@ -66,8 +74,14 @@ export function bindAxis(
     firstY: number;
     x: number;
     y: number;
-    reverse: boolean;
+    flip: number;
     last: AxisSample;
+  };
+  /** `flip` names the axes that count down: one bit each, so one comparison sees any change. */
+  const config = () => {
+    const { reverse = false, disabled, readOnly, direction } = options();
+    const flipX = reverse !== (mode !== 'vertical' && direction === 'rtl');
+    return { disabled: disabled || readOnly, flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0) };
   };
   let pending: Pending | undefined;
   let contact: Contact | undefined;
@@ -135,15 +149,14 @@ export function bindAxis(
   const validAttempt = (
     attempt: Pending,
     frame: FrameIdentity,
-    reverse: boolean,
+    flip: number,
     inputDocument: Document,
     geometryDocument: Document | undefined
   ) => {
     if (!pendingIsLive(attempt) || !matchesFrame(frame, geometry.current())) return false;
     if (!pendingIsLive(attempt)) return false;
     const latest = config();
-    if (!pendingIsLive(attempt) || latest.disabled || (latest.reverse ?? false) !== reverse)
-      return false;
+    if (!pendingIsLive(attempt) || latest.disabled || latest.flip !== flip) return false;
     if (
       !matchesFrame(frame, geometry.current()) ||
       !connected(inputDocument, frame.root, geometryDocument) ||
@@ -151,11 +164,7 @@ export function bindAxis(
     )
       return false;
     const finalConfig = config();
-    return (
-      pendingIsLive(attempt) &&
-      !finalConfig.disabled &&
-      (finalConfig.reverse ?? false) === reverse
-    );
+    return pendingIsLive(attempt) && !finalConfig.disabled && finalConfig.flip === flip;
   };
 
   function start(event: PointerEvent) {
@@ -208,7 +217,7 @@ export function bindAxis(
       const geometryDocument = identity.root?.ownerDocument;
       attempt.geometryDocument = geometryDocument;
       attempt.frame = identity;
-      const { disabled, reverse = false } = config();
+      const { disabled, flip } = config();
       if (
         !pendingIsLive(attempt) ||
         disabled ||
@@ -230,20 +239,21 @@ export function bindAxis(
         !pendingIsLive(attempt) ||
         (mode !== 'vertical' && b.width <= 0) ||
         (mode !== 'horizontal' && b.height <= 0) ||
-        !validAttempt(attempt, identity, reverse, inputDocument, geometryDocument)
+        !validAttempt(attempt, identity, flip, inputDocument, geometryDocument)
       )
         return;
 
       const x = event.clientX;
       const y = event.clientY;
-      const ratio = (pos: number) => Math.max(0, Math.min(1, reverse ? 1 - pos : pos));
+      const ratio = (pos: number, axis: number) =>
+        Math.max(0, Math.min(1, flip & axis ? 1 - pos : pos));
       const facts: AxisSample = {
         generation: identity.generation,
         revision: identity.revision,
         phase: 'start',
         reason: '',
-        ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width),
-        ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height),
+        ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width, FLIP_X),
+        ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height, FLIP_Y),
         deltaX: 0,
         deltaY: 0,
         totalX: 0,
@@ -251,14 +261,17 @@ export function bindAxis(
       };
       if (!pendingIsLive(attempt)) return;
       try {
-        if (!withPointerCapture(lease, () => {
-          attempt.captureAttempted = true;
-          root.setPointerCapture(attempt.id);
-        })) return;
+        if (
+          !withPointerCapture(lease, () => {
+            attempt.captureAttempted = true;
+            root.setPointerCapture(attempt.id);
+          })
+        )
+          return;
       } catch {
         return;
       }
-      if (!validAttempt(attempt, identity, reverse, inputDocument, geometryDocument)) return;
+      if (!validAttempt(attempt, identity, flip, inputDocument, geometryDocument)) return;
       if (!consumePointerEvent(lease, event)) return;
       contact = {
         id: attempt.id,
@@ -272,7 +285,7 @@ export function bindAxis(
         y,
         firstX: x,
         firstY: y,
-        reverse,
+        flip,
         last: facts,
       };
       pending = undefined;
@@ -319,9 +332,9 @@ export function bindAxis(
     const identity: FrameIdentity | undefined = frame?.measurable
       ? { generation: frame.generation, revision: frame.revision, root: frame.root }
       : undefined;
-    const { disabled, reverse = false } = config();
+    const { disabled, flip } = config();
     if (contact !== held) return;
-    if (disabled || held.reverse !== reverse) {
+    if (disabled || held.flip !== flip) {
       cancel(disabled ? 'disabled' : 'configuration-changed', held);
       return;
     }
@@ -340,7 +353,7 @@ export function bindAxis(
     const observedNotifications = geometryNotifications;
     const finalConfig = config();
     if (contact !== held) return;
-    if (finalConfig.disabled || (finalConfig.reverse ?? false) !== held.reverse) {
+    if (finalConfig.disabled || finalConfig.flip !== held.flip) {
       cancel(finalConfig.disabled ? 'disabled' : 'configuration-changed', held);
       return;
     }
@@ -358,19 +371,20 @@ export function bindAxis(
       if (contact !== held) return;
     }
     const b = held.bounds;
-    const sign = reverse ? -1 : 1;
-    const ratio = (pos: number) => Math.max(0, Math.min(1, reverse ? 1 - pos : pos));
+    const sign = (axis: number) => (flip & axis ? -1 : 1);
+    const ratio = (pos: number, axis: number) =>
+      Math.max(0, Math.min(1, flip & axis ? 1 - pos : pos));
     const facts: AxisSample = {
       generation: identity.generation,
       revision: identity.revision,
       phase,
       reason: '',
-      ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width),
-      ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height),
-      deltaX: mode === 'vertical' ? 0 : (sign * (x - held.x)) / b.width,
-      deltaY: mode === 'horizontal' ? 0 : (sign * (y - held.y)) / b.height,
-      totalX: mode === 'vertical' ? 0 : (sign * (x - held.firstX)) / b.width,
-      totalY: mode === 'horizontal' ? 0 : (sign * (y - held.firstY)) / b.height,
+      ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width, FLIP_X),
+      ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height, FLIP_Y),
+      deltaX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.x)) / b.width,
+      deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / b.height,
+      totalX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width,
+      totalY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height,
     };
     held.x = x;
     held.y = y;
@@ -445,11 +459,11 @@ export function bindAxis(
       invalidatePending(attempt.id);
     const held = contact;
     if (!held) return;
-    const { disabled, reverse = false } = config();
+    const { disabled, flip } = config();
     if (contact !== held) return;
     if (
       disabled ||
-      held.reverse !== reverse ||
+      held.flip !== flip ||
       !frame.measurable ||
       frame.generation !== held.generation ||
       frame.root !== held.geometryRoot ||
@@ -457,11 +471,7 @@ export function bindAxis(
       !ownsPointer(held.lease)
     )
       cancel(
-        disabled
-          ? 'disabled'
-          : held.reverse !== reverse
-            ? 'configuration-changed'
-            : 'invalid-geometry',
+        disabled ? 'disabled' : held.flip !== flip ? 'configuration-changed' : 'invalid-geometry',
         held
       );
   });

@@ -2559,7 +2559,8 @@ function lowerLocalBody({
           }
         }
         const axisOptionEntries = axisCap.inputs
-          .filter((input) => input.name === 'reverse' || input.name === 'disabled')
+          // A new epoch reaches the gesture as a new geometry revision.
+          .filter((input) => input.name !== 'epoch')
           .map((input) => property(input.name, read(input.fn, snapshot)));
         const readAxisOptions = arrow(
           block([
