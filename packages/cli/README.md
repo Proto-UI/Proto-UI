@@ -27,6 +27,12 @@ npx @proto.ui/cli brutalist --styles-dir ./src/styles
 npx @proto.ui/cli tokens --input ./proto-ui/prototypes --out ./src/styles/proto-ui-tokens.generated.css
 ```
 
+## Generated facade emission contract
+
+The component facades and other generated source written by `proto-ui add` (TypeScript `.ts` and JavaScript `.js` files, including per-host facade files and the root `index` entry) are governed by the same draft 0.4 emission contract, [C-COMPILER-FOUNDATION-0001](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml), that governs the 0.4 compiler's generated programs. The npm package name is unchanged: the legacy CLI remains installed as `@proto.ui/cli` (providing the `proto-ui` binary), with no additional package or dependency required.
+
+Generated facades are generated source. Do not edit them by hand; regenerate them with `proto-ui add` when components or configuration change. Because their emission is governed by that contract, canonical printer formatting (such as string quoting, spacing, and statement layout produced by the TypeScript printer) can change across contract-governed releases even when the exported bindings stay the same, so consumers should depend on the exported API rather than exact source formatting. Host and preset facade generators are migrating to canonical printer output under this contract; this scope statement does not assert that every host facade or style preset has already migrated.
+
 ## Required package versions
 
 `proto-ui add` installs official Adapter and Prototype packages matching the CLI's exact release version. Before installing or writing facades, it validates existing `@proto.ui/*` declarations (dependencies, devDependencies, peerDependencies, optionalDependencies) and fails without modifying the project on version mismatches or conflicting declarations. Use `--no-install` to generate facades before running your package manager.
