@@ -92,6 +92,12 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     exportName: 'default',
     componentName: 'LiquidGlassTabsContent',
   },
+  {
+    id: 'brutalist-image-root',
+    source: 'packages/prototypes/brutalist/src/image/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistImageRoot',
+  },
 ]);
 
 /** @type {readonly CompiledWcEntry[]} */
@@ -504,7 +510,45 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   },
 
-  // ── Staged: compiled & drift-guarded (0 B production bundle leak) (45) ─────
+  // ── Live: Wave 4B & 4C display/layout roots (14) ──────────────────────────
+  ...[
+    ['shadcn-text-root', 'shadcn/src/text/root.proto.ts', 'ShadcnTextRoot'],
+    ['shadcn-live-region-root', 'shadcn/src/live-region/root.proto.ts', 'ShadcnLiveRegionRoot'],
+    ['shadcn-label-root', 'shadcn/src/label/root.proto.ts', 'ShadcnLabelRoot'],
+    ['shadcn-card-root', 'shadcn/src/card/root.proto.ts', 'ShadcnCardRoot'],
+    ['shadcn-input-shell-root', 'shadcn/src/input-shell/root.proto.ts', 'ShadcnInputShellRoot'],
+    ['duostrap-text-root', 'duostrap/src/text/root.proto.ts', 'DuostrapTextRoot'],
+    [
+      'duostrap-live-region-root',
+      'duostrap/src/live-region/root.proto.ts',
+      'DuostrapLiveRegionRoot',
+    ],
+    ['liquid-glass-text-root', 'liquid-glass/src/text/root.proto.ts', 'LiquidGlassTextRoot'],
+    ['brutalist-separator-root', 'brutalist/src/separator/root.proto.ts', 'BrutalistSeparatorRoot'],
+    ['duostrap-separator-root', 'duostrap/src/separator/root.proto.ts', 'DuostrapSeparatorRoot'],
+    [
+      'liquid-glass-separator-root',
+      'liquid-glass/src/separator/root.proto.ts',
+      'LiquidGlassSeparatorRoot',
+    ],
+    ['shadcn-image-root', 'shadcn/src/image/root.proto.ts', 'ShadcnImageRoot'],
+    ['liquid-glass-image-root', 'liquid-glass/src/image/root.proto.ts', 'LiquidGlassImageRoot'],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: 'previewer-wc',
+  })),
+
+  // ── Staged: compiled & drift-guarded (0 B production bundle leak) (46) ─────
+  {
+    id: 'base-checkbox-indicator',
+    source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
   {
     id: 'base-button',
