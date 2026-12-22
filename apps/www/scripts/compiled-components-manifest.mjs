@@ -514,7 +514,6 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
   ...[
     ['shadcn-text-root', 'shadcn/src/text/root.proto.ts', 'ShadcnTextRoot'],
     ['shadcn-live-region-root', 'shadcn/src/live-region/root.proto.ts', 'ShadcnLiveRegionRoot'],
-    ['shadcn-label-root', 'shadcn/src/label/root.proto.ts', 'ShadcnLabelRoot'],
     ['shadcn-card-root', 'shadcn/src/card/root.proto.ts', 'ShadcnCardRoot'],
     ['shadcn-input-shell-root', 'shadcn/src/input-shell/root.proto.ts', 'ShadcnInputShellRoot'],
     ['duostrap-text-root', 'duostrap/src/text/root.proto.ts', 'DuostrapTextRoot'],
@@ -547,6 +546,13 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
     exportName: 'default',
     componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-label-root',
+    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnLabelRoot',
     surface: 'compiled-interactive-ready',
   },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:

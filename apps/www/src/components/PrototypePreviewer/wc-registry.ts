@@ -44,7 +44,6 @@ import { ShadcnCardHeader } from '../../generated/compiled/wc/shadcn-card-header
 import { ShadcnSurfaceRoot } from '../../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
 import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
-import { ShadcnLabelRoot } from '../../generated/compiled/wc/shadcn-label-root';
 import { ShadcnCardRoot } from '../../generated/compiled/wc/shadcn-card-root';
 import { ShadcnInputShellRoot } from '../../generated/compiled/wc/shadcn-input-shell-root';
 import { ShadcnImageRoot } from '../../generated/compiled/wc/shadcn-image-root';
@@ -286,12 +285,6 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ctor: DuostrapLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
     defaultDisplay: 'block',
-  },
-  'shadcn-label-root': {
-    ctor: ShadcnLabelRoot,
-    propKeys: BASE_LABEL_PROP_KEYS,
-    defaultDisplay: 'inline-block',
-    supportsAssociations: true,
   },
   'shadcn-card-root': {
     ctor: ShadcnCardRoot,
