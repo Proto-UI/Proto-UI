@@ -1,0 +1,533 @@
+// Bounded compiler-analysis report runner (distinct from `test:compiler-analysis`).
+//
+// Preserves the execution primitive of root `test:compiler-analysis`
+// (`node --test --test-concurrency=2 packages/compiler/test/*.node-test.mjs`) while
+// recording per-file results and logs. Independent of PR compiler classification
+// (`scripts/ci/compiler-pr-tests.mjs`) and `check:compiler-gates`.
+//
+// Semantics and selection:
+// - Default selection equals the non-recursive shell glob
+//   `packages/compiler/test/*.node-test.mjs`, sorted, matching test:compiler-analysis.
+// - Each selected file runs as `node --test --test-concurrency=2 <file>` in its own
+//   child process with cwd at the repository root. A fixed-size worker pool
+//   (default concurrency 2) bounds how many files run concurrently, matching the
+//   file-level parallelism of `--test-concurrency=2`.
+// - Node's test runner forwards a test file's own stdout and stderr into the child
+//   process's stdout together with its report. This runner retains the child
+//   process's stdout and stderr streams verbatim and separately per file.
+// - Every selected file runs to completion (no fail-fast skipping of siblings).
+//   Runner exit status is 0 only when all selected files pass; it is 1 when any
+//   child fails (nonzero exit, signal, spawn/log error) or on invalid arguments or
+//   an empty selection.
+//
+// Options (also available via `corepack pnpm@10.32.1 test:compiler-analysis:report -- ...`):
+//   --only <path>       Run only this test file (repeatable). Must be an existing
+//                       regular file inside the repository. Overrides the default
+//                       glob before --skip filtering. Paths are reported relative
+//                       to the repository root with `/` separators.
+//   --skip <path>       Exclude this test file (repeatable). Applies to both the
+//                       default glob and --only lists. Skipping an absent file is a
+//                       no-op; producing zero selected files is an error.
+//   --output-dir <dir>  Directory for report.json and files/ artifacts. Defaults
+//                       to a fresh mkdtemp directory under the system temp dir.
+//   --concurrency <n>   Positive integer maximum concurrent child processes
+//                       (default 2). Retains --test-concurrency=2 in each child.
+//   -h, --help          Print this usage summary and exit 0.
+//   Bare '--' tokens are ignored (repository convention for pnpm's '--' separator).
+//
+// Report schema (`schemaVersion: 1`, at `<outputDir>/report.json`):
+//   kind, schemaVersion, status ("running"|"passed"|"failed"), passed (bool|null),
+//   exitCode (0|1|null while running), startedAt, finishedAt, durationMs,
+//   nodeVersion, executable, nodeArgs, removedEnvKeys, defaultGlob, repoRoot,
+//   outputDir, options,
+//   summary { selected, pending, running, completed, passed, failed }, results.
+// Each entry of `results` (stable sorted selection order):
+//   file, status ("pending"|"running"|"passed"|"failed"), passed (bool|null),
+//   startedAt, finishedAt (ISO-8601 strings or null), durationMs (int ms or null),
+//   exitCode (int|null), signal (string|null), error (string|null),
+//   stdoutPath, stderrPath, resultPath (POSIX paths relative to report.json's dir).
+// All JSON writes use same-directory temp write + atomic rename. report.json and
+// per-file JSON are written on initialization, on every child start/finish, and at
+// final completion so callers can inspect partial progress (`status: "running"`,
+// `finishedAt: null`, `passed: null`) without ever reading truncated JSON.
+
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import process from 'node:process';
+import { finished } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+
+export const DEFAULT_GLOB = 'packages/compiler/test/*.node-test.mjs';
+export const DEFAULT_CONCURRENCY = 2;
+export const REPORT_KIND = 'compiler-analysis-report';
+
+const DEFAULT_TEST_DIR = 'packages/compiler/test';
+const DEFAULT_TEST_SUFFIX = '.node-test.mjs';
+const NODE_TEST_ARGS = ['--test', '--test-concurrency=2'];
+// Node's test runner sets NODE_TEST_CONTEXT=child-v8 inside its test worker
+// processes. If a child `node --test` inherits it (e.g. when this runner or a
+// caller runs under node --test), the grandchild runs in child protocol mode,
+// emits no standalone report on stdout and exits 0 even when tests fail.
+// Removing it restores the standalone test:compiler-analysis semantics.
+const REMOVED_ENV_KEYS = ['NODE_TEST_CONTEXT'];
+
+export function compilerTestChildEnv(env = process.env) {
+  const childEnv = { ...env };
+  for (const key of REMOVED_ENV_KEYS) delete childEnv[key];
+  return childEnv;
+}
+
+export const USAGE = `Usage: node scripts/test/run-compiler-analysis-report.mjs [options]
+   or: corepack pnpm@10.32.1 test:compiler-analysis:report -- [options]
+
+Runs compiler test files through \`node --test --test-concurrency=2 <file>\` in a
+bounded worker pool and writes an atomic JSON report plus per-file stdout/stderr
+logs and per-file JSON results. Independent of PR compiler test classification
+and check:compiler-gates; does not change \`test\` or \`test:compiler-analysis\`.
+
+Options:
+  --only <path>         Run only this test file (repeatable). Must be an existing
+                        regular file inside the repository. Without --only, the
+                        selection is packages/compiler/test/*.node-test.mjs
+                        (top-level files, matching test:compiler-analysis).
+  --skip <path>         Exclude this test file (repeatable). Applied to the default
+                        glob or the --only list. An empty result is an error.
+  --output-dir <dir>    Output directory for report.json and files/* artifacts.
+                        Defaults to a fresh directory in the system temp dir.
+  --concurrency <n>     Maximum concurrent test files (positive integer, default 2).
+  -h, --help            Show this help and exit 0.
+
+A bare '--' separator (passed by pnpm run <script> -- <args>) is ignored.
+
+Exit status: 0 when every selected file passes; 1 if any selected child fails or
+on invalid arguments or an empty selection. Per-file exitCode and signal in
+report.json are preserved verbatim from each \`node --test\` child process.
+NODE_TEST_CONTEXT is removed from child env so runs nested inside another
+node --test process never attach to an ancestor child protocol or fake a pass.
+`;
+
+const scriptPath = fileURLToPath(import.meta.url);
+const defaultRepoRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+function isInsideRoot(rootAbs, rel) {
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+function normalizeRepoRelative(rootAbs, raw, label) {
+  if (typeof raw !== 'string' || raw === '' || raw.trim() !== raw || raw.includes('\0')) {
+    throw new Error(`${label} requires a non-empty normalized path, got ${JSON.stringify(raw)}`);
+  }
+  const rel = path.relative(rootAbs, path.resolve(rootAbs, raw));
+  if (!isInsideRoot(rootAbs, rel)) {
+    throw new Error(`${label} path must stay inside the repository root: ${JSON.stringify(raw)}`);
+  }
+  return rel.split(path.sep).join('/');
+}
+
+export function discoverDefaultCompilerTests(root = defaultRepoRoot) {
+  const rootAbs = path.resolve(root);
+  const entries = readdirSync(path.join(rootAbs, DEFAULT_TEST_DIR), { withFileTypes: true });
+  return entries
+    .filter(
+      (entry) =>
+        !entry.isDirectory() &&
+        !entry.name.startsWith('.') &&
+        entry.name.endsWith(DEFAULT_TEST_SUFFIX)
+    )
+    .map((entry) => `${DEFAULT_TEST_DIR}/${entry.name}`)
+    .sort();
+}
+
+export function resolveSelection(root = defaultRepoRoot, { only = [], skip = [] } = {}) {
+  const rootAbs = path.resolve(root);
+  const onlyNormalized = only.map((value) => normalizeRepoRelative(rootAbs, value, '--only'));
+  const skipSet = new Set(skip.map((value) => normalizeRepoRelative(rootAbs, value, '--skip')));
+
+  let candidates;
+  if (onlyNormalized.length > 0) {
+    candidates = [...new Set(onlyNormalized)].sort();
+    for (const file of candidates) {
+      let isFile = false;
+      try {
+        isFile = statSync(path.join(rootAbs, file)).isFile();
+      } catch {
+        isFile = false;
+      }
+      if (!isFile) {
+        throw new Error(`--only test file does not exist or is not a regular file: ${file}`);
+      }
+    }
+  } else {
+    candidates = discoverDefaultCompilerTests(rootAbs);
+  }
+
+  const files = candidates.filter((file) => !skipSet.has(file));
+  if (files.length === 0) {
+    throw new Error(
+      `Empty compiler test selection: no files remain after --only/--skip ` +
+        `(default selection is ${DEFAULT_GLOB})`
+    );
+  }
+
+  return { files, only: onlyNormalized, skip: [...skipSet].sort() };
+}
+
+export function parseArgs(argv) {
+  const options = {
+    only: [],
+    skip: [],
+    outputDir: undefined,
+    concurrency: DEFAULT_CONCURRENCY,
+    help: false,
+  };
+  const valueFlags = new Set(['--only', '--skip', '--output-dir', '--concurrency']);
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--') continue;
+    if (arg === '-h' || arg === '--help') {
+      options.help = true;
+      continue;
+    }
+    if (typeof arg !== 'string' || !arg.startsWith('--')) {
+      throw new Error(
+        `Unknown argument: ${JSON.stringify(arg)} (use --only <path> for each file; see --help)`
+      );
+    }
+    const eq = arg.indexOf('=');
+    const flag = eq === -1 ? arg : arg.slice(0, eq);
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1);
+    if (!valueFlags.has(flag)) {
+      throw new Error(`Unknown option: ${flag} (see --help)`);
+    }
+
+    let value;
+    if (inline !== undefined) {
+      value = inline;
+    } else {
+      value = argv[i + 1];
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error(`${flag} requires a non-empty value`);
+      }
+      i += 1;
+    }
+    if (value === '') {
+      throw new Error(`${flag} requires a non-empty value`);
+    }
+
+    if (flag === '--only') options.only.push(value);
+    else if (flag === '--skip') options.skip.push(value);
+    else if (flag === '--output-dir') options.outputDir = value;
+    else if (flag === '--concurrency') {
+      if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new Error(`--concurrency requires a positive integer, got ${JSON.stringify(value)}`);
+      }
+      options.concurrency = Number(value);
+    }
+  }
+
+  return options;
+}
+
+let tempWriteCounter = 0;
+
+function atomicWriteJson(targetPath, value) {
+  const dir = path.dirname(targetPath);
+  tempWriteCounter += 1;
+  const tmpPath = path.join(
+    dir,
+    `.${path.basename(targetPath)}.${process.pid}.${tempWriteCounter}.tmp`
+  );
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    renameSync(tmpPath, targetPath);
+  } finally {
+    rmSync(tmpPath, { force: true });
+  }
+}
+
+function artifactPaths(index, file) {
+  const digest = createHash('sha256').update(file).digest('hex').slice(0, 12);
+  const base = path.posix.basename(file).replace(/[^A-Za-z0-9._-]/g, '_');
+  const stem = `${String(index + 1).padStart(4, '0')}-${digest}-${base}`;
+  return {
+    stdoutPath: `files/${stem}.stdout.log`,
+    stderrPath: `files/${stem}.stderr.log`,
+    resultPath: `files/${stem}.json`,
+  };
+}
+
+export async function runCompilerAnalysisReport({
+  root = defaultRepoRoot,
+  only = [],
+  skip = [],
+  outputDir,
+  concurrency = DEFAULT_CONCURRENCY,
+  cwd = process.cwd(),
+  env = process.env,
+  execPath = process.execPath,
+  spawnFn = spawn,
+  log = (line) => console.log(line),
+} = {}) {
+  if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
+    throw new Error(`concurrency must be a positive integer, got ${String(concurrency)}`);
+  }
+
+  const rootAbs = path.resolve(root);
+  const childEnv = compilerTestChildEnv(env);
+  // Validate selection before creating the output directory so invalid or empty
+  // selections fail cleanly without leaving partial report artifacts behind.
+  const selection = resolveSelection(rootAbs, { only, skip });
+
+  const outputDirAbs = outputDir
+    ? path.resolve(cwd, outputDir)
+    : mkdtempSync(path.join(tmpdir(), 'pui-compiler-analysis-report-'));
+  mkdirSync(path.join(outputDirAbs, 'files'), { recursive: true });
+
+  const results = selection.files.map((file, index) => ({
+    file,
+    status: 'pending',
+    passed: null,
+    startedAt: null,
+    finishedAt: null,
+    durationMs: null,
+    exitCode: null,
+    signal: null,
+    error: null,
+    ...artifactPaths(index, file),
+  }));
+
+  const reportPath = path.join(outputDirAbs, 'report.json');
+  const totalStartHr = performance.now();
+  const report = {
+    schemaVersion: 1,
+    kind: REPORT_KIND,
+    status: 'running',
+    passed: null,
+    exitCode: null,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    durationMs: null,
+    nodeVersion: process.version,
+    executable: execPath,
+    nodeArgs: [...NODE_TEST_ARGS],
+    removedEnvKeys: [...REMOVED_ENV_KEYS],
+    defaultGlob: DEFAULT_GLOB,
+    repoRoot: rootAbs,
+    outputDir: outputDirAbs,
+    options: {
+      only: selection.only,
+      skip: selection.skip,
+      concurrency,
+    },
+    summary: {
+      selected: results.length,
+      pending: results.length,
+      running: 0,
+      completed: 0,
+      passed: 0,
+      failed: 0,
+    },
+    results,
+  };
+
+  const persistReport = () => {
+    const summary = {
+      selected: results.length,
+      pending: 0,
+      running: 0,
+      completed: 0,
+      passed: 0,
+      failed: 0,
+    };
+    for (const record of results) {
+      if (record.status === 'pending') summary.pending += 1;
+      else if (record.status === 'running') summary.running += 1;
+      else summary.completed += 1;
+      if (record.status === 'passed') summary.passed += 1;
+      else if (record.status === 'failed') summary.failed += 1;
+    }
+    report.summary = summary;
+    atomicWriteJson(reportPath, report);
+  };
+  const persistRecord = (record) => {
+    atomicWriteJson(path.join(outputDirAbs, record.resultPath), record);
+  };
+
+  const finishRecord = (record, startHr, { code, signal, errors }) => {
+    record.finishedAt = new Date().toISOString();
+    record.durationMs = Math.max(0, Math.round(performance.now() - startHr));
+    record.exitCode = typeof code === 'number' ? code : null;
+    record.signal = signal === undefined || signal === null ? null : String(signal);
+    record.error = errors.length > 0 ? errors.join('; ') : null;
+    record.passed = record.exitCode === 0 && record.signal === null && record.error === null;
+    record.status = record.passed ? 'passed' : 'failed';
+    persistReport();
+    persistRecord(record);
+    log(
+      `[compiler-analysis-report] ${record.passed ? 'PASS' : 'FAIL'} ${record.file} ` +
+        `exitCode=${record.exitCode} signal=${record.signal} durationMs=${record.durationMs} ` +
+        `stdout=${record.stdoutPath} stderr=${record.stderrPath}`
+    );
+  };
+
+  persistReport();
+  for (const record of results) persistRecord(record);
+
+  const runOne = async (index) => {
+    const record = results[index];
+    const outStream = createWriteStream(path.join(outputDirAbs, record.stdoutPath));
+    const errStream = createWriteStream(path.join(outputDirAbs, record.stderrPath));
+    const outDone = finished(outStream).then(
+      () => null,
+      (err) => err
+    );
+    const errDone = finished(errStream).then(
+      () => null,
+      (err) => err
+    );
+
+    record.status = 'running';
+    record.startedAt = new Date().toISOString();
+    const startHr = performance.now();
+    persistReport();
+    persistRecord(record);
+
+    let child;
+    try {
+      child = spawnFn(execPath, [...NODE_TEST_ARGS, record.file], {
+        cwd: rootAbs,
+        env: childEnv,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (err) {
+      outStream.end();
+      errStream.end();
+      const [outErr, errErr] = await Promise.all([outDone, errDone]);
+      finishRecord(record, startHr, {
+        code: null,
+        signal: null,
+        errors: [
+          `spawn failed: ${err instanceof Error ? err.message : String(err)}`,
+          ...(outErr ? [outErr.message] : []),
+          ...(errErr ? [errErr.message] : []),
+        ],
+      });
+      return;
+    }
+
+    let spawnError = null;
+    if (typeof child.on === 'function') {
+      child.on('error', (err) => {
+        spawnError = err instanceof Error ? err.message : String(err);
+      });
+    }
+
+    if (child.stdout) child.stdout.pipe(outStream);
+    else outStream.end();
+    if (child.stderr) child.stderr.pipe(errStream);
+    else errStream.end();
+
+    const { code, signal } = await new Promise((resolve) => {
+      child.once('close', (exitCode, exitSignal) =>
+        resolve({ code: exitCode, signal: exitSignal })
+      );
+    });
+
+    // Node's ChildProcess contract closes stdio before 'close'. End any stream a
+    // broken/spawn-failed child left open so report persistence never hangs.
+    if (!outStream.writableEnded) outStream.end();
+    if (!errStream.writableEnded) errStream.end();
+
+    const [outErr, errErr] = await Promise.all([outDone, errDone]);
+    finishRecord(record, startHr, {
+      code,
+      signal,
+      errors: [
+        ...(spawnError ? [spawnError] : []),
+        ...(outErr ? [outErr.message] : []),
+        ...(errErr ? [errErr.message] : []),
+      ],
+    });
+  };
+
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, results.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < results.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        await runOne(index);
+      }
+    })
+  );
+
+  report.finishedAt = new Date().toISOString();
+  report.durationMs = Math.max(0, Math.round(performance.now() - totalStartHr));
+  report.passed =
+    report.summary.failed === 0 && report.summary.completed === report.summary.selected;
+  report.status = report.passed ? 'passed' : 'failed';
+  report.exitCode = report.passed ? 0 : 1;
+  persistReport();
+
+  return { report, reportPath, outputDir: outputDirAbs, exitCode: report.exitCode };
+}
+
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return (
+      existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(scriptPath)
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
+  let parsed;
+  try {
+    parsed = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    process.stderr.write(
+      `[compiler-analysis-report] ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    process.exit(1);
+  }
+
+  if (parsed.help) {
+    process.stdout.write(USAGE);
+  } else {
+    try {
+      const result = await runCompilerAnalysisReport(parsed);
+      const { summary } = result.report;
+      process.stdout.write(
+        `[compiler-analysis-report] ${result.report.passed ? 'PASS' : 'FAIL'} ` +
+          `selected=${summary.selected} passed=${summary.passed} failed=${summary.failed} ` +
+          `report=${result.reportPath}\n`
+      );
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      process.stderr.write(
+        `[compiler-analysis-report] ${err instanceof Error ? err.message : String(err)}\n`
+      );
+      process.exit(1);
+    }
+  }
+}
