@@ -189,6 +189,11 @@
       "reason": "Focused PR guard for Styled Families Wave 4A: per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest GPUI/Flutter status, and React Adapter vs Compiled React parity for Brutalist Text/LiveRegion/Label, Duostrap Label, and Liquid Glass LiveRegion/Label."
     },
     {
+      "file": "packages/compiler/test/styled-wave4b-primitives-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Styled Families Wave 4B + Pure Display/Layout Primitives: per-file independent 0-diagnostic IR across all 8 migrated prototypes (Shadcn/Duostrap/LiquidGlass Text, Shadcn/Duostrap LiveRegion, Shadcn Label, Shadcn CardRoot completing 4/4 Card, and Shadcn InputShell), Web Components bare-slot style-rule strict typecheck and live light-DOM execution, and honest fail-closed checks on unsupported targets."
+    },
+    {
       "file": "packages/compiler/test/wave0a-6b-core-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Wave 0A + Wave 6B-Core: Adapter multi-child root unwrapping, non-boolean expose.state Web projection, and per-file independent compilation, strict 4-Web typecheck, live execution, honest GPUI/Flutter checks, and Adapter parity for LiquidGlassToggle and Base ScrollArea {Root, Scrollbar, Thumb}."
