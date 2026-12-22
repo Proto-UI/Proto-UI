@@ -54,7 +54,7 @@ export default definePrototype<FamilyTabsListProps, TabsListExposes>({
         ),
       intent: (i) =>
         i.feedback.style.use(
-          tw('flex min-w-0 max-w-full items-end overflow-x-auto border-b border-[#ddd]')
+          tw('flex min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]')
         ),
     });
     def.rule({
