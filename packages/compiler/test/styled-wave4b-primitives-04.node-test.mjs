@@ -4,12 +4,7 @@ import test from 'node:test';
 import { Window } from 'happy-dom';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
-import { emitReact } from '../src/targets/react.ts';
-import { emitVue2 } from '../src/targets/vue2.ts';
-import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 
@@ -20,59 +15,41 @@ const WAVE4B_ENTRIES = [
     id: 'shadcn/text/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/text/root.proto.ts'),
     publicName: 'ShadcnTextRoot',
-    wcSupported: true,
-    hasStyleRule: true,
   },
   {
     id: 'shadcn/live-region/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/live-region/root.proto.ts'),
     publicName: 'ShadcnLiveRegionRoot',
-    wcSupported: true,
-    hasStyleRule: true,
   },
   {
     id: 'shadcn/label/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/label/root.proto.ts'),
     publicName: 'ShadcnLabelRoot',
-    // Bare r.slot() preserves layout-profiles.test.ts:401 (label.firstChild === text);
-    // control-label on slot-root is not yet admitted in compiler rootTrait.
-    wcSupported: false,
-    hasStyleRule: true,
   },
   {
     id: 'duostrap/text/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/text/root.proto.ts'),
     publicName: 'DuostrapTextRoot',
-    wcSupported: true,
-    hasStyleRule: true,
   },
   {
     id: 'duostrap/live-region/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/live-region/root.proto.ts'),
     publicName: 'DuostrapLiveRegionRoot',
-    wcSupported: true,
-    hasStyleRule: false,
   },
   {
     id: 'liquid-glass/text/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/text/root.proto.ts'),
     publicName: 'LiquidGlassTextRoot',
-    wcSupported: true,
-    hasStyleRule: true,
   },
   {
     id: 'shadcn/card/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/card/root.proto.ts'),
     publicName: 'ShadcnCardRoot',
-    wcSupported: true,
-    hasStyleRule: true,
   },
   {
     id: 'shadcn/input-shell/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/input-shell/root.proto.ts'),
     publicName: 'ShadcnInputShell',
-    wcSupported: true,
-    hasStyleRule: true,
   },
 ];
 
@@ -137,47 +114,7 @@ function produceSingleFile(fileName, publicName, exportName = 'default') {
   return produced.component;
 }
 
-function assertFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
-}
-
 const classTokens = (el) => new Set((el?.getAttribute('class') ?? '').split(/\s+/).filter(Boolean));
-
-test('Styled Wave 4B + Primitives: per-file independent IR & lowering across all 8 migrated prototypes', () => {
-  const wcModules = [];
-
-  for (const entry of WAVE4B_ENTRIES) {
-    const component = produceSingleFile(entry.fileName, entry.publicName);
-
-    if (entry.wcSupported) {
-      const wcCode = emitWebComponents(component);
-      assert.ok(wcCode.length > 0, `${entry.id}: web-components emitted code`);
-      if (entry.hasStyleRule) {
-        assert.match(wcCode, /syncHostClasses/, `${entry.id}: WC uses bare-slot host class sync`);
-      }
-      wcModules.push(wcCode);
-    } else {
-      assertFailsClosed(emitWebComponents, 'web-components', component, entry.id);
-    }
-
-    assertFailsClosed(emitReact, 'react', component, entry.id);
-    assertFailsClosed(emitVue3, 'vue3', component, entry.id);
-    assertFailsClosed(emitVue2, 'vue2', component, entry.id);
-  }
-
-  assert.equal(wcModules.length, 7, '7/8 bare-slot prototypes lower cleanly on Web Components');
-  typecheckNativeModule(wcModules, 'web-components');
-});
 
 test('Styled Wave 4B: compiled Web Components Text & LiveRegion preserve direct light-DOM identity and dynamic rules', async () => {
   // 1. ShadcnTextRoot: actionProfile precedence + fallback

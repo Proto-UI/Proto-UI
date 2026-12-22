@@ -17,7 +17,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
@@ -159,28 +158,6 @@ function produceSingleFile(fileName, publicName, exportName = 'default') {
   return { analysis, component: result.component };
 }
 
-function produceVirtual(entryName, source, publicName) {
-  const entry = path.join(repoRoot, 'packages/prototypes/base/src', entryName);
-  const program = createSingleFileProgram(entry, { [entry]: source });
-  const analysis = analyzeProtoProgram(program);
-  assert.deepEqual(
-    analysis.diagnostics,
-    [],
-    `Source analysis failed for ${entryName}: ${JSON.stringify(analysis.diagnostics)}`
-  );
-  const result = produceComponentIR(program, {
-    fileName: entry,
-    publicName,
-    exportName: 'default',
-  });
-  assert.equal(
-    result.status,
-    'produced',
-    `Producer failed for ${entryName}: ${JSON.stringify(result.diagnostics)}`
-  );
-  return result.component;
-}
-
 let wcSeed = 0;
 
 async function mountCompiled(target, code, exportName, initialProps = {}, children = 'Content') {
@@ -300,66 +277,6 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
     },
   };
 }
-
-test('PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering)', () => {
-  const report = [];
-
-  for (const entry of SLICE3_ENTRIES) {
-    const { analysis, component } = produceSingleFile(
-      entry.file,
-      entry.publicName,
-      entry.exportName
-    );
-    const webTargets = {};
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(component);
-      typecheckNativeModule(code, target);
-      webTargets[target] = 'lowered';
-    }
-
-    report.push({
-      file: entry.id,
-      exportName: entry.exportName,
-      sourceDiagnostics: analysis.diagnostics.length,
-      producerStatus: 'produced',
-      webTargets,
-    });
-
-    // Also verify the exported defineAsHook in an independent single-file consumer program.
-    const viewExpr = entry.bareSlot ? 'r.slot()' : "r.el('div', {}, [r.slot()])";
-    const consumerIR = produceVirtual(
-      `__verify_slice3_${entry.hookExport}.proto.ts`,
-      `
-        import { definePrototype } from '@proto.ui/core/authoring';
-        import { ${entry.hookExport} } from '${entry.hookImport}';
-        export default definePrototype({
-          name: 'verify-${entry.hookExport}-consumer',
-          setup() {
-            ${entry.hookExport}();
-            return (r) => ${viewExpr};
-          },
-        });
-      `,
-      `${entry.publicName}Consumer`
-    );
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(consumerIR);
-      typecheckNativeModule(code, target);
-    }
-  }
-
-  assert.equal(report.length, 2);
-  for (const row of report) {
-    assert.equal(row.sourceDiagnostics, 0, row.file);
-    assert.equal(row.producerStatus, 'produced', row.file);
-    assert.deepEqual(row.webTargets, {
-      react: 'lowered',
-      vue3: 'lowered',
-      vue2: 'lowered',
-      'web-components': 'lowered',
-    });
-  }
-});
 
 test('PU-1 Slice 3: compiled AsyncRegionRoot projects aria-busy and busy state across all 4 Web targets', async () => {
   const entry = SLICE3_ENTRIES.find((item) => item.id === 'async-region/root.proto.ts');

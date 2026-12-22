@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
@@ -81,7 +81,6 @@ const input = (name, fn) => ({ name, fn, source });
 
 function selected(ir, target, kind = ir.capabilities[0].kind) {
   const facts = analyzeComponent(ir, target).bodies.get(ir.id);
-  assert.equal(capabilitySupported(kind, target), true, `${target}:${kind}`);
   assert.ok(facts.realizations.has(kind), `${target}:${kind}`);
   assert.equal(facts.realizations.get(kind), TARGET_DESCRIPTIONS[target].realizations[kind]);
   return facts;
@@ -108,7 +107,6 @@ test('unknown capability kinds fail IR validation at the declaration before host
   for (const kind of ['unregistered', 'constructor', 'toString', '__proto__']) {
     const ir = component({ kind, callback: 'unresolved' });
     ir.capabilities[0].source = declaration;
-    assert.equal(capabilitySupported(kind, 'react'), false, kind);
     assert.throws(
       () => analyzeComponent(ir, 'react'),
       { code: 'ir-shape', category: 'invalid-ir', source: declaration, bindings: [ir.id] },
@@ -146,7 +144,6 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   const callback = component({ kind: 'positioning', callback: 'onSample' });
   selected(component({ kind: 'positioning' }), 'gpui');
   missing(callback, 'gpui', /positioning callbacks/);
-  assert.equal(capabilitySupported('positioning', 'flutter'), false);
   missing(callback, 'flutter', /capability positioning/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
@@ -197,11 +194,6 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('portal', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
     { kind: 'accessible', meta: { role: 'checkbox' } },
-    {
-      kind: 'presence',
-      mode: 'immediate',
-      inputs: [input('present', 'enabled'), input('duration', 'offset')],
-    },
   ]) {
     const ir = component(declaration);
     missing(ir, 'flutter', /does not implement/);
@@ -211,6 +203,15 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   namedControl.view.tag = 'native-control';
   missing(namedControl, 'flutter', /text-control input name/);
   selected(namedControl, 'react');
+  // Immediate presence ends at once on the Web whatever its duration, so Flutter ignores nothing.
+  const immediate = component({
+    kind: 'presence',
+    mode: 'immediate',
+    inputs: [input('present', 'enabled'), input('duration', 'offset')],
+  });
+  selected(immediate, 'react');
+  selected(immediate, 'flutter');
+  assert.doesNotMatch(emitFlutter(immediate), /ProtoPresenceTransition/);
 });
 
 test('style rules require a root that receives the selected host style binding', () => {
@@ -288,7 +289,6 @@ test('host selection records only reached implementations and applies their stor
   }
   const scope = component({ kind: 'focusScope' });
   missing(scope, 'gpui', /scoped entry or restoration/);
-  assert.equal(capabilitySupported('focusScope', 'gpui'), false);
   assert.equal(selected(scope, 'flutter').realizations.get('focusScope').role, 'native');
 });
 

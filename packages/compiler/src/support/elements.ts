@@ -46,7 +46,6 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
     }
   };
 }
-export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
 /**
  * View epoch for a host ref that can detach and reattach within one instance (React).
  * StrictMode replays a detach and reattaches the same root synchronously; a hidden

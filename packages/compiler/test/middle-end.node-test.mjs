@@ -12,7 +12,6 @@ import {
   expandActionHelpers,
   lowerControlledInputs,
   planTask,
-  propPublication,
   publicationCells,
   TARGET_DESCRIPTIONS,
 } from '@proto.ui/compiler/middle';
@@ -363,10 +362,6 @@ test('lowerControlledInputs normalizes fixed-instance and generates presence-mat
     }
     assert.deepEqual(analysis.observers.inputDependencies, [value], target);
     assert.deepEqual(analysis.inputPublication.bindings, [value, local], target);
-    assert.deepEqual(propPublication(analysis.inputPublication, fallback), {
-      controlled: [],
-      bindings: [fallback],
-    });
   }
 });
 

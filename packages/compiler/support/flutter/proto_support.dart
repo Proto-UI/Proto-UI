@@ -1,9 +1,10 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
+import 'dart:async' show scheduleMicrotask;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
@@ -198,43 +199,77 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
 
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
-  final Map<T, BuildContext> _members = {};
+  static int _families = 0;
+  final int _id = ++_families;
+  final Map<T, ({BuildContext at, String? Function()? key})> _members = {};
+  List<T>? _afterFrame;
 
-  void join(BuildContext context, T part) => _members[part] = context;
+  /// [key] is the accessibility key while the part shows in the semantics tree.
+  void join(BuildContext at, T part, {String? Function()? key}) =>
+      _members[part] = (at: at, key: key);
   void leave(T part) => _members.remove(part);
 
-  /// The current parts in tree order.
+  /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
+  /// building has moved the widgets, and not yet the elements.
   List<T> get ordered {
-    final parts = _members.keys.toList();
-    if (parts.length > 1) {
-      final paths = _members.map((part, at) => MapEntry(part, _path(at)));
-      parts.sort((a, b) => _compare(paths[a]!, paths[b]!));
+    assert(
+      !_members.values.any(
+        (member) => (member.at as Element).owner?.debugBuilding ?? false,
+      ),
+      'Related parts were read during a build, before the tree is whole. '
+      'Read them from an event, or after the frame.',
+    );
+    if (_members.length < 2) return _members.keys.toList();
+    final parts = <Element, T>{};
+    // The elements above the parts, each with its children on the way to one.
+    final below = <Element, Set<Element>>{};
+    late Element top;
+    for (final MapEntry(key: part, value: member) in _members.entries) {
+      var child = member.at as Element;
+      parts[child] = part;
+      var joined = false;
+      child.visitAncestorElements((element) {
+        final known = below[element];
+        if (known == null) {
+          below[element] = {child};
+        } else {
+          known.add(child);
+        }
+        child = element;
+        return !(joined = known != null);
+      });
+      if (!joined) top = child;
     }
-    return parts;
-  }
-
-  static List<Element> _path(BuildContext context) {
-    final path = [context as Element];
-    context.visitAncestorElements((element) {
-      path.add(element);
-      return true;
-    });
-    return path.reversed.toList();
-  }
-
-  static int _compare(List<Element> a, List<Element> b) {
-    var fork = 0;
-    while (fork < a.length && fork < b.length && a[fork] == b[fork]) {
-      fork++;
+    final order = <T>[];
+    void visit(Element element) {
+      if (parts[element] case final part?) order.add(part);
+      final next = below[element];
+      if (next == null) return;
+      if (next.length == 1) return visit(next.single);
+      element.visitChildren((child) {
+        if (next.contains(child)) visit(child);
+      });
     }
-    if (fork == a.length || fork == b.length) return a.length - b.length;
-    var order = 0;
-    a[fork - 1].visitChildren((child) {
-      if (order == 0)
-        order = child == a[fork] ? -1 : (child == b[fork] ? 1 : 0);
-    });
+
+    visit(top);
     return order;
   }
+
+  /// [ordered] for the checks after one frame, which share it.
+  List<T> get _checked {
+    if (_afterFrame case final parts?) return parts;
+    scheduleMicrotask(() => _afterFrame = null);
+    return _afterFrame = ordered;
+  }
+
+  /// The semantics identifier of the part with [key].
+  String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
+
+  /// The identifier for a part that controls [key]: none unless exactly one part shows with it.
+  String? controlled(String key) =>
+      _members.values.where((member) => member.key?.call() == key).length == 1
+      ? idOf(key)
+      : null;
 }
 
 /// Provides one root's parts to the components below it.
@@ -248,8 +283,9 @@ final class ProtoPartScope<F extends Object> extends InheritedWidget {
 
 /// One component's membership in the family of the nearest root above it.
 final class ProtoPart<F extends Object, T extends Object> {
-  ProtoPart(this.part, this.role);
+  ProtoPart(this.part, this.role, {this.key});
   final T part;
+  final String? Function()? key;
   final ProtoParts<T> Function(F parts) role;
   F? _parts;
 
@@ -262,26 +298,12 @@ final class ProtoPart<F extends Object, T extends Object> {
     _parts = context
         .dependOnInheritedWidgetOfExactType<ProtoPartScope<F>>()
         ?.parts;
-    if (_parts case final parts?) role(parts).join(context, part);
+    if (_parts case final parts?) role(parts).join(context, part, key: key);
   }
 
   void detach() {
     if (_parts case final parts?) role(parts).leave(part);
   }
-}
-
-final Expando<int> _familyIds = Expando();
-int _nextFamilyId = 1;
-
-/// The semantics identifier of the part that holds [role] with [key] in a family.
-String? protoPartId(Object? parts, String role, String key) => parts == null
-    ? null
-    : 'proto-${_familyIds[parts] ??= _nextFamilyId++}-$role-$key';
-
-/// The parts a part controls, as `aria-controls` names them on the web.
-Set<String>? protoControls(Object? parts, String role, String key) {
-  final id = protoPartId(parts, role, key);
-  return id == null ? null : {id};
 }
 
 /// Calls [changed] after a frame that added, removed or reordered the parts of
@@ -292,15 +314,36 @@ void protoWatchParts<T extends Object>(
   void Function(List<T> parts) changed,
 ) {
   List<T>? seen;
-  void check(Duration _) {
-    if (!owner.mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback(check);
+  _afterEachFrame(owner, () {
     final previous = seen;
-    final parts = seen = role()?.ordered ?? [];
+    final parts = seen = role()?._checked ?? [];
     if (previous != null && !listEquals(previous, parts)) changed(parts);
+  });
+}
+
+/// Calls [changed] after a frame that changed which controlled parts show, as `aria-controls` on
+/// the web follows its target.
+void protoWatchControls(
+  State owner,
+  List<String?> Function() targets,
+  void Function(Set<String>? ids) changed,
+) {
+  Set<String>? seen;
+  _afterEachFrame(owner, () {
+    final found = targets().nonNulls.toSet();
+    final ids = found.isEmpty ? null : found;
+    if (!setEquals(seen, ids)) changed(seen = ids);
+  });
+}
+
+void _afterEachFrame(State owner, void Function() check) {
+  void run(Duration _) {
+    if (!owner.mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback(run);
+    check();
   }
 
-  WidgetsBinding.instance.addPostFrameCallback(check);
+  WidgetsBinding.instance.addPostFrameCallback(run);
 }
 
 class TokenTheme extends InheritedWidget {
@@ -378,6 +421,8 @@ String protoKey(KeyEvent event) {
 String protoKeyCode(KeyEvent event) => _keyCodes[event.physicalKey] ?? '';
 
 /// The node of a portable key listener. [ProtoKeys] finds it on the focus path.
+/// It never asks its node about traversal, because it builds before the tree
+/// that a [_ComputedStop] reads is whole.
 class ProtoFocus extends Focus {
   const ProtoFocus({
     super.key,
@@ -386,17 +431,17 @@ class ProtoFocus extends Focus {
     super.onKeyEvent,
     super.includeSemantics,
     required super.child,
-  });
+  }) : super(skipTraversal: false);
 }
 
 /// A focus node that decides whether it is a tab stop when traversal asks. The
-/// `Focus` widget writes back what it reads, so the setter keeps nothing.
+/// `Focus` widget sets a value of its own, which the setter drops.
 abstract class _ComputedStop extends FocusNode {
-  _ComputedStop({super.canRequestFocus, super.onKeyEvent});
+  _ComputedStop({super.canRequestFocus});
 
   bool get skipped;
   @override
-  bool get skipTraversal => super.skipTraversal || skipped;
+  bool get skipTraversal => skipped;
   @override
   set skipTraversal(bool _) {}
 }
@@ -509,13 +554,11 @@ final class ProtoRovingGroup extends _ComputedStop {
     if (at < 0) {
       at = path.indexWhere((item) => item.canRequestFocus && _isActive(item));
     }
-    final ahead = path.skip(at + 1);
-    final around = loop?.call() ?? false ? path.take(at + 1) : const [];
     return _focus(
       [
-        ...ahead,
-        ...around,
-      ].cast<ProtoRovingNode>().where((i) => i.canRequestFocus).firstOrNull,
+        ...path.skip(at + 1),
+        if (loop?.call() ?? false) ...path.take(at + 1),
+      ].where((item) => item.canRequestFocus).firstOrNull,
     );
   }
 
@@ -533,9 +576,11 @@ final class ProtoRovingGroup extends _ComputedStop {
       LogicalKeyboardKey.arrowLeft when axis != 'vertical' => focusPrev(),
       LogicalKeyboardKey.arrowDown when axis != 'horizontal' => focusNext(),
       LogicalKeyboardKey.arrowUp when axis != 'horizontal' => focusPrev(),
-      _ => false,
+      _ => null,
     };
-    return moved ? KeyEventResult.handled : KeyEventResult.ignored;
+    // At an end the key moves nothing, and Flutter's own traversal must not take
+    // it out of the group.
+    return moved == null ? KeyEventResult.ignored : KeyEventResult.handled;
   }
 }
 

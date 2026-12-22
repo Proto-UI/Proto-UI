@@ -35,7 +35,7 @@ import {
   CLASS_RESERVED,
   dartMemberName,
   LOCAL_RESERVED,
-  OBJECT_MEMBERS,
+  DATA_MEMBERS,
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
 import { eventPropName } from '../targets/host-props.ts';
@@ -176,6 +176,7 @@ export function lowerFlutterLibrary(
   let usesMaterial = false;
   let usesServices = false;
   let usesGestures = false;
+  let usesSemantics = false;
   let emitsCasts = false;
   const useSupport = (n: string) => ((usesSupport = true), n);
   const declarations = flutterDeclarations(unit, shared, topNames, useSupport);
@@ -320,6 +321,24 @@ export function lowerFlutterLibrary(
       ];
     });
     const familyOf = (id: string) => joined.find((item) => item.id === id)!;
+    /** The live parts of one role, if this component has a root. */
+    const roleParts = (id: string, role: string): Expr => {
+      const { at, root, family } = familyOf(id);
+      return member(
+        root ? name(at) : member(name(at), 'maybeParts'),
+        family.roles.get(role)!.member,
+        !root
+      );
+    };
+    // As on the web, a relation that replaces drops every other one, and the last of those wins.
+    const allControls = (capOf('accessible')?.meta?.relations ?? []).flatMap(({ target, mode }) =>
+      typeof target === 'object' && 'kind' in target ? [{ target, mode }] : []
+    );
+    const replacing = allControls.findLast(({ mode }) => mode === 'replace');
+    const controls = replacing ? [replacing] : allControls;
+    const controlsField = controls.length ? takePriv('controls') : '';
+    let controlTargets: Expr | undefined;
+    let shownPart: { family: string; key: Expr } | undefined;
     const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
     const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
@@ -614,7 +633,7 @@ export function lowerFlutterLibrary(
     const claim = (exposed: string, fn: string) => {
       const n = dartMemberName(exposed);
       const source = body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-      checkDartName(n, OBJECT_MEMBERS, 'Reserved Object member.', source, [fn]);
+      checkDartName(n, DATA_MEMBERS, 'Reserved Dart member.', source, [fn]);
       if (seen.has(n)) unsupportedHostName('Flutter', n, source, 'Duplicate Handle member.', [fn]);
       seen.add(n);
       return { name: n, ...(roleMembers.has(n) ? { override: true } : {}) };
@@ -1126,40 +1145,55 @@ export function lowerFlutterLibrary(
           const semanticsRole = { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
             String(cap.meta?.role)
           ];
-          if (semanticsRole)
-            args.push(named('role', member(name(fw('SemanticsRole')), semanticsRole)));
+          if (semanticsRole) {
+            usesSemantics = true;
+            args.push(named('role', member(name('SemanticsRole'), semanticsRole)));
+          }
           if (cap.meta?.role === 'tablist' || cap.meta?.role === 'tabpanel')
             args.push(named('container', { kind: 'bool', value: true }));
           // A tab bar may only hold tabs, each in a node of its own.
           if (cap.meta?.role === 'tablist')
             args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
-          const part = (
-            symbol: string,
-            family: string,
-            role: string,
-            key: string | { fn: string }
-          ) =>
-            call(name(host.support(symbol)), [
-              joined.find(({ id }) => id === family)!.root
-                ? name(familyOf(family).at)
-                : member(name(familyOf(family).at), 'maybeParts'),
-              { kind: 'string', value: role },
-              typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn),
-            ]);
+          const keyValue = (key: string | { fn: string }): Expr =>
+            typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
+          const hidden = capInput(cap, 'hidden');
           // The id is only worth printing when some part can refer to it.
           const ownPart = cap.meta?.parts?.[0];
-          if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role))
+          if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role)) {
+            const key = keyValue(ownPart.key);
             args.push(
-              named('identifier', part('protoPartId', ownPart.family, ownPart.role, ownPart.key))
+              named(
+                'identifier',
+                call(member(roleParts(ownPart.family, ownPart.role), 'idOf'), [key])
+              )
             );
-          for (const { target } of cap.meta?.relations ?? [])
-            if (typeof target === 'object' && 'kind' in target)
-              args.push(
-                named(
-                  'controlsNodes',
-                  part('protoControls', target.family, target.role, target.key)
-                )
-              );
+            const shown = [
+              capInput(capOf('presence'), 'present'),
+              hidden && ({ kind: 'unary', op: '!', expr: hidden } satisfies Expr),
+            ].filter((test) => test !== undefined);
+            shownPart = {
+              family: ownPart.family,
+              key: shown.length
+                ? {
+                    kind: 'cond',
+                    test: shown.reduce((left, right) => bin('&&', left, right)),
+                    then: key,
+                    else: { kind: 'null' },
+                  }
+                : key,
+            };
+          }
+          if (controls.length) {
+            args.push(named('controlsNodes', name(controlsField)));
+            controlTargets = {
+              kind: 'list',
+              items: controls.map(({ target }) =>
+                call(member(roleParts(target.family, target.role), 'controlled'), [
+                  keyValue(target.key),
+                ])
+              ),
+            };
+          }
           if (label) args.push(named('label', label));
           if (toggled) args.push(named('toggled', toggled));
           if (checked && checkedInput) {
@@ -1208,7 +1242,6 @@ export function lowerFlutterLibrary(
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
           args.push(named('child', tree));
           tree = call(name(fw('Semantics')), args);
-          const hidden = capInput(cap, 'hidden');
           if (hidden)
             tree = call(name(fw('ExcludeSemantics')), [
               named('excluding', hidden),
@@ -1227,7 +1260,7 @@ export function lowerFlutterLibrary(
           // Without a fallback the region itself is never a stop.
           if (cap.policies?.fallback === 'none') break;
           const disabled = capInput(cap, 'disabled');
-          tree = call(name(fw('Focus')), [
+          tree = call(name(host.support('ProtoFocus')), [
             ...(disabled
               ? [named('canRequestFocus', { kind: 'unary', op: '!', expr: disabled })]
               : []),
@@ -1289,7 +1322,9 @@ export function lowerFlutterLibrary(
         );
       }
       args.push(named('child', tree));
-      tree = call(name(hasLocalKeys ? host.support('ProtoFocus') : fw('Focus')), args);
+      // A node that computes its stop must not be read by the widget that builds it.
+      const computed = capInput(focusCap, 'selected') ?? capInput(focusCap, 'active');
+      tree = call(name(hasLocalKeys || computed ? host.support('ProtoFocus') : fw('Focus')), args);
       // A focused surface takes the keys the app maps to activation, as Flutter's buttons do.
       const press = pressGroups.find((group) => group.event === 'press.commit');
       if (focusCap && (press || root?.activate))
@@ -1502,6 +1537,16 @@ export function lowerFlutterLibrary(
         ),
       });
     }
+    const afterFrame = (then: Stmt[]): Stmt => ({
+      kind: 'expr',
+      expr: call(member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'), [
+        {
+          kind: 'closure',
+          params: [{ name: '_' }],
+          body: [{ kind: 'if', cond: name('mounted'), then }],
+        },
+      ]),
+    });
     if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
     if (hasCreated)
       depStmts.push({
@@ -1509,28 +1554,9 @@ export function lowerFlutterLibrary(
         cond: { kind: 'unary', op: '!', expr: name(createdFlag) },
         then: [
           { kind: 'expr', expr: bin('=', name(createdFlag), { kind: 'bool', value: true }) },
-          {
-            kind: 'expr',
-            expr: call(
-              member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
-              [
-                {
-                  kind: 'closure',
-                  params: [{ name: '_' }],
-                  body: [
-                    {
-                      kind: 'if',
-                      cond: name('mounted'),
-                      then: (body.created ?? []).map((fnId) => ({
-                        kind: 'expr',
-                        expr: lowered.actionCall(fnId),
-                      })),
-                    },
-                  ],
-                },
-              ]
-            ),
-          },
+          afterFrame(
+            body.created.map((fnId) => ({ kind: 'expr', expr: lowered.actionCall(fnId) }))
+          ),
         ],
       });
     const oldWidgetName = widget === 'oldWidget' ? 'previousWidget' : 'oldWidget';
@@ -1831,12 +1857,17 @@ export function lowerFlutterLibrary(
           });
           for (const [id, cache] of observerCache)
             runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
-          for (const { changed, fn } of checks)
+          // Inputs change during a build, when parts still move and none may repaint. An action that
+          // needs them waits for the end of the frame, and so do those after it.
+          const waits = checks.findIndex(({ fn }) => info.partActions.has(fn));
+          checks.forEach(({ changed, fn }, i) => {
+            const run: Stmt = { kind: 'expr', expr: lowered.actionCall(fn) };
             runBody.push({
               kind: 'if',
               cond: name(changed),
-              then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
+              then: [waits >= 0 && i >= waits ? afterFrame([run]) : run],
             });
+          });
           return {
             kind: 'method',
             ret: { name: 'void' },
@@ -1925,7 +1956,11 @@ export function lowerFlutterLibrary(
         contextDeps.push({ kind: 'expr', expr: depend });
       }
     }
-    const partInits = joined.flatMap(({ at, root, role, family, subscriptions }): Stmt[] => [
+    const partKey = (id: string) =>
+      shownPart?.family === id
+        ? [named('key', { kind: 'arrow', value: shownPart.key } satisfies Expr)]
+        : [];
+    const partInits = joined.flatMap(({ id, at, root, role, subscriptions }): Stmt[] => [
       ...(root
         ? [
             {
@@ -1933,6 +1968,7 @@ export function lowerFlutterLibrary(
               expr: call(member(member(name(at), role.member), 'join'), [
                 name('context'),
                 partSelf(),
+                ...partKey(id),
               ]),
             },
           ]
@@ -1944,17 +1980,28 @@ export function lowerFlutterLibrary(
             name('this'),
             {
               kind: 'arrow',
-              value: member(
-                root ? name(at) : member(name(at), 'maybeParts'),
-                family.roles.get(sub.role)!.member,
-                !root
-              ),
+              value: roleParts(id, sub.role),
             },
             partCallbacks.get(sub.fn)!,
           ]),
         })
       ),
     ]);
+    if (controlTargets)
+      partInits.push({
+        kind: 'expr',
+        expr: call(name(host.support('protoWatchControls')), [
+          name('this'),
+          { kind: 'arrow', value: controlTargets },
+          {
+            kind: 'closure',
+            params: [{ name: 'ids' }],
+            body: call(name('setState'), [
+              { kind: 'arrow', value: bin('=', name(controlsField), name('ids')) },
+            ]),
+          },
+        ]),
+      });
     const initState = [...contextInits, ...fieldInits, ...nativeInitStmts, ...partInits];
     const stateMembers: (Member | undefined)[] = [];
     const queue = lowered.queue;
@@ -2099,7 +2146,14 @@ export function lowerFlutterLibrary(
         name: entryNode,
         init: call(name(host.support('ProtoEntryNode'))),
       });
-    for (const { at, root, family, role } of joined)
+    if (controlsField)
+      stateMembers.push({
+        kind: 'field',
+        mods: '',
+        type: { name: 'Set', args: [{ name: 'String' }], nullable: true },
+        name: controlsField,
+      });
+    for (const { id, at, root, family, role } of joined)
       stateMembers.push({
         kind: 'field',
         mods: root ? 'final' : 'late final',
@@ -2119,6 +2173,7 @@ export function lowerFlutterLibrary(
                   params: [{ name: 'parts' }],
                   body: member(name('parts'), role.member),
                 },
+                ...partKey(id),
               ]
             ),
       });
@@ -2627,6 +2682,7 @@ export function lowerFlutterLibrary(
       ...(usesMaterial
         ? [{ uri: 'package:flutter/material.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
+      ...(usesSemantics ? [{ uri: 'package:flutter/semantics.dart' }] : []),
       ...(usesServices ? [{ uri: 'package:flutter/services.dart' }] : []),
       ...(!usesMaterial
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
