@@ -214,6 +214,11 @@
       "reason": "Focused PR guard for Wave 0D: verifies authored appearance prop with expose.state projections lowers, strict-typechecks, and executes live alongside styleProjection across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter, and that styleProjection is reserved only when projections exist."
     },
     {
+      "file": "packages/compiler/test/wave4c-sep-img-skel-file-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Wave 4C: per-file independent compilation, strict 4-Web typecheck, live execution (including Liquid Glass preference hairline/contrast, Brutalist dark colorScheme, Shadcn styleProfile/radius), honest GPUI/Flutter fail-closed checks, and React Adapter vs Compiled React parity for 6 migrated Styled Separator & Image prototypes across Brutalist, Duostrap, Liquid Glass, and Shadcn."
+    },
+    {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."
