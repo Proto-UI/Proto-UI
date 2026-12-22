@@ -38,6 +38,13 @@
   flex: 1 1 auto;
 }
 
+/* Runtime Button adapters mount slot content inside an unstyled <div>. Let that
+ * content participate directly in the Button's flex row so icons and text stay
+ * centered in every preview host (WC, React, Vue, Vue 2). */
+.pui-runtime-preview-surface [data-pui-style~='inline-flex'][role='button'] > div {
+  display: contents;
+}
+
 /* Select's long-value demonstrations opt in; other preview shells keep their
  * defaults. The existing real Surface consumes this layout variable. */
 @media (max-width: 640px) {

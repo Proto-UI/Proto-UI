@@ -812,6 +812,153 @@ for (const width of [320, 390]) {
   }
 }
 
+interface PreviewRowCenterLayout {
+  rowButtonCount: number;
+  rowCenterYs: number[];
+  iconButtonTag: string;
+  wrapperDisplay: string;
+  buttonCenterX: number;
+  buttonCenterY: number;
+  iconCenterX: number;
+  iconCenterY: number;
+}
+
+function measurePreviewRowCenters(): PreviewRowCenterLayout | null {
+  const els: Element[] = [];
+  const collect = (scope: ParentNode) => {
+    for (const el of scope.querySelectorAll('*')) {
+      els.push(el);
+      if ((el as HTMLElement).shadowRoot) collect((el as HTMLElement).shadowRoot!);
+    }
+  };
+  collect(document);
+  const primary = els
+    .filter(
+      (el) =>
+        el.getAttribute('role') === 'button' &&
+        el.textContent?.trim() === 'Primary' &&
+        el.getBoundingClientRect().width > 0 &&
+        el.getBoundingClientRect().top < 1200
+    )
+    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+  if (!primary?.parentElement) return null;
+  const rowButtons = [...primary.parentElement.children].filter(
+    (el) => el.getAttribute('role') === 'button'
+  ) as HTMLElement[];
+  const iconBtns = rowButtons.filter((el) => el.querySelector('svg'));
+  if (iconBtns.length !== 1) return null;
+  const iconBtn = iconBtns[0]!;
+  const svgRect = iconBtn.querySelector('svg')!.getBoundingClientRect();
+  const btnRect = iconBtn.getBoundingClientRect();
+  return {
+    rowButtonCount: rowButtons.length,
+    rowCenterYs: rowButtons.map((b) => {
+      const r = b.getBoundingClientRect();
+      return r.top + r.height / 2;
+    }),
+    iconButtonTag: iconBtn.tagName,
+    wrapperDisplay: getComputedStyle(iconBtn.firstElementChild!).display,
+    buttonCenterX: btnRect.left + btnRect.width / 2,
+    buttonCenterY: btnRect.top + btnRect.height / 2,
+    iconCenterX: svgRect.left + svgRect.width / 2,
+    iconCenterY: svgRect.top + svgRect.height / 2,
+  };
+}
+
+it('keeps desktop header search and Button preview icon content on their flex row centers (#2930)', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1720, height: 1032 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  try {
+    const response = await page.goto(`${baseUrl}${searchRoute('shadcn')}`, {
+      waitUntil: 'networkidle',
+    });
+    expect(response?.ok()).toBe(true);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const label = [...document.querySelectorAll('.site-search-label')].find(
+              (el) => el.getBoundingClientRect().width > 0
+            );
+            return Boolean(label?.closest('[data-open-modal]'));
+          }),
+        { timeout: 30_000 }
+      )
+      .toBe(true);
+
+    const searchLayout = await page.evaluate(() => {
+      const labelEl = [...document.querySelectorAll('.site-search-label')].find(
+        (el) => el.getBoundingClientRect().width > 0
+      )!;
+      const btn = labelEl.closest('[data-open-modal]')!;
+      const btnRect = btn.getBoundingClientRect();
+      const iconRect = btn.querySelector('svg')!.getBoundingClientRect();
+      const labelRect = labelEl.getBoundingClientRect();
+      const shortcutEl = btn.querySelector('.site-search-shortcut')!;
+      const shortcutRect = shortcutEl.getBoundingClientRect();
+      return {
+        btnCenterY: btnRect.top + btnRect.height / 2,
+        btnRight: btnRect.right,
+        iconCenterY: iconRect.top + iconRect.height / 2,
+        iconRight: iconRect.right,
+        labelLeft: labelRect.left,
+        labelRight: labelRect.right,
+        labelCenterY: labelRect.top + labelRect.height / 2,
+        shortcutLeft: shortcutRect.left,
+        shortcutRight: shortcutRect.right,
+        shortcutCenterY: shortcutRect.top + shortcutRect.height / 2,
+        labelDisplay: getComputedStyle(labelEl).display,
+        shortcutDisplay: getComputedStyle(shortcutEl).display,
+      };
+    });
+    expect(searchLayout.labelDisplay).not.toBe('none');
+    expect(searchLayout.shortcutDisplay).not.toBe('none');
+    expect(Math.abs(searchLayout.iconCenterY - searchLayout.btnCenterY)).toBeLessThanOrEqual(1);
+    expect(Math.abs(searchLayout.labelCenterY - searchLayout.btnCenterY)).toBeLessThanOrEqual(1);
+    expect(Math.abs(searchLayout.shortcutCenterY - searchLayout.btnCenterY)).toBeLessThanOrEqual(1);
+    expect(searchLayout.labelLeft).toBeGreaterThanOrEqual(searchLayout.iconRight);
+    expect(searchLayout.shortcutLeft - searchLayout.labelRight).toBeGreaterThanOrEqual(4);
+    expect(searchLayout.btnRight - searchLayout.shortcutRight).toBeGreaterThanOrEqual(0);
+
+    for (const expectedTag of ['WC-SHADCN-BUTTON', 'DIV']) {
+      if (expectedTag === 'DIV') {
+        await page.getByRole('tab', { name: 'React', exact: true }).first().click();
+      }
+      await expect
+        .poll(
+          async () => {
+            const layout = await page.evaluate(measurePreviewRowCenters);
+            return layout?.iconButtonTag === expectedTag &&
+              layout.rowButtonCount === 4 &&
+              layout.wrapperDisplay === 'contents'
+              ? 4
+              : null;
+          },
+          { timeout: 30_000 }
+        )
+        .toBe(4);
+      const previewLayout = (await page.evaluate(measurePreviewRowCenters))!;
+      expect(
+        Math.max(...previewLayout.rowCenterYs) - Math.min(...previewLayout.rowCenterYs),
+        `${expectedTag} row centers: ${JSON.stringify(previewLayout)}`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(previewLayout.iconCenterX - previewLayout.buttonCenterX),
+        `${expectedTag} icon X: ${JSON.stringify(previewLayout)}`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(previewLayout.iconCenterY - previewLayout.buttonCenterY),
+        `${expectedTag} icon Y: ${JSON.stringify(previewLayout)}`
+      ).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    await context.close();
+  }
+}, 90_000);
+
 // Transport-only fixture: real page, Dialog/Command, adapters, keyboard and scroll.
 // This does not replace the separate generated Pagefind index acceptance.
 for (const family of ['shadcn', 'brutalist'] as const) {

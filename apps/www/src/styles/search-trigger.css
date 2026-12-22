@@ -80,6 +80,13 @@
     flex: none;
   }
 
+  /* Runtime family Buttons mount their slot inside an unstyled wrapper div.
+   * Collapse that layout-only wrapper so icon, label, and shortcut flex inside
+   * the Button root alongside the shortcut's margin-inline-start: auto. */
+  site-search [data-open-modal] > div {
+    display: contents;
+  }
+
   site-search :is([data-open-modal], [data-search-startup-button]) .site-search-shortcut {
     margin-inline-start: auto;
     align-items: center;
