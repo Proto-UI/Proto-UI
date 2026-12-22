@@ -51,7 +51,7 @@
     {
       "file": "packages/compiler/test/slot-root-regression.node-test.mjs",
       "required": true,
-      "reason": "Fixed PR core test: slotRoot requires explicit opt-in and must not be inferred from keyedChildren."
+      "reason": "Fixed PR core test: only a target whose slot root can own a view admits a projection there."
     },
     {
       "file": "packages/compiler/test/vue-overlay-native.node-test.mjs",
