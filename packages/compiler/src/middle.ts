@@ -194,6 +194,9 @@ export interface BodyAnalysis {
    * publication of the body runs behind one publication queue. Entries are actions, lifecycle
    * hooks, observers, input connections, capability callbacks and view activations. */
   serialized: boolean;
+  /** Actions that look up related parts, or call one, themselves or through an observer their
+   * writes wake or a task they start. A host runs them only while the parts are in place. */
+  partActions: ReadonlyMap<string, 'reads' | 'calls'>;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
@@ -727,6 +730,28 @@ export const affectedObservers = (
     return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
   });
 
+function planPartActions(
+  behaviors: ReadonlyMap<string, BehaviorFacts>,
+  observers: ObserverPlan
+): BodyAnalysis['partActions'] {
+  const actions = new Map<string, 'reads' | 'calls'>();
+  for (const id of behaviors.keys()) {
+    const run = new Set([id]);
+    // Set iteration also visits what is added here.
+    for (const next of run) {
+      const facts = behaviors.get(next);
+      for (const woken of affectedObservers(observers, [...(facts?.writes ?? [])]))
+        run.add(woken.fn);
+      // A task runs in place up to its first wait.
+      facts?.starts.forEach((task) => run.add(task));
+    }
+    const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
+    if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
+    else if (ops.some((op) => op.startsWith('anatomy.'))) actions.set(id, 'reads');
+  }
+  return actions;
+}
+
 const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.parts',
@@ -1188,6 +1213,7 @@ function selectBody(
         ? publicationCells(body, behaviors, observedFields, controlled)
         : [],
     observers,
+    partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
   };
 }

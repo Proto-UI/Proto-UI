@@ -27,8 +27,6 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 - The runner verifies the initial IR and every rewritten result, rebuilding expression types at each boundary.
 - Semantic, expanded and realized IR have distinct validation modes. Invalid output stops before a downstream pass or emitter.
 
-`readRoles` names the anatomy roles a module looks up. A host registers a part only for those, or for a family other modules share.
-
 Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
 
 ### Language and host ownership
@@ -135,7 +133,7 @@ React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the sync
 
 ## Shared facts and host publication
 
-`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A private family registers parts of those roles only.
+`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A host registers parts of those roles only, or of a family other modules share. `BodyAnalysis.partActions` lists the actions that read or call parts, so a host can hold them until the parts are in place.
 
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 
