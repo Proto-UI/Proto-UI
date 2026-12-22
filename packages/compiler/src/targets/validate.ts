@@ -1,7 +1,7 @@
 import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
-/** Compact structural IR checks and extern reachability validator for HIR v6. */
+/** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
@@ -27,6 +27,7 @@ import {
   componentBodies,
   HTML_TAGS,
   INPUT_EVENTS,
+  IR_VERSION,
   lookupDataType,
   PROTO_TARGETS,
   viewNodes,
@@ -340,7 +341,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
   const raw: unknown = ir;
   if (!isObjectRecord(raw)) reject('ir-shape', undefined, 'Component IR root must be an object.');
   const rootSource = sourceSpanOf(raw.source);
-  if (raw.version !== 6)
+  if (raw.version !== IR_VERSION)
     reject('ir-shape', rootSource, `Unsupported IR version ${String(raw.version)}.`);
   const rootTypes = requireArrayField(raw, 'types', 'object', rootSource);
   for (const type of rootTypes)

@@ -1,4 +1,4 @@
-/** GPUI Rust target entry point over Structured HIR v6. */
+/** GPUI Rust target entry point over Structured HIR (IR_VERSION). */
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';

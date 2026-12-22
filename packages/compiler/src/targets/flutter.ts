@@ -1,4 +1,4 @@
-/** Flutter / Dart target entry point over Structured HIR v6. */
+/** Flutter / Dart target entry point over Structured HIR (IR_VERSION). */
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printLibrary } from '../emit/dart-ast.ts';

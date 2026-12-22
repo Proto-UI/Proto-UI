@@ -59,7 +59,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
   return native;
 }
 
-/** Emit a typed Custom Elements module directly from Structured HIR v6. */
+/** Emit a typed Custom Elements module directly from Structured HIR (IR_VERSION). */
 export function emitWebComponents(
   authored: ComponentIR,
   options: WebComponentsEmitOptions = {}

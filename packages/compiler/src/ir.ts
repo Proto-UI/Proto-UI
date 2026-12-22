@@ -1,5 +1,5 @@
 /**
- * Structured HIR (version 6) for Proto 0.4 components.
+ * Structured HIR for Proto 0.4 components (version defined by IR_VERSION).
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
 import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
@@ -412,8 +412,12 @@ export interface ComponentBody extends WithSource {
   view: RootView;
 }
 
+/** Structured HIR format version shared by ComponentIR, producer, and validation. */
+export const IR_VERSION = 6 as const;
+export type IRVersion = typeof IR_VERSION;
+
 export interface ComponentIR extends ComponentBody {
-  version: 6;
+  version: IRVersion;
   families?: readonly AnatomyFamilyIR[];
   types: readonly DataType[];
   keys: readonly ContextKeyIR[];

@@ -92,7 +92,7 @@ const emitters: {
       bindings: bindings['web-components'],
       trustedHostTypes,
     }),
-  // Direct TS -> GPUI Rust emitter on Structured HIR v6.
+  // Direct TS -> GPUI Rust emitter on Structured HIR (IR_VERSION).
   gpui: async (component, { bindings }) =>
     (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
       bindings: bindings.gpui,
