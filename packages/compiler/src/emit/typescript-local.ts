@@ -433,7 +433,9 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
-    ir.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback') ||
+    ir.props.some(
+      (input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback'
+    ) ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -465,7 +467,9 @@ function supportsNativeFocus(
         cap.kind !== 'text-control' &&
         cap.kind !== 'trigger' &&
         cap.kind !== 'anatomy' &&
-        cap.kind !== 'hitParticipation'
+        cap.kind !== 'hitParticipation' &&
+        cap.kind !== 'material' &&
+        cap.kind !== 'material-rule'
     )
   )
     return false;
@@ -602,7 +606,15 @@ function supportsNativeMaterial(
     return false;
   for (const cap of body.capabilities) {
     if (cap === material) continue;
-    if (cap.kind === 'preferences' || cap.kind === 'style-rule') continue;
+    if (
+      cap.kind === 'preferences' ||
+      cap.kind === 'style-rule' ||
+      cap.kind === 'accessible' ||
+      cap.kind === 'control-label' ||
+      cap.kind === 'focus' ||
+      cap.kind === 'trigger'
+    )
+      continue;
     if (cap.kind !== 'material-rule') return false;
     if (unit.description.realizations['material-rule'].role === 'unsupported') return false;
     if (cap.callback || cap.mode || cap.policies) return false;
@@ -4587,9 +4599,7 @@ function lowerLocalBody({
     }
     if (
       accessible?.callback &&
-      !ir.connections?.some(
-        (connection) => connection.event === 'press.commit'
-      )
+      !ir.connections?.some((connection) => connection.event === 'press.commit')
     )
       presses.push(
         property(

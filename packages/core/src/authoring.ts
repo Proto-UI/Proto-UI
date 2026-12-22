@@ -626,6 +626,11 @@ function createAuthoringOwner(
   const projections: Projection[] = [];
   const providers: Provider[] = [];
   const syncs: ReactiveSync[] = [];
+  const materialRuleSyncs: {
+    when: (read: ReadContext) => boolean;
+    active: { set(v: boolean): void };
+    current?: boolean;
+  }[] = [];
   const consumed = new Map<object, { key: HostKey; optional: boolean }>();
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
@@ -1794,10 +1799,37 @@ function createAuthoringOwner(
             when: (w) => w.state(active).eq(true),
             intent: (i) => i.feedback.material.use(candidate),
           });
-          addSync(
-            (read) => Boolean(spec.when(read)),
-            (matched) => active.set(Boolean(matched))
-          );
+          if (materialRuleSyncs.length === 0) {
+            addSync(
+              (read) => materialRuleSyncs.map((entry) => Boolean(entry.when(read))),
+              (matched) => {
+                const flags = matched as boolean[];
+                const write = (handle: { set(v: boolean): void }, next: boolean) => {
+                  if (typeof statePort?.set === 'function') statePort.set(handle, next);
+                  else handle.set(next);
+                };
+                // Withdraw deactivated candidates before submitting newly active ones
+                // so intermediate frames never observe overlapping mutually-exclusive rules.
+                for (let i = 0; i < materialRuleSyncs.length; i++) {
+                  const entry = materialRuleSyncs[i]!;
+                  const next = Boolean(flags[i]);
+                  if (!next && entry.current !== false) {
+                    entry.current = false;
+                    write(entry.active, false);
+                  }
+                }
+                for (let i = 0; i < materialRuleSyncs.length; i++) {
+                  const entry = materialRuleSyncs[i]!;
+                  const next = Boolean(flags[i]);
+                  if (next && entry.current !== true) {
+                    entry.current = true;
+                    write(entry.active, true);
+                  }
+                }
+              }
+            );
+          }
+          materialRuleSyncs.push({ when: spec.when, active });
         }
       }
     },
@@ -1862,7 +1894,9 @@ function createAuthoringOwner(
               );
             }
             if (rawSpec.optional) {
-              throw new TypeError(`[Authoring] prop ${name}.empty cannot be combined with optional`);
+              throw new TypeError(
+                `[Authoring] prop ${name}.empty cannot be combined with optional`
+              );
             }
             if (rawSpec.type === 'string-list') {
               throw new TypeError(
