@@ -132,3 +132,13 @@ GPUI also executes committed observers, mounted-epoch cleanup and dynamic contro
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
 GPUI supports ordered style rules and bounded focus/accessibility capabilities. The richer trait bindings used here, including Trigger and control-label associations, retain source-bound `host-lowering` diagnostics. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
+
+### Root bindings on the native hosts
+
+| Capability | GPUI | Flutter |
+| --- | --- | --- |
+| Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
+| Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
+| Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
+
+[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs)

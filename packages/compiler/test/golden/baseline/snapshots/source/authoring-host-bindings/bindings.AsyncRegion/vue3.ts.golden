@@ -1,0 +1,30 @@
+import { readBool, readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+function text(loading_2: boolean): string {
+    return loading_2 ? "Loading" : "Ready";
+}
+const AsyncRegion = defineComponent({
+    name: "AsyncRegion",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "Results"
+        },
+        loading: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const label = props.label as unknown === undefined ? "Results" : readText(props.label, "AsyncRegion.label");
+            const loading = props.loading as unknown === undefined ? false : readBool(props.loading, "AsyncRegion.loading");
+            return h("div", {
+                role: "region",
+                "aria-label": label,
+                "aria-busy": loading ? "true" : "false"
+            }, [text(loading)]);
+        })();
+    }
+});
+export { AsyncRegion };

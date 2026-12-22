@@ -1,0 +1,20 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const BusyPanel = defineComponent({
+    name: "BusyPanel",
+    props: {
+        loading: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const loading = props.loading as unknown === undefined ? false : readBool(props.loading, "BusyPanel.loading");
+            return h("div", {
+                "aria-busy": loading ? "true" : "false"
+            }, ["Panel"]);
+        })();
+    }
+});
+export { BusyPanel };

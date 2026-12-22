@@ -52,6 +52,8 @@ export interface CapabilityTargetBinding {
   needsSyncRecord?: boolean;
   /** Omitted constraints admit the portable declaration; explicit lists bound a host slice. */
   inputs?: readonly string[];
+  /** Inputs the host framework itself cannot express, with the fact that decides it. */
+  hostLimits?: Readonly<Record<string, string>>;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
@@ -237,6 +239,7 @@ export type NativeControlKind = {
 /** Constrain host option spellings and policy values to the corresponding portable row. */
 export type CapabilitySlice<K extends CapabilityKind> = {
   readonly inputs?: readonly (keyof Row<K>['inputs'] & string)[];
+  readonly hostLimits?: { readonly [N in keyof Row<K>['inputs'] & string]?: string };
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
   readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
     ? { readonly [N in keyof P]?: readonly P[N][number][] }

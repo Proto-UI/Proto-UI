@@ -153,7 +153,9 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
       },
     ];
     const rust = emitNative('accessible-name-div', ir);
-    assert.match(rust, /g::div\(\)\.id\(\("DeliveryBadge", cx\.entity_id\(\)\)\)/);
+    assert.match(rust, /g::div\(\)\s*\.id\(\("DeliveryBadge", cx\.entity_id\(\)\)\)/);
+    // GPUI reports only elements with a role, so a named div is a group.
+    assert.match(rust, /\.role\(g::Role::Group\)/);
     assert.match(rust, /node = node\.aria_label\(Str::from\(/);
     assert.doesNotMatch(rust, /g::Role::Button/);
   }

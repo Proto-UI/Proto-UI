@@ -1,0 +1,12 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface BusyPanelProps {
+    readonly loading?: boolean;
+}
+function BusyPanel(props: BusyPanelProps) {
+    const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "BusyPanel.loading") : false;
+    return createElement("div", {
+        "aria-busy": loading ? "true" : "false"
+    }, "Panel");
+}
+export { BusyPanel };

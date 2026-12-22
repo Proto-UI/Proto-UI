@@ -10,6 +10,7 @@ mod direct_pair;
 mod equals_parity;
 mod fallback_probe;
 mod handwritten_baseline;
+mod host_bindings;
 mod keyed_task_source;
 mod list_detail_edit;
 mod observer_probe;

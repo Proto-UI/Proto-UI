@@ -1,0 +1,144 @@
+{
+  "version": 6,
+  "id": "BusyPanel",
+  "name": "BusyPanel",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+    "start": 760,
+    "end": 1009
+  },
+  "props": [
+    {
+      "id": "prop:loading",
+      "name": "loading",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+        "start": 852,
+        "end": 896
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+        "start": 905,
+        "end": 919
+      },
+      "inputs": [
+        {
+          "name": "busy",
+          "fn": "acc_busy:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 905,
+            "end": 948
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "acc_busy:1",
+        "name": "acc_busy",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 934,
+          "end": 947
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:loading"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:loading"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 934,
+            "end": 947
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 991,
+          "end": 998
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Panel"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 991,
+            "end": 998
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 991,
+          "end": 998
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+      "start": 971,
+      "end": 1000
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,96 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+export interface ChoiceProjection {
+    readonly checked: boolean;
+    readonly mounts: number;
+}
+export interface ChoiceHandle extends ChoiceProjection {
+}
+const Choice = defineComponent({
+    name: "Choice",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "Remember me"
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ChoiceProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            label: props.label as unknown === undefined ? "Remember me" : readText(props.label, "Choice.label"),
+            disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Choice.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        const checked = shallowRef<boolean>(false);
+        const mounts = shallowRef<number>(0);
+        function mounted(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                mounts.value = mounts.value + 1;
+                return;
+            });
+        }
+        function toggle(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                checked.value = !checked.value;
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(toggle());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            observeNativeAction(mounted());
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get checked(): boolean {
+                $owner.read();
+                return checked.value;
+            },
+            get mounts(): number {
+                $owner.read();
+                return mounts.value;
+            }
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("div", {
+                ref: $bindView,
+                style: readCallback(props.appearance, "Choice.appearance")?.(Object.freeze({
+                    checked: checked.value,
+                    mounts: mounts.value
+                })),
+                role: "checkbox",
+                "aria-disabled": $renderInputs.disabled ? "true" : "false",
+                "aria-checked": checked.value ? "true" : "false",
+                "data-pui-a11y-actions": "activate"
+            }, [$renderInputs.label]);
+        })();
+    }
+});
+export { Choice };

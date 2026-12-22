@@ -1,0 +1,97 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct BusyPanelProps {
+        pub loading: bool,
+    }
+
+    impl BusyPanelProps {
+        pub fn new() -> Self {
+            Self { loading: false }
+        }
+    }
+
+    impl Default for BusyPanelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct BusyPanelProjection {}
+
+    impl BusyPanelProjection {}
+
+    pub struct BusyPanel {
+        props: BusyPanelProps,
+        appearance: Option<Box<dyn Fn(&BusyPanelProjection, &mut Sty)>>,
+    }
+
+    impl BusyPanel {
+        pub fn new(props: BusyPanelProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&BusyPanelProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> BusyPanelProjection {
+            BusyPanelProjection {}
+        }
+
+        pub fn set_props(&mut self, props: BusyPanelProps, cx: &mut Cx<Self>) {
+            let changed = self.props.loading != props.loading;
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+        }
+    }
+
+    impl g::Render for BusyPanel {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("Panel");
+            let mut node = g::div()
+                .id(("BusyPanel", cx.entity_id()))
+                .role(g::Role::Group);
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("BusyPanel/1", cx.entity_id()).into(), text_1));
+            p::accessible_busy(node, self.props.loading)
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -1,0 +1,37 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const BusyPanelKey = Symbol();
+const readBusyPanelOwner = (vm: object) => (vm as {
+    [BusyPanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[BusyPanelKey];
+const BusyPanel = Vue.extend({
+    name: "BusyPanel",
+    props: {
+        loading: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, BusyPanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const loading = $vm.loading as unknown === undefined ? false : readBool($vm.loading, "BusyPanel.loading");
+                    return h("div", {
+                        attrs: {
+                            "aria-busy": loading ? "true" : "false"
+                        }
+                    }, ["Panel"]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readBusyPanelOwner(this).render(h);
+    }
+});
+export { BusyPanel };

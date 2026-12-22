@@ -377,11 +377,6 @@ test('native React accessible activation and control-label target lowering', asy
           `control-label on ${unsupportedTarget}`
         );
       }
-      assert.throws(
-        () => analyzeComponent(actionButtonIr, 'gpui'),
-        (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-        'accessible callback on gpui'
-      );
 
       const opts = { capabilities: ['accessible', 'control-label'] };
       const pairedUnit = analyzeComponent(pairedIr, 'react');

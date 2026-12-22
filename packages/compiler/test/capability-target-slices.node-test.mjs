@@ -162,7 +162,17 @@ test('target analysis rejects unsupported callbacks and payloads before emission
 });
 
 test('capability metadata and target-specific input slices use the same analysis boundary', () => {
-  missing(component({ kind: 'accessible', meta: { role: 'button' } }), 'gpui', /metadata role/);
+  // GPUI admits the roles AccessKit has; the generic role would drop the node from its tree.
+  selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'gpui');
+  missing(
+    component({ kind: 'accessible', meta: { role: 'generic' } }),
+    'gpui',
+    /metadata role=generic/
+  );
+  selected(component({ kind: 'accessible', callback: 'onSample' }), 'gpui');
+  const busy = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
+  selected(busy, 'gpui');
+  missing(busy, 'flutter', /input busy\. Flutter Semantics has no busy property/);
   const outside = component({
     kind: 'boundary',
     inputs: [input('closeOnOutsidePress', 'enabled')],

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt:1650-1664: flutter does not implement accessible metadata role=checkbox."
+}
