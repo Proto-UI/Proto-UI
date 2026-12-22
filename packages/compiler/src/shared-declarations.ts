@@ -12,7 +12,11 @@ import {
 /** Where the module of a shared declaration is, by the declaration's id in the component. */
 export type SharedModules = ReadonlyMap<string, string>;
 
-export type SharedDeclaration = { readonly types: readonly DataType[] } & (
+export type SharedDeclaration = {
+  readonly types: readonly DataType[];
+  /** The declaration's own type for each component type it uses. A nominal host names it there. */
+  readonly moved: ReadonlyMap<ValueType, ValueType>;
+} & (
   | { readonly key: ContextKeyIR; readonly family?: undefined }
   | { readonly family: AnatomyFamilyIR; readonly key?: undefined }
 );
@@ -58,12 +62,13 @@ export function sharedDeclaration(
   const key = ir.keys.find((item) => item.binding.id === id);
   if (key) {
     const binding = moveField(key.binding);
-    return { types, key: { ...key, binding, exportName: binding.name } };
+    return { types, moved, key: { ...key, binding, exportName: binding.name } };
   }
   const family = ir.families?.find((item) => item.id === id);
   if (!family) throw new TypeError(`The component has no declaration ${id}.`);
   return {
     types,
+    moved,
     family: {
       ...family,
       roles: family.roles.map((role) => ({
