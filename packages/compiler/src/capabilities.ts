@@ -123,8 +123,20 @@ const CAPABILITY_ROWS = {
   },
   axis: {
     category: 'presentation',
-    inputs: { reverse: 'bool', disabled: 'bool' },
+    inputs: {
+      reverse: 'bool',
+      disabled: 'bool',
+      readOnly: 'bool',
+      direction: 'text',
+      epoch: 'number',
+    },
     modes: ['horizontal', 'vertical', 'both'],
+    policies: {
+      activation: ['immediate', 'directional'],
+      contactBasis: ['preserve-start', 'cancel-on-extent-change'],
+    },
+    sourceOptions: ['family', 'inputRole', 'geometryRole', 'travelRole'],
+    metadata: { regions: 'record' },
     callbackKey: 'onSample',
   },
   scroll: {
@@ -197,6 +209,14 @@ const CAPABILITY_ROWS = {
       navigation: ['none', 'tab', 'arrow', 'tab+arrow'],
       orientation: ['vertical', 'horizontal', 'both'],
       entry: ['first', 'selected', 'active', 'manual'],
+    },
+  },
+  focusEntry: {
+    category: 'presentation',
+    inputs: { disabled: 'bool' },
+    policies: {
+      strategy: ['self', 'descendant-first'],
+      fallback: ['self', 'none'],
     },
   },
   accessible: {

@@ -1,10 +1,4 @@
-import {
-  asAccessible,
-  defineAsHook,
-  definePrototype,
-  type AsHook,
-  type KeyFacts,
-} from '@proto.ui/core/authoring';
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { TABS_AUTHORING_CONTEXT, TABS_FAMILY } from './shared';
 import type { TabsListHookResult } from './types';
 
@@ -36,7 +30,6 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
         consumed.kind === 'some' ? consumed.value.orientation : run.get(props.orientation);
       run.set(orientation, nextOrientation);
       run.set(label, run.get(props.a11yLabel));
-      roving.focusSelected();
     });
     def.observe([context, props.orientation, props.a11yLabel], sync);
     def.lifecycle.onCreated(sync);
@@ -47,28 +40,9 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
     const focusPrev = def.action('focusPrev', () => roving.focusPrev());
     const focusSelected = def.action('focusSelected', () => roving.focusSelected());
 
-    const keyDown = def.action<[KeyFacts], void>('keyDown', (run, event) => {
-      if (event.key === 'Home') roving.focusFirst();
-      else if (event.key === 'End') roving.focusLast();
-      else if (run.get(orientation) === 'horizontal' && event.key === 'ArrowRight')
-        roving.focusNext();
-      else if (run.get(orientation) === 'horizontal' && event.key === 'ArrowLeft')
-        roving.focusPrev();
-      else if (run.get(orientation) === 'vertical' && event.key === 'ArrowDown') roving.focusNext();
-      else if (run.get(orientation) === 'vertical' && event.key === 'ArrowUp') roving.focusPrev();
-    });
-    def.event.onGlobal('key.down', keyDown, {
-      preventDefault: (read, event) =>
-        event.key === 'Home' ||
-        event.key === 'End' ||
-        (read.get(orientation) === 'horizontal' &&
-          (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) ||
-        (read.get(orientation) === 'vertical' &&
-          (event.key === 'ArrowDown' || event.key === 'ArrowUp')),
-    });
-
     const accessible = asAccessible();
     accessible.role('tablist');
+    accessible.state('orientation', orientation);
     accessible.name(label);
     def.expose.state('orientation', orientation);
     def.expose.state('a11yLabel', label);

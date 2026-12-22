@@ -35,6 +35,7 @@ const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'
 export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
   'accessible',
   'focusRoving',
+  'focusEntry',
   'axis',
   'boundary',
   'control-label',
@@ -393,6 +394,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
             use.kind === 'control-label' ||
             use.kind === 'focus' ||
             use.kind === 'focusRoving' ||
+            use.kind === 'focusEntry' ||
             use.kind === 'focusScope' ||
             use.kind === 'geometry' ||
             use.kind === 'hitParticipation' ||

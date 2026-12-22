@@ -81,6 +81,7 @@ const web = {
     needsSyncRecord: true,
   },
   focusRoving: translated('Coordinate ordered focus members and keyboard navigation.'),
+  focusEntry: translated('Delegate focus entry to tabbable descendants or self fallback.'),
   accessible: translated('Project semantic state and activation to the root surface.'),
   trigger: {
     ...emulated('Share one activation surface across logical owners.'),
@@ -132,6 +133,7 @@ const gpui = {
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native, inputs: [], metadata: [] },
   focusRoving: missing('There is no ordered focus-roving group runtime.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: ['name', 'pressed', 'disabled', 'checked', 'selected', 'busy'],
@@ -175,6 +177,7 @@ const flutter = {
   'file-picker': missing('There is no native file selection binding.'),
   focus: native,
   focusRoving: missing('There is no ordered focus-roving group binding.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: [

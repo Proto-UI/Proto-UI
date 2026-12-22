@@ -48,15 +48,12 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
     const dragStart = def.state.define<number>('dragStart', {
       initialize: (read) => (read.get(checked) ? 1 : 0),
     });
+    const controlled = def.state.define<boolean>('controlled', {
+      initialize: (read) => read.get(props.checked).kind === 'present',
+    });
+    const axisEpoch = def.state.define<number>('axisEpoch', { initialize: () => 0 });
     const focus = asFocusable();
     focus.configure({ disabled });
-    const focusVisible = def.state.define('focusVisible', {
-      initialize: (read) => read.get(focus.focusVisible),
-    });
-    const syncFocusVisible = def.action('syncFocusVisible', (run) => {
-      run.set(focusVisible, run.get(focus.focusVisible));
-    });
-    def.observe(focus.focusVisible, syncFocusVisible);
     const checkedChange = def.expose.event<{ checked: boolean }>('checkedChange');
     def.context.provide(SWITCH_CONTEXT, (read) => ({
       checked: read.get(checked),
@@ -68,59 +65,127 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
     }));
 
     const syncProps = def.action('syncProps', (run) => {
-      const nextChecked = run.get(props.checked);
-      if (nextChecked.kind === 'present') run.set(checked, nextChecked.value);
-      run.set(disabled, run.get(props.disabled));
-      run.set(draggable, run.get(props.draggable));
-      run.set(direction, run.get(props.direction));
-      if (!run.get(dragging)) run.set(percentage, run.get(checked) ? 100 : 0);
+      const nextCheckedProp = run.get(props.checked);
+      const nextControlled = nextCheckedProp.kind === 'present';
+      const prevChecked = run.get(checked);
+      const nextChecked = nextCheckedProp.kind === 'present' ? nextCheckedProp.value : prevChecked;
+      const nextDisabled = run.get(props.disabled);
+      const nextDraggable = run.get(props.draggable);
+      const nextDirection = run.get(props.direction);
+      const checkedChanged = nextControlled !== run.get(controlled) || nextChecked !== prevChecked;
+      const policyChanged =
+        checkedChanged ||
+        nextDisabled !== run.get(disabled) ||
+        nextDraggable !== run.get(draggable) ||
+        nextDirection !== run.get(direction);
+
+      run.set(controlled, nextControlled);
+      if (nextControlled) run.set(checked, nextChecked);
+      run.set(disabled, nextDisabled);
+      run.set(draggable, nextDraggable);
+      run.set(direction, nextDirection);
+
+      if (nextDisabled) {
+        run.set(hovered, false);
+        run.set(pressed, false);
+      }
+      if (policyChanged) {
+        if (run.get(dragging)) {
+          run.set(dragging, false);
+          run.set(pressed, false);
+          run.set(axisEpoch, run.get(axisEpoch) + 1);
+        }
+        run.set(percentage, nextChecked ? 100 : 0);
+      } else if (!run.get(dragging)) {
+        run.set(percentage, nextChecked ? 100 : 0);
+      }
     });
     const clearTransient = def.action('clearTransient', (run) => {
       run.set(hovered, false);
       run.set(pressed, false);
-      run.set(dragging, false);
+      if (run.get(dragging)) {
+        run.set(dragging, false);
+        run.set(axisEpoch, run.get(axisEpoch) + 1);
+      }
       run.set(percentage, run.get(checked) ? 100 : 0);
     });
     const activate = def.action('activate', (run) => {
-      if (run.get(disabled)) return;
       run.set(pressed, false);
+      if (run.get(disabled)) return;
+      if (run.get(dragging)) {
+        run.set(dragging, false);
+        run.set(axisEpoch, run.get(axisEpoch) + 1);
+      }
       const next = !run.get(checked);
-      if (run.get(props.checked).kind === 'omitted') run.set(checked, next);
+      if (run.get(props.checked).kind === 'omitted') {
+        run.set(checked, next);
+        run.set(percentage, next ? 100 : 0);
+      } else {
+        run.set(percentage, run.get(checked) ? 100 : 0);
+      }
       run.emit(checkedChange, { checked: next });
-      run.set(percentage, next ? 100 : 0);
     });
     const resetChecked = def.action('resetChecked', (run) => {
       if (run.get(props.checked).kind === 'present') return false;
       const next = run.get(props.defaultChecked);
+      if (run.get(dragging)) {
+        run.set(dragging, false);
+        run.set(pressed, false);
+        run.set(axisEpoch, run.get(axisEpoch) + 1);
+      }
       run.set(checked, next);
       run.set(percentage, next ? 100 : 0);
       return true;
     });
     const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
-      if (sample.phase === 'cancel' || run.get(disabled) || !run.get(draggable)) {
-        if (sample.phase === 'cancel') run.set(dragging, false);
+      if (sample.phase === 'cancel') {
+        run.set(hovered, false);
+        run.set(dragging, false);
+        run.set(pressed, false);
         run.set(percentage, run.get(checked) ? 100 : 0);
         return;
       }
       if (sample.phase === 'start') {
-        run.set(dragStart, run.get(checked) ? 1 : 0);
+        if (run.get(disabled) || !run.get(draggable)) return;
+        const start = run.get(checked) ? 1 : 0;
+        run.set(dragStart, start);
         run.set(dragging, true);
         run.set(pressed, true);
+        const rawStart = start + sample.totalX;
+        const startProgress = rawStart < 0 ? 0 : rawStart > 1 ? 1 : rawStart;
+        run.set(percentage, startProgress * 100);
+        return;
       }
       if (!run.get(dragging)) return;
+      if (run.get(disabled) || !run.get(draggable)) {
+        run.set(dragging, false);
+        run.set(pressed, false);
+        run.set(axisEpoch, run.get(axisEpoch) + 1);
+        run.set(percentage, run.get(checked) ? 100 : 0);
+        return;
+      }
       const rawProgress = run.get(dragStart) + sample.totalX;
       const progress = rawProgress < 0 ? 0 : rawProgress > 1 ? 1 : rawProgress;
-      run.set(percentage, progress * 100);
       if (sample.phase === 'end') {
         run.set(dragging, false);
         run.set(pressed, false);
+        const currentChecked = run.get(checked);
         const next = progress >= 0.5;
-        if (next !== run.get(checked)) {
-          if (run.get(props.checked).kind === 'omitted') run.set(checked, next);
-          run.emit(checkedChange, { checked: next });
+        if (next === currentChecked) {
+          run.set(percentage, currentChecked ? 100 : 0);
+          return;
         }
-        run.set(percentage, next ? 100 : 0);
+        if (run.get(props.checked).kind === 'omitted') {
+          run.set(checked, next);
+          run.set(percentage, next ? 100 : 0);
+        } else {
+          // Roll back provisional controlled preview before emitting outward request.
+          run.set(percentage, currentChecked ? 100 : 0);
+        }
+        run.emit(checkedChange, { checked: next });
+        return;
       }
+      run.set(percentage, progress * 100);
     });
 
     def.observe([props.checked, props.disabled, props.draggable, props.direction], syncProps);
@@ -150,9 +215,20 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
         if (!run.get(disabled)) run.set(hovered, true);
       })
     );
-    def.event.on('pointer.leave', clearTransient);
-    def.event.on('pointer.cancel', clearTransient);
-    def.event.on('press.cancel', clearTransient);
+    def.event.on(
+      'pointer.leave',
+      def.action('pointerLeave', (run) => {
+        run.set(hovered, false);
+        if (!run.get(dragging)) run.set(pressed, false);
+      })
+    );
+    const cancelTransientPointer = def.action('cancelTransientPointer', (run) => {
+      if (run.get(dragging)) return;
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+    def.event.on('pointer.cancel', cancelTransientPointer);
+    def.event.on('press.cancel', cancelTransientPointer);
     def.event.on(
       'pointer.down',
       def.action('pointerDown', (run) => {
@@ -161,13 +237,22 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
     );
     def.event.on(
       'pointer.up',
-      def.action('pointerUp', (run) => run.set(pressed, false))
+      def.action('pointerUp', (run) => {
+        if (!run.get(dragging)) run.set(pressed, false);
+      })
     );
-    const reverse = def.derive('reverse', (read) => read.get(direction) === 'rtl');
     def.view.axis({
       mode: 'horizontal',
+      direction,
+      activation: 'directional',
+      contactBasis: 'cancel-on-extent-change',
+      family: SWITCH_FAMILY,
+      inputRole: 'root',
+      geometryRole: 'root',
+      travelRole: 'thumb',
       disabled: def.derive('axisDisabled', (read) => read.get(disabled) || !read.get(draggable)),
-      reverse,
+      reverse: false,
+      epoch: axisEpoch,
       onSample: onAxis,
     });
 
@@ -175,12 +260,10 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
     def.expose.state('disabled', disabled);
     def.expose.state('hovered', hovered);
     def.expose.state('focused', focus.focused);
-    def.expose.state('focusVisible', focusVisible);
+    def.expose.state('focusVisible', focus.focusVisible);
     def.expose.state('pressed', pressed);
     def.expose.state('percentage', percentage);
     def.expose.state('dragging', dragging);
-    def.expose.state('draggable', draggable);
-    def.expose.state('direction', direction);
     def.expose.action('reset', resetChecked);
     def.expose.method('focusSelf', focus.focusSelf);
     return {

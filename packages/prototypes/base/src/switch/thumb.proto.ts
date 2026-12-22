@@ -30,11 +30,8 @@ export const asSwitchThumb: AsHook<SwitchThumbHookResult> = defineAsHook<SwitchT
 
     const isChecked = def.action('isChecked', (run) => run.get(checked));
     def.expose.state('checked', checked);
-    def.expose.state('disabled', disabled);
     def.expose.state('percentage', percentage);
     def.expose.state('dragging', dragging);
-    def.expose.state('draggable', draggable);
-    def.expose.state('direction', direction);
     def.expose.action('isChecked', isChecked);
     return { checked, percentage, dragging, isChecked, disabled, draggable, direction };
   },

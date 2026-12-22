@@ -40,6 +40,30 @@ export type CollapsibleFamily =
   typeof COLLAPSIBLE_FAMILY extends AnatomyFamily<infer R> ? R : never;
 export const COLLAPSIBLE_CONTEXT = createContextKey<CollapsibleContextValue>('base-collapsible');
 
+export function rejectDuplicateCollapsiblePart(
+  run: ActionContext,
+  role: 'root' | 'trigger' | 'content'
+): void {
+  if (run.anatomy.order.partsOf(COLLAPSIBLE_FAMILY, role).length <= 1) return;
+  throw Object.assign(new Error(`Collapsible permits only one ${role} per domain.`), {
+    code: 'COLLAPSIBLE_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateCollapsibleTrigger(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(COLLAPSIBLE_FAMILY, 'trigger').length <= 1) return;
+  throw Object.assign(new Error('Collapsible permits only one trigger per domain.'), {
+    code: 'COLLAPSIBLE_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateCollapsibleContent(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(COLLAPSIBLE_FAMILY, 'content').length <= 1) return;
+  throw Object.assign(new Error('Collapsible permits only one content per domain.'), {
+    code: 'COLLAPSIBLE_DUPLICATE_PART',
+  });
+}
+
 export function requestCollapsibleOpen(
   run: ActionContext,
   nextOpen: boolean,

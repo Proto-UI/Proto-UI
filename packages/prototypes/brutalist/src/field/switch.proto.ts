@@ -16,7 +16,7 @@ export default definePrototype<BrutalistFieldSwitchProps, BrutalistFieldSwitchEx
     const binding = control.getAsHookHandle!('as-optional-field-control');
     if (!control.stateHandles || !binding)
       throw new Error('[brutalist-field-switch] Missing Base/Field facts.');
-    setupSwitchRootVisual(def, control.stateHandles, control.stateHandles.invalid);
+    setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
     return control.render;
   },
 });

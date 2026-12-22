@@ -24,7 +24,7 @@ export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
         orientation: 'string',
         activationMode: 'string',
       },
-      actions: { requestValue: ['string'] },
+      actions: { requestValue: ['string'], setActiveValue: ['string'], validateSelection: [] },
     },
     list: {},
     trigger: {
@@ -43,8 +43,8 @@ export const TABS_FAMILY = createAnatomyFamily('base-tabs', {
   cardinality: {
     root: { min: 1, max: 1 },
     list: { min: 0, max: 1 },
-    trigger: { min: 0, max: '*' },
-    content: { min: 0, max: '*' },
+    trigger: { min: 0, max: 100 },
+    content: { min: 0, max: 100 },
     indicator: { min: 0, max: '*' },
   },
   relations: [

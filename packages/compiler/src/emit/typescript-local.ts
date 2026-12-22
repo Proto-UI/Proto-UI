@@ -421,6 +421,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'hitParticipation' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
+        cap.kind === 'focusEntry' ||
         cap.kind === 'axis' ||
         cap.kind === 'presence' ||
         cap.kind === 'material' ||
@@ -471,6 +472,7 @@ function supportsNativeFocus(
         cap.kind !== 'material' &&
         cap.kind !== 'material-rule' &&
         cap.kind !== 'focusRoving' &&
+        cap.kind !== 'focusEntry' &&
         cap.kind !== 'axis'
     )
   )
@@ -478,7 +480,8 @@ function supportsNativeFocus(
   const focus = capabilityOf(body.capabilities, 'focus');
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
-  if (focus.inputs.some((input) => !['disabled', 'selected', 'active'].includes(input.name))) return false;
+  if (focus.inputs.some((input) => !['disabled', 'selected', 'active'].includes(input.name)))
+    return false;
   if (composedChild && !focus.inputs.some((input) => input.name === 'disabled')) return false;
   if (!focus.meta?.publish) return false;
   return ownsInstance(body);
@@ -546,6 +549,7 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
         cap.kind !== 'overlay' &&
         cap.kind !== 'control-label' &&
         cap.kind !== 'focusRoving' &&
+        cap.kind !== 'focusEntry' &&
         cap.kind !== 'presence' &&
         cap.kind !== 'axis' &&
         !(cap.kind === 'trigger' && supportsNativeTrigger(unit, body))
@@ -762,8 +766,28 @@ function supportsNativeFocusRoving(
   const roving = capabilityOf(body.capabilities, 'focusRoving');
   return Boolean(
     roving &&
-      roving.inputs.every((input) => realization.inputs?.includes(input.name) ?? true) &&
-      Object.keys(roving.policies ?? {}).every((key) => realization.policies?.[key]?.includes(roving.policies![key]!) ?? true)
+    roving.inputs.every((input) => realization.inputs?.includes(input.name) ?? true) &&
+    Object.keys(roving.policies ?? {}).every(
+      (key) => realization.policies?.[key]?.includes(roving.policies![key]!) ?? true
+    )
+  );
+}
+
+function supportsNativeFocusEntry(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('focusEntry')) return false;
+  const realization = unit.description.realizations.focusEntry;
+  if (realization.role === 'unsupported' || body.view.kind !== 'element') return false;
+  const entry = capabilityOf(body.capabilities, 'focusEntry');
+  return Boolean(
+    entry &&
+    entry.inputs.every((input) => realization.inputs?.includes(input.name) ?? true) &&
+    Object.keys(entry.policies ?? {}).every(
+      (key) => realization.policies?.[key]?.includes(entry.policies![key]!) ?? true
+    )
   );
 }
 
@@ -844,7 +868,7 @@ function supportsNativeAxis(
   if (realization.role === 'unsupported') return false;
   if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
   const axis = capabilityOf(ir.capabilities, 'axis');
-  if (!axis || axis.meta !== undefined) return false;
+  if (!axis) return false;
   const binding = info.realizations.get('axis');
   if (!binding) return false;
   if (binding.roots && !binding.roots.includes('element')) return false;
@@ -853,7 +877,13 @@ function supportsNativeAxis(
   const spec = CAPABILITY_REGISTRY.axis;
   if (axis.mode !== undefined && !spec.modes?.includes(axis.mode)) return false;
   if (binding.modes && axis.mode !== undefined && !binding.modes.includes(axis.mode)) return false;
-  if (axis.policies && Object.keys(axis.policies).length) return false;
+  if (
+    axis.policies &&
+    Object.entries(axis.policies).some(
+      ([key, value]) => !(spec.policies?.[key]?.includes(value) ?? false)
+    )
+  )
+    return false;
   const seen = new Set<string>();
   for (const input of axis.inputs) {
     if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
@@ -1621,6 +1651,8 @@ function supportsLocalBody(
       !supportsNativeFocus(unit, ir, composedChild)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focusRoving') &&
       !supportsNativeFocusRoving(unit, ir, capabilities)) ||
+    (ir.capabilities.some((cap) => cap.kind === 'focusEntry') &&
+      !supportsNativeFocusEntry(unit, ir, capabilities)) ||
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
@@ -1632,7 +1664,8 @@ function supportsLocalBody(
           cap.kind !== 'trigger' &&
           cap.kind !== 'preferences' &&
           cap.kind !== 'focus' &&
-          cap.kind !== 'focusRoving'
+          cap.kind !== 'focusRoving' &&
+          cap.kind !== 'focusEntry'
       )
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
         use.kind === 'material' || use.kind === 'material-rule'
@@ -3056,7 +3089,9 @@ function lowerLocalBody({
       body.push(
         host.stable(
           focusRovingMember.text,
-          call(id(imports.add('@proto.ui/compiler/support/focus-roving', 'createFocusRovingMember')))
+          call(
+            id(imports.add('@proto.ui/compiler/support/focus-roving', 'createFocusRovingMember'))
+          )
         )
       );
     }
@@ -3857,14 +3892,13 @@ function lowerLocalBody({
             );
           }
         }
+        const axisOptionEntries = axisCap.inputs
+          .filter((input) => input.name === 'reverse' || input.name === 'disabled')
+          .map((input) => property(input.name, read(input.fn, snapshot)));
         const readAxisOptions = arrow(
           block([
             ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-            f.createReturnStatement(
-              f.createObjectLiteralExpression(
-                axisCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
-              )
-            ),
+            f.createReturnStatement(f.createObjectLiteralExpression(axisOptionEntries)),
           ])
         );
         return [
@@ -4780,7 +4814,14 @@ function lowerLocalBody({
                         ? f.createAsExpression(
                             read(input.fn, live),
                             f.createTypeReferenceNode(
-                              id(imports.add('@proto.ui/compiler/support/focus-roving', 'RovingOrientation', 'RovingOrientation', true)),
+                              id(
+                                imports.add(
+                                  '@proto.ui/compiler/support/focus-roving',
+                                  'RovingOrientation',
+                                  'RovingOrientation',
+                                  true
+                                )
+                              ),
                               undefined
                             )
                           )
@@ -5460,9 +5501,7 @@ function lowerLocalBody({
       keyFns.push(key.fn);
       return read(key.fn, partRelSyncEnv);
     };
-    const ownKeyExpr = ownParts.length
-      ? keyValue(ownParts[0]!.key)
-      : f.createVoidZero();
+    const ownKeyExpr = ownParts.length ? keyValue(ownParts[0]!.key) : f.createVoidZero();
     const factExprs = relations.map((rel) => {
       const mode = f.createStringLiteral(rel.mode ?? 'append');
       const attribute =
@@ -5474,7 +5513,12 @@ function lowerLocalBody({
               ? rel.key
               : `aria-${rel.key.toLowerCase()}`;
       const target = rel.target;
-      if (typeof target === 'object' && target !== null && 'kind' in target && target.kind === 'part') {
+      if (
+        typeof target === 'object' &&
+        target !== null &&
+        'kind' in target &&
+        target.kind === 'part'
+      ) {
         return f.createObjectLiteralExpression([
           property('kind', f.createStringLiteral('part')),
           property('family', f.createStringLiteral(target.family)),
@@ -5495,7 +5539,12 @@ function lowerLocalBody({
       ...(ownParts.length ? [ownKeyExpr] : []),
       ...relations.map((rel) => {
         const target = rel.target;
-        if (typeof target === 'object' && target !== null && 'kind' in target && target.kind === 'part')
+        if (
+          typeof target === 'object' &&
+          target !== null &&
+          'kind' in target &&
+          target.kind === 'part'
+        )
           return keyValue(target.key as string | { fn: string });
         return keyValue(target as string | { fn: string });
       }),
@@ -5510,7 +5559,9 @@ function lowerLocalBody({
       ),
       ...host.sync(
         deps,
-        arrow(call(member(controller, 'sync'), [ownKeyExpr, f.createArrayLiteralExpression(factExprs)])),
+        arrow(
+          call(member(controller, 'sync'), [ownKeyExpr, f.createArrayLiteralExpression(factExprs)])
+        ),
         onRender
       )
     );

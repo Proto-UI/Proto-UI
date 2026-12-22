@@ -1,5 +1,10 @@
 import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
-import { COLLAPSIBLE_CONTEXT, COLLAPSIBLE_FAMILY } from './shared';
+import {
+  COLLAPSIBLE_CONTEXT,
+  COLLAPSIBLE_FAMILY,
+  rejectDuplicateCollapsibleContent,
+  rejectDuplicateCollapsibleTrigger,
+} from './shared';
 import type { CollapsibleOpenReason } from './shared';
 import type { CollapsibleRootHookResult } from './types';
 
@@ -30,7 +35,15 @@ export const asCollapsibleRoot: AsHook<CollapsibleRootHookResult> =
         controlled: read.get(props.open).kind === 'present',
         disabled: read.get(disabled),
       }));
+      const rejectDuplicateTrigger = def.action('rejectDuplicateTrigger', (run) => {
+        rejectDuplicateCollapsibleTrigger(run);
+      });
+      const rejectDuplicateContent = def.action('rejectDuplicateContent', (run) => {
+        rejectDuplicateCollapsibleContent(run);
+      });
       const syncProps = def.action('syncProps', (run) => {
+        rejectDuplicateCollapsibleTrigger(run);
+        rejectDuplicateCollapsibleContent(run);
         const controlled = run.get(props.open);
         if (controlled.kind === 'present') run.set(open, controlled.value);
         run.set(disabled, run.get(props.disabled));
@@ -66,6 +79,8 @@ export const asCollapsibleRoot: AsHook<CollapsibleRootHookResult> =
       });
       def.observe([props.open, props.disabled], syncProps);
       def.lifecycle.onCreated(syncProps);
+      def.anatomy.subscribeParts(COLLAPSIBLE_FAMILY, 'trigger', rejectDuplicateTrigger);
+      def.anatomy.subscribeParts(COLLAPSIBLE_FAMILY, 'content', rejectDuplicateContent);
       const accessible = asAccessible();
       accessible.role('group');
       def.expose.state('open', open);

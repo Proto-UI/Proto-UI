@@ -20,6 +20,7 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
       disabled: { type: 'boolean', default: false },
     });
     const selected = def.state.define<boolean>('selected', { initialize: () => false });
+    const active = def.state.define<boolean>('active', { initialize: () => false });
     const relationshipKey = def.state.define<string>('relationshipKey', {
       initialize: (read) => read.get(props.value),
     });
@@ -35,17 +36,25 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     const sync = def.action('syncContext', (run) => {
       const next: TabsContextValue = run.get(context);
       const own = run.get(props.value);
+      const isDisabled = run.get(props.disabled);
+      const currentActive = next.activeValue === '' ? next.value : next.activeValue;
       run.set(relationshipKey, own);
       run.set(selected, own !== '' && own === next.value);
-      run.set(disabled, run.get(props.disabled));
-      if (run.get(disabled)) {
+      run.set(disabled, isDisabled);
+      run.set(active, own !== '' && own === currentActive && !isDisabled);
+      if (isDisabled) {
         run.set(hovered, false);
         run.set(pressed, false);
       }
     });
+    const notifyValidation = def.action('notifyValidation', (run) => {
+      const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('validateSelection');
+    });
     def.observe([context, props.value, props.disabled], sync);
+    def.observe([props.value, props.disabled], notifyValidation);
     def.lifecycle.onCreated(sync);
-    focus.roving({ selected });
+    focus.roving({ selected, active });
 
     const requestSelection = def.action('requestSelection', (run) => {
       if (run.get(disabled)) return;
@@ -59,10 +68,13 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     const onFocus = def.action('onFocus', (run) => {
       if (!run.get(focus.focused) || run.get(disabled)) return;
       const next = run.get(props.value);
+      if (next === '') return;
+      const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
+      if (roots.length === 0) return;
+      roots.at(0).call('setActiveValue', next);
       const nextContext = run.get(context);
-      if (nextContext.activationMode === 'automatic' && next !== '') {
-        const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
-        if (roots.length > 0) roots.at(0).call('requestValue', next);
+      if (nextContext.activationMode === 'automatic' && next !== nextContext.value) {
+        roots.at(0).call('requestValue', next);
       }
     });
     def.observe(focus.focused, onFocus);

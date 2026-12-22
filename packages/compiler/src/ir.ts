@@ -246,13 +246,13 @@ export interface AnatomyRole extends WithSource {
   states: readonly DataField[];
   actions: readonly { name: string; params: readonly ValueType[]; source: SourceSpan }[];
   focusSelf: boolean;
-  cardinality: AnatomyCardinalityIR;
+  cardinality?: AnatomyCardinalityIR;
 }
 export interface AnatomyFamilyIR extends WithSource {
   id: string;
   debugName: string;
   roles: readonly AnatomyRole[];
-  relations: readonly AnatomyRelationIR[];
+  relations?: readonly AnatomyRelationIR[];
 }
 
 export interface PropFn extends WithSource {
@@ -292,6 +292,9 @@ export interface CapabilityMetaByKind {
   preferences: { publish?: string; items?: { key: string }[] };
   'file-picker': { reset?: string };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  axis: {
+    regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
+  };
   material: { material?: MaterialSlot };
   'material-rule': { candidate: MaterialCandidate };
 }

@@ -1094,9 +1094,12 @@ class ModuleProducer {
       this.dataOf(rolesV, 'The roles', call);
       const cardinalities = this.dataOf(cardinalityV, 'The anatomy cardinality', call);
       const relationData = this.dataOf(relationsV, 'The anatomy relations', call);
-      const readCardinality = (role: string, roleAt: ts.Node): IR.AnatomyCardinalityIR => {
+      const readCardinality = (
+        role: string,
+        roleAt: ts.Node
+      ): IR.AnatomyCardinalityIR | undefined => {
         const raw = pick(cardinalities, role);
-        if (raw === undefined) return { min: 0, max: '*', source: this.spanOf(roleAt) };
+        if (raw === undefined) return undefined;
         const min = pick(raw, 'min');
         const max = pick(raw, 'max');
         if (typeof min !== 'number' || (typeof max !== 'number' && max !== '*')) {
@@ -1107,7 +1110,11 @@ class ModuleProducer {
             `Anatomy role ${role} cardinality requires numeric min and numeric or '*' max.`
           );
         }
-        if (!Number.isInteger(min) || min < 0 || (typeof max === 'number' && (!Number.isInteger(max) || max < min))) {
+        if (
+          !Number.isInteger(min) ||
+          min < 0 ||
+          (typeof max === 'number' && (!Number.isInteger(max) || max < min))
+        ) {
           rejectSource(
             'PUI_ANATOMY_CARDINALITY',
             'anatomy',
@@ -1172,7 +1179,7 @@ class ModuleProducer {
           states: part('states', (d, s) => ({ type: s(d) })),
           actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })),
           focusSelf: !!pick(ro, 'focusSelf'),
-          cardinality,
+          ...(cardinality ? { cardinality } : {}),
           source: this.spanOf(this.at(rolesV, name, call)),
         };
       });
@@ -1180,7 +1187,7 @@ class ModuleProducer {
         id: `fam:${this.families.length}`,
         debugName,
         roles,
-        relations,
+        ...(relationsV !== undefined ? { relations } : {}),
         source: this.spanOf(call),
       };
     });
@@ -2606,6 +2613,26 @@ class ModuleProducer {
               fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`);
             }
           }
+        } else if (ts.isThrowStatement(stmt)) {
+          effectful(stmt);
+          const expr = unwrap(stmt.expression);
+          let reason = 'error';
+          if (ts.isNewExpression(expr) && expr.arguments?.[0]) {
+            const msg = readString(expr.arguments[0]);
+            if (msg !== undefined) reason = msg;
+          } else if (
+            ts.isCallExpression(expr) &&
+            expr.arguments[0] &&
+            ts.isNewExpression(unwrap(expr.arguments[0]))
+          ) {
+            const first = unwrap(expr.arguments[0]) as ts.NewExpression;
+            const msg = first.arguments?.[0] ? readString(first.arguments[0]) : undefined;
+            if (msg !== undefined) reason = msg;
+          } else {
+            const msg = readString(expr);
+            if (msg !== undefined) reason = msg;
+          }
+          out.push({ kind: 'fail', reason, source: this.spanOf(stmt) });
         } else if (!ts.isEmptyStatement(stmt))
           fail('producer/stmt', stmt, `Unsupported statement ${SK[stmt.kind]}.`);
       }
@@ -3978,7 +4005,8 @@ class ModuleProducer {
           }
           if (
             pt === 'number-list' &&
-            (!Array.isArray(d) || d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
+            (!Array.isArray(d) ||
+              d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
           ) {
             rejectSource(
               'PUI_PROP_SCHEMA',
@@ -4293,6 +4321,32 @@ class ModuleProducer {
                   family: fam.id,
                   ...(trigger ? { trigger } : {}),
                   ...(anchor ? { anchor } : {}),
+                },
+              }
+            : undefined
+        );
+      } else if (method === 'axis') {
+        const role = (key: 'inputRole' | 'geometryRole' | 'travelRole') => {
+          const value = val(key);
+          return value === undefined ? undefined : this.declName(value, this.at(o, key, site), key);
+        };
+        const fv = pick(o, 'family'),
+          fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)),
+          inputRole = fam && role('inputRole'),
+          geometryRole = fam && role('geometryRole'),
+          travelRole = fam && role('travelRole');
+        this.lowerCap(
+          comp,
+          'axis',
+          site,
+          o,
+          fam
+            ? {
+                regions: {
+                  family: fam.id,
+                  ...(inputRole ? { inputRole } : {}),
+                  ...(geometryRole ? { geometryRole } : {}),
+                  ...(travelRole ? { travelRole } : {}),
                 },
               }
             : undefined

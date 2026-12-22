@@ -62,6 +62,7 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     capabilities: [
       'accessible',
       'focusRoving',
+      'focusEntry',
       'control-label',
       'file-picker',
       'image-view',

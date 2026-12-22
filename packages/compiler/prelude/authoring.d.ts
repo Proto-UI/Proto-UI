@@ -508,16 +508,30 @@ export interface ViewDefinition {
   }): void;
   focusScope(options: FocusScopeOptions): void;
   focusRoving(options?: FocusRovingOptions): FocusRoving;
+  focusEntry(options?: {
+    strategy?: 'self' | 'descendant-first';
+    fallback?: 'self' | 'none';
+    disabled?: BoolIn;
+  }): void;
   geometry(options: {
     revision: NumIn;
     request?: NumIn;
     mode?: 'exact' | 'at-least';
     onSample?: Handler<GeometrySample>;
   }): void;
-  axis(options: {
+  axis<R extends PartRoles = PartRoles>(options: {
     mode: 'horizontal' | 'vertical' | 'both';
     disabled?: BoolIn;
+    readOnly?: BoolIn;
     reverse?: BoolIn;
+    direction?: InputVal<'ltr' | 'rtl'>;
+    activation?: 'immediate' | 'directional';
+    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    family?: AnatomyFamily<R>;
+    inputRole?: keyof R & string;
+    geometryRole?: keyof R & string;
+    travelRole?: keyof R & string;
+    epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
   scroll(options: {
@@ -691,6 +705,8 @@ export type AccessibleStateValues = Ro<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  hidden: boolean;
+  invalid: boolean;
   modal: boolean;
   busy: boolean;
   live: AccessibleLiveValue;

@@ -32,17 +32,19 @@ export const asTabsContent: AsHook<TabsContentHookResult> = defineAsHook<TabsCon
     });
     def.observe([context, props.value], sync);
     def.lifecycle.onCreated(sync);
+    def.view.focusEntry({ strategy: 'descendant-first', fallback: 'self', disabled: hidden });
+    const accessible = asAccessible();
+    accessible.part(TABS_FAMILY, { key: relationshipKey });
+    accessible.role('tabpanel');
+    accessible.state('hidden', hidden);
+    accessible.relation('labelledBy', {
+      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
+    });
     const present = def.derive(
       'present',
       (read) => read.get(props.keepMounted) || read.get(current)
     );
     def.view.presence({ present, mode: 'immediate' });
-    const accessible = asAccessible();
-    accessible.part(TABS_FAMILY, { key: relationshipKey });
-    accessible.role('tabpanel');
-    accessible.relation('labelledBy', {
-      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
-    });
     def.rule({ when: (read) => read.get(hidden), style: tw('hidden') });
     def.expose.state('value', props.value);
     def.expose.state('current', current);

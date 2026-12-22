@@ -39,56 +39,162 @@ function ordered(members: Iterable<Member>): Member[] {
   });
 }
 
-function nextIndex(index: number, length: number, delta: number, loop: boolean): number | undefined {
+function isEligible(member: Member): boolean {
+  return (
+    member.root.isConnected &&
+    !member.root.matches(':disabled,[aria-disabled="true"]') &&
+    !member.root.closest('[inert]')
+  );
+}
+
+function nextIndex(
+  index: number,
+  length: number,
+  delta: number,
+  loop: boolean
+): number | undefined {
+  if (length <= 0) return undefined;
   const next = index + delta;
   if (next >= 0 && next < length) return next;
-  return loop ? (next + length) % length : undefined;
+  return loop ? ((next % length) + length) % length : undefined;
 }
 
 export function createFocusRovingProvider() {
   let root: HTMLElement | undefined;
-  let config = { ...defaults };
+  let config: Required<RovingConfig> = { ...defaults };
   let readConfig: (() => RovingConfig) | undefined;
   let members = new Set<Member>();
   let abort: AbortSignal | undefined;
+  let lastFocused: Member | undefined;
+  let selecting = false;
 
-  const refresh = () => {
-    if (abort?.aborted) return;
+  const syncConfig = () => {
     if (readConfig) config = { ...config, ...(readConfig() ?? {}) };
-    const list = ordered(members);
-    const eligible = list.filter((member) => !member.root.matches(':disabled,[aria-disabled="true"]'));
-    const selected = eligible.find((member) => member.read().selected);
+  };
+
+  const resolveTabStop = (eligible: readonly Member[]): Member | undefined => {
+    if (!eligible.length) return undefined;
+    const focused = eligible.find((member) => member.root.matches(':focus'));
+    const tracked = lastFocused && eligible.includes(lastFocused) ? lastFocused : undefined;
     const active = eligible.find((member) => member.read().active);
-    const tabStop = selected ?? active ?? eligible[0];
-    for (const member of list) {
-      const status = member.read();
-      member.root.tabIndex = member === tabStop && !status.selected && !status.active ? 0 : status.selected || status.active ? 0 : -1;
+    const selected = eligible.find((member) => member.read().selected);
+    switch (config.entry) {
+      case 'manual':
+        return focused ?? tracked ?? active ?? selected;
+      case 'selected':
+        return focused ?? tracked ?? selected ?? active ?? eligible[0];
+      case 'active':
+        return focused ?? tracked ?? active ?? selected ?? eligible[0];
+      case 'first':
+      default:
+        return focused ?? tracked ?? active ?? eligible[0];
     }
   };
 
-  const focusAt = (index: number | undefined) => {
+  const refresh = () => {
+    if (abort?.aborted) return;
+    syncConfig();
     const list = ordered(members);
-    const member = index === undefined ? undefined : list[index];
-    if (!member || !focusElement(member.root, { reason: 'keyboard' })) return false;
+    const eligible = list.filter(isEligible);
+    if (lastFocused && !eligible.includes(lastFocused)) lastFocused = undefined;
+    const tabStop = resolveTabStop(eligible);
+    for (const member of list) {
+      member.root.tabIndex = member === tabStop ? 0 : -1;
+    }
+  };
+
+  const maybeSelectOnFocus = (member: Member) => {
+    syncConfig();
+    if (!config.selectOnFocus || selecting || !isEligible(member) || member.read().selected) return;
+    selecting = true;
+    try {
+      member.root.click();
+    } finally {
+      selecting = false;
+    }
+  };
+
+  const focusMember = (member: Member | undefined): boolean => {
+    if (!member || !isEligible(member)) return false;
+    const wasFocused = member.root.matches(':focus');
+    if (!focusElement(member.root, { reason: 'keyboard' })) return false;
+    lastFocused = member;
     refresh();
+    if (wasFocused || !root?.contains(member.root)) maybeSelectOnFocus(member);
     return true;
   };
 
-  const focusFirst = () => focusAt(0);
-  const focusLast = () => focusAt(ordered(members).length - 1);
+  const focusEligibleAt = (eligible: readonly Member[], index: number | undefined): boolean => {
+    if (index === undefined || index < 0 || index >= eligible.length) return false;
+    return focusMember(eligible[index]);
+  };
+
+  const focusFirst = () => {
+    syncConfig();
+    const eligible = ordered(members).filter(isEligible);
+    return focusEligibleAt(eligible, 0);
+  };
+
+  const focusLast = () => {
+    syncConfig();
+    const eligible = ordered(members).filter(isEligible);
+    return focusEligibleAt(eligible, eligible.length - 1);
+  };
+
   const focusSelected = () => {
-    const list = ordered(members);
-    const index = list.findIndex((member) => member.read().selected);
-    return focusAt(index < 0 ? undefined : index);
+    syncConfig();
+    const eligible = ordered(members).filter(isEligible);
+    const index = eligible.findIndex((member) => member.read().selected);
+    if (index >= 0) return focusEligibleAt(eligible, index);
+    return config.entry === 'manual' ? false : focusEligibleAt(eligible, 0);
   };
+
   const move = (delta: number) => {
+    syncConfig();
     const list = ordered(members);
-    if (!list.length) return false;
-    const current = list.findIndex((member) => member.root.matches(':focus'));
-    const index = current < 0 ? (delta > 0 ? 0 : list.length - 1) : nextIndex(current, list.length, delta, config.loop);
-    return focusAt(index);
+    const eligible = list.filter(isEligible);
+    if (!eligible.length) return false;
+    let current = eligible.findIndex((member) => member.root.matches(':focus'));
+    if (current < 0 && lastFocused) current = eligible.indexOf(lastFocused);
+    if (current < 0) {
+      const focusedInAll = list.findIndex((member) => member.root.matches(':focus'));
+      if (focusedInAll >= 0) {
+        const orderedAfter =
+          delta > 0
+            ? list.slice(focusedInAll + 1).find(isEligible)
+            : [...list.slice(0, focusedInAll)].reverse().find(isEligible);
+        if (orderedAfter) return focusMember(orderedAfter);
+        if (config.loop) return focusEligibleAt(eligible, delta > 0 ? 0 : eligible.length - 1);
+        return false;
+      }
+      current = eligible.findIndex((member) => member.read().active);
+    }
+    const index =
+      current < 0
+        ? delta > 0
+          ? 0
+          : eligible.length - 1
+        : nextIndex(current, eligible.length, delta, config.loop);
+    return focusEligibleAt(eligible, index);
   };
+
+  const targetMember = (target: HTMLElement): Member | undefined => {
+    for (const member of members)
+      if (member.root === target || member.root.contains(target)) return member;
+    return undefined;
+  };
+
+  const onFocusIn = (event: FocusEvent) => {
+    if (abort?.aborted) return;
+    const member = event.target instanceof HTMLElement ? targetMember(event.target) : undefined;
+    if (!member || !members.has(member) || !isEligible(member)) return;
+    lastFocused = member;
+    refresh();
+    maybeSelectOnFocus(member);
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
+    syncConfig();
     if (config.navigation !== 'arrow' && config.navigation !== 'tab+arrow') return;
     const member = event.target instanceof HTMLElement ? targetMember(event.target) : undefined;
     if (!member || !members.has(member)) return;
@@ -101,10 +207,6 @@ export function createFocusRovingProvider() {
     if (!handled && vertical && event.key === 'ArrowUp') handled = move(-1);
     if (handled) event.preventDefault();
   };
-  const targetMember = (target: HTMLElement): Member | undefined => {
-    for (const member of members) if (member.root === target || member.root.contains(target)) return member;
-    return undefined;
-  };
 
   return {
     attach(nextRoot: HTMLElement, signal: AbortSignal, read: () => RovingConfig) {
@@ -113,31 +215,47 @@ export function createFocusRovingProvider() {
       readConfig = read;
       root.setAttribute('data-pui-focus-roving', '');
       root.addEventListener('keydown', onKeyDown, { signal });
-      signal.addEventListener('abort', () => {
-        root?.removeEventListener('keydown', onKeyDown);
-        root?.removeAttribute('data-pui-focus-roving');
-        root = undefined;
-        readConfig = undefined;
-        for (const member of members) member.dispose();
-        members = new Set();
-      }, { once: true });
+      root.addEventListener('focusin', onFocusIn, { signal });
+      signal.addEventListener(
+        'abort',
+        () => {
+          root?.removeEventListener('keydown', onKeyDown);
+          root?.removeEventListener('focusin', onFocusIn);
+          root?.removeAttribute('data-pui-focus-roving');
+          root = undefined;
+          readConfig = undefined;
+          lastFocused = undefined;
+          for (const member of members) member.dispose();
+          members = new Set();
+        },
+        { once: true }
+      );
       refresh();
     },
-    register(root: HTMLElement, signal: AbortSignal, read: () => RovingMemberStatus) {
-      const provider = root.closest<HTMLElement>('[data-pui-focus-roving]');
-      if (!provider || !root.isConnected) return;
-      const member: Member = { root, read, dispose: () => members.delete(member) };
+    register(memberRoot: HTMLElement, signal: AbortSignal, read: () => RovingMemberStatus) {
+      const provider = memberRoot.closest<HTMLElement>('[data-pui-focus-roving]');
+      if (!provider || !memberRoot.isConnected) return;
+      const member: Member = { root: memberRoot, read, dispose: () => members.delete(member) };
       members.add(member);
-      root.setAttribute('data-pui-focus-roving-member', '');
+      memberRoot.setAttribute('data-pui-focus-roving-member', '');
+      const Observer = memberRoot.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
+      const observer = new Observer(() => refresh());
+      observer.observe(memberRoot, {
+        attributes: true,
+        attributeFilter: ['disabled', 'aria-disabled', 'inert'],
+      });
       const dispose = () => {
+        observer.disconnect();
+        if (lastFocused === member) lastFocused = undefined;
         members.delete(member);
-        root.removeAttribute('data-pui-focus-roving-member');
+        memberRoot.removeAttribute('data-pui-focus-roving-member');
         refresh();
       };
       member.dispose = dispose;
       signal.addEventListener('abort', dispose, { once: true });
       refresh();
     },
+    refresh,
     focusFirst,
     focusLast,
     focusNext: () => move(1),

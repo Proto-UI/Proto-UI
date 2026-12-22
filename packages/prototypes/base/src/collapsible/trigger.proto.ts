@@ -10,8 +10,8 @@ import {
 import {
   COLLAPSIBLE_CONTEXT,
   COLLAPSIBLE_FAMILY,
+  rejectDuplicateCollapsibleTrigger,
   requestCollapsibleOpen,
-  type CollapsibleContextValue,
 } from './shared';
 import type { CollapsibleTriggerHookResult } from './types';
 
@@ -28,13 +28,22 @@ export const asCollapsibleTrigger: AsHook<CollapsibleTriggerHookResult> =
       });
       const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
       const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+      const lastSource = def.state.define<'pointer' | 'keyboard'>('lastSource', {
+        initialize: () => 'pointer',
+      });
+      const suppressCommit = def.state.define<boolean>('suppressCommit', {
+        initialize: () => false,
+      });
       const focus = asFocusable();
       focus.configure({ disabled });
-      const context = def.context.consume(COLLAPSIBLE_CONTEXT);
+      const context = def.context.consumeOptional(COLLAPSIBLE_CONTEXT);
       const sync = def.action('syncContext', (run) => {
-        const next: CollapsibleContextValue = run.get(context);
-        run.set(expanded, next.open);
-        run.set(disabled, next.disabled || run.get(props.disabled));
+        rejectDuplicateCollapsibleTrigger(run);
+        const next = run.get(context);
+        const nextOpen = next.kind === 'some' ? next.value.open : false;
+        const nextDisabled = next.kind === 'some' ? next.value.disabled : false;
+        run.set(expanded, nextOpen);
+        run.set(disabled, nextDisabled || run.get(props.disabled));
         if (run.get(disabled)) {
           run.set(hovered, false);
           run.set(pressed, false);
@@ -43,17 +52,39 @@ export const asCollapsibleTrigger: AsHook<CollapsibleTriggerHookResult> =
       def.observe([context, props.disabled], sync);
       def.lifecycle.onCreated(sync);
       const activate = def.action('activate', (run) => {
-        if (run.get(disabled)) return;
         run.set(pressed, false);
-        requestCollapsibleOpen(run, !run.get(expanded), 'pointer');
+        if (run.get(suppressCommit)) {
+          run.set(suppressCommit, false);
+          run.set(lastSource, 'pointer');
+          return;
+        }
+        if (run.get(disabled)) {
+          run.set(lastSource, 'pointer');
+          return;
+        }
+        const next = run.get(context);
+        if (next.kind === 'none') {
+          run.set(lastSource, 'pointer');
+          return;
+        }
+        const reason = run.get(lastSource);
+        run.set(lastSource, 'pointer');
+        requestCollapsibleOpen(run, !next.value.open, reason);
       });
-      const keyActivate = def.action<[KeyFacts], void>('keyActivate', (run, event) => {
-        if (run.get(disabled) || !run.get(focus.focused) || event.key !== ' ') return;
-        requestCollapsibleOpen(run, !run.get(expanded), 'keyboard');
+      const onKeyDown = def.action<[KeyFacts], void>('onKeyDown', (run, event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+          run.set(suppressCommit, true);
+          return;
+        }
+        run.set(suppressCommit, false);
+        run.set(lastSource, 'keyboard');
       });
       const clear = def.action('clearTransient', (run) => {
         run.set(hovered, false);
         run.set(pressed, false);
+        run.set(lastSource, 'pointer');
+        run.set(suppressCommit, false);
       });
       const accessible = asAccessible();
       accessible.role('button');
@@ -65,10 +96,21 @@ export const asCollapsibleTrigger: AsHook<CollapsibleTriggerHookResult> =
       accessible.state('expanded', expanded);
       accessible.state('disabled', disabled);
       accessible.action('activate', activate);
-      def.event.onGlobal('key.down', keyActivate, {
-        preventDefault: (read, event) =>
-          !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
-      });
+      def.event.on('key.down', onKeyDown);
+      def.event.onGlobal(
+        'key.down',
+        def.action('onGlobalKeyDown', () => {}),
+        {
+          preventDefault: (read, event) =>
+            !read.get(disabled) &&
+            read.get(focus.focused) &&
+            event.key === ' ' &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey,
+        }
+      );
       def.event.on('press.commit', activate);
       def.event.on(
         'pointer.enter',
@@ -79,6 +121,8 @@ export const asCollapsibleTrigger: AsHook<CollapsibleTriggerHookResult> =
       def.event.on(
         'pointer.down',
         def.action('pointerDown', (run) => {
+          run.set(lastSource, 'pointer');
+          run.set(suppressCommit, false);
           if (!run.get(disabled)) run.set(pressed, true);
         })
       );

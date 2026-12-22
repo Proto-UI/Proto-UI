@@ -24,7 +24,12 @@ const entries = [
   ['collapsible/trigger.proto.ts', 'BaseCollapsibleTrigger'],
   ['collapsible/content.proto.ts', 'BaseCollapsibleContent'],
 ];
-const emitters = { react: emitReact, vue3: emitVue3, vue2: emitVue2, 'web-components': emitWebComponents };
+const emitters = {
+  react: emitReact,
+  vue3: emitVue3,
+  vue2: emitVue2,
+  'web-components': emitWebComponents,
+};
 
 function produceEntry(relative, publicName) {
   const fileName = path.resolve(repoRoot, 'packages/prototypes/base/src', relative);
@@ -41,15 +46,24 @@ function produceEntry(relative, publicName) {
 
 test('PU-1 Slice 2: each Base Switch/Tabs/Collapsible proto has an independent IR and Web lowering', () => {
   const components = entries.map(([relative, publicName]) => produceEntry(relative, publicName));
-  const family = components.flatMap((component) => component.families ?? []).find((item) => item.debugName === 'base-tabs');
+  const family = components
+    .flatMap((component) => component.families ?? [])
+    .find((item) => item.debugName === 'base-tabs');
   assert.ok(family, 'Tabs family metadata must be present in the produced IR');
   assert.deepEqual(
     family.roles.find((role) => role.name === 'root')?.cardinality,
-    { min: 1, max: 1, source: family.roles.find((role) => role.name === 'root').cardinality.source },
+    {
+      min: 1,
+      max: 1,
+      source: family.roles.find((role) => role.name === 'root').cardinality.source,
+    },
     'Tabs root cardinality must survive production'
   );
   assert.ok(
-    family.relations.some((relation) => relation.kind === 'contains' && relation.parent === 'root' && relation.child === 'list'),
+    family.relations.some(
+      (relation) =>
+        relation.kind === 'contains' && relation.parent === 'root' && relation.child === 'list'
+    ),
     'Tabs root/list relation must survive production'
   );
 
@@ -58,7 +72,6 @@ test('PU-1 Slice 2: each Base Switch/Tabs/Collapsible proto has an independent I
   // must fail with a structured host-name diagnostic on WC while lowering on the other 3 Web targets.
   const wcMemberCollisions = new Map([
     ['switch/root.proto.ts', 'draggable'],
-    ['switch/thumb.proto.ts', 'draggable'],
     ['tabs/content.proto.ts', 'hidden'],
     ['collapsible/content.proto.ts', 'hidden'],
   ]);
@@ -82,7 +95,10 @@ test('PU-1 Slice 2: each Base Switch/Tabs/Collapsible proto has an independent I
       }
       typecheckNativeModule(lowered, target);
     } else {
-      typecheckNativeModule(components.map((component) => emit(component)), target);
+      typecheckNativeModule(
+        components.map((component) => emit(component)),
+        target
+      );
     }
   }
 });
@@ -93,7 +109,10 @@ test('PU-1 Slice 2: unsupported native lowering fails closed for each independen
     assert.throws(
       () => emitGpui(component),
       (error) => {
-        assert.ok(error instanceof ComponentIRDiagnostic, `${relative}: expected structured diagnostic`);
+        assert.ok(
+          error instanceof ComponentIRDiagnostic,
+          `${relative}: expected structured diagnostic`
+        );
         assert.equal(error.category, 'backend-missing', `${relative}: expected backend-missing`);
         return true;
       },

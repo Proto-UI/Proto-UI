@@ -6,11 +6,12 @@ import type {
 } from '@proto.ui/types';
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
-import type { AxisInputHandle } from './axis-input';
+import type { AxisInputHandle, AxisInputSample } from './axis-input';
 import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type {
   FocusableHandle,
+  FocusEntryHandle,
   FocusRovingConfigPatch,
   FocusRovingHandle,
   FocusScopeHandle,
@@ -571,6 +572,7 @@ type ReactiveSync = {
 
 type FocusRuntimeFacade = {
   getFocusable<P extends PropsBaseType = PropsBaseType>(): FocusableHandle<P>;
+  getEntry<P extends PropsBaseType = PropsBaseType>(): FocusEntryHandle<P>;
   getRoving<P extends PropsBaseType = PropsBaseType>(): FocusRovingHandle<P>;
   getScope<P extends PropsBaseType = PropsBaseType>(): FocusScopeHandle<P>;
 };
@@ -665,6 +667,7 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const focusFacts: { handle: object; read: () => boolean }[] = [];
   const coreFocusStates = new Map<object, unknown>();
+  const bridgedStates = new Map<object, unknown>();
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
@@ -677,7 +680,34 @@ function createAuthoringOwner(
   let textControlMultiline = false;
   let nativeControlHosted = false;
   let bridgeSeq = 0;
-  const { dispatch, enqueue } = createQueue();
+  const pendingObservers: Signal[] = [];
+  const { dispatch: rawDispatch, enqueue } = createQueue();
+  let dispatchDepth = 0;
+  function dispatch(next: () => Outcome) {
+    dispatchDepth++;
+    let result: ReturnType<typeof rawDispatch>;
+    try {
+      result = rawDispatch(next);
+    } finally {
+      dispatchDepth--;
+    }
+    if (dispatchDepth === 0 && result.status === 'committed') {
+      try {
+        while (pendingObservers.length > 0 && alive) {
+          const signal = pendingObservers.shift()!;
+          observeDelivery(submit(signal));
+        }
+      } catch (error) {
+        pendingObservers.length = 0;
+        throw error;
+      }
+    }
+    return result;
+  }
+  function setCoreState(state: unknown, next: unknown): void {
+    if (typeof statePort?.set === 'function') statePort.set(state, next);
+    else (state as { set?: (value: unknown) => void }).set?.(next);
+  }
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
@@ -829,19 +859,32 @@ function createAuthoringOwner(
     const view: ReadContext = { get: get as ReadContext['get'] };
     return view;
   }
-  function submit<A extends readonly unknown[], R>(action: ActionHandle<A, R>, ...args: A) {
+  function submitWithGuard<A extends readonly unknown[], R>(
+    shouldEmit: (() => boolean) | undefined,
+    action: ActionHandle<A, R>,
+    ...args: A
+  ) {
     return dispatch(() => {
       if (!alive) return { status: 'disposed' };
       const tx = segment();
       try {
         const result = actions.get(action)(tx.run, ...args);
-        return tx.publish(result);
+        return tx.publish(result, shouldEmit);
       } finally {
         tx.discard();
       }
     });
   }
-  function publish(writes: Changes, effects: Effect[], value?: unknown, initial = false): Outcome {
+  function submit<A extends readonly unknown[], R>(action: ActionHandle<A, R>, ...args: A) {
+    return submitWithGuard(undefined, action, ...args);
+  }
+  function publish(
+    writes: Changes,
+    effects: Effect[],
+    value?: unknown,
+    initial = false,
+    shouldEmit?: () => boolean
+  ): Outcome {
     if (!alive) return { status: 'disposed' };
     let changed = initial;
     const changedKeys: object[] = [];
@@ -851,7 +894,17 @@ function createAuthoringOwner(
         changedKeys.push(key);
       }
     }
-    if (!changed) return deliver(effects, value);
+    if (!changed) {
+      if (shouldEmit) {
+        return deliver(
+          effects.map((effect) => () => {
+            if (shouldEmit()) effect();
+          }),
+          value
+        );
+      }
+      return deliver(effects, value);
+    }
     // Evaluate every outward computation against the same tentative view. If any
     // read fails, no public field, observer baseline or provider has advanced.
     let preparing = true;
@@ -870,17 +923,19 @@ function createAuthoringOwner(
     for (const [key, next] of writes) cells.set(key, next);
     for (const [index, observer] of observers.entries()) {
       const next = watched[index]!;
-      if (!initial && !unchanged(observer.last, next)) observeDelivery(submit(observer.signal));
+      if (!initial && !unchanged(observer.last, next)) pendingObservers.push(observer.signal);
       observer.last = next;
     }
     const notifications: Effect[] = [];
+    const wrapProvidedContext = (next: unknown): JsonObject =>
+      next && typeof next === 'object' && !Array.isArray(next)
+        ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
+        : ({ value: next } as JsonObject);
     for (const [index, provider] of providers.entries()) {
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
-        notifications.push(() =>
-          runtime.context.update(provider.key, { value: next } as JsonObject)
-        );
+        notifications.push(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
       }
     }
     for (const [index, entry] of syncs.entries()) {
@@ -894,8 +949,16 @@ function createAuthoringOwner(
       projection.publish(projected[index], initial, notifications);
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
-    if (needsRender) notifications.push(() => runtime.update());
-    notifications.push(...effects);
+    if (needsRender) notifications.push(() => runtime.update?.());
+    if (shouldEmit) {
+      for (const effect of effects) {
+        notifications.push(() => {
+          if (shouldEmit()) effect();
+        });
+      }
+    } else {
+      notifications.push(...effects);
+    }
     return deliver(notifications, value);
   }
 
@@ -1036,10 +1099,10 @@ function createAuthoringOwner(
       run,
       stage,
       check,
-      publish(result?: unknown) {
+      publish(result?: unknown, shouldEmit?: () => boolean) {
         check();
         open = false;
-        return publish(writes, effects, result);
+        return publish(writes, effects, result, false, shouldEmit);
       },
       discard() {
         open = false;
@@ -1279,6 +1342,19 @@ function createAuthoringOwner(
     commands.set(focusSelf, (options?: unknown) => {
       focusable?.focusSelf(options as FocusRequestOptions | undefined);
     });
+    let rovingConfigured = false;
+    let rovingSelected: boolean | undefined;
+    let rovingActive: boolean | undefined;
+    const applyRoving = () => {
+      if (!rovingConfigured || !focusable) return;
+      const participates =
+        (rovingActive !== undefined ? rovingActive : Boolean(rovingSelected)) && !focusDisabled;
+      focusable.setNavParticipation(participates ? 'auto' : 'none');
+      focusable.setRovingStatus({
+        selected: rovingSelected,
+        active: rovingActive !== undefined ? participates : undefined,
+      });
+    };
     return Object.freeze({
       focused,
       focusVisible,
@@ -1292,6 +1368,7 @@ function createAuthoringOwner(
           (disabled) => {
             focusDisabled = Boolean(disabled);
             focusable?.setDisabled(focusDisabled);
+            applyRoving();
           }
         );
       },
@@ -1302,17 +1379,14 @@ function createAuthoringOwner(
         ensureSetup('asFocusable.roving');
         if (!options || (options.selected === undefined && options.active === undefined))
           throw new TypeError('[Authoring] asFocusable().roving requires selected or active');
-        let selected: boolean | undefined;
-        let active: boolean | undefined;
-        const apply = () => {
-          focusable?.setRovingStatus({ selected, active });
-        };
+        rovingConfigured = true;
+        focusable?.setNavParticipation('none');
         if (options.selected !== undefined) {
           addSync(
             (read) => Boolean(resolveInput(read, options.selected!)),
             (next) => {
-              selected = Boolean(next);
-              apply();
+              rovingSelected = Boolean(next);
+              applyRoving();
             }
           );
         }
@@ -1320,8 +1394,8 @@ function createAuthoringOwner(
           addSync(
             (read) => Boolean(resolveInput(read, options.active!)),
             (next) => {
-              active = Boolean(next);
-              apply();
+              rovingActive = Boolean(next);
+              applyRoving();
             }
           );
         }
@@ -1351,7 +1425,7 @@ function createAuthoringOwner(
       addSync(
         (read) => String(resolveInput(read, value)),
         (next) => {
-          if (typeof statePort?.set === 'function') statePort.set(bridge, String(next));
+          setCoreState(bridge, String(next));
         }
       );
       return bridge;
@@ -1379,7 +1453,7 @@ function createAuthoringOwner(
           const bridge = def.state.string(`__authoring_a11y_role_${bridgeSeq++}`, '');
           a11y.role(bridge);
           addSync(compute, (next) => {
-            if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+            setCoreState(bridge, next);
           });
           return;
         }
@@ -1401,7 +1475,7 @@ function createAuthoringOwner(
           addSync(
             (read) => String(resolveInput(read, value)),
             (next) => {
-              if (typeof statePort?.set === 'function') statePort.set(bridge, String(next));
+              setCoreState(bridge, String(next));
             }
           );
         }
@@ -1421,7 +1495,10 @@ function createAuthoringOwner(
           target:
             | string
             | ReadHandle<string>
-            | (A11yPartRelationTarget & { family: AnatomyFamily<R>; key: string | ReadHandle<string> });
+            | (A11yPartRelationTarget & {
+                family: AnatomyFamily<R>;
+                key: string | ReadHandle<string>;
+              });
           mode?: 'replace' | 'append';
         }
       ) {
@@ -1472,7 +1549,7 @@ function createAuthoringOwner(
             const bridge = def.state.bool(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, false);
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
-              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              setCoreState(bridge, next);
             });
             return;
           }
@@ -1486,7 +1563,7 @@ function createAuthoringOwner(
             );
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
-              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              setCoreState(bridge, next);
             });
             return;
           }
@@ -1495,7 +1572,7 @@ function createAuthoringOwner(
             const bridge = def.state.string(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, '');
             a11y.state(stateKey, bridge);
             addSync(compute, (next) => {
-              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              setCoreState(bridge, next);
             });
             return;
           }
@@ -1503,7 +1580,7 @@ function createAuthoringOwner(
           const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
           a11y.state(stateKey, bridge);
           addSync(compute, (next) => {
-            if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+            setCoreState(bridge, next);
           });
           return;
         }
@@ -1573,14 +1650,17 @@ function createAuthoringOwner(
         ensureSetup('asControlLabel.target');
         actions.get(actionHandle);
         facade?.target((_run, request) => {
-          if (request && typeof request.isCurrent === 'function' && !request.isCurrent()) return;
+          const isCurrent = () =>
+            !focusDisabled &&
+            !(request && typeof request.isCurrent === 'function' && !request.isCurrent());
+          if (!isCurrent()) return;
           if (installedFocusable && !focusDisabled) {
             installedFocusable.focusSelf({
               reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
             });
           }
-          if (request && typeof request.isCurrent === 'function' && !request.isCurrent()) return;
-          observeDelivery(submit(actionHandle));
+          if (!isCurrent()) return;
+          observeDelivery(submitWithGuard(isCurrent, actionHandle));
         });
       },
     });
@@ -1644,6 +1724,28 @@ function createAuthoringOwner(
       focusRoving(options) {
         return installFocusRoving(options);
       },
+      focusEntry(options = {}) {
+        claimSingletonCap('focusEntry');
+        const entry = (facades.focus as FocusRuntimeFacade | undefined)?.getEntry();
+        if (!entry) return;
+        const disabledHandle =
+          options.disabled !== undefined &&
+          typeof options.disabled === 'object' &&
+          options.disabled !== null &&
+          isCoreHandle(options.disabled);
+        entry.configure({
+          ...(options.strategy !== undefined ? { strategy: options.strategy } : {}),
+          ...(options.fallback !== undefined ? { fallback: options.fallback } : {}),
+          disabled:
+            !disabledHandle && options.disabled !== undefined ? Boolean(options.disabled) : true,
+        });
+        if (options.disabled !== undefined) {
+          addSync(
+            (read) => Boolean(resolveInput(read, options.disabled!)),
+            (disabled) => entry.setDisabled(Boolean(disabled))
+          );
+        }
+      },
       geometry(options) {
         claimSingletonCap('geometry');
         if (!options || options.revision === undefined)
@@ -1658,8 +1760,110 @@ function createAuthoringOwner(
           options.onSample === undefined
         )
           throw new TypeError('[Authoring] view.axis requires mode and onSample');
+        if (options.family !== undefined && !getAnatomyRoles(options.family))
+          throw new TypeError('[Authoring] view.axis family must come from createAnatomyFamily');
         actions.get(options.onSample);
-        (facades['axis-input'] as AxisRuntimeFacade | undefined)?.declare();
+        const axis = (facades['axis-input'] as AxisRuntimeFacade | undefined)?.declare();
+        if (!axis) return;
+        if (options.family) {
+          axis.configure({
+            anatomy: options.family,
+            inputRole: options.inputRole ?? 'root',
+            geometryRole: options.geometryRole ?? 'root',
+            ...(options.travelRole !== undefined ? { travelRole: options.travelRole } : {}),
+          });
+        }
+        const horizontal = options.mode !== 'vertical';
+        const normalizeSample = (sample: AxisInputSample): AxisSample => {
+          if (sample.phase === 'cancel') {
+            return Object.freeze({
+              generation: 0,
+              revision: 0,
+              phase: 'cancel',
+              reason: sample.reason,
+              ratioX: 0,
+              ratioY: 0,
+              deltaX: 0,
+              deltaY: 0,
+              totalX: 0,
+              totalY: 0,
+            });
+          }
+          return Object.freeze({
+            generation: 0,
+            revision: 0,
+            phase: sample.phase,
+            reason: '',
+            ratioX: horizontal ? sample.position : 0,
+            ratioY: horizontal ? 0 : sample.position,
+            deltaX: horizontal ? sample.delta : 0,
+            deltaY: horizontal ? 0 : sample.delta,
+            totalX: horizontal ? sample.totalDelta : 0,
+            totalY: horizontal ? 0 : sample.totalDelta,
+          });
+        };
+        let axisSessionEpoch = 0;
+        axis.on((_run, sample) => {
+          if (!alive) return;
+          if (sample.phase === 'start' || sample.phase === 'cancel') axisSessionEpoch++;
+          const normalized = normalizeSample(sample);
+          if (sample.phase === 'end') {
+            const sessionAtEnd = axisSessionEpoch;
+            observeDelivery(
+              submitWithGuard(() => sessionAtEnd === axisSessionEpoch, options.onSample, normalized)
+            );
+            return;
+          }
+          observeDelivery(submit(options.onSample, normalized));
+        });
+        let lastEpoch: number | undefined;
+        addSync(
+          (read) => ({
+            axis: (options.mode === 'vertical' ? 'vertical' : 'horizontal') as
+              | 'horizontal'
+              | 'vertical',
+            direction: (options.direction === undefined
+              ? 'ltr'
+              : resolveInput(read, options.direction)) as 'ltr' | 'rtl',
+            activation: options.activation ?? 'immediate',
+            contactBasis: options.contactBasis ?? 'preserve-start',
+            disabled:
+              options.disabled === undefined
+                ? false
+                : Boolean(resolveInput(read, options.disabled)),
+            readOnly:
+              options.readOnly === undefined
+                ? false
+                : Boolean(resolveInput(read, options.readOnly)),
+            reverse:
+              options.reverse === undefined ? false : Boolean(resolveInput(read, options.reverse)),
+            epoch: options.epoch === undefined ? 0 : Number(resolveInput(read, options.epoch)),
+          }),
+          (next) => {
+            const cfg = next as {
+              axis: 'horizontal' | 'vertical';
+              direction: 'ltr' | 'rtl';
+              activation: 'immediate' | 'directional';
+              contactBasis: 'preserve-start' | 'cancel-on-extent-change';
+              disabled: boolean;
+              readOnly: boolean;
+              reverse: boolean;
+              epoch: number;
+            };
+            const epochChanged = lastEpoch !== undefined && cfg.epoch !== lastEpoch;
+            lastEpoch = cfg.epoch;
+            if (epochChanged) axis.sync({ disabled: true });
+            axis.sync({
+              axis: cfg.axis,
+              direction: cfg.direction,
+              activation: cfg.activation,
+              contactBasis: cfg.contactBasis,
+              disabled: !alive || cfg.disabled,
+              readOnly: cfg.readOnly,
+              reverse: cfg.reverse,
+            });
+          }
+        );
       },
       scroll(options) {
         claimSingletonCap('scroll');
@@ -1885,6 +2089,18 @@ function createAuthoringOwner(
                 );
               } else {
                 observeDelivery(submit(callback));
+              }
+              if (alive && runtime && providers.length > 0) {
+                for (const provider of providers) {
+                  if (provider.current !== undefined) {
+                    const next = provider.current;
+                    const payload =
+                      next && typeof next === 'object' && !Array.isArray(next)
+                        ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
+                        : ({ value: next } as JsonObject);
+                    runtime.context.update(provider.key, payload);
+                  }
+                }
               }
             }
           ) ?? (() => undefined);
@@ -2133,6 +2349,33 @@ function createAuthoringOwner(
           stateConstraints.set(key, { name, spec: validated });
         }
         initializers.set(key, options.initialize);
+        if (bridged && statePort && def.state?.bool) {
+          const c = options.constraints;
+          const coreState =
+            c &&
+            typeof c.min === 'number' &&
+            typeof c.max === 'number' &&
+            typeof def.state.numberRange === 'function'
+              ? def.state.numberRange(name, c.min, { min: c.min, max: c.max })
+              : def.state.bool(name, false);
+          bridgedStates.set(key, coreState);
+          if (typeof statePort.watch === 'function') {
+            disposers.push(
+              statePort.watch(coreState, (_ctx, ev) => {
+                if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
+                  observeDelivery(dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), [])));
+                }
+              })
+            );
+          }
+          addSync(
+            (read) => snapshot(read.get(key)),
+            (next) => {
+              if (typeof statePort.set === 'function') statePort.set(coreState, next);
+              else (coreState as { set(v: unknown): void }).set(next);
+            }
+          );
+        }
         return key;
       },
     },
@@ -2202,9 +2445,21 @@ function createAuthoringOwner(
       action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
         claimExposeName(name);
         actions.get(action);
-        def.expose.method(name, (...args: A) =>
-          alive ? submit(action, ...(snapshot(args) as A)) : { status: 'disposed' }
-        );
+        def.expose.method(name, (...args: A) => {
+          if (!alive) throw new Error(`[Authoring] exposed action ${name} called after disposal`);
+          const result = submit(action, ...(snapshot(args) as A));
+          if (result.status === 'effect-failed') {
+            throw new AggregateError(result.errors, 'Post-commit delivery failed.');
+          }
+          if (result.status === 'disposed') {
+            throw new Error(`[Authoring] exposed action ${name} called after disposal`);
+          }
+          if (result.status === 'queued') {
+            observeDelivery(result);
+            return undefined;
+          }
+          return result.value;
+        });
       },
       event<T>(name: string) {
         claimExposeName(name);
@@ -2219,8 +2474,22 @@ function createAuthoringOwner(
           def.expose.state(name, coreFocusStates.get(handle) as never);
           return;
         }
+        if (bridgedStates.has(handle) && def.expose?.state) {
+          def.expose.state(name, bridgedStates.get(handle) as never);
+          return;
+        }
         if (statePort && def.state?.bool && def.expose?.state) {
-          const coreState = def.state.bool(name, false);
+          const constraint = stateConstraints.get(handle)?.spec;
+          const coreState =
+            constraint &&
+            typeof constraint.min === 'number' &&
+            typeof constraint.max === 'number' &&
+            typeof def.state.numberRange === 'function'
+              ? def.state.numberRange(name, constraint.min, {
+                  min: constraint.min,
+                  max: constraint.max,
+                })
+              : def.state.bool(name, false);
           def.expose.state(name, coreState as never);
           if (initializers.has(handle) && typeof statePort.watch === 'function') {
             disposers.push(
@@ -2237,7 +2506,7 @@ function createAuthoringOwner(
             (read) => snapshot(read.get(handle)),
             (next) => {
               if (typeof statePort.set === 'function') statePort.set(coreState, next);
-              else coreState.set(next as boolean);
+              else (coreState as { set(v: unknown): void }).set(next);
             }
           );
           return;
@@ -2323,7 +2592,7 @@ function createAuthoringOwner(
     def.lifecycle.onCreated((run) => {
       declaring = false;
       runtime = run;
-      const writes = inputChanges(run.props.getRaw(), run.props.get());
+      const writes = inputChanges(run.props.getRaw(), run.props.get?.());
       for (const [field, entry] of consumed)
         writes.set(
           field,
@@ -2345,16 +2614,21 @@ function createAuthoringOwner(
         initializing = false;
       }
       alive = true;
-      observeDelivery(dispatch(() => publish(writes, [], undefined, true)));
-      for (const signal of created) observeDelivery(submit(signal));
+      try {
+        observeDelivery(dispatch(() => publish(writes, [], undefined, true)));
+        for (const signal of created) observeDelivery(submit(signal));
+      } catch (error) {
+        alive = false;
+        pendingObservers.length = 0;
+        throw error;
+      }
     });
-    def.lifecycle.onMounted((run) => {
+    def.lifecycle.onMounted?.((run) => {
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();
         for (const task of tasks.values()) task.bindView(epoch.signal);
       }
-      if (consumed.size) syncConsumed(run);
     });
     def.lifecycle.onUpdated?.((run) => {
       if (consumed.size) syncConsumed(run);
