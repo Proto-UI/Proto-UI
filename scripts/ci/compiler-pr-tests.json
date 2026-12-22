@@ -197,6 +197,11 @@
       "file": "packages/compiler/test/c59-version-compat-migration.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C59: real multi-component 0.3-to-0.4 project migration parity across React Adapter and 4 compiled Web targets, IR version envelope and legacy-authoring fail-closed checks, CLI output preservation, 5-target emitted ABI compatibility lock, and compatibility-doc consistency."
+    },
+    {
+      "file": "packages/compiler/test/analysis-cache.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for F01 analysis cache admission: cache reuse and target scoping, stale-cache invalidation, array/non-JSON key collisions, prototype-visible fields, and BigInt/cyclic located diagnostics."
     }
   ],
   "prGates": [

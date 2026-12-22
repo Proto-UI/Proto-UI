@@ -1,0 +1,390 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { analyzeComponent } from '../src/middle.ts';
+import { emitReact } from '../src/targets/react.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { validateComponent, ComponentIRDiagnostic } from '../src/targets/validate.ts';
+import { capturedPair } from './fixtures/native-semantics.ts';
+
+const source = { file: 'analysis-cache.node-test.mjs', start: 4, end: 12 };
+
+function localComponent() {
+  const component = capturedPair();
+  component.tasks = [];
+  component.externs = [];
+  component.behaviors = component.behaviors.filter(
+    (fn) => fn.phase === 'pure' || fn.phase === 'init'
+  );
+  component.behaviors.push({
+    binding: { id: 'noop', name: 'noop', type: 'unit', source: component.source },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    body: [{ kind: 'return', source: component.source }],
+  });
+  component.actions = [{ name: 'noop', fn: 'noop' }];
+  return component;
+}
+
+const withFreshRoot = (ir) =>
+  Object.create(Object.getPrototypeOf(ir), Object.getOwnPropertyDescriptors(ir));
+
+function assertDiagnostic(error, expected = {}) {
+  assert.ok(error instanceof ComponentIRDiagnostic, `expected ComponentIRDiagnostic, got ${error}`);
+  assert.equal(error.name, 'ComponentIRDiagnostic');
+  if (expected.code !== undefined) assert.equal(error.code, expected.code);
+  if (expected.category !== undefined) assert.equal(error.category, expected.category);
+  if (expected.source !== undefined) assert.deepEqual(error.source, expected.source);
+  if (expected.message !== undefined) assert.match(error.message, expected.message);
+  return true;
+}
+
+function captureThrow(fn) {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  assert.fail('expected function to throw');
+}
+
+test('analysis cache reuses unchanged content and recomputes after nested in-place edits', () => {
+  const ir = capturedPair();
+  ir.tasks = [];
+  ir.externs = [];
+  ir.behaviors = ir.behaviors.filter((fn) => fn.phase !== 'task');
+  ir.projections = ir.projections.filter((p) => p.fn === 'readFirst');
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin');
+  const writeFirst = (count) => {
+    begin.body = ['left', 'right'].slice(0, count).map((id) => ({
+      kind: 'set',
+      target: 'first',
+      value: { kind: 'ref', id },
+      source: ir.source,
+    }));
+  };
+
+  writeFirst(1);
+  const initial = analyzeComponent(ir, 'vue2');
+  assert.equal(analyzeComponent(ir, 'vue2'), initial);
+  assert.equal(initial.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, false);
+
+  writeFirst(2);
+  const updated = analyzeComponent(ir, 'vue2');
+  assert.notEqual(updated, initial);
+  assert.equal(updated.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, true);
+  assert.equal(analyzeComponent(ir, 'vue2'), updated);
+
+  const otherTarget = analyzeComponent(ir, 'react');
+  assert.notEqual(otherTarget, updated);
+  assert.equal(otherTarget.target, 'react');
+  assert.equal(analyzeComponent(ir, 'vue2'), updated);
+});
+
+test('reused IR with a post-emission forward type reference fails like a fresh clone', () => {
+  const ir = localComponent();
+  const emitted = emitReact(ir);
+  assert.equal(emitReact(ir), emitted);
+
+  const base = ir.types.length;
+  const forward = `data:${base + 1}`;
+  ir.types.push(
+    { kind: 'record', fields: [{ name: 'later', type: forward, source }], source },
+    { kind: 'record', fields: [{ name: 'flag', type: 'bool', source }], source }
+  );
+  const forwardTypeDiagnostic = (error) => {
+    assertDiagnostic(error, {
+      category: 'invalid-ir',
+      message: new RegExp(`Invalid or forward type reference ${forward}\\.`),
+    });
+    assert.equal(error.source?.file, source.file);
+    return true;
+  };
+  let reusedError;
+  assert.throws(
+    () => emitReact(ir),
+    (error) => {
+      forwardTypeDiagnostic(error);
+      reusedError = error;
+      return true;
+    }
+  );
+  assert.throws(
+    () => emitReact(structuredClone(ir)),
+    (error) => {
+      forwardTypeDiagnostic(error);
+      assert.equal(error.message, reusedError.message);
+      return true;
+    }
+  );
+});
+
+test('GPUI re-emission rejects pointer.cancel after a cached press.commit on the same IR', () => {
+  const component = localComponent();
+  const connection = (event) => ({ event, fn: 'noop', source: component.source });
+  component.connections = [connection('press.commit')];
+  const emitted = emitGpui(component);
+  assert.match(emitted, /node\.on_click\(/);
+  assert.equal(emitGpui(component), emitted);
+
+  component.connections = [connection('pointer.cancel')];
+  let reusedError;
+  assert.throws(
+    () => emitGpui(component),
+    (error) => {
+      assert.equal(error.name, 'ComponentIRDiagnostic');
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.match(error.message, /The native pointer\.cancel lifecycle is not implemented\./);
+      reusedError = error;
+      return true;
+    }
+  );
+  assert.throws(
+    () => emitGpui(structuredClone(component)),
+    (error) => {
+      assert.equal(error.message, reusedError.message);
+      return true;
+    }
+  );
+});
+
+test('cached analysis never conflates empty arrays with symbol, function, or undefined elements', () => {
+  for (const bad of [Symbol('f01'), () => 'fn', undefined]) {
+    const ir = localComponent();
+    ir.created = [];
+    const emitted = emitReact(ir);
+    assert.equal(emitReact(ir), emitted);
+
+    const fresh = localComponent();
+    fresh.created = [bad];
+    const expectedError = captureThrow(() => emitReact(fresh));
+    assertDiagnostic(expectedError, { code: 'ir-shape', category: 'invalid-ir' });
+
+    ir.created = [bad];
+    assert.throws(
+      () => emitReact(ir),
+      (error) => {
+        assertDiagnostic(error, {
+          code: expectedError.code,
+          category: expectedError.category,
+          source: expectedError.source,
+        });
+        assert.equal(error.message, expectedError.message);
+        return true;
+      }
+    );
+  }
+});
+
+test('analysis content keys distinguish non-JSON element and value collisions', () => {
+  const pairs = [
+    [[], [Symbol('x')]],
+    [[], [() => {}]],
+    [[Symbol('a')], [Symbol('b')]],
+    [[[Symbol('nested')]], [[]]],
+    [{ value: Symbol('x') }, { value: function named() {} }],
+    [{ value: Symbol('a') }, { value: Symbol('b') }],
+    [{}, new Map([['k', 'v']])],
+    [{}, new Set(['v'])],
+    [0, -0],
+    [Number.NaN, null],
+    ['NaN', Number.NaN],
+    [[], [undefined]],
+    [new Array(1), [undefined]],
+    [{ a: undefined }, { b: undefined }],
+    [{ 'a,b': 'c' }, { a: 'b,c' }],
+    [{ 'x":1,"y': '1' }, { x: 1, y: 1 }],
+  ];
+  for (const [before, after] of pairs) {
+    const ir = localComponent();
+    ir.extra = before;
+    const first = analyzeComponent(ir, 'react');
+    ir.extra = after;
+    const second = analyzeComponent(ir, 'react');
+    assert.notEqual(second, first, 'mutating IR content must not return a stale cached unit');
+  }
+});
+
+test('prototype-visible optional fields cannot bypass validation on a reused IR', () => {
+  const ir = localComponent();
+  delete ir.unmounted;
+  const proto = Object.create(Object.getPrototypeOf(ir));
+  Object.setPrototypeOf(ir, proto);
+  const emitted = emitReact(ir);
+  assert.equal(emitReact(ir), emitted);
+
+  proto.unmounted = 123;
+  assert.throws(
+    () => emitReact(ir),
+    (error) => assertDiagnostic(error, { code: 'ir-shape', category: 'invalid-ir' })
+  );
+  assert.throws(
+    () => emitReact(withFreshRoot(ir)),
+    (error) => assertDiagnostic(error, { code: 'ir-shape', category: 'invalid-ir' })
+  );
+
+  // Recovery after repairing the prototype field still re-validates and emits fresh output.
+  proto.unmounted = ['noop'];
+  const repaired = emitReact(ir);
+  assert.equal(repaired, emitReact(withFreshRoot(ir)));
+});
+
+test('prototype-visible nested fields cannot bypass validation on a reused IR', () => {
+  const ir = localComponent();
+  ir.connections = [{ event: 'press.commit', fn: 'noop', source: ir.source }];
+  const connection = ir.connections[0];
+  const connectionProto = Object.create(Object.getPrototypeOf(connection));
+  Object.setPrototypeOf(connection, connectionProto);
+  const emitted = emitReact(ir);
+  assert.equal(emitReact(ir), emitted);
+
+  connectionProto.scope = 'weird-scope';
+  assert.throws(
+    () => emitReact(ir),
+    (error) =>
+      assertDiagnostic(error, {
+        code: 'ir-shape',
+        category: 'invalid-ir',
+        message: /Unknown connection scope weird-scope\./,
+      })
+  );
+
+  connectionProto.scope = 'global';
+  assert.equal(emitReact(ir), emitReact(withFreshRoot(ir)));
+});
+
+test('global Object.prototype fields cannot bypass cached validation', () => {
+  const ir = localComponent();
+  delete ir.unmounted;
+  emitReact(ir);
+  try {
+    Object.prototype.unmounted = 123;
+    assert.throws(
+      () => emitReact(ir),
+      (error) => assertDiagnostic(error, { code: 'ir-shape', category: 'invalid-ir' })
+    );
+  } finally {
+    delete Object.prototype.unmounted;
+  }
+  assert.equal(typeof emitReact(ir), 'string');
+});
+
+test('mutating a reused IR with BigInt surfaces the located validation diagnostic', () => {
+  const mutations = [
+    (ir) => {
+      ir.version = 6n;
+    },
+    (ir) => {
+      ir.id = 7n;
+    },
+    (ir) => {
+      ir.behaviors[0].binding.id = 8n;
+    },
+    (ir) => {
+      ir.connections = [{ event: 9n, fn: 'noop', source: ir.source }];
+    },
+  ];
+  for (const mutate of mutations) {
+    const ir = localComponent();
+    emitReact(ir); // seed a valid cached entry first
+    mutate(ir);
+    const directError = captureThrow(() => validateComponent(ir));
+    assertDiagnostic(directError, { category: 'invalid-ir' });
+    assert.ok(directError.source, 'expected validator to attach a source span');
+    assert.throws(
+      () => emitReact(ir),
+      (error) => {
+        assertDiagnostic(error, {
+          code: directError.code,
+          category: directError.category,
+          source: directError.source,
+        });
+        assert.equal(error.message, directError.message);
+        assert.ok(
+          error.message.startsWith(
+            `${directError.source.file}:${directError.source.start}-${directError.source.end}: `
+          )
+        );
+        return true;
+      }
+    );
+  }
+});
+
+test('BigInt values outside validated fields never crash key generation or hit stale entries', () => {
+  const ir = localComponent();
+  const baseline = analyzeComponent(ir, 'react');
+  ir.extra = 1n;
+  const first = analyzeComponent(ir, 'react');
+  assert.notEqual(first, baseline);
+  ir.extra = 2n;
+  const second = analyzeComponent(ir, 'react');
+  assert.notEqual(second, first);
+});
+
+test('cyclic invalid IR surfaces the located validation diagnostic instead of RangeError', () => {
+  for (const mode of ['view-cycle', 'self-component']) {
+    const ir = localComponent();
+    emitReact(ir); // seed a valid cached entry first
+    if (mode === 'view-cycle') {
+      const cycleSource = { ...source, start: 40, end: 64 };
+      const cycle = { kind: 'svg', tag: 'svg', attributes: [], children: [], source: cycleSource };
+      cycle.children.push(cycle);
+      ir.view = cycle;
+    } else {
+      ir.components.push(ir);
+    }
+
+    const directError = captureThrow(() => validateComponent(ir));
+    assertDiagnostic(directError, { code: 'ir-shape', category: 'invalid-ir' });
+    assert.ok(directError.source, 'expected validator to attach a source span');
+    for (const run of [() => analyzeComponent(ir, 'react'), () => emitReact(ir)]) {
+      assert.throws(run, (error) => {
+        assertDiagnostic(error, {
+          code: 'ir-shape',
+          category: 'invalid-ir',
+          source: directError.source,
+        });
+        assert.equal(error.message, directError.message);
+        assert.ok(
+          error.message.startsWith(
+            `${directError.source.file}:${directError.source.start}-${directError.source.end}: `
+          )
+        );
+        return true;
+      });
+    }
+  }
+});
+
+test('cycles in non-validated extra data do not poison cache or crash analysis', () => {
+  const ir = localComponent();
+  const cached = analyzeComponent(ir, 'react');
+  const loop = {};
+  loop.self = loop;
+  ir.extra = loop;
+  const uncachedRun = analyzeComponent(ir, 'react');
+  assert.equal(uncachedRun.target, 'react');
+  assert.notEqual(uncachedRun, cached);
+  assert.equal(typeof emitReact(ir), 'string');
+  delete ir.extra;
+  const restored = analyzeComponent(ir, 'react');
+  assert.notEqual(restored, uncachedRun);
+  assert.equal(restored, analyzeComponent(ir, 'react'));
+});
+
+test('oversized sparse arrays and deep extra nesting stay bounded and uncached', () => {
+  const ir = localComponent();
+  ir.extra = new Array(10_000_000);
+  const sparseUnit = analyzeComponent(ir, 'react');
+  assert.equal(sparseUnit.target, 'react');
+  assert.equal(ir.extra.length, 10_000_000);
+
+  let deep = 'leaf';
+  for (let i = 0; i < 400; i++) deep = [deep];
+  ir.extra = deep;
+  const deepUnit = analyzeComponent(ir, 'react');
+  assert.equal(deepUnit.target, 'react');
+  assert.notEqual(deepUnit, sparseUnit);
+});
