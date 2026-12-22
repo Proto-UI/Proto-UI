@@ -23,7 +23,7 @@ jobs:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       DRIVER_SHA: ${{ github.workflow_sha }}
       RUSTUP_TOOLCHAIN: 1.98.1
-      CARGO_BUILD_JOBS: '2'
+      CARGO_BUILD_JOBS: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
       BOT: 'true'
@@ -140,18 +140,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" build
-      # The website build needs only the public packages, so it runs beside the tests.
       - name: Execute every original compiler Node file including native consumers
         id: compiler
         if: ${{ !cancelled() && steps.environment.outcome == 'success' }}
         continue-on-error: true
-        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler docs
+        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler
       - name: Build the complete production website with the original command
         id: docs
-        if: ${{ !cancelled() && steps.compiler.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.dependencies.outcome == 'success' }}
         continue-on-error: true
-        # Reports corepack pnpm@10.32.1 -s docs:build with its original output and status.
-        run: node driver/scripts/ci/compiler-04-hosted.mjs receipt candidate "$COMPILER_EVIDENCE" docs
+        # Executes corepack pnpm@10.32.1 -s docs:build, retaining its original output and status.
+        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" docs
       - name: Check the actual production graph with its original owner
         id: website
         if: ${{ !cancelled() && steps.docs.outcome == 'success' }}

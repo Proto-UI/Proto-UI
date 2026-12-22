@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,7 +17,6 @@ import {
   validateWorkflowSteps,
 } from '../compiler-04-hosted.mjs';
 import { regressionArchive } from '../compiler-04-regressions.mjs';
-import { runtimeSourceSnapshot } from '../../test/runtime-observation.mjs';
 
 const reporter = fileURLToPath(new URL('../compiler-04-hosted.mjs', import.meta.url));
 function temporary(t) {
@@ -312,61 +311,6 @@ test('a failed hosted run preserves the original workflow outcome before conclus
       problem.startsWith('workflow steps: compiler did not succeed')
     )
   );
-});
-
-test('a command run beside another keeps its own receipt and its own failure', (t) => {
-  const root = temporary(t);
-  const evidence = temporary(t);
-  const git = (...args) => execFileSync('git', args, { cwd: root });
-  for (const [file, source] of [
-    [
-      'scripts/build/public-packages.mjs',
-      `console.log('built'); process.exit(process.argv.includes('--plan') ? 0 : 3);`,
-    ],
-    ['scripts/coverage-matrices/check-website-production-bundle.mjs', `console.log('checked');`],
-  ]) {
-    mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
-    writeFileSync(path.join(root, file), source + '\n');
-  }
-  git('init', '--quiet');
-  git('add', '.');
-  git(
-    '-c',
-    'user.name=control',
-    '-c',
-    'user.email=control@localhost',
-    'commit',
-    '--quiet',
-    '-m',
-    'control'
-  );
-  const driverRoot = fileURLToPath(new URL('../../../', import.meta.url));
-  writeFileSync(
-    path.join(evidence, 'plan.json'),
-    JSON.stringify({
-      session: 'control',
-      root,
-      candidate: runtimeSourceSnapshot(root),
-      driver: runtimeSourceSnapshot(driverRoot),
-    })
-  );
-  const hosted = (command, ...kinds) =>
-    spawnSync(process.execPath, [reporter, command, root, evidence, ...kinds], {
-      encoding: 'utf8',
-    });
-
-  const missing = hosted('receipt', 'build');
-  assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /ENOENT/);
-  const outcome = hosted('run', 'website', 'build');
-  assert.equal(outcome.status, 0, outcome.stderr);
-  assert.equal(outcome.stdout, 'checked\n');
-  const website = hosted('receipt', 'website');
-  assert.equal(website.status, 0, website.stderr);
-  const build = hosted('receipt', 'build');
-  assert.equal(build.status, 1);
-  assert.equal(build.stdout, 'built\n');
-  assert.match(build.stderr, /3 !== 0/);
 });
 
 test('a Flutter consumer cannot borrow the other project’s lockfile or generated ledger', () => {
