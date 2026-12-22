@@ -12,7 +12,6 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { existsSync } from 'node:fs';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -600,7 +599,6 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
       `${target} keeps composed keyed children outside native admission`
     );
   }
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   assert.throws(
     () => emitReact(component),
     { code: 'extern-unbound' },

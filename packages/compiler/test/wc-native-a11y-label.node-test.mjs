@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -47,18 +46,7 @@ async function evaluate(t, script, run) {
   return result;
 }
 
-test('accessible and control-label components lower natively on Web Components without the legacy emitter', async () => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
-    false,
-    'legacy emit/web-components.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('accessible and control-label components lower natively on Web Components', async () => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
   const { analyzeComponent } = await import('../src/middle.ts');

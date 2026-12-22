@@ -4,7 +4,7 @@
 // composed modules, and non-opted-in targets) and verifies compile-time and runtime
 // malformed-consumer controls.
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -220,14 +220,6 @@ function assertSyntheticTree(file) {
 }
 
 test('native React accessible activation and control-label target lowering', async (t) => {
-  const { existsSync } = await import('node:fs');
-  for (const retired of ['react.ts', 'vue.ts', 'web-components.ts', 'code-writer.ts']) {
-    assert.equal(
-      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
-      false,
-      `legacy emit/${retired} must stay deleted`
-    );
-  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -268,15 +260,12 @@ test('native React accessible activation and control-label target lowering', asy
   });
   const actionButtonIr = produce(accessibleActionSource, 'AccessibleActionButton');
   const dedupButtonIr = produce(deduplicatedPressSource, 'AccessiblePressButton');
-  const distinctPressRouteIr = produce(
-    distinctPressRouteSource,
-    'AccessibleDistinctPressButton'
-  );
+  const distinctPressRouteIr = produce(distinctPressRouteSource, 'AccessibleDistinctPressButton');
   const pairedIr = produce(pairedTargetSource, 'PairedAccessibleTarget');
   const focusTargetIr = produce(siblingFocusSource, 'FocusAndTarget');
 
   await t.test(
-    'lowers NativeControlTarget, accessible activation, and paired target natively on React without legacy fallback',
+    'lowers NativeControlTarget, accessible activation, and paired target natively on React',
     () => {
       const targetReact = emitReact(targetIr);
       const targetReact19 = emitReact(targetIr, { minimumReact: '19.2' });

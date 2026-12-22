@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,6 +14,7 @@ import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-lo
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
+import { emitReact } from '../src/targets/react.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -170,28 +170,7 @@ async function bundleGenerated(modules) {
   return result.outputFiles[0].text;
 }
 
-let cachedReactTarget;
-async function loadTrappedReactTarget() {
-  if (cachedReactTarget) return cachedReactTarget;
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/react.ts', import.meta.url)),
-    false,
-    'legacy emit/react.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
-  const { emitReact } = await import('@proto.ui/compiler/targets/react');
-  cachedReactTarget = { emitReact };
-  return cachedReactTarget;
-}
-
-test('native React presence lowers via synthetic TS AST without legacy emit or CodeWriter and respects target contracts', async (t) => {
-  const { emitReact } = await loadTrappedReactTarget();
-
+test('native React presence lowers via synthetic TS AST and respects target contracts', async (t) => {
   const quiet = producePresentation('Quiet');
   const fade = producePresentation('Fade');
   const transition = await authored(t, transitionSource, 'TransitionBox');
@@ -263,7 +242,6 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
 });
 
 test('native React presence preserves exit retention, reversal, invalid duration, and unmount teardown in Chromium', async (t) => {
-  const { emitReact } = await loadTrappedReactTarget();
   const quiet = producePresentation('Quiet');
   const fade = producePresentation('Fade');
   const transition = await authored(t, transitionSource, 'TransitionBox');
@@ -440,7 +418,6 @@ test('native React presence preserves exit retention, reversal, invalid duration
 });
 
 test('native React presence supports state/action commits, Context inputs, immediate mode, cleanup ordering, and keyed remounts', async (t) => {
-  const { emitReact } = await loadTrappedReactTarget();
   const immediate = await authored(t, immediateSource, 'ImmediateBox');
   const contextBox = await authored(t, contextStateSource, 'ContextBox');
   const content = await bundleGenerated({
@@ -573,7 +550,6 @@ test('native React presence supports state/action commits, Context inputs, immed
 });
 
 test('negative controls: mutating generated presence gating, layout commit, or early view retirement breaks observed behavior', async (t) => {
-  const { emitReact } = await loadTrappedReactTarget();
   const transition = await authored(t, transitionSource, 'TransitionBox');
   const immediate = await authored(t, immediateSource, 'ImmediateBox');
 

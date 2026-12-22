@@ -22,7 +22,6 @@ const emitters = {
 const span = { file: 'structured-control-flow.proto.ts', start: 0, end: 1 };
 const binding = (id, type) => ({ id, name: id, type, source: span });
 const ref = (id) => ({ kind: 'ref', id });
-const bool = (value) => ({ kind: 'lit', value: { kind: 'bool', value } });
 const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
 const statement = (kind, fields = {}) => ({ kind, ...fields, source: span });
 function stress(count, conditional) {
@@ -64,8 +63,7 @@ test('independent conditions keep one common suffix on all six printers', (t) =>
         `${target}: ${count} conditions, ${statements} statements, ${bytes} bytes, median emit ${median.toFixed(2)} ms`
       );
       assert.ok(bytes < count * 1200 + 30000, `${target}: unexpectedly expanded output`);
-      if (previous)
-        assert.ok(bytes < previous * 4.5, `${target}: output grew faster than input`);
+      if (previous) assert.ok(bytes < previous * 4.5, `${target}: output grew faster than input`);
       previous = bytes;
       if (!['gpui', 'flutter'].includes(target)) {
         const file = ts.createSourceFile(

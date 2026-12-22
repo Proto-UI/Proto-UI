@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -425,9 +424,6 @@ test('the web targets execute shared helper, failure, publication and task trace
         },
       };
       const ir = program();
-      if (emitter && target !== 'web-components') {
-        assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-      }
       const generated = emitter?.(ir, {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
       });

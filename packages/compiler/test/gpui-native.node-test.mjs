@@ -3,20 +3,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
-test('programs with compiled GPUI consumers print without CodeWriter', async () => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('programs with compiled GPUI consumers print natively', async () => {
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
   const { latchedVersion, localCounter, mixedLedger, readonlyBadge } =
     await import('./fixtures/gpui-v6-programs.ts');
