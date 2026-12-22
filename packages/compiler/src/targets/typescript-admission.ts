@@ -255,6 +255,26 @@ function capabilityBlocker(
           return 'overlay regions of a family the root does not join';
         break;
       }
+      case 'axis': {
+        const { activation, contactBasis } = use.policies ?? {};
+        const regions = use.meta?.regions;
+        if (
+          use.mode === 'both' &&
+          (activation === 'directional' ||
+            contactBasis === 'cancel-on-extent-change' ||
+            regions?.travelRole)
+        )
+          return 'an axis policy for one axis on both';
+        if (!regions) break;
+        const claim = capabilities.find(
+          (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+        );
+        if (claim?.kind !== 'anatomy') return 'axis regions of a family the root does not join';
+        const { inputRole = 'root', geometryRole = 'root' } = regions;
+        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+          return 'an axis that listens to or measures another part';
+        break;
+      }
       case 'material-rule':
         if (!kinds.has('material')) return 'material-rule without material';
         break;

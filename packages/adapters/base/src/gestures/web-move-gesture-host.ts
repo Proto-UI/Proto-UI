@@ -17,6 +17,7 @@ import {
   withPointerCapture,
   type PointerOwnership,
 } from '@proto.ui/module-base/web/pointer-ownership';
+import { recognizeAxisDirection } from '@proto.ui/module-axis-input/web';
 import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
@@ -137,19 +138,12 @@ function hasLostTarget(current: ActiveMove): boolean {
   return !current.target.isConnected || current.target.ownerDocument !== current.document;
 }
 
-function recognize(
-  current: ActiveMove,
-  event: PointerEvent
-): 'pending' | 'accept' | 'yield' | 'invalid' {
-  const x = Math.abs(event.clientX - current.start.x);
-  const y = Math.abs(event.clientY - current.start.y);
-  const main = current.binding.axis === 'horizontal' ? x : y;
-  const cross = current.binding.axis === 'horizontal' ? y : x;
-  if (!Number.isFinite(main) || !Number.isFinite(cross)) return 'invalid';
-  // Proto UI's draft trial threshold, not an inferred Apple parameter.
-  if (cross >= 4 && cross >= main) return 'yield';
-  return main >= 4 && main > cross ? 'accept' : 'pending';
-}
+const recognize = (current: ActiveMove, event: PointerEvent) =>
+  recognizeAxisDirection(
+    current.binding.axis === 'horizontal',
+    event.clientX - current.start.x,
+    event.clientY - current.start.y
+  );
 
 function validate(binding: MoveGestureHostBinding): void {
   if (binding.activation !== 'immediate' && binding.activation !== 'directional')
@@ -230,7 +224,9 @@ export function createWebMoveGestureHost(): MoveGestureHost {
 
       const onPointerDown = (event: PointerEvent) => {
         const downDocument = target.ownerDocument;
-        const dispatchDocument = event.composedPath().find((entry) => (entry as Node).nodeType === 9);
+        const dispatchDocument = event
+          .composedPath()
+          .find((entry) => (entry as Node).nodeType === 9);
         if (
           disposed ||
           active ||

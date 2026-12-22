@@ -231,6 +231,10 @@
       "reason": "Executed on PRs by check:compiler-gates earlier in pr-typecheck and in slim-budget.yml."
     },
     {
+      "file": "packages/compiler/test/axis-travel-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/differential.node-test.mjs",
       "runner": "scripts/ci/compiler-gates.mjs",
       "reason": "Executed on PRs by check:compiler-gates earlier in pr-typecheck and in slim-budget.yml."

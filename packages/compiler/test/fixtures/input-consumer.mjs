@@ -100,11 +100,16 @@ const sdk = {
   ],
 };
 
+/** `component` is the export under test, or all the exports a trace mounts from one module. */
 export async function inputTraces(browser, target, component, modules, trace) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
     ...(sdk[target] ?? []),
-    ...Object.keys(modules).map((name) => [`generated:${name}`, component, name]),
+    ...Object.keys(modules).flatMap((name) =>
+      Array.isArray(component)
+        ? component.map((part) => [`generated:${name}`, part])
+        : [[`generated:${name}`, component, name]]
+    ),
   ].map(([module, name, alias]) =>
     printNode(
       f.createExportDeclaration(

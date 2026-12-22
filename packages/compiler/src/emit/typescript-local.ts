@@ -1097,6 +1097,23 @@ function lowerLocalBody({
   const bodyParts = new Map<string, ts.Expression>(
     claims.map((claim) => [claim.family.family.id, id(claim.partName)])
   );
+  /** Reads the connected elements that hold one role of a family this body has joined. */
+  const surfacesOf = (family: string, role: string) => {
+    const domain = member(bodyParts.get(family)!, 'domain');
+    return arrow(
+      block([
+        f.createReturnStatement(
+          f.createConditionalExpression(
+            domain,
+            undefined,
+            call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
+            undefined,
+            f.createArrayLiteralExpression([])
+          )
+        ),
+      ])
+    );
+  };
   const fnParts = (fnId: string) => {
     const ops = info.behaviors.get(fnId)?.capOps;
     return ops ? claims.filter((claim) => ops.has(`anatomy:${claim.family.family.id}`)) : [];
@@ -2561,6 +2578,12 @@ function lowerLocalBody({
         const axisOptionEntries = axisCap.inputs.map((input) =>
           property(input.name, read(input.fn, snapshot))
         );
+        const policy = Object.entries(axisCap.policies ?? {}).map(([name, value]) =>
+          property(name, f.createStringLiteral(value))
+        );
+        const regions = axisCap.meta?.regions;
+        if (regions?.travelRole)
+          policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
         const readAxisOptions = arrow(
           block([
             ...(axisReadsInputs ? [variable(current, readOwner())] : []),
@@ -2581,6 +2604,7 @@ function lowerLocalBody({
               f.createStringLiteral(axisCap.mode ?? ''),
               readAxisOptions,
               reportSample,
+              ...(policy.length ? [f.createObjectLiteralExpression(policy)] : []),
             ])
           ),
         ];
@@ -3151,35 +3175,10 @@ function lowerLocalBody({
           );
       const regionParts: ts.PropertyAssignment[] = [];
       const regions = overlay.meta?.regions;
-      if (regions && typeof regions === 'object' && !Array.isArray(regions)) {
-        const familyId = (regions as Record<string, unknown>).family;
-        const participant = typeof familyId === 'string' ? bodyParts.get(familyId) : undefined;
-        const domain = participant ? member(participant, 'domain') : undefined;
-        if (domain) {
-          for (const key of ['trigger', 'anchor'] as const) {
-            const role = (regions as Record<string, unknown>)[key];
-            if (typeof role !== 'string') continue;
-            regionParts.push(
-              property(
-                key,
-                arrow(
-                  block([
-                    f.createReturnStatement(
-                      f.createConditionalExpression(
-                        domain,
-                        undefined,
-                        call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
-                        undefined,
-                        f.createArrayLiteralExpression([])
-                      )
-                    ),
-                  ])
-                )
-              )
-            );
-          }
-        }
-      }
+      if (regions && bodyParts.has(regions.family))
+        for (const key of ['trigger', 'anchor'] as const)
+          if (regions[key])
+            regionParts.push(property(key, surfacesOf(regions.family, regions[key])));
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
@@ -3349,6 +3348,18 @@ function lowerLocalBody({
         )
       );
     }
+    /** A contact the axis took as a movement ends without committing the press. */
+    const press = (phase: string, handler: ts.Expression) =>
+      property(
+        phase,
+        f.createArrayLiteralExpression([
+          phase === 'commit' && axisCap?.policies?.activation === 'directional'
+            ? call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'unlessDragged')), [
+                handler,
+              ])
+            : handler,
+        ])
+      );
     if (inputGroups) {
       for (const group of inputGroups.values()) {
         const scope = names.scope();
@@ -3373,8 +3384,7 @@ function lowerLocalBody({
           }
         );
         if (binding.listen) viewGroups.push(binding.listen);
-        else
-          presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
+        else presses.push(press(binding.phase, binding.handler));
       }
     }
     if (
@@ -3382,17 +3392,15 @@ function lowerLocalBody({
       !ir.connections?.some((connection) => connection.event === 'press.commit')
     )
       presses.push(
-        property(
+        press(
           'commit',
-          f.createArrayLiteralExpression([
-            arrow(
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
-                ),
-              ])
-            ),
-          ])
+          arrow(
+            block([
+              exprStmt(
+                call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
+              ),
+            ])
+          )
         )
       );
     if (presses.length || (triggerRoute && publicOwner)) {

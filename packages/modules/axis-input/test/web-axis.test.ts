@@ -14,6 +14,7 @@ describe('bindAxis configuration changes', () => {
       getBoundingClientRect() {
         return { left: 0, top: 0, width: 100, height: 20 };
       },
+      style: {},
       setPointerCapture() {},
       hasPointerCapture() {
         return true;
@@ -93,6 +94,7 @@ describe('bindAxis configuration changes', () => {
       getBoundingClientRect() {
         throw new Error('input is not the geometry root');
       },
+      style: {},
       setPointerCapture() {},
       hasPointerCapture() {
         return true;
@@ -169,6 +171,7 @@ describe('bindAxis configuration changes', () => {
       addEventListener(type: string, fn: (event: PointerEvent) => void) {
         listeners.set(type, fn);
       },
+      style: {},
       setPointerCapture() {
         captures++;
       },
@@ -250,6 +253,7 @@ function axisFixture(document = testDocument()) {
     getBoundingClientRect() {
       throw new Error('input is not the geometry root');
     },
+    style: {},
     setPointerCapture(id: number) {
       calls.captures.push(id);
       captured.add(id);
@@ -447,6 +451,7 @@ describe('bindAxis ownership and physical geometry', () => {
       getBoundingClientRect() {
         throw new Error('unexpected input measurement');
       },
+      style: {},
       setPointerCapture() {},
       hasPointerCapture() {
         return true;

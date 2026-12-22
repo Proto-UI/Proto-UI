@@ -8,6 +8,10 @@ import {
   type PointerOwnership,
 } from '@proto.ui/module-base/web/pointer-ownership';
 
+import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
+
+export * from './geometry';
+
 export interface AxisSample {
   readonly generation: number;
   readonly revision: number;
@@ -36,6 +40,20 @@ export interface AxisGeometryHost {
 const FLIP_X = 1;
 const FLIP_Y = 2;
 
+export interface AxisPolicy {
+  /** `directional` leaves the contact alone until it has moved along the axis. One axis only. */
+  readonly activation?: 'immediate' | 'directional';
+  readonly contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+  /** The handle that travels inside the root. A gesture needs exactly one. One axis only. */
+  readonly travel?: () => readonly HTMLElement[];
+}
+
+const dragged = new WeakSet<Event>();
+/** Skip a press whose contact a directional axis recognized as a movement. */
+export const unlessDragged = (press: (event: Event) => void) => (event: Event) => {
+  if (!dragged.has(event)) press(event);
+};
+
 export function bindAxis(
   geometry: AxisGeometryHost,
   root: HTMLElement,
@@ -49,8 +67,11 @@ export function bindAxis(
     /** A new value ends the current gesture. */
     epoch?: number;
   },
-  report: (sample: AxisSample) => void
+  report: (sample: AxisSample) => void,
+  { activation, contactBasis, travel }: AxisPolicy = {}
 ) {
+  const directional = activation === 'directional';
+  const horizontal = mode !== 'vertical';
   type FrameIdentity = {
     generation: number;
     revision: number;
@@ -62,13 +83,17 @@ export function bindAxis(
     frame?: FrameIdentity;
     invalidated: boolean;
     captureAttempted: boolean;
+    /** Recognition outlives the pointerdown event. */
+    waiting?: boolean;
     inputDocument: Document | undefined;
     geometryDocument: Document | undefined;
   };
+  type Measured = AxisGeometry & { travel: HTMLElement | undefined };
   type Contact = {
     id: number;
     lease: PointerOwnership;
     bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+    measured: Measured | undefined;
     generation: number;
     inputDocument: Document;
     geometryRoot: HTMLElement | undefined;
@@ -88,6 +113,25 @@ export function bindAxis(
     return { disabled: disabled || readOnly, policy };
   };
   const samePolicy = (a: Policy, b: Policy) => a.flip === b.flip && Object.is(a.epoch, b.epoch);
+  /** The travel and basis of a contact, or undefined where the handle or its box is unusable. */
+  const measure = (): Measured | undefined => {
+    const handles = travel?.();
+    if (handles && handles.length !== 1) return;
+    const facts = axisGeometry(
+      root,
+      { axis: horizontal ? 'horizontal' : 'vertical', contactBasis },
+      handles?.[0]
+    );
+    return facts ? { ...facts, travel: handles?.[0] } : undefined;
+  };
+  const measures = travel !== undefined || contactBasis === 'cancel-on-extent-change';
+  const basisFailure = (measured: Measured) => {
+    const now = measure();
+    if (!now) return 'invalid-geometry';
+    if (now.travel !== measured.travel) return 'target-replaced';
+    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
+      return 'basis-changed';
+  };
   let pending: Pending | undefined;
   let contact: Contact | undefined;
   let releasing = false;
@@ -117,6 +161,7 @@ export function bindAxis(
     const attempt = pending;
     if (!attempt || (id !== undefined && attempt.id !== id)) return;
     attempt.invalidated = true;
+    if (attempt.waiting) pending = undefined;
     if (attempt.lease) retirePointer(attempt.lease);
   };
   const release = (held: Contact) => {
@@ -236,13 +281,12 @@ export function bindAxis(
 
       // A view can move without a new frame. External hosts without a physical
       // geometry root retain their supplied bounds instead.
-      const measured = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
-      const b = {
-        left: measured.left,
-        top: measured.top,
-        width: measured.width,
-        height: measured.height,
-      };
+      const box = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
+      const measured = measures ? measure() : undefined;
+      if (measures && !measured) return;
+      const b = { left: box.left, top: box.top, width: box.width, height: box.height };
+      if (measured && horizontal) [b.left, b.width] = [measured.origin, measured.span];
+      else if (measured) [b.top, b.height] = [measured.origin, measured.span];
       if (
         !pendingIsLive(attempt) ||
         (mode !== 'vertical' && b.width <= 0) ||
@@ -268,38 +312,49 @@ export function bindAxis(
         totalY: 0,
       };
       if (!pendingIsLive(attempt)) return;
-      try {
-        if (
-          !withPointerCapture(lease, () => {
-            attempt.captureAttempted = true;
-            root.setPointerCapture(attempt.id);
-          })
-        )
+      const open = () => {
+        try {
+          if (
+            !withPointerCapture(lease, () => {
+              attempt.captureAttempted = true;
+              root.setPointerCapture(attempt.id);
+            })
+          )
+            return;
+        } catch {
           return;
-      } catch {
+        }
+        if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
+        if (measured && basisFailure(measured)) return;
+        if (!directional && !consumePointerEvent(lease, event)) return;
+        contact = {
+          id: attempt.id,
+          lease,
+          bounds: b,
+          measured,
+          generation: identity.generation,
+          inputDocument,
+          geometryRoot: identity.root,
+          geometryDocument,
+          x,
+          y,
+          firstX: x,
+          firstY: y,
+          policy,
+          last: facts,
+        };
+        pending = undefined;
+        report(Object.freeze(facts));
+      };
+      if (!directional) {
+        open();
         return;
       }
-      if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
       if (!consumePointerEvent(lease, event)) return;
-      contact = {
-        id: attempt.id,
-        lease,
-        bounds: b,
-        generation: identity.generation,
-        inputDocument,
-        geometryRoot: identity.root,
-        geometryDocument,
-        x,
-        y,
-        firstX: x,
-        firstY: y,
-        policy,
-        last: facts,
-      };
-      pending = undefined;
-      report(Object.freeze(facts));
+      attempt.waiting = true;
+      recognize(attempt, event, open);
     } finally {
-      if (pending === attempt) {
+      if (pending === attempt && !attempt.waiting) {
         try {
           if (attempt.lease) retirePointer(attempt.lease);
         } finally {
@@ -309,8 +364,48 @@ export function bindAxis(
     }
   }
 
+  /** Follow an undecided contact across the document. Its release stays marked once it moved. */
+  function recognize(attempt: Pending, down: PointerEvent, open: () => void) {
+    const life = new AbortController();
+    const stop = () => life.abort();
+    const drop = () => {
+      stop();
+      if (pending === attempt) invalidatePending(attempt.id);
+    };
+    let verdict: ReturnType<typeof recognizeAxisDirection> = 'pending';
+    const decide = (event: PointerEvent) => {
+      if (verdict !== 'pending') return;
+      verdict = recognizeAxisDirection(
+        horizontal,
+        event.clientX - down.clientX,
+        event.clientY - down.clientY
+      );
+      if (verdict === 'pending' || pending !== attempt) return;
+      if (verdict === 'accept') open();
+      if (pending === attempt) invalidatePending(attempt.id);
+    };
+    const on = (type: string, listener: (event: PointerEvent) => void) =>
+      root.ownerDocument.addEventListener(
+        type,
+        (event) => {
+          if ((event as PointerEvent).pointerId === attempt.id) listener(event as PointerEvent);
+        },
+        { capture: true, signal: life.signal }
+      );
+    on('pointerdown', drop);
+    on('pointermove', decide);
+    on('pointerup', (event) => {
+      decide(event);
+      drop();
+      if (verdict === 'accept' || verdict === 'yield') dragged.add(event);
+    });
+    on('pointercancel', drop);
+    signal.addEventListener('abort', stop, { once: true, signal: life.signal });
+  }
+
   function sample(event: PointerEvent, phase: 'move' | 'end') {
     const attempt = pending;
+    if (attempt?.waiting) return;
     if (attempt?.id === event.pointerId) {
       if (phase === 'move') {
         retireInvalidPending(attempt);
@@ -378,6 +473,12 @@ export function bindAxis(
       }
       if (contact !== held) return;
     }
+    const failure = held.measured && basisFailure(held.measured);
+    if (contact !== held) return;
+    if (failure) {
+      cancel(failure, held);
+      return;
+    }
     const b = held.bounds;
     const sign = (axis: number) => (policy.flip & axis ? -1 : 1);
     const ratio = (pos: number, axis: number) =>
@@ -400,6 +501,23 @@ export function bindAxis(
     if (phase === 'end') release(held);
     report(Object.freeze(facts));
   }
+  /** While a gesture can start, the browser must not pan or select along its axis. */
+  let restoreTouch: (() => void) | undefined;
+  const syncTouch = () => {
+    const enabled = !signal.aborted && !config().disabled;
+    if (enabled === !!restoreTouch) return;
+    if (restoreTouch) {
+      restoreTouch();
+      restoreTouch = undefined;
+      return;
+    }
+    const { style } = root;
+    const { touchAction, userSelect } = style;
+    style.touchAction = !directional ? 'none' : horizontal ? 'pan-y' : 'pan-x';
+    style.userSelect = 'none';
+    restoreTouch = () => Object.assign(style, { touchAction, userSelect });
+  };
+  syncTouch();
   root.addEventListener('pointerdown', start, { signal });
   root.addEventListener('pointermove', (event) => sample(event, 'move'), { signal });
   root.addEventListener('pointerup', (event) => sample(event, 'end'), { signal });
@@ -461,6 +579,7 @@ export function bindAxis(
       { signal }
     );
   geometry.listen(signal, (frame) => {
+    syncTouch();
     geometryNotifications++;
     const attempt = pending;
     if (attempt && (!attempt.frame || !matchesFrame(attempt.frame, frame)))
@@ -500,6 +619,7 @@ export function bindAxis(
     () => {
       invalidatePending();
       cancel('owner-ended');
+      syncTouch();
     },
     { once: true }
   );
