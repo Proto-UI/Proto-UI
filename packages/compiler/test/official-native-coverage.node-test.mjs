@@ -25,7 +25,16 @@ const both = [
 ];
 const targets = {
   gpui: { emit: emitGpui, compiles: ['base/async-region/root', ...both] },
-  flutter: { emit: emitFlutter, compiles: both },
+  flutter: {
+    emit: emitFlutter,
+    compiles: [
+      ...both,
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/button/button`,
+        `${library}/toggle/toggle`,
+      ]),
+    ],
+  },
 };
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
