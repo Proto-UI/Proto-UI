@@ -100,8 +100,8 @@ const sdk = {
   ],
 };
 
-/** `component` is the export under test, or all the exports a trace mounts from one module. */
-/** `imports` are modules that the traced ones reach as `generated:<name>`. */
+/** `component` is the export under test, or all the exports a trace mounts from one module.
+ * `imports` are modules that the traced ones reach as `generated:<name>`. */
 export async function inputTraces(browser, target, component, modules, trace, imports = {}) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
