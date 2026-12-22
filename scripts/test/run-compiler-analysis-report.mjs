@@ -22,9 +22,10 @@
 //
 // Options (also available via `corepack pnpm@10.32.1 test:compiler-analysis:report -- ...`):
 //   --only <path>       Run only this test file (repeatable). Must be an existing
-//                       regular file inside the repository. Overrides the default
-//                       glob before --skip filtering. Paths are reported relative
-//                       to the repository root with `/` separators.
+//                       real regular file inside the repository (symlink files and
+//                       symlink directory components are rejected). Overrides the
+//                       default glob before --skip filtering. Paths are reported
+//                       relative to the repository root with `/` separators.
 //   --skip <path>       Exclude this test file (repeatable). Applies to both the
 //                       default glob and --only lists. Skipping an absent file is a
 //                       no-op; producing zero selected files is an error.
@@ -56,13 +57,13 @@ import { createHash } from 'node:crypto';
 import {
   createWriteStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   realpathSync,
   renameSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -102,9 +103,10 @@ and check:compiler-gates; does not change \`test\` or \`test:compiler-analysis\`
 
 Options:
   --only <path>         Run only this test file (repeatable). Must be an existing
-                        regular file inside the repository. Without --only, the
-                        selection is packages/compiler/test/*.node-test.mjs
-                        (top-level files, matching test:compiler-analysis).
+                        real regular file inside the repository (symlinks are
+                        rejected). Without --only, the selection is
+                        packages/compiler/test/*.node-test.mjs (top-level files,
+                        matching test:compiler-analysis).
   --skip <path>         Exclude this test file (repeatable). Applied to the default
                         glob or the --only list. An empty result is an error.
   --output-dir <dir>    Output directory for report.json and files/* artifacts.
@@ -139,22 +141,85 @@ function normalizeRepoRelative(rootAbs, raw, label) {
   return rel.split(path.sep).join('/');
 }
 
+function isRealPathInsideRoot(rootReal, absPath) {
+  let real;
+  try {
+    real = realpathSync(absPath);
+  } catch {
+    return false;
+  }
+  return isInsideRoot(rootReal, path.relative(rootReal, real));
+}
+
+function assertRealDirectory(rootAbs, rootReal, relDir) {
+  let current = rootAbs;
+  for (const segment of relDir.split('/')) {
+    current = path.join(current, segment);
+    let stats;
+    try {
+      stats = lstatSync(current);
+    } catch {
+      throw new Error(`Compiler test directory does not exist: ${relDir}`);
+    }
+    if (stats.isSymbolicLink()) {
+      throw new Error(`Compiler test directory must not traverse a symbolic link: ${relDir}`);
+    }
+    if (!stats.isDirectory()) {
+      throw new Error(`Compiler test path is not a directory: ${relDir}`);
+    }
+  }
+  if (!isRealPathInsideRoot(rootReal, current)) {
+    throw new Error(`Compiler test directory resolves outside the repository root: ${relDir}`);
+  }
+}
+
+function assertRealFileSelection(rootAbs, rootReal, file, label) {
+  let current = rootAbs;
+  const segments = file.split('/');
+  for (let i = 0; i < segments.length; i += 1) {
+    current = path.join(current, segments[i]);
+    let stats;
+    try {
+      stats = lstatSync(current);
+    } catch {
+      throw new Error(`${label} does not exist or is not a regular file: ${file}`);
+    }
+    if (stats.isSymbolicLink()) {
+      throw new Error(`${label} must not be or traverse a symbolic link: ${file}`);
+    }
+    if (i < segments.length - 1 ? !stats.isDirectory() : !stats.isFile()) {
+      throw new Error(`${label} does not exist or is not a regular file: ${file}`);
+    }
+  }
+  if (!isRealPathInsideRoot(rootReal, current)) {
+    throw new Error(`${label} resolves outside the repository root: ${file}`);
+  }
+}
+
 export function discoverDefaultCompilerTests(root = defaultRepoRoot) {
   const rootAbs = path.resolve(root);
+  const rootReal = realpathSync(rootAbs);
+  assertRealDirectory(rootAbs, rootReal, DEFAULT_TEST_DIR);
   const entries = readdirSync(path.join(rootAbs, DEFAULT_TEST_DIR), { withFileTypes: true });
-  return entries
-    .filter(
-      (entry) =>
-        !entry.isDirectory() &&
-        !entry.name.startsWith('.') &&
-        entry.name.endsWith(DEFAULT_TEST_SUFFIX)
-    )
-    .map((entry) => `${DEFAULT_TEST_DIR}/${entry.name}`)
-    .sort();
+  const files = [];
+  for (const entry of entries) {
+    if (
+      entry.isDirectory() ||
+      entry.name.startsWith('.') ||
+      !entry.name.endsWith(DEFAULT_TEST_SUFFIX)
+    ) {
+      continue;
+    }
+    const file = `${DEFAULT_TEST_DIR}/${entry.name}`;
+    assertRealFileSelection(rootAbs, rootReal, file, 'default compiler test entry');
+    files.push(file);
+  }
+  return files.sort();
 }
 
 export function resolveSelection(root = defaultRepoRoot, { only = [], skip = [] } = {}) {
   const rootAbs = path.resolve(root);
+  const rootReal = realpathSync(rootAbs);
   const onlyNormalized = only.map((value) => normalizeRepoRelative(rootAbs, value, '--only'));
   const skipSet = new Set(skip.map((value) => normalizeRepoRelative(rootAbs, value, '--skip')));
 
@@ -162,15 +227,7 @@ export function resolveSelection(root = defaultRepoRoot, { only = [], skip = [] 
   if (onlyNormalized.length > 0) {
     candidates = [...new Set(onlyNormalized)].sort();
     for (const file of candidates) {
-      let isFile = false;
-      try {
-        isFile = statSync(path.join(rootAbs, file)).isFile();
-      } catch {
-        isFile = false;
-      }
-      if (!isFile) {
-        throw new Error(`--only test file does not exist or is not a regular file: ${file}`);
-      }
+      assertRealFileSelection(rootAbs, rootReal, file, '--only test file');
     }
   } else {
     candidates = discoverDefaultCompilerTests(rootAbs);
