@@ -6,8 +6,10 @@ description: '提供多种视觉变体、完整尺寸阶梯与风格预设的 Sh
 
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { shadcnButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
 
 Shadcn Button 继承 Base Button 的激活、键盘交互、焦点与禁用语义，并提供六种变体、完整尺寸阶梯与多种风格预设。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -35,15 +37,16 @@ Shadcn Button 继承 Base Button 的激活、键盘交互、焦点与禁用语�
 
 ## 用法
 
-在应用入口导入一次生成的 `proto-ui-style.css` 后即可直接渲染按钮：
+每个目标页签都展示同一条映射链：`button.proto.ts` 原型源码 → `CLI add` 与目标 Adapter → 生成的本地封装 `proto-ui/components/<host>` → 应用文件。在 `0.3.0` 稳定版中，本地封装通过 Adapter（React、Vue 3、Vue 2 或 Web Components）在运行时执行原型，应用从封装导入组件并使用；原型源码本身不复制到应用里。Compiler 的静态编译目标则把 `.proto.ts` 直接编译为目标代码；在线把原型重编译到任意语言是 Compiler 成熟后的后续方向。
 
-```tsx
-import { ShadcnButton } from '../proto-ui/components/react';
+先在下方切换宿主语言，再点选文件列表或映射链步骤查看对应文件；悬停或点击概念词可查看提示卡。样式表在应用入口导入一次 `src/styles/proto-ui-style.css`（相对 `src/` 目录为 `./styles/proto-ui-style.css`）后即可渲染按钮。
 
-export function Example() {
-  return <ShadcnButton variant="outline">Button</ShadcnButton>;
-}
-```
+<CodeExample
+  usage={shadcnButtonPrototypeUsage}
+  layout="browser"
+  initialHost="wc"
+  label="Shadcn Button 原型到目标映射与多宿主用法"
+/>
 
 - **键盘与无障碍**：继承自 [Base Button](../../base/button/)，支持 `Enter` 与 `Space` 激活、焦点环与禁用拦截。纯图标按钮请使用视觉隐藏文本（如 `sr-only`）提供可访问名称。
 - **光标行为（Cursor）**：默认遵循 Tailwind v4 的按钮光标规范，不在基础样式中强制指定 `cursor: pointer`。若应用希望所有可用按钮统一使用手形光标，可在全局 CSS 中按需设置：

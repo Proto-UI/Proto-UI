@@ -8,7 +8,7 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
-import { baseButtonFiles } from '@/content/docs/demo_components/button/baseButtonCode';
+import { baseButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
 
 Base Button is a focusable command control for triggering a single discrete action. It handles activation, disabled gating, focus, and press states while leaving visual presentation up to your application.
 
@@ -39,9 +39,14 @@ Replace `wc` with `react` or `vue` for React or Vue 3 projects. The CLI installs
 
 ## Usage
 
-Copy the files for your host below into an existing bundled app. For Web Components, load `src/main.ts` once and use the CLI-generated custom element tag.
+Each target tab lists your app usage alongside the CLI-generated local facade `proto-ui/components/<host>` and the shared `button.proto.ts` source, making the `button.proto.ts` → `add` command and Adapter → local facade → app mapping explicit. On stable `0.3.0` the facade runs the prototype through the selected host Adapter at runtime; Compiler static compilation and online recompilation are later compilation paths. For Web Components, load `src/main.ts` once in your entry and use the CLI-generated custom element tag.
 
-<CodeExample files={baseButtonFiles} initialHost="wc" label="Base Button complete host usage" />
+<CodeExample
+  usage={baseButtonPrototypeUsage}
+  layout="browser"
+  initialHost="wc"
+  label="Base Button complete host usage"
+/>
 
 ### Interaction and events
 

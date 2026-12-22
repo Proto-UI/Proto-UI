@@ -5,9 +5,11 @@ description: '具备硬边框、偏移黑影与高对比度平涂配色的 Bruta
 
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { brutalistButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
 
 <BrutalistPageStyle />
 
@@ -37,13 +39,14 @@ Brutalist Button 继承 Base Button 的完整交互与无障碍行为，搭配 5
 
 ## 用法
 
-```tsx
-import { BrutalistButton } from '../proto-ui/components/react';
+切换目标页签可查看 `button.proto.ts` 原型源码经 `CLI add` 与目标 Adapter 映射为本地封装 `proto-ui/components/<host>`、再被应用文件导入的完整过程。`0.3.0` 稳定版通过 Adapter 在运行时执行原型；Compiler 静态编译目标将 `.proto.ts` 直接编译为目标代码，在线重编译则是 Compiler 成熟后的方向。Brutalist 组件要求项目样式预设为 `brutalist`（`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`），并在应用入口导入一次生成的样式表。
 
-export function Example() {
-  return <BrutalistButton>Button</BrutalistButton>;
-}
-```
+<CodeExample
+  usage={brutalistButtonPrototypeUsage}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Button 原型到目标映射与多宿主用法"
+/>
 
 Brutalist Button 支持 `solid`、`surface`、`destructive` 与 `noShadow` 四种变体，`solid` / `noShadow` 可搭配 `main`、`mint`、`lavender`、`coral`、`sky` 强调配色对。悬停与按压时，抬起型按钮沿 4px 硬阴影方向落位（减弱动态偏好下即时切换）；键盘聚焦显示高对比度外偏焦点环。
 
