@@ -301,7 +301,7 @@ const isSelfContainedModule = (file: ts.SourceFile): boolean =>
 
 /**
  * Semantic diagnostics of the Program without checking the compiler's own declarations again.
- * On their own they are clean under every module option, which `frontend.node-test.mjs`
+ * On their own they are clean under every module option, which `incremental-cache-invalidation.node-test.mjs`
  * proves. Only a missing or replaced compiler file, or another file that declares globals or
  * augments a module, can change that; then the whole Program is checked.
  */
