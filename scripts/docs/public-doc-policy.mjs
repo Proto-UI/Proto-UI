@@ -83,6 +83,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base Label and asLabelRoot used by closed-world compiler consumers; the component family is documented at ./label (P-BASE-LABEL).',
         },
+        './scroll-area/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaRoot and asScrollAreaRoot used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
+        './scroll-area/scrollbar/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaScrollbar and asScrollAreaScrollbar used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
+        './scroll-area/thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaThumb and asScrollAreaThumb used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
       },
     },
     {
