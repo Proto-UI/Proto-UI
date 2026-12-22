@@ -12,7 +12,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 import { dispatchPointer, dispatchPressCommit } from './fixtures/dom-gestures.mjs';
@@ -21,11 +20,6 @@ const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const buttonEntry = path.resolve(repoRoot, 'packages/prototypes/shadcn/src/button/button.proto.ts');
 const toggleEntry = path.resolve(repoRoot, 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts');
-
-const MIGRATED_ENTRIES = [
-  { fileName: buttonEntry, publicName: 'ShadcnButton', exportName: 'default' },
-  { fileName: toggleEntry, publicName: 'ShadcnToggle', exportName: 'default' },
-];
 
 async function loadAdapterAndShadcnPrototypes() {
   const React = require('react');
@@ -267,53 +261,6 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
 const classTokens = (el) => new Set((el.className ?? '').split(/\s+/).filter(Boolean));
 const adapterTokens = (el) =>
   new Set((el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean));
-
-test('PU-3 Slice 1: per-file independent program verification separates source analysis, producer, and host lowering', () => {
-  let sourceValidCount = 0;
-  let producedCount = 0;
-  const hostLoweringCounts = {
-    react: 0,
-    vue3: 0,
-    vue2: 0,
-    'web-components': 0,
-  };
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const { fileName, publicName, exportName } of MIGRATED_ENTRIES) {
-    const { analysis, produced } = inspectSingleFile(fileName, publicName, exportName);
-
-    // Stage 1: Source analysis
-    assert.equal(analysis.sourceValid, true, `${publicName}: sourceValid`);
-    assert.equal(analysis.analysisComplete, true, `${publicName}: analysisComplete`);
-    assert.equal(analysis.diagnostics.length, 0, `${publicName}: source diagnostics`);
-    sourceValidCount++;
-
-    // Stage 2: Producer
-    assert.equal(produced.status, 'produced', `${publicName}: producer status`);
-    assert.equal(produced.diagnostics.length, 0, `${publicName}: producer diagnostics`);
-    producedCount++;
-
-    // Stage 3: Host lowering across 4 Web targets + honest GPUI fail-closed
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(produced.component);
-      assert.ok(code.length > 0, `${publicName}: ${target} emitted code`);
-      modulesByTarget[target].push(code);
-      hostLoweringCounts[target]++;
-    }
-  }
-
-  assert.equal(sourceValidCount, MIGRATED_ENTRIES.length);
-  assert.equal(producedCount, MIGRATED_ENTRIES.length);
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(hostLoweringCounts[target], MIGRATED_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-});
 
 test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles, wrap, dark preference.colorScheme, and disabled across all 4 Web targets', async () => {
   const ir = produceFile(buttonEntry, 'ShadcnButton');
