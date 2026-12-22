@@ -1181,8 +1181,7 @@ function checkComposedRootInput(
   description: TargetDescription
 ): void {
   const routing = description.composedRootInput;
-  // The native targets have separate, more restrictive input bindings today.
-  if (routing === 'native' || (bodies.length === 1 && !children.get(bodies[0]!.id)!.length)) return;
+  if (bodies.length === 1 && !children.get(bodies[0]!.id)!.length) return;
   const byId = new Map(bodies.map((body) => [body.id, body]));
   const hasTrigger = (body: ComponentBody) => capabilityOf(body.capabilities, 'trigger');
   const nextTrigger = (body: ComponentBody) =>
@@ -1196,6 +1195,18 @@ function checkComposedRootInput(
     cap?.inputs.some((input) => input.name === name) ?? false;
   for (const body of bodies) {
     if (!children.get(body.id)!.length) continue;
+    // The native targets have separate, more restrictive input bindings today.
+    if (routing === 'native') {
+      const inner = nextTrigger(body);
+      if (inner)
+        reject(
+          'host-lowering',
+          hasTrigger(body)!.source,
+          `The ${description.name} target needs a shared activation route for a trigger that composes a trigger.`,
+          [body.id, inner.id]
+        );
+      continue;
+    }
     const childTrigger = routing === 'verified-trigger' ? nextTrigger(body) : undefined;
     if (childTrigger) {
       let leaf = childTrigger;
