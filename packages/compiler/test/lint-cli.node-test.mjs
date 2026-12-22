@@ -270,3 +270,74 @@ export default definePrototype({
       )
     );
   }));
+
+test('CLI target admission reports legal unlowered source as true, true, false plus informational backend-missing', () =>
+  fixture((cwd, run) => {
+    writeFileSync(
+      path.join(cwd, 'wcname.proto.ts'),
+      `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'wcname', setup(def) {
+  const act = def.action('constructor', () => {});
+  def.expose.action('constructor', act);
+  return view => view.el('div');
+} });
+`
+    );
+    const rejected = run(['wcname.proto.ts', '--target', 'web-components', '--json']);
+    assert.equal(rejected.status, 2, rejected.stderr);
+    assert.equal(rejected.stderr, '');
+    const report = JSON.parse(rejected.stdout);
+    assert.equal(report.sourceValid, true);
+    assert.equal(report.analysisComplete, true);
+    assert.equal(report.selectedTarget, 'web-components');
+    assert.deepEqual(report.targets['web-components'], {
+      compilable: false,
+      reason: 'backend-missing',
+    });
+    assert.ok(!report.diagnostics.some((item) => item.category === 'source-invalid'));
+    assert.ok(
+      report.diagnostics.some(
+        (item) =>
+          item.code === 'host-name' &&
+          item.category === 'backend-missing' &&
+          item.severity === 'info'
+      )
+    );
+    assert.equal(existsSync(path.join(cwd, 'generated')), false);
+
+    const supported = run(['wcname.proto.ts', '--target', 'react', '--json']);
+    assert.equal(supported.status, 0, supported.stderr);
+    const supportedReport = JSON.parse(supported.stdout);
+    assert.equal(supportedReport.sourceValid, true);
+    assert.equal(supportedReport.analysisComplete, true);
+    assert.equal(supportedReport.targets.react.compilable, true);
+    assert.ok(!supportedReport.diagnostics.some((item) => item.category === 'backend-missing'));
+  }));
+
+test('CLI target admission reports supported Prototype lowering as compilable on all six target IDs', () =>
+  fixture((cwd, run) => {
+    writeFileSync(
+      path.join(cwd, 'supported.proto.ts'),
+      `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'status-panel', setup(def) {
+  const act = def.action('run', () => {});
+  def.expose.action('run', act);
+  return view => view.el('div');
+} });
+`
+    );
+    for (const target of ['react', 'gpui', 'vue2', 'vue3', 'web-components', 'flutter']) {
+      const result = run(['supported.proto.ts', '--target', target, '--json']);
+      assert.equal(result.status, 0, `${target}: ${result.stderr}`);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.sourceValid, true, target);
+      assert.equal(report.analysisComplete, true, target);
+      assert.equal(report.selectedTarget, target);
+      assert.equal(report.targets[target].compilable, true, target);
+      assert.ok(
+        Object.values(report.targets).every((entry) => entry.compilable === true),
+        target
+      );
+      assert.equal(report.diagnostics.length, 0, target);
+    }
+  }));
