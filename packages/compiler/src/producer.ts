@@ -12,8 +12,10 @@ import {
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
   AUTHORING_HIT_PARTICIPATION_MODES,
+  AUTHORING_PROP_EMPTY_MODES,
   AUTHORING_TRAIT_EXPORTS,
   type AuthoringAccessibleStateKey,
+  type AuthoringPropEmptyMode,
   numberConstraintViolation,
   numberListConstraintViolation,
   validateNumberConstraintsSpec,
@@ -3621,7 +3623,7 @@ class ModuleProducer {
           source = this.spanOf(at);
         this.setupOptions(
           pv,
-          ['type', 'optional', 'controlMode', 'default', 'options', 'constraints'],
+          ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty'],
           at,
           `Prop ${name}`,
           false
@@ -3633,6 +3635,7 @@ class ModuleProducer {
           default: d,
           options: o,
           constraints: rawConstraints,
+          empty: rawEmpty,
         } = (this.dataOf(pv, `Prop ${name}`, at) ??
           fail('producer/props', at, `Prop ${name} needs a spec.`)) as {
           type?: string;
@@ -3641,6 +3644,7 @@ class ModuleProducer {
           default?: unknown;
           options?: string[];
           constraints?: unknown;
+          empty?: unknown;
         };
         if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
           rejectSource(
@@ -3715,6 +3719,73 @@ class ModuleProducer {
             );
           }
         }
+        let empty: AuthoringPropEmptyMode | undefined;
+        if (rawEmpty !== undefined) {
+          const eAt = this.at(pv, 'empty', at);
+          if (
+            typeof rawEmpty !== 'string' ||
+            !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawEmpty)
+          ) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              eAt,
+              `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
+            );
+          }
+          if (optional === true) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              eAt,
+              `Prop ${name}.empty cannot be combined with optional.`
+            );
+          }
+          if (pt === 'string-list') {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              eAt,
+              `Prop ${name}.empty is not supported on string-list props.`
+            );
+          }
+          if (d === undefined) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              eAt,
+              `Prop ${name} with empty: 'fallback' requires a default.`
+            );
+          }
+          if (pt === 'number' && (typeof d !== 'number' || !Number.isFinite(d))) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              this.at(pv, 'default', at),
+              `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
+            );
+          }
+          if (
+            pt === 'number-list' &&
+            (!Array.isArray(d) || d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
+          ) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              this.at(pv, 'default', at),
+              `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
+            );
+          }
+          if (pt === 'enum' && (typeof d !== 'string' || !o!.includes(d))) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              this.at(pv, 'default', at),
+              `Prop ${name} default must be one of its declared enum options.`
+            );
+          }
+          empty = rawEmpty as AuthoringPropEmptyMode;
+        }
         let vt: IR.ValueType =
           pt === 'boolean'
             ? 'bool'
@@ -3743,6 +3814,7 @@ class ModuleProducer {
           ...(options ? { options } : {}),
           ...(cm ? { controlMode: cm } : {}),
           ...(constraints ? { constraints } : {}),
+          ...(empty ? { empty } : {}),
         });
         out[name] = this.handle({
           kind: 'prop',

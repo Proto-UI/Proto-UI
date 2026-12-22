@@ -213,13 +213,22 @@ export type NumberListConstraints = NumberConstraints &
   }>;
 
 type PropField =
-  | { type: 'string-list' }
+  | { type: 'string-list'; empty?: never }
   | {
       type: 'number-list';
       default?: readonly number[];
       optional?: false;
       controlMode?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number-list';
+      default: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number-list';
@@ -227,6 +236,7 @@ type PropField =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberListConstraints;
+      empty?: never;
     }
   | {
       type: 'number';
@@ -234,6 +244,15 @@ type PropField =
       optional?: false;
       controlMode?: never;
       constraints?: NumberConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+      empty: 'fallback';
     }
   | {
       type: 'number';
@@ -241,13 +260,33 @@ type PropField =
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberConstraints;
+      empty?: never;
     }
   | {
       [K in 'boolean' | 'string']:
-        | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never }
-        | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
+        | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never; empty?: never }
+        | {
+            type: K;
+            default: PropValues[K];
+            optional?: false;
+            controlMode?: never;
+            empty: 'fallback';
+          }
+        | {
+            type: K;
+            optional: true;
+            controlMode?: 'fixed-instance' | 'dynamic';
+            default?: never;
+            empty?: never;
+          };
     }['boolean' | 'string']
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string };
+  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default: string;
+      empty: 'fallback';
+    };
 type PropRead<F extends PropField> = F extends { type: 'string-list' }
   ? readonly string[]
   : F extends { type: 'number-list'; optional: true }

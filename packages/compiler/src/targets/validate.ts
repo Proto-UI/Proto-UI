@@ -5,8 +5,7 @@ import { isScalarText } from '../support/value-domain.ts';
 import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
-} from '@proto.ui/core/internal';
-import {
+  AUTHORING_PROP_EMPTY_MODES,
   numberConstraintViolation,
   numberListConstraintViolation,
   validateNumberConstraintsSpec,
@@ -838,6 +837,40 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           else validateNumberListConstraintsSpec(p.constraints, p.name);
         } catch (error) {
           fail('ir-shape', p.source, (error as Error).message);
+        }
+      }
+      if (p.empty !== undefined) {
+        if (
+          typeof p.empty !== 'string' ||
+          !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(p.empty)
+        ) {
+          fail('ir-shape', p.source, `Invalid empty policy ${String(p.empty)} for ${p.name}.`);
+        }
+        if (dtOf(p.type)?.kind === 'presence') {
+          fail('ir-shape', p.source, `Optional prop ${p.name} cannot declare empty fallback.`);
+        }
+        if (dtOf(p.type)?.kind === 'text-list') {
+          fail('ir-shape', p.source, `String-list prop ${p.name} cannot declare empty fallback.`);
+        }
+        if (p.default === undefined) {
+          fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
+        }
+        if (p.default.kind === 'number' && !Number.isFinite(bitsToNumber(p.default.bits))) {
+          fail(
+            'ir-shape',
+            p.source,
+            `Prop ${p.name} with empty: 'fallback' requires a finite default.`
+          );
+        }
+        if (
+          p.default.kind === 'numbers' &&
+          p.default.values.some((bits) => !Number.isFinite(bitsToNumber(bits)))
+        ) {
+          fail(
+            'ir-shape',
+            p.source,
+            `Prop ${p.name} with empty: 'fallback' requires finite numeric defaults.`
+          );
         }
       }
       if (p.default !== undefined) {

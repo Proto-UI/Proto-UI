@@ -324,6 +324,64 @@ function pressProbe() {
   return ir;
 }
 
+function fallbackProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_fallback_probe.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'fallback-probe',
+      setup(def) {
+        const props = def.props.define({
+          size: {
+            type: 'enum',
+            options: ['xs', 'sm', 'base', 'lg', 'xl'],
+            default: 'base',
+            empty: 'fallback',
+          },
+          count: {
+            type: 'number',
+            default: 10,
+            empty: 'fallback',
+          },
+          range: {
+            type: 'number-list',
+            default: [0, 1],
+            constraints: { minLength: 2, sorted: 'asc' },
+            empty: 'fallback',
+          },
+        });
+        const changes = def.state.define<number>('changes', { initialize: () => 0 });
+        def.observe(
+          props.count,
+          def.action('onCountChange', (run) => {
+            run.set(changes, run.get(changes) + 1);
+          })
+        );
+        def.expose.state('size', props.size);
+        def.expose.state('count', props.count);
+        def.expose.state('range', props.range);
+        def.expose.state('changes', changes);
+        return (r) => r.el('div', {}, [r.get(props.size)]);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'FallbackProbe',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
 function packageSources(tables, name) {
   return tables
     .filter((table) => /^name = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] === name)
@@ -737,6 +795,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
+    ['fallback_probe', fallbackProbe()],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
     ['accessible_toggle', accessibleToggle],

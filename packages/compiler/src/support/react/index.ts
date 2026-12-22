@@ -32,16 +32,20 @@ export const InputRejectionContext = /* @__PURE__ */ createContext<(err: HostVal
   (err) => console.error(err)
 );
 
-/** Validate fixed-instance props and keep the last accepted snapshot on later rejections. */
-export function useFixedInputs<P, I>(props: P, read: (p: P) => I, check: (a: I, b: I) => void): I {
+/** Validate fixed-instance or fallback props and keep the last accepted snapshot. */
+export function useFixedInputs<P, I>(
+  props: P,
+  read: (p: P, prev?: I) => I,
+  check?: (a: I, b: I) => void
+): I {
   const state = useRef<{ prev?: I; key?: string }>({}).current;
   const report = useContext(InputRejectionContext);
   let next: I, err: HostValueError | undefined;
   try {
-    next = read(props);
-    if ('prev' in state) check(state.prev!, next);
+    next = read(props, state.prev);
+    if ('prev' in state && check) check(state.prev!, next);
   } catch (e) {
-    if (!(e instanceof HostValueError) || !('prev' in state)) throw e;
+    if (!check || !(e instanceof HostValueError) || !('prev' in state)) throw e;
     err = e;
     next = state.prev!;
   }

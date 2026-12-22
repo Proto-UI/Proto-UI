@@ -189,6 +189,7 @@ export interface NativeInput {
   domain?: ReturnType<typeof inputShape>['domain'];
   type: ts.TypeNode;
   optional: boolean;
+  fallback?: boolean;
   defaultValue?: ts.Expression;
   defaultFactory?: boolean;
 }
@@ -293,6 +294,7 @@ export interface LocalHost {
   /** Reactive hosts whose `sync` tracks property reads inside `owner.read()`. */
   reactiveInputSync?: boolean;
   hasOwnInput?: (name: string) => ts.Expression;
+  hasFallbackInput?: (name: string) => ts.Expression;
   storage(
     name: string,
     type: ts.TypeNode,
@@ -340,7 +342,7 @@ export interface LocalHost {
   /** Owner lease for public projections and dispatch. */
   publicOwner: {
     expression: ts.Identifier;
-    admit(read: ts.Expression, check: ts.Expression): ts.Expression;
+    admit(read: ts.Expression, check?: ts.Expression, fallback?: boolean): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
     /** A host without a selecting cell runs `publish` after each write of the named input. */
@@ -431,7 +433,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
-    ir.props.some((input) => input.controlMode === 'fixed-instance') ||
+    ir.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback') ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -2113,8 +2115,11 @@ function lowerLocalBody({
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
   const fixed = ir.props.filter((input) => input.controlMode === 'fixed-instance');
+  const hasFallback = ir.props.some((input) => input.empty === 'fallback');
+  const admitsInputs = fixed.length > 0 || hasFallback;
+  const prevInput = hasFallback ? id(names.take('$prev')) : undefined;
   const published =
-    (dynamic.size || fixed.length) && host.inputAbsence === 'own-property'
+    (dynamic.size || admitsInputs) && host.inputAbsence === 'own-property'
       ? id(names.take('$published'))
       : undefined;
   const inputObservers = publicOwner
@@ -2167,6 +2172,7 @@ function lowerLocalBody({
       domain,
       type,
       optional: presence || input.default !== undefined,
+      ...(input.empty === 'fallback' ? { fallback: true } : {}),
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
@@ -2185,8 +2191,11 @@ function lowerLocalBody({
       support,
       trustedHostTypes,
       host.inputAbsence,
-      host.hasOwnInput?.(input.name),
-      readValue
+      input.empty === 'fallback'
+        ? (host.hasFallbackInput?.(input.name) ?? host.hasOwnInput?.(input.name))
+        : host.hasOwnInput?.(input.name),
+      readValue,
+      prevInput
     );
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
@@ -2348,7 +2357,7 @@ function lowerLocalBody({
         ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
-        ...(fixed.length && published ? [] : sources),
+        ...(admitsInputs && published ? [] : sources),
       ],
       true
     );
@@ -2694,7 +2703,7 @@ function lowerLocalBody({
   // read here, while every render still validates the current inputs.
   if (
     !liveHostInputs &&
-    !fixed.length &&
+    !admitsInputs &&
     (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
   )
     body.push(...inputs);
@@ -2704,15 +2713,38 @@ function lowerLocalBody({
       ? id(names.take('$readInputs'))
       : undefined;
   if (publicOwner) {
-    const read = arrow(ownerInputs(inputReads));
-    const admitted = fixed.length
+    const prevParam = hasFallback
+      ? f.createParameterDeclaration(
+          undefined,
+          undefined,
+          prevInput!.text,
+          f.createToken(ts.SyntaxKind.QuestionToken),
+          f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+        )
+      : undefined;
+    const read = hasFallback
+      ? f.createArrowFunction(
+          undefined,
+          undefined,
+          host.inputAbsence === 'own-property'
+            ? [param('_', f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)), prevParam!]
+            : [prevParam!],
+          undefined,
+          undefined,
+          ownerInputs(inputReads)
+        )
+      : arrow(ownerInputs(inputReads));
+    const admitted = admitsInputs
       ? publicOwner.admit(
           read,
-          fixedInputCheck(
-            fixed,
-            host.inputAbsence === 'own-property' ? publicName : localName,
-            support('HostValueError')
-          )
+          fixed.length
+            ? fixedInputCheck(
+                fixed,
+                host.inputAbsence === 'own-property' ? publicName : localName,
+                support('HostValueError')
+              )
+            : undefined,
+          hasFallback
         )
       : undefined;
     if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));

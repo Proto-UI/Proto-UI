@@ -1,11 +1,29 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type PropHandle,
+} from '@proto.ui/core/authoring';
 
-export interface SurfaceRootHookResult {}
+export interface SurfaceRootHookResult {
+  readonly variant: PropHandle<
+    'transparent' | 'outline' | 'secondary' | 'muted' | 'accent' | 'solid' | 'scrim'
+  >;
+  readonly radius: PropHandle<'default' | 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'>;
+  readonly border: PropHandle<'all' | 'bottom' | 'none'>;
+  readonly elevation: PropHandle<'none' | 'raised'>;
+  readonly transitionState: PropHandle<'closed' | 'preparing' | 'entering' | 'entered' | 'leaving'>;
+  readonly fade: PropHandle<boolean>;
+  readonly hovered: PropHandle<boolean>;
+  readonly focusVisible: PropHandle<boolean>;
+  readonly pressed: PropHandle<boolean>;
+  readonly current: PropHandle<boolean>;
+}
 
 export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<SurfaceRootHookResult>({
   name: 'as-surface-root',
   setup(def) {
-    def.props.define({
+    const props = def.props.define({
       variant: {
         type: 'enum',
         empty: 'fallback',
@@ -32,7 +50,7 @@ export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<Surface
       pressed: { type: 'boolean', empty: 'fallback', default: false },
       current: { type: 'boolean', empty: 'fallback', default: false },
     });
-    return {};
+    return props;
   },
 });
 

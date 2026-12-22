@@ -107,7 +107,7 @@ export interface RustFlowHost {
 const exprStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const returnStmt = (value?: Expr): Stmt => exprStmt({ kind: 'return', value });
 
-function rustNumberInvalid(val: Expr, spec: NumberConstraints): Expr {
+export function rustNumberInvalid(val: Expr, spec: NumberConstraints): Expr {
   const checks: Expr[] = [{ kind: 'unary', op: '!', expr: rMethod(val, 'is_finite') }];
   if (spec.integer) {
     checks.push(rBin('!=', rMethod(val, 'fract'), rNumber(numberBits(0))));
@@ -138,7 +138,7 @@ function rustNumberInvalid(val: Expr, spec: NumberConstraints): Expr {
   return checks.slice(1).reduce((left, right) => rBin('||', left, right), checks[0]!);
 }
 
-function rustNumberListInvalid(list: Expr, spec: NumberListConstraints): Expr {
+export function rustNumberListInvalid(list: Expr, spec: NumberListConstraints): Expr {
   const checks: Expr[] = [];
   if (spec.minLength !== undefined) {
     checks.push(rBin('<', rMethod(list, 'len'), { kind: 'int', value: spec.minLength }));
