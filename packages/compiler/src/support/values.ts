@@ -293,16 +293,6 @@ export const readCallback = <T extends (...args: never[]) => unknown>(
   o: string
 ): T | undefined =>
   cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o);
-export const numberFromBits = (hi: number, lo: number): number => {
-  const b = new DataView(new ArrayBuffer(8));
-  b.setUint32(0, hi);
-  b.setUint32(4, lo);
-  return b.getFloat64(0);
-};
-
-export type InputPresence<T> =
-  | { readonly kind: 'omitted' }
-  | { readonly kind: 'present'; readonly value: T };
 export const omittedInput = /* @__PURE__ */ Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 
