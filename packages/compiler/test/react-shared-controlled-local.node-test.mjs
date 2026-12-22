@@ -171,34 +171,19 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   const directIr = sharedDynamicSelection();
 
   const reactUnit = analyzeComponent(sharedIr, 'react');
-  assert.equal(supportsLocalModule(reactUnit), false, 'requires explicit opt-in');
-  assert.equal(supportsLocalModule(reactUnit, { sharedControlledLocals: true }), true);
-  assert.equal(
-    supportsLocalModule(analyzeComponent(numericIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(fixedIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(directIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
+  assert.equal(supportsLocalModule(reactUnit), true);
+  assert.equal(supportsLocalModule(analyzeComponent(numericIr, 'react')), true);
+  assert.equal(supportsLocalModule(analyzeComponent(fixedIr, 'react')), true);
+  assert.equal(supportsLocalModule(analyzeComponent(directIr, 'react')), true);
 
   // #2653 lowers observers of input-driven locals natively, so an observed shared local is
   // admitted too; its notices are checked in React DOM below. Synchronous targets remain
   // bounded outside this slice.
-  assert.equal(
-    supportsLocalModule(analyzeComponent(observedIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(observedIr, 'react')), true);
   for (const target of ['vue2', 'vue3']) {
     const unit = analyzeComponent(sharedIr, target);
-    assert.equal(supportsLocalModule(unit), false, target);
-    assert.equal(supportsLocalModule(unit, { sharedControlledLocals: true }), true, target);
+    assert.equal(supportsLocalModule(unit), true, target);
   }
-  assert.equal(supportsLocalModule(analyzeComponent(sharedIr, 'web-components')), false);
 
   // Vue 2 rejects multiple controlled models at host validation; Vue 3 lowers natively.
   assert.throws(() => emitVue2(sharedIr), { code: 'host-lowering' });
@@ -206,8 +191,6 @@ test('multiple dynamic controlled props sharing one local state lower natively o
 
   const ast = lowerLocalModule(reactUnit, (ctx) => reactLocalBinding(ctx, true), {
     identifierExports: true,
-    keyedChildren: true,
-    sharedControlledLocals: true,
   });
   assert.ok(ast);
   assertSyntheticTree(ast);

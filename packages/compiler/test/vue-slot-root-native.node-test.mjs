@@ -342,22 +342,11 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
       const epochIr = slotEpochProgram();
       const connectedIr = connectedSlotProgram();
 
-      // Default admission leaves non-Vue targets unchanged; slotRoot opt-in admits
-      // rootless slot owners while keeping DOM-connected slot roots fail-closed.
-      assert.equal(supportsLocalModule(analyzeComponent(controllerIr, target)), false, target);
+      // A slot root can own the module, but it has no element to connect to the DOM.
+      assert.equal(supportsLocalModule(analyzeComponent(controllerIr, target)), true, target);
+      assert.equal(supportsLocalModule(analyzeComponent(epochIr, target)), true, target);
       assert.equal(
-        supportsLocalModule(analyzeComponent(controllerIr, target), false, true),
-        true,
-        target
-      );
-      assert.equal(supportsLocalModule(analyzeComponent(epochIr, target)), false, target);
-      assert.equal(
-        supportsLocalModule(analyzeComponent(epochIr, target), false, true),
-        true,
-        target
-      );
-      assert.equal(
-        supportsLocalModule(analyzeComponent(connectedIr, target), false, true),
+        supportsLocalModule(analyzeComponent(connectedIr, target)),
         false,
         `${target} keeps DOM-connected slot roots out of rootless lowering`
       );

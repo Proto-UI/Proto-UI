@@ -57,11 +57,8 @@ async function authored(t) {
 
 test('Vue 3 native lowering keeps fixed-instance input presence validation and observer dependencies', async (t) => {
   const ir = await authored(t);
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue3')), false);
-  assert.equal(
-    supportsLocalModule(analyzeComponent(ir, 'vue3'), { sharedControlledLocals: true }),
-    true
-  );
+
+  assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue3')), true);
   const generated = emitVue3(ir);
   assert.doesNotMatch(generated, /\bbindInputView\b/);
   assert.match(generated, /acceptedInputs\(/);

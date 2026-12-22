@@ -426,48 +426,32 @@ function setupDom(t) {
   return window;
 }
 
-test('element-activate admission is opt-in, synthetic and fail-closed on React', (t) => {
+test('element-activate admission is synthetic and fail-closed on React', () => {
   const ir = propSignalActivate();
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.bodies.get(ir.id).localOnly, false);
 
-  // Backwards-compatible default and other targets remain unchanged without opt-in.
-  assert.equal(supportsLocalModule(unit), false);
-  assert.equal(supportsLocalModule(unit, false), false);
-  assert.equal(supportsLocalModule(unit, true), false);
-  assert.equal(supportsLocalModule(unit, { keyedChildren: true }), false);
-  assert.equal(supportsLocalModule(unit, { elementActivate: true }), true);
-  for (const target of ['vue3', 'vue2', 'web-components'])
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
+  assert.equal(supportsLocalModule(unit), true);
 
-  // Composed element-activate requires both keyedChildren and elementActivate.
   const composed = composedActivate();
   const composedUnit = analyzeComponent(composed, 'react');
-  assert.equal(supportsLocalModule(composedUnit, { keyedChildren: true }), false);
-  assert.equal(supportsLocalModule(composedUnit, { elementActivate: true }), false);
-  assert.equal(
-    supportsLocalModule(composedUnit, { keyedChildren: true, elementActivate: true }),
-    true
-  );
+  assert.equal(supportsLocalModule(composedUnit), true);
 
-  // Negative controls stay fail-closed even with elementActivate enabled.
+  // Negative controls stay fail-closed.
   const withPreferences = {
     ...propSignalActivate(),
     capabilities: [{ kind: 'preferences', inputs: [], source }],
   };
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withPreferences, 'react'), { elementActivate: true }),
-    false
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(withPreferences, 'react')), false);
 
   const withAccessibleCallback = accessibleActivate();
   withAccessibleCallback.capabilities[0].callback = 'toggle';
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withAccessibleCallback, 'react'), {
-      elementActivate: true,
-    }),
-    false
-  );
+  for (const target of ['react', 'vue3', 'vue2', 'web-components'])
+    assert.equal(
+      supportsLocalModule(analyzeComponent(withAccessibleCallback, target)),
+      false,
+      `${target} would run one press twice`
+    );
 
   const withSvgChild = propSignalActivate();
   withSvgChild.behaviors.push(read('svgBox', 'text', [], litText('0 0 8 8')));
@@ -480,15 +464,10 @@ test('element-activate admission is opt-in, synthetic and fail-closed on React',
   });
   // #2727 admits SVG view nodes in the shared lowering for every TypeScript host; React's
   // native markup for this body matched the legacy emitter's when checked.
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withSvgChild, 'react'), { elementActivate: true }),
-    true
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(withSvgChild, 'react')), true);
 
   const file = lowerLocalModule(unit, reactLocalBinding, {
     identifierExports: true,
-    keyedChildren: true,
-    elementActivate: true,
   });
   assert.ok(file);
   assertSyntheticTree(file);

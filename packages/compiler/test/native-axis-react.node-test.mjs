@@ -20,8 +20,7 @@ function authored(name) {
 test('native axis surfaces share view geometry and report pointer samples', () => {
   const axis = authored('Axis');
   const unit = analyzeComponent(axis, 'react');
-  assert.equal(supportsLocalModule(unit), false);
-  assert.equal(supportsLocalModule(unit, { capabilities: ['axis'] }), true);
+  assert.equal(supportsLocalModule(unit), true);
 
   const source = emitReact(axis);
   assert.match(source, /new ViewGeometry\(\)/);
@@ -36,13 +35,8 @@ test('native axis surfaces share view geometry and report pointer samples', () =
 
 test('axis admission rejects unsupported capability shapes and wide callbacks', () => {
   const wide = authored('Axis');
-  const callback = wide.behaviors.find(
-    (fn) => fn.binding.id === wide.capabilities[0].callback
-  );
+  const callback = wide.behaviors.find((fn) => fn.binding.id === wide.capabilities[0].callback);
   callback.params.push({ ...callback.params[0], id: 'extra_axis_sample', name: 'extra' });
-  assert.equal(
-    supportsLocalModule(analyzeComponent(wide, 'react'), { capabilities: ['axis'] }),
-    false
-  );
+  assert.equal(supportsLocalModule(analyzeComponent(wide, 'react')), false);
   assert.throws(() => emitReact(wide), /no legacy fallback/);
 });

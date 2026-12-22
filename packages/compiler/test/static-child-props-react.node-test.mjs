@@ -286,7 +286,7 @@ async function afterDelivery(page, resource) {
 test('static keyed React children forward declared props through the native AST path', async (t) => {
   const component = await authored(t, tabsSource, 'StaticTabsOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit, true), true);
+  assert.equal(supportsLocalModule(unit), true);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(StaticTabPanel,\s*\{\s*key:\s*"panel",\s*requested:\s*/);
@@ -318,7 +318,7 @@ export default definePrototype({
 });
 `;
   const enumComponent = await authored(t, enumSource, 'EnumOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(enumComponent, 'react'), true), true);
+  assert.equal(supportsLocalModule(analyzeComponent(enumComponent, 'react')), true);
   const enumOutput = emitReact(enumComponent);
   assert.match(enumOutput, /mode:\s*[^,}\n]*as\s+"alpha"\s*\|\s*"beta"/);
 });

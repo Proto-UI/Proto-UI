@@ -6,10 +6,7 @@ import { emitReact } from '../src/targets/react.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
-const fixture = new URL(
-  './fixtures/authoring-feedback/feedback.proto.ts.txt',
-  import.meta.url
-);
+const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);
 
 function authored(name) {
   const result = authoredSource(fixture, name);
@@ -17,17 +14,10 @@ function authored(name) {
   return JSON.parse(JSON.stringify(result.component));
 }
 
-const options = {
-  keyedChildren: true,
-  dynamicChildKeys: true,
-  anatomy: true,
-  slotRoot: true,
-};
-
 test('keyed children with defaulted props and a bare root-slot leaf lower natively', () => {
   const feedback = authored('Feedback');
   const unit = analyzeComponent(feedback, 'react');
-  assert.equal(supportsLocalModule(unit, options), true);
+  assert.equal(supportsLocalModule(unit), true);
 
   const source = emitReact(feedback);
   assert.match(source, /createElement\(Wrapper, \{ key: "w" \}\)/);
@@ -39,7 +29,7 @@ test('keyed children with defaulted props and a bare root-slot leaf lower native
   const wrapper = required.components.find((component) => component.name === 'Wrapper');
   delete wrapper.props[0].default;
   assert.equal(
-    supportsLocalModule(analyzeComponent(required, 'react'), options),
+    supportsLocalModule(analyzeComponent(required, 'react')),
     false,
     'omitted required child props must stay on the fallback path'
   );

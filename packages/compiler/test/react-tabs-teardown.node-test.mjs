@@ -115,7 +115,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   );
   assert.equal(authored.status, 'produced', JSON.stringify(authored.diagnostics));
   const { ir, panelSource } = addFailingPanelCleanup(authored);
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'react'), true), true);
+  assert.equal(supportsLocalModule(analyzeComponent(ir, 'react')), true);
 
   const bindings = { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } };
   const generated = emitReact(ir, { bindings });

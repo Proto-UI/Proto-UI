@@ -125,27 +125,6 @@ export default definePrototype({
 });
 `;
 
-const signalChildDynamicKeySource = `
-import { definePrototype } from '@proto.ui/core/authoring';
-
-export const DynamicSignalLeaf = definePrototype({
-  name: 'dynamic-signal-leaf',
-  setup(def) {
-    def.expose.event<string>('changed');
-    return (view) => view.el('span', {}, ['leaf']);
-  },
-});
-
-export default definePrototype({
-  name: 'dynamic-signal-owner',
-  setup(def) {
-    const key = def.state.define<string>('key', { initialize: () => 'a' });
-    return (view) =>
-      view.el('div', {}, [view.child(DynamicSignalLeaf, { key: view.get(key), props: {} })]);
-  },
-});
-`;
-
 const signalChildWithSlotSource = `
 import { definePrototype } from '@proto.ui/core/authoring';
 
@@ -590,15 +569,8 @@ async function afterDelivery(page, path) {
 test('signal-declaring prop-free keyed React leaves lower natively while preserving admission boundaries', async (t) => {
   const component = await authored(t, signalTabsSource, 'SignalTabOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit, true), true);
-  assert.equal(supportsLocalModule(unit, false), false);
-  for (const target of ['vue3', 'vue2', 'web-components']) {
-    assert.equal(
-      supportsLocalModule(analyzeComponent(component, target)),
-      false,
-      `${target} keeps composed keyed children outside native admission`
-    );
-  }
+  assert.equal(supportsLocalModule(unit), true);
+
   assert.throws(
     () => emitReact(component),
     { code: 'extern-unbound' },
@@ -616,7 +588,7 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
 
   const defaultedPropChild = await authored(t, signalChildWithPropSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(defaultedPropChild, 'react'), { keyedChildren: true }),
+    supportsLocalModule(analyzeComponent(defaultedPropChild, 'react')),
     true,
     'defaulted omitted child props are admitted natively with signals'
   );
@@ -624,29 +596,24 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
     () => emitReact(defaultedPropChild),
     'defaulted omitted child prop signal leaf emits natively'
   );
-  const dynamicKeyRejected = await authored(t, signalChildDynamicKeySource, 'RejectedOwner');
-  assert.equal(
-    supportsLocalModule(analyzeComponent(dynamicKeyRejected, 'react'), { keyedChildren: true }),
-    false,
-    'dynamic child key remains outside the static keyedChildren slice without dynamicChildKeys'
-  );
+
   const slotChild = await authored(t, signalChildWithSlotSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(slotChild, 'react'), true),
+    supportsLocalModule(analyzeComponent(slotChild, 'react')),
     true,
     'element-root slot leaves are admitted natively with signals'
   );
   assert.doesNotThrow(() => emitReact(slotChild), 'slot signal leaf emits natively');
   const nestedChild = await authored(t, signalChildNestedSource, 'RejectedOwner');
   assert.equal(
-    supportsLocalModule(analyzeComponent(nestedChild, 'react'), true),
+    supportsLocalModule(analyzeComponent(nestedChild, 'react')),
     true,
     'nested static child graphs are admitted natively with signals'
   );
   assert.doesNotThrow(() => emitReact(nestedChild), 'nested signal graph emits natively');
 
   const colliding = await authored(t, collidingSignalChildSource, 'CollidingOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(colliding, 'react'), true), true);
+  assert.equal(supportsLocalModule(analyzeComponent(colliding, 'react')), true);
   assert.throws(
     () => emitReact(colliding),
     { code: 'host-name' },

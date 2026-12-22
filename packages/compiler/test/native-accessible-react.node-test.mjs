@@ -341,10 +341,7 @@ test('native React accessible activation and control-label target lowering', asy
         focusTargetIr,
       ]) {
         const unit = analyzeComponent(ir, 'react');
-        const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
-          keyedChildren: true,
-          capabilities: ['accessible', 'control-label'],
-        });
+        const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true));
         assert.ok(ast, `expected synthetic AST for ${ir.name}`);
         assertSyntheticTree(ast);
       }
@@ -370,10 +367,8 @@ test('native React accessible activation and control-label target lowering', asy
   await t.test(
     'admission reads TargetDescription realizations and preserves bounded fallback',
     () => {
-      const opts = { capabilities: ['accessible', 'control-label'] };
       const pairedUnit = analyzeComponent(pairedIr, 'react');
-      assert.equal(supportsLocalModule(pairedUnit, opts), true);
-      assert.equal(supportsLocalModule(pairedUnit), false, 'requires explicit capability opt-in');
+      assert.equal(supportsLocalModule(pairedUnit), true);
 
       // Mutating TargetDescription realizations controls admission without target-name branching.
       const withoutAccessible = {
@@ -386,7 +381,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessible, opts), false);
+      assert.equal(supportsLocalModule(withoutAccessible), false);
 
       const withoutAccessibleCallback = {
         ...pairedUnit,
@@ -398,7 +393,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessibleCallback, opts), false);
+      assert.equal(supportsLocalModule(withoutAccessibleCallback), false);
 
       const withoutAccessibleInput = {
         ...pairedUnit,
@@ -410,7 +405,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessibleInput, opts), false);
+      assert.equal(supportsLocalModule(withoutAccessibleInput), false);
 
       const withoutControlLabel = {
         ...pairedUnit,
@@ -422,7 +417,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutControlLabel, opts), false);
+      assert.equal(supportsLocalModule(withoutControlLabel), false);
 
       const withoutReservedProp = {
         ...pairedUnit,
@@ -434,19 +429,15 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutReservedProp, opts), false);
+      assert.equal(supportsLocalModule(withoutReservedProp), false);
 
       // A host opting into control-label without implementing `sync` must fail closed.
       assert.throws(
         () =>
-          lowerLocalModule(
-            analyzeComponent(targetIr, 'react'),
-            (ctx) => {
-              const host = reactLocalBinding(ctx, true);
-              return { ...host, sync: undefined };
-            },
-            { capabilities: ['control-label'] }
-          ),
+          lowerLocalModule(analyzeComponent(targetIr, 'react'), (ctx) => {
+            const host = reactLocalBinding(ctx, true);
+            return { ...host, sync: undefined };
+          }),
         (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
       );
 
@@ -477,7 +468,7 @@ test('native React accessible activation and control-label target lowering', asy
         ['callback-free control-label', labelIr],
       ]) {
         assert.equal(
-          supportsLocalModule(analyzeComponent(ir, 'react'), opts),
+          supportsLocalModule(analyzeComponent(ir, 'react')),
           true,
           `${label} keeps callback-free native admission`
         );
@@ -485,7 +476,7 @@ test('native React accessible activation and control-label target lowering', asy
       }
 
       assert.equal(
-        supportsLocalModule(analyzeComponent(siblingIr, 'react'), opts),
+        supportsLocalModule(analyzeComponent(siblingIr, 'react')),
         true,
         'focus composes with accessible activation and control-label targets'
       );
@@ -499,7 +490,7 @@ test('native React accessible activation and control-label target lowering', asy
         ['non-nullary target callback', nonNullaryIr],
       ]) {
         assert.equal(
-          supportsLocalModule(analyzeComponent(ir, 'react'), opts),
+          supportsLocalModule(analyzeComponent(ir, 'react')),
           false,
           `${label} must stay out of this bounded slice`
         );

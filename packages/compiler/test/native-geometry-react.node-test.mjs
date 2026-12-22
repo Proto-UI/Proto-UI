@@ -24,8 +24,7 @@ function reactUnit(ir) {
 test('Exact geometry lowers natively with attached measurement and commit hooks', () => {
   const ir = authored('Exact');
   const unit = reactUnit(ir);
-  assert.equal(supportsLocalModule(unit), false);
-  assert.equal(supportsLocalModule(unit, { capabilities: ['geometry'] }), true);
+  assert.equal(supportsLocalModule(unit), true);
 
   const source = emitReact(ir);
   assert.match(source, /new ViewGeometry\("exact"\)/);
@@ -52,7 +51,7 @@ test('Exact geometry lowers natively with attached measurement and commit hooks'
 test('at-least geometry mode also preserves its declared contract natively', () => {
   const ir = authored('Later');
   const unit = reactUnit(ir);
-  assert.equal(supportsLocalModule(unit, { capabilities: ['geometry'] }), true);
+  assert.equal(supportsLocalModule(unit), true);
   const source = emitReact(ir);
   assert.match(source, /new ViewGeometry\("at-least"\)/);
   assert.doesNotMatch(source, /\bbindInputView\b/);
@@ -60,15 +59,12 @@ test('at-least geometry mode also preserves its declared contract natively', () 
 
 test('native geometry admission rejects unsupported capability shapes', () => {
   const fade = authored('Fade');
-  assert.equal(supportsLocalModule(reactUnit(fade), { capabilities: ['geometry'] }), false);
-  assert.equal(
-    supportsLocalModule(reactUnit(fade), { capabilities: ['geometry', 'presence'] }),
-    true
-  );
+
+  assert.equal(supportsLocalModule(reactUnit(fade)), true);
 
   const axis = authored('Axis');
-  assert.equal(supportsLocalModule(reactUnit(axis), { capabilities: ['geometry'] }), false);
-  assert.equal(supportsLocalModule(reactUnit(axis), { capabilities: ['axis'] }), true);
+
+  assert.equal(supportsLocalModule(reactUnit(axis)), true);
   const axisSource = emitReact(axis);
   assert.match(axisSource, /\bbindAxis\(/);
   assert.doesNotMatch(axisSource, /\bbindInputView\b/);
@@ -88,7 +84,7 @@ test('native geometry admission rejects unsupported capability shapes', () => {
     id: 'extra_measure_sample',
     name: 'extra',
   });
-  assert.equal(supportsLocalModule(reactUnit(wideCallback), { capabilities: ['geometry'] }), false);
+  assert.equal(supportsLocalModule(reactUnit(wideCallback)), false);
 });
 
 test('Fade shares one native ViewGeometry across geometry and presence', () => {

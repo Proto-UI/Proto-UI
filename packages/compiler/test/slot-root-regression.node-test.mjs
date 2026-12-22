@@ -36,8 +36,7 @@ const emptyBase = {
   components: [],
 };
 
-// Component with a SLOT view that has PROJECTIONS - this disqualifies it from restrictedSlotRoot
-// but it would still qualify for admittedSlotRoot if slotRoot were true
+// A projection needs an owner, and a root slot has no element to hold one.
 function slotRootComponent() {
   return {
     ...emptyBase,
@@ -48,10 +47,8 @@ function slotRootComponent() {
     signals: [],
     behaviors: [
       read('labelText', 'text', ['label'], ref('prop', 'label')),
-      read('projectedLabel', 'text', [], ref('prop', 'label')), // Pure function for projection
+      read('projectedLabel', 'text', [], ref('prop', 'label')),
     ],
-    // Add a projection - this disqualifies from restrictedSlotRoot but NOT from admittedSlotRoot
-    // The projection needs a `fn` field pointing to a pure behavior
     projections: [{ ...bind('projectedLabel', 'text'), fn: 'projectedLabel' }],
     view: {
       kind: 'slot',
@@ -61,34 +58,13 @@ function slotRootComponent() {
   };
 }
 
-test('slotRoot is NOT enabled by keyedChildren alone', () => {
+test('only a target whose slot root can own a view admits a projection there', () => {
   const ir = slotRootComponent();
-  const unit = analyzeComponent(ir, 'react');
-
-  // Without any options - should not admit (no keyedChildren, no slotRoot)
-  assert.equal(supportsLocalModule(unit), false);
-
-  // With keyedChildren: true ONLY - should NOT admit because slotRoot defaults to false
-  // This is the regression test for #2753: keyedChildren should not implicitly enable slotRoot
-  assert.equal(supportsLocalModule(unit, { keyedChildren: true }), false);
-
-  // With explicit slotRoot: true - SHOULD admit (via admittedSlotRoot path)
-  assert.equal(supportsLocalModule(unit, { keyedChildren: true, slotRoot: true }), true);
-
-  // With slotRoot: false explicitly - should NOT admit
-  assert.equal(supportsLocalModule(unit, { keyedChildren: true, slotRoot: false }), false);
-});
-
-test('slotRoot requires explicit opt-in, not implied by keyedChildren', () => {
-  const ir = slotRootComponent();
-  const unit = analyzeComponent(ir, 'react');
-
-  // Test the exact scenario from #2753: React opts into keyedChildren for native binding
-  // but does NOT opt into slotRoot - slotRoot should remain false
-  const reactNativeOptions = { keyedChildren: true, elementActivate: false };
-  assert.equal(supportsLocalModule(unit, reactNativeOptions), false);
-
-  // Only when explicitly opting into slotRoot should it work
-  const withSlotRoot = { keyedChildren: true, slotRoot: true };
-  assert.equal(supportsLocalModule(unit, withSlotRoot), true);
+  for (const [target, admitted] of [
+    ['react', false],
+    ['vue3', true],
+    ['vue2', true],
+    ['web-components', true],
+  ])
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), admitted, target);
 });

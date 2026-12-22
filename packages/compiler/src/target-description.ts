@@ -230,6 +230,8 @@ export interface TargetDescription {
   readonly ownership: LanguageFacts['ownership'];
   /** Root input routing when a view composes another logical component. */
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
+  /** A component whose root is its slot can still own actions, tasks and a view lifetime. */
+  readonly slotRootOwner?: true;
   readonly realizations: Realizations;
 }
 
@@ -251,6 +253,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue3: describe({
     name: 'vue3',
     composedRootInput: 'declared-trigger',
+    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -259,6 +262,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue2: describe({
     name: 'vue2',
     composedRootInput: 'declared-trigger',
+    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -267,6 +271,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   'web-components': describe({
     name: 'web-components',
     composedRootInput: 'isolated-press',
+    slotRootOwner: true,
     realizations: {
       ...webWithRenderer,
       'style-rule': {

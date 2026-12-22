@@ -300,13 +300,13 @@ async function afterDelivery(page, path) {
 test('dynamic keyed prop-free children lower through the native React AST path', async (t) => {
   const component = await authored(t, tabsSource, 'DynamicTabOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit, true), true);
+  assert.equal(supportsLocalModule(unit), true);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(TabPanel, \{\s*key:\s*selected\s*\}\)/);
 
   const withProps = await authored(t, tabsWithPropsSource, 'DynamicTabPropsOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(withProps, 'react'), true), true);
+  assert.equal(supportsLocalModule(analyzeComponent(withProps, 'react')), true);
   const propOutput = emitReact(withProps);
   assert.doesNotMatch(propOutput, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(

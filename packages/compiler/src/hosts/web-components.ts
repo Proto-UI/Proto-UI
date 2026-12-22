@@ -32,24 +32,6 @@ import {
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
-export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
-  'accessible',
-  'axis',
-  'boundary',
-  'control-label',
-  ...NATIVE_CONTROL_CAPABILITIES,
-  'focusScope',
-  'geometry',
-  'hitParticipation',
-  'material',
-  'material-rule',
-  'overlay',
-  'positioning',
-  'preferences',
-  'presence',
-  'scroll',
-  'window',
-] as const;
 let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
 const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
@@ -429,17 +411,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
                 (node === body.view && nativeControls.length === 1)))
         )
       );
-    }) &&
-    supportsLocalModule(unit, {
-      keyedChildren: true,
-      dynamicChildKeys: true,
-      localOnlyContextKeys: true,
-      elementActivate: true,
-      sharedControlledLocals: true,
-      anatomy: true,
-      slotRoot: true,
-      capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
-    })
+    }) && supportsLocalModule(unit)
   );
 }
 
@@ -1022,7 +994,10 @@ export function webComponentsLocalBinding({
     publicOwner: {
       expression: id(owner),
       admit: (read, check, fallback) =>
-        call(values(fallback ? 'fallbackInputs' : 'acceptedInputs'), check ? [read, check] : [read]),
+        call(
+          values(fallback ? 'fallbackInputs' : 'acceptedInputs'),
+          check ? [read, check] : [read]
+        ),
       publishInput(name, publish) {
         publishers.set(name, [`publish${publishers.size}`, publish]);
       },
@@ -1174,8 +1149,7 @@ export function webComponentsLocalBinding({
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
-      if (rootSlot ? !slotNodes.has(view) : !elements.has(view))
-        refuse('this module shell');
+      if (rootSlot ? !slotNodes.has(view) : !elements.has(view)) refuse('this module shell');
       let scopedBody = body;
       if (hoistedRenderInputs.length) {
         const ownerStatement = body.findIndex(
