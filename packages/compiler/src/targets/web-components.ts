@@ -45,6 +45,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     elementActivate: true,
     sharedControlledLocals: true,
     anatomy: true,
+    slotRoot: true,
     capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });

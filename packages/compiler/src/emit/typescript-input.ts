@@ -278,8 +278,54 @@ export function lowerInputRead(
     trusted: boolean,
     constraints?: NumberConstraints | NumberListConstraints
   ) => ts.Expression = (type, value, label, options, trust, constraints) =>
-    lowerReadValue(ir, support, type, value, label, options, trust, undefined, constraints)
+    lowerReadValue(ir, support, type, value, label, options, trust, undefined, constraints),
+  prev?: ts.Expression
 ): ts.Expression {
+  if (input.empty === 'fallback') {
+    const { inner } = inputShape(ir, input);
+    const check =
+      absence === 'defined-value'
+        ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
+        : raw;
+    const present = own ?? f.createStrictInequality(check, id('undefined'));
+    const prevValue = prev
+      ? call(support('prevProp'), [prev, str(input.name)])
+      : id('undefined');
+    const fallbackDefault = literalNode(input.default!);
+    if (input.options) {
+      return call(support('readFallbackEnum'), [
+        present,
+        raw,
+        prevValue,
+        fallbackDefault,
+        array(input.options),
+      ]);
+    }
+    if (inner === 'bool') {
+      return call(support('readFallbackBool'), [present, raw, prevValue, fallbackDefault]);
+    }
+    if (inner === 'number') {
+      return call(support('readFallbackNumber'), [
+        present,
+        raw,
+        prevValue,
+        fallbackDefault,
+        ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
+      ]);
+    }
+    if (inner === 'text') {
+      return call(support('readFallbackText'), [present, raw, prevValue, fallbackDefault]);
+    }
+    if (lookupDataType(ir.types, inner)?.kind === 'number-list') {
+      return call(support('readFallbackNumberList'), [
+        present,
+        raw,
+        prevValue,
+        fallbackDefault,
+        ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
+      ]);
+    }
+  }
   if (input.controlMode === 'dynamic') own = undefined;
   const { inner, presence } = inputShape(ir, input);
   const trustScalar =

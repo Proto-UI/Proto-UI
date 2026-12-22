@@ -15,6 +15,22 @@ export class InputRejection extends TypeError {
 }
 
 const omitted = Object.freeze({ kind: 'omitted' } as const);
+const frozenNumberDefaults = new WeakMap<readonly number[], readonly number[]>();
+function frozenNumberDefault(def: readonly number[]): readonly number[] {
+  let cached = frozenNumberDefaults.get(def);
+  if (!cached) {
+    cached = Object.freeze([...def]);
+    frozenNumberDefaults.set(def, cached);
+  }
+  return cached;
+}
+function sameNumberList(a: unknown, b: readonly number[]): a is readonly number[] {
+  if (!Array.isArray(a) || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i++) {
+    if (!Object.is(a[i], b[i])) return false;
+  }
+  return true;
+}
 function validText(value: unknown): value is string {
   return typeof value === 'string' && !/[\uD800-\uDFFF]/u.test(value);
 }
@@ -66,14 +82,22 @@ export function inputValue(
       const captured: number[] = [];
       for (let i = 0, len = candidate.length; i < len; i++) {
         const item: unknown = Object.hasOwn(candidate, i) ? candidate[i] : undefined;
-        if (typeof item !== 'number') throw new InputRejection(key, 'expected a number list');
+        if (typeof item !== 'number' || (fallbackEnabled && !Number.isFinite(item)))
+          throw new InputRejection(key, 'expected a number list');
         captured.push(item);
       }
       if (spec.constraints) {
         const violation = numberListConstraintViolation(captured, spec.constraints);
         if (violation) throw new InputRejection(key, violation);
       }
-      const frozen = Object.freeze(captured);
+      const frozen =
+        !sourcePresent && 'default' in spec && spec.default !== undefined
+          ? sameNumberList(previous, spec.default)
+            ? previous
+            : frozenNumberDefault(spec.default)
+          : sameNumberList(previous, captured)
+            ? previous
+            : Object.freeze(captured);
       return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
     }
     const valid =
@@ -81,7 +105,9 @@ export function inputValue(
         ? validText(candidate) && spec.options.includes(candidate)
         : spec.type === 'string'
           ? validText(candidate)
-          : typeof candidate === spec.type;
+          : spec.type === 'number'
+            ? typeof candidate === 'number' && (!fallbackEnabled || Number.isFinite(candidate))
+            : typeof candidate === spec.type;
     if (!valid) throw new InputRejection(key, `expected ${spec.type}`);
     if (spec.type === 'number' && spec.constraints) {
       const violation = numberConstraintViolation(candidate, spec.constraints);

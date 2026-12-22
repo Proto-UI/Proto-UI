@@ -195,9 +195,10 @@ export function gpuiEntityStorage(
 } {
   const { body, name: N, ty } = b;
   const queued = b.info.serialized;
+  const hasFallback = body.props.some((p) => p.empty === 'fallback');
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
-    { name: 'props', type: rType(`${N}Props`) },
+    { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...b.observerFields,
@@ -223,7 +224,7 @@ export function gpuiEntityStorage(
       : []),
   ];
   const ctorParams: Param[] = [
-    param('props', rType(`${N}Props`)),
+    param(hasFallback ? 'raw_props' : 'props', rType(`${N}Props`)),
     ...(caps.styled
       ? [
           param('resolve_token', {

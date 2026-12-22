@@ -13,6 +13,7 @@ pub mod direct_pair_reader;
 pub mod dynamic_selection;
 pub mod equals_parity;
 pub mod failure_reader;
+pub mod fallback_probe;
 pub mod focused_badge;
 pub mod generated_empty;
 pub mod geometry_exact;

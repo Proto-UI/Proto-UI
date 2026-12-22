@@ -414,9 +414,9 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
               (read) => inputIds.has(read) || contextIds.has(read)
             )
           )) &&
-        // The root-slot shell has no instance for a public owner to hold; a nested slot
-        // binds the element's children between markers.
-        (body.view.kind !== 'slot' || !ownsPublicInstance(unit, body)) &&
+        // The root slot is mounted through the element owner. Nested slots still
+        // bind the element's children between markers and cannot own the module.
+        (body.view.kind !== 'slot' || !ownsPublicInstance(unit, body) || body === ir) &&
         [...viewNodes(body.view)].every(
           (node) =>
             node.kind === 'text' ||
@@ -437,6 +437,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       elementActivate: true,
       sharedControlledLocals: true,
       anatomy: true,
+      slotRoot: true,
       capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     })
   );
@@ -634,7 +635,8 @@ export function webComponentsLocalBinding({
         }
       | undefined;
   // Inputs are element properties. A write schedules a render of the mounted view.
-  const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
+  const inputs: { name: string; type: ts.TypeNode; field: string; setField?: string }[] = [],
+    fallbackSetFields = new Map<string, string>(),
     signals: NativeSignal[] = [],
     keyDeclarations: ts.Statement[] = [],
     readers: {
@@ -689,14 +691,18 @@ export function webComponentsLocalBinding({
         []
       )
     );
-  const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
+  const input = ({ name, type, optional, fallback, defaultValue, domain }: NativeInput) => {
     // A name that is no identifier keys its private field by position.
-    const field = `#in_${/^[A-Za-z_$][\w$]*$/.test(name) ? name : inputs.length}`;
-    inputs.push({ name, type, field });
+    const suffix = /^[A-Za-z_$][\w$]*$/.test(name) ? name : `${inputs.length}`;
+    const field = `#in_${suffix}`;
+    const setField = fallback ? `#has_${suffix}` : undefined;
+    if (setField) fallbackSetFields.set(name, setField);
+    inputs.push({ name, type, field, setField });
     const raw = priv(field);
     // A trusted scalar skips the checked read and its absence test, which a framework
     // prop would have applied. The property applies it instead.
-    if (!trustedHostTypes || !['bool', 'number', 'text-literal'].includes(domain!)) return raw;
+    if (fallback || !trustedHostTypes || !['bool', 'number', 'text-literal'].includes(domain!))
+      return raw;
     const absent =
       defaultValue ??
       (optional
@@ -723,6 +729,7 @@ export function webComponentsLocalBinding({
   return {
     inputAbsence: 'defined-value',
     dynamicGeometryRevision: true,
+    hasFallbackInput: (name) => priv(fallbackSetFields.get(name)!),
     input,
     // A public owner dispatches a CustomEvent from the element; without one nothing can.
     signal(spec, _component) {
@@ -1014,7 +1021,8 @@ export function webComponentsLocalBinding({
     },
     publicOwner: {
       expression: id(owner),
-      admit: (read, check) => call(values('acceptedInputs'), [read, check]),
+      admit: (read, check, fallback) =>
+        call(values(fallback ? 'fallbackInputs' : 'acceptedInputs'), check ? [read, check] : [read]),
       publishInput(name, publish) {
         publishers.set(name, [`publish${publishers.size}`, publish]);
       },
@@ -1166,7 +1174,7 @@ export function webComponentsLocalBinding({
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
-      if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
+      if (rootSlot ? !slotNodes.has(view) : !elements.has(view))
         refuse('this module shell');
       let scopedBody = body;
       if (hoistedRenderInputs.length) {
@@ -2003,7 +2011,7 @@ export function webComponentsLocalBinding({
                 ]
               : [];
         const members: (readonly [string, ts.TypeNode, ts.Expression])[] = [
-          ['root', rootType, id(root)],
+          ['root', rootType, rootSlot ? f.createThis() : id(root)],
           [
             'owner',
             typeRef(
@@ -2353,8 +2361,10 @@ export function webComponentsLocalBinding({
           ),
           ...(anatomyBindings.length ? [stmt(call(member(id(current), 'rebindAnatomy')))] : []),
           ...(inputObserver?.resetName ? [stmt(call(member(id(current), 'observe')))] : []),
-          assign(mounted, member(id(current), 'root')),
-          stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
+          assign(mounted, rootSlot ? f.createThis() : member(id(current), 'root')),
+          ...(rootSlot
+            ? []
+            : [stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')]))]),
           ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
           ...(hasGeometry
             ? [
@@ -2391,7 +2401,7 @@ export function webComponentsLocalBinding({
           ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
           ...clearSync,
           assign(mounted, id('undefined')),
-          stmt(call(member(id(root), 'remove'))),
+          ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
           stmt(call(member(id(current), 'retire'))),
         ];
         retired = [
@@ -2602,8 +2612,17 @@ export function webComponentsLocalBinding({
               : []),
             ...(syncs.length ? [field('#sync', optional(f.createParenthesizedType(thunk())))] : []),
             // A projection that shares an input's name reads the projection; writes set the input.
-            ...inputs.flatMap(({ name, type, field: key }) => [
+            ...inputs.flatMap(({ name, type, field: key, setField }) => [
               field(key, optional(type)),
+              ...(setField
+                ? [
+                    field(
+                      setField,
+                      f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+                      f.createFalse()
+                    ),
+                  ]
+                : []),
               ...(projected.has(name)
                 ? []
                 : [
@@ -2620,6 +2639,7 @@ export function webComponentsLocalBinding({
                 propertyName(name),
                 [param('value', optional(type))],
                 block([
+                  ...(setField ? [assign(priv(setField), f.createTrue())] : []),
                   assign(priv(key), id('value')),
                   ...(syncs.length && !hoistedRenderInputs.length
                     ? [

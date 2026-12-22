@@ -62,4 +62,5 @@ export const surfaceRoot = definePrototype({
     return (r) => r.slot();
   },
 });
+
 export default surfaceRoot;

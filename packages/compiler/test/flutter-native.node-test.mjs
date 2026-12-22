@@ -1331,3 +1331,177 @@ void main() {${suite('native')}
     /native: cleanup runs every unmounted hook while rejecting action reentry \[E\]/
   );
 });
+
+test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish missing from null/invalid in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { AUTHORING_DECLARATIONS, createProtoProgram } = await import('../src/frontend.ts');
+  const { produceComponentIR } = await import('../src/producer.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const repoRoot = path.resolve(import.meta.dirname, '../../..');
+  const entry = path.join(import.meta.dirname, '__flutter_fallback_probe.proto.ts');
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'fallback-probe',
+      setup(def) {
+        const props = def.props.define({
+          size: {
+            type: 'enum',
+            options: ['xs', 'sm', 'base', 'lg', 'xl'],
+            default: 'base',
+            empty: 'fallback',
+          },
+          count: {
+            type: 'number',
+            default: 10,
+            empty: 'fallback',
+          },
+          range: {
+            type: 'number-list',
+            default: [0, 1],
+            constraints: { minLength: 2, sorted: 'asc' },
+            empty: 'fallback',
+          },
+          scores: {
+            type: 'number-list',
+            default: [1, 2],
+            empty: 'fallback',
+          },
+        });
+        const countChanges = def.state.define<number>('countChanges', { initialize: () => 0 });
+        def.observe(
+          props.count,
+          def.action('onCountChange', (run) => {
+            run.set(countChanges, run.get(countChanges) + 1);
+          })
+        );
+        def.expose.state('size', props.size);
+        def.expose.state('count', props.count);
+        def.expose.state('range', props.range);
+        def.expose.state('scores', props.scores);
+        def.expose.state('countChanges', countChanges);
+        return (r) => r.el('div', {}, [r.get(props.size)]);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'FallbackProbe',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const dart = emitFlutter(produced.component);
+  writeFileSync(path.join(env.dir, 'lib/fallback_probe.dart'), dart);
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/fallback_probe.dart']);
+  writeFileSync(
+    path.join(env.dir, 'test/fallback_probe_test.dart'),
+    `import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/fallback_probe.dart';
+
+Widget wrap(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
+
+void main() {
+  testWidgets('fallback props distinguish omitted from explicit null and invalid', (tester) async {
+    final key = GlobalKey<FallbackProbeState>();
+    await tester.pumpWidget(
+      wrap(
+        FallbackProbe(
+          key: key,
+          size: 'bogus',
+          count: double.nan,
+          range: const <double>[5.0, 1.0],
+          scores: const <double>[double.nan],
+        ),
+      ),
+    );
+    final handle = key.currentState!.handle;
+    expect(handle.size, 'base');
+    expect(handle.count, 10.0);
+    expect(handle.range, [0.0, 1.0]);
+    expect(handle.scores, [1.0, 2.0]);
+    expect(handle.countChanges, 0.0);
+
+    // Int-backed and mutable lists convert to unmodifiable List<double> copies on updates
+    final mutableRange = <int>[1, 2];
+    final mutableScores = <num>[3, 4.5];
+    await tester.pumpWidget(
+      wrap(FallbackProbe(key: key, size: 'lg', count: 42, range: mutableRange, scores: mutableScores)),
+    );
+    mutableRange.add(99);
+    mutableScores.add(88);
+    expect(handle.size, 'lg');
+    expect(handle.count, 42.0);
+    expect(handle.range, [1.0, 2.0]);
+    expect(handle.scores, [3.0, 4.5]);
+    expect(() => handle.range.add(3.0), throwsUnsupportedError);
+    expect(() => handle.scores.add(5.0), throwsUnsupportedError);
+    expect(handle.countChanges, 1.0);
+
+    // Explicit null retains prevValid and does not re-trigger observer
+    await tester.pumpWidget(
+      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null)),
+    );
+    expect(handle.size, 'lg');
+    expect(handle.count, 42.0);
+    expect(handle.range, [1.0, 2.0]);
+    expect(handle.scores, [3.0, 4.5]);
+    expect(handle.countChanges, 1.0);
+
+    // Invalid retains prevValid and does not re-trigger observer
+    await tester.pumpWidget(
+      wrap(
+        FallbackProbe(
+          key: key,
+          size: 'invalid',
+          count: double.nan,
+          range: const [9, 1],
+          scores: const <double>[double.infinity],
+        ),
+      ),
+    );
+    expect(handle.size, 'lg');
+    expect(handle.count, 42.0);
+    expect(handle.range, [1.0, 2.0]);
+    expect(handle.scores, [3.0, 4.5]);
+    expect(handle.countChanges, 1.0);
+
+    // Omitting props resets to declared default, clears prevValid, and triggers observer
+    await tester.pumpWidget(wrap(FallbackProbe(key: key)));
+    expect(handle.size, 'base');
+    expect(handle.count, 10.0);
+    expect(handle.range, [0.0, 1.0]);
+    expect(handle.scores, [1.0, 2.0]);
+    expect(handle.countChanges, 2.0);
+
+    // Explicit null after omission stays on default
+    await tester.pumpWidget(
+      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null)),
+    );
+    expect(handle.size, 'base');
+    expect(handle.count, 10.0);
+    expect(handle.range, [0.0, 1.0]);
+    expect(handle.scores, [1.0, 2.0]);
+    expect(handle.countChanges, 2.0);
+  });
+}
+`
+  );
+  const tested = env.run(flutter, [
+    '--suppress-analytics',
+    'test',
+    '--reporter',
+    'expanded',
+    'test/fallback_probe_test.dart',
+  ]);
+  assert.equal(tested.status, 0, tested.stdout + tested.stderr);
+  t.diagnostic(tested.stdout.trim().split('\n').at(-1));
+});

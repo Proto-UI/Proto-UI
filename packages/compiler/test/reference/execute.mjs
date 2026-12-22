@@ -21,6 +21,66 @@ export const compare = (left, right, scalar) => {
 const same = (left, right) => compare(left, right, Object.is);
 const presence = (value) =>
   value === undefined ? { kind: 'omitted' } : { kind: 'present', value };
+const validScalarText = (v) => typeof v === 'string' && !/[\uD800-\uDFFF]/u.test(v);
+const numberConstraintOk = (v, c) => {
+  if (!c) return true;
+  if (c.integer && !Number.isInteger(v)) return false;
+  if (c.min !== undefined && v < c.min) return false;
+  if (c.max !== undefined && v > c.max) return false;
+  if (c.step !== undefined) {
+    const base = c.stepBase ?? c.min ?? 0;
+    const aligned = base + Math.round((v - base) / c.step) * c.step;
+    const tol = Math.max(
+      1e-9 * Math.abs(c.step),
+      1e-12 * Math.max(1, Math.abs(v), Math.abs(base))
+    );
+    if (Math.abs(v - aligned) > tol) return false;
+  }
+  return true;
+};
+const resolveFallbackProp = (prop, present, raw, previous) => {
+  if (!present) return prop.default;
+  const retained = previous !== undefined ? previous : prop.default;
+  if (raw === null || raw === undefined) return retained;
+  if (prop.kind === 'enum') {
+    return validScalarText(raw) && prop.options.includes(raw) ? raw : retained;
+  }
+  if (prop.kind === 'bool') return typeof raw === 'boolean' ? raw : retained;
+  if (prop.kind === 'text') return validScalarText(raw) ? raw : retained;
+  if (prop.kind === 'number') {
+    return typeof raw === 'number' &&
+      Number.isFinite(raw) &&
+      numberConstraintOk(raw, prop.constraints)
+      ? raw
+      : retained;
+  }
+  if (prop.kind === 'number-list') {
+    if (!Array.isArray(raw)) return retained;
+    const c = prop.constraints;
+    if (c?.minLength !== undefined && raw.length < c.minLength) return retained;
+    if (c?.maxLength !== undefined && raw.length > c.maxLength) return retained;
+    const out = [];
+    const seen = c?.unique ? new Set() : undefined;
+    for (let i = 0; i < raw.length; i++) {
+      const item = Object.hasOwn(raw, i) ? raw[i] : undefined;
+      if (typeof item !== 'number' || !Number.isFinite(item) || !numberConstraintOk(item, c)) {
+        return retained;
+      }
+      if (i > 0) {
+        if (c?.sorted === 'asc' && out[i - 1] > item) return retained;
+        if (c?.sorted === 'desc' && out[i - 1] < item) return retained;
+      }
+      if (seen) {
+        const key = item === 0 ? 0 : item;
+        if (seen.has(key)) return retained;
+        seen.add(key);
+      }
+      out.push(item);
+    }
+    return Object.freeze(out);
+  }
+  return retained;
+};
 const transaction = () => ({ writes: new Map(), effects: [] });
 export const sync = (iterator) => {
   const result = iterator.next();
@@ -42,6 +102,13 @@ export function createReferenceFactory(root) {
   } = {}) {
     const inputs = new Map();
     for (const prop of root.props) {
+      if (prop.empty === 'fallback') {
+        inputs.set(
+          prop.id,
+          resolveFallbackProp(prop, Object.hasOwn(props, prop.id), props[prop.id], undefined)
+        );
+        continue;
+      }
       const value = Object.hasOwn(props, prop.id) ? props[prop.id] : prop.default;
       const optional = root.optional.has(prop.id);
       if (optional ? value === null : value === undefined)
@@ -397,6 +464,7 @@ export function createReferenceFactory(root) {
       });
       return (changes) => update('context', changes, source);
     }
+    const propsById = new Map(model.props.map((prop) => [prop.id, prop]));
     function update(kind, values, source = contextSource) {
       if (!alive || closing) return;
       const entries = Object.entries(values);
@@ -405,6 +473,13 @@ export function createReferenceFactory(root) {
         const next = new Map(runtime[kind]);
         let accepted;
         for (const [id, value] of entries) {
+          if (kind === 'props') {
+            const prop = propsById.get(id);
+            if (prop?.empty === 'fallback') {
+              next.set(id, resolveFallbackProp(prop, true, value, runtime.props.get(id)));
+              continue;
+            }
+          }
           if (kind === 'props' && model.optional.has(id) && value !== null) {
             const input = presence(value);
             if (
@@ -428,6 +503,42 @@ export function createReferenceFactory(root) {
         }
         if (kind === 'props') refresh(next, runtime.context, accepted);
         else refresh(runtime.props, next);
+      });
+    }
+    function replaceProps(values) {
+      if (!alive || closing) return;
+      const snapshot = { ...values };
+      enqueue(() => {
+        if (!alive || closing) return;
+        const next = new Map();
+        let accepted;
+        for (const prop of model.props) {
+          const id = prop.id;
+          const present = Object.hasOwn(snapshot, id);
+          if (prop.empty === 'fallback') {
+            next.set(id, resolveFallbackProp(prop, present, snapshot[id], runtime.props.get(id)));
+            continue;
+          }
+          const raw = present ? snapshot[id] : prop.default;
+          if (model.optional.has(id)) {
+            if (present && raw === null) throw new TypeError(`Invalid reference props value ${id}`);
+            const input = present ? presence(raw) : { kind: 'omitted' };
+            if (
+              model.optional.get(id) === 'fixed-instance' &&
+              runtime.props.get(id).kind !== input.kind
+            )
+              throw new TypeError(`Reference input presence changed for ${id}`);
+            next.set(id, input);
+            if (model.dynamic.has(id) && input.kind === 'present') {
+              accepted ??= { tx: transaction() };
+              accepted.tx.writes.set(model.dynamic.get(id), input.value);
+            }
+            continue;
+          }
+          if (raw == null) throw new TypeError(`Invalid reference props value ${id}`);
+          next.set(id, raw);
+        }
+        refresh(next, runtime.context, accepted);
       });
     }
     const handle = {};
@@ -473,6 +584,7 @@ export function createReferenceFactory(root) {
             host.hidden = false;
           },
           updateProps: (values) => update('props', values),
+          replaceProps,
           dispose,
         });
       },

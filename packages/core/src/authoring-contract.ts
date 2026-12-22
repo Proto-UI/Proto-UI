@@ -170,6 +170,11 @@ export const AUTHORING_HIT_PARTICIPATION_MODES = [
 
 export type AuthoringHitParticipationMode = (typeof AUTHORING_HIT_PARTICIPATION_MODES)[number];
 
+/** Opt-in C-PROPS-0009 empty/invalid fallback mode for 0.4 `def.props.define` descriptors. */
+export const AUTHORING_PROP_EMPTY_MODES = ['fallback'] as const;
+
+export type AuthoringPropEmptyMode = (typeof AUTHORING_PROP_EMPTY_MODES)[number];
+
 export const AUTHORING_DEF_NAMESPACES = [
   'view',
   'native',
