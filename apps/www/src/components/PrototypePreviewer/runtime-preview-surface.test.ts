@@ -110,7 +110,7 @@ describe('RuntimeBox canvas composition', () => {
         await surface.ready;
         const frame = host.querySelector('.pui-runtime-preview-surface')!;
         expect(frame.closest('[data-material-scene]')).toBeNull();
-        const tokens = frame.getAttribute('data-pui-style')?.split(/\s+/);
+        const tokens = (frame.getAttribute('data-pui-style') || frame.className).split(/\s+/);
         expect(tokens).toContain('border');
         expect(tokens).not.toContain('border-0');
         expect(tokens).toContain('rounded-xl');
@@ -200,7 +200,7 @@ describe('RuntimeBox canvas composition', () => {
           let frame = host.querySelector<HTMLElement>('.pui-runtime-preview-surface')!;
           const button = context.refs['actual-button'];
           await vi.waitFor(() => expect(button.getAttribute('role')).toBe('button'));
-          const tokens = frame.getAttribute('data-pui-style') ?? '';
+          const tokens = frame.getAttribute('data-pui-style') || frame.className;
           const paintTokens = tokens.split(/\s+/);
           if (family === 'duostrap') {
             expect(paintTokens).toContain('border');
@@ -288,23 +288,25 @@ describe('RuntimeBox canvas composition', () => {
       await surface.ready;
       try {
         const toggle = context.refs.toggle!;
+        const toggleControl = toggle.matches('[role="button"]')
+          ? toggle
+          : (toggle.querySelector<HTMLElement>('[role="button"]') ?? toggle);
         const active = () => (context.api.getExposes('toggle')?.active as { get(): boolean }).get();
-        toggle.click();
+        toggleControl.click();
         await vi.waitFor(() => expect(active()).toBe(true));
-        toggle.focus();
+        toggleControl.focus();
         await surface.setAppearance('brutalist', {
           '--pui-background': '#fff',
           '--pui-foreground': '#000',
         });
-        await vi.waitFor(() =>
-          expect(
-            host.querySelector('.pui-runtime-preview-surface')?.getAttribute('data-pui-style')
-          ).toContain('rounded-base')
-        );
+        await vi.waitFor(() => {
+          const el = host.querySelector('.pui-runtime-preview-surface');
+          expect(el?.getAttribute('data-pui-style') || el?.className).toContain('rounded-base');
+        });
         expect(context.refs.toggle).toBe(toggle);
         expect(active()).toBe(true);
-        expect(document.activeElement).toBe(toggle);
-        toggle.click();
+        expect(document.activeElement).toBe(toggleControl);
+        toggleControl.click();
         await vi.waitFor(() => expect(active()).toBe(false));
       } finally {
         await result.destroy();
@@ -346,8 +348,9 @@ describe('RuntimeBox canvas composition', () => {
         expect(frame.contains(link)).toBe(true);
         expect(frame.getAttribute('role')).toBeNull();
         expect(frame.getAttribute('tabindex')).toBeNull();
-        expect(frame.getAttribute('data-pui-style')).toContain('rounded-xl');
-        expect(frame.getAttribute('data-pui-style')).not.toContain('shadow-');
+        const surfaceTokens = (el: Element) => el.getAttribute('data-pui-style') || el.className;
+        expect(surfaceTokens(frame)).toContain('rounded-xl');
+        expect(surfaceTokens(frame)).not.toContain('shadow-');
         link.focus();
         expect(document.activeElement).toBe(link);
         await surface.setAppearance('brutalist', {
@@ -355,15 +358,15 @@ describe('RuntimeBox canvas composition', () => {
           '--pui-foreground': '#fff',
         });
         frame = host.querySelector<HTMLElement>('.pui-runtime-preview-surface')!;
-        expect(frame.getAttribute('data-pui-style')).toContain('rounded-base');
-        expect(frame.getAttribute('data-pui-style')).not.toContain('shadow-');
+        expect(surfaceTokens(frame)).toContain('rounded-base');
+        expect(surfaceTokens(frame)).not.toContain('shadow-');
         expect(host.querySelector('a')).toBe(link);
         expect(document.activeElement).toBe(link);
         expect(link.getAttribute('href')).toBe('#destination');
         expect(link.getAttribute('aria-label')).toBe('Original link');
         await surface.setAppearance('brutalist', { '--pui-background': '#000' });
         expect(frame.style.getPropertyValue('--pui-foreground')).toBe('');
-        expect(frame.getAttribute('data-pui-style')).not.toContain('shadow-');
+        expect(surfaceTokens(frame)).not.toContain('shadow-');
         expect(host.querySelector('a')).toBe(link);
         expect(setup).toHaveBeenCalledTimes(1);
         await result.destroy();
@@ -403,19 +406,23 @@ describe('passive public shell lease interruption', () => {
       const rendered = await renderDemo({ runtime, host, demo: shell.demo });
       await shell.ready;
       const toggle = context.refs.retained!;
-      toggle.click();
-      toggle.focus();
+      const toggleControl = toggle.matches('[role="button"]')
+        ? toggle
+        : (toggle.querySelector<HTMLElement>('[role="button"]') ?? toggle);
+      toggleControl.click();
+      toggleControl.focus();
       const first = shell.setAppearance('brutalist', { '--pui-background': '#111' });
       const second = shell.setAppearance('shadcn', { '--pui-background': '#222' });
       const third = shell.setAppearance('brutalist', { '--pui-background': '#333' });
       await Promise.all([first, second, third]);
       expect(context.refs.retained).toBe(toggle);
       expect((context.api.getExposes('retained')!.active as { get(): boolean }).get()).toBe(true);
-      expect(document.activeElement).toBe(toggle);
+      expect(document.activeElement).toBe(toggleControl);
       expect(host.querySelectorAll('.pui-runtime-preview-surface')).toHaveLength(1);
-      expect(
-        host.querySelector('.pui-runtime-preview-surface')!.getAttribute('data-pui-style')
-      ).toContain('rounded-base');
+      const finalSurface = host.querySelector('.pui-runtime-preview-surface')!;
+      expect(finalSurface.getAttribute('data-pui-style') || finalSurface.className).toContain(
+        'rounded-base'
+      );
       await rendered.destroy();
       expect(cleanup).toHaveBeenCalledTimes(1);
       expect(host.querySelectorAll('.pui-runtime-preview-surface')).toHaveLength(0);

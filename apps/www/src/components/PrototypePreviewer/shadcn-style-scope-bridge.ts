@@ -198,3 +198,91 @@ export function disposeShadcnStyleScopeBridge(el: HTMLElement): void {
   record.children.clear();
   record.subs.clear();
 }
+
+type CardDensityValue = 'default' | 'sm';
+
+type CardDensityBridgeRecord = {
+  debugName: string;
+  size: CardDensityValue;
+  subs: Set<() => void>;
+  listener: EventListener;
+};
+
+const cardDensityBridges = new WeakMap<HTMLElement, CardDensityBridgeRecord>();
+
+function normalizeCardDensity(value: unknown): CardDensityValue {
+  return value === 'sm' ? 'sm' : 'default';
+}
+
+export function attachCardDensityBridge(
+  el: HTMLElement,
+  debugName: 'brutalist-card-density' | 'shadcn-card-density-04',
+  rawProps: Record<string, unknown>
+): void {
+  const existing = cardDensityBridges.get(el);
+  if (existing) {
+    updateCardDensityBridge(el, rawProps);
+    return;
+  }
+
+  const record: CardDensityBridgeRecord = {
+    debugName,
+    size: normalizeCardDensity(rawProps.size),
+    subs: new Set(),
+    listener(event: Event) {
+      const req = event as Event & {
+        readonly context?: { readonly debugName?: string };
+        readonly contextTarget?: Element;
+        readonly callback?: (read: () => CardDensityValue, unsub?: () => void) => void;
+        readonly subscribe?: boolean;
+      };
+      if (
+        req.context?.debugName !== record.debugName ||
+        (req.contextTarget ?? event.target) === el ||
+        typeof req.callback !== 'function'
+      ) {
+        return;
+      }
+      event.stopPropagation();
+      const read = () => record.size;
+      const receive = req.callback;
+      if (!req.subscribe) {
+        receive(read);
+        return;
+      }
+      const notify = () => receive(read, release);
+      const release = () => {
+        record.subs.delete(notify);
+      };
+      record.subs.add(notify);
+      try {
+        notify();
+      } catch (error) {
+        release();
+        throw error;
+      }
+    },
+  };
+
+  cardDensityBridges.set(el, record);
+  el.addEventListener(CTX_REQ, record.listener);
+}
+
+export function updateCardDensityBridge(el: HTMLElement, rawProps: Record<string, unknown>): void {
+  const record = cardDensityBridges.get(el);
+  if (!record) return;
+  const next = normalizeCardDensity(rawProps.size);
+  if (record.size === next) return;
+  record.size = next;
+  for (const notify of [...record.subs]) {
+    if (record.subs.has(notify)) notify();
+  }
+}
+
+export function disposeCardDensityBridge(el: HTMLElement): void {
+  const record = cardDensityBridges.get(el);
+  if (!record) return;
+  cardDensityBridges.delete(el);
+  el.removeEventListener(CTX_REQ, record.listener);
+  record.subs.clear();
+}

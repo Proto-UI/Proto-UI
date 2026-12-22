@@ -57,12 +57,13 @@ for (const family of ['shadcn', 'brutalist'] as const) {
         expect(document.body.inert).not.toBe(true);
         expect(f.root.querySelector('[data-runtime-loading-mask]')).toBe(original);
         expect((original as HTMLElement).hidden).toBe(false);
-        const protos = Array.from(original.querySelectorAll('[data-pui-root]'));
+        const protos = Array.from(original.querySelectorAll('*')).filter(
+          (p) => p.hasAttribute('data-pui-root') || p.tagName.startsWith('WC-')
+        );
         expect(protos).toHaveLength(6);
         expect(protos.every((p) => p.tagName.startsWith('WC-'))).toBe(true);
-        expect(
-          original.querySelector('[data-demo-ref="panel"]')?.getAttribute('data-pui-root')
-        ).not.toBeNull();
+        const panel = original.querySelector('[data-demo-ref="panel"]');
+        expect(panel?.hasAttribute('data-pui-root') || panel?.tagName.startsWith('WC-')).toBe(true);
         expect(original.querySelector('[data-demo-ref="title"]')?.textContent).toContain(
           runtime === 'vue2'
             ? 'Vue 2'

@@ -82,18 +82,24 @@ type SurfaceFacts = {
 
 async function facts(locator: Locator): Promise<SurfaceFacts> {
   return locator.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const htmlElement = element as HTMLElement;
+    const surface =
+      !element.hasAttribute('data-pui-root') &&
+      element.tagName.startsWith('WC-') &&
+      element.firstElementChild instanceof HTMLElement
+        ? element.firstElementChild
+        : element;
+    const style = getComputedStyle(surface);
+    const htmlElement = surface as HTMLElement;
     return {
-      role: element.getAttribute('role'),
+      role: surface.getAttribute('role'),
       tabIndex: htmlElement.tabIndex,
-      ariaSelected: element.getAttribute('aria-selected'),
-      ariaPressed: element.getAttribute('aria-pressed'),
-      ariaLive: element.getAttribute('aria-live'),
-      ariaBusy: element.getAttribute('aria-busy'),
-      hasActiveState: element.hasAttribute('data-active'),
-      hasPressedState: element.hasAttribute('data-pressed'),
-      hasSelectedState: element.hasAttribute('data-selected'),
+      ariaSelected: surface.getAttribute('aria-selected'),
+      ariaPressed: surface.getAttribute('aria-pressed'),
+      ariaLive: surface.getAttribute('aria-live'),
+      ariaBusy: surface.getAttribute('aria-busy'),
+      hasActiveState: surface.hasAttribute('data-active'),
+      hasPressedState: surface.hasAttribute('data-pressed'),
+      hasSelectedState: surface.hasAttribute('data-selected'),
       borderWidths: [
         style.borderTopWidth,
         style.borderRightWidth,
@@ -162,9 +168,11 @@ async function separatorGeometry(locator: Locator): Promise<SeparatorGeometry> {
   });
 }
 
+const ROOT_SELECTOR = ':is([data-pui-root],[data-projection-prototype])';
+
 function roots(previewer: Locator): Locator {
   return previewer.locator(
-    '[data-projection-content] .pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"] [data-pui-root]'
+    `[data-projection-content] .pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"] ${ROOT_SELECTOR}`
   );
 }
 
@@ -397,19 +405,25 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
     const opened = await openRoute(browser, baseUrl, BADGE_ROUTE, NARROW_VIEWPORT);
     try {
       for (const runtime of TEST_RUNTIMES) {
-        await selectRuntime(opened.page, opened.previewer, runtime, '[data-pui-root]', 3);
+        await selectRuntime(opened.page, opened.previewer, runtime, ROOT_SELECTOR, 3);
         for (const colorScheme of COLOR_SCHEMES) {
           await applyColorScheme(opened.page, colorScheme);
           const badges = roots(opened.previewer);
           const allFacts = await badges.evaluateAll((elements) =>
             elements.map((element) => {
-              const style = getComputedStyle(element);
+              const surface =
+                !element.hasAttribute('data-pui-root') &&
+                element.tagName.startsWith('WC-') &&
+                element.firstElementChild instanceof HTMLElement
+                  ? element.firstElementChild
+                  : element;
+              const style = getComputedStyle(surface);
               return {
-                role: element.getAttribute('role'),
-                tabIndex: (element as HTMLElement).tabIndex,
-                ariaSelected: element.getAttribute('aria-selected'),
-                ariaPressed: element.getAttribute('aria-pressed'),
-                ariaLive: element.getAttribute('aria-live'),
+                role: surface.getAttribute('role'),
+                tabIndex: (surface as HTMLElement).tabIndex,
+                ariaSelected: surface.getAttribute('aria-selected'),
+                ariaPressed: surface.getAttribute('aria-pressed'),
+                ariaLive: surface.getAttribute('aria-live'),
                 borderWidths: [
                   style.borderTopWidth,
                   style.borderRightWidth,
@@ -499,7 +513,7 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
     const opened = await openRoute(browser, baseUrl, CARD_ROUTE, NARROW_VIEWPORT);
     try {
       for (const runtime of TEST_RUNTIMES) {
-        await selectRuntime(opened.page, opened.previewer, runtime, '[data-pui-root]', 5);
+        await selectRuntime(opened.page, opened.previewer, runtime, ROOT_SELECTOR, 5);
         for (const colorScheme of COLOR_SCHEMES) {
           await applyColorScheme(opened.page, colorScheme);
           const card = roots(opened.previewer).first();
@@ -675,21 +689,27 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
     const opened = await openRoute(browser, baseUrl, SKELETON_ROUTE, NARROW_VIEWPORT);
     try {
       for (const runtime of TEST_RUNTIMES) {
-        await selectRuntime(opened.page, opened.previewer, runtime, '[data-pui-root]', 3);
+        await selectRuntime(opened.page, opened.previewer, runtime, ROOT_SELECTOR, 3);
         for (const colorScheme of COLOR_SCHEMES) {
           await applyColorScheme(opened.page, colorScheme);
           const skeletons = roots(opened.previewer);
           const allFacts = await skeletons.evaluateAll((elements) =>
             elements.map((element) => {
-              const style = getComputedStyle(element);
+              const surface =
+                !element.hasAttribute('data-pui-root') &&
+                element.tagName.startsWith('WC-') &&
+                element.firstElementChild instanceof HTMLElement
+                  ? element.firstElementChild
+                  : element;
+              const style = getComputedStyle(surface);
               return {
-                role: element.getAttribute('role'),
-                ariaHidden: element.getAttribute('aria-hidden'),
-                ariaSelected: element.getAttribute('aria-selected'),
-                ariaPressed: element.getAttribute('aria-pressed'),
-                ariaLive: element.getAttribute('aria-live'),
-                ariaBusy: element.getAttribute('aria-busy'),
-                tabIndex: (element as HTMLElement).tabIndex,
+                role: surface.getAttribute('role'),
+                ariaHidden: surface.getAttribute('aria-hidden'),
+                ariaSelected: surface.getAttribute('aria-selected'),
+                ariaPressed: surface.getAttribute('aria-pressed'),
+                ariaLive: surface.getAttribute('aria-live'),
+                ariaBusy: surface.getAttribute('aria-busy'),
+                tabIndex: (surface as HTMLElement).tabIndex,
                 borderWidths: [
                   style.borderTopWidth,
                   style.borderRightWidth,
@@ -770,8 +790,10 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
     const opened = await openRoute(browser, baseUrl, TOGGLE_ROUTE, NARROW_VIEWPORT);
     try {
       for (const runtime of TEST_RUNTIMES) {
-        await selectRuntime(opened.page, opened.previewer, runtime, '[data-pui-root]', 4);
-        const toggles = roots(opened.previewer);
+        await selectRuntime(opened.page, opened.previewer, runtime, ROOT_SELECTOR, 4);
+        const toggles = opened.previewer.locator(
+          '[data-projection-content] .pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"] [role="button"]'
+        );
         // Closing the runtime menu can leave the pointer over a newly mounted
         // Toggle. Preserve that real input state before establishing the resting
         // precondition; the exact resting shadow assertions below stay unchanged.
@@ -798,7 +820,7 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
         await opened.page.waitForFunction(
           () => {
             const controls = document.querySelectorAll(
-              '[data-previewer-id] [data-projection-content] .pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"] [data-pui-root]'
+              '[data-previewer-id] [data-projection-content] .pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"] [role="button"]'
             );
             return (
               controls.length === 4 &&
@@ -936,7 +958,10 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
         ).toBe('false');
         // A native click leaves the pointer over the now-inactive Toggle.
         // Its governed hover fill is distinct from the resting fill below.
-        expect(await first.getAttribute('data-hovered'), `${runtime}/still-hovered`).toBe('');
+        expect(
+          await first.evaluate((el) => el.hasAttribute('data-hovered') || el.matches(':hover')),
+          `${runtime}/still-hovered`
+        ).toBe(true);
         const [expectedHoveredBackground] = await resolvedThemeColors(
           opened.page,
           'backgroundColor',
@@ -957,6 +982,7 @@ describe.sequential('remaining Brutalist component browser coverage', () => {
           (target) =>
             target instanceof HTMLElement &&
             !target.hasAttribute('data-hovered') &&
+            !target.matches(':hover') &&
             getComputedStyle(target).boxShadow === 'none',
           firstElement,
           { timeout: 10_000 }

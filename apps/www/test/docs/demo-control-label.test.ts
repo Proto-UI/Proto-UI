@@ -127,12 +127,16 @@ describe('public independent Label recipes and docs', () => {
       // must never join two App Maker instances or their outward callbacks.
       const first = await mountLabelDemo(demo);
       const second = await mountLabelDemo(demo);
-      const firstLabel = first.host.querySelector<HTMLElement>(
+      const firstLabelHost = first.host.querySelector<HTMLElement>(
         '[data-demo-ref="label-controlled"]'
       )!;
-      const secondLabel = second.host.querySelector<HTMLElement>(
+      const secondLabelHost = second.host.querySelector<HTMLElement>(
         '[data-demo-ref="label-controlled"]'
       )!;
+      const resolveLabel = (host: HTMLElement) =>
+        host.id ? host : (host.querySelector<HTMLElement>('span') ?? host);
+      const firstLabel = resolveLabel(firstLabelHost);
+      const secondLabel = resolveLabel(secondLabelHost);
       const firstControl = first.host.querySelector<HTMLElement>('[data-demo-ref="controlled"]')!;
       const secondControl = second.host.querySelector<HTMLElement>('[data-demo-ref="controlled"]')!;
       const firstRequests = first.host.querySelector('[data-demo-ref="controlled-requests"]')!;
