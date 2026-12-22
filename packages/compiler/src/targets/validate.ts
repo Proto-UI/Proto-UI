@@ -525,7 +525,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     ): readonly unknown[] =>
       Array.isArray(owner[key]) ? owner[key] : fail('ir-shape', at, `${detail}.`);
     const viewRecords = (...args: Parameters<typeof viewItems>) =>
-      viewItems(args[0], args[1], args[2], `${args[3]}s`).map((item) =>
+      Array.from(viewItems(args[0], args[1], args[2], `${args[3]}s`), (item) =>
         isObjectRecord(item)
           ? ([item, sourceSpanOf(item.source) ?? args[2]] as const)
           : fail('ir-shape', args[2], `${args[3]}.`)
@@ -941,7 +941,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
         if (cap.meta?.relations !== undefined) {
           for (const [entry] of requireRecords(cap.meta as Raw, 'relations', cap.source)) {
-            requireText(entry, 'key', cap.source, 'Invalid accessible relation key.');
+            if (typeof entry.key !== 'string' || !entry.key)
+              shapeFail('Invalid accessible relation key.');
             if (entry.mode !== undefined && entry.mode !== 'replace' && entry.mode !== 'append')
               shapeFail('Invalid accessible relation mode.');
             if (isObjectRecord(entry.target) && entry.target.kind === 'part')

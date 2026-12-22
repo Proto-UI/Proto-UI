@@ -56,8 +56,15 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.partId': 1,
   'anatomy.get': 2,
 };
-const TABLE_COORDINATES =
-  'columnCount:number,columnIndex:number,columnSpan:number,rowCount:number,rowIndex:number,rowSpan:number,valid:bool';
+const TABLE_COORDINATES: readonly (readonly [name: string, type: ValueType])[] = [
+  ['columnCount', 'number'],
+  ['columnIndex', 'number'],
+  ['columnSpan', 'number'],
+  ['rowCount', 'number'],
+  ['rowIndex', 'number'],
+  ['rowSpan', 'number'],
+  ['valid', 'bool'],
+];
 
 interface CheckedPath {
   readonly key: string;
@@ -596,6 +603,8 @@ class BehaviorValidator {
     phase: Behavior['phase']
   ): ValueType {
     const source = e.source ?? src;
+    if (typeof e.cap !== 'string' || typeof e.op !== 'string')
+      this.fail('ir-shape', source, 'Capability operation requires a capability and a name.');
     const op = `${e.cap}.${e.op}`;
     const bad = (detail: string): never => this.fail('ir-shape', source, `${op}: ${detail}`);
     if (!Array.isArray(e.args))
@@ -604,7 +613,9 @@ class BehaviorValidator {
     const arity = Object.hasOwn(CAP_OP_ARITY, op)
       ? CAP_OP_ARITY[op]!
       : this.fail('ir-shape', source, `Unknown capability operation ${op}.`);
-    this.checkArity(args.length, arity, source, op);
+    const onFamily = ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(e.op);
+    // An operation on parts reports a wrong receiver before a wrong argument count.
+    if (e.cap !== 'anatomy' || onFamily) this.checkArity(args.length, arity, source, op);
     const text = (index: number): string => this.literalText(e.args[index], source);
     const takes = (first: number, ...types: ValueType[]): void =>
       types.forEach((type, i) =>
@@ -625,7 +636,7 @@ class BehaviorValidator {
       takes(0, ...args.map(() => 'text' as const));
       return e.op === 'fold' ? 'text' : 'bool';
     }
-    if (['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(e.op)) {
+    if (onFamily) {
       const family = text(0);
       if (!this.context.claimedFamilies.has(family)) bad(`unclaimed anatomy family ${family}.`);
       if (e.op === 'indexOfSelf') return 'number';
@@ -643,23 +654,25 @@ class BehaviorValidator {
         [5, 'number'],
       ] as const) {
         const name = text(index);
-        if (
-          (name || index === 3) &&
-          !states.some((state) => state.name === name && state.type === type)
-        )
+        if ((name || index === 3) && states.find((state) => state.name === name)?.type !== type)
           bad(`invalid ${type} state ${name}.`);
       }
       takes(6, 'number');
       return this.typeOf(
         'record',
         source,
-        ({ fields }) => fields.map((f) => `${f.name}:${f.type}`).join() === TABLE_COORDINATES
+        ({ fields }) =>
+          fields.length === TABLE_COORDINATES.length &&
+          TABLE_COORDINATES.every(
+            ([name, type], i) => fields[i]!.name === name && fields[i]!.type === type
+          )
       );
     }
     const receiver = this.dataType(args[0]);
     const single = e.op === 'partId' || e.op === 'get';
     if (receiver?.kind !== (single ? 'part' : 'parts'))
       return this.fail('type-mismatch', source, `${op} requires ${single ? 'part' : 'parts'}.`);
+    this.checkArity(args.length, arity, source, op);
     const { family, role } = receiver as Extract<DataType, { kind: 'part' | 'parts' }>;
     const state = (): ValueType =>
       this.roleOf({ family, role })?.states.find((field) => field.name === text(1))?.type ??
@@ -686,6 +699,11 @@ class BehaviorValidator {
       case 'indexOfState':
         takes(2, state());
         if (e.op === 'where') return args[0]!;
+        break;
+      case 'length':
+        break;
+      default:
+        bad('no result type.');
     }
     return 'number';
   }
