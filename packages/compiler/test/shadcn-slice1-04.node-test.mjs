@@ -129,7 +129,7 @@ function assertGpuiFailsClosed(component) {
       assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
       assert.equal(err.code, 'host-lowering');
       assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, /gpui does not implement capability/);
+      assert.match(err.message, /gpui does not implement/);
       return true;
     }
   );

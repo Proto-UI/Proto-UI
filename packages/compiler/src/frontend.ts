@@ -23,6 +23,10 @@ export const AUTHORING_DECLARATIONS = normalizeTsPath(
   fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url))
 );
 export const CORE_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../core/src');
+export const TYPES_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../types/src'
+);
 export const HOOKS_RUNTIME_SOURCE_ROOT = path.resolve(
   path.dirname(PRELUDE_PATH),
   '../../hooks/src'
@@ -70,6 +74,7 @@ export function isTrustedRuntimeImplementationSource(fileName: string): boolean 
   const resolved = path.resolve(ts.sys.realpath?.(fileName) ?? fileName);
   return (
     isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(TYPES_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(A11Y_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(ANATOMY_RUNTIME_SOURCE_ROOT, resolved) ||
@@ -644,19 +649,23 @@ const isRuntimeHandleType = (type: ts.Type, checker: ts.TypeChecker): boolean =>
 };
 export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => {
   const parts = type.isUnion()
-    ? type.types.filter((part) => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void)))
+    ? type.types.filter(
+        (part) => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void))
+      )
     : [type];
   if (parts.length > 0 && parts.every((part) => isRuntimeHandleType(part, checker))) return true;
   return parts.some((part) =>
-    checker.getPropertiesOfType(part).some(
-      (prop) =>
-        String(prop.escapedName).startsWith('__@kind@') &&
-        prop.declarations?.some(
-          (decl) =>
-            isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
-            isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
-        ) === true
-    )
+    checker
+      .getPropertiesOfType(part)
+      .some(
+        (prop) =>
+          String(prop.escapedName).startsWith('__@kind@') &&
+          prop.declarations?.some(
+            (decl) =>
+              isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
+              isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
+          ) === true
+      )
   );
 };
 
