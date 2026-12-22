@@ -200,7 +200,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
   }
 });
 
-test('preference shapes outside the bounded native slice stay on the earlier emitters', () => {
+test('preference shapes outside the bounded native slice are not admitted', () => {
   const ir = produceProgram(preferenceSource());
   const unit = analyzeComponent(ir, 'react');
   const withIR = (nextIR) => ({ ...unit, ir: nextIR });

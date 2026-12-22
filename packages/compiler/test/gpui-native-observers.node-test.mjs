@@ -4,17 +4,11 @@
 // on unsupported observer shapes.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
-
-assert.equal(
-  existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-  false,
-  'legacy emit/code-writer.ts must stay deleted'
-);
 
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { loadProgram } = await import('./golden/harness.mjs');

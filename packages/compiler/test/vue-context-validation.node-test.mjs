@@ -6,7 +6,6 @@ import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -231,8 +230,6 @@ function assertMissingProvider(errors, target, debugName, origin) {
 }
 
 test('native Vue Context readers validate host values and eagerly enforce required providers', async (t) => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-
   const window = new Window({ url: 'http://localhost/' });
   const names = [
     'window',

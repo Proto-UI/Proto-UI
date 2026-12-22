@@ -90,7 +90,7 @@ function withRealization(unit, patch) {
   };
 }
 
-test('a standalone root scroll capability lowers natively on React without legacy fallback', () => {
+test('a standalone root scroll capability lowers natively on React', () => {
   const ir = produce(scrollSource(), 'NativeScroll');
   assert.deepEqual(
     ir.capabilities.map((cap) => cap.kind),
@@ -114,10 +114,7 @@ test('a standalone root scroll capability lowers natively on React without legac
   assert.match(generated, /bindViewEpoch\(\(_root, \$signal\) => \{/);
   assert.match(generated, /\$geometry\.attach\(_root, \$signal, undefined\);/);
   assert.match(generated, /\$geometry\.publishInputs\(true, \$inputs\.position\);/);
-  assert.match(
-    generated,
-    /bindScroll\(\$geometry, _root, \$signal, "vertical", \(\) => \{/
-  );
+  assert.match(generated, /bindScroll\(\$geometry, _root, \$signal, "vertical", \(\) => \{/);
   assert.match(generated, /preserveAnchor: true,\s*position: \$inputs\.position/);
   assert.match(
     generated,
@@ -150,11 +147,7 @@ test('admission follows target realizations and preserves bounded fallback', () 
   const unit = analyzeComponent(ir, 'react');
 
   for (const [label, patch, expected] of [
-    [
-      'unsupported role',
-      () => ({ role: 'unsupported', reason: 'disabled in probe' }),
-      false,
-    ],
+    ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled in probe' }), false],
     ['callback none', (r) => ({ ...r, callback: 'none' }), false],
     ['callback nullary', (r) => ({ ...r, callback: 'nullary' }), false],
     ['restricted inputs', (r) => ({ ...r, inputs: ['preserveAnchor'] }), false],
@@ -172,7 +165,10 @@ test('admission follows target realizations and preserves bounded fallback', () 
     'react'
   );
   assert.equal(
-    supportsLocalModule(withRealization(callbackFree, (r) => ({ ...r, callback: 'none' })), options),
+    supportsLocalModule(
+      withRealization(callbackFree, (r) => ({ ...r, callback: 'none' })),
+      options
+    ),
     true,
     'callback-free scroll stays admitted when the host forbids callbacks'
   );

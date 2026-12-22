@@ -5,8 +5,6 @@ import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 
 const source = { file: 'slot-root-regression.proto.ts', start: 0, end: 1 };
 const bind = (id, type, name = id) => ({ id, name, type, source });
-const litText = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
-const litBool = (value) => ({ kind: 'lit', value: { kind: 'bool', value } });
 const ref = (kind, id) => ({ kind, id });
 const ret = (value) => ({ kind: 'return', value, source });
 const beh = (id, type, phase, dependencies, body, params = []) => ({

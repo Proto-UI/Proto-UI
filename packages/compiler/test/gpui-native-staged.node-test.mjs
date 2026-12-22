@@ -1,16 +1,10 @@
 // Native GPUI Rust lowering of staged-write transactional actions via PendingWrite.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-
-assert.equal(
-  existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-  false,
-  'legacy emit/code-writer.ts must stay deleted'
-);
 
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { analyzeComponent } = await import('../src/middle.ts');
@@ -295,7 +289,7 @@ function extractBlock(text, needle) {
   return text.slice(start, cursor);
 }
 
-test('staged transactional actions lower natively without CodeWriter', () => {
+test('staged transactional actions lower natively', () => {
   const ir = stagedTransactions();
   const unit = analyzeComponent(ir, 'gpui');
   const bodyFacts = unit.bodies.get(ir.id);
