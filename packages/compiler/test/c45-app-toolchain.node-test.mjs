@@ -1445,7 +1445,7 @@ pub fn save_record(
   writeFileSync(
     path.join(root, 'tests/app_rule_trace.rs'),
     `use c45_gpui_app::{record_editor, store::AppStore};
-use gpui::{NoopTextSystem, TestAppContext, TestDispatcher};
+use gpui::{AppContext, NoopTextSystem, TestAppContext, TestDispatcher};
 use proto_ui_gpui_support::ActionOutcome;
 use std::{fs, sync::Arc};
 
@@ -1468,7 +1468,7 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
             selectedId: "rec-1".to_owned(),
         })
     });
-    let scope = record_editor::ContextScope::new(|_, _| {}).with(record_editor::WORKSPACE_CTX, channel);
+    let scope = record_editor::ContextScope::default().with(record_editor::WORKSPACE_CTX, channel);
     let editor = cx
         .update(|app| {
             record_editor::RecordEditor::mount(
@@ -1504,7 +1504,8 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
         assert_eq!(store.0.get(), 0);
         editor.read_with(&cx, |view, _| {
             assert_eq!(view.projection().feedback().kind(), "validation_error");
-            let err = view.projection().feedback().as_validation_error().unwrap();
+            let projection = view.projection();
+            let err = projection.feedback().as_validation_error().unwrap();
             assert_eq!(err.code, "missing-tag");
             assert_eq!(err.message, "Title must contain [ship]");
         });
