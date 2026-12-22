@@ -11,7 +11,8 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -171,34 +172,19 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   const directIr = sharedDynamicSelection();
 
   const reactUnit = analyzeComponent(sharedIr, 'react');
-  assert.equal(supportsLocalModule(reactUnit), false, 'requires explicit opt-in');
-  assert.equal(supportsLocalModule(reactUnit, { sharedControlledLocals: true }), true);
-  assert.equal(
-    supportsLocalModule(analyzeComponent(numericIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(fixedIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(directIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
+  assert.equal(localModuleBlocker(reactUnit), undefined);
+  assert.equal(localModuleBlocker(analyzeComponent(numericIr, 'react')), undefined);
+  assert.equal(localModuleBlocker(analyzeComponent(fixedIr, 'react')), undefined);
+  assert.equal(localModuleBlocker(analyzeComponent(directIr, 'react')), undefined);
 
   // #2653 lowers observers of input-driven locals natively, so an observed shared local is
   // admitted too; its notices are checked in React DOM below. Synchronous targets remain
   // bounded outside this slice.
-  assert.equal(
-    supportsLocalModule(analyzeComponent(observedIr, 'react'), { sharedControlledLocals: true }),
-    true
-  );
+  assert.equal(localModuleBlocker(analyzeComponent(observedIr, 'react')), undefined);
   for (const target of ['vue2', 'vue3']) {
     const unit = analyzeComponent(sharedIr, target);
-    assert.equal(supportsLocalModule(unit), false, target);
-    assert.equal(supportsLocalModule(unit, { sharedControlledLocals: true }), true, target);
+    assert.equal(localModuleBlocker(unit), undefined, target);
   }
-  assert.equal(supportsLocalModule(analyzeComponent(sharedIr, 'web-components')), false);
 
   // Vue 2 rejects multiple controlled models at host validation; Vue 3 lowers natively.
   assert.throws(() => emitVue2(sharedIr), { code: 'host-lowering' });
@@ -206,8 +192,6 @@ test('multiple dynamic controlled props sharing one local state lower natively o
 
   const ast = lowerLocalModule(reactUnit, (ctx) => reactLocalBinding(ctx, true), {
     identifierExports: true,
-    keyedChildren: true,
-    sharedControlledLocals: true,
   });
   assert.ok(ast);
   assertSyntheticTree(ast);

@@ -319,6 +319,12 @@ class BehaviorValidator {
           this.context.fail('ir-shape', src, 'Numbers literal requires a number-list data type.');
         return `data:${idx}`;
       }
+      if (litKind === 'texts') {
+        const idx = this.ir.types.findIndex((dt) => dt.kind === 'text-list');
+        if (idx < 0)
+          this.context.fail('ir-shape', src, 'Texts literal requires a text-list data type.');
+        return `data:${idx}`;
+      }
       return litKind;
     }
     if (e.kind === 'ref')
@@ -1138,6 +1144,35 @@ class BehaviorValidator {
       if (stmt.effect === 'cap') {
         effectful();
         const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source, phase));
+        if (stmt.cap === 'focus') {
+          if (
+            stmt.op !== 'focusSelf' ||
+            !this.body.capabilities.some((cap) => cap.kind === 'focus') ||
+            args.length > 1
+          ) {
+            this.context.fail('ir-shape', stmt.source, `Invalid focus call ${stmt.op}.`);
+          }
+          if (args.length === 1) {
+            this.requireAssignable(stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
+          }
+          return true;
+        }
+        if (stmt.cap === 'focusRoving') {
+          const operations = new Set([
+            'focusFirst',
+            'focusLast',
+            'focusNext',
+            'focusPrev',
+            'focusSelected',
+            'configure',
+          ]);
+          if (typeof stmt.op !== 'string' || !operations.has(stmt.op))
+            this.context.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
+          const arity = stmt.op === 'configure' ? 1 : 0;
+          if (args.length !== arity)
+            this.context.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
+          return true;
+        }
         if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
           this.context.fail(
             'ir-shape',

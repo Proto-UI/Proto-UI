@@ -121,7 +121,7 @@ async function runScenario(Component, initial, steps) {
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         active: projection.active,
         disabled: projection.disabled,

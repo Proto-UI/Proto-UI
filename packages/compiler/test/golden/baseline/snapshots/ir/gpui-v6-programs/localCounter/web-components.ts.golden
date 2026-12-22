@@ -17,7 +17,7 @@ type LocalCounterView = {
 class LocalCounter extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["initial", "appearance"]);
+        upgradeProperties(this, ["initial", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_initial: number | undefined;
@@ -28,17 +28,17 @@ class LocalCounter extends HTMLElement {
         this.#in_initial = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         initial: number | undefined;
-        appearance: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "initial"))
             this.initial = $nextProps["initial"] as number | undefined;
@@ -46,10 +46,10 @@ class LocalCounter extends HTMLElement {
             this.#in_initial = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -90,7 +90,7 @@ class LocalCounter extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "LocalCounter.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                 count: count
             })));
         };

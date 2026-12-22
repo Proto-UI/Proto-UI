@@ -5,7 +5,7 @@ import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskHelperTransactionProps {
-    readonly appearance?: (projection: TaskHelperTransactionProjection) => CSSProperties;
+    readonly styleProjection?: (projection: TaskHelperTransactionProjection) => CSSProperties;
     readonly ref?: Ref<TaskHelperTransactionHandle>;
 }
 type copyView = {
@@ -89,7 +89,7 @@ const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelper
         },
         submit: submit
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "TaskHelperTransaction.styleProjection")?.(Object.freeze({
             message: message,
             observed: observed
         }))

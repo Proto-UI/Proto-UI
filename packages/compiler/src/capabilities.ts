@@ -123,8 +123,20 @@ const CAPABILITY_ROWS = {
   },
   axis: {
     category: 'presentation',
-    inputs: { reverse: 'bool', disabled: 'bool' },
+    inputs: {
+      reverse: 'bool',
+      disabled: 'bool',
+      readOnly: 'bool',
+      direction: 'text',
+      epoch: 'number',
+    },
     modes: ['horizontal', 'vertical', 'both'],
+    policies: {
+      activation: ['immediate', 'directional'],
+      contactBasis: ['preserve-start', 'cancel-on-extent-change'],
+    },
+    sourceOptions: ['family', 'inputRole', 'geometryRole', 'travelRole'],
+    metadata: { regions: 'record' },
     callbackKey: 'onSample',
   },
   scroll: {
@@ -166,12 +178,21 @@ const CAPABILITY_ROWS = {
       disabled: 'bool',
       readOnly: 'bool',
       placeholder: 'text',
+      required: 'bool',
+      autoComplete: 'text',
+      minLength: 'number',
       maxLength: 'number',
       name: 'text',
+      inputMode: 'text',
+      enterKeyHint: 'text',
+      rows: 'number',
+      cols: 'number',
+      wrap: 'text',
     },
     modes: ['single', 'multiline'],
     modeOption: 'lineMode',
     callbackKey: 'onEdit',
+    metadata: { reset: 'text' },
   },
   'image-view': {
     category: 'native',
@@ -187,14 +208,31 @@ const CAPABILITY_ROWS = {
   },
   focus: {
     category: 'trait',
+    inputs: { disabled: 'bool', selected: 'bool', active: 'bool' },
+    metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
+  },
+  focusRoving: {
+    category: 'presentation',
+    inputs: { loop: 'bool', selectOnFocus: 'bool', orientation: 'text' },
+    policies: {
+      navigation: ['none', 'tab', 'arrow', 'tab+arrow'],
+      orientation: ['vertical', 'horizontal', 'both'],
+      entry: ['first', 'selected', 'active', 'manual'],
+    },
+  },
+  focusEntry: {
+    category: 'presentation',
     inputs: { disabled: 'bool' },
-    metadata: { publish: 'text', command: 'text' },
+    policies: {
+      strategy: ['self', 'descendant-first'],
+      fallback: ['self', 'none'],
+    },
   },
   accessible: {
     category: 'trait',
-    inputs: { name: 'text', role: 'text', ...ACCESSIBLE_STATE_INPUTS },
+    inputs: { name: 'text', role: 'text', treeHidden: 'bool', ...ACCESSIBLE_STATE_INPUTS },
     callbackKey: 'activate',
-    metadata: { role: 'text', nameFromContent: [true] },
+    metadata: { role: 'text', nameFromContent: [true], parts: 'list', relations: 'list' },
   },
   trigger: {
     category: 'trait',

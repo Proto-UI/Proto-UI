@@ -398,13 +398,37 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       seenFamilies.add(family.id);
       if (typeof family.debugName !== 'string' || !family.debugName)
         reject('ir-shape', at, 'Anatomy family requires a debugName.');
+      const roleNames = new Set<string>();
       for (const role of requireArrayField(family, 'roles', 'object', at))
         if (isObjectRecord(role)) {
           const roleAt = sourceSpanOf(role.source) ?? at;
           if (typeof role.name !== 'string' || !role.name)
             reject('ir-shape', roleAt, 'Anatomy role requires a nonempty name.');
+          if (roleNames.has(role.name))
+            reject('ir-shape', roleAt, `Duplicate anatomy role ${role.name}.`);
+          roleNames.add(role.name);
           if (typeof role.focusSelf !== 'boolean')
             reject('ir-shape', roleAt, 'Anatomy role requires focusSelf boolean.');
+          if (role.cardinality !== undefined) {
+            if (!isObjectRecord(role.cardinality))
+              reject('ir-shape', roleAt, 'Anatomy role cardinality must be an object.');
+            else {
+              const min = role.cardinality.min;
+              const max = role.cardinality.max;
+              if (
+                typeof min !== 'number' ||
+                !Number.isInteger(min) ||
+                min < 0 ||
+                (typeof max !== 'number' && max !== '*') ||
+                (typeof max === 'number' && (!Number.isInteger(max) || max < min))
+              )
+                reject(
+                  'ir-shape',
+                  sourceSpanOf(role.cardinality.source) ?? roleAt,
+                  'Invalid anatomy cardinality.'
+                );
+            }
+          }
           for (const state of requireArrayField(role, 'states', 'object', roleAt))
             if (isObjectRecord(state)) {
               const stateAt = sourceSpanOf(state.source) ?? roleAt;
@@ -420,6 +444,33 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
                 reject('ir-shape', actionAt, 'Anatomy role action requires a name.');
               requireArrayField(action, 'params', 'string', actionAt);
             }
+        }
+      const relationKeys = new Set<string>();
+      const rawRelations =
+        family.relations === undefined ? [] : requireArrayField(family, 'relations', 'object', at);
+      for (const relation of rawRelations)
+        if (isObjectRecord(relation)) {
+          const relationAt = sourceSpanOf(relation.source) ?? at;
+          if (
+            relation.kind !== 'contains' ||
+            typeof relation.parent !== 'string' ||
+            typeof relation.child !== 'string'
+          )
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation requires contains kind and string endpoints.'
+            );
+          if (!roleNames.has(relation.parent) || !roleNames.has(relation.child))
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation endpoints must reference declared roles.'
+            );
+          const key = `${relation.kind}:${relation.parent}:${relation.child}`;
+          if (relationKeys.has(key))
+            reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
+          relationKeys.add(key);
         }
     }
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
@@ -850,9 +901,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (dtOf(p.type)?.kind === 'presence') {
           fail('ir-shape', p.source, `Optional prop ${p.name} cannot declare empty fallback.`);
         }
-        if (dtOf(p.type)?.kind === 'text-list') {
-          fail('ir-shape', p.source, `String-list prop ${p.name} cannot declare empty fallback.`);
-        }
         if (p.default === undefined) {
           fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
         }
@@ -882,9 +930,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const matchesDefault =
           type?.kind === 'text-literal'
             ? p.default.kind === 'text' && type.value === p.default.value
-            : type?.kind === 'number-list'
-              ? p.default.kind === 'numbers'
-              : p.type === actual;
+            : type?.kind === 'text-list'
+              ? p.default.kind === 'texts'
+              : type?.kind === 'number-list'
+                ? p.default.kind === 'numbers'
+                : p.type === actual;
         if (!matchesDefault) fail('type-mismatch', p.source, 'Default value mismatch.');
         if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
           fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);
@@ -917,10 +967,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     // One runtime expose registry holds every public name: projections, actions, events and handle commands.
     const exposed = new Set<string>();
     const commands = body.capabilities.flatMap((cap) => {
-      const slot =
-          cap.kind === 'focus' ? 'command' : cap.kind === 'file-picker' ? 'reset' : undefined,
-        meta = cap.meta as Partial<Record<'command' | 'reset', unknown>> | undefined;
-      return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
+      const out: { name: unknown; source: SourceSpan }[] = [];
+      if (cap.kind === 'focus') {
+        const meta = cap.meta as Partial<Record<'command' | 'blurCommand', unknown>> | undefined;
+        if (meta && 'command' in meta) out.push({ name: meta.command, source: cap.source });
+        if (meta && 'blurCommand' in meta) out.push({ name: meta.blurCommand, source: cap.source });
+      } else if (cap.kind === 'file-picker' || cap.kind === 'text-control') {
+        const meta = cap.meta as Partial<Record<'reset', unknown>> | undefined;
+        if (meta && 'reset' in meta) out.push({ name: meta.reset, source: cap.source });
+      }
+      return out;
     });
     for (const { name, source } of [
       ...body.projections.map((p) => ({
@@ -1027,6 +1083,58 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         shapeFail(`${cap.kind} does not declare a callback.`);
       const metadataIssue = capabilityMetadataIssue(cap);
       if (metadataIssue) shapeFail(metadataIssue);
+      if (cap.kind === 'accessible') {
+        const checkAccessiblePartKey = (key: unknown) => {
+          if (typeof key === 'string' && key.length > 0) return;
+          if (isObjectRecord(key) && typeof key.fn === 'string') {
+            pureRef(key.fn, cap.source, 'text');
+            return;
+          }
+          shapeFail('Invalid accessible part key.');
+        };
+        if (cap.meta?.parts !== undefined) {
+          for (const entry of requireArrayField(cap.meta, 'parts', 'object', cap.source)) {
+            if (!isObjectRecord(entry)) shapeFail('Invalid accessible part metadata.');
+            const fam = typeof entry.family === 'string' ? families.get(entry.family) : undefined;
+            if (
+              !fam ||
+              typeof entry.role !== 'string' ||
+              !fam.roles.some((item) => item.name === entry.role)
+            ) {
+              shapeFail('Accessible part metadata requires a declared family and role.');
+            }
+            checkAccessiblePartKey(entry.key);
+          }
+        }
+        if (cap.meta?.relations !== undefined) {
+          for (const entry of requireArrayField(cap.meta, 'relations', 'object', cap.source)) {
+            if (!isObjectRecord(entry) || typeof entry.key !== 'string' || !entry.key)
+              shapeFail('Invalid accessible relation key.');
+            if (entry.mode !== undefined && entry.mode !== 'replace' && entry.mode !== 'append')
+              shapeFail('Invalid accessible relation mode.');
+            const target = entry.target;
+            if (typeof target === 'string' && target.length > 0) continue;
+            if (isObjectRecord(target) && 'kind' in target && target.kind === 'part') {
+              const fam =
+                typeof target.family === 'string' ? families.get(target.family) : undefined;
+              if (
+                !fam ||
+                typeof target.role !== 'string' ||
+                !fam.roles.some((item) => item.name === target.role)
+              ) {
+                shapeFail('Accessible relation part target requires a declared family and role.');
+              }
+              checkAccessiblePartKey(target.key);
+              continue;
+            }
+            if (isObjectRecord(target) && typeof target.fn === 'string') {
+              pureRef(target.fn, cap.source, 'text');
+              continue;
+            }
+            shapeFail('Invalid accessible relation target.');
+          }
+        }
+      }
       if (cap.policies)
         for (const [k, v] of Object.entries(cap.policies)) {
           if (!spec.policies?.[k]?.includes?.(v))
@@ -1124,15 +1232,31 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (cb && (!nf || dtOf(nf.type)?.kind !== 'text-list'))
           fail('type-mismatch', cap.source, 'Invalid file-picker callback type.');
       }
-      if (cap.kind === 'text-control' && cap.callback) {
-        const cb = fns.get(cap.callback),
-          rec = dtOf(cb?.params[0]?.type);
-        const selF =
-          rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'selection') : undefined;
-        if (selF) {
-          const selT = dtOf(selF.type);
-          if (!selT || selT.kind !== 'tagged' || !selT.cases.some((c) => c.tag === 'none'))
-            fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
+      if (cap.kind === 'text-control') {
+        if (
+          cap.meta &&
+          'reset' in cap.meta &&
+          (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())
+        )
+          shapeFail('Invalid text-control reset command.');
+        if (
+          cap.mode === 'single' &&
+          cap.inputs.some(
+            (inp) => inp.name === 'rows' || inp.name === 'cols' || inp.name === 'wrap'
+          )
+        ) {
+          shapeFail('text-control rows, cols, and wrap require multiline mode.');
+        }
+        if (cap.callback) {
+          const cb = fns.get(cap.callback),
+            rec = dtOf(cb?.params[0]?.type);
+          const selF =
+            rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'selection') : undefined;
+          if (selF) {
+            const selT = dtOf(selF.type);
+            if (!selT || selT.kind !== 'tagged' || !selT.cases.some((c) => c.tag === 'none'))
+              fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
+          }
         }
       }
       if (
@@ -1433,6 +1557,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         ) {
           fail('ir-shape', cap.source, `Invalid accessible role ${JSON.stringify(cap.meta.role)}.`);
         }
+        if (
+          cap.inputs.some((inp) => inp.name === 'hidden') &&
+          cap.inputs.some((inp) => inp.name === 'treeHidden')
+        ) {
+          fail(
+            'ir-shape',
+            cap.source,
+            'Accessible capability cannot declare both state("hidden") and tree({ hidden }).'
+          );
+        }
         for (const inp of cap.inputs) {
           if (inp.name === 'role') {
             if (cap.meta?.role !== undefined) {
@@ -1470,7 +1604,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           const keys = choiceKeys(inp.fn);
           if (keys) {
             for (const value of keys) {
-              if (!(spec.values as readonly string[]).includes(value)) {
+              if (
+                !(inp.name === 'orientation' && value === '') &&
+                !(spec.values as readonly string[]).includes(value)
+              ) {
                 fail(
                   'type-mismatch',
                   inp.source,

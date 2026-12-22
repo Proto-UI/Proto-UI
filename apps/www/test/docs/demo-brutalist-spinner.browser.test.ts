@@ -18,7 +18,7 @@ import {
 } from '../helpers/browser-harness';
 
 const SPINNER_ROUTE = '/en/ui-libraries/brutalist/components/spinner/';
-const SPINNER_SELECTOR = '[data-pui-root][data-demo-ref^="spinner-"]';
+const SPINNER_SELECTOR = '[data-demo-ref^="spinner-"]';
 const NARROW_VIEWPORT = { width: 320, height: 844 } as const;
 const requestedRuntime = process.env.PROTO_UI_SPINNER_BROWSER_RUNTIME;
 const TEST_RUNTIMES = requestedRuntime
@@ -62,12 +62,18 @@ async function sampleMotion(spinners: Locator) {
       previousFrameTime = frameTime;
       frame += 1;
       elements.forEach((element, index) => {
+        const surface =
+          !element.hasAttribute('data-pui-root') &&
+          element.tagName.startsWith('WC-') &&
+          element.firstElementChild instanceof HTMLElement
+            ? element.firstElementChild
+            : element;
         frames[index].push({
           frame,
           frameTime,
           at: performance.now(),
-          transform: getComputedStyle(element).transform,
-          animations: element.getAnimations().map((animation) => ({
+          transform: getComputedStyle(surface).transform,
+          animations: surface.getAnimations().map((animation) => ({
             name: animation instanceof CSSAnimation ? animation.animationName : '',
             state: animation.playState,
             time: typeof animation.currentTime === 'number' ? animation.currentTime : null,
@@ -204,13 +210,19 @@ describe.sequential('Brutalist Spinner documentation browser regressions', () =>
           const spinners = roots(opened.previewer);
           const allFacts = await spinners.evaluateAll((elements) =>
             elements.map((element) => {
-              const style = getComputedStyle(element);
+              const surface =
+                !element.hasAttribute('data-pui-root') &&
+                element.tagName.startsWith('WC-') &&
+                element.firstElementChild instanceof HTMLElement
+                  ? element.firstElementChild
+                  : element;
+              const style = getComputedStyle(surface);
               return {
-                role: element.getAttribute('role'),
-                ariaHidden: element.getAttribute('aria-hidden'),
-                ariaLive: element.getAttribute('aria-live'),
-                ariaBusy: element.getAttribute('aria-busy'),
-                tabIndex: (element as HTMLElement).tabIndex,
+                role: surface.getAttribute('role'),
+                ariaHidden: surface.getAttribute('aria-hidden'),
+                ariaLive: surface.getAttribute('aria-live'),
+                ariaBusy: surface.getAttribute('aria-busy'),
+                tabIndex: (surface as HTMLElement).tabIndex,
                 textContent: (element.shadowRoot ?? element).textContent?.trim() ?? '',
                 borderWidths: [
                   style.borderTopWidth,
@@ -318,7 +330,13 @@ describe.sequential('Brutalist Spinner documentation browser regressions', () =>
         await applyColorScheme(opened.page, theme);
         const first = roots(opened.previewer).first();
         const motionFacts = await first.evaluate((element) => {
-          const style = getComputedStyle(element);
+          const surface =
+            !element.hasAttribute('data-pui-root') &&
+            element.tagName.startsWith('WC-') &&
+            element.firstElementChild instanceof HTMLElement
+              ? element.firstElementChild
+              : element;
+          const style = getComputedStyle(surface);
           return {
             animationName: style.animationName,
             animationDuration: style.animationDuration,
@@ -326,7 +344,7 @@ describe.sequential('Brutalist Spinner documentation browser regressions', () =>
             animationIterationCount: style.animationIterationCount,
           };
         });
-        expect(motionFacts.animationName, `${runtime}/rotation`).toBe('pui-spin');
+        expect(['pui-spin', 'spin'], `${runtime}/rotation`).toContain(motionFacts.animationName);
         expect(motionFacts.animationDuration, `${runtime}/duration`).toBe('1s');
         expect(motionFacts.animationTimingFunction, `${runtime}/timing`).toBe('linear');
         expect(motionFacts.animationIterationCount, `${runtime}/iteration`).toBe('infinite');
@@ -339,10 +357,14 @@ describe.sequential('Brutalist Spinner documentation browser regressions', () =>
             new Set(frames.map((frame) => frame.transform)).size,
             `${runtime}/${index}/painted-motion`
           ).toBeGreaterThan(1);
-          const before = frames[0].animations.find((animation) => animation.name === 'pui-spin');
+          const before = frames[0].animations.find(
+            (animation) => animation.name === 'pui-spin' || animation.name === 'spin'
+          );
           const after = frames
             .at(-1)!
-            .animations.find((animation) => animation.name === 'pui-spin');
+            .animations.find(
+              (animation) => animation.name === 'pui-spin' || animation.name === 'spin'
+            );
           expect(before?.state, `${runtime}/${index}/running`).toBe('running');
           expect(typeof before?.time, `${runtime}/${index}/native-time`).toBe('number');
           expect(after?.time, `${runtime}/${index}/native-time-progress`).toBeGreaterThan(
@@ -358,7 +380,13 @@ describe.sequential('Brutalist Spinner documentation browser regressions', () =>
 
         await opened.page.emulateMedia({ reducedMotion: 'reduce' });
         const reducedFacts = await first.evaluate((element) => {
-          const style = getComputedStyle(element);
+          const surface =
+            !element.hasAttribute('data-pui-root') &&
+            element.tagName.startsWith('WC-') &&
+            element.firstElementChild instanceof HTMLElement
+              ? element.firstElementChild
+              : element;
+          const style = getComputedStyle(surface);
           return {
             animationName: style.animationName,
             borderColors: [

@@ -45,6 +45,7 @@ const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'boundary',
+  'control-label',
   'focus',
   'focusScope',
   'image-view',
@@ -370,7 +371,7 @@ export function lowerDartBody(
     if (lit.kind === 'unit') return { kind: 'null' };
     if (lit.kind === 'bool') return { kind: 'bool', value: lit.value };
     if (lit.kind === 'text') return { kind: 'string', value: lit.value };
-    if (lit.kind === 'tokens') return strings(lit.values);
+    if (lit.kind === 'tokens' || lit.kind === 'texts') return strings(lit.values);
     if (lit.kind === 'numbers')
       return {
         kind: 'list',
@@ -552,6 +553,10 @@ export function lowerDartBody(
       case 'lit':
         if (e.value.kind === 'numbers') {
           const idx = unit.ir.types.findIndex((dt) => dt.kind === 'number-list');
+          return idx >= 0 ? `data:${idx}` : undefined;
+        }
+        if (e.value.kind === 'texts') {
+          const idx = unit.ir.types.findIndex((dt) => dt.kind === 'text-list');
           return idx >= 0 ? `data:${idx}` : undefined;
         }
         return e.value.kind;

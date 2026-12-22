@@ -10,6 +10,7 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
+  walkStmts,
   type CapabilityUse,
   type EventConnection,
   type ValueType,
@@ -18,6 +19,7 @@ import {
 import type { LoweredUnit } from '../middle.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
+import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -80,6 +82,8 @@ function connectionReason({ scope, event, payload, response }: EventConnection) 
   if (!LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
   if (payload && event.startsWith('key.'))
     return 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
+  if (payload && event === 'press.commit')
+    return 'GPUI does not expose portable press.commit key and modifier facts.';
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
@@ -93,6 +97,25 @@ export function admitGpui(unit: LoweredUnit): void {
         reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const roving = capabilityOf(body.capabilities, 'focusRoving');
+    if (roving)
+      reject(
+        'host-lowering',
+        roving.source,
+        'GPUI: ordered focus-roving groups are unsupported by the native host.',
+        [body.id]
+      );
+    const focus = capabilityOf(body.capabilities, 'focus');
+    const memberStatus = focus?.inputs.find(
+      (input) => input.name === 'selected' || input.name === 'active'
+    );
+    if (memberStatus)
+      reject(
+        'host-lowering',
+        memberStatus.source,
+        'GPUI: focus-roving member status is unsupported by the native host.',
+        [body.id, memberStatus.fn]
+      );
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
     const checked = accessible?.inputs.find((input) => input.name === 'checked');
     if (pressed && checked)
@@ -109,6 +132,7 @@ export function admitGpui(unit: LoweredUnit): void {
         'GPUI: accessible pressed requires a root with a native button role.',
         [body.id, pressed.fn]
       );
+    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
@@ -183,6 +207,19 @@ export function admitGpui(unit: LoweredUnit): void {
           [body.id]
         );
       }
+      walkStmts(fn.body, (stmt) => {
+        if (stmt.kind !== 'commit') return;
+        for (const effect of stmt.effects) {
+          if (effect.kind === 'call' && effect.effect === 'cap') {
+            reject(
+              'host-lowering',
+              effect.source,
+              `GPUI does not implement ${effect.cap}.${effect.op}.`,
+              [body.id]
+            );
+          }
+        }
+      });
     }
   }
   validateGpuiNames(unit);

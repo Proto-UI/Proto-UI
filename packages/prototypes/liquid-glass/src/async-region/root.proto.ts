@@ -1,10 +1,6 @@
 // Neutral content-region projection: family ink only, no optical material owner.
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import {
-  asAsyncRegionRoot,
-  type AsyncRegionRootProps,
-  type AsyncRegionRootExposes,
-} from '@proto.ui/prototypes-base/async-region';
+import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/proto';
 
 export default definePrototype({
   name: 'liquid-glass-async-region-root',

@@ -18,7 +18,7 @@ const readScopedEffectsOwner = (vm: object) => (vm as {
 const ScopedEffects = Vue.extend({
     name: "ScopedEffects",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ScopedEffectsProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -100,7 +100,7 @@ const ScopedEffects = Vue.extend({
         Object.defineProperty($vm, ScopedEffectsKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "ScopedEffects.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "ScopedEffects.styleProjection")?.(Object.freeze({
                         value: value.value.value
                     }))
                 }, ["effects"]),

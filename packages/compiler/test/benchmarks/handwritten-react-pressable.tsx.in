@@ -20,7 +20,7 @@ type State = { readonly hovered: boolean; readonly pressed: boolean; readonly co
 type Props = {
   readonly disabled?: boolean;
   readonly onLeft?: (payload: LeftPayload) => void;
-  readonly appearance?: (projection: Projection) => CSSProperties;
+  readonly styleProjection?: (projection: Projection) => CSSProperties;
 };
 type Handle = Projection;
 
@@ -171,7 +171,7 @@ export const Pressable = forwardRef<Handle, Props>(function Pressable(props, ref
       ref: buttonRef,
       type: 'button',
       className: 'pressable',
-      style: props.appearance?.(projection()),
+      style: props.styleProjection?.(projection()),
       onClick: (event: MouseEvent) => {
         if (!event.detail) commit();
       },

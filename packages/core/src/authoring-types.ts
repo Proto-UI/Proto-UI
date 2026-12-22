@@ -1,4 +1,5 @@
 import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
+import type { A11yRelationKey } from './a11y';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
 import type {
   AuthoringAccessibleRole,
@@ -86,6 +87,13 @@ export type PartRole = {
   focusSelf?: true;
 };
 export type PartRoles = Record<string, PartRole> & { root: PartRole };
+export type AnatomyCardinality = Readonly<{ min: number; max: number | '*' }>;
+export type AnatomyRelation = Readonly<{ kind: 'contains'; parent: string; child: string }>;
+export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
+  roles: R;
+  cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
+  relations?: readonly AnatomyRelation[];
+}>;
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
 type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
@@ -177,7 +185,18 @@ export type { NumberConstraints, NumberListConstraints, NumberListSortOrder };
 type AuthoringFieldOptions = { empty?: EmptyBehavior };
 
 export type Field =
-  | ({ type: 'string-list' } & AuthoringFieldOptions)
+  | ({
+      type: 'string-list';
+      default?: readonly string[];
+      optional?: false;
+      controlMode?: never;
+    } & AuthoringFieldOptions)
+  | ({
+      type: 'string-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+    } & AuthoringFieldOptions)
   | ({
       type: 'number-list';
       default?: readonly number[];
@@ -192,8 +211,11 @@ export type Field =
       default?: never;
       constraints?: NumberListConstraints;
     } & AuthoringFieldOptions)
-  | ({ type: 'enum'; options: readonly [string, ...string[]]; default?: string } &
-      AuthoringFieldOptions)
+  | ({
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default?: string;
+    } & AuthoringFieldOptions)
   | ({
       type: 'number';
       default?: number;
@@ -212,10 +234,31 @@ export type Field =
       [K in Exclude<PartScalar, 'number'>]:
         | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never }
         | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
-    }[Exclude<PartScalar, 'number'>] & AuthoringFieldOptions);
+    }[Exclude<PartScalar, 'number'>] &
+      AuthoringFieldOptions);
 
 type AuthoringPropField =
-  | { type: 'string-list'; empty?: never }
+  | {
+      type: 'string-list';
+      default?: readonly string[];
+      optional?: false;
+      controlMode?: never;
+      empty?: never;
+    }
+  | {
+      type: 'string-list';
+      default: readonly string[];
+      optional?: false;
+      controlMode?: never;
+      empty: 'fallback';
+    }
+  | {
+      type: 'string-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      empty?: never;
+    }
   | {
       type: 'number-list';
       default?: readonly number[];
@@ -295,30 +338,40 @@ type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
   : F extends { empty: 'fallback' }
     ? F extends { type: 'boolean'; default: boolean }
       ? T
-      : F extends {
-            type: 'enum';
-            options: readonly (infer V extends string)[];
-            default: infer D;
-          }
-        ? D extends V
+      : F extends { type: 'string'; default: string }
+        ? T
+        : F extends { type: 'number'; default: number }
           ? T
-          : T | null
-        : T | null
+          : F extends { type: 'number-list'; default: readonly number[] }
+            ? T
+            : F extends { type: 'string-list'; default: readonly string[] }
+              ? T
+              : F extends {
+                    type: 'enum';
+                    options: readonly (infer V extends string)[];
+                    default: infer D;
+                  }
+                ? D extends V
+                  ? T
+                  : T | null
+                : T | null
     : T;
 
-type Input<F extends Field> = F extends { type: 'string-list' }
-  ? NullableFieldValue<readonly string[], F>
-  : F extends { type: 'number-list'; optional: true }
-    ? Presence<NullableFieldValue<readonly number[], F>>
-    : F extends { type: 'number-list' }
-      ? NullableFieldValue<readonly number[], F>
-      : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-        ? NullableFieldValue<V, F>
-        : F extends { type: PartScalar; optional: true }
-          ? Presence<NullableFieldValue<Scalar[F['type']], F>>
-          : F extends { type: PartScalar }
-            ? NullableFieldValue<Scalar[F['type']], F>
-            : never;
+type Input<F extends Field> = F extends { type: 'string-list'; optional: true }
+  ? Presence<NullableFieldValue<readonly string[], F>>
+  : F extends { type: 'string-list' }
+    ? NullableFieldValue<readonly string[], F>
+    : F extends { type: 'number-list'; optional: true }
+      ? Presence<NullableFieldValue<readonly number[], F>>
+      : F extends { type: 'number-list' }
+        ? NullableFieldValue<readonly number[], F>
+        : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
+          ? NullableFieldValue<V, F>
+          : F extends { type: PartScalar; optional: true }
+            ? Presence<NullableFieldValue<Scalar[F['type']], F>>
+            : F extends { type: PartScalar }
+              ? NullableFieldValue<Scalar[F['type']], F>
+              : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -335,7 +388,7 @@ export interface PropsDefinition {
 }
 
 export interface ReadContext {
-  get<V extends Scalar[PartScalar] | readonly number[]>(
+  get<V extends Scalar[PartScalar] | readonly number[] | readonly string[]>(
     handle: PropHandle<Presence<V>>
   ): Presence<V>;
   get<T>(handle: ReadHandle<T>): ReadValue<T>;
@@ -360,6 +413,7 @@ export interface ActionContext extends ReadContext {
   readonly anatomy: { readonly order: AnatomyOrder };
   set<T>(state: StateHandle<T>, next: T): void;
   emit<T>(event: EventHandle<T>, payload: T): void;
+  focusSelf(options?: FocusRequestOptions): void;
   start<A extends readonly unknown[], R>(task: TaskHandle<A, R>, ...args: A): void;
   cancel<A extends readonly unknown[], R>(task: TaskHandle<A, R>): void;
 }
@@ -498,16 +552,31 @@ export interface ViewDefinition {
     onDismiss: Handler<DismissReason>;
   }): void;
   focusScope(options: FocusScopeOptions): void;
+  focusRoving(options?: FocusRovingOptions): FocusRoving;
+  focusEntry(options?: {
+    strategy?: 'self' | 'descendant-first';
+    fallback?: 'self' | 'none';
+    disabled?: BoolIn;
+  }): void;
   geometry(options: {
     revision: NumIn;
     request?: NumIn;
     mode?: 'exact' | 'at-least';
     onSample?: Handler<GeometrySample>;
   }): void;
-  axis(options: {
+  axis<R extends PartRoles = PartRoles>(options: {
     mode: 'horizontal' | 'vertical' | 'both';
     disabled?: BoolIn;
+    readOnly?: BoolIn;
     reverse?: BoolIn;
+    direction?: InputVal<'ltr' | 'rtl'>;
+    activation?: 'immediate' | 'directional';
+    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    family?: AnatomyFamily<R>;
+    inputRole?: keyof R & string;
+    geometryRole?: keyof R & string;
+    travelRole?: keyof R & string;
+    epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
   scroll(options: {
@@ -545,10 +614,20 @@ export interface NativeDefinition {
     disabled?: BoolIn;
     readOnly?: BoolIn;
     placeholder?: StrIn;
+    required?: BoolIn;
+    autoComplete?: StrIn;
+    minLength?: NumIn;
     maxLength?: NumIn;
     name?: StrIn;
+    inputMode?: InputVal<
+      'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search' | ''
+    >;
+    enterKeyHint?: InputVal<'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send' | ''>;
+    rows?: NumIn;
+    cols?: NumIn;
+    wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): void;
+  }): Readonly<{ resetValue: Handle<'text-reset'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -569,11 +648,33 @@ export type FocusRequestOptions = {
   preventScroll?: boolean;
 };
 
+export type FocusRovingOptions = {
+  navigation?: 'none' | 'tab' | 'arrow' | 'tab+arrow';
+  orientation?: 'vertical' | 'horizontal' | 'both' | ReadHandle<'vertical' | 'horizontal' | 'both'>;
+  entry?: 'first' | 'selected' | 'active' | 'manual';
+  loop?: boolean | ReadHandle<boolean>;
+  selectOnFocus?: boolean | ReadHandle<boolean>;
+};
+
+export interface FocusRoving {
+  focusFirst(): void;
+  focusLast(): void;
+  focusNext(): void;
+  focusPrev(): void;
+  focusSelected(): void;
+  configure(options: FocusRovingOptions): void;
+}
+
 export interface Focusable {
   readonly focused: TypedHandle<'focus-fact', boolean>;
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
+  readonly blurSelf: Handle<'blur-command'>;
   configure(options: { disabled: BoolIn }): void;
+  roving(options: {
+    selected?: boolean | ReadHandle<boolean>;
+    active?: boolean | ReadHandle<boolean>;
+  }): void;
 }
 
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
@@ -598,6 +699,8 @@ export type AccessibleStateValues = Readonly<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  hidden: boolean;
+  invalid: boolean;
   modal: boolean;
   busy: boolean;
   live: AccessibleLiveValue;
@@ -620,13 +723,35 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : ReadHandle<AccessibleStateValues[K]>;
+    : K extends 'orientation'
+      ? ReadHandle<AccessibleOrientationValue | ''>
+      : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
+  part<R extends PartRoles>(
+    family: AnatomyFamily<R>,
+    declaration: { key: string | ReadHandle<string> }
+  ): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  relation<R extends PartRoles>(
+    key: A11yRelationKey,
+    spec: {
+      target:
+        | string
+        | ReadHandle<string>
+        | {
+            kind: 'part';
+            family: AnatomyFamily<R>;
+            role: string;
+            key: string | ReadHandle<string>;
+          };
+      mode?: 'replace' | 'append';
+    }
+  ): void;
+  tree(options: { hidden: BoolIn }): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 
@@ -663,7 +788,10 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 }
 
 export interface ExposeDefinition {
-  method(name: string, command: Handle<'focus-command' | 'file-reset'>): void;
+  method(
+    name: string,
+    command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+  ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
   event<T>(name: string): EventHandle<T>;
@@ -687,13 +815,24 @@ export type KeyFacts = Readonly<{
   metaKey: boolean;
   shiftKey: boolean;
 }>;
+export type PressCommitFacts = Readonly<{
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}>;
 type PointerInput = `pointer.${'down' | 'move' | 'up' | 'cancel' | 'enter' | 'leave'}`;
 type KeyInput = 'key.down' | 'key.up';
 type PressInput = `press.${'start' | 'end' | 'cancel' | 'commit'}`;
 export type InputEvent = PointerInput | KeyInput | PressInput;
-type FactArgs<E extends InputEvent> = E extends PressInput
-  ? []
-  : [facts: E extends PointerInput ? PointerFacts : KeyFacts];
+type FactArgs<E extends InputEvent> = E extends PointerInput
+  ? [facts: PointerFacts]
+  : E extends KeyInput
+    ? [facts: KeyFacts]
+    : E extends 'press.commit'
+      ? [facts: PressCommitFacts]
+      : [];
 
 export interface InputReadContext {
   get<V>(handle: StateHandle<V> | TypedHandle<'focus-fact' | 'preference-fact', V>): ReadValue<V>;

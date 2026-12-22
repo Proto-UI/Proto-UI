@@ -44,8 +44,8 @@ function createRecipe(
   const root = definePrototype({
     name: `${prefix}-root`,
     setup(def) {
-      if (projection) projection.collapsibleRoot.setup(def);
-      else asCollapsibleRoot();
+      const inner = projection ? projection.collapsibleRoot.setup(def) : undefined;
+      if (!projection) asCollapsibleRoot();
       def.lifecycle.onCreated((run) => {
         rootRun = run;
       });
@@ -55,22 +55,28 @@ function createRecipe(
           .map((part) => part.role)
           .sort()
       );
-      return (renderer) => [renderer.el('span', `${prefix}-root`), renderer.slot()];
+      return (renderer) => {
+        inner?.(renderer);
+        return [renderer.el('span', `${prefix}-root`), renderer.slot()];
+      };
     },
   });
   const trigger = definePrototype({
     name: `${prefix}-trigger`,
     setup(def) {
-      if (projection) projection.collapsibleTrigger.setup(def);
-      else asCollapsibleTrigger();
-      return (renderer) => [renderer.el('span', `${prefix}-trigger`), renderer.slot()];
+      const inner = projection ? projection.collapsibleTrigger.setup(def) : undefined;
+      if (!projection) asCollapsibleTrigger();
+      return (renderer) => {
+        inner?.(renderer);
+        return [renderer.el('span', `${prefix}-trigger`), renderer.slot()];
+      };
     },
   });
   const content = definePrototype({
     name: `${prefix}-content`,
     setup(def) {
-      if (projection) projection.collapsibleContent.setup(def);
-      else asCollapsibleContent();
+      const inner = projection ? projection.collapsibleContent.setup(def) : undefined;
+      if (!projection) asCollapsibleContent();
       def.lifecycle.onCreated(() => {
         lifecycle.created += 1;
       });
@@ -83,7 +89,10 @@ function createRecipe(
       def.lifecycle.onBeforeDispose(() => {
         lifecycle.disposed += 1;
       });
-      return (renderer) => [renderer.el('span', `${prefix}-content`), renderer.slot()];
+      return (renderer) => {
+        inner?.(renderer);
+        return [renderer.el('span', `${prefix}-content`), renderer.slot()];
+      };
     },
   });
   const triggerNode: CollapsibleTree = { key: `${prefix}-trigger`, proto: trigger, props: {} };

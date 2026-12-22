@@ -113,7 +113,7 @@ const GlassButton = Vue.extend({
             type: null as unknown as PropType<MaterialHostProvider>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -272,7 +272,7 @@ const GlassButton = Vue.extend({
                     void $vm.materialProvider;
                     return h("button", {
                         class: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion.value) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion.value, pressed.value) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
-                        style: readCallback($vm.appearance, "GlassButton.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                             reducedMotion: preference_reducedMotion.value,
                             pressed: pressed.value,
                             decision: decision.value

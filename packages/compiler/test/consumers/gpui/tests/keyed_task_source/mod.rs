@@ -52,7 +52,7 @@ impl Recorder {
             let index = items.len();
             let color = Hsla::from(rgb(*inks.get(index).expect("an extra authored child was created")));
             let font_size = px(15. + 2. * index as f32);
-            item.set_appearance(move |_, style| {
+            item.set_style_projection(move |_, style| {
                 style.text.font_size = Some(font_size.into());
                 style.text.underline = Some(underline(color));
             }, cx);
@@ -105,7 +105,7 @@ fn state(item: &Entity<KeyedTaskItem>, cx: &TestAppContext, initial: &str, answe
 
 fn mount_owner(scope: &ContextScope, cx: &mut TestAppContext) -> Entity<KeyedTaskOwner> {
     let owner = cx.update(|app| KeyedTaskOwner::mount(KeyedTaskOwnerProps::default(), scope, app)).unwrap();
-    owner.update(cx, |owner, cx| owner.set_appearance(|_, style| {
+    owner.update(cx, |owner, cx| owner.set_style_projection(|_, style| {
         style.display = Some(Display::Flex);
         style.flex_direction = Some(FlexDirection::Column);
         style.size.width = Some(px(920.).into());

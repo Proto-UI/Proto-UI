@@ -54,6 +54,7 @@ const CAPABILITIES = new Set([
   'overlay',
   'boundary',
   'geometry',
+  'control-label',
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
@@ -94,6 +95,7 @@ function supportsRustCapability(
   if (!CAPABILITIES.has(c.kind)) return false;
   if (c.callback === undefined) return true;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
+  if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
   if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
   // A native callback has nowhere to return a value a serialized body completes later.
   if (c.kind === 'accessible')
@@ -203,7 +205,9 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
-        (ir.capabilities.some((c) => c.kind !== 'geometry' && c.kind !== 'accessible') ||
+        (ir.capabilities.some(
+          (c) => !['geometry', 'accessible', 'control-label'].includes(c.kind)
+        ) ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))

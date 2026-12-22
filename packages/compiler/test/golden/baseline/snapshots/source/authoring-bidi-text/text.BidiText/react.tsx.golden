@@ -2,7 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface BidiTextProps {
-    readonly appearance?: (projection: BidiTextProjection) => CSSProperties;
+    readonly styleProjection?: (projection: BidiTextProjection) => CSSProperties;
     readonly ref?: Ref<BidiTextHandle>;
 }
 function text(): string {
@@ -22,7 +22,7 @@ const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((_props, ref) => {
             return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "BidiText.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
             label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
         }))
     }, text()));

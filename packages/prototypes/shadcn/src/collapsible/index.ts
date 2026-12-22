@@ -1,3 +1,33 @@
+import type { Prototype } from '@proto.ui/core';
+import collapsibleContentProto from './content.proto';
+import collapsibleRootProto from './root.proto';
+import collapsibleTriggerProto from './trigger.proto';
+import type {
+  ShadcnCollapsibleContentExposes,
+  ShadcnCollapsibleContentProps,
+  ShadcnCollapsibleRootExposes,
+  ShadcnCollapsibleRootProps,
+  ShadcnCollapsibleTriggerExposes,
+  ShadcnCollapsibleTriggerProps,
+} from './types';
+
+const collapsibleRoot: Prototype<ShadcnCollapsibleRootProps, ShadcnCollapsibleRootExposes> =
+  collapsibleRootProto as Prototype<ShadcnCollapsibleRootProps, ShadcnCollapsibleRootExposes>;
+const collapsibleTrigger: Prototype<
+  ShadcnCollapsibleTriggerProps,
+  ShadcnCollapsibleTriggerExposes
+> = collapsibleTriggerProto as Prototype<
+  ShadcnCollapsibleTriggerProps,
+  ShadcnCollapsibleTriggerExposes
+>;
+const collapsibleContent: Prototype<
+  ShadcnCollapsibleContentProps,
+  ShadcnCollapsibleContentExposes
+> = collapsibleContentProto as Prototype<
+  ShadcnCollapsibleContentProps,
+  ShadcnCollapsibleContentExposes
+>;
+
 export type {
   ShadcnCollapsibleRootProps,
   ShadcnCollapsibleRootExposes,
@@ -9,12 +39,11 @@ export type {
   ShadcnCollapsibleContentExposes,
   ShadcnCollapsibleContentAsHookContract,
 } from './types';
-export { default as collapsibleRoot, default as shadcnCollapsibleRoot } from './root.proto';
 export {
-  default as collapsibleTrigger,
-  default as shadcnCollapsibleTrigger,
-} from './trigger.proto';
-export {
-  default as collapsibleContent,
-  default as shadcnCollapsibleContent,
-} from './content.proto';
+  collapsibleRoot,
+  collapsibleRoot as shadcnCollapsibleRoot,
+  collapsibleTrigger,
+  collapsibleTrigger as shadcnCollapsibleTrigger,
+  collapsibleContent,
+  collapsibleContent as shadcnCollapsibleContent,
+};

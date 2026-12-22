@@ -209,11 +209,22 @@ test('host lists read each original own element once and reject inherited or dis
     const inherited = Object.setPrototypeOf(new Array(1), ['inherited']);
     assert.throws(() => read(inherited, 'list'), { code: 'invalid-host-value', origin: 'list[0]' });
     const shrinking = ['first', 'last'];
-    Object.defineProperty(shrinking, 0, { get() { shrinking.length = 1; return 'first'; } });
+    Object.defineProperty(shrinking, 0, {
+      get() {
+        shrinking.length = 1;
+        return 'first';
+      },
+    });
     assert.throws(() => read(shrinking, 'list'), { code: 'invalid-host-value', origin: 'list[1]' });
     const growing = ['first'];
     let reads = 0;
-    Object.defineProperty(growing, 0, { get() { reads++; growing.push('new'); return 'e\u0301'; } });
+    Object.defineProperty(growing, 0, {
+      get() {
+        reads++;
+        growing.push('new');
+        return 'e\u0301';
+      },
+    });
     const snapshot = read(growing, 'list');
     assert.deepEqual(snapshot, ['e\u0301']);
     assert.ok(Object.isFrozen(snapshot));
@@ -262,7 +273,7 @@ function mount(label: string) {
       <div>
         <NumericEqualityProbe
           ref={numRef}
-          appearance={(obs) => ({ '--reciprocal': String(1 / obs.value) }) as CSSProperties}
+          styleProjection={(obs) => ({ '--reciprocal': String(1 / obs.value) }) as CSSProperties}
         />
         <TextProbe ref={textRef} label={label} />
       </div>

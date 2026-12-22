@@ -113,7 +113,7 @@ async function mountShell(runtime: RuntimeId = 'wc', style?: string) {
   const { shell, surface, input } = fixture;
   await shell.ready;
   expect(surface().dataset.projectionPrototype).toBe('shadcn-surface-root');
-  expect(surface().hasAttribute('data-pui-root')).toBe(true);
+  expect(surface().hasAttribute('data-pui-root') || surface().tagName.startsWith('WC-')).toBe(true);
   expect(surface().shadowRoot).toBeNull();
   expect(surface().querySelector('input')).toBe(input);
   return fixture;

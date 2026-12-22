@@ -410,9 +410,9 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       /cannot be combined with optional/,
     ],
     [
-      'empty fallback on string-list',
+      'missing default on string-list fallback',
       `def.props.define({ items: { type: 'string-list', empty: 'fallback' } as any });`,
-      /not supported on string-list/,
+      /requires a default/,
     ],
     [
       'non-finite default on number fallback',

@@ -7,7 +7,7 @@ export interface ControlledNumberProps {
     readonly value?: number;
     readonly onRequest?: (value: number) => void;
     readonly onObserved?: (value: number) => void;
-    readonly appearance?: (projection: ControlledNumberProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ControlledNumberProjection) => CSSProperties;
     readonly ref?: Ref<ControlledNumberHandle>;
 }
 type Data0 = {
@@ -91,7 +91,7 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
         },
         change: change
     }), [$owner], createElement("span", {
-        style: readCallback(props.appearance, "ControlledNumber.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
             local: local
         }))
     }, text(local)));

@@ -243,7 +243,7 @@ mod __pui_generated {
 
     pub struct Input {
         props: InputProps,
-        appearance: Option<Box<dyn Fn(&InputProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&InputProjection, &mut Sty)>>,
         field_0: f64,
         scope: ContextScope,
         context_0: pc::BoundContext<__PuiContextKey0>,
@@ -306,7 +306,7 @@ mod __pui_generated {
                 let field_0 = 0.0;
                 Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     scope: scope.clone(),
                     context_0,
@@ -316,15 +316,15 @@ mod __pui_generated {
             }))
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&InputProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
         ) {
-            if self.appearance.is_none() {
+            if self.style_projection.is_none() {
                 Self::__pui_observe_release(cx);
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -375,7 +375,7 @@ mod __pui_generated {
         }
 
         fn __pui_release(&mut self, app: &mut g::App) {
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
@@ -488,7 +488,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node

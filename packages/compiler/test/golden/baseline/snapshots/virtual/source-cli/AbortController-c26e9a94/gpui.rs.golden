@@ -91,7 +91,7 @@ mod __pui_generated {
 
     pub struct AbortController {
         props: AbortControllerProps,
-        appearance: Option<Box<dyn Fn(&AbortControllerProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&AbortControllerProjection, &mut Sty)>>,
         field_0: bool,
         publication: p::PublicationQueue<AbortControllerCommand>,
         resolve_token: Box<dyn Fn(&str, &mut Sty)>,
@@ -129,18 +129,18 @@ mod __pui_generated {
             let field_0 = props.defaultActive;
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 publication: p::PublicationQueue::new(),
                 resolve_token: Box::new(resolve_token),
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&AbortControllerProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -286,7 +286,7 @@ mod __pui_generated {
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);

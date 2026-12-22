@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
@@ -44,7 +44,7 @@ const readPanelOwner = (vm: object) => (vm as {
 const Panel = Vue.extend({
     name: "Panel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -60,7 +60,7 @@ const Panel = Vue.extend({
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => h("i", {
-                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         ma: m(a)
                     }))
                 }, [text()]),

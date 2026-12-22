@@ -11,11 +11,11 @@ const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $con
 export { LEVEL as LEVEL };
 export interface LevelOwnerProps {
     readonly seed?: string;
-    readonly appearance?: (projection: LevelOwnerProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LevelOwnerProjection) => CSSProperties;
     readonly ref?: Ref<LevelOwnerHandle>;
 }
 export interface LevelReaderProps {
-    readonly appearance?: (projection: LevelReaderProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LevelReaderProjection) => CSSProperties;
     readonly ref?: Ref<LevelReaderHandle>;
 }
 function provide_level_2(value_2: string): string {
@@ -57,7 +57,7 @@ const LevelOwner = forwardRef<LevelOwnerHandle, LevelOwnerProps>((props, ref) =>
     }, createElement(LEVEL.Provider, {
         value: contextValue
     }, createElement("div", {
-        style: readCallback(props.appearance, "LevelOwner.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, createElement(LevelReader, { key: "stable" })))));
@@ -96,7 +96,7 @@ const LevelReader = forwardRef<LevelReaderHandle, LevelReaderProps>((_props, ref
             return $inputs_2.context_level.getSnapshot();
         }
     }), [$owner_2], createElement("span", {
-        style: readCallback(_props.appearance, "LevelReader.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "LevelReader.styleProjection")?.(Object.freeze({
             initial: initial,
             current: context_levelValue
         }))

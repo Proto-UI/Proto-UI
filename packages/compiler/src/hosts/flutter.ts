@@ -38,6 +38,12 @@ import {
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
 import { eventPropName } from '../targets/host-props.ts';
+import {
+  associationsField,
+  associationsParam,
+  guardedActivation,
+  presentControlLabel,
+} from './flutter-control-label.ts';
 import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import { FLUTTER_SVG_NAMES, lowerFlutterSvg } from './flutter-svg.ts';
@@ -501,6 +507,11 @@ export function lowerFlutterLibrary(
           : { name: fw('ValueChanged'), args: [type(s.type)], nullable: true };
       fields.push({ kind: 'field', mods: 'final', type: t, name: cb });
     }
+    const { controlLabel } = lowered.info;
+    if (controlLabel) {
+      ctor.push(associationsParam);
+      fields.push(associationsField(host.support));
+    }
     const slotNode = [...viewNodes(body.view)].find((n) => n.kind === 'slot');
     if (slotNode) {
       if (widgetFields.has('child'))
@@ -760,6 +771,34 @@ export function lowerFlutterLibrary(
           fn: name(host.support('TokenStyle')),
           args: [named('tokens', tokens), named('child', w)],
         };
+      }
+      if (root && controlLabel) {
+        const disabled = node.disabled
+          ? lowered.value(node.disabled)
+          : capInput(capOf('accessible'), 'disabled');
+        w = presentControlLabel({
+          fact: controlLabel,
+          content: w,
+          support: host.support,
+          framework: fw,
+          value: (fn) => lowered.value(fn),
+          texts: controlLabel.text.map((text) => lowered.value(text.value)),
+          button: node.tag === 'button' || capOf('accessible')?.meta?.role === 'button',
+          activate: controlLabel.activate
+            ? guardedActivation(
+                disabled,
+                focusNode
+                  ? [
+                      { kind: 'expr', expr: call(member(name(focusNode), 'requestFocus')) },
+                      ...(syncFocus
+                        ? [{ kind: 'expr' as const, expr: call(name(syncFocus)) }]
+                        : []),
+                    ]
+                  : [],
+                lowered.entry(controlLabel.activate)
+              )
+            : undefined,
+        });
       }
       // An activated element takes its own taps; the root's press gate announces the root's own
       // availability.

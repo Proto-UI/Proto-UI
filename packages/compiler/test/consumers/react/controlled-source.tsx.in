@@ -79,7 +79,7 @@ function propsFor(candidate: Offer): ControlledToggleProps {
       catch (error) { if (!(error instanceof TypeError)) throw error; }
       requests.push({ channel: candidate.channel, payload, observed, immutable: payload.active === requested });
     },
-    appearance: () => ({ borderLeftStyle: 'solid', borderLeftWidth: candidate.width }),
+    styleProjection: () => ({ borderLeftStyle: 'solid', borderLeftWidth: candidate.width }),
   };
   if (candidate.input === 'omitted') return props;
   if (candidate.input === 'explicit-undefined') {

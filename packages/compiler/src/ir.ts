@@ -75,6 +75,7 @@ export type LiteralValue =
   | { kind: 'number'; bits: string }
   | { kind: 'text'; value: string }
   | { kind: 'tokens'; values: readonly string[] }
+  | { kind: 'texts'; values: readonly string[] }
   | { kind: 'numbers'; values: readonly string[] };
 
 export interface InputBinding extends Binding {
@@ -232,16 +233,27 @@ export interface TaskIR extends WithSource {
   policy: 'latest' | 'parallel' | 'serial';
   lifetime?: 'view';
 }
+export interface AnatomyCardinalityIR extends WithSource {
+  min: number;
+  max: number | '*';
+}
+export interface AnatomyRelationIR extends WithSource {
+  kind: 'contains';
+  parent: string;
+  child: string;
+}
 export interface AnatomyRole extends WithSource {
   name: string;
   states: readonly DataField[];
   actions: readonly { name: string; params: readonly ValueType[]; source: SourceSpan }[];
   focusSelf: boolean;
+  cardinality?: AnatomyCardinalityIR;
 }
 export interface AnatomyFamilyIR extends WithSource {
   id: string;
   debugName: string;
   roles: readonly AnatomyRole[];
+  relations?: readonly AnatomyRelationIR[];
 }
 
 export interface PropFn extends WithSource {
@@ -263,12 +275,28 @@ export type { MaterialCandidate };
 /** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */
 export interface CapabilityMetaByKind {
   anatomy: { family: string; role?: string; subscriptions?: PartSubscription[] };
-  accessible: { role?: string; nameFromContent?: true };
+  accessible: {
+    role?: string;
+    nameFromContent?: true;
+    parts?: readonly { family: string; role?: string; key: string | { fn: string } }[];
+    relations?: readonly {
+      key: string;
+      target:
+        | string
+        | { fn: string }
+        | { kind: 'part'; family: string; role: string; key: string | { fn: string } };
+      mode?: 'replace' | 'append';
+    }[];
+  };
   'control-label': { kind?: 'label'; naming?: boolean; activation?: boolean };
-  focus: { publish?: string; command?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
+  'text-control': { reset?: string };
   'file-picker': { reset?: string };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  axis: {
+    regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
+  };
   material: { material?: MaterialSlot };
   'material-rule': { candidate: MaterialCandidate };
 }
@@ -323,6 +351,14 @@ export function inputFields(
       key: 'text',
       code: 'text',
       repeat: 'bool',
+      altKey: 'bool',
+      ctrlKey: 'bool',
+      metaKey: 'bool',
+      shiftKey: 'bool',
+    };
+  if (event === 'press.commit')
+    return {
+      key: 'text',
       altKey: 'bool',
       ctrlKey: 'bool',
       metaKey: 'bool',
@@ -468,6 +504,18 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
   for (const cap of body.capabilities) {
     out.push(...capabilityActionIds(cap));
     for (const input of cap.inputs) out.push(input.fn);
+    if (cap.kind === 'accessible' && cap.meta) {
+      for (const part of cap.meta.parts ?? [])
+        if (typeof part.key !== 'string') out.push(part.key.fn);
+      for (const rel of cap.meta.relations ?? []) {
+        const target = rel.target;
+        if (typeof target === 'object' && target !== null && 'kind' in target) {
+          if (typeof target.key !== 'string') out.push(target.key.fn);
+        } else if (typeof target === 'object' && target !== null && 'fn' in target) {
+          out.push(target.fn);
+        }
+      }
+    }
   }
   for (const node of viewNodes(body.view)) {
     if (node.kind === 'element')

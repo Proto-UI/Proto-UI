@@ -1,10 +1,4 @@
-import {
-  createContextKey,
-  type DefHandle,
-  type RunHandle,
-  type StyleHandle,
-  tw,
-} from '@proto.ui/core';
+import { type DefHandle, type RunHandle, type StyleHandle, tw } from '@proto.ui/core';
 import { TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
 import {
   setupShadcnStyleSelection,
@@ -12,16 +6,11 @@ import {
   type ShadcnStyleId,
   type ShadcnStyleProps,
 } from '../style-scope';
+import { TABS_LIST_VARIANT } from './visual-authoring';
+
+export { TABS_LIST_VARIANT };
 
 export const TABS_PROJECTED_STYLES = Object.freeze([...SHADCN_STYLE_IDS]);
-
-/**
- * Private transport for the upstream List `variant` prop so each Trigger rule
- * can observe `group-data-[variant=…]/tabs-list` without prop drilling.
- */
-export const TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
-  'shadcn-tabs-list-variant'
-);
 
 /** Derived visual observation only: Base remains the sole orientation/selection owner. */
 export function setupTabsVisual<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
@@ -38,15 +27,23 @@ export function setupTabsVisual<Props extends ShadcnStyleProps, Exposes = Record
   });
   const sync = (run: RunHandle<Props>) => {
     orientation.set(
-      run.context.read(TABS_CONTEXT).orientation,
+      (
+        run.context.tryRead(TABS_CONTEXT as never) as
+          | { orientation: 'horizontal' | 'vertical' }
+          | undefined
+      )?.orientation ?? 'horizontal',
       'reason: observe Base Tabs orientation for paint'
     );
     variant.set(
-      run.context.tryRead(TABS_LIST_VARIANT)?.variant ?? 'default',
+      (
+        run.context.tryRead(TABS_LIST_VARIANT as never) as
+          | { variant?: 'default' | 'line' }
+          | undefined
+      )?.variant ?? 'default',
       'reason: observe Tabs List variant for paint'
     );
   };
-  def.context.subscribe(TABS_CONTEXT, sync);
+  def.context.trySubscribe(TABS_CONTEXT as never, sync);
   def.context.trySubscribe(TABS_LIST_VARIANT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);

@@ -80,6 +80,8 @@ const web = {
     ...translated('Publish focus and focus-visible from the active surface.'),
     needsSyncRecord: true,
   },
+  focusRoving: translated('Coordinate ordered focus members and keyboard navigation.'),
+  focusEntry: translated('Delegate focus entry to tabbable descendants or self fallback.'),
   accessible: translated('Project semantic state and activation to the root surface.'),
   trigger: {
     ...emulated('Share one activation surface across logical owners.'),
@@ -130,6 +132,8 @@ const gpui = {
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native, inputs: [], metadata: [] },
+  focusRoving: missing('There is no ordered focus-roving group runtime.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: ['name', 'pressed', 'disabled', 'checked', 'selected', 'busy'],
@@ -138,7 +142,7 @@ const gpui = {
     callback: 'nullary',
   },
   trigger: missing('There is no shared activation surface binding.'),
-  'control-label': missing('There is no label association binding.'),
+  'control-label': translated('Publish the label text through the shared reference.'),
   preferences: missing('There is no preference publisher.'),
   anatomy: missing('There is no ordered role membership binding.'),
   'style-rule': {
@@ -167,11 +171,14 @@ const flutter = {
   'text-control': {
     ...native,
     inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
+    metadata: [],
     callback: 'none',
   },
   'image-view': { ...native, callback: 'none' },
   'file-picker': missing('There is no native file selection binding.'),
-  focus: native,
+  focus: { ...native, metadata: ['publish', 'command'] },
+  focusRoving: missing('There is no ordered focus-roving group binding.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: [
@@ -185,10 +192,14 @@ const flutter = {
       'valueText',
     ],
     hostLimits: { busy: 'Flutter Semantics has no busy property.' },
+    metadata: ['role', 'nameFromContent'],
     metadataValues: { role: ['button'] },
   },
   trigger: missing('There is no shared activation surface binding.'),
-  'control-label': missing('There is no label association binding.'),
+  'control-label': {
+    ...translated('Publish the label text through the shared reference.'),
+    reservedProps: ['instanceAssociations'],
+  },
   preferences: translated('Translate ambient platform preferences to portable values.'),
   anatomy: missing('There is no ordered role membership binding.'),
   'style-rule': {
@@ -227,6 +238,8 @@ export interface TargetDescription {
   readonly ownership: LanguageFacts['ownership'];
   /** Root input routing when a view composes another logical component. */
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
+  /** A component whose root is its slot can still own actions, tasks and a view lifetime. */
+  readonly slotRootOwner?: true;
   readonly realizations: Realizations;
 }
 
@@ -248,6 +261,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue3: describe({
     name: 'vue3',
     composedRootInput: 'declared-trigger',
+    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -256,6 +270,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   vue2: describe({
     name: 'vue2',
     composedRootInput: 'declared-trigger',
+    slotRootOwner: true,
     realizations: web,
     language: 'typescript',
     publication: 'synchronous',
@@ -264,11 +279,14 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   'web-components': describe({
     name: 'web-components',
     composedRootInput: 'isolated-press',
+    slotRootOwner: true,
     realizations: {
       ...webWithRenderer,
+      // The custom element itself receives what a slot root declares.
+      accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control', 'slot'] },
       'style-rule': {
         ...webWithRenderer['style-rule'],
-        roots: ['element', 'native-control', 'svg'],
+        roots: ['element', 'native-control', 'svg', 'slot'],
       },
     },
     language: 'typescript',

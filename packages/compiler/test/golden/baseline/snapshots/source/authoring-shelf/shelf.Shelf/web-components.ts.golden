@@ -16,7 +16,7 @@ type ShelfView = {
 class Shelf extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["first", "second", "appearance"]);
+        upgradeProperties(this, ["first", "second", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_first: string | undefined;
@@ -35,18 +35,18 @@ class Shelf extends HTMLElement {
         this.#in_second = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         first: string | undefined;
         second: string | undefined;
-        appearance: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "first"))
             this.first = $nextProps["first"] as string | undefined;
@@ -60,10 +60,10 @@ class Shelf extends HTMLElement {
             this.#in_second = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -117,7 +117,7 @@ class Shelf extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "Shelf.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Shelf.styleProjection")?.(Object.freeze({
                 pressed: pressed
             })));
             const child_3 = keyed.claim($renderInputs.first);
@@ -191,7 +191,7 @@ type TallyView = {
 class Tally extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["label", "appearance"]);
+        upgradeProperties(this, ["label", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_label: string | undefined;
@@ -202,17 +202,17 @@ class Tally extends HTMLElement {
         this.#in_label = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps_2($nextProps_2: Partial<{
         label: string | undefined;
-        appearance: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_2, "label"))
             this.label = $nextProps_2["label"] as string | undefined;
@@ -220,10 +220,10 @@ class Tally extends HTMLElement {
             this.#in_label = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps_2, "appearance"))
-            this.appearance = $nextProps_2["appearance"] as ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps_2, "styleProjection"))
+            this.styleProjection = $nextProps_2["styleProjection"] as ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -274,7 +274,7 @@ class Tally extends HTMLElement {
         const $render_2 = () => {
             const $renderInputs_2 = $owner_2.read();
             _root_2.removeAttribute("style");
-            Object.assign(_root_2.style, readCallback(this.#in_appearance, "Tally.appearance")?.(Object.freeze({
+            Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Tally.styleProjection")?.(Object.freeze({
                 on: on
             })));
             text_5.data = $renderInputs_2.label;

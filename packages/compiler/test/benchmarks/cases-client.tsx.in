@@ -17,15 +17,15 @@ const level = createRef<LevelOwnerHandle>();
 const tasks = createRef<TaskNamesHandle>();
 let renders = 0;
 const count = () => renders;
-function appearance() { renders++; return {}; }
-const taskAppearance: NonNullable<TaskNamesProps['appearance']> = ({ current, other }) => {
+function styleProjection() { renders++; return {}; }
+const taskStyleProjection: NonNullable<TaskNamesProps['styleProjection']> = ({ current, other }) => {
   renders++;
   // Both projections remain observable even when the label stays the same.
   return { order: current + other };
 };
 const local: SelectionControlProps = {
   controlled: false, initial: 'A', candidate: 'B', accepted: 'unused', disabled: false,
-  prefix: 'old:', appearance,
+  prefix: 'old:', styleProjection,
 };
 
 function released(read: () => unknown) {
@@ -80,7 +80,7 @@ function compositionTrace() {
   function render(key: number, hidden = false) {
     const seed = key ? { seed: 'new' } : {};
     flushSync(() => root.render(<Activity mode={hidden ? 'hidden' : 'visible'}>
-      <LevelOwner key={key === 2 ? 'replacement' : 'original'} {...seed} ref={level} appearance={appearance} />
+      <LevelOwner key={key === 2 ? 'replacement' : 'original'} {...seed} ref={level} styleProjection={styleProjection} />
     </Activity>));
   }
   const child = () => surface.querySelector('div > span')!;
@@ -136,7 +136,7 @@ const nextTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 async function taskTrace() {
   function render(key: number, hidden = false) {
     flushSync(() => root.render(<Activity mode={hidden ? 'hidden' : 'visible'}>
-      <TaskNames key={key} ref={tasks} appearance={taskAppearance} />
+      <TaskNames key={key} ref={tasks} styleProjection={taskStyleProjection} />
     </Activity>));
   }
   function state() {
@@ -219,16 +219,16 @@ async function runtime() {
       }} />))
   );
   const composition = await measure(
-    () => flushSync(() => root.render(<LevelOwner key={++key} ref={level} appearance={appearance} />)),
+    () => flushSync(() => root.render(<LevelOwner key={++key} ref={level} styleProjection={styleProjection} />)),
     (i) => {
       if (flushSync(() => level.current!.select(String(i))).status !== 'committed')
         throw new Error('Context update failed');
     }, count, 400, (i) => flushSync(() => root.render(
-      <LevelOwner key={key} ref={level} seed={i % 2 === 0 ? 'new' : 'original'} appearance={appearance} />
+      <LevelOwner key={key} ref={level} seed={i % 2 === 0 ? 'new' : 'original'} styleProjection={styleProjection} />
     ))
   );
   const loads = await measure(
-    () => flushSync(() => root.render(<TaskNames key={++key} ref={tasks} appearance={taskAppearance} />)),
+    () => flushSync(() => root.render(<TaskNames key={++key} ref={tasks} styleProjection={taskStyleProjection} />)),
     (i) => {
       begin('sample');
       finish('sample', i + 1);

@@ -1,21 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asLabelRoot,
-  type LabelRootProps,
-  type LabelRootExposes,
-} from '@proto.ui/prototypes-base/label';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asLabelRoot } from '@proto.ui/prototypes-base/label/proto';
 
-export default definePrototype<LabelRootProps, LabelRootExposes>({
+export default definePrototype({
   name: 'brutalist-label-root',
-  modules: asLabelRoot.modules,
   setup(def) {
-    const inherited = asLabelRoot();
+    asLabelRoot();
     // Passive label typography per Brutalist design contract (DM Sans 500, no shadow/motion).
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex w-fit max-w-full items-center gap-2 font-sans text-sm font-medium leading-none text-start break-words text-foreground'
-      )
-    );
-    return inherited.render;
+      ),
+    });
+    return (r) => r.el('span', {}, [r.slot()]);
   },
 });

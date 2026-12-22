@@ -2,6 +2,7 @@ import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact } from '../sourcemap.ts';
 import {
   emitVue,
+  emitVueDeclaration,
   emitVueWithSourceMap,
   type EmitVueOptions,
   type EmitVueSourceMapOptions,
@@ -13,6 +14,11 @@ export type { EmitVueOptions, EmitVueSourceMapOptions };
 /** Emit an ordinary TypeScript module of Vue 3 components from Structured HIR v6. */
 export function emitVue3(authored: ComponentIR, options: EmitVueOptions = {}): string {
   return emitVue(authored, vue3LocalBinding, options);
+}
+
+/** Emit the module that declares one Context key or anatomy family of `authored`. */
+export function emitVue3Declaration(authored: ComponentIR, declaration: string): string {
+  return emitVueDeclaration(authored, vue3LocalBinding, declaration);
 }
 
 /** Emit a Vue 3 TypeScript module alongside its Source Map v3 and authored origin table. */

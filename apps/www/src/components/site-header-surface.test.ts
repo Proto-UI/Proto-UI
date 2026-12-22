@@ -155,10 +155,9 @@ describe('native Header content inside real family projection surfaces', () => {
         expect(surface).not.toBeNull();
         expect((surface as HTMLElement).style.display).toBe('flex');
         expect((surface as HTMLElement).style.flexDirection).toBe('column');
-        expect(surface.getAttribute('data-pui-style')).toContain(
-          family === 'brutalist' ? 'rounded-base' : 'rounded-xl'
-        );
-        expect(surface.getAttribute('data-pui-style')).not.toContain('shadow-');
+        const surfaceTokens = surface.getAttribute('data-pui-style') || surface.className;
+        expect(surfaceTokens).toContain(family === 'brutalist' ? 'rounded-base' : 'rounded-xl');
+        expect(surfaceTokens).not.toContain('shadow-');
         expect(content.querySelector('a')).toBe(link);
         expect(link.getAttribute('href')).toBe('/docs/');
         expect(link.getAttribute('target')).toBe('_blank');
@@ -711,22 +710,19 @@ describe('Header menu and panel asTransition lifecycle', () => {
         participant.prepareCommit(first).publish();
         try {
           const surface = content.closest<HTMLElement>('.site-header-popup-surface')!;
+          const surfaceTokens = () => surface.getAttribute('data-pui-style') || surface.className;
           expect(header.dataset.siteMenuTransition).toBe('closed');
           expect(panel.hidden).toBe(true);
           expect(panel.inert).toBe(false);
-          expect(surface.getAttribute('data-pui-style')).toContain('surface-fade');
-          await vi.waitFor(() =>
-            expect(surface.getAttribute('data-pui-style')).toContain('opacity-0')
-          );
+          expect(surfaceTokens()).toContain('surface-fade');
+          await vi.waitFor(() => expect(surfaceTokens()).toContain('opacity-0'));
 
           disclosure.toggle();
           await vi.waitFor(() => expect(header.dataset.siteMenuTransition).toBe('entering'));
           expect(header.dataset.siteMenuOpen).toBe('true');
           expect(panel.hidden).toBe(false);
           expect(panel.inert).toBe(false);
-          await vi.waitFor(() =>
-            expect(surface.getAttribute('data-pui-style')).toContain('opacity-100')
-          );
+          await vi.waitFor(() => expect(surfaceTokens()).toContain('opacity-100'));
 
           await vi.waitFor(() => expect(header.dataset.siteMenuTransition).toBe('entered'), {
             timeout: 2000,
@@ -742,9 +738,7 @@ describe('Header menu and panel asTransition lifecycle', () => {
           expect(header.dataset.siteMenuTransition).toBe('leaving');
           expect(panel.hidden).toBe(false);
           expect(panel.inert).toBe(true);
-          await vi.waitFor(() =>
-            expect(surface.getAttribute('data-pui-style')).toContain('opacity-0')
-          );
+          await vi.waitFor(() => expect(surfaceTokens()).toContain('opacity-0'));
 
           await vi.waitFor(() => expect(header.dataset.siteMenuTransition).toBe('closed'), {
             timeout: 2000,

@@ -1,10 +1,9 @@
-import { createContextKey, definePrototype, type RunHandle, tw } from '@proto.ui/core';
+import { definePrototype, type RunHandle, tw } from '@proto.ui/core';
 import { asTabsList, TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
+import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 import type { BrutalistTabsListExposes, BrutalistTabsListProps } from './types';
 
-export const BRUTALIST_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
-  'brutalist-tabs-list-variant'
-);
+export { BRUTALIST_TABS_LIST_VARIANT };
 
 const tabsList = definePrototype<BrutalistTabsListProps, BrutalistTabsListExposes>({
   // P-BRUTALIST-TABS-LIST-ENTRY
@@ -29,12 +28,19 @@ const tabsList = definePrototype<BrutalistTabsListProps, BrutalistTabsListExpose
     const orientation = def.state.enum('brutalistTabsListVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
-    def.context.subscribe(TABS_CONTEXT, (_run, next) => {
-      orientation.set(next.orientation, 'reason: observe Base Tabs orientation for paint');
+    def.context.trySubscribe(TABS_CONTEXT as never, (_run, next) => {
+      orientation.set(
+        (next as { orientation: 'horizontal' | 'vertical' }).orientation,
+        'reason: observe Base Tabs orientation for paint'
+      );
     });
     def.lifecycle.onMounted((run) => {
       orientation.set(
-        run.context.read(TABS_CONTEXT).orientation,
+        (
+          run.context.tryRead(TABS_CONTEXT as never) as {
+            orientation: 'horizontal' | 'vertical';
+          }
+        ).orientation,
         'reason: observe Base Tabs orientation for paint'
       );
     });

@@ -361,7 +361,8 @@ test('Wave 3A element-root Brutalist primitives analyze independently, emit all 
   }
 });
 
-test('Wave 3A bare-slot Shadcn Card parts analyze independently, produce IR, and fail closed cleanly on style-rule over slot root', (t) => {
+test('Wave 3A bare-slot Shadcn Card parts analyze independently, emit natively on Web Components, and fail closed cleanly on other targets', (t) => {
+  const wcModules = [];
   for (const entry of BARE_SLOT_STYLE_RULE_ENTRIES) {
     const ir = produceFile(entry.fileName, entry.publicName, entry.exportName);
     assert.equal(ir.view.kind, 'slot');
@@ -370,6 +371,14 @@ test('Wave 3A bare-slot Shadcn Card parts analyze independently, produce IR, and
       ['gpui', emitGpui],
       ['flutter', emitFlutter],
     ]) {
+      if (targetName === 'web-components') {
+        const out = emit(ir);
+        assert.equal(typeof out, 'string');
+        assert.ok(out.length > 0, `${entry.publicName}/web-components emitted empty`);
+        wcModules.push(out);
+        t.diagnostic(`${entry.publicName}/web-components: emitted`);
+        continue;
+      }
       assert.throws(
         () => emit(ir),
         (err) => {
@@ -384,6 +393,8 @@ test('Wave 3A bare-slot Shadcn Card parts analyze independently, produce IR, and
       );
     }
   }
+  assert.equal(wcModules.length, BARE_SLOT_STYLE_RULE_ENTRIES.length);
+  typecheckNativeModule(wcModules, 'web-components');
 });
 
 test('BrutalistBadgeRoot honors tone fallback and passive boundary across all 4 Web targets', async () => {

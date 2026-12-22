@@ -5,7 +5,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useSta
 export interface ListenerErrorsProps {
     readonly onFirst?: (value: number) => void;
     readonly onSecond?: (value: number) => void;
-    readonly appearance?: (projection: ListenerErrorsProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ListenerErrorsProjection) => CSSProperties;
     readonly ref?: Ref<ListenerErrorsHandle>;
 }
 export interface ListenerErrorsProjection {
@@ -63,7 +63,7 @@ const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((_p
         increment: increment,
         announce: announce
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "ListenerErrors.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "ListenerErrors.styleProjection")?.(Object.freeze({
             current: count
         }))
     }));

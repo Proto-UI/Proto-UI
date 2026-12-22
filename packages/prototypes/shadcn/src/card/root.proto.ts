@@ -1,62 +1,88 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { setupCardRootVisual } from './visual';
-import type { ShadcnCardRootProps, ShadcnCardRootExposes } from './types';
-export const ShadcnCardRoot = definePrototype<ShadcnCardRootProps, ShadcnCardRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { type ShadcnStyleId } from '../style-scope/ids';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import { CARD_DENSITY_04 } from './authoring';
+
+const CARD_SIZE_OPTIONS = ['default', 'sm'] as const;
+
+export const ShadcnCardRoot = definePrototype({
   name: 'shadcn-card-root',
   setup(def) {
-    const { style, size } = setupCardRootVisual(def);
-    def.feedback.style.use(tw('flex flex-col bg-card text-card-foreground'));
+    const scope = setupShadcnStyleScope04(def);
+    const props = def.props.define({
+      size: {
+        type: 'enum',
+        options: CARD_SIZE_OPTIONS,
+        empty: 'fallback',
+        default: 'default',
+      },
+    });
+    def.context.provide(CARD_DENSITY_04, (read) => read.get(props.size));
+    const style = def.derive<ShadcnStyleId>('cardResolvedStyle', (read) => {
+      const next = read.get(scope);
+      return next === 'inherit' ? 'new-york-v4' : next;
+    });
+    const validate = def.action('validateCardStyle', (run) => {
+      const current = run.get(style);
+      if (current !== 'new-york-v4' && current !== 'rhea' && current !== 'luma') {
+        throw '[shadcn-card] Unsupported style';
+      }
+      if (current === 'new-york-v4' && run.get(props.size) !== 'default') {
+        throw '[shadcn-card] New York supports only default size';
+      }
+    });
+    def.observe([style, props.size], validate);
+    def.lifecycle.onCreated(validate);
+    const colorScheme = def.meta.preference('preference.colorScheme');
+
     def.rule({
-      when: (w) => w.state(style).eq('new-york-v4'),
-      intent: (i) =>
-        i.feedback.style.use(tw('gap-6 rounded-xl border border-border py-6 shadow-sm')),
+      when: () => true,
+      style: tw('flex flex-col bg-card text-card-foreground'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('rhea'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('overflow-hidden rounded-[min(var(--pui-radius-4xl),24px)] text-sm shadow-sm ring-1')
-        ),
+      when: (read) => read.get(style) === 'new-york-v4',
+      style: tw('gap-6 rounded-xl border border-border py-6 shadow-sm'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('luma'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('overflow-hidden rounded-[var(--pui-radius-4xl)] text-sm shadow-md ring-1')
-        ),
+      when: (read) => read.get(style) === 'rhea',
+      style: tw(
+        'overflow-hidden rounded-[min(var(--pui-radius-4xl),24px)] text-sm shadow-sm ring-1'
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.any(w.state(style).eq('rhea'), w.state(style).eq('luma')),
-          w.not(w.meta('colorScheme').eq('dark'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
+      when: (read) => read.get(style) === 'luma',
+      style: tw('overflow-hidden rounded-[var(--pui-radius-4xl)] text-sm shadow-md ring-1'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.any(w.state(style).eq('rhea'), w.state(style).eq('luma')),
-          w.meta('colorScheme').eq('dark')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
+      when: (read) =>
+        (read.get(style) === 'rhea' || read.get(style) === 'luma') &&
+        read.get(colorScheme) !== 'dark',
+      style: tw('ring-foreground/5'),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq('rhea'), w.state(size).eq('default')),
-      intent: (i) => i.feedback.style.use(tw('gap-5 py-5')),
+      when: (read) =>
+        (read.get(style) === 'rhea' || read.get(style) === 'luma') &&
+        read.get(colorScheme) === 'dark',
+      style: tw('ring-foreground/10'),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq('rhea'), w.state(size).eq('sm')),
-      intent: (i) => i.feedback.style.use(tw('gap-4 py-4')),
+      when: (read) => read.get(style) === 'rhea' && read.get(props.size) === 'default',
+      style: tw('gap-5 py-5'),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq('luma'), w.state(size).eq('default')),
-      intent: (i) => i.feedback.style.use(tw('gap-6 py-6')),
+      when: (read) => read.get(style) === 'rhea' && read.get(props.size) === 'sm',
+      style: tw('gap-4 py-4'),
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq('luma'), w.state(size).eq('sm')),
-      intent: (i) => i.feedback.style.use(tw('gap-4 py-4')),
+      when: (read) => read.get(style) === 'luma' && read.get(props.size) === 'default',
+      style: tw('gap-6 py-6'),
     });
-    return (r) => [r.r.slot()];
+    def.rule({
+      when: (read) => read.get(style) === 'luma' && read.get(props.size) === 'sm',
+      style: tw('gap-4 py-4'),
+    });
+    return (r) => r.slot();
   },
 });
+
+export default ShadcnCardRoot;

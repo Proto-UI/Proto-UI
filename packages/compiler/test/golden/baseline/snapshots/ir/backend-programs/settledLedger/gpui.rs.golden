@@ -63,7 +63,7 @@ mod __pui_generated {
 
     pub struct Ledger {
         props: LedgerProps,
-        appearance: Option<Box<dyn Fn(&LedgerProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&LedgerProjection, &mut Sty)>>,
         field_0: String,
         field_1: f64,
         field_2: String,
@@ -162,7 +162,7 @@ mod __pui_generated {
             };
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 field_1,
                 field_2,
@@ -172,11 +172,11 @@ mod __pui_generated {
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&LedgerProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -379,7 +379,7 @@ mod __pui_generated {
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             let disabled = self.props.locked;

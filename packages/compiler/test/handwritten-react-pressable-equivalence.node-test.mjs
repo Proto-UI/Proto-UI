@@ -145,7 +145,7 @@ async function runScenario(Component, initial, steps) {
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         hovered: projection.hovered,
         pressed: projection.pressed,
@@ -247,13 +247,7 @@ const snapshot = (state, text, renders, events) => ({
   type: 'button',
   className: 'pressable',
   renders,
-  projection: projection(
-    state.hovered,
-    state.pressed,
-    state.moves,
-    state.leaves,
-    state.commits
-  ),
+  projection: projection(state.hovered, state.pressed, state.moves, state.leaves, state.commits),
   events,
 });
 
@@ -306,12 +300,9 @@ const expectedTrace = {
     },
     {
       label: 'down-after-enable',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, pressed: true },
-        'pressed',
-        9,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, pressed: true }, 'pressed', 9, [
+        firstLeft,
+      ]),
     },
     {
       label: 'up',
@@ -327,21 +318,11 @@ const expectedTrace = {
     },
     {
       label: 'click',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, commits: 1 },
-        'hovered',
-        13,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, commits: 1 }, 'hovered', 13, [firstLeft]),
     },
     {
       label: 'detail-click',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, commits: 1 },
-        'hovered',
-        13,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, commits: 1 }, 'hovered', 13, [firstLeft]),
     },
     {
       label: 'leave-after-commit',
@@ -351,8 +332,7 @@ const expectedTrace = {
   disposed,
 };
 
-const traces = (Component) =>
-  runScenario(Component, { disabled: false }, UNCONTROLLED_STEPS);
+const traces = (Component) => runScenario(Component, { disabled: false }, UNCONTROLLED_STEPS);
 
 test('React generated Base Button transient states match an independent handwritten host', async (t) => {
   const generatedText = generatedPressable();
@@ -386,8 +366,8 @@ test('React generated Base Button transient states match an independent handwrit
 
 test('the React equivalence harness rejects extra projection work and an unguarded disabled Pressable', async () => {
   const doubledSource = handwrittenSource.replace(
-    'style: props.appearance?.(projection()),',
-    'style: (props.appearance?.(projection()), props.appearance?.(projection())),'
+    'style: props.styleProjection?.(projection()),',
+    'style: (props.styleProjection?.(projection()), props.styleProjection?.(projection())),'
   );
   assert.notEqual(doubledSource, handwrittenSource);
   const doubled = load(doubledSource, { react: React }).Pressable;

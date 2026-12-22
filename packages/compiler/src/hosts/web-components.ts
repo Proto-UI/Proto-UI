@@ -1,16 +1,16 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
-import { viewNodes, type ComponentBody } from '../ir.ts';
+import type { ComponentBody } from '../ir.ts';
 import { buttonCommit, type LoweredUnit } from '../middle.ts';
+import { ownsPublicInstance } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
-  supportsLocalModule,
   lowerLocalModule,
-  ownsPublicInstance,
   type LocalHost,
   type LocalHostBinding,
+  type DeclarationBinding,
   type LocalHostContext,
   type NativeInput,
   type NativeSignal,
@@ -31,28 +31,9 @@ import {
 } from '../emit/typescript-flow.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
-export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
-  'accessible',
-  'axis',
-  'boundary',
-  'control-label',
-  ...NATIVE_CONTROL_CAPABILITIES,
-  'focusScope',
-  'geometry',
-  'hitParticipation',
-  'material',
-  'material-rule',
-  'overlay',
-  'positioning',
-  'preferences',
-  'presence',
-  'scroll',
-  'window',
-] as const;
 let cachedDomMembers: Set<string> | undefined;
-const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
-const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
+const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
+const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -92,13 +73,7 @@ export function checkWebComponentsName(
   binding: string,
   conflict = false
 ): void {
-  if (
-    conflict ||
-    htmlElementMembers().has(name) ||
-    name === 'appearance' ||
-    name === 'setProps' ||
-    reserved.includes(name)
-  )
+  if (conflict || htmlElementMembers().has(name) || name === 'setProps' || reserved.includes(name))
     unsupportedHostName(
       'web-components',
       name,
@@ -123,14 +98,16 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   );
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
+  const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
-  for (const p of body.props) checkWebComponentsName(p.name, reserved, p.source, p.id);
-  for (const p of body.projections) checkWebComponentsName(p.name, reserved, sourceOf(p.fn), p.fn);
+  for (const p of body.props) checkWebComponentsName(p.name, hostReserved, p.source, p.id);
+  for (const p of body.projections)
+    checkWebComponentsName(p.name, hostReserved, sourceOf(p.fn), p.fn);
   for (const a of body.actions)
     checkWebComponentsName(
       a.name,
-      reserved,
+      hostReserved,
       sourceOf(a.fn),
       a.fn,
       inputs.has(a.name) && !projected.has(a.name)
@@ -138,11 +115,24 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const picker = body.capabilities.find((c) => c.kind === 'file-picker');
   const resetCmd = picker?.meta?.reset;
   if (picker && resetCmd !== undefined)
-    checkWebComponentsName(resetCmd, reserved, picker.source, body.id, inputs.has(resetCmd));
+    checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
+  const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
+  const textResetCmd = textCtrl?.meta?.reset;
+  if (textCtrl && textResetCmd !== undefined)
+    checkWebComponentsName(
+      textResetCmd,
+      hostReserved,
+      textCtrl.source,
+      body.id,
+      inputs.has(textResetCmd)
+    );
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)
-    checkWebComponentsName(focusCmd, reserved, focus.source, body.id, inputs.has(focusCmd));
+    checkWebComponentsName(focusCmd, hostReserved, focus.source, body.id, inputs.has(focusCmd));
+  const blurCmd = focus?.meta?.blurCommand;
+  if (focus && blurCmd !== undefined)
+    checkWebComponentsName(blurCmd, hostReserved, focus.source, body.id, inputs.has(blurCmd));
 }
 
 type Attributes = readonly [string, ts.Expression][];
@@ -216,7 +206,7 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
     contextRead: nativeButtonUnsupported,
     contextProvide: nativeButtonUnsupported,
     stable: nativeButtonUnsupported,
-    appearance: nativeButtonUnsupported,
+    styleProjection: nativeButtonUnsupported,
     slot: nativeButtonUnsupported,
     sync: nativeButtonUnsupported,
     get publicOwner(): never {
@@ -353,95 +343,33 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
     ir.families?.length
   )
     return;
-  const file = lowerLocalModule(unit, bindNativeButton, {
+  return lowerLocalModule(unit, bindNativeButton, {
     ...(publicName === undefined ? {} : { publicName }),
     localName: '$Element',
   });
-  if (!file) return nativeButtonUnsupported();
-  return file;
 }
 
-/** Inputs are element properties and handle members are element members. A view
- * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Root
- * accessible, control-label, focus, preferences, scroll, style-rule, trigger,
- * native-control capabilities and static prop-free child composition, including
- * composed Context graphs, lower natively; other capabilities, Context watched
- * by observers, and inputs published into local state with observers stay on
- * the existing emitter. */
-export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
+/** Inputs are element properties and handle members are element members. A view without an
+ * owner lives in its connection; an owner opens one view that outlives moves and serves the
+ * handle before the first connection. These are the two shapes that split does not carry. */
+export function webComponentsBlocker(unit: LoweredUnit): string | undefined {
   const { ir } = unit;
-  const bodies = [ir, ...ir.components];
-  return (
-    bodies.every((body) => {
-      const info = unit.bodies.get(body.id)!,
-        inputIds = new Set(body.props.map((input) => input.id)),
-        contextIds = new Set(body.consumes.map((item) => item.binding.id)),
-        nativeControls = body.capabilities.filter((cap) =>
-          NATIVE_CONTROL_CAPABILITIES.includes(
-            cap.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
-          )
-        );
-      return (
-        body.capabilities.every(
-          (use) =>
-            use.kind === 'accessible' ||
-            use.kind === 'anatomy' ||
-            use.kind === 'axis' ||
-            use.kind === 'boundary' ||
-            use.kind === 'control-label' ||
-            use.kind === 'focus' ||
-            use.kind === 'focusScope' ||
-            use.kind === 'geometry' ||
-            use.kind === 'hitParticipation' ||
-            use.kind === 'material' ||
-            use.kind === 'material-rule' ||
-            use.kind === 'overlay' ||
-            use.kind === 'positioning' ||
-            use.kind === 'preferences' ||
-            use.kind === 'presence' ||
-            use.kind === 'scroll' ||
-            use.kind === 'style-rule' ||
-            use.kind === 'trigger' ||
-            use.kind === 'window' ||
-            NATIVE_CONTROL_CAPABILITIES.includes(
-              use.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
-            )
-        ) &&
-        // Without a public owner a provided value reads inputs and consumed contexts only.
-        (ownsPublicInstance(unit, body) ||
-          body.provides.every(({ fn }) =>
-            [...info.behaviors.get(fn)!.reads].every(
-              (read) => inputIds.has(read) || contextIds.has(read)
-            )
-          )) &&
-        // The root slot is mounted through the element owner. Nested slots still
-        // bind the element's children between markers and cannot own the module.
-        (body.view.kind !== 'slot' || !ownsPublicInstance(unit, body) || body === ir) &&
-        [...viewNodes(body.view)].every(
-          (node) =>
-            node.kind === 'text' ||
-            node.kind === 'child' ||
-            node.kind === 'svg' ||
-            node.kind === 'geometry-choice' ||
-            node.kind === 'slot' ||
-            (node.kind === 'element' &&
-              (node.tag !== 'native-control' ||
-                (node === body.view && nativeControls.length === 1)))
-        )
-      );
-    }) &&
-    supportsLocalModule(unit, {
-      keyedChildren: true,
-      dynamicChildKeys: true,
-      localOnlyContextKeys: true,
-      elementActivate: true,
-      sharedControlledLocals: true,
-      anatomy: true,
-      slotRoot: true,
-      capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
-    })
-  );
+  for (const body of [ir, ...ir.components]) {
+    if (ownsPublicInstance(unit, body)) {
+      // Only the root's slot is mounted through the element owner. A nested slot binds its
+      // element's children between markers.
+      if (body.view.kind === 'slot' && body !== ir)
+        return `a composed child that owns its slot root (${body.name})`;
+      continue;
+    }
+    const inputs = new Set([
+      ...body.props.map((input) => input.id),
+      ...body.consumes.map((item) => item.binding.id),
+    ]);
+    const { behaviors } = unit.bodies.get(body.id)!;
+    if (body.provides.some(({ fn }) => [...behaviors.get(fn)!.reads].some((id) => !inputs.has(id))))
+      return `a provided value that reads local state without an owner (${body.name})`;
+  }
 }
 
 /** Every identifier the generated shell leaves unbound. Module names may not shadow one. */
@@ -588,13 +516,60 @@ function eventDeclarations(
   ];
 }
 
+const partDomain = (imports: LocalHostContext['imports'], table: string) =>
+  f.createTypeReferenceNode(
+    id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
+    [typeRef(table)]
+  );
+
+export const webComponentsDeclarations: DeclarationBinding = ({ names, imports, declarations }) => {
+  const declare = (local: string, type: ts.TypeNode, debugName: string) =>
+    declarations.push(
+      variable(
+        local,
+        f.createCallExpression(
+          id(imports.add('@proto.ui/compiler/support/elements', 'createElementContext')),
+          [type],
+          [f.createStringLiteral(debugName)]
+        )
+      )
+    );
+  return {
+    contextKey(key, value, imported) {
+      const local = imported ?? names.take(key.exportName ?? key.binding.name);
+      if (!imported) declare(local, value.type(), key.debugName);
+      if (key.exportName)
+        declarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([
+              f.createExportSpecifier(
+                false,
+                local === key.exportName ? undefined : id(local),
+                id(key.exportName)
+              ),
+            ])
+          )
+        );
+      return id(local);
+    },
+    family(table, channel, imported) {
+      if (!imported) declare(channel, partDomain(imports, table), channel);
+      return id(channel);
+    },
+  };
+};
+
 export function webComponentsLocalBinding({
   names,
   imports,
+  declarations,
   localName,
   hasOwner,
   trustedHostTypes,
 }: LocalHostContext): LocalHost {
+  const declare = webComponentsDeclarations({ names, imports, declarations });
   const refuse = (subject: string): never => {
     throw new TypeError(`The local Web Components host does not admit ${subject}.`);
   };
@@ -613,6 +588,7 @@ export function webComponentsLocalBinding({
   const attached = f.createStrictEquality(mounted, id(root));
   // Children are lowered before their parent, so names wait for the known root.
   const slotNodes = new Set<ts.Expression>();
+  const slotAttributes = new Map<ts.Expression, Attributes>();
   const elements = new Map<
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
@@ -639,7 +615,6 @@ export function webComponentsLocalBinding({
   const inputs: { name: string; type: ts.TypeNode; field: string; setField?: string }[] = [],
     fallbackSetFields = new Map<string, string>(),
     signals: NativeSignal[] = [],
-    keyDeclarations: ts.Statement[] = [],
     readers: {
       key: ts.Expression;
       type: ts.TypeNode;
@@ -781,7 +756,6 @@ export function webComponentsLocalBinding({
       return view;
     },
     declarations: () => [
-      ...keyDeclarations,
       ...(signals.length
         ? eventDeclarations(
             localName,
@@ -794,34 +768,9 @@ export function webComponentsLocalBinding({
     // Context follows the context-request protocol of the existing emitter: a key is an
     // element context, a reader subscribes on every connection, and a provider answers
     // from the element itself and notifies its subscribers when what it reads changes.
-    contextKey(key, type) {
-      const local = names.take(key.exportName ?? key.binding.name);
-      keyDeclarations.push(
-        variable(
-          local,
-          f.createCallExpression(
-            elements_('createElementContext'),
-            [type],
-            [f.createStringLiteral(key.debugName)]
-          )
-        )
-      );
-      if (key.exportName)
-        keyDeclarations.push(
-          f.createExportDeclaration(
-            undefined,
-            false,
-            f.createNamedExports([
-              f.createExportSpecifier(
-                false,
-                local === key.exportName ? undefined : id(local),
-                id(key.exportName)
-              ),
-            ])
-          )
-        );
-      const handle = id(local);
-      contextKeyTypes.set(handle, type);
+    contextKey(key, value, imported) {
+      const handle = declare.contextKey(key, value, imported);
+      contextKeyTypes.set(handle, value.type);
       return handle;
     },
     contextRead(key, type, debugName, origin, optional) {
@@ -858,7 +807,7 @@ export function webComponentsLocalBinding({
       providers.push({
         index,
         key,
-        type: contextKeyTypes.get(key) ?? refuse('a foreign Context key'),
+        type: contextKeyTypes.get(key)?.() ?? refuse('a foreign Context key'),
         // Without a public owner or Context reads, a provided value reads inputs
         // only and can answer before the connection.
         read: indirect ? undefined : read,
@@ -871,9 +820,9 @@ export function webComponentsLocalBinding({
         wrap: (view) => view,
       };
     },
-    appearance(type, origin) {
+    styleProjection(type, origin) {
       const raw = input({
-        name: 'appearance',
+        name: 'styleProjection',
         optional: true,
         type: f.createFunctionTypeNode(
           undefined,
@@ -885,9 +834,10 @@ export function webComponentsLocalBinding({
         ? raw
         : call(values('readCallback'), [raw, f.createStringLiteral(origin)]);
     },
-    slot() {
+    slot(attributes?: Attributes) {
       const handle = f.createIdentifier('slot');
       slotNodes.add(handle);
+      if (attributes?.length) slotAttributes.set(handle, attributes);
       return handle;
     },
     windowRenderItem() {
@@ -907,23 +857,9 @@ export function webComponentsLocalBinding({
       return handle;
     },
     anatomy: {
-      family(table, channel) {
-        const domainType = f.createTypeReferenceNode(
-          id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
-          [typeRef(table)]
-        );
-        keyDeclarations.push(
-          variable(
-            channel,
-            f.createCallExpression(
-              elements_('createElementContext'),
-              [domainType],
-              [f.createStringLiteral(channel)]
-            )
-          )
-        );
-        const handle = id(channel);
-        anatomyDomainTypes.set(handle, domainType);
+      family(table, channel, imported) {
+        const handle = declare.family(table, channel, imported);
+        anatomyDomainTypes.set(handle, () => partDomain(imports, table));
         return handle;
       },
       bind(channel, participant, _hint) {
@@ -936,7 +872,7 @@ export function webComponentsLocalBinding({
         anatomyProviders.push({
           index,
           channel,
-          type: anatomyDomainTypes.get(channel) ?? refuse('a foreign anatomy channel'),
+          type: anatomyDomainTypes.get(channel)?.() ?? refuse('a foreign anatomy channel'),
           domain: f.createNonNullExpression(domain),
         });
         return view;
@@ -1333,6 +1269,7 @@ export function webComponentsLocalBinding({
             key === 'aria-valuemax' ||
             key === 'aria-valuenow' ||
             key === 'aria-valuetext' ||
+            key === 'aria-orientation' ||
             (key === 'role' && !ts.isStringLiteral(value))
           ) {
             const tmp = names.take('$aria');
@@ -1358,10 +1295,11 @@ export function webComponentsLocalBinding({
               stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
             );
           // A whole replacement: properties the projection no longer sets are cleared.
-          // When geometry hooks own inline style properties (e.g. scroll overflow), clear only
-          // keys written by the previous appearance projection instead of wiping the style attribute.
+          // When geometry hooks or native image-view own inline style properties (e.g. scroll
+          // overflow or objectFit), clear only keys written by the previous appearance projection
+          // instead of wiping the style attribute.
           else if (key === 'style') {
-            if (hasGeometry) {
+            if (hasGeometry || (!svg && tag === 'img')) {
               const keys = names.take('$styleKeys'),
                 nextStyle = names.take('$style'),
                 prop = names.take('$k');
@@ -1701,7 +1639,76 @@ export function webComponentsLocalBinding({
         visitChildren(children);
       };
       const schedules = inputs.length > 0 || readers.length > 0;
+      const rootSlotTeardown: ts.Statement[] = [];
+      let hasRootSlotClasses = false;
       if (!rootSlot) create(view, root);
+      else {
+        const hostNode = f.createThis();
+        for (const [key, value] of slotAttributes.get(view) ?? []) {
+          if (key === 'className') {
+            hasRootSlotClasses = true;
+            const hostClasses = priv('#hostClasses');
+            patch.push(
+              assign(
+                hostClasses,
+                call(elements_('syncHostClasses'), [hostNode, hostClasses, value])
+              )
+            );
+            rootSlotTeardown.push(
+              assign(
+                hostClasses,
+                call(elements_('syncHostClasses'), [
+                  hostNode,
+                  hostClasses,
+                  f.createStringLiteral(''),
+                ])
+              )
+            );
+          } else if (
+            key === 'aria-rowcount' ||
+            key === 'aria-colcount' ||
+            key === 'aria-rowindex' ||
+            key === 'aria-colindex' ||
+            key === 'aria-rowspan' ||
+            key === 'aria-colspan' ||
+            key === 'aria-valuemin' ||
+            key === 'aria-valuemax' ||
+            key === 'aria-valuenow' ||
+            key === 'aria-valuetext' ||
+            key === 'aria-orientation' ||
+            (key === 'role' && !ts.isStringLiteral(value))
+          ) {
+            const tmp = names.take('$aria');
+            patch.push(
+              variable(tmp, value),
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  id(tmp),
+                  ts.SyntaxKind.EqualsEqualsEqualsToken,
+                  id('undefined')
+                ),
+                stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)])),
+                stmt(
+                  call(member(hostNode, 'setAttribute'), [
+                    f.createStringLiteral(key),
+                    call(id('String'), [id(tmp)]),
+                  ])
+                )
+              )
+            );
+            rootSlotTeardown.push(
+              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
+            );
+          } else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-')) {
+            (key === 'role' || key === 'data-pui-a11y-actions' ? build : patch).push(
+              stmt(call(member(hostNode, 'setAttribute'), [f.createStringLiteral(key), value]))
+            );
+            rootSlotTeardown.push(
+              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
+            );
+          } else refuse(`the ${key} attribute on slot root`);
+        }
+      }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
       if (hoistedRenderInputs.length || syncOnRender)
@@ -1795,6 +1802,20 @@ export function webComponentsLocalBinding({
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
       const shell: ts.ClassElement[] = [];
+      if (hasRootSlotClasses) {
+        shell.push(
+          f.createPropertyDeclaration(
+            undefined,
+            f.createPrivateIdentifier('#hostClasses'),
+            undefined,
+            f.createTypeOperatorNode(
+              ts.SyntaxKind.ReadonlyKeyword,
+              f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
+            ),
+            f.createArrayLiteralExpression([])
+          )
+        );
+      }
       // Readers subscribe per connection under the element's epoch, which a nested
       // connection or disconnection during delivery advances.
       const version = names.take('$epoch');
@@ -1997,6 +2018,7 @@ export function webComponentsLocalBinding({
               stmt(call(member(participant, 'bind'), [id('undefined')]))
             ),
             ...retireExtras,
+            ...rootSlotTeardown,
             ...retire,
           ],
           done = names.take('$created'),
@@ -2491,7 +2513,7 @@ export function webComponentsLocalBinding({
           ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
           ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
           ...(draws ? [stmt(call(id(render)))] : []),
-          ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
+          ...(bind ? [stmt(call(id(bind.name), [rootSlot ? f.createThis() : id(root)]))] : []),
         ];
         retired = [
           ...unsubscribe(true),
@@ -2499,6 +2521,7 @@ export function webComponentsLocalBinding({
           ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(reconnectRender ? [assign(priv('#rerender'), id('undefined'))] : []),
           ...(unslot ? clearSlot(unslot) : []),
+          ...rootSlotTeardown,
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
         ];
@@ -2600,7 +2623,7 @@ export function webComponentsLocalBinding({
               ),
             ]
           : []),
-        ...(liveViewPublishes.length && name !== 'appearance' && name !== 'renderItem'
+        ...(liveViewPublishes.length && name !== 'styleProjection' && name !== 'renderItem'
           ? [
               stmt(
                 f.createCallChain(
@@ -2630,7 +2653,7 @@ export function webComponentsLocalBinding({
           : []),
         ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
         ...(inputObserver &&
-        name !== 'appearance' &&
+        name !== 'styleProjection' &&
         name !== 'preferenceSource' &&
         name !== 'materialProvider' &&
         name !== 'instanceAssociations' &&

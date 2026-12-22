@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   createProtoProgram,
@@ -6,7 +7,11 @@ import {
   type ProtoDiagnostic,
   type ProtoSourceClosure,
 } from '@proto.ui/compiler/frontend';
-import { produceComponentIR, type ComponentProduction } from '@proto.ui/compiler/producer';
+import {
+  produceComponentIR,
+  type ComponentProduction,
+  type DeclarationSite,
+} from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
 import type { ProtoTarget } from './config.ts';
@@ -50,9 +55,29 @@ export type Compilation = {
    * with what the compile saw there. */
   dependencies: Map<string, Seen>;
 } & (
-  | { ok: true; name: string; text: string; boundExterns?: string[] }
+  | {
+      ok: true;
+      name: string;
+      text: string;
+      boundExterns?: string[];
+      /** Modules this one imports for its Context keys and anatomy families. */
+      shared?: SharedModule[];
+    }
   | { ok: false; failure: FailureKind; diagnostics: UnitDiagnostic[] }
 );
+
+/** A module that declares one Context key or anatomy family. Every unit that uses the
+ * declaration imports this module, so parts compiled into separate files find each other. */
+export interface SharedModule {
+  /** Absolute path of the source file with the declaration. */
+  source: string;
+  /** The constant that holds it there. */
+  exportName: string;
+  /** File name without extension. Two packages can use one constant name, and two targets
+   * can write one directory, so it ends in a hash of the source path and target. */
+  name: string;
+  text: string;
+}
 
 /** The extension of the host source each target prints. */
 export const OUTPUT_EXTENSIONS = Object.fromEntries(
@@ -68,28 +93,33 @@ const emitters: {
   [Target in ProtoTarget]: (
     component: Component,
     project: Pick<Project, 'bindings' | 'minimumReact'>,
-    trustedHostTypes: boolean
+    trustedHostTypes: boolean,
+    shared: ReadonlyMap<string, string>
   ) => Promise<string>;
 } = {
-  react: async (component, { bindings, minimumReact }, trustedHostTypes) =>
+  react: async (component, { bindings, minimumReact }, trustedHostTypes, shared) =>
     (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
       bindings: bindings.react,
+      shared,
       trustedHostTypes,
       ...(minimumReact === undefined ? {} : { minimumReact }),
     }),
-  vue3: async (component, { bindings }, trustedHostTypes) =>
+  vue3: async (component, { bindings }, trustedHostTypes, shared) =>
     (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
       bindings: bindings.vue3,
+      shared,
       trustedHostTypes,
     }),
-  vue2: async (component, { bindings }, trustedHostTypes) =>
+  vue2: async (component, { bindings }, trustedHostTypes, shared) =>
     (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
       bindings: bindings.vue2,
+      shared,
       trustedHostTypes,
     }),
-  'web-components': async (component, { bindings }, trustedHostTypes) =>
+  'web-components': async (component, { bindings }, trustedHostTypes, shared) =>
     (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
       bindings: bindings['web-components'],
+      shared,
       trustedHostTypes,
     }),
   // Direct TS -> GPUI Rust emitter on Structured HIR v6.
@@ -102,6 +132,40 @@ const emitters: {
       bindings: bindings.flutter,
     }),
 };
+
+/** Targets that print shared declarations as modules of their own. */
+const declarationEmitters: {
+  [Target in ProtoTarget]?: () => Promise<(component: Component, id: string) => string>;
+} = {
+  react: async () => (await import('@proto.ui/compiler/targets/react')).emitReactDeclaration,
+  vue3: async () => (await import('@proto.ui/compiler/targets/vue3')).emitVue3Declaration,
+  vue2: async () => (await import('@proto.ui/compiler/targets/vue2')).emitVue2Declaration,
+  'web-components': async () =>
+    (await import('@proto.ui/compiler/targets/web-components')).emitWebComponentsDeclaration,
+};
+
+async function sharedModules(
+  project: Project,
+  target: ProtoTarget,
+  component: Component,
+  declarations: ReadonlyMap<string, DeclarationSite>
+): Promise<Map<string, SharedModule>> {
+  const modules = new Map<string, SharedModule>();
+  const emit = declarations.size ? await declarationEmitters[target]?.() : undefined;
+  if (!emit) return modules;
+  for (const [id, { fileName, name }] of declarations) {
+    const source = path.normalize(fileName);
+    const from = path.relative(project.root, source).split(path.sep).join('/');
+    const hash = createHash('sha256').update(`${from}@${target}`).digest('hex').slice(0, 8);
+    modules.set(id, {
+      source,
+      exportName: name,
+      name: `${name}-${hash}`,
+      text: emit(component, id),
+    });
+  }
+  return modules;
+}
 
 function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
   const at = diagnostic.location;
@@ -181,7 +245,13 @@ export async function compileUnit(
       return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
     }
     const component = result.component;
-    const text = await emitters[unit.target](component, project, unit.trustedHostTypes);
+    const shared = await sharedModules(project, unit.target, component, result.declarations);
+    const text = await emitters[unit.target](
+      component,
+      project,
+      unit.trustedHostTypes,
+      new Map([...shared].map(([id, { name }]) => [id, `./${name}`]))
+    );
     const boundExterns =
       audit && component.externs.length
         ? [
@@ -192,7 +262,14 @@ export async function compileUnit(
             ),
           ].sort()
         : undefined;
-    return { ...paths, ok: true, name: component.name, text, boundExterns };
+    return {
+      ...paths,
+      ok: true,
+      name: component.name,
+      text,
+      boundExterns,
+      shared: [...shared.values()],
+    };
   } catch (error) {
     if (error instanceof ProtoProjectError) {
       return {

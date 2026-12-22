@@ -88,7 +88,17 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.geometry` samples a plain HTML root after a host commit. If the host skips revision 1 and commits revision 2, an `exact` request for 1 receives `superseded`. An `at-least` request for 1 receives `acknowledged` with revision 2. Hidden roots report zero dimensions. A detached root reports `host-unavailable` to outstanding requests. The other view declarations can use an implicit revision. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt)
 
-`def.view.axis` uses pointer capture and the starting dimensions to report movement. `def.view.scroll` measures the viewport and applies a normalized position.
+`def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
+
+### Parts in separate files
+
+The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
+
+**Known gap:** GPUI and Flutter still print a private copy of each key and family, so parts there have to be compiled into one module.
+
+### Scroll and other geometry
+
+`def.view.scroll` measures the viewport and applies a normalized position.
 
 ### Caller-rendered window rows
 
@@ -131,7 +141,7 @@ GPUI also executes committed observers, mounted-epoch cleanup and dynamic contro
 
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
-GPUI supports ordered style rules and bounded focus/accessibility capabilities. The richer trait bindings used here, including Trigger and control-label associations, retain source-bound `host-lowering` diagnostics. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
+GPUI supports ordered style rules and bounded focus/accessibility capabilities. Trigger retains a source-bound `host-lowering` diagnostic. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
 
 ### Root bindings on the native hosts
 

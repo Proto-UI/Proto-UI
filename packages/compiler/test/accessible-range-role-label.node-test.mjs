@@ -574,6 +574,130 @@ test('live DOM projection across React, Vue 3, Vue 2, and Web Components for ran
   }
 });
 
+test('Web Components removes withdrawable aria-orientation and range attributes when undefined or empty', async () => {
+  const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
+  const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
+
+  const sepCode = emitWebComponents(irs.SeparatorDynamicRole);
+  typecheckNativeModule(sepCode, 'web-components');
+  assert.match(sepCode, /removeAttribute\("aria-orientation"\)/);
+  assert.doesNotMatch(sepCode, /setAttribute\("aria-orientation",[^)]*"undefined"/);
+
+  const sliderCode = emitWebComponents(irs.SliderRange);
+  typecheckNativeModule(sliderCode, 'web-components');
+  for (const attr of [
+    'aria-valuemin',
+    'aria-valuemax',
+    'aria-valuenow',
+    'aria-valuetext',
+    'aria-orientation',
+  ]) {
+    assert.match(sliderCode, new RegExp(`removeAttribute\\("${attr}"\\)`), attr);
+  }
+
+  // Exercise empty-string orientation withdrawal in live DOM on Web Components
+  // (mirrors Base Separator setting orientation to '' when decorative=true).
+  const src = { file: 'withdrawable-orientation.proto.ts', start: 0, end: 1 };
+  const bind = (id, type) => ({ id, name: id, type, source: src });
+  const withdrawableOrientationIR = {
+    version: 6,
+    id: 'withdrawable-orientation',
+    name: 'WithdrawableOrientation',
+    source: src,
+    props: [
+      { ...bind('decorative', 'bool'), default: { kind: 'bool', value: true } },
+      {
+        ...bind('orientation', 'text'),
+        options: ['horizontal', 'vertical'],
+        default: { kind: 'text', value: 'horizontal' },
+      },
+    ],
+    consumes: [],
+    provides: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    tasks: [],
+    created: [],
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    capabilities: [
+      {
+        kind: 'accessible',
+        source: src,
+        inputs: [
+          { name: 'role', fn: 'roleFn' },
+          { name: 'orientation', fn: 'orientFn' },
+        ],
+      },
+    ],
+    behaviors: [
+      {
+        binding: bind('roleFn', 'text'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['decorative'],
+        body: [
+          {
+            kind: 'return',
+            source: src,
+            value: {
+              kind: 'cond',
+              test: { kind: 'prop', id: 'decorative' },
+              then: { kind: 'lit', value: { kind: 'text', value: '' } },
+              else: { kind: 'lit', value: { kind: 'text', value: 'separator' } },
+            },
+          },
+        ],
+      },
+      {
+        binding: bind('orientFn', 'text'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['decorative', 'orientation'],
+        body: [
+          {
+            kind: 'return',
+            source: src,
+            value: {
+              kind: 'cond',
+              test: { kind: 'prop', id: 'decorative' },
+              then: { kind: 'lit', value: { kind: 'text', value: '' } },
+              else: { kind: 'prop', id: 'orientation' },
+            },
+          },
+        ],
+      },
+    ],
+    view: { kind: 'element', tag: 'div', source: src, children: [] },
+  };
+  const withdrawCode = emitWebComponents(withdrawableOrientationIR);
+  typecheckNativeModule(withdrawCode, 'web-components');
+
+  const sep = await mountCompiled(
+    'web-components',
+    withdrawCode,
+    'WithdrawableOrientation',
+    { decorative: true, orientation: 'vertical' },
+    ''
+  );
+  try {
+    assert.equal(sep.rootEl().hasAttribute('role'), false);
+    assert.equal(sep.rootEl().hasAttribute('aria-orientation'), false);
+    await sep.setProps({ decorative: false, orientation: 'vertical' });
+    assert.equal(sep.rootEl().getAttribute('role'), 'separator');
+    assert.equal(sep.rootEl().getAttribute('aria-orientation'), 'vertical');
+    await sep.setProps({ decorative: true, orientation: 'vertical' });
+    assert.equal(sep.rootEl().hasAttribute('role'), false);
+    assert.equal(sep.rootEl().hasAttribute('aria-orientation'), false);
+  } finally {
+    await sep.dispose();
+  }
+});
+
 test('live dynamic BoolIn control-label toggles aria-labelledby and pointer activation across React, Vue 3, Vue 2, and Web Components', async () => {
   for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
     const labelCode = emit(irs.DynamicControlLabel);
@@ -687,7 +811,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
   }
 });
 
-test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail closed on unsupported range, orientation, dynamic role, and control-label inputs', () => {
+test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail closed on unsupported range, orientation, and dynamic role inputs', () => {
   const flutterValueTextIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -706,12 +830,11 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
   assert.match(flutterDart, /Semantics\(/);
   assert.match(flutterDart, /value:.*\.isEmpty \? null :/);
 
-  // Flutter fails closed cleanly on range bounds, orientation, dynamic role, and control-label.
+  // Flutter fails closed cleanly on range bounds, orientation, and dynamic role.
   for (const [label, ir] of [
     ['valueMin/valueMax/valueNow', irs.MeterRange],
     ['orientation', irs.SliderRange],
     ['dynamic role', irs.LiveRegionDynamicRole],
-    ['control-label', irs.DynamicControlLabel],
   ]) {
     const stripped = structuredClone(ir);
     if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;
@@ -726,13 +849,12 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
     );
   }
 
-  // GPUI fails closed cleanly on all new range/orientation/valueText/dynamic-role/control-label inputs.
+  // GPUI fails closed cleanly on all new range/orientation/valueText/dynamic-role inputs.
   for (const [label, ir] of [
     ['valueText', flutterValueTextIr],
     ['valueMin/valueMax/valueNow', irs.MeterRange],
     ['orientation', irs.SliderRange],
     ['dynamic role', irs.LiveRegionDynamicRole],
-    ['control-label', irs.DynamicControlLabel],
   ]) {
     const stripped = structuredClone(ir);
     if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;

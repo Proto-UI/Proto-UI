@@ -16,7 +16,7 @@ export interface ProbeHandle extends ProbeProjection {
 const Probe = defineComponent({
     name: "Probe",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ProbeProjection) => CSSProperties>,
             default: undefined
         }
@@ -46,7 +46,7 @@ const Probe = defineComponent({
             exercise: exercise
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
                 count: count
             }))
         }, []);

@@ -185,7 +185,7 @@ mod __pui_generated {
 
     pub struct ObserverProbe {
         props: ObserverProbeProps,
-        appearance: Option<Box<dyn Fn(&ObserverProbeProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&ObserverProbeProjection, &mut Sty)>>,
         field_0: bool,
         field_1: bool,
         field_2: f64,
@@ -294,7 +294,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     field_1,
                     field_2,
@@ -314,12 +314,12 @@ mod __pui_generated {
             }))
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&ObserverProbeProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
         ) {
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -353,7 +353,7 @@ mod __pui_generated {
 
         fn __pui_release(&mut self, app: &mut g::App) {
             self.publication.retire(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
@@ -811,7 +811,7 @@ mod __pui_generated {
                 .id(("ObserverProbe", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);

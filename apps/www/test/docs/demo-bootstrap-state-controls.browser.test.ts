@@ -104,6 +104,11 @@ function host(runtime: string) {
   return page.locator(`[data-runtime-host="${runtime}"]`);
 }
 function part(runtime: string, ref: string) {
+  if (ref === 'toggle' || ref === 'toggleControlled') {
+    return host(runtime).locator(
+      `[data-demo-ref="${ref}"][role="button"], [data-demo-ref="${ref}"] [role="button"]`
+    );
+  }
   return host(runtime).locator(`[data-demo-ref="${ref}"]`);
 }
 async function setProps(runtime: string, ref: string, props: Record<string, unknown>) {
@@ -760,7 +765,8 @@ describe.skipIf(!enabled).sequential('Bootstrap state-controls exact-head browse
           stage: 'activation-shadow-before-assertion',
           raised,
           activated,
-          styleTokens: await toggle.getAttribute('data-pui-style'),
+          styleTokens:
+            (await toggle.getAttribute('data-pui-style')) || (await toggle.getAttribute('class')),
         });
         expect((await paint(toggle)).shadow).not.toBe(raised.shadow);
         expect(activated.image).toBe('none');

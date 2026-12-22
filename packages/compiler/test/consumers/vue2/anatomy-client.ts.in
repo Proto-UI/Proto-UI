@@ -9,7 +9,7 @@ const root = new Vue({
     function group(name: string, rows: string[]): VNode {
       return h(
         Group,
-        { key: name, ref: name, props: { wrap: options.wrap, appearance: groupStyle } },
+        { key: name, ref: name, props: { wrap: options.wrap, styleProjection: groupStyle } },
         [
           h(
             'div',
@@ -20,7 +20,7 @@ const root = new Vue({
                 props: {
                   label,
                   disabled: options.disabled.includes(label),
-                  appearance: choiceStyle,
+                  styleProjection: choiceStyle,
                 },
               })
             )

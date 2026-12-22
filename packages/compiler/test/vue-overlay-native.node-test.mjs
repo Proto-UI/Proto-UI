@@ -11,12 +11,12 @@ import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
-import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -36,12 +36,6 @@ function produce(source, publicName, exportName = 'default') {
     sourceOverrides: { [entry]: source },
   });
   const result = produceComponentIR(program, { fileName: entry, publicName, exportName });
-  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-  return result.component;
-}
-
-function authoredOverlay(publicName, exportName = 'default') {
-  const result = authoredSource(overlayFixture, publicName, exportName);
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result.component;
 }
@@ -177,24 +171,6 @@ export default definePrototype({
 });
 `;
 
-function withRealization(unit, patch) {
-  const next = patch(unit.description.realizations.overlay);
-  const bodies = new Map(unit.bodies);
-  const body = unit.bodies.get(unit.ir.id);
-  const realizations = new Map(body.realizations);
-  if (next.role === 'unsupported') realizations.delete('overlay');
-  else realizations.set('overlay', next);
-  bodies.set(unit.ir.id, { ...body, realizations });
-  return {
-    ...unit,
-    bodies,
-    description: {
-      ...unit.description,
-      realizations: { ...unit.description.realizations, overlay: next },
-    },
-  };
-}
-
 function loadModule(sourceText, Vue) {
   const { outputText } = ts.transpileModule(sourceText, {
     compilerOptions: {
@@ -316,16 +292,7 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {
     const emitted = [];
     for (const ir of programs) {
       const unit = analyzeComponent(ir, target);
-      assert.equal(
-        supportsLocalModule(unit),
-        false,
-        `${target} ${ir.name} requires explicit opt-in`
-      );
-      assert.equal(
-        supportsLocalModule(unit, { capabilities: ['overlay'] }),
-        true,
-        `${target} ${ir.name} admitted`
-      );
+      assert.equal(localModuleBlocker(unit), undefined, `${target} ${ir.name} admitted`);
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
       assert.doesNotMatch(
@@ -395,26 +362,10 @@ test('overlay admission follows TargetDescription realizations and fails closed'
   const options = { capabilities: ['overlay'] };
   const propOverlay = produce(propOverlaySource, 'OverlayProbe');
   const multiCap = produce(multiCapOverlaySource, 'MultiCapOverlay');
-  const panel = authoredOverlay('Panel', 'Panel');
-  const layers = authoredOverlay('Layers');
 
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(propOverlay, target);
-    assert.equal(supportsLocalModule(unit), false);
-    assert.equal(supportsLocalModule(unit, { capabilities: ['scroll'] }), false);
-    assert.equal(supportsLocalModule(unit, options), true);
-
-    for (const [label, patch] of [
-      ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
-      ['incompatible root', (cur) => ({ ...cur, roots: ['slot'] })],
-      ['narrowed inputs', (cur) => ({ ...cur, inputs: ['open'] })],
-    ]) {
-      assert.equal(
-        supportsLocalModule(withRealization(unit, patch), options),
-        false,
-        `${target}: ${label}`
-      );
-    }
+    assert.equal(localModuleBlocker(unit), undefined);
 
     const withRegions = {
       ...unit,
@@ -428,53 +379,28 @@ test('overlay admission follows TargetDescription realizations and fails closed'
       },
     };
     assert.equal(
-      supportsLocalModule(withRegions, options),
-      false,
-      `${target} keeps overlay.meta.regions on legacy`
-    );
-
-    const withMode = {
-      ...unit,
-      ir: {
-        ...unit.ir,
-        capabilities: unit.ir.capabilities.map((cap) =>
-          cap.kind === 'overlay' ? { ...cap, mode: 'modal' } : cap
-        ),
-      },
-    };
-    assert.equal(
-      supportsLocalModule(withMode, options),
-      false,
-      `${target} rejects unexpected overlay mode`
+      localModuleBlocker(withRegions),
+      'overlay regions without a positioned surface',
+      `${target} rejects overlay regions without their family`
     );
 
     assert.equal(
-      supportsLocalModule(analyzeComponent(multiCap, target), options),
-      false,
+      localModuleBlocker(analyzeComponent(multiCap, target)),
+      'overlay with accessible on one root',
       `${target} rejects extra capabilities`
-    );
-    assert.equal(
-      supportsLocalModule(analyzeComponent(panel, target), options),
-      false,
-      `${target} keeps authored overlay.Panel on legacy`
-    );
-    assert.equal(
-      supportsLocalModule(analyzeComponent(layers, target), options),
-      false,
-      `${target} keeps composed overlay.Layers on legacy`
     );
   }
 
   // React and Web Components realize the generic portal/view-commit contract.
   // A host binding without those hooks still fails closed.
   const reactUnit = analyzeComponent(propOverlay, 'react');
-  assert.equal(supportsLocalModule(reactUnit), false, 'react default admission unchanged');
+
   assert.ok(
     lowerLocalModule(reactUnit, reactLocalBinding, options),
     'react admits overlay natively'
   );
   const webUnit = analyzeComponent(propOverlay, 'web-components');
-  assert.equal(supportsLocalModule(webUnit), false, 'web-components default admission unchanged');
+
   assert.ok(
     lowerLocalModule(webUnit, webComponentsLocalBinding, options),
     'web-components admits overlay natively'

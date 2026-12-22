@@ -30,6 +30,7 @@ import {
   type Expr,
   type ProtoTarget,
   type SourceSpan,
+  type ViewNode,
   type Stmt,
   type ValueType,
 } from './ir.ts';
@@ -104,6 +105,69 @@ export interface InputPublication {
   /** Inputs and local fields whose observers compare across this publication. */
   bindings: readonly string[];
 }
+/**
+ * A body's part in a control-label association. The partner is whichever participant holds the
+ * same reference at run time; everything else about the part is decided here, once.
+ */
+export interface ControlLabelFact {
+  readonly source: SourceSpan;
+  /** Only a declared label labels. Every other participant is a target. */
+  readonly role: 'label' | 'target';
+  /** What a label does for its target: fixed, or decided by a behavior. Never set on a target. */
+  readonly naming: boolean | { readonly fn: string };
+  readonly activation: boolean | { readonly fn: string };
+  /** The target entry that a label's activation runs. */
+  readonly activate?: string;
+  /** The body's authored accessible name. It wins over an associated one when it is not empty. */
+  readonly authoredName?: string;
+  /** The text that the body itself renders, in order. */
+  readonly text: readonly Extract<ViewNode, { kind: 'text' }>[];
+  /** The first view node whose text another component or the caller supplies. */
+  readonly opaqueText?: ViewNode;
+  /** The first descendant, or own press input, that takes a press before the label would. */
+  readonly ownPress?: SourceSpan;
+  readonly nestedPress?: SourceSpan;
+}
+
+function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
+  const cap = capabilityOf(body.capabilities, 'control-label');
+  if (!cap) return undefined;
+  const label = cap.meta?.kind === 'label';
+  const input = (use: CapabilityUse | undefined, name: string) =>
+    use?.inputs.find((entry) => entry.name === name)?.fn;
+  const option = (name: 'naming' | 'activation') => {
+    const fn = label ? input(cap, name) : undefined;
+    return fn ? { fn } : label && cap.meta?.[name] === true;
+  };
+  const nodes = [...viewNodes(body.view)];
+  const root = body.view.kind === 'element' ? body.view : undefined;
+  return {
+    source: cap.source,
+    role: label ? 'label' : 'target',
+    naming: option('naming'),
+    activation: option('activation'),
+    activate: cap.callback,
+    authoredName: input(capabilityOf(body.capabilities, 'accessible'), 'name'),
+    text: nodes.filter((node) => node.kind === 'text'),
+    opaqueText: nodes.find((node) => node.kind === 'child' || node.kind === 'slot'),
+    ownPress:
+      root && (root.activate || root.tag === 'button')
+        ? root.source
+        : (
+            body.connections?.find((use) => !use.scope && use.event.startsWith('press.')) ??
+            body.capabilities?.find((use) => use.kind === 'accessible' && use.callback)
+          )?.source,
+    nestedPress: nodes.find(
+      (node) =>
+        node !== root &&
+        (node.kind === 'child' ||
+          node.kind === 'slot' ||
+          (node.kind === 'element' &&
+            (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control')))
+    )?.source,
+  };
+}
+
 export interface BodyAnalysis {
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
@@ -134,6 +198,7 @@ export interface BodyAnalysis {
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
+  controlLabel?: ControlLabelFact;
 }
 /** A context key a mounted body needs from its scope: its own read, or one of a composed
  * descendant's reads that the body does not provide itself. */
@@ -1105,6 +1170,7 @@ function selectBody(
         ? publicationCells(body, behaviors, observedFields, controlled)
         : [],
     observers,
+    controlLabel: controlLabelFact(body),
   };
 }
 

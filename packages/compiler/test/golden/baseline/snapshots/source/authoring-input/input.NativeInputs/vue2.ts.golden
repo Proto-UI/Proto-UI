@@ -55,7 +55,7 @@ const NativeInputs = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "NativeInputs",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -286,7 +286,7 @@ const NativeInputs = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm, NativeInputsKey, {
             value: {
                 render: (h: CreateElement): VNode => h("button", {
-                    style: readCallback($vm.appearance, "NativeInputs.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
                         eligible: stateCell.value["st_eligible:1"]
                     })),
                     attrs: {

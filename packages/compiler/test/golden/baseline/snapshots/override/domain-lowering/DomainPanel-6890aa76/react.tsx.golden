@@ -7,7 +7,7 @@ import { readBool, readCallback, readText } from "@proto.ui/compiler/support/val
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface DomainPanelProps {
     readonly preferenceSource?: WebPreferenceSource;
-    readonly appearance?: (projection: DomainPanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: DomainPanelProjection) => CSSProperties;
     readonly ref?: Ref<DomainPanelHandle>;
 }
 export interface DomainPanelProjection {
@@ -99,7 +99,7 @@ const DomainPanel = forwardRef<DomainPanelHandle, DomainPanelProps>((props, ref)
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
-        style: readCallback(props.appearance, "DomainPanel.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "DomainPanel.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,
             contrast: preference_contrast,
