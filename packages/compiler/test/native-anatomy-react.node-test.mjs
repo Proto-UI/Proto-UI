@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -341,9 +340,7 @@ async function typecheckAndBundle(root, files, entryFile) {
   return bundle.outputFiles[0].text;
 }
 
-test('native React anatomy lowering produces synthetic TypeScript without legacy emitter or CodeWriter', async (t) => {
-  assert.equal(existsSync(new URL('../src/emit/react.ts', import.meta.url)), false);
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
+test('native React anatomy lowering produces synthetic TypeScript', async (t) => {
   const selectorIr = await authored(t, selectorSource, 'Selector');
   const deckIr = await authored(t, deckSource, 'Deck');
 

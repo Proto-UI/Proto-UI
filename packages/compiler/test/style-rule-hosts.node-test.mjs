@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
-import { existsSync } from 'node:fs';
+import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
 import { reversedStyleRuleSource, styleRuleSource } from './fixtures/style-rule-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -49,12 +49,24 @@ async function traceRules({ target, name }) {
   return out;
 }
 
+test('a preferences capability beside a style rule fails closed in every native host', () => {
+  const overlay = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
+  const { component } = authoredSource(overlay, 'Search', 'Search');
+  const [rule] = component.capabilities;
+  assert.equal(rule.kind, 'style-rule');
+  const preferences = { kind: 'preferences', inputs: [], source: rule.source };
+  const mixed = { ...component, capabilities: [...component.capabilities, preferences] };
+  for (const target of nativeInputTargets) {
+    assert.doesNotThrow(() => emitters[target](component), target);
+    assert.throws(() => emitters[target](mixed), /no legacy fallback/, target);
+  }
+});
+
 test('root style rules merge by group in authored order and withdraw in every native host', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const target of nativeInputTargets)
     await t.test(target, async () => {
-      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       const authored = emitters[target](styleRuleSource());
       const modules = {
         authored,

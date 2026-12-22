@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -409,8 +408,6 @@ function mountWatchedContext(window, target, Vue, Provider, THEME, initial) {
 }
 
 test('native Vue input frames keep multi-prop sync observers atomic', async (t) => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-
   const window = withDom(t);
   const badgeIr = authoredBadgeSource().component;
   const fixedIr = fixedLastProbe();

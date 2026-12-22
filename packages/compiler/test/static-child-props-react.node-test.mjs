@@ -12,7 +12,6 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { existsSync } from 'node:fs';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -288,7 +287,6 @@ test('static keyed React children forward declared props through the native AST 
   const component = await authored(t, tabsSource, 'StaticTabsOwner');
   const unit = analyzeComponent(component, 'react');
   assert.equal(supportsLocalModule(unit, true), true);
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(StaticTabPanel,\s*\{\s*key:\s*"panel",\s*requested:\s*/);

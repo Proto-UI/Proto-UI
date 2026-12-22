@@ -11,7 +11,6 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -204,8 +203,6 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   // Vue 2 rejects multiple controlled models at host validation; Vue 3 lowers natively.
   assert.throws(() => emitVue2(sharedIr), { code: 'host-lowering' });
   assert.match(emitVue3(sharedIr), /SharedControlled/);
-
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const ast = lowerLocalModule(reactUnit, (ctx) => reactLocalBinding(ctx, true), {
     identifierExports: true,

@@ -1,19 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 
-test('the local counter compiles for Web Components without the old emitter or CodeWriter', async (t) => {
-  assert.equal(
-    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
-    false,
-    'legacy emit/web-components.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('the local counter compiles for Web Components', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');

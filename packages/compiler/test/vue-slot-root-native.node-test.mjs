@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -304,7 +303,7 @@ function mountEpochVue2(Vue, window, Component, events) {
   };
 }
 
-test('Vue 3 and Vue 2 lower owned slot-root components natively without legacy fallback', async (t) => {
+test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
   const window = new Window({ url: 'http://localhost/' });
   const names = [
     'window',
@@ -339,8 +338,6 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively without legacy f
     ['vue2', emitVue2],
   ]) {
     await t.test(target, async (t) => {
-      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
-
       const controllerIr = slotControllerProgram();
       const epochIr = slotEpochProgram();
       const connectedIr = connectedSlotProgram();

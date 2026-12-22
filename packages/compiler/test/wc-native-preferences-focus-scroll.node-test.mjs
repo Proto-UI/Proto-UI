@@ -3,7 +3,7 @@
 // happy-dom runtime behavior (subscription lifecycle, move preservation, focus
 // commands/eligibility, scroll geometry commits, anchor preservation, and teardown).
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
@@ -215,18 +215,7 @@ const flush = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-test('preferences, focus, and scroll lower natively on Web Components without legacy fallback', async (t) => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
-    false,
-    'legacy emit/web-components.ts must stay deleted'
-  );
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('preferences, focus, and scroll lower natively on Web Components', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
   const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');

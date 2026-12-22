@@ -6,6 +6,7 @@ import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const source = new URL('./fixtures/authoring-anatomy/selector.proto.ts.txt', import.meta.url);
 async function exercise(page, portal) {
@@ -115,6 +116,7 @@ async function exercise(page, portal) {
 test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦点服从最近根', async (t) => {
   const result = authoredSource(source, 'Selector');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const authored = structuredClone(result.component);
   // Force the segment to fail after it stages a state change, a part action and a focus request.
   const owner = result.component.components.find((body) => body.name === 'Group');
   const discard = owner.behaviors.find(
@@ -128,6 +130,7 @@ test('同族部件在五条宿主路径按 key 重排，公开调用与键盘焦
   t.after(() => browser.close());
   for (const host of Object.keys(emitters))
     await t.test(host, async () => {
+      typecheckNativeModule(emitters[host](authored), host);
       const content = await bundleInputConsumer(
         path.join(dir, host),
         host,

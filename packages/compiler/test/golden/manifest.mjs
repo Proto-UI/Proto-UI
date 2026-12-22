@@ -1136,8 +1136,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-anatomy/selector.Selector',
     kind: 'source',
-    origin:
-      'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs, wave4-ts-target-regressions.node-test.mjs',
+    origin: 'anatomy-hosts.node-test.mjs, anatomy.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-anatomy/tsconfig.json',
     publicName: 'Selector',
