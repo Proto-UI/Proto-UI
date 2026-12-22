@@ -250,6 +250,8 @@ export function validateGpuiNames(unit: LoweredUnit): void {
       claimType(`${stem}Actions`, `${body.name}Actions`, body.id, body.source);
     if (body.props.some((p) => p.controlMode === 'fixed-instance'))
       claimType(`${stem}InputError`, `${body.name}InputError`, body.id, body.source);
+    if (body.props.some((p) => p.empty === 'fallback'))
+      claimType(`${stem}ResolvedProps`, `${body.name}ResolvedProps`, body.id, body.source);
     if (body.tasks.length > 0) claimType(`${stem}Tasks`, `${body.name}Tasks`, body.id, body.source);
     const bodyInfo = unit.bodies.get(body.id);
     if (bodyInfo && [...bodyInfo.behaviors.values()].some((f) => f.execution.reenter))

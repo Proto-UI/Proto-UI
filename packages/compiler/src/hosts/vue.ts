@@ -1,7 +1,7 @@
 /** Vue native storage, VNode construction and lifecycle. No Proto IR or behavior traversal. */
 import ts from 'typescript';
 import { svgAttributeName } from '../capabilities.ts';
-import { vueEvents, vueProp } from '../targets/host-props.ts';
+import { eventPropName, vueEvents, vueProp } from '../targets/host-props.ts';
 import type {
   LocalHostBinding,
   NativeInput,
@@ -207,6 +207,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let portalOwnerRef: ts.Identifier | undefined;
     let usesWindowSlot = false;
     let refreshTickRef: ts.Identifier | undefined;
+    let vueInst: ts.Identifier | undefined;
+    let propTick: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
     let commitViewActive = false;
     const tracked = (track: readonly ts.Expression[] | undefined) =>
@@ -255,7 +257,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     function input(spec: NativeInput) {
       const name = vueProp(spec.name);
       inputNames.add(name);
-      const constructor = vuePropConstructor(spec.domain);
+      const constructor = spec.fallback ? null : vuePropConstructor(spec.domain);
       const type = f.createAsExpression(
         f.createAsExpression(
           constructor ? id(constructor) : f.createNull(),
@@ -263,14 +265,17 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         ),
         f.createTypeReferenceNode(vue('PropType', true), [spec.type])
       );
-      const defaultValue = spec.defaultValue ?? id('undefined');
+      const defaultValue = spec.fallback ? id('undefined') : (spec.defaultValue ?? id('undefined'));
       inputProperties.push(
         property(
           name,
           object([
             property('type', type),
             spec.optional
-              ? property('default', spec.defaultFactory ? arrow([], defaultValue) : defaultValue)
+              ? property(
+                  'default',
+                  !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
+                )
               : property('required', f.createTrue()),
           ])
         )
@@ -312,6 +317,41 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       inputAbsence: 'defined-value',
       dynamicGeometryRevision: true,
       reactiveInputSync: true,
+      hasFallbackInput(name) {
+        const camel = vueProp(name);
+        const kebab = eventPropName(name, 'kebab-case');
+        const hasProp = id(imports.add('@proto.ui/compiler/support/values', 'hasVueProp'));
+        if (legacy) {
+          return call(hasProp, [
+            member(member(vm, '$options'), 'propsData'),
+            f.createStringLiteral(name),
+            f.createStringLiteral(camel),
+            f.createStringLiteral(kebab),
+          ]);
+        }
+        vueInst ??= id(names.take('$vueInst'));
+        propTick ??= id(names.take('$propTick'));
+        return f.createParenthesizedExpression(
+          f.createBinaryExpression(
+            member(propTick, 'value'),
+            ts.SyntaxKind.CommaToken,
+            call(hasProp, [
+              f.createPropertyAccessChain(
+                f.createPropertyAccessChain(
+                  vueInst,
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  'vnode'
+                ),
+                undefined,
+                'props'
+              ),
+              f.createStringLiteral(name),
+              f.createStringLiteral(camel),
+              f.createStringLiteral(kebab),
+            ])
+          )
+        );
+      },
       input,
       signal(spec: NativeSignal) {
         const events = vueEvents(spec.name, spec.model, !legacy);
@@ -581,11 +621,16 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       publicOwner: {
         expression: ownerExpr,
-        admit(read, check) {
-          return call(id(imports.add('@proto.ui/compiler/support/values', 'acceptedInputs')), [
-            read,
-            check,
-          ]);
+        admit(read, check, fallback) {
+          return call(
+            id(
+              imports.add(
+                '@proto.ui/compiler/support/values',
+                fallback ? 'fallbackInputs' : 'acceptedInputs'
+              )
+            ),
+            check ? [read, check] : [read]
+          );
         },
         initialize(_inputs, reader) {
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
@@ -1011,7 +1056,39 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emits.length) entries.push(property('emits', object(emits)));
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
+          let lastVnodeProps: ts.Identifier | undefined;
+          const vnodePropsExpr = () =>
+            f.createPropertyAccessChain(
+              f.createPropertyAccessChain(
+                vueInst!,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                'vnode'
+              ),
+              undefined,
+              'props'
+            );
+          if (vueInst && propTick) {
+            lastVnodeProps = id(names.take('$lastVnodeProps'));
+            const nextVnodeProps = id(names.take('$nextVnodeProps'));
+            beforeUpdateGeometry.unshift(
+              variable(nextVnodeProps.text, vnodePropsExpr()),
+              f.createIfStatement(
+                f.createStrictInequality(nextVnodeProps, lastVnodeProps),
+                block([
+                  stmt(f.createAssignment(lastVnodeProps, nextVnodeProps)),
+                  stmt(f.createPostfixIncrement(member(propTick, 'value'))),
+                ])
+              )
+            );
+          }
           const setupBody = [
+            ...(vueInst && propTick && lastVnodeProps
+              ? [
+                  variable(vueInst.text, call(vue('getCurrentInstance'))),
+                  variable(lastVnodeProps.text, vnodePropsExpr(), undefined, true),
+                  variable(propTick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
+                ]
+              : []),
             ...(frame?.setup ?? []),
             ...activity,
             ...body,

@@ -20,9 +20,11 @@ const literal = (value) =>
     ? undefined
     : value.kind === 'number'
       ? number(value.bits)
-      : value.kind === 'tokens'
-        ? Object.freeze([...value.values])
-        : value.value;
+      : value.kind === 'numbers'
+        ? Object.freeze(value.values.map(number))
+        : value.kind === 'tokens'
+          ? Object.freeze([...value.values])
+          : value.value;
 const equal = (left, right) => compare(left, right, (a, b) => a === b);
 
 export function lowerReference(ir) {
@@ -502,11 +504,26 @@ function lowerBody(ir, types, keys, component, root) {
       })),
     dynamic,
     optional,
-    props: ir.props.map((prop) => ({
-      id: prop.id,
-      name: prop.name,
-      default: prop.default ? literal(prop.default) : undefined,
-    })),
+    props: ir.props.map((prop) => {
+      const dt = prop.type.startsWith('data:') ? types[Number(prop.type.slice(5))] : undefined;
+      return {
+        id: prop.id,
+        name: prop.name,
+        default: prop.default ? literal(prop.default) : undefined,
+        ...(prop.empty
+          ? {
+              empty: prop.empty,
+              kind: prop.options
+                ? 'enum'
+                : dt?.kind === 'number-list'
+                  ? 'number-list'
+                  : prop.type,
+              options: prop.options ? [...prop.options] : undefined,
+              constraints: prop.constraints,
+            }
+          : {}),
+      };
+    }),
     fields: ir.fields.map((field) => ({
       id: field.binding.id,
       init: compiled(field.init),

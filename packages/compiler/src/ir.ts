@@ -3,7 +3,11 @@
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
 import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
-import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
+import type {
+  AuthoringPropEmptyMode,
+  NumberConstraints,
+  NumberListConstraints,
+} from '@proto.ui/core/internal';
 import type { CapabilityKind } from './capabilities.ts';
 export type { CapabilityKind } from './capabilities.ts';
 
@@ -78,6 +82,7 @@ export interface InputBinding extends Binding {
   options?: readonly string[];
   controlMode?: 'fixed-instance' | 'dynamic';
   constraints?: NumberConstraints | NumberListConstraints;
+  empty?: AuthoringPropEmptyMode;
 }
 
 export type BinOp =

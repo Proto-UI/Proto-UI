@@ -38,6 +38,7 @@ import {
   rStr,
   rType,
 } from '../emit/rust-data.ts';
+import { rustNumberInvalid, rustNumberListInvalid } from '../emit/rust-flow.ts';
 import type { RustEnv, Val } from '../emit/rust-expr.ts';
 import {
   NATIVE_GLOBAL_POINTER_EVENTS,
@@ -436,9 +437,23 @@ function component(b: RustBody, mod: RustModule): Item[] {
       : [...b.acceptInputs(), ...b.observeInputs(), ...repaint];
 
   // Props and their constructor.
+  const hasFallback = body.props.some((p) => p.empty === 'fallback');
+  const rawPropsName = hasFallback ? 'raw_props' : 'props';
+  const resolvedPropsType = rType(`${N}ResolvedProps`);
+  const resolvePropsInit = (prev: Expr): Stmt[] =>
+    hasFallback
+      ? [
+          {
+            kind: 'let',
+            pat: rIdent('props'),
+            init: rCall('Self::__pui_resolve_props', [rPath(rawPropsName), prev]),
+          },
+        ]
+      : [];
   const required: Param[] = [];
   const inits = body.props.map((p, i) => {
     const id = b.propIds[i]!;
+    if (p.empty === 'fallback') return { name: id, value: rPath('None') };
     if (p.default)
       return { name: id, value: x.own(x.expr({ kind: 'lit', value: p.default }, emptyEnv)) };
     if (types.data(p.type)?.kind === 'presence') return { name: id, value: rPath('None') };
@@ -453,9 +468,29 @@ function component(b: RustBody, mod: RustModule): Item[] {
       name: `${N}Props`,
       fields: {
         kind: 'named',
-        fields: body.props.map((p, i) => ({ vis: 'pub', name: b.propIds[i]!, type: ty(p.type) })),
+        fields: body.props.map((p, i) => ({
+          vis: 'pub',
+          name: b.propIds[i]!,
+          type:
+            p.empty === 'fallback'
+              ? rType('Option', [rType('Option', [ty(p.type)])])
+              : ty(p.type),
+        })),
       },
     },
+    ...(hasFallback
+      ? [
+          {
+            kind: 'struct' as const,
+            attrs: derive('Clone', 'Debug'),
+            name: `${N}ResolvedProps`,
+            fields: {
+              kind: 'named' as const,
+              fields: body.props.map((p, i) => ({ name: b.propIds[i]!, type: ty(p.type) })),
+            },
+          },
+        ]
+      : []),
     {
       kind: 'impl',
       self: rType(`${N}Props`),
@@ -570,7 +605,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // lifecycle and keyed child state around the same props and field places.
   const fields = scoped
     ? [
-        { name: 'props', type: rType(`${N}Props`) },
+        { name: 'props', type: hasFallback ? resolvedPropsType : rType(`${N}Props`) },
         { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
@@ -858,6 +893,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       : [];
     const construct: Block = {
       stmts: [
+        ...resolvePropsInit(rPath('None')),
         ...b.contexts.map(
           (k): Stmt => ({
             kind: 'let',
@@ -912,7 +948,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       pubFn(
         'mount',
         [
-          param('props', rType(`${N}Props`)),
+          param(rawPropsName, rType(`${N}Props`)),
           param('scope', { kind: 'ref', to: rType('ContextScope') }),
           param('app', { kind: 'ref', mut: true, to: rType('g::App') }),
         ],
@@ -1254,6 +1290,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const accept = (deliver: boolean): Stmt[] =>
     changed
       ? [
+          ...resolvePropsInit(rCall('Some', [rBorrow(rField(self, 'props'))])),
           { kind: 'let', pat: rIdent('changed'), init: changed },
           assign(rField(self, 'props'), rPath('props')),
           stmt({
@@ -1264,12 +1301,15 @@ function component(b: RustBody, mod: RustModule): Item[] {
             },
           }),
         ]
-      : [assign(rField(self, 'props'), rPath('props'))];
+      : [
+          ...resolvePropsInit(rCall('Some', [rBorrow(rField(self, 'props'))])),
+          assign(rField(self, 'props'), rPath('props')),
+        ];
   const fixedChecks = (onError: (err: Expr) => Stmt[]): Stmt[] =>
     fixed.map(({ name, id }) => {
       const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
       const was = present(rField(self, 'props'));
-      const requested = present(rPath('props'));
+      const requested = present(rPath(rawPropsName));
       const err: Expr = {
         kind: 'struct',
         path: path(`${N}InputError`),
@@ -1354,14 +1394,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
     ): Expr => {
       const sup = site.props.find((sp) => sp.name === cp.name);
       if (!sup) {
+        if (cp.empty === 'fallback') return rPath('None');
         if (cp.default) return x.own(x.expr({ kind: 'lit', value: cp.default }, emptyEnv));
         if (types.data(cp.type)?.kind === 'presence') return rPath('None');
         throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
       }
       const val = b.value(sup.fn, 'self');
-      if (cp.type === 'text' && types.data(val.t)?.kind === 'text-literal')
-        return rCall('String::from', [rMethod(val.e, 'as_str')]);
-      return x.own(val);
+      const owned =
+        cp.type === 'text' && types.data(val.t)?.kind === 'text-literal'
+          ? rCall('String::from', [rMethod(val.e, 'as_str')])
+          : x.own(val);
+      return cp.empty === 'fallback' ? rCall('Some', [rCall('Some', [owned])]) : owned;
     };
     const app = rPath('app');
     const releaseStmts: Stmt[] = [
@@ -1417,6 +1460,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         kind: 'block',
         block: {
           stmts: [
+            ...resolvePropsInit(rPath('None')),
             ...b.contexts.map(
               (k): Stmt => ({
                 kind: 'let',
@@ -1589,13 +1633,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const syncChangedThen: Block = changed
       ? {
           stmts: [
+            ...resolvePropsInit(rCall('Some', [rBorrow(rField(self, 'props'))])),
             { kind: 'let', pat: rIdent('c'), init: changed },
             assign(rField(self, 'props'), rPath('props')),
           ],
           tail: { kind: 'binary', op: '||', left: rPath('moved'), right: rPath('c') },
         }
       : {
-          stmts: [assign(rField(self, 'props'), rPath('props'))],
+          stmts: [
+            ...resolvePropsInit(rCall('Some', [rBorrow(rField(self, 'props'))])),
+            assign(rField(self, 'props'), rPath('props')),
+          ],
           tail: rPath('moved'),
         };
     methods.push(
@@ -1854,16 +1902,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ]),
       pubFn(
         'mount',
-        [param('props', rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
+        [param(rawPropsName, rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
         rType('Result', [rType('g::Entity', [rType('Self')]), missingCtx]),
         {
           stmts: preflight(b.reqStyle),
-          tail: rCall('Ok', [rCall('Self::__pui_mount', [rPath('props'), rPath('scope'), app])]),
+          tail: rCall('Ok', [
+            rCall('Self::__pui_mount', [rPath(rawPropsName), rPath('scope'), app]),
+          ]),
         }
       ),
       fn(
         '__pui_mount',
-        [param('props', rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
+        [param(rawPropsName, rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
         rType('g::Entity', [rType('Self')]),
         {
           stmts: [
@@ -2070,7 +2120,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               pat: rIdent('changed'),
               init: {
                 kind: 'if',
-                cond: { kind: 'let', pat: somePat(rIdent('props')), expr: rPath('pr') },
+                cond: { kind: 'let', pat: somePat(rIdent(rawPropsName)), expr: rPath('pr') },
                 then: syncChangedThen,
                 else: {
                   stmts: [],
@@ -2449,7 +2499,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         '__pui_link',
         [
           selfRef(true),
-          param('props', rType(`${N}Props`)),
+          param(rawPropsName, rType(`${N}Props`)),
           param('scope', scopeRef),
           param('cx', cxType),
         ],
@@ -2463,13 +2513,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     self,
                     variant('Sync', [
                       rCall('Some', [rMethod(rPath('scope'), 'clone')]),
-                      rCall('Some', [rPath('props')]),
+                      rCall('Some', [rPath(rawPropsName)]),
                     ]),
                     cx
                   )
                 : rMethod(self, '__pui_sync', [
                     rCall('Some', [rPath('scope')]),
-                    rCall('Some', [rPath('props')]),
+                    rCall('Some', [rPath(rawPropsName)]),
                     cx,
                   ])
             ),
@@ -2479,13 +2529,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
       projectionFn,
       pubFn(
         'set_props',
-        [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
+        [selfRef(true), param(rawPropsName, rType(`${N}Props`)), param('cx', cxType)],
         setPropsReturn,
         queued
           ? {
               stmts: fixedChecks((err) => [returnStmt(rCall('Err', [err]))]),
               tail: fixedResult(
-                enqueue(self, variant('Sync', [rPath('None'), rCall('Some', [rPath('props')])]), cx)
+                enqueue(
+                  self,
+                  variant('Sync', [rPath('None'), rCall('Some', [rPath(rawPropsName)])]),
+                  cx
+                )
               ),
             }
           : {
@@ -2495,7 +2549,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 ),
                 ...fixedChecks((err) => [returnStmt(rCall('Err', [err]))]),
                 stmt(
-                  rMethod(self, '__pui_sync', [rPath('None'), rCall('Some', [rPath('props')]), cx])
+                  rMethod(self, '__pui_sync', [
+                    rPath('None'),
+                    rCall('Some', [rPath(rawPropsName)]),
+                    cx,
+                  ])
                 ),
               ],
               tail: fixedResult(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
@@ -2508,7 +2566,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ? rootConstruction()
         : [
             pubFn('new', storage!.ctorParams, rType('Self'), {
-              stmts: [...b.fieldInits(), ...b.observerInits(), ...gpuiGeometryInitStmts(b, caps)],
+              stmts: [
+                ...resolvePropsInit(rPath('None')),
+                ...b.fieldInits(),
+                ...b.observerInits(),
+                ...gpuiGeometryInitStmts(b, caps),
+              ],
               tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
             }),
             pubFn(
@@ -2535,7 +2598,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const setProps: Block = queued
       ? {
           stmts: checks,
-          tail: fixedResult(enqueue(self, variant('Props', [rPath('props')]), cx)),
+          tail: fixedResult(enqueue(self, variant('Props', [rPath(rawPropsName)]), cx)),
         }
       : {
           stmts: [...checks, ...accept(false)],
@@ -2544,9 +2607,89 @@ function component(b: RustBody, mod: RustModule): Item[] {
     methods.push(
       pubFn(
         'set_props',
-        [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
+        [selfRef(true), param(rawPropsName, rType(`${N}Props`)), param('cx', cxType)],
         setPropsReturn,
         setProps
+      )
+    );
+  }
+  if (hasFallback) {
+    methods.push(
+      fn(
+        '__pui_resolve_props',
+        [
+          param('raw', rType(`${N}Props`)),
+          param('prev', rType('Option', [{ kind: 'ref', to: resolvedPropsType }])),
+        ],
+        resolvedPropsType,
+        {
+          stmts: [],
+          tail: {
+            kind: 'struct',
+            path: path(`${N}ResolvedProps`),
+            fields: body.props.map((p, i) => {
+              const id = b.propIds[i]!;
+              if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
+              const makeDefaultVal = () => x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
+              const prevVal = types.copy(p.type)
+                ? rField(rPath('prev'), id)
+                : rMethod(rField(rPath('prev'), id), 'clone');
+              const fallbackExpr: Expr = {
+                kind: 'match',
+                on: rPath('prev'),
+                arms: [
+                  { pat: somePat(rIdent('prev')), body: prevVal },
+                  { pat: nonePat, body: makeDefaultVal() },
+                ],
+              };
+              let guard: Expr | undefined;
+              if (p.options) {
+                guard = rMethod(
+                  { kind: 'array', items: p.options.map((opt) => x.text(opt)) },
+                  'contains',
+                  [rBorrow(rMethod(rPath('v'), 'as_str'))]
+                );
+              } else if (p.type === 'number') {
+                guard = p.constraints
+                  ? { kind: 'unary', op: '!', expr: rustNumberInvalid(rPath('v'), p.constraints) }
+                  : rMethod(rPath('v'), 'is_finite');
+              } else if (types.data(p.type)?.kind === 'number-list') {
+                guard = p.constraints
+                  ? {
+                      kind: 'unary',
+                      op: '!',
+                      expr: rustNumberListInvalid(rBorrow(rPath('v')), p.constraints),
+                    }
+                  : rMethod(rMethod(rPath('v'), 'iter'), 'all', [
+                      {
+                        kind: 'closure',
+                        params: [{ pat: rIdent('item') }],
+                        body: rMethod(rDeref(rPath('item')), 'is_finite'),
+                      },
+                    ]);
+              }
+              return {
+                name: id,
+                value: {
+                  kind: 'match',
+                  on: rField(rPath('raw'), id),
+                  arms: [
+                    { pat: nonePat, body: makeDefaultVal() },
+                    {
+                      pat: somePat(somePat(rIdent('v'))),
+                      ...(guard ? { guard } : {}),
+                      body: rPath('v'),
+                    },
+                    {
+                      pat: guard ? somePat({ kind: 'wild' }) : somePat(nonePat),
+                      body: fallbackExpr,
+                    },
+                  ],
+                },
+              };
+            }),
+          },
+        }
       )
     );
   }
@@ -2738,7 +2881,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   },
                 }
               : {
-                  pat: pattern('Props', [rIdent('props')]),
+                  pat: pattern('Props', [rIdent(rawPropsName)]),
                   body: {
                     kind: 'block',
                     block: { stmts: accept(true), tail: rPath('ActionOutcome::Committed') },

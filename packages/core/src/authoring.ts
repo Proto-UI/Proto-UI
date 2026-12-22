@@ -31,6 +31,7 @@ import {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_PREFERENCE_KEYS,
+  AUTHORING_PROP_EMPTY_MODES,
   type AuthoringAccessibleRoleValue,
   type AuthoringAccessibleStateKey,
   type AuthoringHitParticipationMode,
@@ -1842,6 +1843,55 @@ function createAuthoringOwner(
               spec.default.some((item) => typeof item !== 'number')
             ) {
               throw new TypeError(`[Authoring] prop ${name} default must be a number list`);
+            }
+          }
+          if ('empty' in spec && spec.empty !== undefined) {
+            const rawSpec = spec as {
+              type: string;
+              empty?: unknown;
+              optional?: unknown;
+              default?: unknown;
+              options?: readonly string[];
+            };
+            if (
+              typeof rawSpec.empty !== 'string' ||
+              !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawSpec.empty)
+            ) {
+              throw new TypeError(
+                `[Authoring] prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}`
+              );
+            }
+            if (rawSpec.optional) {
+              throw new TypeError(`[Authoring] prop ${name}.empty cannot be combined with optional`);
+            }
+            if (rawSpec.type === 'string-list') {
+              throw new TypeError(
+                `[Authoring] prop ${name}.empty is not supported on string-list props`
+              );
+            }
+            if (rawSpec.default === undefined) {
+              throw new TypeError(
+                `[Authoring] prop ${name} with empty: 'fallback' requires a default`
+              );
+            }
+            const d = rawSpec.default;
+            if (
+              rawSpec.type === 'enum'
+                ? typeof d !== 'string' ||
+                  /[\uD800-\uDFFF]/u.test(d) ||
+                  !rawSpec.options?.includes(d)
+                : rawSpec.type === 'string'
+                  ? typeof d !== 'string' || /[\uD800-\uDFFF]/u.test(d)
+                  : rawSpec.type === 'number'
+                    ? typeof d !== 'number' || !Number.isFinite(d)
+                    : rawSpec.type === 'boolean'
+                      ? typeof d !== 'boolean'
+                      : !Array.isArray(d) ||
+                        d.some((item) => typeof item !== 'number' || !Number.isFinite(item))
+            ) {
+              throw new TypeError(
+                `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
+              );
             }
           }
           const key = make<object>();

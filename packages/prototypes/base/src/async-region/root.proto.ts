@@ -45,7 +45,8 @@ const asyncRegionRoot = definePrototype({
   setup() {
     asAsyncRegionRoot();
     // P-BASE-ASYNC-REGION-CONTENT: authored descendants and focus are preserved on prop-only transitions.
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
 export default asyncRegionRoot;

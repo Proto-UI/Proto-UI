@@ -214,6 +214,82 @@ export type Field =
         | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
     }[Exclude<PartScalar, 'number'>] & AuthoringFieldOptions);
 
+type AuthoringPropField =
+  | { type: 'string-list'; empty?: never }
+  | {
+      type: 'number-list';
+      default?: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number-list';
+      default: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+      empty: 'fallback';
+    }
+  | {
+      type: 'number-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberListConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number';
+      default?: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+      empty?: never;
+    }
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+      empty: 'fallback';
+    }
+  | {
+      type: 'number';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberConstraints;
+      empty?: never;
+    }
+  | {
+      [K in Exclude<PartScalar, 'number'>]:
+        | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never; empty?: never }
+        | {
+            type: K;
+            default: Scalar[K];
+            optional?: false;
+            controlMode?: never;
+            empty: 'fallback';
+          }
+        | {
+            type: K;
+            optional: true;
+            controlMode?: 'fixed-instance' | 'dynamic';
+            default?: never;
+            empty?: never;
+          };
+    }[Exclude<PartScalar, 'number'>]
+  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default: string;
+      empty: 'fallback';
+    };
+
 type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
   ? T | null
   : F extends { empty: 'fallback' }
@@ -253,7 +329,9 @@ export type Props<S> = {
 };
 
 export interface PropsDefinition {
-  define<const X extends object & { [F in keyof X]: Field }>(spec: X & DataRecord<X>): Props<X>;
+  define<const X extends object & { [F in keyof X]: AuthoringPropField }>(
+    spec: X & DataRecord<X>
+  ): Props<X>;
 }
 
 export interface ReadContext {

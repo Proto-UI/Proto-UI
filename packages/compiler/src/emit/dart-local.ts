@@ -226,6 +226,8 @@ export interface DartBody {
   /** Support comparator for nominal context equality on `t`. */
   sameHelper(t: ValueType): string;
   literal(lit: LiteralValue): Expr;
+  numberInvalid(val: Expr, spec: NumberConstraints): Expr;
+  numberListInvalid(list: Expr, spec: NumberListConstraints): Expr;
   /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
   value(fn: string, self?: Expr): Expr;
@@ -1548,6 +1550,8 @@ export function lowerDartBody(
     type,
     sameHelper,
     literal,
+    numberInvalid: dartNumberInvalid,
+    numberListInvalid: dartNumberListInvalid,
     value: (fn, receiver) => {
       self = receiver;
       try {

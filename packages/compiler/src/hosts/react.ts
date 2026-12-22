@@ -245,11 +245,10 @@ export function reactLocalBinding(
     publicOwner: {
       expression: ownerExpr,
       admit(read, check) {
-        return call(id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')), [
-          id(props),
-          read,
-          check,
-        ]);
+        return call(
+          id(imports.add('@proto.ui/compiler/support/react', 'useFixedInputs')),
+          check ? [id(props), read, check] : [id(props), read]
+        );
       },
       initialize(inputs) {
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));

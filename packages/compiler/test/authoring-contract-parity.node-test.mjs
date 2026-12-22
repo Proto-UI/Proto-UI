@@ -212,6 +212,10 @@ export const ParitySurface = definePrototype({
         default: [20, 80],
         constraints: { min: 0, max: 100, step: 5, sorted: 'asc', unique: true, minLength: 2, maxLength: 4 },
       },
+      size: { type: 'enum', options: ['sm', 'base', 'lg'], default: 'base', empty: 'fallback' },
+      active: { type: 'boolean', default: false, empty: 'fallback' },
+      note: { type: 'string', default: 'ok', empty: 'fallback' },
+      scale: { type: 'number', default: 1, empty: 'fallback' },
     });
     const _nc: NumberConstraints = { integer: true, min: 0, max: 10, step: 2, stepBase: 0 };
     const _nlc: NumberListConstraints = { sorted: 'asc' as NumberListSortOrder, unique: true };
@@ -635,6 +639,26 @@ const NEGATIVE_TYPE_CASES = [
             0
           );
         });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects empty fallback prop without default',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-empty-no-default', setup(def) {
+        def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], empty: 'fallback' } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects empty fallback combined with optional prop',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-empty-optional', setup(def) {
+        def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } });
         return (r) => r.el('div');
       } });
     `,

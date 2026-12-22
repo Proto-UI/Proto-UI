@@ -240,21 +240,46 @@ test('native Web Components lower transparent root slots and element-nested ligh
   assert.match(emitted.SlotFrame, /bindContentSlot\(this, _root, slotStart, slotEnd\)/);
   assert.match(emitted.SlotShell, /bindContentSlot\(this, _root, slotStart, slotEnd\)/);
 
-  // Control: root-slot components with a public owner fail closed without legacy fallback.
+  // Root-slot components with a public owner are admitted by the native lifecycle.
   const ownerSlot = rootSlotWithActionIR();
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ownerSlot, 'web-components')), false);
-  assert.throws(
-    () => emitWebComponents(ownerSlot),
-    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
-  );
+  const ownerUnit = analyzeComponent(ownerSlot, 'web-components');
+  assert.equal(supportsWebComponentsLocal(ownerUnit), true);
+  const ownerOutput = emitWebComponents(ownerSlot);
+  assert.match(ownerOutput, /class SlotOwner/);
 
-  typecheckNativeModule(Object.values(emitted), 'web-components');
+  typecheckNativeModule([...Object.values(emitted), ownerOutput], 'web-components');
 
   const window = new Window();
   t.after(() => window.happyDOM.close());
   const doc = window.document;
   const host = doc.body.appendChild(doc.createElement('main'));
   const aside = doc.body.appendChild(doc.createElement('aside'));
+
+  await t.test('public-owner root slots preserve light-DOM children across lifecycle transitions', async () => {
+    const SlotOwner = loadElement(ownerOutput, 'SlotOwner', window);
+    window.customElements.define('proto-slot-owner', SlotOwner);
+
+    const owner = doc.createElement('proto-slot-owner');
+    const child = doc.createElement('span');
+    child.textContent = 'owned';
+    owner.append(child);
+
+    host.append(owner);
+    await flush();
+    assert.deepEqual([...owner.children], [child]);
+
+    aside.append(owner);
+    await flush();
+    assert.deepEqual([...owner.children], [child]);
+
+    owner.remove();
+    await flush();
+    assert.deepEqual([...owner.children], [child]);
+
+    host.append(owner);
+    await flush();
+    assert.deepEqual([...owner.children], [child]);
+  });
 
   await t.test(
     'transparent root slots keep light-DOM children intact across lifecycle transitions',

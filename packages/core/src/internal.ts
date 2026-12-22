@@ -107,6 +107,7 @@ export {
   AUTHORING_PORTABLE_TYPE_EXPORTS,
   AUTHORING_PORTABLE_VALUE_EXPORTS,
   AUTHORING_PREFERENCE_KEYS,
+  AUTHORING_PROP_EMPTY_MODES,
   AUTHORING_TRAIT_EXPORTS,
   type AuthoringAccessibleRole,
   type AuthoringAccessibleRoleValue,
@@ -114,6 +115,7 @@ export {
   type AuthoringAccessibleStateSpec,
   type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
+  type AuthoringPropEmptyMode,
 } from './authoring-contract.ts';
 export {
   computeTableCellCoordinates,
