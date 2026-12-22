@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { createProtoProgram, analyzeProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -17,19 +16,11 @@ import {
   planEntries,
 } from './benchmarks/official-library-inventory.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated as loadCompiledModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const { HostValueError } = require('@proto.ui/compiler/support/values');
-
-function loadCompiledModule(generated) {
-  const commonjs = ts.transpileModule(generated, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', commonjs)(require, mod, mod.exports);
-  return mod.exports;
-}
 
 function readSvgSnapshot(svg) {
   assert.ok(svg, 'expected rendered <svg> element');

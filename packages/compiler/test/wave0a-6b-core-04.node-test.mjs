@@ -15,6 +15,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -244,21 +245,6 @@ function dispatchPointer(el, type, init = {}) {
       clientX: 1,
       clientY: 1,
       ...init,
-    })
-  );
-}
-
-function dispatchPressCommit(el) {
-  dispatchPointer(el, 'pointerdown');
-  dispatchPointer(el, 'pointerup');
-  el.dispatchEvent(
-    new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-      clientX: 1,
-      clientY: 1,
-      button: 0,
     })
   );
 }

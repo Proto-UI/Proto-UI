@@ -21,7 +21,6 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as coreAuthoring from '@proto.ui/core/authoring';
@@ -42,6 +41,8 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { dispatchPressCommit } from './fixtures/dom-gestures.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -122,37 +123,6 @@ const pickTokens = (el, isAdapter, keys) => {
   const set = isAdapter ? resolveAdapterEffectiveTokens(el) : classTokens(el);
   return Object.fromEntries(keys.map((key) => [key, set.has(key)]));
 };
-
-function dispatchPointer(el, type, extra = {}) {
-  const Ctor = window.PointerEvent ?? window.MouseEvent;
-  el.dispatchEvent(
-    new Ctor(type, {
-      bubbles: type !== 'pointerenter' && type !== 'pointerleave',
-      cancelable: true,
-      button: 0,
-      pointerId: 1,
-      isPrimary: true,
-      clientX: 1,
-      clientY: 1,
-      ...extra,
-    })
-  );
-}
-
-function dispatchPressCommit(el) {
-  dispatchPointer(el, 'pointerdown');
-  dispatchPointer(el, 'pointerup');
-  el.dispatchEvent(
-    new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-      clientX: 1,
-      clientY: 1,
-      button: 0,
-    })
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Real multi-component 0.4 migrated project fixture (used identically by BOTH
@@ -500,23 +470,6 @@ function produceFromFile(entryFile, projectDir, tsconfigPath, exportName, public
   const result = produceComponentIR(program, { fileName: entryFile, exportName, publicName });
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return { program, result };
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 let wcSeed = 0;

@@ -17,6 +17,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { createReferenceDomain } from './reference/execute.mjs';
 import { lowerReference } from './reference/lower.mjs';
+import { loadGenerated as evalCommonJs } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -223,23 +224,6 @@ const SCENARIOS = [
     ],
   },
 ];
-
-function evalCommonJs(sourceText, dependencies) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 function lowerSourceWithAuthoringTasks(sourceText) {
   const entry = path.join(import.meta.dirname, '__bf3_parity_entry.ts');
