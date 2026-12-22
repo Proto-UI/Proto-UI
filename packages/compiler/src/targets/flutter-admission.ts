@@ -252,9 +252,20 @@ export function admitFlutter(
         reject(
           'host-lowering',
           capabilityOf(body.capabilities, 'accessible')!.source,
-          `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
+          key === 'labelledBy'
+            ? 'Flutter Semantics has no labelledBy relation.'
+            : `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
           [body.id]
         );
+
+    const entry = capabilityOf(body.capabilities, 'focusEntry');
+    if (entry && capabilityOf(body.capabilities, 'focus'))
+      reject(
+        'host-lowering',
+        entry.source,
+        'Flutter does not implement focusEntry on a root that is already a tab stop.',
+        [body.id]
+      );
 
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));

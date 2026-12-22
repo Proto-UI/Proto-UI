@@ -176,8 +176,11 @@ const flutter = {
   'image-view': { ...native, callback: 'none' },
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native, metadata: ['publish', 'command'] },
-  focusRoving: missing('There is no ordered focus-roving group binding.'),
-  focusEntry: missing('There is no descendant-first focus entry binding.'),
+  focusRoving: {
+    ...translated('Compute the tab stop of a group from the focus tree.'),
+    inputs: ['loop', 'orientation'],
+  },
+  focusEntry: translated('Skip the region while a descendant is a tab stop.'),
   accessible: {
     ...native,
     inputs: [
@@ -191,9 +194,12 @@ const flutter = {
       'valueText',
       'hidden',
     ],
-    hostLimits: { busy: 'Flutter Semantics has no busy property.' },
+    hostLimits: {
+      busy: 'Flutter Semantics has no busy property.',
+      orientation: 'Flutter Semantics has no orientation property.',
+    },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
-    metadataValues: { role: ['button', 'group'] },
+    metadataValues: { role: ['button', 'group', 'tab', 'tablist', 'tabpanel'] },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {
