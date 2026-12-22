@@ -471,5 +471,17 @@ test('floating Copy button and custom scrollbar track keep positive shared spaci
   }
   assert.match(narrowCss, /\[data-code-example\]\s*\{[^}]*overflow-x:\s*clip/);
   // Negative control: legacy left:0 anchored 18rem (288px) card at triggerLeft=174px overflows 390px.
+  // Trigger x=174px and resulting 462px card right edge / document scrollWidth were measured
+  // in real Chrome at a 390px viewport on /zh-cn/ui-libraries/shadcn/select/ before the fix.
   const legacyCardWidthPx = evaluateCssLength('18rem', vars);
+  const legacyTriggerLeftPx = 174;
+  const legacyViewportPx = 390;
+  assert.equal(legacyCardWidthPx, 288);
+  assert.ok(
+    legacyTriggerLeftPx + legacyCardWidthPx > legacyViewportPx,
+    `Legacy narrow card right edge ${legacyTriggerLeftPx + legacyCardWidthPx}px must overflow ${legacyViewportPx}px viewport`
+  );
+  assert.equal(legacyTriggerLeftPx + legacyCardWidthPx, 462);
+  // Fixed rule separates cleanly: its right edge is viewport - rightMargin regardless of trigger x.
+  assert.ok(legacyViewportPx - cardRightPx <= legacyViewportPx - 16);
 });
