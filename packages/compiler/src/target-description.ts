@@ -142,7 +142,7 @@ const gpui = {
     callback: 'nullary',
   },
   trigger: missing('There is no shared activation surface binding.'),
-  'control-label': missing('There is no label association binding.'),
+  'control-label': translated('Publish the label text through the shared reference.'),
   preferences: missing('There is no preference publisher.'),
   anatomy: missing('There is no ordered role membership binding.'),
   'style-rule': {
@@ -194,7 +194,10 @@ const flutter = {
     metadataValues: { role: ['button'] },
   },
   trigger: missing('There is no shared activation surface binding.'),
-  'control-label': missing('There is no label association binding.'),
+  'control-label': {
+    ...translated('Publish the label text through the shared reference.'),
+    reservedProps: ['instanceAssociations'],
+  },
   preferences: translated('Translate ambient platform preferences to portable values.'),
   anatomy: missing('There is no ordered role membership binding.'),
   'style-rule': {

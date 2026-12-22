@@ -5,6 +5,7 @@ mod authoring_badge;
 mod bidi_text;
 mod captured_pair;
 mod context_source;
+mod control_label;
 mod controlled_source;
 mod direct_pair;
 mod equals_parity;

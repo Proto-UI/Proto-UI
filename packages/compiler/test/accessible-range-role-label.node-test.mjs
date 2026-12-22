@@ -687,7 +687,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
   }
 });
 
-test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail closed on unsupported range, orientation, dynamic role, and control-label inputs', () => {
+test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail closed on unsupported range, orientation, and dynamic role inputs', () => {
   const flutterValueTextIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -706,12 +706,11 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
   assert.match(flutterDart, /Semantics\(/);
   assert.match(flutterDart, /value:.*\.isEmpty \? null :/);
 
-  // Flutter fails closed cleanly on range bounds, orientation, dynamic role, and control-label.
+  // Flutter fails closed cleanly on range bounds, orientation, and dynamic role.
   for (const [label, ir] of [
     ['valueMin/valueMax/valueNow', irs.MeterRange],
     ['orientation', irs.SliderRange],
     ['dynamic role', irs.LiveRegionDynamicRole],
-    ['control-label', irs.DynamicControlLabel],
   ]) {
     const stripped = structuredClone(ir);
     if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;
@@ -726,13 +725,12 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
     );
   }
 
-  // GPUI fails closed cleanly on all new range/orientation/valueText/dynamic-role/control-label inputs.
+  // GPUI fails closed cleanly on all new range/orientation/valueText/dynamic-role inputs.
   for (const [label, ir] of [
     ['valueText', flutterValueTextIr],
     ['valueMin/valueMax/valueNow', irs.MeterRange],
     ['orientation', irs.SliderRange],
     ['dynamic role', irs.LiveRegionDynamicRole],
-    ['control-label', irs.DynamicControlLabel],
   ]) {
     const stripped = structuredClone(ir);
     if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;

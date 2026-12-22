@@ -1,0 +1,28 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.instanceAssociations});
+
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '',
+      child: ProtoControlLabel(
+        controlLabel: widget.instanceAssociations?.controlLabel,
+        naming: false,
+        authoredName: '',
+        text: '',
+        child: const SizedBox.shrink(),
+      ),
+    );
+  }
+}

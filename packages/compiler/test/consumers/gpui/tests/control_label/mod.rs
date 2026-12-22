@@ -1,0 +1,254 @@
+//! A label and a button share one reference. The label's text names the button, and a click on the
+//! label runs the button's own action, for as long as they are the only pair one window shows.
+
+use super::support::ObservedText;
+use generated_gpui_consumer::{
+    field_label::{FieldLabel, FieldLabelProps},
+    labelled_button::{LabelledButton, LabelledButtonProps},
+    native_control_target::{NativeControlTarget, NativeControlTargetProps},
+};
+use gpui::{
+    accesskit, div, point, prelude::*, px, AnyView, Element, Entity, Modifiers, MouseButton, Pixels, Point,
+    StyleRefinement, TestAppContext, TestDispatcher, VisualTestContext, Window,
+};
+use proto_ui_gpui_support::control_label::{ControlLabelRef, InstanceAssociations};
+use std::{cell::Cell, rc::Rc, sync::Arc};
+
+struct Form {
+    labels: Vec<Entity<FieldLabel>>,
+    button: Option<AnyView>,
+}
+impl Render for Form {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .children(self.button.clone())
+            .children(self.labels.clone())
+    }
+}
+
+const LABEL: Point<Pixels> = point(px(20.), px(30.));
+
+fn row(style: &mut StyleRefinement) {
+    style.size.width = Some(px(100.).into());
+    style.size.height = Some(px(20.).into());
+}
+fn bind(reference: &ControlLabelRef) -> InstanceAssociations {
+    InstanceAssociations { control_label: Some(reference.clone()) }
+}
+fn label(app: &mut gpui::App, reference: &ControlLabelRef, text: &str) -> Entity<FieldLabel> {
+    app.new(|cx| {
+        FieldLabel::new(FieldLabelProps { text: text.into(), ..FieldLabelProps::new() })
+            .with_appearance(|_, style| row(style))
+            .with_instance_associations(bind(reference), cx)
+    })
+}
+fn button(app: &mut gpui::App, reference: &ControlLabelRef) -> Entity<LabelledButton> {
+    app.new(|cx| {
+        LabelledButton::new(LabelledButtonProps::new())
+            .with_appearance(|_, style| row(style))
+            .with_instance_associations(bind(reference), cx)
+    })
+}
+
+struct Fixture {
+    ui: VisualTestContext,
+    form: Entity<Form>,
+    label: Entity<FieldLabel>,
+    button: Entity<LabelledButton>,
+    reference: ControlLabelRef,
+}
+impl Fixture {
+    fn new(cx: &mut TestAppContext) -> Self {
+        let reference = ControlLabelRef::new();
+        let (label, button) =
+            cx.update(|app| (label(app, &reference, "Alerts"), button(app, &reference)));
+        let window = cx.add_window(|_, _| Form {
+            labels: vec![label.clone()],
+            button: Some(button.clone().into()),
+        });
+        let form = window.root(cx).unwrap();
+        let ui = VisualTestContext::from_window(window.into(), cx);
+        ui.run_until_parked();
+        Self { ui, form, label, button, reference }
+    }
+    fn name(&mut self) -> Option<String> {
+        reported_name(&mut self.ui, &self.button)
+    }
+    fn click(&mut self, modifiers: Modifiers) -> f64 {
+        self.ui.simulate_mouse_move(LABEL, None, Modifiers::default());
+        self.ui.simulate_click(LABEL, modifiers);
+        self.count()
+    }
+    fn count(&mut self) -> f64 {
+        self.ui.run_until_parked();
+        self.button.read_with(&self.ui, |view, _| view.projection().count())
+    }
+    fn set_label(&mut self, change: impl FnOnce(&mut FieldLabelProps)) {
+        let mut props = FieldLabelProps::new();
+        change(&mut props);
+        self.label.update(&mut self.ui, |view, cx| view.set_props(props, cx));
+        self.ui.run_until_parked();
+    }
+    fn set_button(&mut self, change: impl FnOnce(&mut LabelledButtonProps)) {
+        let mut props = LabelledButtonProps::new();
+        change(&mut props);
+        self.button.update(&mut self.ui, |view, cx| {
+            view.set_props(props, cx);
+        });
+        self.ui.run_until_parked();
+    }
+}
+/// GPUI reports an element only with a role, so a name without one would reach nobody.
+fn reported_name<V: Render>(ui: &mut VisualTestContext, view: &Entity<V>) -> Option<String> {
+    ui.run_until_parked();
+    ui.update(|window, app| {
+        view.update(app, |view, cx| {
+            let element = view.render(window, cx).into_element();
+            let mut node = accesskit::Node::new(element.a11y_role().expect("a reported element"));
+            element.write_a11y_info(&mut node);
+            node.label().filter(|name| !name.is_empty()).map(str::to_owned)
+        })
+    })
+}
+fn context() -> TestAppContext {
+    TestAppContext::build_with_text_system(
+        TestDispatcher::new(0),
+        None,
+        Arc::new(ObservedText::default()),
+    )
+}
+
+#[test]
+fn a_label_names_its_button_and_runs_its_action() {
+    let mut cx = context();
+    let mut form = Fixture::new(&mut cx);
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+    assert_eq!(form.click(Modifiers::default()), 1.);
+
+    let repaints = Rc::new(Cell::new(0));
+    let seen = repaints.clone();
+    let button = form.button.clone();
+    let _watch = form
+        .ui
+        .cx
+        .update(|app| app.observe(&button, move |_, _| seen.set(seen.get() + 1)));
+    form.set_label(|props| props.text = "News".into());
+    assert!(repaints.get() > 0, "a new label text repaints the button");
+    assert_eq!(form.name().as_deref(), Some("News"));
+
+    form.set_button(|props| props.name = "Own".into());
+    assert_eq!(form.name().as_deref(), Some("Own"), "an authored name wins");
+    form.set_button(|props| props.disabled = true);
+    assert_eq!(form.click(Modifiers::default()), 1., "a disabled button does nothing");
+    assert_eq!(form.name().as_deref(), Some("News"), "and keeps its name");
+    form.set_button(|_| {});
+
+    for modifiers in [Modifiers::shift(), Modifiers::control(), Modifiers::alt()] {
+        assert_eq!(form.click(modifiers), 1., "a modified click does nothing");
+    }
+    form.ui.simulate_mouse_down(LABEL, MouseButton::Left, Modifiers::default());
+    form.ui.simulate_mouse_up(
+        LABEL + point(px(40.), px(0.)),
+        MouseButton::Left,
+        Modifiers::default(),
+    );
+    assert_eq!(form.count(), 1., "a drag over the label does nothing");
+
+    form.set_label(|props| props.activation = false);
+    assert_eq!(form.click(Modifiers::default()), 1.);
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+    form.set_label(|props| props.naming = false);
+    assert_eq!(form.name(), None);
+    assert_eq!(form.click(Modifiers::default()), 2.);
+    drop((_watch, form));
+    cx.quit();
+}
+
+#[test]
+fn a_label_names_a_root_that_declares_no_role() {
+    let mut cx = context();
+    let reference = ControlLabelRef::new();
+    let (label, target) = cx.update(|app| {
+        let target = app.new(|cx| {
+            NativeControlTarget::new(NativeControlTargetProps::new()).with_instance_associations(bind(&reference), cx)
+        });
+        (label(app, &reference, "Alerts"), target)
+    });
+    let window = cx.add_window(|_, _| Form {
+        labels: vec![label],
+        button: Some(target.clone().into()),
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), &cx);
+    assert_eq!(reported_name(&mut ui, &target).as_deref(), Some("Alerts"));
+    drop((ui, target));
+    cx.quit();
+}
+
+#[test]
+fn an_association_follows_its_only_mounted_pair() {
+    let mut cx = context();
+    let mut form = Fixture::new(&mut cx);
+    let other = ControlLabelRef::new();
+
+    // Rebinding either side ends the pair, and binding it again restores the pair.
+    form.label.update(&mut form.ui, |view, cx| view.set_instance_associations(bind(&other), cx));
+    assert_eq!((form.name(), form.click(Modifiers::default())), (None, 0.));
+    form.button.update(&mut form.ui, |view, cx| view.set_instance_associations(bind(&other), cx));
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+    assert_eq!(form.click(Modifiers::default()), 1.);
+    form.button.update(&mut form.ui, |view, cx| {
+        view.set_instance_associations(InstanceAssociations::default(), cx)
+    });
+    assert_eq!((form.name(), form.click(Modifiers::default())), (None, 1.));
+    for view in [form.reference.clone()] {
+        form.label.update(&mut form.ui, |label, cx| {
+            label.set_instance_associations(bind(&view), cx)
+        });
+        form.button.update(&mut form.ui, |button, cx| {
+            button.set_instance_associations(bind(&view), cx)
+        });
+    }
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+
+    // A second label is ambiguous until it leaves.
+    let reference = form.reference.clone();
+    let second = form.ui.cx.update(|app| label(app, &reference, "Second"));
+    form.form.update(&mut form.ui, |view, cx| {
+        view.labels.push(second);
+        cx.notify();
+    });
+    assert_eq!((form.name(), form.click(Modifiers::default())), (None, 1.));
+    form.form.update(&mut form.ui, |view, cx| {
+        view.labels.pop();
+        cx.notify();
+    });
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+
+    // An unmounted label that is still alive has no effect, and mounting it again restores it.
+    let labels = form.form.update(&mut form.ui, |view, cx| {
+        cx.notify();
+        std::mem::take(&mut view.labels)
+    });
+    assert_eq!(form.name(), None);
+    form.form.update(&mut form.ui, |view, cx| {
+        view.labels = labels;
+        cx.notify();
+    });
+    assert_eq!(form.name().as_deref(), Some("Alerts"));
+    assert_eq!(form.click(Modifiers::default()), 2.);
+
+    // A label in another window belongs to no pair here.
+    let moved = form.label.clone();
+    form.form.update(&mut form.ui, |view, cx| {
+        view.labels.clear();
+        cx.notify();
+    });
+    form.ui.run_until_parked();
+    let elsewhere = cx.add_window(|_, _| Form { labels: vec![moved], button: None });
+    cx.run_until_parked();
+    assert_eq!(form.name(), None);
+    drop((elsewhere, form));
+    cx.quit();
+}

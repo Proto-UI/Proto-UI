@@ -4,6 +4,7 @@ library;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 
 export 'proto_async.dart';
@@ -306,6 +307,214 @@ void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
   });
+}
+
+/// Associations that a consumer supplies to one instance, apart from its inputs.
+final class InstanceAssociations {
+  const InstanceAssociations({this.controlLabel});
+  final ControlLabelRef? controlLabel;
+}
+
+/// Associates one label with one target in the same view. Only render objects
+/// that are attached take part, so a move or a disposal needs no release call.
+final class ControlLabelRef {
+  final Set<_RenderControlLabel> _labels = {};
+  final Set<_RenderControlTarget> _targets = {};
+
+  /// Each side has to be the only one: a second label or target is ambiguous,
+  /// so neither gets an effect.
+  (_RenderControlLabel, _RenderControlTarget)? get _pair {
+    if (_labels.length != 1 || _targets.length != 1) return null;
+    final label = _labels.single;
+    final target = _targets.single;
+    return label.owner == target.owner ? (label, target) : null;
+  }
+
+  /// Runs the target's own activation for a tap on the label. An assistive
+  /// technology's tap has no pointer, and its key chord is not a modifier.
+  void activate(TapUpDetails details) {
+    final keys = HardwareKeyboard.instance;
+    if (details.kind != PointerDeviceKind.unknown &&
+        (keys.isAltPressed ||
+            keys.isControlPressed ||
+            keys.isMetaPressed ||
+            keys.isShiftPressed)) {
+      return;
+    }
+    _pair?.$2.onActivate?.call();
+  }
+
+  void _changed() {
+    for (final target in _targets) target.markNeedsSemanticsUpdate();
+  }
+}
+
+final class ProtoControlLabel extends SingleChildRenderObjectWidget {
+  const ProtoControlLabel({
+    super.key,
+    required this.controlLabel,
+    required this.naming,
+    this.authoredName = '',
+    required this.text,
+    required super.child,
+  });
+  final ControlLabelRef? controlLabel;
+  final bool naming;
+  final String authoredName;
+  final String text;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderControlLabel(controlLabel, _name);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderControlLabel)
+      ..reference = controlLabel
+      ..name = _name;
+  }
+
+  String get _name => !naming ? '' : (authoredName.isEmpty ? text : authoredName);
+}
+
+final class _RenderControlLabel extends RenderProxyBox {
+  _RenderControlLabel(this._reference, this._name);
+  ControlLabelRef? _reference;
+  String _name;
+
+  set reference(ControlLabelRef? next) {
+    if (identical(_reference, next)) return;
+    if (attached) _leave();
+    _reference = next;
+    if (attached) _join();
+  }
+
+  set name(String next) {
+    if (_name == next) return;
+    _name = next;
+    if (attached) _reference?._changed();
+  }
+
+  void _join() => _reference?.._labels.add(this).._changed();
+  void _leave() => _reference?.._labels.remove(this).._changed();
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+}
+
+/// Presents the control's content. Flutter has no labelled-by relation, so the
+/// label's current text becomes the control's own semantic label.
+final class ProtoControlTarget extends SingleChildRenderObjectWidget {
+  const ProtoControlTarget({
+    super.key,
+    required this.controlLabel,
+    this.authoredName = '',
+    this.replacesContent = false,
+    this.onActivate,
+    required super.child,
+  });
+  final ControlLabelRef? controlLabel;
+  final String authoredName;
+  final bool replacesContent;
+  final VoidCallback? onActivate;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderControlTarget(
+    controlLabel,
+    authoredName.isNotEmpty,
+    replacesContent,
+    onActivate,
+    Directionality.maybeOf(context) ?? TextDirection.ltr,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderControlTarget)
+      ..reference = controlLabel
+      ..hasAuthoredName = authoredName.isNotEmpty
+      ..replacesContent = replacesContent
+      ..onActivate = onActivate
+      ..direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+  }
+}
+
+final class _RenderControlTarget extends RenderProxyBox {
+  _RenderControlTarget(
+    this._reference,
+    this._hasAuthoredName,
+    this.replacesContent,
+    this.onActivate,
+    this._direction,
+  );
+  ControlLabelRef? _reference;
+  bool _hasAuthoredName;
+  bool replacesContent;
+  VoidCallback? onActivate;
+  TextDirection _direction;
+
+  set reference(ControlLabelRef? next) {
+    if (identical(_reference, next)) return;
+    if (attached) _leave();
+    _reference = next;
+    if (attached) _join();
+    markNeedsSemanticsUpdate();
+  }
+
+  set hasAuthoredName(bool next) {
+    if (_hasAuthoredName == next) return;
+    _hasAuthoredName = next;
+    markNeedsSemanticsUpdate();
+  }
+
+  set direction(TextDirection next) {
+    if (_direction == next) return;
+    _direction = next;
+    markNeedsSemanticsUpdate();
+  }
+
+  void _join() => _reference?.._targets.add(this).._changed();
+  void _leave() => _reference?.._targets.remove(this).._changed();
+
+  /// An authored name keeps precedence. Naming never depends on availability.
+  String get _name => _hasAuthoredName ? '' : (_reference?._pair?.$1._name ?? '');
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    final name = _name;
+    if (name.isEmpty) return;
+    config
+      ..label = name
+      ..textDirection = _direction;
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (!replacesContent || _name.isEmpty) {
+      super.visitChildrenForSemantics(visitor);
+    }
+  }
 }
 
 /// The color `currentColor` names here: that of the nearest text or icon theme

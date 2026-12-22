@@ -97,7 +97,7 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
   }
-  assert.ok(checked >= 76, `expected at least 76 Flutter rejected goldens, saw ${checked}`);
+  assert.ok(checked >= 74, `expected at least 74 Flutter rejected goldens, saw ${checked}`);
 });
 
 test('unrecorded Flutter admission classes decline before the Dart printer with exact codes', () => {

@@ -370,14 +370,6 @@ test('native React accessible activation and control-label target lowering', asy
   await t.test(
     'admission reads TargetDescription realizations and preserves bounded fallback',
     () => {
-      for (const unsupportedTarget of ['gpui', 'flutter']) {
-        assert.throws(
-          () => analyzeComponent(targetIr, unsupportedTarget),
-          (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-          `control-label on ${unsupportedTarget}`
-        );
-      }
-
       const opts = { capabilities: ['accessible', 'control-label'] };
       const pairedUnit = analyzeComponent(pairedIr, 'react');
       assert.equal(supportsLocalModule(pairedUnit, opts), true);

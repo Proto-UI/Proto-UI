@@ -12,7 +12,7 @@ import {
   type EventConnection,
   type HtmlView,
 } from '../ir.ts';
-import type { BodyAnalysis } from '../middle.ts';
+import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
 import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
 import {
@@ -28,6 +28,7 @@ import {
   rType,
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
+import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
 
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
@@ -84,6 +85,7 @@ export const gpuiStorage: RustStorageBinding = {
 /** Resolved native GPUI capability declarations for one component body. */
 export interface GpuiCapabilities {
   readonly focus: boolean;
+  readonly controlLabel: ControlLabelFact | undefined;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
@@ -124,6 +126,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   );
   return {
     focus: info.realizations.has('focus'),
+    controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
     accessibleName: capInput(accessible, 'name'),
@@ -208,6 +211,7 @@ export function gpuiEntityStorage(
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
     ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...(caps.controlLabel ? [controlLabelField] : []),
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
@@ -247,6 +251,7 @@ export function gpuiEntityStorage(
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -269,7 +274,7 @@ export function gpuiNeedsStatefulId(
   return (
     isActivationSurface(el, root ? caps.accessible : undefined, presses) ||
     gpuiElementRole(el, root, presses, caps) !== undefined ||
-    (root && (caps.focus || Boolean(caps.boundary)))
+    (root && (caps.focus || Boolean(caps.boundary) || Boolean(caps.controlLabel)))
   );
 }
 
@@ -278,12 +283,18 @@ export const gpuiElementRole = (
   root: boolean,
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
-) => gpuiRole(el, root ? caps.accessible : undefined, presses);
+) => {
+  const role = gpuiRole(el, root ? caps.accessible : undefined, presses);
+  // An association names or presents its root, so that root needs a role like any accessible fact.
+  if (!root || !caps.controlLabel || caps.accessible?.meta?.role || (role && role !== 'Group'))
+    return role;
+  return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
+};
 
 /** Text under a button, or under a root that asks for it, names the element. */
 export const gpuiNamedByContent = (
   root: boolean,
-  role: ReturnType<typeof gpuiRole>,
+  role: ReturnType<typeof gpuiElementRole>,
   caps: GpuiCapabilities
 ): boolean =>
   role === 'Button' ||
@@ -703,15 +714,16 @@ export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
   disabledFn: string | undefined,
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  present: (available: Expr) => Expr = (available) => available
 ): Expr {
   const announced: Expr =
     root && caps.accessibleBusy
       ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
       : node;
-  const available: Expr = disabledFn
-    ? rCall('p::button_availability', [announced, rPath('disabled')])
-    : announced;
+  const available: Expr = present(
+    disabledFn ? rCall('p::button_availability', [announced, rPath('disabled')]) : announced
+  );
   const portal = caps.overlay?.portal;
   if (!root || !portal) return available;
   return {

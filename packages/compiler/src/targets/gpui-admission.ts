@@ -18,6 +18,7 @@ import {
 import type { LoweredUnit } from '../middle.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
+import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -128,6 +129,7 @@ export function admitGpui(unit: LoweredUnit): void {
         'GPUI: accessible pressed requires a root with a native button role.',
         [body.id, pressed.fn]
       );
+    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);

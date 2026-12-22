@@ -45,6 +45,7 @@ const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'boundary',
+  'control-label',
   'focus',
   'focusScope',
   'image-view',
