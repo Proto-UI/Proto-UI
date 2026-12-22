@@ -245,9 +245,13 @@ test('style rules require a root that receives the selected host style binding',
   const web = ['react', 'vue2', 'vue3', 'web-components'];
   for (const target of [...web, 'gpui', 'flutter']) {
     styled(ir, target);
-    missing(slot, target, /style-rule on root kind slot/);
-    if (target === 'web-components') styled(svg, target);
-    else missing(svg, target, /style-rule on root kind svg/);
+    if (target === 'web-components') {
+      styled(slot, target);
+      styled(svg, target);
+    } else {
+      missing(slot, target, /style-rule on root kind slot/);
+      missing(svg, target, /style-rule on root kind svg/);
+    }
   }
   for (const control of [
     { kind: 'text-control', inputs: [] },
