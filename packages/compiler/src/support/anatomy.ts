@@ -117,11 +117,18 @@ export type AccessiblePartRelationFact =
       readonly mode: 'replace' | 'append';
     };
 
+type OwnAccessiblePart = {
+  readonly family: string;
+  readonly role: string;
+  readonly participant: { idOfSelf(): string };
+};
+
 export function createAccessiblePartRelations() {
   let ownKey: string | undefined;
   let facts: readonly AccessiblePartRelationFact[] = [];
   let root: Element | undefined;
-  let domainsByFamily = new Map<string, PartRelationDomainLike>();
+  let own: OwnAccessiblePart | undefined;
+  const domainsByFamily = new Map<string, PartRelationDomainLike>();
   let ownRegistration:
     | { domain: PartRelationDomainLike; role: string; entry: PartKeyOwnerEntry }
     | undefined;
@@ -208,20 +215,46 @@ export function createAccessiblePartRelations() {
     }
   };
 
-  const cleanup = () => {
+  /** Drops the own key and id, and stops following the parts that the facts name. */
+  const leave = () => {
     for (const stop of roleSubs.splice(0)) stop();
     roleSubsKey = '';
     for (const stop of unsubs.splice(0)) stop();
-    if (ownRegistration) {
-      const { domain, role, entry } = ownRegistration;
-      const owners = partKeyOwnersByDomain.get(domain)?.get(role);
-      owners?.delete(entry);
-      if (entry.ownedId && entry.element.id === entry.ownedId) {
-        entry.element.removeAttribute('id');
-      }
-      ownRegistration = undefined;
-      notifyPartKeyOwners(domain);
+    if (!ownRegistration) return;
+    const { domain, role, entry } = ownRegistration;
+    partKeyOwnersByDomain.get(domain)?.get(role)?.delete(entry);
+    if (entry.ownedId && entry.element.id === entry.ownedId) entry.element.removeAttribute('id');
+    ownRegistration = undefined;
+    notifyPartKeyOwners(domain);
+  };
+
+  /** Publishes the own key in its family's domain and follows the parts that the facts name. */
+  const enter = () => {
+    const domain = own && domainsByFamily.get(own.family);
+    if (root && own && domain) {
+      const entry: PartKeyOwnerEntry = {
+        element: root,
+        readKey: () => ownKey ?? '',
+        fallbackId: own.participant.idOfSelf() || `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
+      };
+      let byRole = partKeyOwnersByDomain.get(domain);
+      if (!byRole) partKeyOwnersByDomain.set(domain, (byRole = new Map()));
+      let owners = byRole.get(own.role);
+      if (!owners) byRole.set(own.role, (owners = new Set()));
+      owners.add(entry);
+      ownRegistration = { domain, role: own.role, entry };
+      let listeners = partKeyChangeListeners.get(domain);
+      if (!listeners) partKeyChangeListeners.set(domain, (listeners = new Set()));
+      listeners.add(update);
+      unsubs.push(() => listeners.delete(update));
     }
+    refreshRoleSubscriptions();
+    update();
+    if (ownRegistration) notifyPartKeyOwners(ownRegistration.domain);
+  };
+
+  const cleanup = () => {
+    leave();
     if (root) {
       for (const [attribute, state] of attrState) {
         const owned = new Set(state.owned);
@@ -235,6 +268,7 @@ export function createAccessiblePartRelations() {
     }
     attrState.clear();
     root = undefined;
+    own = undefined;
   };
 
   return {
@@ -245,60 +279,27 @@ export function createAccessiblePartRelations() {
       update();
       if (ownRegistration) notifyPartKeyOwners(ownRegistration.domain);
     },
-    attach(
-      participants: readonly {
-        readonly family: string;
-        readonly domain: PartRelationDomainLike | undefined;
-      }[],
-      ownParticipant:
-        | {
-            readonly domain: PartRelationDomainLike | undefined;
-            idOfSelf(): string;
-          }
-        | undefined,
-      ownRole: string | undefined,
-      element: Element,
-      signal: AbortSignal
-    ): void {
+    /**
+     * Follows a family's domain while the component's own part is in it. A host can bind the
+     * domain before or after the view attaches, so the part's participant calls this, not the view.
+     */
+    join(family: string, domain: PartRelationDomainLike): () => void {
+      leave();
+      domainsByFamily.set(family, domain);
+      enter();
+      return () => {
+        if (domainsByFamily.get(family) !== domain) return;
+        leave();
+        domainsByFamily.delete(family);
+        enter();
+      };
+    },
+    attach(nextOwn: OwnAccessiblePart | undefined, element: Element, signal: AbortSignal): void {
       if (signal.aborted) return;
       cleanup();
       root = element;
-      domainsByFamily = new Map<string, PartRelationDomainLike>();
-      for (const entry of participants) {
-        if (entry.domain) domainsByFamily.set(entry.family, entry.domain);
-      }
-      if (ownParticipant?.domain && ownRole) {
-        const domain = ownParticipant.domain;
-        const ownerEntry: PartKeyOwnerEntry = {
-          element,
-          readKey: () => ownKey ?? '',
-          fallbackId:
-            ownParticipant.idOfSelf() || `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
-        };
-        let byRole = partKeyOwnersByDomain.get(domain);
-        if (!byRole) {
-          byRole = new Map();
-          partKeyOwnersByDomain.set(domain, byRole);
-        }
-        let owners = byRole.get(ownRole);
-        if (!owners) {
-          owners = new Set();
-          byRole.set(ownRole, owners);
-        }
-        owners.add(ownerEntry);
-        ownRegistration = { domain, role: ownRole, entry: ownerEntry };
-        let listeners = partKeyChangeListeners.get(domain);
-        if (!listeners) {
-          listeners = new Set();
-          partKeyChangeListeners.set(domain, listeners);
-        }
-        listeners.add(update);
-        unsubs.push(() => {
-          listeners.delete(update);
-        });
-      }
-      refreshRoleSubscriptions();
-      update();
+      own = nextOwn;
+      enter();
       signal.addEventListener('abort', cleanup, { once: true });
     },
   };

@@ -262,6 +262,11 @@
       "file": "packages/compiler/test/analysis-cache.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for F01 analysis cache admission: cache reuse and target scoping, stale-cache invalidation, array/non-JSON key collisions, prototype-visible fields, and BigInt/cyclic located diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/part-relations-hosts.node-test.mjs",
+      "required": true,
+      "reason": "Parts of a family name each other on the four Web targets, in either mount order."
     }
   ],
   "prGates": [
