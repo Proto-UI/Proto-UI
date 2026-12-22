@@ -300,7 +300,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[orientation=vertical]:my-[2px]',
     'data-[orientation=vertical]:not-[data-disabled]:cursor-ew-resize',
     'data-[orientation=vertical]:right-0',
-    'data-[orientation=vertical]:self-stretch',
     'data-[orientation=vertical]:top-0',
     'data-[orientation=vertical]:top-auto',
     'data-[orientation=vertical]:translate-y-1/2',

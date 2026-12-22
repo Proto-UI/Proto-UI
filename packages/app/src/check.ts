@@ -13,6 +13,8 @@ export interface CheckedUnit {
   source: string;
   exportName: string;
   target: ProtoTarget;
+  /** A Context key or anatomy family that units import, not a unit of the project. */
+  shared?: true;
   trustedHostTypes: boolean;
   output: string | null;
   status: CheckStatus;
@@ -54,6 +56,7 @@ export async function check(project: Project, options: CheckOptions = {}): Promi
         source: unit.source,
         exportName: unit.exportName,
         target: unit.target,
+        ...session.mark(unit),
         name: result.ok
           ? result.name
           : (unit.name ?? (previous ? path.parse(previous.file).name : unit.exportName)),

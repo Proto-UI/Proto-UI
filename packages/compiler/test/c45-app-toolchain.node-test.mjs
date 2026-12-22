@@ -901,6 +901,7 @@ appendFileSync('stages.log', stage + '\\n');
   assert.equal(report.ok, true);
   // The two React units import one module for their Context key.
   assert.equal(report.units.length, 4);
+  assert.equal(report.units.filter((unit) => unit.shared).length, 1);
   const reactOwner = report.units.find((u) => u.name === 'AsyncTabsOwner');
   const gpuiOwner = report.units.find((u) => u.name === 'AsyncTabsOwnerGpui');
   assert.ok(reactOwner.audit.minifiedBundleBytes > 0);
@@ -1003,7 +1004,11 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
     const ev = await events.next((e) => e.type === 'built' || e.type === 'failed');
     assert.equal(ev.type, 'built', JSON.stringify(ev));
     // The rules do not reach the shared Context module.
-    if (ev.unit.status === 'written') rebuiltUnits.push(path.basename(ev.unit.output));
+    if (ev.unit.shared) assert.equal(ev.unit.status, 'unchanged');
+    else {
+      assert.equal(ev.unit.status, 'written');
+      rebuiltUnits.push(path.basename(ev.unit.output));
+    }
   }
   assert.deepEqual(
     rebuiltUnits.sort(),

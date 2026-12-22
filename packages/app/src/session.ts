@@ -24,6 +24,8 @@ export interface UnitResult {
   source: string;
   exportName: string;
   target: ProtoTarget;
+  /** A Context key or anatomy family that units import, not a unit of the project. */
+  shared?: true;
   /** The unit's file in `outDir`: the one just produced, or the last good one a failed unit keeps. */
   output: string | null;
   status: 'written' | 'unchanged' | 'failed';
@@ -152,6 +154,11 @@ export class Session {
     for (const key of [...this.#stale].filter(gone)) this.#stale.delete(key);
     for (const { users } of this.#shared.values())
       for (const key of [...users].filter(gone)) users.delete(key);
+  }
+
+  /** Marks the result of a shared declaration's module. */
+  mark(unit: Unit): { shared?: true } {
+    return this.#shared.has(unit.key) ? { shared: true } : {};
   }
 
   #state(key: string): UnitState | undefined {
@@ -439,7 +446,8 @@ export class Session {
               source: projectPath(this.project.root, unit.source),
               export: unit.exportName,
               target: unit.target,
-              ...(this.#shared.has(unit.key) ? { shared: true } : {}),
+              ...this.mark(unit),
+              ...this.mark(unit),
             });
             this.#unsaved = true;
           }
