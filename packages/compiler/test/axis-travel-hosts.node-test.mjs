@@ -224,7 +224,7 @@ test('a directional axis drags the thumb and leaves the press alone', async (t) 
       });
 });
 
-test('an axis on another part, or a one-axis policy on both, is rejected', () => {
+test('an axis whose options the printer cannot combine is rejected', () => {
   for (const [axis, reason] of [
     [
       `mode: 'horizontal', family, inputRole: 'thumb'`,
@@ -238,4 +238,13 @@ test('an axis on another part, or a one-axis policy on both, is rejected', () =>
   ])
     for (const target of Object.keys(emitters))
       assert.throws(() => emitters[target](dragSwitch(axis)), reason);
+  // Only the IR can put an activation on a view element.
+  const clicked = dragSwitch(DIRECTIONAL);
+  const track = clicked.components.find((body) => body.connections?.length);
+  track.view.activate = track.connections[0].fn;
+  for (const target of Object.keys(emitters))
+    assert.throws(
+      () => emitters[target](clicked),
+      /a directional axis with its own element activation/
+    );
 });

@@ -274,6 +274,10 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
+      "file": "packages/compiler/test/bounded-transaction-model.node-test.mjs",
+      "reason": "Exhaustive 85-trace transaction and owner model differential across reference lowering and four generated targets deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
       "file": "packages/compiler/test/authored-action-retirement-web-components.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
@@ -300,14 +304,6 @@
     {
       "file": "packages/compiler/test/authored-view-retirement-vue.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/axis-travel-hosts.node-test.mjs",
-      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
-    },
-    {
-      "file": "packages/compiler/test/bounded-transaction-model.node-test.mjs",
-      "reason": "Exhaustive 85-trace transaction and owner model differential across reference lowering and four generated targets deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
       "file": "packages/compiler/test/c01-reverify-gpui.node-test.mjs",
@@ -432,6 +428,10 @@
     {
       "file": "packages/compiler/test/focus-capability-realm.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/axis-travel-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/focus-entry-hosts.node-test.mjs",
@@ -606,6 +606,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/metamorphic-mutation-minimization.node-test.mjs",
+      "reason": "Bounded metamorphic, generated-mutation, and minimization suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
       "file": "packages/compiler/test/ir-narrowing-and-rejection.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
@@ -630,20 +634,12 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
-      "file": "packages/compiler/test/lucide-full-inventory.node-test.mjs",
-      "reason": "Full 1,696-identity Lucide official export verification across source analysis, IR production, upstream geometry parity, and all 5 official targets plus Flutter; runs in full compiler lanes while PR CI runs lucide-authoring-parity."
-    },
-    {
       "file": "packages/compiler/test/material-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/material.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
-      "file": "packages/compiler/test/metamorphic-mutation-minimization.node-test.mjs",
-      "reason": "Bounded metamorphic, generated-mutation, and minimization suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
       "file": "packages/compiler/test/middle-end.node-test.mjs",
@@ -728,6 +724,10 @@
     {
       "file": "packages/compiler/test/native-view-inputs.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/static-child-props-react.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/observer-publication-order.node-test.mjs",
@@ -822,12 +822,12 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/react-legacy-observer.node-test.mjs",
-      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
-    },
-    {
       "file": "packages/compiler/test/react-local-only-context-keys.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/react-legacy-observer.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/react-previous-peer-hydration.node-test.mjs",
@@ -918,14 +918,6 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
-      "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
-    },
-    {
-      "file": "packages/compiler/test/static-child-props-react.node-test.mjs",
-      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
-    },
-    {
       "file": "packages/compiler/test/strict-ir-validation.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
@@ -944,6 +936,10 @@
     {
       "file": "packages/compiler/test/support-capability-closure.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/task-policy-late-result-model.node-test.mjs",
+      "reason": "Bounded task policy and late-result model suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
       "file": "packages/compiler/test/tabs-source-hosts.node-test.mjs",
@@ -968,10 +964,6 @@
     {
       "file": "packages/compiler/test/task-plan-policies.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/task-policy-late-result-model.node-test.mjs",
-      "reason": "Bounded task policy and late-result model suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
       "file": "packages/compiler/test/task-publication-fields.node-test.mjs",
@@ -1102,6 +1094,10 @@
       "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
     },
     {
+      "file": "packages/compiler/test/lucide-full-inventory.node-test.mjs",
+      "reason": "Full 1,696-identity Lucide official export verification across source analysis, IR production, upstream geometry parity, and all 5 official targets plus Flutter; runs in full compiler lanes while PR CI runs lucide-authoring-parity."
+    },
+    {
       "file": "packages/compiler/test/wc-native-slot.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
@@ -1120,6 +1116,10 @@
     {
       "file": "packages/compiler/test/web-component-action-alias-property.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
+      "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
     }
   ]
 }
