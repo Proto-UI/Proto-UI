@@ -1361,10 +1361,20 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
     createHash('sha256').update(editorRsV2).digest('hex')
   );
 
-  // 3. When PROTO_UI_REQUIRE_RUST_TOOLS=1 (compiler-04-consumers lane with cached CARGO_TARGET_DIR),
-  //    drive a REAL standalone GPUI Cargo app workspace through pui build / pui run / pui package
-  //    for BOTH rules.ts v1 and rules.ts v2!
-  if (!isRustToolsRequired()) return;
+  // 3. When PROTO_UI_REQUIRE_RUST_TOOLS=1 (compiler-04-consumers lane with cached CARGO_TARGET_DIR,
+  //    test-governance), drive a REAL standalone GPUI Cargo app workspace through pui build / pui run /
+  //    pui package for BOTH rules.ts v1 and rules.ts v2. Without enforcement, mark Test 4 skipped
+  //    explicitly so this unenforced run is never reported as full native verification evidence.
+  if (!isRustToolsRequired()) {
+    const diagnostic =
+      'C45 GPUI Cargo app build/run/package requires PROTO_UI_REQUIRE_RUST_TOOLS=1. ' +
+      'Skipping native Cargo execution; this skip is not verification evidence ' +
+      '(set PROTO_UI_REQUIRE_RUST_TOOLS=1 to fail closed).';
+    t.diagnostic(diagnostic);
+    t.skip(diagnostic);
+    return;
+  }
+  resolveRustTools(t, ['rustfmt', 'cargo'], 'C45 GPUI app build/run/package');
 
   const pkgName = `proto-c45-gpui-app-${randomUUID()}`;
   writeFileSync(
