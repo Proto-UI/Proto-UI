@@ -1,3 +1,4 @@
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';

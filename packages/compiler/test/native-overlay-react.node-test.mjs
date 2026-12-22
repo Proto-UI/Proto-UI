@@ -189,7 +189,10 @@ test('overlay composes with positioning and rejects an unsupported companion', (
   typecheckNativeModule(generated, 'react');
 
   const unsupported = overlayProgram({ extra: 'def.view.geometry({ revision: 1 });' });
-  __rec("native-overlay-react.node-test.mjs:8154", localModuleBlocker(analyzeComponent(unsupported, 'react')));
+  assert.equal(
+    localModuleBlocker(analyzeComponent(unsupported, 'react')),
+    'overlay with geometry on one root'
+  );
   assert.throws(() => emitReact(unsupported), /does not lower this component/);
 
   const ir = overlayProgram();

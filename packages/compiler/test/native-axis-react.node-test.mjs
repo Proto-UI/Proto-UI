@@ -37,6 +37,9 @@ test('axis admission rejects unsupported capability shapes and wide callbacks', 
   const wide = authored('Axis');
   const callback = wide.behaviors.find((fn) => fn.binding.id === wide.capabilities[0].callback);
   callback.params.push({ ...callback.params[0], id: 'extra_axis_sample', name: 'extra' });
-  __rec("native-axis-react.node-test.mjs:1789", localModuleBlocker(analyzeComponent(wide, 'react')));
+  assert.equal(
+    localModuleBlocker(analyzeComponent(wide, 'react')),
+    'the axis callback takes 2 parameters'
+  );
   assert.throws(() => emitReact(wide), /does not lower this component/);
 });

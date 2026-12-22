@@ -138,7 +138,6 @@ test('the local counter compiles for Web Components', async (t) => {
     } catch {
       continue;
     }
-    if (!webComponentsBlocker(analyzed) === undefined) continue;
     try {
       emitWebComponents(program, { bindings: externBindings(program, 'web-components') });
     } catch (error) {
@@ -179,14 +178,15 @@ test('the local counter compiles for Web Components', async (t) => {
   assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
   visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
 
-  // Control: unsupported capability shapes fail closed without legacy fallback.
+  // Control: unsupported capability shapes are rejected with a diagnostic.
   const withCapability = {
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  __rec("wc-native-no-legacy.node-test.mjs:7154", webComponentsBlocker(analyzeComponent(withCapability, 'web-components')));
+
   assert.throws(
     () => emitWebComponents(withCapability),
-    (error) => error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
+    (error) =>
+      error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
   );
 });

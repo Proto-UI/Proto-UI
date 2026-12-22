@@ -135,6 +135,48 @@ class Changed extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        active: boolean | undefined;
+        initial: boolean | undefined;
+        disabled: boolean | undefined;
+        fixed: boolean | undefined;
+        appearance: ((projection: ChangedProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "active"))
+            this.active = $nextProps["active"] as boolean | undefined;
+        else if (this.#in_active !== undefined) {
+            this.#in_active = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "initial"))
+            this.initial = $nextProps["initial"] as boolean | undefined;
+        else if (this.#in_initial !== undefined) {
+            this.#in_initial = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "fixed"))
+            this.fixed = $nextProps["fixed"] as boolean | undefined;
+        else if (this.#in_fixed !== undefined) {
+            this.#in_fixed = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: ChangedProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ChangedView | undefined;

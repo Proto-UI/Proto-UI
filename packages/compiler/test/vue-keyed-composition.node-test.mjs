@@ -400,7 +400,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
 
-  
   const { localModuleBlocker } = await import('../src/targets/typescript-admission.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
   const {
@@ -465,7 +464,11 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
       for (const item of cases) {
         assert.equal(item.produced.status, 'produced', JSON.stringify(item.produced.diagnostics));
         for (const [target, emit] of emitters) {
-          assert.equal(localModuleBlocker(analyzeComponent(item.produced.component, target)), undefined, `${item.name} must be natively admitted on ${target}`);
+          assert.equal(
+            localModuleBlocker(analyzeComponent(item.produced.component, target)),
+            undefined,
+            `${item.name} must be natively admitted on ${target}`
+          );
           const code = emit(
             item.produced.component,
             item.bindings ? { bindings: item.bindings } : {}

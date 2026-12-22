@@ -325,125 +325,90 @@ test('native React file-picker and text-control lowering', async (t) => {
     );
   });
 
-  await t.test(
-    'admission reads TargetDescription realizations and preserves bounded fallback',
-    () => {
-      for (const target of ['gpui', 'flutter']) {
-        assert.throws(
-          () => analyzeComponent(pickerIr, target),
-          (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-          `file-picker on ${target}`
-        );
-      }
+  await t.test('each target admits the native controls it realizes', () => {
+    for (const target of ['gpui', 'flutter']) {
       assert.throws(
-        () => analyzeComponent(stateEditorIr, 'gpui'),
+        () => analyzeComponent(pickerIr, target),
         (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-        'text-control on gpui'
+        `file-picker on ${target}`
       );
+    }
+    assert.throws(
+      () => analyzeComponent(stateEditorIr, 'gpui'),
+      (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
+      'text-control on gpui'
+    );
+    assert.throws(
+      () => analyzeComponent(singleEditorIr, 'flutter'),
+      (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
+      'text-control callback/name on flutter'
+    );
+
+    const pickerUnit = analyzeComponent(pickerIr, 'react');
+    const pictureUnit = analyzeComponent(pictureIr, 'react');
+    const stateUnit = analyzeComponent(stateEditorIr, 'react');
+    const singleUnit = analyzeComponent(singleEditorIr, 'react');
+    const multiUnit = analyzeComponent(multiEditorIr, 'react');
+    assert.equal(localModuleBlocker(pickerUnit), undefined);
+    assert.equal(localModuleBlocker(pictureUnit), undefined);
+    assert.equal(localModuleBlocker(stateUnit), undefined);
+    assert.equal(localModuleBlocker(singleUnit), undefined);
+    assert.equal(localModuleBlocker(multiUnit), undefined);
+
+    // A host opting into native controls without implementing `sync` must fail closed.
+    for (const ir of [pickerIr, stateEditorIr]) {
       assert.throws(
-        () => analyzeComponent(singleEditorIr, 'flutter'),
+        () =>
+          lowerLocalModule(analyzeComponent(ir, 'react'), (ctx) => {
+            const host = reactLocalBinding(ctx, true);
+            return { ...host, sync: undefined };
+          }),
         (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-        'text-control callback/name on flutter'
+        `${ir.name} without host.sync`
       );
+    }
 
-      const pickerUnit = analyzeComponent(pickerIr, 'react');
-      const pictureUnit = analyzeComponent(pictureIr, 'react');
-      const stateUnit = analyzeComponent(stateEditorIr, 'react');
-      const singleUnit = analyzeComponent(singleEditorIr, 'react');
-      const multiUnit = analyzeComponent(multiEditorIr, 'react');
-      assert.equal(localModuleBlocker(pickerUnit), undefined);
-      assert.equal(localModuleBlocker(pictureUnit), undefined);
-      assert.equal(localModuleBlocker(stateUnit), undefined);
-      assert.equal(localModuleBlocker(singleUnit), undefined);
-      assert.equal(localModuleBlocker(multiUnit), undefined);
+    // Bounded fallback preserves sibling capabilities, composed modules, and other targets.
+    const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
+    const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
+    assert.equal(
+      localModuleBlocker(analyzeComponent(focusEditorIr, 'react')),
+      undefined,
+      'focus + text-control must lower natively'
+    );
+    const focusEditorReact = emitReact(focusEditorIr);
+    assert.match(focusEditorReact, /createFocusTarget\(\)/);
+    assert.match(focusEditorReact, /\$focusTarget\.attach\(_root, \$signal, /);
+    assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+    assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
+    assert.equal(
+      localModuleBlocker(analyzeComponent(composedControlsIr, 'react')),
+      undefined,
+      'composed native controls now lower natively'
+    );
+    const composedControlsReact = emitReact(composedControlsIr);
+    assert.match(composedControlsReact, /createTextControl\(true\)/);
+    assert.doesNotMatch(composedControlsReact, /\bbindInputView\b/);
 
-      const withRealization = (unit, kind, patch) => {
-        const nextRealization = patch(unit.description.realizations[kind]);
-        const nextBodies = new Map(unit.bodies);
-        const body = unit.bodies.get(unit.ir.id);
-        const nextBodyRealizations = new Map(body.realizations);
-        if (nextRealization.role === 'unsupported') nextBodyRealizations.delete(kind);
-        else nextBodyRealizations.set(kind, nextRealization);
-        nextBodies.set(unit.ir.id, { ...body, realizations: nextBodyRealizations });
-        return {
-          ...unit,
-          bodies: nextBodies,
-          description: {
-            ...unit.description,
-            realizations: {
-              ...unit.description.realizations,
-              [kind]: nextRealization,
-            },
-          },
-        };
-      };
-
-      // TargetDescription mutations genuinely govern admission for file-picker.
-      for (const [label, patch] of [
-        ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled in probe' })],
-        ['missing factory', (r) => ({ ...r, factory: undefined })],
-        ['missing tag', (r) => ({ ...r, tag: undefined })],
-        ['missing inputType', (r) => ({ ...r, inputType: undefined })],
-        ['callback none', (r) => ({ ...r, callback: 'none' })],
-        ['callback nullary', (r) => ({ ...r, callback: 'nullary' })],
-        ['restricted inputs', (r) => ({ ...r, inputs: ['accept'] })],
-        ['restricted metadata', (r) => ({ ...r, metadata: [] })],
-        ['excluding native-control root', (r) => ({ ...r, roots: ['element'] })],
-      ]) {
-        __rec("native-controls-react.node-test.mjs:15909", localModuleBlocker(withRealization(pickerUnit, 'file-picker', patch)), `file-picker: ${label}`);
-      }
-
-      // TargetDescription mutations genuinely govern admission for text-control.
-      __rec("native-controls-react.node-test.mjs:16164", localModuleBlocker(withRealization(multiUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))), 'multiline text-control requires realization.multiline');
-      assert.equal(localModuleBlocker(withRealization(stateUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))), undefined, 'single-line text-control does not require realization.multiline');
-      __rec("native-controls-react.node-test.mjs:16657", localModuleBlocker(withRealization(singleUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))), 'callback-bearing text-control rejects callback: none');
-      assert.equal(localModuleBlocker(withRealization(stateUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))), undefined, 'callback-free text-control stays admitted with callback: none');
-      __rec("native-controls-react.node-test.mjs:17140", localModuleBlocker(withRealization(multiUnit, 'text-control', (r) => ({ ...r, modes: ['single'] }))), 'multiline text-control rejects single-only modes');
-
-      // A host opting into native controls without implementing `sync` must fail closed.
-      for (const ir of [pickerIr, stateEditorIr]) {
-        assert.throws(
-          () =>
-            lowerLocalModule(analyzeComponent(ir, 'react'), (ctx) => {
-              const host = reactLocalBinding(ctx, true);
-              return { ...host, sync: undefined };
-            }),
-          (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-          `${ir.name} without host.sync`
-        );
-      }
-
-      // Bounded fallback preserves sibling capabilities, composed modules, and other targets.
-      const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
-      const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
-      assert.equal(localModuleBlocker(analyzeComponent(focusEditorIr, 'react')), undefined, 'focus + text-control must lower natively');
-      const focusEditorReact = emitReact(focusEditorIr);
-      assert.match(focusEditorReact, /createFocusTarget\(\)/);
-      assert.match(focusEditorReact, /\$focusTarget\.attach\(_root, \$signal, /);
-      assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
-      assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
-      assert.equal(localModuleBlocker(analyzeComponent(composedControlsIr, 'react')), undefined, 'composed native controls now lower natively');
-      const composedControlsReact = emitReact(composedControlsIr);
-      assert.match(composedControlsReact, /createTextControl\(true\)/);
-      assert.doesNotMatch(composedControlsReact, /\bbindInputView\b/);
-
-      assert.equal(webComponentsBlocker(analyzeComponent(pickerIr, 'web-components')), undefined);
-      assert.equal(webComponentsBlocker(analyzeComponent(stateEditorIr, 'web-components')), undefined);
-      for (const [name, emit] of [
-        ['vue3', emitVue3],
-        ['vue2', emitVue2],
-      ]) {
-        for (const ir of [pickerIr, stateEditorIr, focusEditorIr, composedControlsIr]) {
-          const out = emit(ir);
-          assert.doesNotMatch(out, /\bbindInputView\b/, `${name}/${ir.name}`);
-        }
-      }
-      {
-        const out = emitWebComponents(focusEditorIr);
-        assert.doesNotMatch(out, /\bbindInputView\b/, 'web-components/focus + text-control');
+    assert.equal(webComponentsBlocker(analyzeComponent(pickerIr, 'web-components')), undefined);
+    assert.equal(
+      webComponentsBlocker(analyzeComponent(stateEditorIr, 'web-components')),
+      undefined
+    );
+    for (const [name, emit] of [
+      ['vue3', emitVue3],
+      ['vue2', emitVue2],
+    ]) {
+      for (const ir of [pickerIr, stateEditorIr, focusEditorIr, composedControlsIr]) {
+        const out = emit(ir);
+        assert.doesNotMatch(out, /\bbindInputView\b/, `${name}/${ir.name}`);
       }
     }
-  );
+    {
+      const out = emitWebComponents(focusEditorIr);
+      assert.doesNotMatch(out, /\bbindInputView\b/, 'web-components/focus + text-control');
+    }
+  });
 
   await t.test(
     'malformed consumer controls reject reserved props, invalid IR, and bad runtime props',

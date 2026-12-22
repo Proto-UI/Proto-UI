@@ -180,7 +180,11 @@ test('native React presence lowers via synthetic TS AST and respects target cont
   const generatedModules = [];
   for (const ir of [quiet, transition, immediate, contextBox]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(localModuleBlocker(unit), undefined, `${ir.name} should be admitted natively with presence capability`);
+    assert.equal(
+      localModuleBlocker(unit),
+      undefined,
+      `${ir.name} should be admitted natively with presence capability`
+    );
 
     const file = lowerLocalModule(unit, reactLocalBinding);
     assert.ok(file, `${ir.name} should produce a native ts.SourceFile`);

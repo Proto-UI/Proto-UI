@@ -242,7 +242,11 @@ function relayProgram() {
 }
 
 function emitNative(ir, target) {
-  assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, `${target} ${ir.name} must admit on the native local path`);
+  assert.equal(
+    localModuleBlocker(analyzeComponent(ir, target)),
+    undefined,
+    `${target} ${ir.name} must admit on the native local path`
+  );
   return target === 'vue2' ? emitVue2(ir) : emitVue3(ir);
 }
 

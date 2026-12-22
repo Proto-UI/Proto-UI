@@ -1,10 +1,12 @@
-import { definePrototype } from '@proto.ui/core';
-import { setupCardPartVisual, cardHorizontalPadding } from './visual';
-import type { ShadcnCardContentProps, ShadcnCardContentExposes } from './types';
-export const ShadcnCardContent = definePrototype<ShadcnCardContentProps, ShadcnCardContentExposes>({
+import { definePrototype } from '@proto.ui/core/authoring';
+import { setupCardPartVisual04, cardHorizontalPadding04 } from './authoring';
+
+export const ShadcnCardContent = definePrototype({
   name: 'shadcn-card-content',
   setup(def) {
-    cardHorizontalPadding(def, setupCardPartVisual(def));
-    return (r) => [r.r.slot()];
+    cardHorizontalPadding04(def, setupCardPartVisual04(def));
+    return (r) => r.slot();
   },
 });
+
+export default ShadcnCardContent;

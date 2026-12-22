@@ -365,139 +365,86 @@ test('native React accessible activation and control-label target lowering', asy
     }
   );
 
-  await t.test(
-    'admission reads TargetDescription realizations and preserves bounded fallback',
-    () => {
-      const pairedUnit = analyzeComponent(pairedIr, 'react');
-      assert.equal(localModuleBlocker(pairedUnit), undefined);
+  await t.test('shapes the printer lacks are rejected with a diagnostic', () => {
+    const pairedUnit = analyzeComponent(pairedIr, 'react');
+    assert.equal(localModuleBlocker(pairedUnit), undefined);
 
-      // Mutating TargetDescription realizations controls admission without target-name branching.
-      const withoutAccessible = {
-        ...pairedUnit,
-        description: {
-          ...pairedUnit.description,
-          realizations: {
-            ...pairedUnit.description.realizations,
-            accessible: { role: 'unsupported', reason: 'disabled in probe' },
-          },
-        },
-      };
-      __rec("native-accessible-react.node-test.mjs:15660", localModuleBlocker(withoutAccessible));
+    // A host opting into control-label without implementing `sync` must fail closed.
+    assert.throws(
+      () =>
+        lowerLocalModule(analyzeComponent(targetIr, 'react'), (ctx) => {
+          const host = reactLocalBinding(ctx, true);
+          return { ...host, sync: undefined };
+        }),
+      (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+    );
 
-      const withoutAccessibleCallback = {
-        ...pairedUnit,
-        description: {
-          ...pairedUnit.description,
-          realizations: {
-            ...pairedUnit.description.realizations,
-            accessible: { role: 'translated', reason: 'no callback', callback: 'none' },
-          },
-        },
-      };
-      __rec("native-accessible-react.node-test.mjs:16053", localModuleBlocker(withoutAccessibleCallback));
+    // Callback-free a11y/label roots use the already-admitted callback-free path.
+    const callbackFreeAccIr = produce(callbackFreeAccessibleSource, 'CallbackFreeAccessible');
+    const siblingIr = produce(siblingFocusSource, 'FocusAndTarget');
+    const composedIr = produce(composedTargetSource, 'ComposedTarget');
+    const svgIr = structuredClone(actionButtonIr);
+    svgIr.view = {
+      kind: 'svg',
+      tag: 'svg',
+      attributes: [],
+      children: [],
+      source: svgIr.view.source,
+    };
+    const slotIr = structuredClone(targetIr);
+    slotIr.view = { kind: 'slot', source: slotIr.view.source };
+    const nonNullaryIr = structuredClone(targetIr);
+    nonNullaryIr.behaviors[0].params.push({
+      id: 'extra:1',
+      name: 'extra',
+      type: 'bool',
+      source: targetIr.source,
+    });
 
-      const withoutAccessibleInput = {
-        ...pairedUnit,
-        description: {
-          ...pairedUnit.description,
-          realizations: {
-            ...pairedUnit.description.realizations,
-            accessible: { role: 'translated', reason: 'name only', inputs: ['name'] },
-          },
-        },
-      };
-      __rec("native-accessible-react.node-test.mjs:16449", localModuleBlocker(withoutAccessibleInput));
-
-      const withoutControlLabel = {
-        ...pairedUnit,
-        description: {
-          ...pairedUnit.description,
-          realizations: {
-            ...pairedUnit.description.realizations,
-            'control-label': { role: 'unsupported', reason: 'disabled in probe' },
-          },
-        },
-      };
-      __rec("native-accessible-react.node-test.mjs:16835", localModuleBlocker(withoutControlLabel));
-
-      const withoutReservedProp = {
-        ...pairedUnit,
-        description: {
-          ...pairedUnit.description,
-          realizations: {
-            ...pairedUnit.description.realizations,
-            'control-label': { role: 'translated', reason: 'no prop', reservedProps: [] },
-          },
-        },
-      };
-      __rec("native-accessible-react.node-test.mjs:17226", localModuleBlocker(withoutReservedProp));
-
-      // A host opting into control-label without implementing `sync` must fail closed.
-      assert.throws(
-        () =>
-          lowerLocalModule(analyzeComponent(targetIr, 'react'), (ctx) => {
-            const host = reactLocalBinding(ctx, true);
-            return { ...host, sync: undefined };
-          }),
-        (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+    for (const [label, ir] of [
+      ['callback-free accessible', callbackFreeAccIr],
+      ['callback-free control-label', labelIr],
+    ]) {
+      assert.equal(
+        localModuleBlocker(analyzeComponent(ir, 'react')),
+        undefined,
+        `${label} keeps callback-free native admission`
       );
-
-      // Callback-free a11y/label roots use the already-admitted callback-free path.
-      const callbackFreeAccIr = produce(callbackFreeAccessibleSource, 'CallbackFreeAccessible');
-      const siblingIr = produce(siblingFocusSource, 'FocusAndTarget');
-      const composedIr = produce(composedTargetSource, 'ComposedTarget');
-      const svgIr = structuredClone(actionButtonIr);
-      svgIr.view = {
-        kind: 'svg',
-        tag: 'svg',
-        attributes: [],
-        children: [],
-        source: svgIr.view.source,
-      };
-      const slotIr = structuredClone(targetIr);
-      slotIr.view = { kind: 'slot', source: slotIr.view.source };
-      const nonNullaryIr = structuredClone(targetIr);
-      nonNullaryIr.behaviors[0].params.push({
-        id: 'extra:1',
-        name: 'extra',
-        type: 'bool',
-        source: targetIr.source,
-      });
-
-      for (const [label, ir] of [
-        ['callback-free accessible', callbackFreeAccIr],
-        ['callback-free control-label', labelIr],
-      ]) {
-        assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined, `${label} keeps callback-free native admission`);
-        emitReact(ir);
-      }
-
-      assert.equal(localModuleBlocker(analyzeComponent(siblingIr, 'react')), undefined, 'focus composes with accessible activation and control-label targets');
-      assert.match(emitReact(siblingIr), /createFocusTarget/);
-
-      // Composed modules, non-element roots and malformed callbacks fail closed without fallback.
-      for (const [label, ir] of [
-        ['composed module', composedIr],
-        ['svg root', svgIr],
-        ['slot root', slotIr],
-        ['non-nullary target callback', nonNullaryIr],
-      ]) {
-        __rec("native-accessible-react.node-test.mjs:19477", localModuleBlocker(analyzeComponent(ir, 'react')), `${label} must stay out of this bounded slice`);
-        assert.throws(() => emitReact(ir), /does not lower this component/, label);
-      }
-
-      // Vue 3, Vue 2, and Web Components now lower NativeControlTarget natively without legacy fallback.
-      assert.equal(webComponentsBlocker(analyzeComponent(targetIr, 'web-components')), undefined);
-      for (const [name, emit] of [
-        ['vue3', emitVue3],
-        ['vue2', emitVue2],
-        ['web-components', emitWebComponents],
-      ]) {
-        const out = emit(targetIr);
-        assert.doesNotMatch(out, /\bbindInputView\b/, name);
-      }
+      emitReact(ir);
     }
-  );
+
+    assert.equal(
+      localModuleBlocker(analyzeComponent(siblingIr, 'react')),
+      undefined,
+      'focus composes with accessible activation and control-label targets'
+    );
+    assert.match(emitReact(siblingIr), /createFocusTarget/);
+
+    // Composed modules, non-element roots and malformed callbacks fail closed without fallback.
+    for (const [label, ir] of [
+      ['composed module', composedIr],
+      ['svg root', svgIr],
+      ['slot root', slotIr],
+      ['non-nullary target callback', nonNullaryIr],
+    ]) {
+      assert.ok(
+        localModuleBlocker(analyzeComponent(ir, 'react')),
+        `${label} must stay out of this bounded slice`
+      );
+      assert.throws(() => emitReact(ir), /does not lower this component/, label);
+    }
+
+    // Vue 3, Vue 2, and Web Components now lower NativeControlTarget natively without legacy fallback.
+    assert.equal(webComponentsBlocker(analyzeComponent(targetIr, 'web-components')), undefined);
+    for (const [name, emit] of [
+      ['vue3', emitVue3],
+      ['vue2', emitVue2],
+      ['web-components', emitWebComponents],
+    ]) {
+      const out = emit(targetIr);
+      assert.doesNotMatch(out, /\bbindInputView\b/, name);
+    }
+  });
 
   await t.test(
     'malformed consumer controls reject reserved prop collisions, invalid IR, and bad runtime props',

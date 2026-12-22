@@ -1,32 +1,34 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { brutalistCardHorizontalPadding, setupBrutalistCardPartVisual } from './visual';
-import type { BrutalistCardFooterExposes, BrutalistCardFooterProps } from './types';
 
 // P-BRUTALIST-CARD-FOOTER-VISUAL: child content and composed controls retain their own semantics.
-export const BrutalistCardFooter = definePrototype<
-  BrutalistCardFooterProps,
-  BrutalistCardFooterExposes
->({
+export const BrutalistCardFooter = definePrototype({
   name: 'brutalist-card-footer',
   setup(def) {
     const visual = setupBrutalistCardPartVisual(def);
     const { size } = visual;
     brutalistCardHorizontalPadding(def, visual);
-    def.props.define({ divider: { type: 'boolean' } });
-    def.props.setDefaults({ divider: false });
-    def.feedback.style.use(tw('flex items-center justify-between gap-4'));
-    def.rule({
-      when: (w) => w.prop('divider').eq(true),
-      intent: (i) => i.feedback.style.use(tw('border-t-2 border-foreground')),
+    const props = def.props.define({
+      divider: { type: 'boolean', default: false, empty: 'fallback' },
     });
     def.rule({
-      when: (w) => w.all(w.prop('divider').eq(true), w.state(size).eq('default')),
-      intent: (i) => i.feedback.style.use(tw('pt-6')),
+      when: () => true,
+      style: tw('flex items-center justify-between gap-4'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('divider').eq(true), w.state(size).eq('sm')),
-      intent: (i) => i.feedback.style.use(tw('pt-4')),
+      when: (read) => read.get(props.divider) === true,
+      style: tw('border-t-2 border-foreground'),
     });
-    return (renderer) => [renderer.r.slot()];
+    def.rule({
+      when: (read) => read.get(props.divider) === true && read.get(size) === 'default',
+      style: tw('pt-6'),
+    });
+    def.rule({
+      when: (read) => read.get(props.divider) === true && read.get(size) === 'sm',
+      style: tw('pt-4'),
+    });
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
+
+export default BrutalistCardFooter;

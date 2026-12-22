@@ -160,6 +160,58 @@ class Single extends HTMLElement {
         this.#in_fieldName = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        value: string | undefined;
+        defaultValue: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        placeholder: string | undefined;
+        maxLength: number | undefined;
+        fieldName: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "value"))
+            this.value = $nextProps["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "defaultValue"))
+            this.defaultValue = $nextProps["defaultValue"] as string | undefined;
+        else if (this.#in_defaultValue !== undefined) {
+            this.#in_defaultValue = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "readOnly"))
+            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
+        else if (this.#in_readOnly !== undefined) {
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "placeholder"))
+            this.placeholder = $nextProps["placeholder"] as string | undefined;
+        else if (this.#in_placeholder !== undefined) {
+            this.#in_placeholder = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "maxLength"))
+            this.maxLength = $nextProps["maxLength"] as number | undefined;
+        else if (this.#in_maxLength !== undefined) {
+            this.#in_maxLength = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "fieldName"))
+            this.fieldName = $nextProps["fieldName"] as string | undefined;
+        else if (this.#in_fieldName !== undefined) {
+            this.#in_fieldName = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: SingleView | undefined;

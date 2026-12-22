@@ -39,6 +39,23 @@ class Panel extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        a: string | undefined;
+        instanceAssociations: InstanceAssociations | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "a"))
+            this.a = $nextProps["a"] as string | undefined;
+        else if (this.#in_a !== undefined) {
+            this.#in_a = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "instanceAssociations"))
+            this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
+        else if (this.#in_instanceAssociations !== undefined) {
+            this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;

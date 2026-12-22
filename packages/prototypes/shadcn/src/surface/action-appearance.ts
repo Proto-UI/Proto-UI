@@ -1,4 +1,4 @@
-import type { ShadcnSurfaceRootProps } from './root.proto';
+import type { ShadcnSurfaceRootProps } from './types';
 import type { ShadcnActionStyleProfile } from '../button/types';
 import type { ShadcnTextRootProps } from '../text/root.proto';
 import { normalizeShadcnStyle } from '../style-scope';

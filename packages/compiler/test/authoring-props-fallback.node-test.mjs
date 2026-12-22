@@ -443,7 +443,11 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
     );
     assert.equal(result.status, 'unavailable', `expected rejection for: ${label}`);
     assert.ok(result.diagnostics.length > 0, `expected diagnostics for: ${label}`);
-    assert.equal(result.diagnostics[0].code, 'PUI_PROP_SCHEMA', `expected PUI_PROP_SCHEMA for: ${label}`);
+    assert.equal(
+      result.diagnostics[0].code,
+      'PUI_PROP_SCHEMA',
+      `expected PUI_PROP_SCHEMA for: ${label}`
+    );
     assert.match(result.diagnostics[0].message, pattern, `unexpected message for: ${label}`);
   }
 
@@ -525,15 +529,12 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
   const errHost = window.document.body.appendChild(window.document.createElement('main'));
   const errRoot = createRoot(errHost);
   try {
-    await assert.rejects(
-      async () => {
-        await React.act(async () => {
-          errRoot.render(React.createElement(BadComp));
-          await flush();
-        });
-      },
-      /requires a default/
-    );
+    await assert.rejects(async () => {
+      await React.act(async () => {
+        errRoot.render(React.createElement(BadComp));
+        await flush();
+      });
+    }, /requires a default/);
   } finally {
     await React.act(async () => errRoot.unmount());
     errHost.remove();
@@ -771,8 +772,16 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
         label: undefined,
         count: undefined,
       });
-      assert.equal(mounted.handle().size, 'lg', `${target}: own-prop undefined enum retains prevValid`);
-      assert.equal(mounted.handle().active, true, `${target}: own-prop undefined bool retains prevValid`);
+      assert.equal(
+        mounted.handle().size,
+        'lg',
+        `${target}: own-prop undefined enum retains prevValid`
+      );
+      assert.equal(
+        mounted.handle().active,
+        true,
+        `${target}: own-prop undefined bool retains prevValid`
+      );
       assert.equal(
         mounted.handle().label,
         'hello',
@@ -783,7 +792,11 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
         42,
         `${target}: own-prop undefined number retains prevValid`
       );
-      assert.equal(mounted.handle().sizeChanges, 1, `${target}: observer silent on own-prop undefined`);
+      assert.equal(
+        mounted.handle().sizeChanges,
+        1,
+        `${target}: observer silent on own-prop undefined`
+      );
 
       // Transition through invalid (for Vue 2 reactivity parity on undefined->missing) or direct missing
       if (target === 'vue2') {
@@ -805,7 +818,12 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
       assert.equal(mounted.text(), 'base|false|default-label|10');
 
       // Invalid after missing stays on default
-      await mounted.replaceProps({ size: 'bogus', active: null, label: undefined, count: Number.NaN });
+      await mounted.replaceProps({
+        size: 'bogus',
+        active: null,
+        label: undefined,
+        count: Number.NaN,
+      });
       assert.equal(mounted.handle().size, 'base', `${target}: invalid after missing -> default`);
       assert.equal(mounted.handle().active, false, `${target}: null after missing -> default`);
       assert.equal(
@@ -835,6 +853,7 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
   const wcCode = emitWebComponents(ir);
   assert.match(wcCode, /#has_size = false;/);
   assert.match(wcCode, /this\.#has_size = true;/);
+  assert.match(wcCode, /setProps\(/);
 
   // Never-set fallback props resolve cleanly to declared defaults
   const wcOmitted = await mountCompiled('web-components', wcCode, 'FallbackSubject', {});
@@ -901,6 +920,15 @@ test('Compiled native React, Vue 3, Vue 2, and Web Components honor full C-PROPS
     assert.equal(wc.handle().label, 'hello');
     assert.equal(wc.handle().count, 42);
     assert.equal(wc.handle().sizeChanges, 1);
+
+    // A whole-record replacement withdraws omitted properties and recovers defaults.
+    wc.handle().setProps({});
+    await flush();
+    assert.equal(wc.handle().size, 'base');
+    assert.equal(wc.handle().active, false);
+    assert.equal(wc.handle().label, 'default-label');
+    assert.equal(wc.handle().count, 10);
+    assert.equal(wc.handle().sizeChanges, 2);
   } finally {
     await wc.dispose();
   }
@@ -1017,7 +1045,10 @@ test('GPUI Rust and Flutter Dart emit Option/nullable fallback props with prevVa
   assert.match(gpuiCode, /pub fn new\(\s*raw_props: FallbackSubjectProps,?\s*\)/);
   assert.match(gpuiCode, /let props = Self::__pui_resolve_props\(raw_props, None\);/);
   assert.match(gpuiCode, /pub fn set_props\(\s*&mut self,\s*raw_props: FallbackSubjectProps,/);
-  assert.match(gpuiCode, /let props = Self::__pui_resolve_props\(raw_props, Some\(&self\.props\)\);/);
+  assert.match(
+    gpuiCode,
+    /let props = Self::__pui_resolve_props\(raw_props, Some\(&self\.props\)\);/
+  );
   assert.match(gpuiCode, /self\.props = props;/);
   assert.doesNotMatch(gpuiCode, /self\.props = raw_props;/);
   assert.match(gpuiCode, /is_finite/);
@@ -1044,7 +1075,8 @@ test('GPUI Rust and Flutter Dart emit Option/nullable fallback props with prevVa
   );
 
   const flutterCode = emitFlutter(fallbackIr);
-  assert.match(flutterCode, /const Object _puiOmitted = Object\(\);/);
+  assert.match(flutterCode, /final class PuiOmitted \{/);
+  assert.match(flutterCode, /const PuiOmitted _puiOmitted = PuiOmitted\._\(\);/);
   assert.match(flutterCode, /this\.size = _puiOmitted/);
   assert.match(flutterCode, /this\.active = _puiOmitted/);
   assert.match(flutterCode, /this\.label = _puiOmitted/);
@@ -1060,7 +1092,8 @@ test('GPUI Rust and Flutter Dart emit Option/nullable fallback props with prevVa
   assert.match(flutterCode, /didUpdateWidget/);
 
   const flutterConstrained = emitFlutter(constrainedIr);
-  assert.match(flutterConstrained, /const Object _puiOmitted = Object\(\);/);
+  assert.match(flutterConstrained, /final class PuiOmitted \{/);
+  assert.match(flutterConstrained, /const PuiOmitted _puiOmitted = PuiOmitted\._\(\);/);
   assert.match(flutterConstrained, /this\.level = _puiOmitted/);
   assert.match(flutterConstrained, /Object\? range = _puiOmitted/);
   assert.match(flutterConstrained, /final Object\? level;/);

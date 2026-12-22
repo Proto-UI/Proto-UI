@@ -86,9 +86,20 @@ export interface AnatomyFamily<R extends PartRoles> extends TypedHandle<
   'anatomy-family',
   Invariant<R>
 > {}
+export type AnatomyCardinality = Ro<{ min: number; max: number | '*' }>;
+export type AnatomyRelation = Ro<{ kind: 'contains'; parent: string; child: string }>;
+type AnatomyCardinalityByRole<R extends PartRoles> = {
+  readonly [K in keyof R & string]?: Ro<PartialAnatomyCardinality>;
+};
+type PartialAnatomyCardinality = { min?: number; max?: number | '*' };
+export type AnatomyFamilySpec<R extends PartRoles> = Ro<{
+  roles: R;
+  cardinality?: AnatomyCardinalityByRole<R>;
+  relations?: readonly AnatomyRelation[];
+}>;
 export declare function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
-  spec: { roles: R }
+  spec: AnatomyFamilySpec<R>
 ): AnatomyFamily<R>;
 export type TableCoordinates = Ro<{
   valid: boolean;
@@ -450,6 +461,21 @@ export type FocusScopeOptions = {
   trap?: BoolIn;
   loop?: BoolIn;
 };
+export type FocusRovingOptions = {
+  navigation?: 'none' | 'tab' | 'arrow' | 'tab+arrow';
+  orientation?: 'vertical' | 'horizontal' | 'both' | ReadHandle<'vertical' | 'horizontal' | 'both'>;
+  entry?: 'first' | 'selected' | 'active' | 'manual';
+  loop?: BoolIn;
+  selectOnFocus?: BoolIn;
+};
+export interface FocusRoving {
+  focusFirst(): void;
+  focusLast(): void;
+  focusNext(): void;
+  focusPrev(): void;
+  focusSelected(): void;
+  configure(options: FocusRovingOptions): void;
+}
 export type HitParticipationMode = 'participating' | 'disabled' | 'passthrough';
 export declare function asFocusScope(options: FocusScopeOptions): void;
 
@@ -481,16 +507,31 @@ export interface ViewDefinition {
     onDismiss: Handler<DismissReason>;
   }): void;
   focusScope(options: FocusScopeOptions): void;
+  focusRoving(options?: FocusRovingOptions): FocusRoving;
+  focusEntry(options?: {
+    strategy?: 'self' | 'descendant-first';
+    fallback?: 'self' | 'none';
+    disabled?: BoolIn;
+  }): void;
   geometry(options: {
     revision: NumIn;
     request?: NumIn;
     mode?: 'exact' | 'at-least';
     onSample?: Handler<GeometrySample>;
   }): void;
-  axis(options: {
+  axis<R extends PartRoles = PartRoles>(options: {
     mode: 'horizontal' | 'vertical' | 'both';
     disabled?: BoolIn;
+    readOnly?: BoolIn;
     reverse?: BoolIn;
+    direction?: InputVal<'ltr' | 'rtl'>;
+    activation?: 'immediate' | 'directional';
+    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    family?: AnatomyFamily<R>;
+    inputRole?: keyof R & string;
+    geometryRole?: keyof R & string;
+    travelRole?: keyof R & string;
+    epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
   scroll(options: {
@@ -556,6 +597,7 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   configure(options: { disabled: BoolIn }): void;
+  roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
 export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
@@ -663,6 +705,8 @@ export type AccessibleStateValues = Ro<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  hidden: boolean;
+  invalid: boolean;
   modal: boolean;
   busy: boolean;
   live: AccessibleLiveValue;
@@ -689,7 +733,22 @@ export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
+  part<R extends PartRoles>(family: AnatomyFamily<R>, declaration: { key: StrIn }): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  relation<R extends PartRoles>(
+    key: string,
+    spec: {
+      target:
+        | StrIn
+        | {
+            kind: 'part';
+            family: AnatomyFamily<R>;
+            role: StrIn;
+            key: StrIn;
+          };
+      mode?: 'replace' | 'append';
+    }
+  ): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 export declare function asAccessible(): Accessible;
@@ -707,6 +766,7 @@ export interface AsHook<R> extends Identity<'as-hook'> {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
+  projectHandle?: (captured: unknown, setupResult: R) => R;
 }): AsHook<R>;
 
 export interface ExposeDefinition {

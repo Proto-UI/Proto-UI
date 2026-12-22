@@ -239,24 +239,6 @@ function withNullaryCallback(base) {
   return ir;
 }
 
-function withRealization(unit, patch) {
-  const next = patch(unit.description.realizations.scroll);
-  const bodies = new Map(unit.bodies);
-  const body = unit.bodies.get(unit.ir.id);
-  const realizations = new Map(body.realizations);
-  if (next.role === 'unsupported') realizations.delete('scroll');
-  else realizations.set('scroll', next);
-  bodies.set(unit.ir.id, { ...body, realizations });
-  return {
-    ...unit,
-    bodies,
-    description: {
-      ...unit.description,
-      realizations: { ...unit.description.realizations, scroll: next },
-    },
-  };
-}
-
 function loadModule(sourceText, Vue) {
   const { outputText } = ts.transpileModule(sourceText, {
     compilerOptions: {
@@ -446,20 +428,17 @@ test('scroll admission follows TargetDescription realizations and fails closed',
     const unit = analyzeComponent(verticalProbe, target);
     assert.equal(localModuleBlocker(unit), undefined);
 
-    for (const [label, patch] of [
-      ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
-      ['incompatible root', (cur) => ({ ...cur, roots: ['slot'] })],
-      ['narrowed mode', (cur) => ({ ...cur, modes: ['horizontal'] })],
-      ['narrowed inputs', (cur) => ({ ...cur, inputs: ['preserveAnchor'] })],
-      ['callback none', (cur) => ({ ...cur, callback: 'none' })],
-      ['callback nullary', (cur) => ({ ...cur, callback: 'nullary' })],
-    ]) {
-      __rec("vue-scroll-native.node-test.mjs:14881", localModuleBlocker(withRealization(unit, patch)), `${target}: ${label}`);
-    }
+    assert.equal(
+      localModuleBlocker(analyzeComponent(multiCap, target)),
+      'scroll with accessible on one root',
+      `${target} rejects extra capabilities`
+    );
 
-    __rec("vue-scroll-native.node-test.mjs:14987", localModuleBlocker(analyzeComponent(multiCap, target)), `${target} rejects extra capabilities`);
-
-    assert.equal(localModuleBlocker(analyzeComponent(nullaryProbe, target)), undefined, `${target} admits a zero-argument scroll callback`);
+    assert.equal(
+      localModuleBlocker(analyzeComponent(nullaryProbe, target)),
+      undefined,
+      `${target} admits a zero-argument scroll callback`
+    );
   }
 
   // A host without the current geometry-effects hook fails closed at lowering time.
@@ -487,7 +466,11 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const badPayload = withNullaryCallback(produce(bareScrollSource, 'BadPayloadScroll'));
   const ping = badPayload.behaviors.find((fn) => fn.binding.id === 'act_ping');
   ping.params = [{ id: 'bad', name: 'bad', type: 'text', source: badPayload.source }];
-  __rec("vue-scroll-native.node-test.mjs:16457", localModuleBlocker(analyzeComponent(badPayload, 'vue3')), 'non-ScrollSample payload rejected');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(badPayload, 'vue3')),
+    'the scroll callback does not take a complete ScrollSample',
+    'non-ScrollSample payload rejected'
+  );
 });
 
 test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepAlive, Context, and teardown traces', async (t) => {

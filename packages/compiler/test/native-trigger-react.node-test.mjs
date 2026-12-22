@@ -46,7 +46,10 @@ test('a trigger press connection lowers through the native TriggerRoute surface 
   assert.ok(unit.bodies.get(ir.id).reservedProps.includes('puiTriggerParent'));
   assert.equal(localModuleBlocker(unit), undefined);
   const generated = emitReact(ir);
-  assert.match(generated, /import \{ TriggerRoute \} from "@proto\.ui\/compiler\/support\/traits";/);
+  assert.match(
+    generated,
+    /import \{ TriggerRoute \} from "@proto\.ui\/compiler\/support\/traits";/
+  );
   assert.match(generated, /readonly puiTriggerParent\?: TriggerRoute;/);
   assert.match(
     generated,
@@ -84,11 +87,7 @@ test('a trigger surface without press connections keeps its parent route nativel
     assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /TriggerRoute/, target);
-    assert.match(
-      generated,
-      /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/,
-      target
-    );
+    assert.match(generated, /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/, target);
   }
   const react = emitReact(ir);
   assert.match(react, /\bref: \$bindView\b/);

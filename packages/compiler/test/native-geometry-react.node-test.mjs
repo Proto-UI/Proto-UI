@@ -84,7 +84,10 @@ test('native geometry admission rejects unsupported capability shapes', () => {
     id: 'extra_measure_sample',
     name: 'extra',
   });
-  __rec("native-geometry-react.node-test.mjs:3313", localModuleBlocker(reactUnit(wideCallback)));
+  assert.equal(
+    localModuleBlocker(reactUnit(wideCallback)),
+    'the geometry callback takes 2 parameters'
+  );
 });
 
 test('Fade shares one native ViewGeometry across geometry and presence', () => {

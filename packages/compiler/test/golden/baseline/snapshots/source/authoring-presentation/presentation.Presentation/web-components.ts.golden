@@ -186,6 +186,23 @@ class Presentation extends HTMLElement {
         this.#in_items = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        renderItem: ((key: string) => HTMLElement) | undefined;
+        items: Data0 | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "renderItem"))
+            this.renderItem = $nextProps["renderItem"] as ((key: string) => HTMLElement) | undefined;
+        else if (this.#in_renderItem !== undefined) {
+            this.#in_renderItem = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "items"))
+            this.items = $nextProps["items"] as Data0 | undefined;
+        else if (this.#in_items !== undefined) {
+            this.#in_items = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {
@@ -564,6 +581,25 @@ class Axis extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps_2($nextProps_2: Partial<{
+        reverse: boolean | undefined;
+        disabled: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "reverse"))
+            this.reverse = $nextProps_2["reverse"] as boolean | undefined;
+        else if (this.#in_reverse !== undefined) {
+            this.#in_reverse = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "disabled"))
+            this.disabled = $nextProps_2["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: AxisView | undefined;
@@ -716,6 +752,38 @@ class Rows extends HTMLElement {
     set position(value: number | undefined) {
         this.#in_position = value;
         this.#invalidate?.();
+    }
+    setProps_3($nextProps_3: Partial<{
+        renderItem: ((key: string) => HTMLElement) | undefined;
+        items: Data0 | undefined;
+        extent: number | undefined;
+        position: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_3, "renderItem"))
+            this.renderItem = $nextProps_3["renderItem"] as ((key: string) => HTMLElement) | undefined;
+        else if (this.#in_renderItem !== undefined) {
+            this.#in_renderItem = undefined;
+            this.#view?.resetWindow();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "items"))
+            this.items = $nextProps_3["items"] as Data0 | undefined;
+        else if (this.#in_items !== undefined) {
+            this.#in_items = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "extent"))
+            this.extent = $nextProps_3["extent"] as number | undefined;
+        else if (this.#in_extent !== undefined) {
+            this.#in_extent = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "position"))
+            this.position = $nextProps_3["position"] as number | undefined;
+        else if (this.#in_position !== undefined) {
+            this.#in_position = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -995,6 +1063,33 @@ class Fade extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps_4($nextProps_4: Partial<{
+        shown: boolean | undefined;
+        ms: number | undefined;
+        noise: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_4, "shown"))
+            this.shown = $nextProps_4["shown"] as boolean | undefined;
+        else if (this.#in_shown !== undefined) {
+            this.#in_shown = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "ms"))
+            this.ms = $nextProps_4["ms"] as number | undefined;
+        else if (this.#in_ms !== undefined) {
+            this.#in_ms = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "noise"))
+            this.noise = $nextProps_4["noise"] as number | undefined;
+        else if (this.#in_noise !== undefined) {
+            this.#in_noise = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: FadeView | undefined;
@@ -1161,6 +1256,25 @@ class Quiet extends HTMLElement {
         this.#in_ms = value;
         this.#view?.publishView();
         this.#invalidate?.();
+    }
+    setProps_5($nextProps_5: Partial<{
+        shown: boolean | undefined;
+        ms: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_5, "shown"))
+            this.shown = $nextProps_5["shown"] as boolean | undefined;
+        else if (this.#in_shown !== undefined) {
+            this.#in_shown = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_5, "ms"))
+            this.ms = $nextProps_5["ms"] as number | undefined;
+        else if (this.#in_ms !== undefined) {
+            this.#in_ms = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

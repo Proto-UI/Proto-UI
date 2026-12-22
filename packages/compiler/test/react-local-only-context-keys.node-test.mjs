@@ -266,11 +266,17 @@ test('localOnly Context-key admission is synthetic and fail-closed', async (t) =
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  __rec("react-local-only-context-keys.node-test.mjs:9034", localModuleBlocker(analyzeComponent(withPreferences, 'react')));
+  assert.equal(
+    localModuleBlocker(analyzeComponent(withPreferences, 'react')),
+    'preferences on a root that composes children'
+  );
   const withRequiredChildProp = structuredClone(ir);
   const divider = withRequiredChildProp.components.find((body) => body.id === 'StaticDivider');
   divider.props = [...divider.props, bind('requiredChildLabel', 'text')];
-  __rec("react-local-only-context-keys.node-test.mjs:9345", localModuleBlocker(analyzeComponent(withRequiredChildProp, 'react')));
+  assert.equal(
+    localModuleBlocker(analyzeComponent(withRequiredChildProp, 'react')),
+    'no value for the child input StaticDivider.requiredChildLabel'
+  );
 
   // Trap CodeWriter and prove the admitted native module does not reach it.
   assert.throws(() => emitReact(withPreferences), /does not lower this component/);

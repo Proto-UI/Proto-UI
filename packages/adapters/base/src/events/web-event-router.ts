@@ -88,6 +88,7 @@ export function createWebProtoEventRouter(opt: {
   const protoRootBus = new EventTarget();
   const protoGlobalBus = new EventTarget();
   const physicalRootDeliveries = new WeakSet<Event>();
+  const physicalRootKeyDownDeliveries = new WeakSet<Event>();
 
   const rootEl = opt.rootEl;
   const globalEl = opt.globalEl ?? window;
@@ -620,7 +621,11 @@ export function createWebProtoEventRouter(opt: {
     add(globalEl, 'keydown', (e: KeyboardEvent) => {
       if (!isEnabled()) return;
       emit(protoGlobalBus, 'key.down', e);
-      if (rootProxy.__hasProtoListeners('key.down') && shouldRouteToCurrentRoot(e)) {
+      if (
+        rootProxy.__hasProtoListeners('key.down') &&
+        !physicalRootKeyDownDeliveries.has(e) &&
+        shouldRouteToCurrentRoot(e)
+      ) {
         emit(protoRootBus, 'key.down', e);
       }
       if (!isCommitKey(e.key)) {
@@ -641,6 +646,10 @@ export function createWebProtoEventRouter(opt: {
   if (needsPressCommit) {
     add(rootEl, 'keydown', (e: KeyboardEvent) => {
       if (!isEnabled()) return;
+      if (rootProxy.__hasProtoListeners('key.down') && shouldRouteToCurrentRoot(e)) {
+        physicalRootKeyDownDeliveries.add(e);
+        emit(protoRootBus, 'key.down', e);
+      }
       if (!isCommitKey(e.key)) return;
       emitPressCommitOnce(e);
     });

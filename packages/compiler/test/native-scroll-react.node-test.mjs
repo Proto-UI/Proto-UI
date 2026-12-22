@@ -73,24 +73,6 @@ function scrollSource({
   });`;
 }
 
-function withRealization(unit, patch) {
-  const next = patch(unit.description.realizations.scroll);
-  const bodies = new Map(unit.bodies);
-  const body = unit.bodies.get(unit.ir.id);
-  const realizations = new Map(body.realizations);
-  if (next.role === 'unsupported') realizations.delete('scroll');
-  else realizations.set('scroll', next);
-  bodies.set(unit.ir.id, { ...body, realizations });
-  return {
-    ...unit,
-    bodies,
-    description: {
-      ...unit.description,
-      realizations: { ...unit.description.realizations, scroll: next },
-    },
-  };
-}
-
 test('a standalone root scroll capability lowers natively on React', () => {
   const ir = produce(scrollSource(), 'NativeScroll');
   assert.deepEqual(
@@ -140,39 +122,10 @@ test('a standalone root scroll capability lowers natively on React', () => {
   typecheckNativeModule([generated, bare], 'react');
 });
 
-test('admission follows target realizations and preserves bounded fallback', () => {
+test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
   const options = { capabilities: ['scroll'] };
   const ir = produce(scrollSource(), 'NativeScroll');
   const unit = analyzeComponent(ir, 'react');
-
-  for (const [label, patch, expected] of [
-    ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled in probe' }), false],
-    ['callback none', (r) => ({ ...r, callback: 'none' }), false],
-    ['callback nullary', (r) => ({ ...r, callback: 'nullary' }), false],
-    ['restricted inputs', (r) => ({ ...r, inputs: ['preserveAnchor'] }), false],
-    ['restricted root', (r) => ({ ...r, roots: ['slot'] }), false],
-    ['element root', (r) => ({ ...r, roots: ['element'] }), true],
-    ['horizontal-only mode', (r) => ({ ...r, modes: ['horizontal'] }), false],
-    ['vertical mode', (r) => ({ ...r, modes: ['vertical'] }), true],
-  ]) {
-    const changed = withRealization(unit, patch);
-    assert.equal(localModuleBlocker(changed) === undefined, expected, label);
-  }
-
-  const callbackFree = analyzeComponent(
-    produce(scrollSource({ callback: false }), 'AnchoredScroll'),
-    'react'
-  );
-  assert.equal(localModuleBlocker(withRealization(callbackFree, (r) => ({ ...r, callback: 'none' }))), undefined, 'callback-free scroll stays admitted when the host forbids callbacks');
-  assert.equal(localModuleBlocker(withRealization(callbackFree, (r) => ({ ...r, callback: 'nullary' }))), undefined, 'callback-free scroll stays admitted when the host admits only nullary callbacks');
-
-  const preserveOnly = analyzeComponent(
-    produce(scrollSource({ position: false }), 'AnchorOnlyScroll'),
-    'react'
-  );
-  assert.equal(localModuleBlocker(preserveOnly), undefined);
-  assert.equal(localModuleBlocker(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['preserveAnchor'] }))), undefined);
-  __rec("native-scroll-react.node-test.mjs:7209", localModuleBlocker(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['position'] }))));
 
   const sibling = produce(
     scrollSource({ extra: 'def.view.geometry({ revision: props.position });' }),
@@ -182,7 +135,11 @@ test('admission follows target realizations and preserves bounded fallback', () 
     sibling.capabilities.map((cap) => cap.kind),
     ['scroll', 'geometry']
   );
-  __rec("native-scroll-react.node-test.mjs:7573", localModuleBlocker(analyzeComponent(sibling, 'react')), 'sibling capability stays outside native admission');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(sibling, 'react')),
+    'scroll with geometry on one root',
+    'sibling capability stays outside native admission'
+  );
   assert.throws(() => emitReact(sibling), /does not lower this component/);
 
   const composed = produce(
@@ -202,10 +159,18 @@ test('admission follows target realizations and preserves bounded fallback', () 
     });`,
     'ComposedScroll'
   );
-  assert.equal(localModuleBlocker(analyzeComponent(composed, 'react')), undefined, 'composed child modules lower natively');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(composed, 'react')),
+    undefined,
+    'composed child modules lower natively'
+  );
   assert.doesNotMatch(emitReact(composed), /\bbindInputView\b/);
 
-  __rec("native-scroll-react.node-test.mjs:8533", localModuleBlocker({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }), 'a non-element root is rejected even if realization data permits it');
+  assert.equal(
+    localModuleBlocker({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }),
+    'scroll on a root that is not an element',
+    'a non-element root is rejected even if realization data permits it'
+  );
 
   const malformed = [
     [

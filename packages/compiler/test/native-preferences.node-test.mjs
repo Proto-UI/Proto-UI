@@ -160,7 +160,11 @@ test('a root focus and preference domain pair composes through one native module
   const siblingUnit = analyzeComponent(ir, 'react');
   const siblingIR = structuredClone(unit.ir);
   siblingIR.capabilities.push({ kind: 'scroll', inputs: [], source: ir.source });
-  __rec("native-preferences.node-test.mjs:6584", localModuleBlocker({ ...siblingUnit, ir: siblingIR }), 'focus+preferences composition must not admit an unadmitted sibling capability');
+  assert.equal(
+    localModuleBlocker({ ...siblingUnit, ir: siblingIR }),
+    'focus with scroll on one root',
+    'focus+preferences composition must not admit an unadmitted sibling capability'
+  );
 });
 
 test('a view-only preference domain publishes through a native owner on the Web hosts', () => {
@@ -204,27 +208,15 @@ test('preference shapes outside the bounded native slice are not admitted', () =
   const bare = structuredClone(ir);
   bare.domains = [];
   bare.capabilities = [{ kind: 'preferences', inputs: [], source: ir.source }];
-  __rec("native-preferences.node-test.mjs:8494", localModuleBlocker(withIR(bare)));
+  assert.equal(localModuleBlocker(withIR(bare)), 'preferences without a publisher');
 
   const sibling = structuredClone(ir);
   sibling.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
-  __rec("native-preferences.node-test.mjs:8676", localModuleBlocker(withIR(sibling)));
+  assert.equal(localModuleBlocker(withIR(sibling)), 'preferences without a publisher');
 
   const slotRoot = analyzeComponent(
     produceProgram(preferenceSource({ view: 'view.slot()' })),
     'react'
   );
-  __rec("native-preferences.node-test.mjs:8855", localModuleBlocker(slotRoot));
-
-  const unsupported = {
-    ...unit,
-    description: {
-      ...unit.description,
-      realizations: {
-        ...unit.description.realizations,
-        preferences: { role: 'unsupported', reason: 'fixture target omits preferences' },
-      },
-    },
-  };
-  __rec("native-preferences.node-test.mjs:9168", localModuleBlocker(unsupported));
+  assert.equal(localModuleBlocker(slotRoot), 'preferences on a root that is not an element');
 });

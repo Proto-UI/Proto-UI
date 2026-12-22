@@ -55,11 +55,22 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   focusScope: { beside: [], drawnRoot: true },
   boundary: { beside: [], drawnRoot: true },
   geometry: { beside: ['presence'], drawnRoot: true, composes: true },
-  presence: { beside: ['geometry'], drawnRoot: true, composes: true },
-  axis: { beside: [], drawnRoot: true },
+  presence: { drawnRoot: true, composes: true },
+  axis: { drawnRoot: true },
   scroll: { beside: ['window'], drawnRoot: true, composes: true },
   window: { beside: ['scroll'], drawnRoot: true },
-  material: { beside: ['preferences', 'style-rule', 'material-rule'], drawnRoot: true },
+  material: {
+    beside: [
+      'preferences',
+      'style-rule',
+      'material-rule',
+      'accessible',
+      'control-label',
+      'focus',
+      'trigger',
+    ],
+    drawnRoot: true,
+  },
   'material-rule': {},
   hitParticipation: { drawnRoot: true, composes: true },
   'text-control': {},
@@ -78,8 +89,15 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'trigger',
       'anatomy',
       'hitParticipation',
+      'material',
+      'material-rule',
+      'focusRoving',
+      'focusEntry',
+      'axis',
     ],
   },
+  focusRoving: { composes: true },
+  focusEntry: { composes: true },
   preferences: {
     beside: [
       'focus',
@@ -95,7 +113,18 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
     ],
   },
   anatomy: {
-    beside: ['focus', 'accessible', 'hitParticipation', 'style-rule', 'trigger'],
+    beside: [
+      'focus',
+      'accessible',
+      'hitParticipation',
+      'style-rule',
+      'trigger',
+      'control-label',
+      'focusRoving',
+      'focusEntry',
+      'presence',
+      'axis',
+    ],
     composes: true,
   },
   'style-rule': { composes: true },
@@ -289,6 +318,18 @@ const ANATOMY_OPS = new Set(
   ].map((name) => `anatomy.${name}`)
 );
 
+const FOCUS_ROVING_OPS = new Set(
+  ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected', 'configure'].map(
+    (name) => `focusRoving.${name}`
+  )
+);
+
+const loweredOp = (op: string): boolean =>
+  hasTsOperation(op) ||
+  ANATOMY_OPS.has(op) ||
+  FOCUS_ROVING_OPS.has(op) ||
+  op.startsWith('anatomy:');
+
 const onlyReadsInputs = (body: ComponentBody, info: BodyAnalysis): boolean =>
   body.behaviors.every(
     (fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
@@ -302,9 +343,7 @@ function bodyBlocker(
   const info = unit.bodies.get(body.id)!;
   const { view } = body;
   for (const facts of info.behaviors.values())
-    for (const op of facts.capOps)
-      if (!hasTsOperation(op) && !ANATOMY_OPS.has(op) && !op.startsWith('anatomy:'))
-        return `the operation ${op}`;
+    for (const op of facts.capOps) if (!loweredOp(op)) return `the operation ${op}`;
   if (info.localOnly) return;
   const capability = capabilityBlocker(unit, body, composedChild);
   if (capability) return capability;

@@ -58,6 +58,30 @@ class Utf16Order extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        left: string | undefined;
+        right: string | undefined;
+        appearance: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "left"))
+            this.left = $nextProps["left"] as string | undefined;
+        else if (this.#in_left !== undefined) {
+            this.#in_left = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "right"))
+            this.right = $nextProps["right"] as string | undefined;
+        else if (this.#in_right !== undefined) {
+            this.#in_right = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: Utf16OrderView | undefined;

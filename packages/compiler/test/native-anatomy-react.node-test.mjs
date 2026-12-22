@@ -434,7 +434,11 @@ test('anatomy admission has no predicate weakening across targets and excluded c
      } });`,
     'TriggerAnatomy'
   );
-  assert.equal(localModuleBlocker(analyzeComponent(triggerAnatomy, 'react')), undefined, 'anatomy with a native trigger lowers natively');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(triggerAnatomy, 'react')),
+    undefined,
+    'anatomy with a native trigger lowers natively'
+  );
   const triggerCode = emitReact(triggerAnatomy);
   assert.match(triggerCode, /new TriggerRoute\(\)/);
   assert.match(triggerCode, /\.attach\([^;]*undefined, \(\) => \$triggerRoute\.surface\);/);
@@ -457,7 +461,11 @@ test('anatomy admission has no predicate weakening across targets and excluded c
      } });`,
     'NestedAnatomy'
   );
-  assert.equal(localModuleBlocker(analyzeComponent(nestedAnatomy, 'react')), undefined, 'recursive anatomy children lower natively');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(nestedAnatomy, 'react')),
+    undefined,
+    'recursive anatomy children lower natively'
+  );
   const nestedCode = emitReact(nestedAnatomy);
   assert.doesNotMatch(nestedCode, /\$bindInputs/);
   assert.equal((nestedCode.match(/new PartParticipant/g) ?? []).length, 3);
@@ -465,7 +473,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
   for (const [label, source] of cases) {
     const ir = await authored(t, source, 'Rejected');
     const unit = analyzeComponent(ir, 'react');
-    __rec("native-anatomy-react.node-test.mjs:17819", localModuleBlocker(unit), `${label} must stay out of native admission`);
+    assert.ok(localModuleBlocker(unit), `${label} must stay out of native admission`);
     assert.throws(
       () => emitReact(ir),
       (error) =>
@@ -491,7 +499,11 @@ test('anatomy admission has no predicate weakening across targets and excluded c
      } });`,
     'FocusCallRoot'
   );
-  assert.equal(localModuleBlocker(analyzeComponent(focusCall, 'react')), undefined, 'anatomy.focusSelf role call lowers natively');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(focusCall, 'react')),
+    undefined,
+    'anatomy.focusSelf role call lowers natively'
+  );
   assert.match(emitReact(focusCall), /\.focusSelf\(/);
 });
 

@@ -98,3 +98,12 @@ export function createFocusTarget() {
     },
   };
 }
+
+export { createFocusRovingMember, createRegisteredFocusRovingProvider } from './roving.ts';
+export type {
+  RovingConfig,
+  RovingEntry,
+  RovingMemberStatus,
+  RovingNavigation,
+  RovingOrientation,
+} from './roving.ts';

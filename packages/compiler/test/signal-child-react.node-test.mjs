@@ -587,17 +587,29 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
   }
 
   const defaultedPropChild = await authored(t, signalChildWithPropSource, 'RejectedOwner');
-  assert.equal(localModuleBlocker(analyzeComponent(defaultedPropChild, 'react')), undefined, 'defaulted omitted child props are admitted natively with signals');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(defaultedPropChild, 'react')),
+    undefined,
+    'defaulted omitted child props are admitted natively with signals'
+  );
   assert.doesNotThrow(
     () => emitReact(defaultedPropChild),
     'defaulted omitted child prop signal leaf emits natively'
   );
 
   const slotChild = await authored(t, signalChildWithSlotSource, 'RejectedOwner');
-  assert.equal(localModuleBlocker(analyzeComponent(slotChild, 'react')), undefined, 'element-root slot leaves are admitted natively with signals');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(slotChild, 'react')),
+    undefined,
+    'element-root slot leaves are admitted natively with signals'
+  );
   assert.doesNotThrow(() => emitReact(slotChild), 'slot signal leaf emits natively');
   const nestedChild = await authored(t, signalChildNestedSource, 'RejectedOwner');
-  assert.equal(localModuleBlocker(analyzeComponent(nestedChild, 'react')), undefined, 'nested static child graphs are admitted natively with signals');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(nestedChild, 'react')),
+    undefined,
+    'nested static child graphs are admitted natively with signals'
+  );
   assert.doesNotThrow(() => emitReact(nestedChild), 'nested signal graph emits natively');
 
   const colliding = await authored(t, collidingSignalChildSource, 'CollidingOwner');

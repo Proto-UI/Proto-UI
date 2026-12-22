@@ -345,7 +345,11 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
       // A slot root can own the module, but it has no element to connect to the DOM.
       assert.equal(localModuleBlocker(analyzeComponent(controllerIr, target)), undefined, target);
       assert.equal(localModuleBlocker(analyzeComponent(epochIr, target)), undefined, target);
-      __rec("vue-slot-root-native.node-test.mjs:10154", localModuleBlocker(analyzeComponent(connectedIr, target)), `${target} keeps DOM-connected slot roots out of rootless lowering`);
+      assert.equal(
+        localModuleBlocker(analyzeComponent(connectedIr, target)),
+        'an event connection on a root that is not an element',
+        `${target} keeps DOM-connected slot roots out of rootless lowering`
+      );
 
       const Vue = require(target === 'vue2' ? 'vue2' : 'vue');
       const errors = [];

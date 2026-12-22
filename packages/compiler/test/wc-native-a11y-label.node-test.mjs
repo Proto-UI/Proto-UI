@@ -105,7 +105,7 @@ test('accessible and control-label components lower natively on Web Components',
   assert.match(callbackOutput, /setAttribute\("data-pui-a11y-actions", "activate"\)/);
   typecheckNativeModule(callbackOutput, 'web-components');
 
-  // Control: incompatible capability shapes fail closed without legacy fallback.
+  // Control: incompatible capability shapes are rejected with a diagnostic.
   const withPreferences = {
     ...label,
     capabilities: [
@@ -113,10 +113,11 @@ test('accessible and control-label components lower natively on Web Components',
       { kind: 'preferences', inputs: [], source: label.source },
     ],
   };
-  __rec("wc-native-a11y-label.node-test.mjs:4868", webComponentsBlocker(analyzeComponent(withPreferences, 'web-components')));
+
   assert.throws(
     () => emitWebComponents(withPreferences),
-    (error) => error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
+    (error) =>
+      error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
   );
 });
 

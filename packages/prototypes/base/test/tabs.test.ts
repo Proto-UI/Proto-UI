@@ -669,6 +669,9 @@ describe('prototypes/base: tabs', () => {
     await Promise.resolve();
     await Promise.resolve();
 
+    expect(list.getAttribute('role')).toBe('tablist');
+    expect(list.getAttribute('aria-orientation')).toBe('vertical');
+
     triggerA.focus();
     const ignored = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
     window.dispatchEvent(ignored);

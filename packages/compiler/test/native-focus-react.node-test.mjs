@@ -54,10 +54,7 @@ test('a root focus publication without command or inputs lowers natively on the 
     generated,
     /import \{ createFocusTarget \} from "@proto\.ui\/compiler\/support\/traits";/
   );
-  assert.match(
-    generated,
-    /const \[\$focusTarget\] = useState\(\(\) => createFocusTarget\(\)\);/
-  );
+  assert.match(generated, /const \[\$focusTarget\] = useState\(\(\) => createFocusTarget\(\)\);/);
   assert.match(
     generated,
     /\$focusTarget\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus\(\1, \2\)\), undefined\);/

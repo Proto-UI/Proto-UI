@@ -443,12 +443,19 @@ test('element-activate admission is synthetic and fail-closed on React', () => {
     ...propSignalActivate(),
     capabilities: [{ kind: 'preferences', inputs: [], source }],
   };
-  __rec("react-element-activate.node-test.mjs:13377", localModuleBlocker(analyzeComponent(withPreferences, 'react')));
+  assert.equal(
+    localModuleBlocker(analyzeComponent(withPreferences, 'react')),
+    'preferences without a publisher'
+  );
 
   const withAccessibleCallback = accessibleActivate();
   withAccessibleCallback.capabilities[0].callback = 'toggle';
   for (const target of ['react', 'vue3', 'vue2', 'web-components'])
-    __rec("react-element-activate.node-test.mjs:13653", localModuleBlocker(analyzeComponent(withAccessibleCallback, target)), `${target} would run one press twice`);
+    assert.equal(
+      localModuleBlocker(analyzeComponent(withAccessibleCallback, target)),
+      'two activations of one root',
+      `${target} would run one press twice`
+    );
 
   const withSvgChild = propSignalActivate();
   withSvgChild.behaviors.push(read('svgBox', 'text', [], litText('0 0 8 8')));

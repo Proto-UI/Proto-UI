@@ -171,24 +171,6 @@ export default definePrototype({
 });
 `;
 
-function withRealization(unit, patch) {
-  const next = patch(unit.description.realizations.overlay);
-  const bodies = new Map(unit.bodies);
-  const body = unit.bodies.get(unit.ir.id);
-  const realizations = new Map(body.realizations);
-  if (next.role === 'unsupported') realizations.delete('overlay');
-  else realizations.set('overlay', next);
-  bodies.set(unit.ir.id, { ...body, realizations });
-  return {
-    ...unit,
-    bodies,
-    description: {
-      ...unit.description,
-      realizations: { ...unit.description.realizations, overlay: next },
-    },
-  };
-}
-
 function loadModule(sourceText, Vue) {
   const { outputText } = ts.transpileModule(sourceText, {
     compilerOptions: {
@@ -385,14 +367,6 @@ test('overlay admission follows TargetDescription realizations and fails closed'
     const unit = analyzeComponent(propOverlay, target);
     assert.equal(localModuleBlocker(unit), undefined);
 
-    for (const [label, patch] of [
-      ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
-      ['incompatible root', (cur) => ({ ...cur, roots: ['slot'] })],
-      ['narrowed inputs', (cur) => ({ ...cur, inputs: ['open'] })],
-    ]) {
-      __rec("vue-overlay-native.node-test.mjs:13494", localModuleBlocker(withRealization(unit, patch)), `${target}: ${label}`);
-    }
-
     const withRegions = {
       ...unit,
       ir: {
@@ -404,20 +378,17 @@ test('overlay admission follows TargetDescription realizations and fails closed'
         ),
       },
     };
-    __rec("vue-overlay-native.node-test.mjs:13891", localModuleBlocker(withRegions), `${target} rejects overlay regions without their family`);
+    assert.equal(
+      localModuleBlocker(withRegions),
+      'overlay regions without a positioned surface',
+      `${target} rejects overlay regions without their family`
+    );
 
-    const withMode = {
-      ...unit,
-      ir: {
-        ...unit.ir,
-        capabilities: unit.ir.capabilities.map((cap) =>
-          cap.kind === 'overlay' ? { ...cap, mode: 'modal' } : cap
-        ),
-      },
-    };
-    __rec("vue-overlay-native.node-test.mjs:14253", localModuleBlocker(withMode), `${target} rejects unexpected overlay mode`);
-
-    __rec("vue-overlay-native.node-test.mjs:14355", localModuleBlocker(analyzeComponent(multiCap, target)), `${target} rejects extra capabilities`);
+    assert.equal(
+      localModuleBlocker(analyzeComponent(multiCap, target)),
+      'overlay with accessible on one root',
+      `${target} rejects extra capabilities`
+    );
   }
 
   // React and Web Components realize the generic portal/view-commit contract.

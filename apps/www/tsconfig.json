@@ -13,10 +13,22 @@
         "packages/adapters/base/src/host/instance-associations.ts"
       ],
       "@proto.ui/module-feedback/internal/*": ["packages/modules/feedback/src/material/*"],
+      "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
+      "@proto.ui/compiler/support/react": ["packages/compiler/src/support/react/index.ts"],
+      "@proto.ui/compiler/support/*": ["packages/compiler/src/support/*.ts"],
       "@proto.ui/module-*": ["packages/modules/*/src"],
       "@proto.ui/adapter-*": ["packages/adapters/*/src"],
       "@proto.ui/prototypes-base": ["packages/prototypes/base/src/index.ts"],
+      "@proto.ui/prototypes-base/button/proto": [
+        "packages/prototypes/base/src/button/button.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toggle/proto": [
+        "packages/prototypes/base/src/toggle/toggle.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/surface/proto": [
+        "packages/prototypes/base/src/surface/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
@@ -46,9 +58,7 @@
       ],
       "@proto.ui/prototypes-brutalist/theme": ["packages/prototypes/brutalist/src/theme.ts"],
       "@proto.ui/prototypes-duostrap": ["packages/prototypes/duostrap/src/index.ts"],
-      "@proto.ui/prototypes-duostrap/*": [
-        "packages/prototypes/duostrap/src/*/index.ts"
-      ],
+      "@proto.ui/prototypes-duostrap/*": ["packages/prototypes/duostrap/src/*/index.ts"],
       "@proto.ui/prototypes-liquid-glass": ["packages/prototypes/liquid-glass/src/index.ts"],
       "@proto.ui/prototypes-liquid-glass/*": ["packages/prototypes/liquid-glass/src/*/index.ts"]
     }

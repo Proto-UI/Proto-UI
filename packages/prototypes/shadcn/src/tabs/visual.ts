@@ -38,7 +38,11 @@ export function setupTabsVisual<Props extends ShadcnStyleProps, Exposes = Record
   });
   const sync = (run: RunHandle<Props>) => {
     orientation.set(
-      run.context.read(TABS_CONTEXT).orientation,
+      (
+        run.context.tryRead(TABS_CONTEXT as never) as
+          | { orientation: 'horizontal' | 'vertical' }
+          | undefined
+      )?.orientation ?? 'horizontal',
       'reason: observe Base Tabs orientation for paint'
     );
     variant.set(
@@ -46,7 +50,7 @@ export function setupTabsVisual<Props extends ShadcnStyleProps, Exposes = Record
       'reason: observe Tabs List variant for paint'
     );
   };
-  def.context.subscribe(TABS_CONTEXT, sync);
+  def.context.trySubscribe(TABS_CONTEXT as never, sync);
   def.context.trySubscribe(TABS_LIST_VARIANT, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);

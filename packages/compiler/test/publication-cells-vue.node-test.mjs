@@ -117,7 +117,11 @@ async function bundlePairs(runtime, emit, variants, { dropSelection = false } = 
             },
           }
         : ir;
-    assert.equal(localModuleBlocker(analyzeComponent(component, runtime)) === undefined, route !== 'legacy', `${runtime} ${route}`);
+    assert.equal(
+      localModuleBlocker(analyzeComponent(component, runtime)) === undefined,
+      route !== 'legacy',
+      `${runtime} ${route}`
+    );
     const generated = emit(component);
     typecheckNativeModule(generated, runtime);
     modules.set(`generated:${route}`, generated);
@@ -308,8 +312,16 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
   t.after(() => browser.close());
   for (const [runtime, emit] of Object.entries(targets))
     await t.test(runtime, async () => {
-      __rec("publication-cells-vue.node-test.mjs:10907", localModuleBlocker(analyzeComponent(legacy, runtime)), `${runtime} legacy`);
-      assert.throws(() => emit(legacy), { code: 'host-lowering' }, `${runtime} legacy fails closed`);
+      assert.equal(
+        localModuleBlocker(analyzeComponent(legacy, runtime)),
+        'focus without a publisher',
+        `${runtime} legacy`
+      );
+      assert.throws(
+        () => emit(legacy),
+        { code: 'host-lowering' },
+        `${runtime} legacy fails closed`
+      );
       const page = await browser.newPage(),
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));

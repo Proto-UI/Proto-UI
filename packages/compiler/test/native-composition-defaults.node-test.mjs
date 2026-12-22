@@ -28,5 +28,9 @@ test('keyed children with defaulted props and a bare root-slot leaf lower native
   const required = structuredClone(feedback);
   const wrapper = required.components.find((component) => component.name === 'Wrapper');
   delete wrapper.props[0].default;
-  __rec("native-composition-defaults.node-test.mjs:1380", localModuleBlocker(analyzeComponent(required, 'react')), 'omitted required child props must stay on the fallback path');
+  assert.equal(
+    localModuleBlocker(analyzeComponent(required, 'react')),
+    'no value for the child input Wrapper.label',
+    'omitted required child props must stay on the fallback path'
+  );
 });

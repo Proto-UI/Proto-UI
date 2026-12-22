@@ -50,6 +50,16 @@ class Toggle extends HTMLElement {
         this.#in_active = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        active: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "active"))
+            this.active = $nextProps["active"] as boolean | undefined;
+        else if (this.#in_active !== undefined) {
+            this.#in_active = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ToggleView | undefined;

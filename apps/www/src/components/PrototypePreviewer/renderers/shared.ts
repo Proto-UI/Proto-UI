@@ -32,10 +32,15 @@ export function allocateDemoOwner(): string {
   return `demo-${++nextDemoOwner}`;
 }
 
-export function prepareDemoContext(demo: DemoSpec): DemoRenderContext {
+export function prepareDemoContext(
+  demo: DemoSpec,
+  options?: { isCompiled?: (prototypeId: string) => boolean }
+): DemoRenderContext {
   const associations = createDemoAssociationScope();
   const dynamic = createDynamicChildrenModel(demo);
-  for (const prototypeId of dynamic.prototypeIds) getPrototype(prototypeId);
+  for (const prototypeId of dynamic.prototypeIds) {
+    if (!options?.isCompiled?.(prototypeId)) getPrototype(prototypeId);
+  }
   const owner = allocateDemoOwner();
   return {
     associations,

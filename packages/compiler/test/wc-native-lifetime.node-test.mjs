@@ -476,7 +476,6 @@ test('every admitted corpus program typechecks and preserves native Web Componen
     } catch {
       continue;
     }
-    if (!webComponentsBlocker(unit) === undefined) continue;
     let native;
     try {
       native = emitWebComponents(ir);

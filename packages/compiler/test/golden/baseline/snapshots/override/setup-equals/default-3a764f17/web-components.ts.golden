@@ -38,6 +38,37 @@ class Parity extends HTMLElement {
         this.#in_shape3_false = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        shape0_false: boolean | undefined;
+        shape1_false: boolean | undefined;
+        shape2_false: boolean | undefined;
+        shape3_false: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "shape0_false"))
+            this.shape0_false = $nextProps["shape0_false"] as boolean | undefined;
+        else if (this.#in_shape0_false !== undefined) {
+            this.#in_shape0_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "shape1_false"))
+            this.shape1_false = $nextProps["shape1_false"] as boolean | undefined;
+        else if (this.#in_shape1_false !== undefined) {
+            this.#in_shape1_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "shape2_false"))
+            this.shape2_false = $nextProps["shape2_false"] as boolean | undefined;
+        else if (this.#in_shape2_false !== undefined) {
+            this.#in_shape2_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "shape3_false"))
+            this.shape3_false = $nextProps["shape3_false"] as boolean | undefined;
+        else if (this.#in_shape3_false !== undefined) {
+            this.#in_shape3_false = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

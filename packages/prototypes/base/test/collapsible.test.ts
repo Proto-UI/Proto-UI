@@ -36,6 +36,7 @@ const InspectionRoot = definePrototype({
   name: 'x-collapsible-inspection-root',
   setup(def) {
     asCollapsibleRoot();
+    def.context.subscribe(COLLAPSIBLE_CONTEXT);
     let owner: any;
     def.lifecycle.onCreated((run) => {
       owner = run;

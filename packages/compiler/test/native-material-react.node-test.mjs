@@ -352,118 +352,88 @@ test('bounded root material and material-rule native lowering', async (t) => {
     }
   );
 
-  await t.test(
-    'admission reads TargetDescription realizations and preserves fallback for out-of-slice material shapes',
-    () => {
-      for (const unsupportedTarget of ['gpui', 'flutter']) {
-        assert.throws(
-          () => analyzeComponent(blurIr, unsupportedTarget),
-          (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+  await t.test('material shapes the printer lacks are rejected with a diagnostic', () => {
+    for (const unsupportedTarget of ['gpui', 'flutter']) {
+      assert.throws(
+        () => analyzeComponent(blurIr, unsupportedTarget),
+        (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+      );
+    }
+
+    const wcUnit = analyzeComponent(blurIr, 'web-components');
+    assert.equal(webComponentsBlocker(wcUnit), undefined);
+    assert.ok(lowerLocalModule(wcUnit, webComponentsLocalBinding));
+    const withoutCommitView = (ctx) => ({
+      ...webComponentsLocalBinding(ctx),
+      commitView: undefined,
+    });
+    assert.throws(() => lowerLocalModule(wcUnit, withoutCommitView), /needs a host that commits/);
+
+    const reactUnit = analyzeComponent(blurIr, 'react');
+    assert.equal(localModuleBlocker(reactUnit), undefined);
+
+    const sampledIr = produce(sampledMaterialSource, 'SampledBlurPanel');
+    const siblingIr = produce(siblingStyleMaterialSource, 'StyledMaterial');
+    const composedIr = produce(composedMaterialSource, 'ComposedMaterial');
+    const svgIr = structuredClone(blurIr);
+    svgIr.view = {
+      kind: 'svg',
+      tag: 'svg',
+      attributes: [],
+      children: [],
+      source: svgIr.view.source,
+    };
+    const orphanRuleIr = structuredClone(blurIr);
+    orphanRuleIr.capabilities = orphanRuleIr.capabilities.filter(
+      (cap) => cap.kind === 'material-rule'
+    );
+
+    for (const target of webTargets) {
+      const unit = analyzeComponent(sampledIr, target.id);
+      assert.equal(localModuleBlocker(unit), undefined, `${target.id} onSample callback`);
+      const generated = target.emit(sampledIr);
+      assert.match(generated, /observeNativeAction\(recordBlur\(\$sample\)\)/, target.id);
+    }
+
+    const malformedSample = structuredClone(sampledIr);
+    const sampleCap = malformedSample.capabilities.find((cap) => cap.kind === 'material');
+    const sampleCallback = malformedSample.behaviors.find(
+      (fn) => fn.binding.id === sampleCap.callback
+    );
+    sampleCallback.params.push({
+      ...sampleCallback.params[0],
+      id: 'extra_sample',
+      name: 'extra',
+    });
+    assert.equal(
+      localModuleBlocker(analyzeComponent(malformedSample, 'react')),
+      'the material callback takes 2 parameters',
+      'wide material sample callback is rejected'
+    );
+    for (const target of webTargets) {
+      assert.equal(
+        localModuleBlocker(analyzeComponent(siblingIr, target.id)),
+        undefined,
+        `sibling style-rule capability on ${target.id} lowers natively`
+      );
+      const generated = target.emit(siblingIr);
+      assert.match(generated, /is-active/, target.id);
+    }
+
+    for (const [label, ir] of [
+      ['composed module', composedIr],
+      ['svg root', svgIr],
+      ['orphan material-rule without material slot', orphanRuleIr],
+    ]) {
+      for (const target of webTargets) {
+        assert.ok(
+          localModuleBlocker(analyzeComponent(ir, target.id)),
+          `${label} on ${target.id} is rejected`
         );
-      }
-
-      const wcUnit = analyzeComponent(blurIr, 'web-components');
-      assert.equal(webComponentsBlocker(wcUnit), undefined);
-      assert.ok(lowerLocalModule(wcUnit, webComponentsLocalBinding));
-      const withoutCommitView = (ctx) => ({
-        ...webComponentsLocalBinding(ctx),
-        commitView: undefined,
-      });
-      assert.equal(lowerLocalModule(wcUnit, withoutCommitView), undefined);
-
-      // Admission responds to TargetDescription realizations and reservedProps, never target name.
-      const reactUnit = analyzeComponent(blurIr, 'react');
-      assert.equal(localModuleBlocker(reactUnit), undefined);
-      const withoutMaterial = {
-        ...reactUnit,
-        description: {
-          ...reactUnit.description,
-          realizations: {
-            ...reactUnit.description.realizations,
-            material: { role: 'unsupported', reason: 'disabled in probe' },
-          },
-        },
-      };
-      __rec("native-material-react.node-test.mjs:16016", localModuleBlocker(withoutMaterial));
-      const withoutMaterialRule = {
-        ...reactUnit,
-        description: {
-          ...reactUnit.description,
-          realizations: {
-            ...reactUnit.description.realizations,
-            'material-rule': { role: 'unsupported', reason: 'disabled in probe' },
-          },
-        },
-      };
-      __rec("native-material-react.node-test.mjs:16391", localModuleBlocker(withoutMaterialRule));
-      const withoutReservedProps = {
-        ...reactUnit,
-        description: {
-          ...reactUnit.description,
-          realizations: {
-            ...reactUnit.description.realizations,
-            material: {
-              role: 'translated',
-              reason: 'no provider prop',
-              reservedProps: ['preferenceSource'],
-            },
-          },
-        },
-      };
-      __rec("native-material-react.node-test.mjs:16854", localModuleBlocker(withoutReservedProps));
-
-      const sampledIr = produce(sampledMaterialSource, 'SampledBlurPanel');
-      const siblingIr = produce(siblingStyleMaterialSource, 'StyledMaterial');
-      const composedIr = produce(composedMaterialSource, 'ComposedMaterial');
-      const svgIr = structuredClone(blurIr);
-      svgIr.view = {
-        kind: 'svg',
-        tag: 'svg',
-        attributes: [],
-        children: [],
-        source: svgIr.view.source,
-      };
-      const orphanRuleIr = structuredClone(blurIr);
-      orphanRuleIr.capabilities = orphanRuleIr.capabilities.filter(
-        (cap) => cap.kind === 'material-rule'
-      );
-
-      for (const target of webTargets) {
-        const unit = analyzeComponent(sampledIr, target.id);
-        assert.equal(localModuleBlocker(unit), undefined, `${target.id} onSample callback`);
-        const generated = target.emit(sampledIr);
-        assert.match(generated, /observeNativeAction\(recordBlur\(\$sample\)\)/, target.id);
-      }
-
-      const malformedSample = structuredClone(sampledIr);
-      const sampleCap = malformedSample.capabilities.find((cap) => cap.kind === 'material');
-      const sampleCallback = malformedSample.behaviors.find(
-        (fn) => fn.binding.id === sampleCap.callback
-      );
-      sampleCallback.params.push({
-        ...sampleCallback.params[0],
-        id: 'extra_sample',
-        name: 'extra',
-      });
-      __rec("native-material-react.node-test.mjs:18281", localModuleBlocker(analyzeComponent(malformedSample, 'react')), 'wide material sample callback should stay on fallback');
-      for (const target of webTargets) {
-        assert.equal(localModuleBlocker(analyzeComponent(siblingIr, target.id)), undefined, `sibling style-rule capability on ${target.id} lowers natively`);
-        const generated = target.emit(siblingIr);
-        assert.match(generated, /is-active/, target.id);
-      }
-
-      for (const [label, ir] of [
-        ['composed module', composedIr],
-        ['svg root', svgIr],
-        ['orphan material-rule without material slot', orphanRuleIr],
-      ]) {
-        for (const target of webTargets) {
-          __rec("native-material-react.node-test.mjs:19045", localModuleBlocker(analyzeComponent(ir, target.id)), `${label} on ${target.id} should stay on fallback`);
-          assert.throws(() => target.emit(ir), target.re, `${label} on ${target.id}`);
-        }
+        assert.throws(() => target.emit(ir), target.re, `${label} on ${target.id}`);
       }
     }
-  );
+  });
 
   await t.test(
     'malformed consumer controls reject reserved prop collisions and invalid material IR before emission',

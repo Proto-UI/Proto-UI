@@ -398,13 +398,37 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       seenFamilies.add(family.id);
       if (typeof family.debugName !== 'string' || !family.debugName)
         reject('ir-shape', at, 'Anatomy family requires a debugName.');
+      const roleNames = new Set<string>();
       for (const role of requireArrayField(family, 'roles', 'object', at))
         if (isObjectRecord(role)) {
           const roleAt = sourceSpanOf(role.source) ?? at;
           if (typeof role.name !== 'string' || !role.name)
             reject('ir-shape', roleAt, 'Anatomy role requires a nonempty name.');
+          if (roleNames.has(role.name))
+            reject('ir-shape', roleAt, `Duplicate anatomy role ${role.name}.`);
+          roleNames.add(role.name);
           if (typeof role.focusSelf !== 'boolean')
             reject('ir-shape', roleAt, 'Anatomy role requires focusSelf boolean.');
+          if (role.cardinality !== undefined) {
+            if (!isObjectRecord(role.cardinality))
+              reject('ir-shape', roleAt, 'Anatomy role cardinality must be an object.');
+            else {
+              const min = role.cardinality.min;
+              const max = role.cardinality.max;
+              if (
+                typeof min !== 'number' ||
+                !Number.isInteger(min) ||
+                min < 0 ||
+                (typeof max !== 'number' && max !== '*') ||
+                (typeof max === 'number' && (!Number.isInteger(max) || max < min))
+              )
+                reject(
+                  'ir-shape',
+                  sourceSpanOf(role.cardinality.source) ?? roleAt,
+                  'Invalid anatomy cardinality.'
+                );
+            }
+          }
           for (const state of requireArrayField(role, 'states', 'object', roleAt))
             if (isObjectRecord(state)) {
               const stateAt = sourceSpanOf(state.source) ?? roleAt;
@@ -420,6 +444,33 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
                 reject('ir-shape', actionAt, 'Anatomy role action requires a name.');
               requireArrayField(action, 'params', 'string', actionAt);
             }
+        }
+      const relationKeys = new Set<string>();
+      const rawRelations =
+        family.relations === undefined ? [] : requireArrayField(family, 'relations', 'object', at);
+      for (const relation of rawRelations)
+        if (isObjectRecord(relation)) {
+          const relationAt = sourceSpanOf(relation.source) ?? at;
+          if (
+            relation.kind !== 'contains' ||
+            typeof relation.parent !== 'string' ||
+            typeof relation.child !== 'string'
+          )
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation requires contains kind and string endpoints.'
+            );
+          if (!roleNames.has(relation.parent) || !roleNames.has(relation.child))
+            reject(
+              'ir-shape',
+              relationAt,
+              'Anatomy relation endpoints must reference declared roles.'
+            );
+          const key = `${relation.kind}:${relation.parent}:${relation.child}`;
+          if (relationKeys.has(key))
+            reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
+          relationKeys.add(key);
         }
     }
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
@@ -1027,6 +1078,58 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         shapeFail(`${cap.kind} does not declare a callback.`);
       const metadataIssue = capabilityMetadataIssue(cap);
       if (metadataIssue) shapeFail(metadataIssue);
+      if (cap.kind === 'accessible') {
+        const checkAccessiblePartKey = (key: unknown) => {
+          if (typeof key === 'string' && key.length > 0) return;
+          if (isObjectRecord(key) && typeof key.fn === 'string') {
+            pureRef(key.fn, cap.source, 'text');
+            return;
+          }
+          shapeFail('Invalid accessible part key.');
+        };
+        if (cap.meta?.parts !== undefined) {
+          for (const entry of requireArrayField(cap.meta, 'parts', 'object', cap.source)) {
+            if (!isObjectRecord(entry)) shapeFail('Invalid accessible part metadata.');
+            const fam = typeof entry.family === 'string' ? families.get(entry.family) : undefined;
+            if (
+              !fam ||
+              typeof entry.role !== 'string' ||
+              !fam.roles.some((item) => item.name === entry.role)
+            ) {
+              shapeFail('Accessible part metadata requires a declared family and role.');
+            }
+            checkAccessiblePartKey(entry.key);
+          }
+        }
+        if (cap.meta?.relations !== undefined) {
+          for (const entry of requireArrayField(cap.meta, 'relations', 'object', cap.source)) {
+            if (!isObjectRecord(entry) || typeof entry.key !== 'string' || !entry.key)
+              shapeFail('Invalid accessible relation key.');
+            if (entry.mode !== undefined && entry.mode !== 'replace' && entry.mode !== 'append')
+              shapeFail('Invalid accessible relation mode.');
+            const target = entry.target;
+            if (typeof target === 'string' && target.length > 0) continue;
+            if (isObjectRecord(target) && 'kind' in target && target.kind === 'part') {
+              const fam =
+                typeof target.family === 'string' ? families.get(target.family) : undefined;
+              if (
+                !fam ||
+                typeof target.role !== 'string' ||
+                !fam.roles.some((item) => item.name === target.role)
+              ) {
+                shapeFail('Accessible relation part target requires a declared family and role.');
+              }
+              checkAccessiblePartKey(target.key);
+              continue;
+            }
+            if (isObjectRecord(target) && typeof target.fn === 'string') {
+              pureRef(target.fn, cap.source, 'text');
+              continue;
+            }
+            shapeFail('Invalid accessible relation target.');
+          }
+        }
+      }
       if (cap.policies)
         for (const [k, v] of Object.entries(cap.policies)) {
           if (!spec.policies?.[k]?.includes?.(v))

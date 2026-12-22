@@ -3,26 +3,293 @@ import { createPreviewMaterialSink } from './preview-material-provider';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import type { Prototype } from '@proto.ui/core';
 import { getPreviewWcName } from './wc-name';
+import { BaseAsyncRegionRoot } from '../../generated/compiled/wc/base-async-region-root';
+import { BaseSurfaceRoot } from '../../generated/compiled/wc/base-surface-root';
+import { BaseToggle } from '../../generated/compiled/wc/base-toggle';
+import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
+import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
+import { LucideCheckIcon } from '../../generated/compiled/wc/lucide-check-icon';
+import { LucideChevronDownIcon } from '../../generated/compiled/wc/lucide-chevron-down-icon';
+import { LucideChevronRightIcon } from '../../generated/compiled/wc/lucide-chevron-right-icon';
+import { LucideCircleAlertIcon } from '../../generated/compiled/wc/lucide-circle-alert-icon';
+import { LucideCopyIcon } from '../../generated/compiled/wc/lucide-copy-icon';
+import { LucideItalicIcon } from '../../generated/compiled/wc/lucide-italic-icon';
+import { LucideListIcon } from '../../generated/compiled/wc/lucide-list-icon';
+import { LucideLoaderCircleIcon } from '../../generated/compiled/wc/lucide-loader-circle-icon';
+import { LucideMinusIcon } from '../../generated/compiled/wc/lucide-minus-icon';
+import { LucidePlusIcon } from '../../generated/compiled/wc/lucide-plus-icon';
+import { LucideSearchIcon } from '../../generated/compiled/wc/lucide-search-icon';
+import { LucideStrikethroughIcon } from '../../generated/compiled/wc/lucide-strikethrough-icon';
+import { LucideUnderlineIcon } from '../../generated/compiled/wc/lucide-underline-icon';
+import { LucideXIcon } from '../../generated/compiled/wc/lucide-x-icon';
+
+const LUCIDE_ICON_PROP_KEYS = ['size', 'strokeWidth', 'stroke', 'fill'] as const;
+const BASE_TOGGLE_PROP_KEYS = ['active', 'defaultActive', 'disabled'] as const;
+const BASE_ASYNC_REGION_PROP_KEYS = ['busy'] as const;
+const BASE_SURFACE_PROP_KEYS = [
+  'variant',
+  'radius',
+  'border',
+  'elevation',
+  'transitionState',
+  'fade',
+  'hovered',
+  'focusVisible',
+  'pressed',
+  'current',
+] as const;
+
+type CompiledWcRegistration = {
+  readonly ctor: CustomElementConstructor;
+  readonly propKeys: readonly string[];
+  readonly defaultDisplay: 'block' | 'inline-block';
+  readonly propagateFlexAppearance?: boolean;
+  readonly exposeReadKeys?: readonly string[];
+  readonly exposeMethods?: readonly string[];
+};
+
+const iconEntry = (ctor: CustomElementConstructor): CompiledWcRegistration => ({
+  ctor,
+  propKeys: LUCIDE_ICON_PROP_KEYS,
+  defaultDisplay: 'block',
+});
+
+/**
+ * Compiler-generated native Web Components dogfooded directly in apps/www
+ * instead of executing through @proto.ui/adapter-web-component + @proto.ui/runtime.
+ */
+const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
+  // Interactive stateful & passive Base prototypes (Slice 1b)
+  'base-toggle': {
+    ctor: BaseToggle,
+    propKeys: BASE_TOGGLE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['active', 'disabled', 'hovered', 'focused', 'focusVisible', 'pressed'],
+    exposeMethods: ['focusSelf'],
+  },
+  'base-async-region-root': {
+    ctor: BaseAsyncRegionRoot,
+    propKeys: BASE_ASYNC_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+    propagateFlexAppearance: true,
+    exposeReadKeys: ['busy'],
+  },
+  'base-surface-root': {
+    ctor: BaseSurfaceRoot,
+    propKeys: BASE_SURFACE_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+
+  // Site-wide chrome command icons (Slice 1)
+  'lucide-search-icon': iconEntry(LucideSearchIcon),
+  'lucide-x-icon': iconEntry(LucideXIcon),
+  'lucide-arrow-right-icon': iconEntry(LucideArrowRightIcon),
+  'lucide-copy-icon': iconEntry(LucideCopyIcon),
+  'lucide-loader-circle-icon': iconEntry(LucideLoaderCircleIcon),
+  'lucide-check-icon': iconEntry(LucideCheckIcon),
+  'lucide-circle-alert-icon': iconEntry(LucideCircleAlertIcon),
+  'lucide-list-icon': iconEntry(LucideListIcon),
+
+  // Demo Lucide icons (Slice 1b; chevron-down/right shared with code-example-tree)
+  'lucide-chevron-down-icon': iconEntry(LucideChevronDownIcon),
+  'lucide-chevron-right-icon': iconEntry(LucideChevronRightIcon),
+  'lucide-bold-icon': iconEntry(LucideBoldIcon),
+  'lucide-italic-icon': iconEntry(LucideItalicIcon),
+  'lucide-underline-icon': iconEntry(LucideUnderlineIcon),
+  'lucide-strikethrough-icon': iconEntry(LucideStrikethroughIcon),
+  'lucide-plus-icon': iconEntry(LucidePlusIcon),
+  'lucide-minus-icon': iconEntry(LucideMinusIcon),
+};
+
+const DISPLAY_CLASS_RE =
+  /^(?:block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden|table|inline-table|flow-root)$/;
+const FLEX_OR_GRID_CLASS_RE = /^(?:flex|inline-flex|grid|inline-grid)$/;
+
+const FLEX_INHERIT_APPEARANCE = () =>
+  ({
+    display: 'inherit',
+    alignItems: 'inherit',
+    justifyContent: 'inherit',
+    gap: 'inherit',
+    flexDirection: 'inherit',
+    flexWrap: 'inherit',
+    width: '100%',
+  }) as Partial<CSSStyleDeclaration>;
 
 const registeredPreviewWc = new Map<string, string>();
+const appliedSurfaceClasses = new WeakMap<HTMLElement, string[]>();
+const appliedSurfaceStyleKeys = new WeakMap<HTMLElement, string[]>();
 
-export function ensurePreviewWcRegistered(prototypeId: string, proto: Prototype<any, any>): string {
+export function isCompiledPreviewWc(prototypeId: string): boolean {
+  return Object.hasOwn(COMPILED_PREVIEW_WC, prototypeId);
+}
+
+export function getCompiledPreviewWcCtor(
+  prototypeId: string
+): CustomElementConstructor | undefined {
+  return COMPILED_PREVIEW_WC[prototypeId]?.ctor;
+}
+
+export function ensurePreviewWcRegistered(
+  prototypeId: string,
+  proto?: Prototype<any, any>
+): string {
   const cached = registeredPreviewWc.get(prototypeId);
   if (cached) return cached;
 
   const wcName = getPreviewWcName(prototypeId);
   if (!customElements.get(wcName)) {
-    const Ctor = AdaptToWebComponent(proto, {
-      register: false,
-      createVisualSink: createPreviewMaterialSink,
-      residentMotion: { palette: createCanonicalMotionPalette },
-      registerAs: wcName,
-    });
-    customElements.define(wcName, Ctor);
+    const compiled = COMPILED_PREVIEW_WC[prototypeId];
+    if (compiled) {
+      customElements.define(wcName, compiled.ctor);
+    } else {
+      if (!proto) {
+        throw new Error(`[PrototypePreviewer] missing prototype definition for ${prototypeId}`);
+      }
+      const Ctor = AdaptToWebComponent(proto, {
+        register: false,
+        createVisualSink: createPreviewMaterialSink,
+        residentMotion: { palette: createCanonicalMotionPalette },
+        registerAs: wcName,
+      });
+      customElements.define(wcName, Ctor);
+    }
   }
 
   registeredPreviewWc.set(prototypeId, wcName);
   return wcName;
+}
+
+function setHostStyleProperty(element: HTMLElement, key: string, value: string): void {
+  if (key.startsWith('--') || key.includes('-')) {
+    element.style.setProperty(key, value);
+  } else {
+    (element.style as unknown as Record<string, string>)[key] = value;
+  }
+}
+
+function clearHostStyleProperty(element: HTMLElement, key: string): void {
+  if (key.startsWith('--') || key.includes('-')) {
+    element.style.removeProperty(key);
+  } else {
+    (element.style as unknown as Record<string, string>)[key] = '';
+  }
+}
+
+/**
+ * Apply native JS properties and host surfaceClassName/surfaceStyle to a
+ * compiler-generated Web Component instance.
+ */
+export function applyCompiledPreviewWcProps(
+  element: HTMLElement,
+  prototypeId: string,
+  rawProps: Record<string, unknown>,
+  surfaceProps: {
+    surfaceClassName?: unknown;
+    surfaceStyle?: unknown;
+  }
+): void {
+  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  if (!entry) return;
+
+  const target = element as unknown as Record<string, unknown>;
+  const nextProps: Record<string, unknown> = {};
+  for (const key of entry.propKeys) {
+    if (Object.hasOwn(rawProps, key)) nextProps[key] = rawProps[key];
+  }
+  if (typeof target.setProps === 'function') {
+    (target.setProps as (props: Record<string, unknown>) => void)(nextProps);
+  } else {
+    for (const key of entry.propKeys) {
+      target[key] = Object.hasOwn(rawProps, key) ? rawProps[key] : undefined;
+    }
+  }
+
+  const prevClasses = appliedSurfaceClasses.get(element) ?? [];
+  const nextClasses = (
+    typeof surfaceProps.surfaceClassName === 'string' ? surfaceProps.surfaceClassName : ''
+  )
+    .split(/\s+/)
+    .map((token) => token.trim())
+    .filter(Boolean);
+  for (const token of prevClasses) {
+    if (!nextClasses.includes(token)) element.classList.remove(token);
+  }
+  for (const token of nextClasses) {
+    element.classList.add(token);
+  }
+  appliedSurfaceClasses.set(element, nextClasses);
+
+  const hasExplicitDisplayClass = nextClasses.some((token) => {
+    const base = token.includes(':') ? token.slice(token.lastIndexOf(':') + 1) : token;
+    return DISPLAY_CLASS_RE.test(base);
+  });
+
+  if (entry.propagateFlexAppearance) {
+    const hasFlexOrGrid = nextClasses.some((token) => {
+      const base = token.includes(':') ? token.slice(token.lastIndexOf(':') + 1) : token;
+      return FLEX_OR_GRID_CLASS_RE.test(base);
+    });
+    target.appearance = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
+  }
+
+  const nextStyleEntries: Record<string, string> = {};
+  if (typeof surfaceProps.surfaceStyle === 'string') {
+    for (const declaration of surfaceProps.surfaceStyle.split(';')) {
+      const colon = declaration.indexOf(':');
+      if (colon === -1) continue;
+      const key = declaration.slice(0, colon).trim();
+      const value = declaration.slice(colon + 1).trim();
+      if (key && value) nextStyleEntries[key] = value;
+    }
+  } else if (surfaceProps.surfaceStyle && typeof surfaceProps.surfaceStyle === 'object') {
+    for (const [key, value] of Object.entries(
+      surfaceProps.surfaceStyle as Record<string, unknown>
+    )) {
+      if (value !== undefined && value !== null) {
+        nextStyleEntries[key] = String(value);
+      }
+    }
+  }
+  if (!hasExplicitDisplayClass && !Object.hasOwn(nextStyleEntries, 'display')) {
+    nextStyleEntries.display = entry.defaultDisplay;
+  }
+
+  const prevStyleKeys = appliedSurfaceStyleKeys.get(element) ?? [];
+  for (const key of prevStyleKeys) {
+    if (!Object.hasOwn(nextStyleEntries, key)) {
+      clearHostStyleProperty(element, key);
+    }
+  }
+  for (const [key, value] of Object.entries(nextStyleEntries)) {
+    setHostStyleProperty(element, key, value);
+  }
+  appliedSurfaceStyleKeys.set(element, Object.keys(nextStyleEntries));
+}
+
+export function getCompiledPreviewWcExposes(
+  element: HTMLElement,
+  prototypeId: string
+): Record<string, unknown> | undefined {
+  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  if (!entry || (!entry.exposeReadKeys?.length && !entry.exposeMethods?.length)) return undefined;
+  const target = element as unknown as Record<string, unknown>;
+  const exposes: Record<string, unknown> = {};
+  for (const key of entry.exposeReadKeys ?? []) {
+    exposes[key] = { get: () => target[key] };
+  }
+  for (const method of entry.exposeMethods ?? []) {
+    exposes[method] = (...args: unknown[]) => {
+      const fn = target[method];
+      return typeof fn === 'function' ? fn.apply(element, args) : undefined;
+    };
+  }
+  return exposes;
+}
+
+export function clearCompiledPreviewWcSurface(element: HTMLElement): void {
+  appliedSurfaceClasses.delete(element);
+  appliedSurfaceStyleKeys.delete(element);
 }
 
 /** Seed properties before this or another caller connects a projected host. */

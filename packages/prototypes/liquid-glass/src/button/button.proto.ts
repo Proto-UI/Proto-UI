@@ -4,8 +4,8 @@ import {
   COMMAND_FOCUS,
   COMMAND_DISABLED,
 } from '../interactive-surface';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asButton, type ButtonExposes } from '@proto.ui/prototypes-base/button';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asButton } from '@proto.ui/prototypes-base/button/proto';
 
 export type LiquidGlassButtonVariant = 'regular' | 'prominent' | 'destructive';
 export type LiquidGlassButtonSize = 'sm' | 'default' | 'lg' | 'icon';
@@ -18,6 +18,10 @@ export interface ButtonProjectionProps {
   /** Auto enhances only when all live preference/support inputs are affirmative. */
   material?: 'auto' | 'opaque';
 }
+
+const BUTTON_VARIANTS = ['regular', 'prominent', 'destructive'] as const;
+const BUTTON_SIZES = ['sm', 'default', 'lg', 'icon'] as const;
+const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 // Explicit optical intent uses the shared host provider. The same final opaque
 // fill remains available without a source; CSS blur is not a substitute.
@@ -34,118 +38,164 @@ const SIZES: Record<LiquidGlassButtonSize, string> = {
   icon: 'size-9 p-0',
 };
 
-export default definePrototype<ButtonProjectionProps, ButtonExposes>({
+const button = definePrototype({
   name: 'liquid-glass-button',
   setup(def) {
-    def.props.define({
+    const { hovered, pressed, focusVisible, disabled } = asButton();
+
+    const props = def.props.define({
       variant: {
         type: 'enum',
-        options: ['regular', 'prominent', 'destructive'],
+        options: BUTTON_VARIANTS,
+        default: 'regular',
         empty: 'fallback',
       },
-      size: { type: 'enum', options: ['sm', 'default', 'lg', 'icon'], empty: 'fallback' },
-      wrap: { type: 'boolean', empty: 'fallback' },
-      disabled: { type: 'boolean', empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+      size: {
+        type: 'enum',
+        options: BUTTON_SIZES,
+        default: 'default',
+        empty: 'fallback',
+      },
+      wrap: {
+        type: 'boolean',
+        default: false,
+        empty: 'fallback',
+      },
+      material: {
+        type: 'enum',
+        options: MATERIAL_MODES,
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({
-      variant: 'regular',
-      size: 'default',
-      wrap: false,
-      disabled: false,
-      material: 'auto',
-    });
-    const inherited = asButton();
-    const state = inherited.stateHandles;
-    if (!state) throw new Error('[liquid-glass-button] Base Button states are required.');
-    const { hovered, pressed, focusVisible, disabled } = state;
 
-    def.feedback.style.use(
-      tw(
-        'inline-flex box-border shrink-0 items-center justify-center rounded-full border border-border font-medium select-none cursor-pointer shadow-sm'
-      )
-    );
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
+      when: () => true,
+      style: tw(
+        'inline-flex box-border shrink-0 items-center justify-center rounded-full border border-border font-medium select-none cursor-pointer shadow-sm'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
       // Material withdrawal must restore opaque fallback without interpolating
       // the provider-owned transparent background through unreadable alpha.
-      intent: (i) => i.feedback.style.use(tw('transition-shadow duration-150')),
+      style: tw('transition-shadow duration-150'),
     });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
     });
-    (Object.keys(SIZES) as LiquidGlassButtonSize[]).forEach((size) => {
+    for (let i = 0; i < BUTTON_SIZES.length; i++) {
+      const size = BUTTON_SIZES[i]!;
       def.rule({
-        when: (w) => w.prop('size').eq(size),
-        intent: (i) => i.feedback.style.use(tw(SIZES[size])),
+        when: (read) => read.get(props.size) === size,
+        style: tw(SIZES[size]),
       });
+    }
+    def.rule({
+      when: (read) => !read.get(props.wrap) || read.get(props.size) === 'icon',
+      style: tw('whitespace-nowrap'),
     });
     def.rule({
-      when: (w) => w.any(w.prop('wrap').eq(false), w.prop('size').eq('icon')),
-      intent: (i) => i.feedback.style.use(tw('whitespace-nowrap')),
+      when: (read) => read.get(props.wrap) && read.get(props.size) !== 'icon',
+      style: tw('whitespace-normal min-w-0 max-w-full wrap-anywhere text-center'),
     });
-    def.rule({
-      when: (w) => w.all(w.prop('wrap').eq(true), w.not(w.prop('size').eq('icon'))),
-      intent: (i) =>
-        i.feedback.style.use(tw('whitespace-normal min-w-0 max-w-full wrap-anywhere text-center')),
-    });
-    (Object.keys(FILLS) as LiquidGlassButtonVariant[]).forEach((variant) => {
+    for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
+      const variant = BUTTON_VARIANTS[i]!;
       def.rule({
-        when: (w) => w.prop('variant').eq(variant),
-        intent: (i) => i.feedback.style.use(tw(FILLS[variant])),
+        when: (read) => read.get(props.variant) === variant,
+        style: tw(FILLS[variant]),
       });
-    });
+    }
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      when: (read) =>
+        read.get(hovered) && !read.get(pressed) && !read.get(disabled) && !read.get(focusVisible),
+      style: tw(COMMAND_HOVER),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
+    def.view.material({
       source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
     });
     // Prominence selects only style-owned tint; Base remains the sole input owner.
-    for (const variant of ['regular', 'prominent', 'destructive'] as const)
-      for (const phase of [false, true]) {
-        def.rule({
-          when: (w) =>
-            w.all(
-              w.prop('variant').eq(variant),
-              w.prop('material').eq('auto'),
-              w.state(disabled).eq(false),
-              w.state(pressed).eq(phase)
-            ),
-          intent: (i) =>
-            i.feedback.material.use({
-              intent: 'liquid-glass',
-              variant: 'regular',
-              ...(variant !== 'regular' ? { tint: 'style-fill' as const } : {}),
-              deformation: { kind: 'press', phase: phase ? 'pressed' : 'rest', contact: 'pointer' },
-            }),
-        });
-      }
+    for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
+      const variant = BUTTON_VARIANTS[i]!;
+      const restCandidate =
+        variant === 'regular'
+          ? {
+              intent: 'liquid-glass' as const,
+              variant: 'regular' as const,
+              deformation: {
+                kind: 'press' as const,
+                phase: 'rest' as const,
+                contact: 'pointer' as const,
+              },
+            }
+          : {
+              intent: 'liquid-glass' as const,
+              variant: 'regular' as const,
+              tint: 'style-fill' as const,
+              deformation: {
+                kind: 'press' as const,
+                phase: 'rest' as const,
+                contact: 'pointer' as const,
+              },
+            };
+      const pressedCandidate =
+        variant === 'regular'
+          ? {
+              intent: 'liquid-glass' as const,
+              variant: 'regular' as const,
+              deformation: {
+                kind: 'press' as const,
+                phase: 'pressed' as const,
+                contact: 'pointer' as const,
+              },
+            }
+          : {
+              intent: 'liquid-glass' as const,
+              variant: 'regular' as const,
+              tint: 'style-fill' as const,
+              deformation: {
+                kind: 'press' as const,
+                phase: 'pressed' as const,
+                contact: 'pointer' as const,
+              },
+            };
+      def.rule({
+        when: (read) =>
+          read.get(props.variant) === variant &&
+          read.get(props.material) === 'auto' &&
+          !read.get(disabled) &&
+          !read.get(pressed),
+        material: restCandidate,
+      });
+      def.rule({
+        when: (read) =>
+          read.get(props.variant) === variant &&
+          read.get(props.material) === 'auto' &&
+          !read.get(disabled) &&
+          read.get(pressed),
+        material: pressedCandidate,
+      });
+    }
     def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+      when: (read) => read.get(pressed) && !read.get(disabled),
+      style: tw(COMMAND_PRESS),
     });
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+      when: (read) => read.get(focusVisible),
+      style: tw(COMMAND_FOCUS),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
+      when: (read) => read.get(disabled),
       // Disabling withdraws interactive elevation immediately, including an
       // in-flight enabled shadow transition.
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'transition-none')),
+      style: tw(COMMAND_DISABLED, 'transition-none'),
     });
-    return inherited.render;
+
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default button;

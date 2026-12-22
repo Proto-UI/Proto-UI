@@ -126,6 +126,114 @@ class Parity extends HTMLElement {
         this.#in_opaque_distinct_false = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        a: number | undefined;
+        b: number | undefined;
+        key_same_true: boolean | undefined;
+        key_distinct_false: boolean | undefined;
+        key_nested_same_true: boolean | undefined;
+        key_nested_distinct_false: boolean | undefined;
+        family_distinct_false: boolean | undefined;
+        prop_same_true: boolean | undefined;
+        prop_distinct_false: boolean | undefined;
+        host_record_true: boolean | undefined;
+        host_record_changed_false: boolean | undefined;
+        state_same_true: boolean | undefined;
+        state_distinct_false: boolean | undefined;
+        opaque_same_true: boolean | undefined;
+        opaque_distinct_false: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "a"))
+            this.a = $nextProps["a"] as number | undefined;
+        else if (this.#in_a !== undefined) {
+            this.#in_a = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "b"))
+            this.b = $nextProps["b"] as number | undefined;
+        else if (this.#in_b !== undefined) {
+            this.#in_b = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "key_same_true"))
+            this.key_same_true = $nextProps["key_same_true"] as boolean | undefined;
+        else if (this.#in_key_same_true !== undefined) {
+            this.#in_key_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "key_distinct_false"))
+            this.key_distinct_false = $nextProps["key_distinct_false"] as boolean | undefined;
+        else if (this.#in_key_distinct_false !== undefined) {
+            this.#in_key_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "key_nested_same_true"))
+            this.key_nested_same_true = $nextProps["key_nested_same_true"] as boolean | undefined;
+        else if (this.#in_key_nested_same_true !== undefined) {
+            this.#in_key_nested_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "key_nested_distinct_false"))
+            this.key_nested_distinct_false = $nextProps["key_nested_distinct_false"] as boolean | undefined;
+        else if (this.#in_key_nested_distinct_false !== undefined) {
+            this.#in_key_nested_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "family_distinct_false"))
+            this.family_distinct_false = $nextProps["family_distinct_false"] as boolean | undefined;
+        else if (this.#in_family_distinct_false !== undefined) {
+            this.#in_family_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "prop_same_true"))
+            this.prop_same_true = $nextProps["prop_same_true"] as boolean | undefined;
+        else if (this.#in_prop_same_true !== undefined) {
+            this.#in_prop_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "prop_distinct_false"))
+            this.prop_distinct_false = $nextProps["prop_distinct_false"] as boolean | undefined;
+        else if (this.#in_prop_distinct_false !== undefined) {
+            this.#in_prop_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "host_record_true"))
+            this.host_record_true = $nextProps["host_record_true"] as boolean | undefined;
+        else if (this.#in_host_record_true !== undefined) {
+            this.#in_host_record_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "host_record_changed_false"))
+            this.host_record_changed_false = $nextProps["host_record_changed_false"] as boolean | undefined;
+        else if (this.#in_host_record_changed_false !== undefined) {
+            this.#in_host_record_changed_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "state_same_true"))
+            this.state_same_true = $nextProps["state_same_true"] as boolean | undefined;
+        else if (this.#in_state_same_true !== undefined) {
+            this.#in_state_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "state_distinct_false"))
+            this.state_distinct_false = $nextProps["state_distinct_false"] as boolean | undefined;
+        else if (this.#in_state_distinct_false !== undefined) {
+            this.#in_state_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "opaque_same_true"))
+            this.opaque_same_true = $nextProps["opaque_same_true"] as boolean | undefined;
+        else if (this.#in_opaque_same_true !== undefined) {
+            this.#in_opaque_same_true = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "opaque_distinct_false"))
+            this.opaque_distinct_false = $nextProps["opaque_distinct_false"] as boolean | undefined;
+        else if (this.#in_opaque_distinct_false !== undefined) {
+            this.#in_opaque_distinct_false = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {
