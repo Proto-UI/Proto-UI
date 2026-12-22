@@ -175,7 +175,7 @@ const flutter = {
   },
   'image-view': { ...native, callback: 'none' },
   'file-picker': missing('There is no native file selection binding.'),
-  focus: native,
+  focus: { ...native, metadata: ['publish', 'command'] },
   focusRoving: missing('There is no ordered focus-roving group binding.'),
   focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {

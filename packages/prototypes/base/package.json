@@ -81,6 +81,12 @@
       "import": "./dist/image/index.js",
       "default": "./dist/image/index.js"
     },
+    "./image/proto": {
+      "proto": "./src/image/root.proto.ts",
+      "types": "./dist/image/root.proto.d.ts",
+      "import": "./dist/image/root.proto.js",
+      "default": "./dist/image/root.proto.js"
+    },
     "./tooltip": {
       "proto": "./src/tooltip/index.ts",
       "types": "./dist/tooltip/index.d.ts",
@@ -164,6 +170,12 @@
       "types": "./dist/separator/index.d.ts",
       "import": "./dist/separator/index.js",
       "default": "./dist/separator/index.js"
+    },
+    "./separator/proto": {
+      "proto": "./src/separator/root.proto.ts",
+      "types": "./dist/separator/root.proto.d.ts",
+      "import": "./dist/separator/root.proto.js",
+      "default": "./dist/separator/root.proto.js"
     },
     "./scroll-area": {
       "proto": "./src/scroll-area/index.ts",

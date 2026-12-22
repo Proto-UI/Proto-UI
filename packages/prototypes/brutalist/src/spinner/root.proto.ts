@@ -1,10 +1,8 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { definePrototype, tw } from '@proto.ui/core';
-import type {
-  BrutalistSpinnerRootExposes,
-  BrutalistSpinnerRootProps,
-  BrutalistSpinnerSize,
-} from './types';
+import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
+
+export type BrutalistSpinnerSize = 'sm' | 'md' | 'lg';
+
+const SPINNER_SIZES = ['sm', 'md', 'lg'] as const;
 
 // D-BRUTALIST-STYLED-ONLY-ADMISSION-0001-SPINNER-API
 const SPINNER_SIZE_TOKENS: Record<BrutalistSpinnerSize, string> = {
@@ -19,10 +17,7 @@ const SPINNER_SIZE_TOKENS: Record<BrutalistSpinnerSize, string> = {
 const SPINNER_VISUAL_TOKENS =
   'inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform';
 
-export const BrutalistSpinnerRoot = definePrototype<
-  BrutalistSpinnerRootProps,
-  BrutalistSpinnerRootExposes
->({
+export const BrutalistSpinnerRoot = definePrototype({
   name: 'brutalist-spinner-root',
   setup(def) {
     // P-BRUTALIST-SPINNER-DIRECT-OWNERSHIP: always aria-hidden, roleless,
@@ -30,29 +25,35 @@ export const BrutalistSpinnerRoot = definePrototype<
     const accessible = asAccessible();
     accessible.tree({ hidden: true });
     // D-BRUTALIST-STYLED-ONLY-ADMISSION-0001-SPINNER-API
-    def.props.define({
+    const props = def.props.define({
       size: {
         type: 'enum',
         empty: 'fallback',
-        options: ['sm', 'md', 'lg'],
+        options: SPINNER_SIZES,
+        default: 'md',
       },
     });
-    def.props.setDefaults({ size: 'md' });
     // D-BRUTALIST-STYLED-ONLY-ADMISSION-0001-SPINNER-BOUNDARY
     // Spinner is always aria-hidden, roleless, non-focusable, and contentless;
     // loading/busy/announcement semantics stay parent-owned.
     // D-BRUTALIST-STYLED-ONLY-ADMISSION-0001-SPINNER-VISUAL
-    def.feedback.style.use(tw(SPINNER_VISUAL_TOKENS));
+    def.rule({
+      when: () => true,
+      style: tw(SPINNER_VISUAL_TOKENS),
+    });
     // P-BRUTALIST-SPINNER-MOTION-REDUCED-MOTION: the reduced-motion fallback
     // is a generated @media (prefers-reduced-motion: reduce) rule emitted by
     // the CLI renderer whenever animate-spin projects; the open edge stays.
     // D-BRUTALIST-STYLED-ONLY-ADMISSION-0001-SPINNER-API
-    (Object.keys(SPINNER_SIZE_TOKENS) as BrutalistSpinnerSize[]).forEach((size) => {
+    for (let i = 0; i < SPINNER_SIZES.length; i++) {
+      const size = SPINNER_SIZES[i]!;
       def.rule({
-        when: (w) => w.prop('size').eq(size),
-        intent: (i) => i.feedback.style.use(tw(SPINNER_SIZE_TOKENS[size])),
+        when: (read) => read.get(props.size) === size,
+        style: tw(SPINNER_SIZE_TOKENS[size]),
       });
-    });
+    }
     return () => null;
   },
 });
+
+export default BrutalistSpinnerRoot;
