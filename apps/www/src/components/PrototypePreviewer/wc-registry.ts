@@ -6,7 +6,11 @@ import { getPreviewWcName } from './wc-name';
 import { BaseAsyncRegionRoot } from '../../generated/compiled/wc/base-async-region-root';
 import { BaseSurfaceRoot } from '../../generated/compiled/wc/base-surface-root';
 import { BaseToggle } from '../../generated/compiled/wc/base-toggle';
+import { BrutalistLiveRegionRoot } from '../../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistToggle } from '../../generated/compiled/wc/brutalist-toggle';
+import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
+import { LiquidGlassLabelRoot } from '../../generated/compiled/wc/liquid-glass-label-root';
+import { LiquidGlassLiveRegionRoot } from '../../generated/compiled/wc/liquid-glass-live-region-root';
 import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
 import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
 import { LucideCheckIcon } from '../../generated/compiled/wc/lucide-check-icon';
@@ -40,11 +44,15 @@ const BASE_SURFACE_PROP_KEYS = [
   'current',
 ] as const;
 const BRUTALIST_TOGGLE_PROP_KEYS = [...BASE_TOGGLE_PROP_KEYS, 'variant', 'size'] as const;
+const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
+const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
+const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
   readonly propKeys: readonly string[];
   readonly defaultDisplay: 'block' | 'inline-block';
+  readonly supportsAssociations?: boolean;
   readonly propagateFlexAppearance?: boolean;
   readonly exposeReadKeys?: readonly string[];
   readonly exposeMethods?: readonly string[];
@@ -89,6 +97,32 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     defaultDisplay: 'inline-block',
     exposeReadKeys: ['active', 'disabled', 'hovered', 'focused', 'focusVisible', 'pressed'],
     exposeMethods: ['focusSelf'],
+  },
+
+  // Live styled live-region roots (Slice 1d)
+  'brutalist-live-region-root': {
+    ctor: BrutalistLiveRegionRoot,
+    propKeys: LIVE_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'liquid-glass-live-region-root': {
+    ctor: LiquidGlassLiveRegionRoot,
+    propKeys: LIVE_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+
+  // Live styled control labels with native instanceAssociations interop (Slice 1d)
+  'duostrap-label-root': {
+    ctor: DuostrapLabelRoot,
+    propKeys: BASE_LABEL_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    supportsAssociations: true,
+  },
+  'liquid-glass-label-root': {
+    ctor: LiquidGlassLabelRoot,
+    propKeys: LIQUID_GLASS_LABEL_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    supportsAssociations: true,
   },
 
   // Site-wide chrome command icons (Slice 1)
@@ -198,7 +232,8 @@ export function applyCompiledPreviewWcProps(
   surfaceProps: {
     surfaceClassName?: unknown;
     surfaceStyle?: unknown;
-  }
+  },
+  instanceAssociations?: unknown
 ): void {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
   if (!entry) return;
@@ -208,11 +243,17 @@ export function applyCompiledPreviewWcProps(
   for (const key of entry.propKeys) {
     if (Object.hasOwn(rawProps, key)) nextProps[key] = rawProps[key];
   }
+  if (entry.supportsAssociations && instanceAssociations !== undefined) {
+    nextProps.instanceAssociations = instanceAssociations;
+  }
   if (typeof target.setProps === 'function') {
     (target.setProps as (props: Record<string, unknown>) => void)(nextProps);
   } else {
     for (const key of entry.propKeys) {
       target[key] = Object.hasOwn(rawProps, key) ? rawProps[key] : undefined;
+    }
+    if (entry.supportsAssociations) {
+      target.instanceAssociations = instanceAssociations;
     }
   }
 

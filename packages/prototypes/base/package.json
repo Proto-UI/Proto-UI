@@ -33,6 +33,24 @@
       "import": "./dist/collapsible/index.js",
       "default": "./dist/collapsible/index.js"
     },
+    "./collapsible/root/proto": {
+      "proto": "./src/collapsible/root.proto.ts",
+      "types": "./dist/collapsible/root.proto.d.ts",
+      "import": "./dist/collapsible/root.proto.js",
+      "default": "./dist/collapsible/root.proto.js"
+    },
+    "./collapsible/trigger/proto": {
+      "proto": "./src/collapsible/trigger.proto.ts",
+      "types": "./dist/collapsible/trigger.proto.d.ts",
+      "import": "./dist/collapsible/trigger.proto.js",
+      "default": "./dist/collapsible/trigger.proto.js"
+    },
+    "./collapsible/content/proto": {
+      "proto": "./src/collapsible/content.proto.ts",
+      "types": "./dist/collapsible/content.proto.d.ts",
+      "import": "./dist/collapsible/content.proto.js",
+      "default": "./dist/collapsible/content.proto.js"
+    },
     "./behaviors": {
       "proto": "./src/behaviors/index.ts",
       "types": "./dist/behaviors/index.d.ts",
@@ -129,6 +147,36 @@
       "import": "./dist/tabs/index.js",
       "default": "./dist/tabs/index.js"
     },
+    "./tabs/root/proto": {
+      "proto": "./src/tabs/root.proto.ts",
+      "types": "./dist/tabs/root.proto.d.ts",
+      "import": "./dist/tabs/root.proto.js",
+      "default": "./dist/tabs/root.proto.js"
+    },
+    "./tabs/list/proto": {
+      "proto": "./src/tabs/list.proto.ts",
+      "types": "./dist/tabs/list.proto.d.ts",
+      "import": "./dist/tabs/list.proto.js",
+      "default": "./dist/tabs/list.proto.js"
+    },
+    "./tabs/trigger/proto": {
+      "proto": "./src/tabs/trigger.proto.ts",
+      "types": "./dist/tabs/trigger.proto.d.ts",
+      "import": "./dist/tabs/trigger.proto.js",
+      "default": "./dist/tabs/trigger.proto.js"
+    },
+    "./tabs/content/proto": {
+      "proto": "./src/tabs/content.proto.ts",
+      "types": "./dist/tabs/content.proto.d.ts",
+      "import": "./dist/tabs/content.proto.js",
+      "default": "./dist/tabs/content.proto.js"
+    },
+    "./tabs/indicator/proto": {
+      "proto": "./src/tabs/indicator.proto.ts",
+      "types": "./dist/tabs/indicator.proto.d.ts",
+      "import": "./dist/tabs/indicator.proto.js",
+      "default": "./dist/tabs/indicator.proto.js"
+    },
     "./radio-group": {
       "proto": "./src/radio-group/index.ts",
       "types": "./dist/radio-group/index.d.ts",
@@ -218,6 +266,12 @@
       "types": "./dist/async-region/index.d.ts",
       "import": "./dist/async-region/index.js",
       "default": "./dist/async-region/index.js"
+    },
+    "./async-region/proto": {
+      "proto": "./src/async-region/root.proto.ts",
+      "types": "./dist/async-region/root.proto.d.ts",
+      "import": "./dist/async-region/root.proto.js",
+      "default": "./dist/async-region/root.proto.js"
     },
     "./async-region/root/proto": {
       "proto": "./src/async-region/root.proto.ts",
