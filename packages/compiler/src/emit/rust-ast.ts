@@ -42,10 +42,6 @@ export function withRustOriginAll<T extends object>(
   return nodes;
 }
 
-export function getRustOrigin(node: object): NodeOrigin | undefined {
-  return rustOrigins.get(node);
-}
-
 export function copyRustOrigin(from: object, to: object): void {
   const origin = rustOrigins.get(from);
   if (origin && !rustOrigins.has(to)) rustOrigins.set(to, origin);

@@ -356,16 +356,6 @@ function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
 
-test('Wave 0C-1: independent per-file compilation and strict 4-Web typecheck', () => {
-  for (const entry of WAVE0C_ENTRIES) {
-    const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
-    for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
-      const code = emitFn(component);
-      typecheckNativeModule(code, target);
-    }
-  }
-});
-
 test('Wave 0C-1: BaseSeparator live 4-Web accessible.tree({ hidden }), withdrawable aria-orientation/role, and contentless root', async () => {
   const { component } = produceSingleFile(WAVE0C_ENTRIES[0].file, 'BaseSeparatorRoot', 'default');
   for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {

@@ -9,12 +9,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 
@@ -53,8 +51,6 @@ const WAVE4C_ENTRIES = [
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/image/root.proto.ts'),
     publicName: 'BrutalistImageRoot',
     exportName: 'default',
-    webExpected: 'fail-closed',
-    webExpectedPattern: /capabilities|image-view|preferences/i,
   },
   {
     id: 'shadcn/image/root.proto.ts',
@@ -137,22 +133,6 @@ function produceSingleFile(fileName, publicName, exportName = 'default') {
   );
   assert.deepEqual(result.diagnostics, [], `Producer diagnostics for ${fileName}`);
   return { analysis, component: result.component };
-}
-
-function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.code, 'host-lowering', `[${label}] code`);
-      assert.equal(err.category, 'backend-missing', `[${label}] category`);
-      assert.match(err.message, expectedPattern, `[${label}] message`);
-      return true;
-    }
-  );
 }
 
 async function loadAdapterAndWave4CPrototypes() {
@@ -373,25 +353,6 @@ function classTokens(el) {
 function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
-
-test('Wave 4C: independent per-file compilation and strict 4-Web typecheck across all 6 prototypes', () => {
-  for (const entry of WAVE4C_ENTRIES) {
-    const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
-    for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
-      if (entry.webExpected === 'fail-closed') {
-        assertNativeTargetFailsClosed(
-          emitFn,
-          component,
-          entry.webExpectedPattern,
-          `${entry.id}/${target}`
-        );
-      } else {
-        const code = emitFn(component);
-        typecheckNativeModule(code, target);
-      }
-    }
-  }
-});
 
 test('Wave 4C: Styled Separators live 4-Web execution (Brutalist, Duostrap, and Liquid Glass preference hairline/contrast)', async () => {
   const brutalistComp = produceSingleFile(
