@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -197,7 +197,7 @@ test('native Vue unmount releases owner and tasks when cleanup fails', async (t)
     ['vue2', emitVue2],
   ]) {
     await t.test(target, async () => {
-      assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined);
       const generated = emit(ir, { bindings });
       typecheckNativeModule(generated, target, {
         externs: 'export function waitPending(signal: AbortSignal): Promise<string>;',

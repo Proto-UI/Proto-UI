@@ -197,7 +197,7 @@ test('native Web Components lower transparent root slots and element-nested ligh
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { supportsWebComponentsLocal, webComponentsLocalBinding } =
+  const { webComponentsBlocker, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
 
@@ -214,7 +214,7 @@ test('native Web Components lower transparent root slots and element-nested ligh
   const emitted = {};
   for (const ir of [onlyContentIR, contentIR, slotInput, frame, shell]) {
     const unit = analyzeComponent(ir, 'web-components');
-    assert.equal(supportsWebComponentsLocal(unit), true, `${ir.name} should be admitted natively`);
+    assert.equal(webComponentsBlocker(unit), undefined, `${ir.name} should be admitted natively`);
     const output = emitWebComponents(ir);
     const file = lowerLocalModule(unit, webComponentsLocalBinding);
     assert.ok(file, `${ir.name} returned a synthesized AST`);
@@ -232,7 +232,7 @@ test('native Web Components lower transparent root slots and element-nested ligh
   // Root-slot components with a public owner are admitted by the native lifecycle.
   const ownerSlot = rootSlotWithActionIR();
   const ownerUnit = analyzeComponent(ownerSlot, 'web-components');
-  assert.equal(supportsWebComponentsLocal(ownerUnit), true);
+  assert.equal(webComponentsBlocker(ownerUnit), undefined);
   const ownerOutput = emitWebComponents(ownerSlot);
   assert.match(ownerOutput, /class SlotOwner/);
 
@@ -721,4 +721,36 @@ test('Web Components applies style-rule tokens directly to slot-root host, prese
   } finally {
     await window.happyDOM.close();
   }
+});
+
+test('an accessible slot root needs a host element to carry it', async () => {
+  const [{ emitReact }, { emitVue2 }, { emitVue3 }, { emitWebComponents }] = await Promise.all([
+    import('@proto.ui/compiler/targets/react'),
+    import('@proto.ui/compiler/targets/vue2'),
+    import('@proto.ui/compiler/targets/vue3'),
+    import('@proto.ui/compiler/targets/web-components'),
+  ]);
+  const ir = {
+    ...baseIR,
+    id: 'named-slot',
+    name: 'NamedSlot',
+    props: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    capabilities: [
+      {
+        kind: 'accessible',
+        source,
+        inputs: [{ name: 'name', fn: 'label' }],
+        meta: { role: 'region' },
+      },
+    ],
+    behaviors: [beh('label', 'text', 'pure', [], [ret(textLit('Results'))])],
+    view: { kind: 'slot', source },
+  };
+  assert.match(emitWebComponents(ir), /this\.setAttribute\("aria-label", "Results"\)/);
+  for (const emit of [emitReact, emitVue2, emitVue3])
+    assert.throws(() => emit(ir), /accessible on a root that is not an element/);
 });

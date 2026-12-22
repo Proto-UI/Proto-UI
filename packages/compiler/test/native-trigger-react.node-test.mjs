@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -44,9 +44,12 @@ test('a trigger press connection lowers through the native TriggerRoute surface 
   assert.equal(ir.capabilities[0]?.kind, 'trigger');
   const unit = analyzeComponent(ir, 'react');
   assert.ok(unit.bodies.get(ir.id).reservedProps.includes('puiTriggerParent'));
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const generated = emitReact(ir);
-  assert.match(generated, /import \{ TriggerRoute \} from "@proto\.ui\/compiler\/support\/traits";/);
+  assert.match(
+    generated,
+    /import \{ TriggerRoute \} from "@proto\.ui\/compiler\/support\/traits";/
+  );
   assert.match(generated, /readonly puiTriggerParent\?: TriggerRoute;/);
   assert.match(
     generated,
@@ -61,7 +64,7 @@ test('the trigger slice uses the shared TypeScript web host bindings', () => {
     ['vue2', emitVue2],
     ['vue3', emitVue3],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /TriggerRoute/, target);
     assert.match(generated, /\.attach\(/, target);
@@ -81,14 +84,10 @@ test('a trigger surface without press connections keeps its parent route nativel
     ['vue2', emitVue2],
     ['vue3', emitVue3],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /TriggerRoute/, target);
-    assert.match(
-      generated,
-      /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/,
-      target
-    );
+    assert.match(generated, /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/, target);
   }
   const react = emitReact(ir);
   assert.match(react, /\bref: \$bindView\b/);

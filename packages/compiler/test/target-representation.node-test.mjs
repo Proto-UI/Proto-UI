@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
-import { localModuleBlocker, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -56,7 +56,7 @@ function checkRoute(ir, target, native, watched, admitted = true) {
     ir.observers = [{ watched: [watched], fn: 'notify', source }];
   }
   const unit = analyzeComponent(ir, target);
-  assert.equal(supportsLocalModule(unit), admitted);
+  assert.equal(localModuleBlocker(unit) === undefined, admitted);
   assert.equal(localModuleBlocker(unit), native ? undefined : 'input-observer');
 }
 

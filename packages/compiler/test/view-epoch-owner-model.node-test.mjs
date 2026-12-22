@@ -12,7 +12,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
+import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
 
@@ -151,7 +151,15 @@ test('view epoch binding retires a live epoch before a synchronous re-entrant su
   bind(null);
   assert.deepEqual(log, ['attach:A', 'abort:A', 'cleanup:A', 'attach:D', 'abort:D', 'cleanup:D']);
   bind('D');
-  assert.deepEqual(log, ['attach:A', 'abort:A', 'cleanup:A', 'attach:D', 'abort:D', 'cleanup:D', 'attach:D']);
+  assert.deepEqual(log, [
+    'attach:A',
+    'abort:A',
+    'cleanup:A',
+    'attach:D',
+    'abort:D',
+    'cleanup:D',
+    'attach:D',
+  ]);
   bind(null);
   assert.deepEqual(log, [
     'attach:A',
@@ -506,8 +514,8 @@ async function compileEpochProbe(t) {
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   validateComponent(produced.component);
   assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(produced.component, 'web-components')),
-    true
+    webComponentsBlocker(analyzeComponent(produced.component, 'web-components')),
+    undefined
   );
   return produced.component;
 }
@@ -776,10 +784,7 @@ function createGeometryModel(mode) {
   };
 
   const current = () =>
-    model.frame &&
-    model.root &&
-    model.root.connected &&
-    model.frame.revision === model.published
+    model.frame && model.root && model.root.connected && model.frame.revision === model.published
       ? model.frame
       : undefined;
 
@@ -825,10 +830,7 @@ function createGeometryModel(mode) {
       if (ack && model.frame === frame) model.lastAck = facts;
       model.samples.push(facts);
     }
-    if (
-      model.listenerEpoch === frame.generation &&
-      current() === frame
-    )
+    if (model.listenerEpoch === frame.generation && current() === frame)
       model.frames.push({
         generation,
         revision,
@@ -912,12 +914,7 @@ function createGeometryModel(mode) {
       }
       if (/^c\d+$/.test(op)) {
         const revision = Number(op.slice(1));
-        if (
-          model.disposed ||
-          revision < model.committed ||
-          revision > model.published
-        )
-          return;
+        if (model.disposed || revision < model.committed || revision > model.published) return;
         if (!model.root?.connected) {
           unavailable();
           return;
@@ -930,13 +927,11 @@ function createGeometryModel(mode) {
           attach(120);
           break;
         case 'resize':
-          if (!model.disposed && model.observerEpoch !== null)
-            fireObserver(model.observerEpoch);
+          if (!model.disposed && model.observerEpoch !== null) fireObserver(model.observerEpoch);
           break;
         case 'grow':
           if (model.root) model.root.width += 40;
-          if (!model.disposed && model.observerEpoch !== null)
-            fireObserver(model.observerEpoch);
+          if (!model.disposed && model.observerEpoch !== null) fireObserver(model.observerEpoch);
           break;
         case 'disconnect':
           if (model.root) model.root.connected = false;
@@ -1045,8 +1040,13 @@ test('bounded view geometry model matches superseded revisions, generations and 
       .flatMap((snapshot) => snapshot.samples)
       .filter((sample) => sample.generation === 1);
     assert.ok(gen1.some((sample) => sample.requested === 1 && sample.revision === 2));
-    assert.equal(gen1.find((sample) => sample.requested === 1).status, mode === 'exact' ? 'superseded' : 'acknowledged');
-    assert.ok(gen1.some((sample) => sample.status === 'host-unavailable' && sample.requested === 3));
+    assert.equal(
+      gen1.find((sample) => sample.requested === 1).status,
+      mode === 'exact' ? 'superseded' : 'acknowledged'
+    );
+    assert.ok(
+      gen1.some((sample) => sample.status === 'host-unavailable' && sample.requested === 3)
+    );
   }
 });
 
@@ -1121,9 +1121,7 @@ test('negative controls reject stale lifecycle writes, duplicate cleanup and sup
   acceptedSuperseded[3].samples[0].measurable = true;
   acceptedSuperseded[3].samples[0].width = 80;
   acceptedSuperseded[3].samples[0].height = 20;
-  assert.ok(
-    compareTraces(acceptedSuperseded, expectedGeometry, 'accepted-superseded').length > 0
-  );
+  assert.ok(compareTraces(acceptedSuperseded, expectedGeometry, 'accepted-superseded').length > 0);
 
   const staleObserver = structuredClone(expectedGeometry);
   staleObserver[16].samples.push({

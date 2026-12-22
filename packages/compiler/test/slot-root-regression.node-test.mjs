@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 
 const source = { file: 'slot-root-regression.proto.ts', start: 0, end: 1 };
 const bind = (id, type, name = id) => ({ id, name, type, source });
@@ -66,5 +66,5 @@ test('only a target whose slot root can own a view admits a projection there', (
     ['vue2', true],
     ['web-components', true],
   ])
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), admitted, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)) === undefined, admitted, target);
 });

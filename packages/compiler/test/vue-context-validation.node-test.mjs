@@ -6,7 +6,7 @@ import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -267,8 +267,8 @@ test('native Vue Context readers validate host values and eagerly enforce requir
     ['vue2', emitVue2],
   ]) {
     await t.test(target, async () => {
-      assert.equal(supportsLocalModule(analyzeComponent(readersIR, target)), true);
-      assert.equal(supportsLocalModule(analyzeComponent(actionIR, target)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(readersIR, target)), undefined);
+      assert.equal(localModuleBlocker(analyzeComponent(actionIR, target)), undefined);
 
       const readersCode = emit(readersIR);
       const actionCode = emit(actionIR);
