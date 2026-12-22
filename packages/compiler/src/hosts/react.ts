@@ -55,7 +55,7 @@ export function reactInputState(
 }
 
 export const reactDeclarations: DeclarationBinding = ({ names, imports, declarations }) => ({
-  contextKey(key, type, check, same, imported) {
+  contextKey(key, value, imported) {
     const local = imported ?? names.take(key.binding.name);
     if (!imported) {
       const identity = names.take(`${local}Id`),
@@ -66,8 +66,8 @@ export const reactDeclarations: DeclarationBinding = ({ names, imports, declarat
           local,
           f.createCallExpression(
             native,
-            [type, f.createTypeQueryNode(id(identity))],
-            [id(identity), f.createStringLiteral(key.debugName), check, same]
+            [value.type(), f.createTypeQueryNode(id(identity))],
+            [id(identity), f.createStringLiteral(key.debugName), value.check(), value.same()]
           )
         )
       );

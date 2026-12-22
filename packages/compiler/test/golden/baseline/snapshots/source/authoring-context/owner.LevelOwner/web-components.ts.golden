@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
 const OTHER = createElementContext<string>("level");
 export { OTHER };
 const LEVEL = createElementContext<string>("level");
@@ -68,14 +68,14 @@ class LevelOwner extends HTMLElement {
     #open(): LevelOwnerView {
         const $host = this;
         const $owner = new LiveInputs(() => ({
-            seed: this.#in_seed as unknown === undefined ? "first" : readText(this.#in_seed, "LevelOwner.seed")
+            seed: this.#in_seed as unknown === undefined ? "first" : readText_2(this.#in_seed, "LevelOwner.seed")
         }));
         const $initialInputs = $owner.read();
         let value: string = $initialInputs.seed;
         function select(next: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
-            readText(next, "LevelOwner.select.next");
+            readText_2(next, "LevelOwner.select.next");
             return dispatchAction($owner, () => {
                 const provided = value;
                 if (!Object.is(value, value = next))

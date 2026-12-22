@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { readCallback } from "@proto.ui/compiler/support/values";
 const A = createElementContext<number>("a");
 const B = createElementContext<number>("b");
 function dbl(x: number): number {

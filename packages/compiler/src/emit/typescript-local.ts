@@ -187,16 +187,17 @@ export interface DeclarationContext {
   /** Module statements of the host's keys and families, in declaration order. */
   declarations: ts.Statement[];
 }
+/** The value of a key, in parts. Each is lowered when a host asks, because lowering one adds
+ * its types and helpers to the module. */
+export interface ContextValue {
+  type(): ts.TypeNode;
+  check(): ts.Expression;
+  same(): ts.Expression;
+}
 /** The host's native identity for keys and families. `imported` names one that another
  * module declares, so nothing is declared here. */
 export interface DeclarationHost {
-  contextKey(
-    key: ContextKeyIR,
-    type: ts.TypeNode,
-    check: ts.Expression,
-    same: ts.Expression,
-    imported?: string
-  ): ts.Expression;
+  contextKey(key: ContextKeyIR, value: ContextValue, imported?: string): ts.Expression;
   family(table: string, channel: string, imported?: boolean): ts.Expression;
 }
 export type DeclarationBinding = (context: DeclarationContext) => DeclarationHost;
@@ -479,34 +480,33 @@ function moduleData(ir: Pick<ComponentIR, 'types'>, names: NameAllocator, import
   };
 }
 
-/** The runtime check and the equality of a key's values. */
-function contextChecks(
+function contextValue(
   key: ContextKeyIR,
-  data: DataContext,
-  readValue: ReturnType<typeof moduleValueReader>
-): [check: ts.Expression, same: ts.Expression] {
-  const raw = id('$contextValue'),
-    left = id('$contextLeft'),
-    right = id('$contextRight'),
-    origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`);
-  return [
+  { data, typeOf, readValue }: ReturnType<typeof moduleData>
+): ContextValue {
+  const closure = (parameters: readonly string[], body: ts.Expression) =>
     f.createArrowFunction(
       undefined,
       undefined,
-      [param('$contextValue')],
+      parameters.map((name) => param(name)),
       undefined,
       undefined,
-      readValue(key.binding.type, raw, origin)
-    ),
-    f.createArrowFunction(
-      undefined,
-      undefined,
-      [param('$contextLeft'), param('$contextRight')],
-      undefined,
-      undefined,
-      lowerEquality(data, key.binding.type, left, right, true)
-    ),
-  ];
+      body
+    );
+  const origin = `Context ${JSON.stringify(key.debugName)}`;
+  return {
+    type: () => typeOf(key.binding.type),
+    check: () =>
+      closure(
+        ['$contextValue'],
+        readValue(key.binding.type, id('$contextValue'), f.createStringLiteral(origin))
+      ),
+    same: () =>
+      closure(
+        ['$contextLeft', '$contextRight'],
+        lowerEquality(data, key.binding.type, id('$contextLeft'), id('$contextRight'), true)
+      ),
+  };
 }
 
 function familyNames(family: AnatomyFamilyIR): { parts: string; domain: string } {
@@ -589,13 +589,13 @@ export function lowerSharedModule(
   const imports = new ImportBag(names);
   const declarations: ts.Statement[] = [];
   const host = bindHost({ names, imports, declarations });
-  const { data, typeOf, readValue } = moduleData({ types }, names, imports);
-  if (key) host.contextKey(key, typeOf(key.binding.type), ...contextChecks(key, data, readValue));
+  const module = moduleData({ types }, names, imports);
+  if (key) host.contextKey(key, contextValue(key, module));
   else {
     const { parts, domain } = familyNames(family);
     const table = names.take(parts);
     const channel = names.take(domain);
-    declarations.push(partsInterface(family, table, typeOf, imports));
+    declarations.push(partsInterface(family, table, module.typeOf, imports));
     host.family(table, channel);
     const exported = (local: string, name: string, typeOnly: boolean) =>
       f.createExportSpecifier(typeOnly, local === name ? undefined : id(local), id(name));
@@ -608,7 +608,7 @@ export function lowerSharedModule(
     );
   }
   return sourceFile(
-    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(data)],
+    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(module.data)],
     `${key?.binding.name ?? family!.debugName}${fileExtension}`
   );
 }
@@ -775,8 +775,7 @@ export function lowerLocalModule(
       key.binding.id,
       root.host.contextKey(
         key,
-        typeOf(key.binding.type),
-        ...contextChecks(key, data, readValue),
+        contextValue(key, { data, typeOf, readValue }),
         module && imports.add(module, key.binding.name)
       )
     );

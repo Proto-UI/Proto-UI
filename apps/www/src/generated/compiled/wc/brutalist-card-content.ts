@@ -4,7 +4,6 @@
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { bindContentSlot, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { readText } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
 type Data0 = {};
 type Data1 = {

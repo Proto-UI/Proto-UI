@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
-import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const OTHER: InjectionKey<() => string> = Symbol("level");
 export { OTHER as OTHER };
@@ -29,14 +29,14 @@ const LevelOwner = defineComponent({
     },
     setup(props, { expose: $expose }) {
         const $owner = new LiveInputs(() => ({
-            seed: props.seed as unknown === undefined ? "first" : readText(props.seed, "LevelOwner.seed")
+            seed: props.seed as unknown === undefined ? "first" : readText_2(props.seed, "LevelOwner.seed")
         }));
         const $initialInputs = $owner.read();
         const value = shallowRef<string>($initialInputs.seed);
         function select(next: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
-            readText(next, "LevelOwner.select.next");
+            readText_2(next, "LevelOwner.select.next");
             return dispatchAction($owner, () => {
                 value.value = next;
                 return;
@@ -89,7 +89,7 @@ const LevelReader = defineComponent({
         }
     },
     setup(_props, { expose: $expose_2 }) {
-        const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelReader.level", $contextValue => readText($contextValue, "Context \"level\""));
+        const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelReader.level", $contextValue => readText_2($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));

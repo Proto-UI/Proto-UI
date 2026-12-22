@@ -9,6 +9,7 @@ import { emitVue2Declaration } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3Declaration } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponentsDeclaration } from '@proto.ui/compiler/targets/web-components';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const declarationEmitters = {
@@ -51,6 +52,17 @@ function compile(target, names) {
     }
     imports[name] = emitters[target](component, { shared });
   }
+  const files = Object.keys(imports);
+  typecheckNativeModule(
+    files.map((file) =>
+      files.reduce(
+        (text, name, i) =>
+          text.replaceAll(`"generated:${name}"`, `"./native-${target}-${i}.generated"`),
+        imports[file]
+      )
+    ),
+    target
+  );
   const parts = names.map((name) => `export { ${name} } from 'generated:${name}';`).join('\n');
   return { modules: { parts }, imports };
 }

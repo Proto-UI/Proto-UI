@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -77,12 +77,6 @@ type Data2 = {
     readonly orientation: string;
     readonly value: string;
 };
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ activationMode: readText(ownMember(o, "activationMode", $o), $o + ".activationMode"), activeValue: readText(ownMember(o, "activeValue", $o), $o + ".activeValue"), controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), orientation: readText(ownMember(o, "orientation", $o), $o + ".orientation"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
-}
 function init_value(value_3: Data0, defaultValue_2: string): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : defaultValue_2;

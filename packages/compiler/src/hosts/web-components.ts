@@ -32,8 +32,8 @@ import {
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
-const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
-const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
+const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
+const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -529,9 +529,9 @@ export const webComponentsDeclarations: DeclarationBinding = ({ names, imports, 
       )
     );
   return {
-    contextKey(key, type, _check, _same, imported) {
+    contextKey(key, value, imported) {
       const local = imported ?? names.take(key.exportName ?? key.binding.name);
-      if (!imported) declare(local, type, key.debugName);
+      if (!imported) declare(local, value.type(), key.debugName);
       if (key.exportName)
         declarations.push(
           f.createExportDeclaration(
@@ -762,9 +762,9 @@ export function webComponentsLocalBinding({
     // Context follows the context-request protocol of the existing emitter: a key is an
     // element context, a reader subscribes on every connection, and a provider answers
     // from the element itself and notifies its subscribers when what it reads changes.
-    contextKey(key, type, check, same, imported) {
-      const handle = declare.contextKey(key, type, check, same, imported);
-      contextKeyTypes.set(handle, type);
+    contextKey(key, value, imported) {
+      const handle = declare.contextKey(key, value, imported);
+      contextKeyTypes.set(handle, value.type);
       return handle;
     },
     contextRead(key, type, debugName, origin, optional) {
@@ -801,7 +801,7 @@ export function webComponentsLocalBinding({
       providers.push({
         index,
         key,
-        type: contextKeyTypes.get(key) ?? refuse('a foreign Context key'),
+        type: contextKeyTypes.get(key)?.() ?? refuse('a foreign Context key'),
         // Without a public owner or Context reads, a provided value reads inputs
         // only and can answer before the connection.
         read: indirect ? undefined : read,
@@ -853,7 +853,7 @@ export function webComponentsLocalBinding({
     anatomy: {
       family(table, channel, imported) {
         const handle = declare.family(table, channel, imported);
-        anatomyDomainTypes.set(handle, partDomain(imports, table));
+        anatomyDomainTypes.set(handle, () => partDomain(imports, table));
         return handle;
       },
       bind(channel, participant, _hint) {
@@ -866,7 +866,7 @@ export function webComponentsLocalBinding({
         anatomyProviders.push({
           index,
           channel,
-          type: anatomyDomainTypes.get(channel) ?? refuse('a foreign anatomy channel'),
+          type: anatomyDomainTypes.get(channel)?.() ?? refuse('a foreign anatomy channel'),
           domain: f.createNonNullExpression(domain),
         });
         return view;
