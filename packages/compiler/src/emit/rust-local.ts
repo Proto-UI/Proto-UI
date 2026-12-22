@@ -55,6 +55,7 @@ const CAPABILITIES = new Set([
   'boundary',
   'geometry',
   'control-label',
+  'anatomy',
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
@@ -182,7 +183,7 @@ function supportsRustConnection(
 }
 
 /** Capabilities a root mounted without the scoped lifecycle can carry. */
-const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label']);
+const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label', 'anatomy']);
 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
@@ -202,8 +203,7 @@ function rustShape({ ir }: LoweredUnit): 'plain' | 'rooted' | 'scoped' {
 export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
-  if (ir.families?.length || ir.types.some((t) => t.kind === 'part' || t.kind === 'parts'))
-    return false;
+  if (ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')) return false;
   const scoped = rustShape(unit) === 'scoped';
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
