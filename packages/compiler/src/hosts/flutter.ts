@@ -40,10 +40,12 @@ import {
 import { eventPropName } from '../targets/host-props.ts';
 import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
+import { FLUTTER_SVG_NAMES, lowerFlutterSvg } from './flutter-svg.ts';
 
 const EMPTY_ADMISSION: FlutterAdmission = {
   claimed: new Set(),
   externBindings: new Map(),
+  drawings: new Map(),
 };
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
@@ -134,7 +136,8 @@ export function lowerFlutterLibrary(
   });
 
   // A component or exported key named like a widget the tree uses reaches Flutter through a prefix.
-  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n)) ? topNames.take('widgets') : '';
+  const spelled = new Set([...UNRESERVED, ...(admitted.drawings.size ? FLUTTER_SVG_NAMES : [])]);
+  const prefix = [...claimed.keys()].some((n) => spelled.has(n)) ? topNames.take('widgets') : '';
   const fw = (n: string) => (prefix ? `${prefix}.${n}` : n);
   const SHRINK: Expr = {
     kind: 'call',
@@ -173,6 +176,7 @@ export function lowerFlutterLibrary(
   const sharedData = createDartData(ir, topReserved, useSupport);
 
   const lowerBody = (body: ComponentBody): Decl[] => {
+    const painters: Class[] = [];
     const info = unit.bodies.get(body.id)!;
     const widget = body.name,
       stateCls = `${widget}State`,
@@ -631,7 +635,7 @@ export function lowerFlutterLibrary(
     const hasHandle = handleMembers.length > 0;
 
     // State: storage, behaviors and the widget tree.
-    const render = (node: ViewNode, root = false): Expr => {
+    const render = (node: ViewNode, root = false, styled = false): Expr => {
       if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
       if (node.kind === 'slot')
         return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
@@ -646,6 +650,16 @@ export function lowerFlutterLibrary(
           ),
           ...node.props.map((prop) => named(prop.name, lowered.value(prop.fn))),
         ]);
+      }
+      if (node.kind === 'svg') {
+        const { painter, widget: drawn } = lowerFlutterSvg(
+          admitted.drawings.get(node)!,
+          `_${topNames.take(`${widget}Painter`)}`,
+          { fw, support: host.support, value: lowered.value },
+          styled
+        );
+        painters.push(painter);
+        return drawn;
       }
       if (node.kind !== 'element')
         throw new Error(`${node.kind} views are not admitted to Flutter`);
@@ -695,7 +709,9 @@ export function lowerFlutterLibrary(
         }
         throw new Error('Flutter native-control has no admitted capability');
       }
-      const kids = node.children.map((child) => render(child));
+      const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      const restyled = styled || Boolean(node.style) || styleRules.length > 0;
+      const kids = node.children.map((child) => render(child, false, restyled));
       let w: Expr =
         kids.length === 0
           ? SHRINK
@@ -709,7 +725,6 @@ export function lowerFlutterLibrary(
                   named('children', { kind: 'list', items: kids }),
                 ],
               };
-      const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
       if (node.style || styleRules.length) {
         const tokens: Expr = !styleRules.length
           ? lowered.value(node.style!)
@@ -981,6 +996,8 @@ export function lowerFlutterLibrary(
         }
       }
     }
+    if (body.view.kind === 'svg' && admitted.drawings.get(body.view)!.hidden && capOf('accessible'))
+      tree = call(name(fw('ExcludeSemantics')), [named('child', tree)]);
     if (focusCap || keyDown.length || keyUp.length) {
       const focusDisabled = capInput(focusCap, 'disabled');
       const args: Arg[] = [];
@@ -1969,7 +1986,10 @@ export function lowerFlutterLibrary(
                           kind: 'closure',
                           params: [{ name: 'item' }],
                           body: call(
-                            member({ kind: 'as', expr: name('item'), type: { name: 'num' } }, 'toDouble'),
+                            member(
+                              { kind: 'as', expr: name('item'), type: { name: 'num' } },
+                              'toDouble'
+                            ),
                             []
                           ),
                         },
@@ -2154,6 +2174,7 @@ export function lowerFlutterLibrary(
         extends: { name: fw('State'), args: [{ name: widget }] },
         members: stateMembers,
       },
+      ...painters,
     ];
     if (hasHandle)
       bodyDecls.push({

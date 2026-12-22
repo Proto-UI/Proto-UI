@@ -111,13 +111,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     )
       return false;
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'text' || node.kind === 'slot' || node.kind === 'child') continue;
-      if (
-        node.kind !== 'element' ||
-        (node.tag === 'native-control' && !hasNativeControl) ||
-        node.tabIndex
-      )
-        return false;
+      if (node.kind !== 'element') continue;
+      if ((node.tag === 'native-control' && !hasNativeControl) || node.tabIndex) return false;
       if (node.activate && paramsOf(node.activate)) return false;
     }
     return body.behaviors.every((fn) => {
@@ -400,11 +395,7 @@ export function lowerDartBody(
     if (spec.step !== undefined) {
       const base = spec.stepBase ?? spec.min ?? 0;
       checks.push(
-        call(name(host.support('protoStepInvalid')), [
-          val,
-          dartNumber(base),
-          dartNumber(spec.step),
-        ])
+        call(name(host.support('protoStepInvalid')), [val, dartNumber(base), dartNumber(spec.step)])
       );
     }
     return checks.slice(1).reduce((left, right) => bin('||', left, right), checks[0]!);

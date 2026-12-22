@@ -161,8 +161,9 @@ final class ProtoContextKey<K, T> {
   );
   ProtoContextSource<T>? tryReadOnce(BuildContext c) =>
       c.getInheritedWidgetOfExactType<ProtoContextProvider<K, T>>()?.source;
-  ProtoContextSource<T>? tryDepend(BuildContext c) =>
-      c.dependOnInheritedWidgetOfExactType<ProtoContextProvider<K, T>>()?.source;
+  ProtoContextSource<T>? tryDepend(BuildContext c) => c
+      .dependOnInheritedWidgetOfExactType<ProtoContextProvider<K, T>>()
+      ?.source;
 }
 
 final class ProtoContextProvider<K, T> extends InheritedWidget {
@@ -306,3 +307,268 @@ void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
     if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
   });
 }
+
+/// The color `currentColor` names here: that of the nearest text or icon theme
+/// that sets one, as a CSS `color` declaration would, else black.
+Color protoCurrentColor(BuildContext context) {
+  final text = context
+      .dependOnInheritedWidgetOfExactType<DefaultTextStyle>()
+      ?.style
+      .color;
+  final themed = context
+      .dependOnInheritedWidgetOfExactType<IconTheme>()
+      ?.data
+      .color;
+  if (themed == null ||
+      (text != null &&
+          _depth<DefaultTextStyle>(context) > _depth<IconTheme>(context))) {
+    return text ?? const Color(0xFF000000);
+  }
+  final theme = IconTheme.of(context);
+  final color = theme.color!;
+  return color.withValues(alpha: color.a * (theme.opacity ?? 1));
+}
+
+int _depth<T extends InheritedWidget>(BuildContext context) =>
+    context.getElementForInheritedWidgetOfExactType<T>()!.depth;
+
+/// Scale and center [box] in [size], clipped to it: the default
+/// `preserveAspectRatio` and `overflow` of an SVG root.
+void protoSvgViewBox(Canvas canvas, Size size, Rect box) {
+  canvas.clipRect(Offset.zero & size);
+  final x = size.width / box.width;
+  final y = size.height / box.height;
+  final scale = x < y ? x : y;
+  canvas.translate(
+    (size.width - box.width * scale) / 2 - box.left * scale,
+    (size.height - box.height * scale) / 2 - box.top * scale,
+  );
+  canvas.scale(scale);
+}
+
+/// The paint of an SVG fill, or null when there is no color to fill with.
+Paint? protoSvgFill(Color? color, {double opacity = 1}) => color == null
+    ? null
+    : (Paint()..color = color.withValues(alpha: color.a * opacity));
+
+/// The paint of an SVG stroke, or null when it has no color or no width.
+Paint? protoSvgStroke(
+  Color? color,
+  double width, {
+  StrokeCap cap = StrokeCap.butt,
+  StrokeJoin join = StrokeJoin.miter,
+  double opacity = 1,
+}) => color == null || width == 0
+    ? null
+    : (Paint()
+        ..style = PaintingStyle.stroke
+        ..color = color.withValues(alpha: color.a * opacity)
+        ..strokeWidth = width
+        ..strokeCap = cap
+        ..strokeJoin = join);
+
+/// A `stroke-width` attribute: an invalid width keeps the inherited one.
+double protoSvgWidth(double value, [double inherited = 1]) =>
+    value >= 0 && value.isFinite ? value : inherited;
+
+final _hexColor = RegExp(r'^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$');
+final _rgbColor = RegExp(r'^rgba?\(([^()]*)\)$');
+final _separators = RegExp(r'[\s,/]+');
+
+/// A `fill` or `stroke` attribute: null for `none`, and [inherited] for an
+/// invalid value. Hexadecimal, `rgb()` and named colors are understood.
+Color? protoSvgColor(BuildContext context, String text, [Color? inherited]) {
+  final value = text.trim().toLowerCase();
+  if (value == 'none') return null;
+  if (value == 'currentcolor') return protoCurrentColor(context);
+  if (value == 'transparent') return const Color(0x00000000);
+  if (_hexColor.hasMatch(value)) {
+    var digits = value.substring(1);
+    if (digits.length < 6) digits = digits.split('').map((d) => d + d).join();
+    final alpha = digits.length == 8 ? digits.substring(6) : 'ff';
+    return Color(int.parse('$alpha${digits.substring(0, 6)}', radix: 16));
+  }
+  final parts = _rgbColor.firstMatch(value)?[1]!.trim().split(_separators);
+  if (parts != null && (parts.length == 3 || parts.length == 4)) {
+    final channels = <double>[];
+    for (final (index, part) in parts.indexed) {
+      final percent = part.endsWith('%');
+      final number = double.tryParse(
+        percent ? part.substring(0, part.length - 1) : part,
+      );
+      if (number == null || !number.isFinite) return inherited;
+      final scale = percent
+          ? 0.01
+          : index == 3
+          ? 1.0
+          : 1 / 255;
+      channels.add((number * scale).clamp(0.0, 1.0));
+    }
+    return Color.from(
+      alpha: channels.length == 4 ? channels[3] : 1,
+      red: channels[0],
+      green: channels[1],
+      blue: channels[2],
+    );
+  }
+  final named = _namedColors[value];
+  if (named != null) return Color(named);
+  // CSS ignores an invalid color; a function may be valid CSS that is not
+  // understood here, so say so while developing.
+  assert(
+    !value.contains('('),
+    'Flutter does not support the SVG color "$text".',
+  );
+  return inherited;
+}
+
+const _namedColors = <String, int>{
+  'aliceblue': 0xFFF0F8FF,
+  'antiquewhite': 0xFFFAEBD7,
+  'aqua': 0xFF00FFFF,
+  'aquamarine': 0xFF7FFFD4,
+  'azure': 0xFFF0FFFF,
+  'beige': 0xFFF5F5DC,
+  'bisque': 0xFFFFE4C4,
+  'black': 0xFF000000,
+  'blanchedalmond': 0xFFFFEBCD,
+  'blue': 0xFF0000FF,
+  'blueviolet': 0xFF8A2BE2,
+  'brown': 0xFFA52A2A,
+  'burlywood': 0xFFDEB887,
+  'cadetblue': 0xFF5F9EA0,
+  'chartreuse': 0xFF7FFF00,
+  'chocolate': 0xFFD2691E,
+  'coral': 0xFFFF7F50,
+  'cornflowerblue': 0xFF6495ED,
+  'cornsilk': 0xFFFFF8DC,
+  'crimson': 0xFFDC143C,
+  'cyan': 0xFF00FFFF,
+  'darkblue': 0xFF00008B,
+  'darkcyan': 0xFF008B8B,
+  'darkgoldenrod': 0xFFB8860B,
+  'darkgray': 0xFFA9A9A9,
+  'darkgreen': 0xFF006400,
+  'darkgrey': 0xFFA9A9A9,
+  'darkkhaki': 0xFFBDB76B,
+  'darkmagenta': 0xFF8B008B,
+  'darkolivegreen': 0xFF556B2F,
+  'darkorange': 0xFFFF8C00,
+  'darkorchid': 0xFF9932CC,
+  'darkred': 0xFF8B0000,
+  'darksalmon': 0xFFE9967A,
+  'darkseagreen': 0xFF8FBC8F,
+  'darkslateblue': 0xFF483D8B,
+  'darkslategray': 0xFF2F4F4F,
+  'darkslategrey': 0xFF2F4F4F,
+  'darkturquoise': 0xFF00CED1,
+  'darkviolet': 0xFF9400D3,
+  'deeppink': 0xFFFF1493,
+  'deepskyblue': 0xFF00BFFF,
+  'dimgray': 0xFF696969,
+  'dimgrey': 0xFF696969,
+  'dodgerblue': 0xFF1E90FF,
+  'firebrick': 0xFFB22222,
+  'floralwhite': 0xFFFFFAF0,
+  'forestgreen': 0xFF228B22,
+  'fuchsia': 0xFFFF00FF,
+  'gainsboro': 0xFFDCDCDC,
+  'ghostwhite': 0xFFF8F8FF,
+  'gold': 0xFFFFD700,
+  'goldenrod': 0xFFDAA520,
+  'gray': 0xFF808080,
+  'green': 0xFF008000,
+  'greenyellow': 0xFFADFF2F,
+  'grey': 0xFF808080,
+  'honeydew': 0xFFF0FFF0,
+  'hotpink': 0xFFFF69B4,
+  'indianred': 0xFFCD5C5C,
+  'indigo': 0xFF4B0082,
+  'ivory': 0xFFFFFFF0,
+  'khaki': 0xFFF0E68C,
+  'lavender': 0xFFE6E6FA,
+  'lavenderblush': 0xFFFFF0F5,
+  'lawngreen': 0xFF7CFC00,
+  'lemonchiffon': 0xFFFFFACD,
+  'lightblue': 0xFFADD8E6,
+  'lightcoral': 0xFFF08080,
+  'lightcyan': 0xFFE0FFFF,
+  'lightgoldenrodyellow': 0xFFFAFAD2,
+  'lightgray': 0xFFD3D3D3,
+  'lightgreen': 0xFF90EE90,
+  'lightgrey': 0xFFD3D3D3,
+  'lightpink': 0xFFFFB6C1,
+  'lightsalmon': 0xFFFFA07A,
+  'lightseagreen': 0xFF20B2AA,
+  'lightskyblue': 0xFF87CEFA,
+  'lightslategray': 0xFF778899,
+  'lightslategrey': 0xFF778899,
+  'lightsteelblue': 0xFFB0C4DE,
+  'lightyellow': 0xFFFFFFE0,
+  'lime': 0xFF00FF00,
+  'limegreen': 0xFF32CD32,
+  'linen': 0xFFFAF0E6,
+  'magenta': 0xFFFF00FF,
+  'maroon': 0xFF800000,
+  'mediumaquamarine': 0xFF66CDAA,
+  'mediumblue': 0xFF0000CD,
+  'mediumorchid': 0xFFBA55D3,
+  'mediumpurple': 0xFF9370DB,
+  'mediumseagreen': 0xFF3CB371,
+  'mediumslateblue': 0xFF7B68EE,
+  'mediumspringgreen': 0xFF00FA9A,
+  'mediumturquoise': 0xFF48D1CC,
+  'mediumvioletred': 0xFFC71585,
+  'midnightblue': 0xFF191970,
+  'mintcream': 0xFFF5FFFA,
+  'mistyrose': 0xFFFFE4E1,
+  'moccasin': 0xFFFFE4B5,
+  'navajowhite': 0xFFFFDEAD,
+  'navy': 0xFF000080,
+  'oldlace': 0xFFFDF5E6,
+  'olive': 0xFF808000,
+  'olivedrab': 0xFF6B8E23,
+  'orange': 0xFFFFA500,
+  'orangered': 0xFFFF4500,
+  'orchid': 0xFFDA70D6,
+  'palegoldenrod': 0xFFEEE8AA,
+  'palegreen': 0xFF98FB98,
+  'paleturquoise': 0xFFAFEEEE,
+  'palevioletred': 0xFFDB7093,
+  'papayawhip': 0xFFFFEFD5,
+  'peachpuff': 0xFFFFDAB9,
+  'peru': 0xFFCD853F,
+  'pink': 0xFFFFC0CB,
+  'plum': 0xFFDDA0DD,
+  'powderblue': 0xFFB0E0E6,
+  'purple': 0xFF800080,
+  'rebeccapurple': 0xFF663399,
+  'red': 0xFFFF0000,
+  'rosybrown': 0xFFBC8F8F,
+  'royalblue': 0xFF4169E1,
+  'saddlebrown': 0xFF8B4513,
+  'salmon': 0xFFFA8072,
+  'sandybrown': 0xFFF4A460,
+  'seagreen': 0xFF2E8B57,
+  'seashell': 0xFFFFF5EE,
+  'sienna': 0xFFA0522D,
+  'silver': 0xFFC0C0C0,
+  'skyblue': 0xFF87CEEB,
+  'slateblue': 0xFF6A5ACD,
+  'slategray': 0xFF708090,
+  'slategrey': 0xFF708090,
+  'snow': 0xFFFFFAFA,
+  'springgreen': 0xFF00FF7F,
+  'steelblue': 0xFF4682B4,
+  'tan': 0xFFD2B48C,
+  'teal': 0xFF008080,
+  'thistle': 0xFFD8BFD8,
+  'tomato': 0xFFFF6347,
+  'turquoise': 0xFF40E0D0,
+  'violet': 0xFFEE82EE,
+  'wheat': 0xFFF5DEB3,
+  'white': 0xFFFFFFFF,
+  'whitesmoke': 0xFFF5F5F5,
+  'yellow': 0xFFFFFF00,
+  'yellowgreen': 0xFF9ACD32,
+};
