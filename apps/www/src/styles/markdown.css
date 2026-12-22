@@ -120,14 +120,6 @@
     }
   }
 
-  /* Keep native disclosure triangles inline with Typography-wrapped <summary> text. */
-  main[data-pagefind-body]
-    details
-    > summary
-    :is([data-site-typography-carrier], [data-typography-prototype], [data-site-typography-slot]) {
-    display: inline;
-  }
-
   main[data-pagefind-body] h3 {
     @apply scroll-m-20 text-xl leading-snug font-semibold tracking-tight;
   }
@@ -543,4 +535,14 @@
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+}
+
+/* Keep native disclosure triangles inline with Typography-wrapped <summary> text.
+ * Must stay unlayered: the WC adapter ships an unlayered .pui-host-root display:block
+ * fallback that would otherwise outrank layered rules and drop the label to a second line. */
+main[data-pagefind-body]
+  details
+  > summary
+  :is([data-site-typography-carrier], [data-typography-prototype], [data-site-typography-slot]) {
+  display: inline;
 }

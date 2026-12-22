@@ -178,6 +178,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/code-surfaces.browser.test.ts',
   'apps/www/test/docs/code-scroll-chain.browser.test.ts',
   'apps/www/test/docs/code-surface-grammar.browser.test.ts',
+  'apps/www/test/docs/issue-2934-docs-chrome.browser.test.ts',
   'apps/www/test/docs/runtime-preview-surface.browser.test.ts',
   'apps/www/test/docs/site-copy-commands.browser.test.ts',
   ...SEARCH_BROWSER_SUITES,

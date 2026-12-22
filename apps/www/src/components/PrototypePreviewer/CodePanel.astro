@@ -301,7 +301,9 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     min-height: 2.75rem;
     padding: 0.375rem 0.75rem 0.375rem 1rem;
     border-bottom: 1px solid color-mix(in oklab, var(--color-border) 50%, transparent);
-    font-family: var(--font-mono);
+    /* Sans UI label metrics match the icon's flex centering for both CJK and
+     * Latin titles; ui-monospace places glyph ink above the centered icon. */
+    font-family: var(--font-sans);
     font-size: 0.8125rem;
     color: color-mix(in oklab, var(--color-foreground) 85%, transparent);
     gap: 0.5rem;
