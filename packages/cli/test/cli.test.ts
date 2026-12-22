@@ -382,10 +382,10 @@ describe('@proto.ui/cli', () => {
       vue2: ['base-image'],
       wc: ['base-image'],
     });
-    expect(root).toContain("export { BaseImageRoot as ReactBaseImageRoot } from './react';");
-    expect(root).toContain("export { BaseImageRoot as VueBaseImageRoot } from './vue';");
-    expect(root).toContain("export { BaseImageRoot as Vue2BaseImageRoot } from './vue2';");
-    expect(root).toContain("export { BaseImageRootElement } from './wc';");
+    expect(root).toContain('export { BaseImageRoot as ReactBaseImageRoot } from "./react";');
+    expect(root).toContain('export { BaseImageRoot as VueBaseImageRoot } from "./vue";');
+    expect(root).toContain('export { BaseImageRoot as Vue2BaseImageRoot } from "./vue2";');
+    expect(root).toContain('export { BaseImageRootElement } from "./wc";');
   });
 
   it('materializes the Base Table compound facade for each supported Web adapter', () => {
@@ -566,23 +566,23 @@ describe('@proto.ui/cli', () => {
       wc: componentIds,
     });
     expect(root).toContain(
-      `export { BaseLiveRegionRoot as ReactBaseLiveRegionRoot } from './react';`
+      `export { BaseLiveRegionRoot as ReactBaseLiveRegionRoot } from "./react";`
     );
     expect(root).toContain(
-      `export { BaseAsyncRegionRoot as ReactBaseAsyncRegionRoot } from './react';`
+      `export { BaseAsyncRegionRoot as ReactBaseAsyncRegionRoot } from "./react";`
     );
-    expect(root).toContain(`export { BaseLiveRegionRoot as VueBaseLiveRegionRoot } from './vue';`);
+    expect(root).toContain(`export { BaseLiveRegionRoot as VueBaseLiveRegionRoot } from "./vue";`);
     expect(root).toContain(
-      `export { BaseLiveRegionRoot as Vue2BaseLiveRegionRoot } from './vue2';`
-    );
-    expect(root).toContain(
-      `export { BaseAsyncRegionRoot as VueBaseAsyncRegionRoot } from './vue';`
+      `export { BaseLiveRegionRoot as Vue2BaseLiveRegionRoot } from "./vue2";`
     );
     expect(root).toContain(
-      `export { BaseAsyncRegionRoot as Vue2BaseAsyncRegionRoot } from './vue2';`
+      `export { BaseAsyncRegionRoot as VueBaseAsyncRegionRoot } from "./vue";`
     );
-    expect(root).toContain(`export { BaseLiveRegionRootElement } from './wc';`);
-    expect(root).toContain(`export { BaseAsyncRegionRootElement } from './wc';`);
+    expect(root).toContain(
+      `export { BaseAsyncRegionRoot as Vue2BaseAsyncRegionRoot } from "./vue2";`
+    );
+    expect(root).toContain(`export { BaseLiveRegionRootElement } from "./wc";`);
+    expect(root).toContain(`export { BaseAsyncRegionRootElement } from "./wc";`);
   });
 
   it('materializes the replaceable shadcn Switch Thumb preset for every adapter', () => {
@@ -848,7 +848,7 @@ describe('@proto.ui/cli', () => {
     expect(reactIndex).not.toContain(`from '@proto.ui/prototypes-shadcn';`);
     expect(reactIndex).toContain(`export const ShadcnButton = adapt(shadcnButton);`);
     expect(rootIndex).toContain(
-      `export { ShadcnButton as ReactShadcnButton } from './react/index.js';`
+      `export { ShadcnButton as ReactShadcnButton } from "./react/index.js";`
     );
     expect(config.components.react).toEqual(['shadcn-button']);
   });
@@ -1062,10 +1062,10 @@ describe('@proto.ui/cli', () => {
     expect(vue2Index).toContain(`export const ShadcnSwitch = {`);
     expect(vue2Index).not.toMatch(/this: any|fn: \(\) => void|\(child: any\)/);
     expect(rootIndex).toContain(
-      `export { ShadcnButton as Vue2ShadcnButton } from './vue2/index.js';`
+      `export { ShadcnButton as Vue2ShadcnButton } from "./vue2/index.js";`
     );
     expect(rootIndex).toContain(
-      `export { ShadcnSwitch as Vue2ShadcnSwitch } from './vue2/index.js';`
+      `export { ShadcnSwitch as Vue2ShadcnSwitch } from "./vue2/index.js";`
     );
     expect(
       spawnSync('node', ['--check', path.join(cwd, 'proto-ui/components/vue2/index.js')], {
@@ -1106,7 +1106,7 @@ describe('@proto.ui/cli', () => {
     expect(vue2Index).toContain('this: any');
     expect(vue2Index).toContain('fn: () => void');
     expect(vue2Index).toContain('(child: any)');
-    expect(rootIndex).toContain(`export { ShadcnSwitch as Vue2ShadcnSwitch } from './vue2';`);
+    expect(rootIndex).toContain(`export { ShadcnSwitch as Vue2ShadcnSwitch } from "./vue2";`);
     await expect(fs.stat(path.join(cwd, 'proto-ui/components/vue2/index.js'))).rejects.toThrow();
     await expect(fs.stat(path.join(cwd, 'proto-ui/components/index.js'))).rejects.toThrow();
   });
@@ -1247,7 +1247,7 @@ describe('@proto.ui/cli', () => {
     expect(wcIndex).toContain(`from '@proto.ui/prototypes-base/dialog';`);
     expect(wcIndex).toContain(`export const BaseDialogRootElement = AdaptToWebComponent`);
     expect(wcIndex).toContain(`registerAs: 'proto-ui-base-dialog-root'`);
-    expect(rootIndex).toContain(`export { BaseDialogRootElement } from './wc/index.js';`);
+    expect(rootIndex).toContain(`export { BaseDialogRootElement } from "./wc/index.js";`);
     expect(config.components.wc).toEqual(['base-dialog']);
   });
 
@@ -1269,7 +1269,7 @@ describe('@proto.ui/cli', () => {
 
     expect(wcIndex).toContain(`from '@proto.ui/prototypes-shadcn/button';`);
     expect(wcIndex).toContain(`export const ShadcnButtonElement = AdaptToWebComponent`);
-    expect(rootIndex).toContain(`export { ShadcnButtonElement } from './wc/index.js';`);
+    expect(rootIndex).toContain(`export { ShadcnButtonElement } from "./wc/index.js";`);
   });
 
   it('initializes with the Brutalist prototype and style preset when requested', async () => {

@@ -471,7 +471,7 @@ function verifyGeneratedConsumer(root) {
     'ShadcnButton as ReactShadcnButton',
     'BaseButton as ReactBaseButton',
     'ShadcnButton as VueShadcnButton',
-    "ShadcnButtonElement } from './wc'",
+    'ShadcnButtonElement } from "./wc"',
   ]) {
     assert(index.includes(expected), `generated root facade is missing ${expected}`);
   }
