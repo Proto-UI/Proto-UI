@@ -5,15 +5,25 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
   COMPILED_WC_ENTRIES,
+  IR_ONLY_PROTOTYPE_ENTRIES,
 } from '../../scripts/compiled-components-manifest.mjs';
+import { BaseAsyncRegionRoot } from '../generated/compiled/wc/base-async-region-root';
+import { BaseButton } from '../generated/compiled/wc/base-button';
+import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
+import { BaseToggle } from '../generated/compiled/wc/base-toggle';
+import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
+import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
 import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-icon';
 import { LucideFolderIcon } from '../generated/compiled/wc/lucide-folder-icon';
-import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
 import { LucideSearchIcon } from '../generated/compiled/wc/lucide-search-icon';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
 import { enhanceCodeExampleTree } from './code-example-tree';
+import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
 import { renderDemoWc } from './PrototypePreviewer/renderers/wc';
 import { claimHostMount } from './PrototypePreviewer/runtimes/host-mount';
+import { createSurfaceAtomDemo } from './PrototypePreviewer/surface-atom-demo';
 import { getCompiledPreviewWcCtor, isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
 
 const cleanups: Array<() => void> = [];
@@ -27,14 +37,16 @@ const settle = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
 
-describe('apps/www compiler dogfood Slice 1', () => {
+describe('apps/www compiler dogfood Slice 1 & 1b', () => {
   it('keeps checked-in compiled Web Components byte-for-byte fresh with @proto.ui/compiler', () => {
     const stdout = execFileSync(
       process.execPath,
       [path.resolve('apps/www/scripts/generate-compiled-components.mjs'), '--check'],
       { encoding: 'utf8' }
     );
-    expect(stdout).toContain(`OK: ${COMPILED_WC_ENTRIES.length} compiled Web Components`);
+    expect(stdout).toContain(
+      `OK: ${COMPILED_WC_ENTRIES.length} compiled Web Components match their prototype sources (${IR_ONLY_PROTOTYPE_ENTRIES.length} IR-guarded).`
+    );
 
     const onDisk = readdirSync(path.resolve(COMPILED_WC_DIR))
       .filter((name) => name.endsWith('.ts'))
@@ -166,5 +178,302 @@ describe('apps/www compiler dogfood Slice 1', () => {
     await settle();
     expect(copyEl.style.opacity).toBe('0.5');
     expect(copyEl.style.pointerEvents).toBe('');
+  });
+
+  it('runs compiled BaseToggle live in PrototypePreviewer WC (uncontrolled, controlled, keyboard, disabled, exposes)', async () => {
+    expect(isCompiledPreviewWc('base-toggle')).toBe(true);
+    expect(isCompiledPreviewWc('lucide-bold-icon')).toBe(true);
+    expect(getCompiledPreviewWcCtor('base-toggle')).toBe(BaseToggle);
+    expect(getCompiledPreviewWcCtor('lucide-bold-icon')).toBe(LucideBoldIcon);
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+    const controlledEvents: Array<{ active: boolean }> = [];
+    let controlledActive = true;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'base-toggle',
+                ref: 'uncontrolled',
+                className: 'rounded border px-3 py-2 text-sm',
+                children: ['Pin'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'base-toggle',
+                ref: 'controlled',
+                props: { active: true },
+                children: ['Bold'],
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'base-toggle',
+                ref: 'disabled',
+                props: { disabled: true, defaultActive: true },
+                children: ['Locked'],
+              },
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+            const syncControlled = () => {
+              api.setProps('controlled', {
+                active: controlledActive,
+                onActiveChange: (detail: { active: boolean }) => {
+                  controlledEvents.push(detail);
+                  controlledActive = detail.active;
+                  syncControlled();
+                },
+              });
+            };
+            syncControlled();
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    const uncontrolled = host.querySelector<HTMLElement>('[data-demo-ref="uncontrolled"]')!;
+    const controlled = host.querySelector<HTMLElement>('[data-demo-ref="controlled"]')!;
+    const disabled = host.querySelector<HTMLElement>('[data-demo-ref="disabled"]')!;
+
+    expect(uncontrolled).toBeInstanceOf(BaseToggle);
+    expect(controlled).toBeInstanceOf(BaseToggle);
+    expect(disabled).toBeInstanceOf(BaseToggle);
+    expect(uncontrolled.hasAttribute('data-pui-root')).toBe(false);
+    expect(uncontrolled.style.display).toBe('inline-block');
+
+    const uncontrolledRoot = uncontrolled.querySelector<HTMLElement>('[role="button"]')!;
+    const controlledRoot = controlled.querySelector<HTMLElement>('[role="button"]')!;
+    const disabledRoot = disabled.querySelector<HTMLElement>('[role="button"]')!;
+
+    expect(uncontrolledRoot.textContent).toBe('Pin');
+    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('false');
+    expect(uncontrolledRoot.getAttribute('tabindex')).toBe('0');
+    expect((api.getExposes('uncontrolled')?.active as { get(): boolean }).get()).toBe(false);
+
+    // Click toggles uncontrolled state and updates live expose + aria-pressed
+    uncontrolledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(api.call('uncontrolled', 'active.get')).toBe(true);
+
+    // Keyboard Enter activation flips back to false
+    uncontrolledRoot.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    );
+    uncontrolledRoot.dispatchEvent(
+      new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true })
+    );
+    await settle();
+    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('false');
+
+    // Controlled toggle emits activeChange CustomEvent -> DemoRuntimeApi onActiveChange
+    expect(controlledRoot.getAttribute('aria-pressed')).toBe('true');
+    controlledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(controlledEvents).toEqual([{ active: false }]);
+    expect(controlledRoot.getAttribute('aria-pressed')).toBe('false');
+
+    // Disabled toggle suppresses activation and rejects tabindex
+    expect(disabledRoot.getAttribute('aria-disabled')).toBe('true');
+    expect(disabledRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(disabledRoot.getAttribute('tabindex')).toBe('-1');
+    disabledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(disabledRoot.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('runs compiled BaseAsyncRegionRoot and BaseSurfaceRoot live in PrototypePreviewer WC', async () => {
+    expect(isCompiledPreviewWc('base-async-region-root')).toBe(true);
+    expect(isCompiledPreviewWc('base-surface-root')).toBe(true);
+    expect(getCompiledPreviewWcCtor('base-async-region-root')).toBe(BaseAsyncRegionRoot);
+    expect(getCompiledPreviewWcCtor('base-surface-root')).toBe(BaseSurfaceRoot);
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'base-async-region-root',
+                ref: 'region',
+                className: 'flex items-center justify-between gap-4 rounded border px-4 py-3',
+                props: { busy: true },
+                children: ['Loading results…'],
+              },
+              createSurfaceAtomDemo('base').root,
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    const region = host.querySelector<HTMLElement>('[data-demo-ref="region"]')!;
+    expect(region).toBeInstanceOf(BaseAsyncRegionRoot);
+    expect(region.hasAttribute('data-pui-root')).toBe(false);
+    const innerRegion = region.querySelector<HTMLElement>('[aria-busy]')!;
+    expect(innerRegion.getAttribute('aria-busy')).toBe('true');
+    expect(innerRegion.textContent).toBe('Loading results…');
+    expect(innerRegion.style.display).toBe('inherit');
+    expect(api.call('region', 'busy.get')).toBe(true);
+
+    api.setProps('region', { busy: false });
+    await settle();
+    expect(innerRegion.getAttribute('aria-busy')).toBe('false');
+    expect(api.call('region', 'busy.get')).toBe(false);
+
+    // Omitting busy via removeProps recovers the declared default (false) via compiled setProps (#2901)
+    api.setProps('region', { busy: true });
+    await settle();
+    expect(innerRegion.getAttribute('aria-busy')).toBe('true');
+    api.removeProps?.('region', ['busy']);
+    await settle();
+    expect(innerRegion.getAttribute('aria-busy')).toBe('false');
+    expect(api.call('region', 'busy.get')).toBe(false);
+
+    const surfaces = [...host.querySelectorAll('wc-base-surface-root')];
+    expect(surfaces).toHaveLength(4);
+    for (const surface of surfaces) {
+      expect(surface).toBeInstanceOf(BaseSurfaceRoot);
+      expect(surface.hasAttribute('data-pui-root')).toBe(false);
+      expect(surface.children).toHaveLength(1);
+    }
+  });
+
+  it('executes compiled BaseButton, ShadcnButton, and ShadcnToggle natively with real interaction and Tailwind rules', async () => {
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, ctor);
+    };
+    defineOnce('pui-dogfood-base-button', BaseButton);
+    defineOnce('pui-dogfood-shadcn-button', ShadcnButton);
+    defineOnce('pui-dogfood-shadcn-toggle', ShadcnToggle);
+
+    // 1. BaseButton: click, Enter/Space, disabled suppression
+    const baseBtn = document.createElement('pui-dogfood-base-button') as InstanceType<
+      typeof BaseButton
+    >;
+    baseBtn.textContent = 'Run action';
+    document.body.append(baseBtn);
+    await settle();
+
+    let baseClicks = 0;
+    baseBtn.addEventListener('click', (e) => {
+      if (e instanceof CustomEvent) baseClicks += 1;
+    });
+    const baseRoot = baseBtn.querySelector<HTMLElement>('[role="button"]')!;
+    expect(baseRoot.textContent).toBe('Run action');
+    expect(baseRoot.getAttribute('aria-disabled')).toBe('false');
+    expect(baseRoot.getAttribute('tabindex')).toBe('0');
+
+    baseRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(baseClicks).toBe(1);
+
+    baseBtn.disabled = true;
+    await settle();
+    expect(baseRoot.getAttribute('aria-disabled')).toBe('true');
+    expect(baseRoot.getAttribute('tabindex')).toBe('-1');
+    baseRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(baseClicks).toBe(1);
+
+    // 2. ShadcnButton: real variant/size/styleProfile Tailwind classes + click + disabled
+    const shadcnBtn = document.createElement('pui-dogfood-shadcn-button') as InstanceType<
+      typeof ShadcnButton
+    >;
+    shadcnBtn.variant = 'destructive';
+    shadcnBtn.size = 'sm';
+    shadcnBtn.styleProfile = 'rhea';
+    shadcnBtn.textContent = 'Delete';
+    document.body.append(shadcnBtn);
+    await settle();
+
+    let shadcnClicks = 0;
+    shadcnBtn.addEventListener('click', (e) => {
+      if (e instanceof CustomEvent) shadcnClicks += 1;
+    });
+    const shadcnBtnRoot = shadcnBtn.querySelector<HTMLElement>('[role="button"]')!;
+    expect(shadcnBtnRoot.textContent).toBe('Delete');
+    expect(shadcnBtnRoot.className).toContain('bg-destructive/10');
+    expect(shadcnBtnRoot.className).toContain('text-destructive');
+    expect(shadcnBtnRoot.className).toContain('inline-flex');
+
+    shadcnBtnRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(shadcnClicks).toBe(1);
+
+    shadcnBtn.disabled = true;
+    await settle();
+    expect(shadcnBtnRoot.className).toContain('pointer-events-none');
+    expect(shadcnBtnRoot.className).toContain('opacity-50');
+    shadcnBtnRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(shadcnClicks).toBe(1);
+
+    // 3. ShadcnToggle: real Tailwind tokens + uncontrolled click + controlled activeChange
+    const shadcnToggle = document.createElement('pui-dogfood-shadcn-toggle') as InstanceType<
+      typeof ShadcnToggle
+    >;
+    shadcnToggle.variant = 'outline';
+    shadcnToggle.size = 'lg';
+    shadcnToggle.styleProfile = 'rhea';
+    shadcnToggle.defaultActive = false;
+    shadcnToggle.textContent = 'Outline';
+    document.body.append(shadcnToggle);
+    await settle();
+
+    const toggleEvents: Array<{ active: boolean }> = [];
+    shadcnToggle.addEventListener('activeChange', (e) => {
+      if (e instanceof CustomEvent) toggleEvents.push(e.detail as { active: boolean });
+    });
+    const shadcnToggleRoot = shadcnToggle.querySelector<HTMLElement>('[role="button"]')!;
+    expect(shadcnToggleRoot.textContent).toBe('Outline');
+    expect(shadcnToggleRoot.getAttribute('aria-pressed')).toBe('false');
+    expect(shadcnToggleRoot.className).toContain('border-input');
+    expect(shadcnToggleRoot.className).toContain('h-9');
+
+    shadcnToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(shadcnToggleRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(shadcnToggleRoot.className).toContain('bg-muted');
+    expect(toggleEvents).toEqual([{ active: true }]);
+
+    shadcnToggle.disabled = true;
+    await settle();
+    expect(shadcnToggleRoot.getAttribute('aria-disabled')).toBe('true');
+    expect(shadcnToggleRoot.className).toContain('opacity-50');
+    shadcnToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    expect(toggleEvents).toEqual([{ active: true }]);
   });
 });

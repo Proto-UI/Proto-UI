@@ -201,6 +201,12 @@
       "import": "./dist/surface/index.js",
       "default": "./dist/surface/index.js"
     },
+    "./surface/proto": {
+      "proto": "./src/surface/root.proto.ts",
+      "types": "./dist/surface/root.proto.d.ts",
+      "import": "./dist/surface/root.proto.js",
+      "default": "./dist/surface/root.proto.js"
+    },
     "./label": {
       "proto": "./src/label/index.ts",
       "types": "./dist/label/index.d.ts",

@@ -10,9 +10,28 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  *   readonly source: string;
  *   readonly exportName: string;
  *   readonly componentName: string;
- *   readonly surface: 'code-example-tree' | 'site-command-wc';
+ *   readonly surface:
+ *     | 'code-example-tree'
+ *     | 'site-command-wc'
+ *     | 'previewer-wc'
+ *     | 'compiled-interactive-ready';
  * }} CompiledWcEntry
  */
+
+/**
+ * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
+ * and guarded against regressions, while awaiting compiler host lowering
+ * (e.g. style-rule on root kind slot) before emitting native target files.
+ * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
+ */
+export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+  {
+    id: 'shadcn-surface-root',
+    source: 'packages/prototypes/shadcn/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnSurfaceRoot',
+  },
+]);
 
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
@@ -130,5 +149,97 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     exportName: 'default',
     componentName: 'LucideListIcon',
     surface: 'site-command-wc',
+  },
+
+  // Live interactive Base prototypes dogfooded directly in PrototypePreviewer WC
+  {
+    id: 'base-toggle',
+    source: 'packages/prototypes/base/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseToggle',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-async-region-root',
+    source: 'packages/prototypes/base/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-surface-root',
+    source: 'packages/prototypes/base/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSurfaceRoot',
+    surface: 'previewer-wc',
+  },
+
+  // Live demo Lucide icons dogfooded in PrototypePreviewer WC (Button, Toggle, Drawer demos)
+  {
+    id: 'lucide-bold-icon',
+    source: 'packages/prototypes/lucide/src/icons/bold.ts',
+    exportName: 'default',
+    componentName: 'LucideBoldIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-italic-icon',
+    source: 'packages/prototypes/lucide/src/icons/italic.ts',
+    exportName: 'default',
+    componentName: 'LucideItalicIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-underline-icon',
+    source: 'packages/prototypes/lucide/src/icons/underline.ts',
+    exportName: 'default',
+    componentName: 'LucideUnderlineIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-strikethrough-icon',
+    source: 'packages/prototypes/lucide/src/icons/strikethrough.ts',
+    exportName: 'default',
+    componentName: 'LucideStrikethroughIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-plus-icon',
+    source: 'packages/prototypes/lucide/src/icons/plus.ts',
+    exportName: 'default',
+    componentName: 'LucidePlusIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-minus-icon',
+    source: 'packages/prototypes/lucide/src/icons/minus.ts',
+    exportName: 'default',
+    componentName: 'LucideMinusIcon',
+    surface: 'previewer-wc',
+  },
+
+  // Compiled & drift-guarded interactive prototypes verified by compiled-execution
+  // tests and staged for Slice 1c host-parity / style-scope cutover (not statically
+  // imported in the client bundle until cutover).
+  {
+    id: 'base-button',
+    source: 'packages/prototypes/base/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-button',
+    source: 'packages/prototypes/shadcn/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-toggle',
+    source: 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnToggle',
+    surface: 'compiled-interactive-ready',
   },
 ]);

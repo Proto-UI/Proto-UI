@@ -22,6 +22,7 @@ import {
   applyCompiledPreviewWcProps,
   clearCompiledPreviewWcSurface,
   ensurePreviewWcRegistered,
+  getCompiledPreviewWcExposes,
   isCompiledPreviewWc,
 } from '../wc-registry';
 import {
@@ -274,7 +275,10 @@ export async function renderDemoWc(
       if (!ownsLease(opt, lease)) return;
       const el = refs[ref] as DemoInstance & HTMLElement;
       if (!el) return;
-      const exposes = el.getExposes?.() ?? {};
+      const compiledId = compiledWcIds.get(el);
+      const exposes = compiledId
+        ? (getCompiledPreviewWcExposes(el, compiledId) ?? {})
+        : (el.getExposes?.() ?? {});
       const fn = resolvePath(exposes, path);
       if (typeof fn !== 'function') return;
       return fn(...args);
@@ -288,7 +292,10 @@ export async function renderDemoWc(
     getExposes(ref) {
       if (!ownsLease(opt, lease)) return;
       const el = refs[ref] as DemoInstance & HTMLElement;
-      return el?.getExposes?.();
+      if (!el) return undefined;
+      const compiledId = compiledWcIds.get(el);
+      if (compiledId) return getCompiledPreviewWcExposes(el, compiledId);
+      return el.getExposes?.();
     },
     removeProps(ref, names) {
       if (!ownsLease(opt, lease)) return;

@@ -7,7 +7,11 @@ import {
 } from '../../../packages/compiler/src/frontend.ts';
 import { produceComponentIR } from '../../../packages/compiler/src/producer.ts';
 import { emitWebComponents } from '../../../packages/compiler/src/targets/web-components.ts';
-import { COMPILED_WC_DIR, COMPILED_WC_ENTRIES } from './compiled-components-manifest.mjs';
+import {
+  COMPILED_WC_DIR,
+  COMPILED_WC_ENTRIES,
+  IR_ONLY_PROTOTYPE_ENTRIES,
+} from './compiled-components-manifest.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
@@ -18,7 +22,9 @@ const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
  * @returns {Map<string, string>} map of output filename -> exact expected file contents
  */
 export function compileExpectedOutputs() {
-  const rootNames = COMPILED_WC_ENTRIES.map((entry) => path.resolve(REPO_ROOT, entry.source));
+  const rootNames = [...COMPILED_WC_ENTRIES, ...IR_ONLY_PROTOTYPE_ENTRIES].map((entry) =>
+    path.resolve(REPO_ROOT, entry.source)
+  );
   const program = createProtoProgram({
     rootNames,
     currentDirectory: REPO_ROOT,
@@ -29,6 +35,20 @@ export function compileExpectedOutputs() {
     throw new Error(
       `[generate-compiled-components] Source analysis failed:\n${JSON.stringify(analysis.diagnostics, null, 2)}`
     );
+  }
+
+  for (const entry of IR_ONLY_PROTOTYPE_ENTRIES) {
+    const fileName = path.resolve(REPO_ROOT, entry.source);
+    const result = produceComponentIR(program, {
+      fileName,
+      exportName: entry.exportName,
+      publicName: entry.componentName,
+    });
+    if (result.status !== 'produced' || result.diagnostics.length > 0) {
+      throw new Error(
+        `[generate-compiled-components] IR production failed for ${entry.source}:\n${JSON.stringify(result.diagnostics, null, 2)}`
+      );
+    }
   }
 
   /** @type {Map<string, string>} */
@@ -121,7 +141,7 @@ if (isMain) {
       process.exit(1);
     }
     console.log(
-      `[generate-compiled-components] OK: ${COMPILED_WC_ENTRIES.length} compiled Web Components match their prototype sources.`
+      `[generate-compiled-components] OK: ${COMPILED_WC_ENTRIES.length} compiled Web Components match their prototype sources (${IR_ONLY_PROTOTYPE_ENTRIES.length} IR-guarded).`
     );
   } else {
     const written = await writeCompiledOutputs();
