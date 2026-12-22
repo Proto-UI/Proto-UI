@@ -44,6 +44,16 @@ import {
 } from './rust-flow.ts';
 import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, memberName, rustName } from './rust-names.ts';
+import {
+  ANATOMY_LOOKUPS,
+  privatePartItems,
+  rustBodyParts,
+  rustLookups,
+  rustPartRoles,
+  type RustBodyParts,
+  type RustPartRole,
+} from './rust-anatomy.ts';
+import type { SharedModules } from '../shared-declarations.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
 const CAPABILITIES = new Set([
@@ -57,7 +67,11 @@ const CAPABILITIES = new Set([
   'control-label',
   'anatomy',
 ]);
-const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const OPERATIONS = new Set([
+  'text.contains',
+  'clock.now',
+  ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
+]);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',
@@ -188,10 +202,10 @@ const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label', 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
  * `rooted` mounts one body into a context scope. `scoped` adds the style resolver, focus handle,
- * tasks and keyed children to that scope.
+ * tasks, keyed children and registered anatomy parts to that scope.
  */
-function rustShape({ ir }: LoweredUnit): 'plain' | 'rooted' | 'scoped' {
-  if (ir.components.length || ir.tasks.length) return 'scoped';
+function rustShape({ ir }: LoweredUnit, registersParts: boolean): 'plain' | 'rooted' | 'scoped' {
+  if (ir.components.length || ir.tasks.length || registersParts) return 'scoped';
   if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
     ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
@@ -200,11 +214,10 @@ function rustShape({ ir }: LoweredUnit): 'plain' | 'rooted' | 'scoped' {
 }
 
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
-export function supportsRustModule(unit: LoweredUnit): boolean {
+export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
-  if (ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')) return false;
-  const scoped = rustShape(unit) === 'scoped';
+  const scoped = rustShape(unit, rustPartRoles(unit, shared).length > 0) === 'scoped';
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -248,13 +261,11 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     return body.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
       if (!facts) return true;
-      if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
+      const capOps = [...facts.capOps].filter((op) => !op.startsWith('anatomy:'));
+      if (!capOps.every((op) => OPERATIONS.has(op))) return false;
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-      return (
-        (fn.phase === 'action' || fn.phase === 'task') &&
-        [...facts.capOps].every((op) => sites.has(op))
-      );
+      return (fn.phase === 'action' || fn.phase === 'task') && capOps.every((op) => sites.has(op));
     });
   });
 }
@@ -325,6 +336,7 @@ export interface RustBody {
   readonly styled: boolean;
   readonly reqStyle: SourceSpan | undefined;
   readonly mayFail: boolean;
+  readonly parts: RustBodyParts;
   /** The private entry of an action behavior. */
   entry(fn: string): RustEntry;
   ty(t: ValueType): Type;
@@ -373,6 +385,8 @@ export interface RustModule {
   readonly hasTasks: boolean;
   readonly reachedExterns: readonly number[];
   readonly externPaths: ReadonlyMap<string, string>;
+  /** Anatomy roles whose parts register. */
+  readonly partRoles: readonly RustPartRole[];
   readonly bodies: readonly RustBody[];
   body(id: string): RustBody;
 }
@@ -429,8 +443,10 @@ function lowerBody(
   scoped: boolean,
   childSites: readonly ChildView[],
   styled: boolean,
-  reqStyle: SourceSpan | undefined
+  reqStyle: SourceSpan | undefined,
+  partRoles: readonly RustPartRole[]
 ): RustBody {
+  const parts = rustBodyParts(body, partRoles);
   const info = unit.bodies.get(body.id)!;
   const name = rustName(body.name);
   const behIdx = new Map(body.behaviors.map((fn, i) => [fn.binding.id, i]));
@@ -502,7 +518,7 @@ function lowerBody(
       owned: true,
     };
   };
-  const x = rustExprs(types, body.source, call);
+  const x = rustExprs(types, body.source, call, rustLookups(types, partRoles, body, parts));
 
   const storage = (id: string, at: Receiver): Expr => {
     const p = places.get(id)!;
@@ -830,6 +846,7 @@ function lowerBody(
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
   for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
+  for (const { fn } of parts.watches) entry(fn);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
@@ -976,6 +993,7 @@ function lowerBody(
     styled,
     reqStyle,
     mayFail: entries.some((e) => e.mayFail),
+    parts,
     entry,
     ty,
     value,
@@ -1068,11 +1086,13 @@ function lowerBody(
 export function lowerRustModule(
   unit: LoweredUnit,
   host: RustHost,
-  externPaths: ReadonlyMap<string, string> = new Map()
+  externPaths: ReadonlyMap<string, string> = new Map(),
+  shared?: SharedModules
 ): Item[] {
+  const partRoles = rustPartRoles(unit, shared);
   const rawBodies = componentBodies(unit.ir);
   const hasTasks = rawBodies.some((b) => b.tasks.length > 0);
-  const shape = rustShape(unit);
+  const shape = rustShape(unit, partRoles.length > 0);
   const scoped = shape === 'scoped';
   const rootName = rustName(unit.ir.name);
   const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
@@ -1083,7 +1103,13 @@ export function lowerRustModule(
         .filter((i) => i !== undefined)
     ),
   ];
-  const types = new RustTypes(unit.ir, rootName, reachedExterns);
+  const types = new RustTypes(
+    unit.ir,
+    rootName,
+    reachedExterns,
+    (family, role) =>
+      partRoles.find((entry) => entry.family === family && entry.role === role)!.part
+  );
   const sitesByBody = rawBodies.map((body) =>
     [...viewNodes(body.view)].filter((n): n is ChildView => n.kind === 'child')
   );
@@ -1117,7 +1143,8 @@ export function lowerRustModule(
       scoped,
       sitesByBody[index]!,
       Boolean(styleSpans[index]),
-      reqStyles[index]
+      reqStyles[index],
+      partRoles
     )
   );
   const byId = new Map(loweredBodies.map((b) => [b.body.id, b]));
@@ -1136,6 +1163,7 @@ export function lowerRustModule(
     hasTasks,
     reachedExterns,
     externPaths,
+    partRoles,
     bodies: loweredBodies,
     body: (id) => {
       const found = byId.get(id);
@@ -1145,6 +1173,7 @@ export function lowerRustModule(
   };
   const items = [
     ...types.items(),
+    ...privatePartItems(partRoles, types),
     ...(host.scope?.(moduleInfo) ?? []),
     ...loweredBodies.flatMap((b) => host.component(b, moduleInfo)),
   ];

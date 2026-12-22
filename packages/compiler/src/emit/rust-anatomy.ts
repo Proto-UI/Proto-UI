@@ -1,0 +1,303 @@
+/** Anatomy families as nominal Rust part types, and ordered lookups over them. */
+import {
+  componentBodies,
+  type AnatomyFamilyIR,
+  type AnatomyRole,
+  type ComponentBody,
+  type Expr,
+  type ValueType,
+} from '../ir.ts';
+import type { LoweredUnit } from '../middle.ts';
+import type { SharedModules } from '../shared-declarations.ts';
+import { reject } from '../targets/validate.ts';
+import type { Expr as R, Item, Stmt } from './rust-ast.ts';
+import { path } from './rust-ast.ts';
+import {
+  rBin,
+  rBorrow,
+  rCall,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  rType,
+  type RustTypes,
+} from './rust-data.ts';
+import type { RustEnv, RustExprs, Val } from './rust-expr.ts';
+import { pascalCase, rustName } from './rust-names.ts';
+
+/** Lookups with a native binding. */
+export const ANATOMY_LOOKUPS = new Set([
+  'partsOf',
+  'length',
+  'at',
+  'get',
+  'where',
+  'indexOfState',
+  'indexOfSelf',
+]);
+
+/** One role whose parts register, with the states a registered part publishes. */
+export interface RustPartRole {
+  readonly family: string;
+  readonly role: string;
+  /** Storage slot of the role on the part that is the family's root. */
+  readonly slot: string;
+  /** Path of the part type; a shared family's module declares it. */
+  readonly part: string;
+  readonly shared: boolean;
+  readonly states: readonly { name: string; field: string; type: ValueType }[];
+}
+
+const partName = (family: AnatomyFamilyIR, role: AnatomyRole): string => {
+  const name = pascalCase(role.name);
+  const taken = family.roles.some((r) => r !== role && pascalCase(r.name) === name);
+  return `${name || 'Role'}Part${taken || !name ? family.roles.indexOf(role) : ''}`;
+};
+
+/** A part type that several modules name cannot use the data types one component declares. */
+const SHARED_STATES = new Set<ValueType>(['bool', 'number', 'text']);
+function admitSharedStates(family: AnatomyFamilyIR, role: AnatomyRole): void {
+  const structured = role.states.find((state) => !SHARED_STATES.has(state.type));
+  if (structured)
+    reject(
+      'host-lowering',
+      structured.source,
+      'GPUI: a shared anatomy family exposes only text, number and boolean states.',
+      [family.id]
+    );
+}
+const states = (role: AnatomyRole) =>
+  role.states.map(({ name, type }) => ({ name, field: rustName(name), type }));
+
+const partStruct = (name: string, fields: RustPartRole['states'], types: RustTypes): Item => ({
+  kind: 'struct',
+  vis: 'pub',
+  attrs: [
+    { meta: { path: path('derive'), args: ['Clone', 'Debug'].map((n) => ({ path: path(n) })) } },
+  ],
+  name,
+  fields: {
+    kind: 'named',
+    fields: fields.map(({ field, type }) => ({ vis: 'pub', name: field, type: types.type(type) })),
+  },
+});
+
+/** The module of one family: a part type for every role, whether or not a part joins yet. */
+export function sharedPartItems(family: AnatomyFamilyIR, types: RustTypes): Item[] {
+  return family.roles.map((role) => {
+    admitSharedStates(family, role);
+    return partStruct(partName(family, role), states(role), types);
+  });
+}
+
+/** The roles whose parts register. Any role of a shared family can be looked up elsewhere; a
+ * private family registers what its own module looks up, with the states it reads. */
+export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPartRole[] {
+  const read = new Set(
+    componentBodies(unit.ir).flatMap((body) =>
+      [...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
+        facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
+          cap === 'anatomy' &&
+          (op === 'get' || op === 'where' || op === 'indexOfState') &&
+          state?.kind === 'lit' &&
+          state.value.kind === 'text'
+            ? [state.value.value]
+            : []
+        )
+      )
+    )
+  );
+  return (unit.ir.families ?? []).flatMap((family, f) => {
+    const module = shared?.get(family.id);
+    return family.roles.flatMap((role, r): RustPartRole[] => {
+      if (!module && !unit.readRoles.get(family.id)?.has(role.name)) return [];
+      if (module) admitSharedStates(family, role);
+      return [
+        {
+          family: family.id,
+          role: role.name,
+          slot: `parts_${f}_${r}`,
+          part: module ? `${module}::${partName(family, role)}` : `__PuiPart${f}_${r}`,
+          shared: module !== undefined,
+          states: states(role).filter((state) => module || read.has(state.name)),
+        },
+      ];
+    });
+  });
+}
+
+/** The part types a module declares for its private families. */
+export const privatePartItems = (roles: readonly RustPartRole[], types: RustTypes): Item[] =>
+  roles.filter((role) => !role.shared).map((role) => partStruct(role.part, role.states, types));
+
+export const partsType = (part: string) => rType('g::Entity', [rType('an::Parts', [rType(part)])]);
+
+/** How one body takes part in the unit's families. */
+export interface RustBodyParts {
+  /** Roles this body is the root of: it owns their parts. */
+  readonly owns: readonly RustPartRole[];
+  /** Roles this body joins, with the projections that supply its states. */
+  readonly joins: readonly {
+    role: RustPartRole;
+    states: readonly { field: string; fn: string }[];
+  }[];
+  readonly watches: readonly { role: RustPartRole; fn: string }[];
+}
+
+export function rustBodyParts(body: ComponentBody, roles: readonly RustPartRole[]): RustBodyParts {
+  const claims = body.capabilities.flatMap((cap) =>
+    cap.kind === 'anatomy' && cap.meta ? [cap.meta] : []
+  );
+  const find = (family: string, role?: string) =>
+    roles.filter((entry) => entry.family === family && entry.role === role);
+  return {
+    owns: roles.filter((entry) =>
+      claims.some((claim) => claim.role === 'root' && claim.family === entry.family)
+    ),
+    joins: claims.flatMap((claim) =>
+      find(claim.family, claim.role).map((role) => ({
+        role,
+        states: role.states.map(({ name, field }) => ({
+          field,
+          fn: body.projections.find((projection) => projection.name === name)!.fn,
+        })),
+      }))
+    ),
+    watches: claims.flatMap((claim) =>
+      (claim.subscriptions ?? []).flatMap(({ role, fn }) =>
+        find(claim.family, role).map((entry) => ({ role: entry, fn }))
+      )
+    ),
+  };
+}
+
+const text = (expr?: Expr) =>
+  expr?.kind === 'lit' && expr.value.kind === 'text' ? expr.value.value : undefined;
+
+/** Lookups as Rust expressions. A lookup that fails returns the enclosing action's failure. */
+export function rustLookups(
+  types: RustTypes,
+  roles: readonly RustPartRole[],
+  body: ComponentBody,
+  parts: RustBodyParts
+) {
+  const roleOf = (family?: string, role?: string) =>
+    roles.find((entry) => entry.family === family && entry.role === role)!;
+  const listType = (role: RustPartRole): ValueType =>
+    `data:${types.ir.types.findIndex(
+      (data) => data.kind === 'parts' && data.family === role.family && data.role === role.role
+    )}`;
+  return (
+    e: Extract<Expr, { kind: 'capOp' }>,
+    env: RustEnv,
+    x: Pick<RustExprs, 'expr' | 'bor' | 'own'>
+  ): Val => {
+    const source = e.source ?? body.source;
+    const fail = (reason: string): R => ({ kind: 'return', value: env.fail!(reason, source) });
+    const orFail = (option: R, name: string, value: R, reason: string): R => ({
+      kind: 'match',
+      on: option,
+      arms: [
+        { pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(name)] }, body: value },
+        { pat: { kind: 'path', path: path('None') }, body: fail(reason) },
+      ],
+    });
+    const query = (role: RustPartRole, method: string, args: R[] = []): R => {
+      const read = (entity: R) => rMethod(rMethod(entity, 'read', [rPath('cx')]), method, args);
+      return parts.owns.includes(role)
+        ? read(rField(rPath('self'), role.slot))
+        : orFail(
+            {
+              kind: 'method',
+              on: rField(rField(rPath('self'), 'scope'), 'anatomy'),
+              name: 'get',
+              args: [],
+              generics: [rType(role.part)],
+            },
+            'parts',
+            read(rPath('parts')),
+            'missing-anatomy-root'
+          );
+    };
+    if (e.op === 'partsOf') {
+      const role = roleOf(text(e.args[0]), text(e.args[1]));
+      return { e: query(role, 'all'), t: listType(role), owned: true };
+    }
+    if (e.op === 'indexOfSelf') {
+      const role = parts.joins.find((join) => join.role.family === text(e.args[0]))!.role;
+      return {
+        e: query(role, 'index_of', [rMethod(rPath('cx'), 'entity_id')]),
+        t: 'number',
+        owned: true,
+      };
+    }
+    const list = x.expr(e.args[0]!, env);
+    const data = types.data(list.t) as { family: string; role: string };
+    const role = roleOf(data.family, data.role);
+    if (e.op === 'length')
+      return {
+        e: { kind: 'cast', expr: rMethod(list.e, 'len'), to: rType('f64') },
+        t: 'number',
+        owned: true,
+      };
+    if (e.op === 'at')
+      return {
+        e: orFail(
+          rCall('an::at', [x.bor(list), x.expr(e.args[1]!, env).e]),
+          'part',
+          rMethod(rPath('part'), 'clone'),
+          'missing-anatomy-part'
+        ),
+        t: `data:${types.ir.types.findIndex(
+          (type) => type.kind === 'part' && type.family === role.family && type.role === role.role
+        )}`,
+        owned: true,
+      };
+    const state = role.states.find((entry) => entry.name === text(e.args[1]))!;
+    if (e.op === 'get') {
+      const place = rField(
+        list.e.kind === 'unary' && list.e.op === '&' ? list.e.expr : list.e,
+        state.field
+      );
+      return types.copy(state.type) || list.owned
+        ? { e: place, t: state.type, owned: true }
+        : {
+            e: state.type === 'text' ? rMethod(place, 'as_str') : rBorrow(place),
+            t: state.type,
+            owned: false,
+          };
+    }
+    // The value is read once, before the parts are compared with it.
+    const wanted = x.expr(e.args[2]!, env);
+    const inline = e.args[2]!.kind === 'lit';
+    const value = inline ? wanted.e : rPath('wanted');
+    const field = rField(rPath('part'), state.field);
+    const same: R =
+      state.type === 'text' || state.type === 'bool'
+        ? rBin('==', field, value)
+        : { kind: 'unary', op: '!', expr: types.differs(state.type, field, value) };
+    const matches: R = { kind: 'closure', params: [{ pat: rIdent('part') }], body: same };
+    const result: R =
+      e.op === 'where'
+        ? rCall('an::matching', [x.bor(list), matches])
+        : rMethod(rMethod(rMethod(list.e, 'iter'), 'position', [matches]), 'map_or', [
+            { kind: 'unary', op: '-', expr: { kind: 'float', value: 1 } },
+            {
+              kind: 'closure',
+              params: [{ pat: rIdent('index') }],
+              body: { kind: 'cast', expr: rPath('index'), to: rType('f64') },
+            },
+          ]);
+    const bound: Stmt = {
+      kind: 'let',
+      pat: rIdent('wanted'),
+      init: state.type === 'text' ? wanted.e : x.own(wanted),
+    };
+    return {
+      e: inline ? result : { kind: 'block', block: { stmts: [bound], tail: result } },
+      t: e.op === 'where' ? list.t : 'number',
+      owned: true,
+    };
+  };
+}

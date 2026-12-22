@@ -43,6 +43,8 @@ export interface RustEnv {
   discriminants?: ReadonlyMap<string, RustPath>;
   read(id: string): Val;
   lastUse: ReadonlySet<Expr>;
+  /** The outcome that ends the enclosing action with a failure; a pure helper has none. */
+  fail?(reason: string, source: SourceSpan): R;
   /** Operands of a taken effect slot while its guarded effect is delivered. */
   prepared?: ReadonlyMap<string, { e: R; operands: readonly ValueType[] }>;
 }
@@ -90,7 +92,12 @@ export function rNumber(bits: string): R {
 export function rustExprs(
   types: RustTypes,
   source: SourceSpan,
-  call: (fn: string, args: R[], env: RustEnv) => Val
+  call: (fn: string, args: R[], env: RustEnv) => Val,
+  lookup?: (
+    e: Extract<Expr, { kind: 'capOp' }>,
+    env: RustEnv,
+    x: Pick<RustExprs, 'expr' | 'bor' | 'own'>
+  ) => Val
 ): RustExprs {
   const copy = (t: ValueType) => types.copy(t);
   const text = (value: string): R => {
@@ -515,6 +522,7 @@ export function rustExprs(
         return { e: rBin(OPS[e.op]!, l.e, r.e), t: bool ? 'bool' : 'number', owned: true };
       }
       case 'capOp': {
+        if (e.cap === 'anatomy' && lookup) return lookup(e, env, { expr, bor, own });
         const a = e.args.map((x) => expr(x, env));
         if (e.cap === 'text' && e.op === 'contains')
           return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };

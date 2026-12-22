@@ -1,0 +1,70 @@
+import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+
+const rows = createAnatomyFamily('Rows', {
+  roles: { root: {}, row: { states: { label: 'string', disabled: 'boolean' } } },
+});
+
+export const List = definePrototype({
+  name: 'ordered-list',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'root' });
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const first = def.state.define<string>('first', { initialize: () => '' });
+    const place = def.state.define<number>('place', { initialize: () => -1 });
+    const changes = def.state.define<number>('changes', { initialize: () => 0 });
+    const survey = def.action('survey', (run, label: string) => {
+      const enabled = run.anatomy.order.partsOf(rows, 'row').where('disabled', false);
+      run.set(count, enabled.length);
+      run.set(place, enabled.indexOfState('label', label));
+      run.set(first, enabled.length === 0 ? '' : enabled.at(0).get('label'));
+    });
+    const pick = def.action('pick', (run, index: number) => {
+      run.set(count, -1);
+      run.set(first, run.anatomy.order.partsOf(rows, 'row').at(index).get('label'));
+    });
+    def.anatomy.subscribeParts(rows, 'row', (run, parts) => {
+      run.set(changes, run.get(changes) + 1);
+      run.set(count, parts.length);
+    });
+    def.expose.action('survey', survey);
+    def.expose.action('pick', pick);
+    def.expose.state('count', count);
+    def.expose.state('first', first);
+    def.expose.state('place', place);
+    def.expose.state('changes', changes);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Row = definePrototype({
+  name: 'ordered-row',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'row' });
+    const props = def.props.define({ label: { type: 'string', default: '' } });
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const index = def.state.define<number>('index', { initialize: () => -1 });
+    def.expose.action(
+      'disable',
+      def.action('disable', (run) => run.set(disabled, true))
+    );
+    def.expose.action(
+      'locate',
+      def.action('locate', (run) => run.set(index, run.anatomy.order.indexOfSelf(rows)))
+    );
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', disabled);
+    def.expose.state('index', index);
+    return (view) => view.el('span', {}, [view.get(props.label)]);
+  },
+});
+
+export default definePrototype({
+  name: 'rows-in-one-module',
+  setup() {
+    return (view) =>
+      view.el('div', {}, [
+        view.child(List, { key: 'list', props: {} }),
+        view.child(Row, { key: 'row', props: {} }),
+      ]);
+  },
+});

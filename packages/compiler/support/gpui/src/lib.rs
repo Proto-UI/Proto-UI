@@ -1,5 +1,6 @@
 //! GPUI runtime glue for Proto UI compiled components.
 mod action_values;
+pub mod anatomy;
 pub mod control_label;
 pub mod input_boundary;
 pub mod owned_tasks;
