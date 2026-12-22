@@ -6,7 +6,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface NativeTaskMultiAwaitProps {
     readonly onFinished?: (value: number) => void;
-    readonly appearance?: (projection: NativeTaskMultiAwaitProjection) => CSSProperties;
+    readonly styleProjection?: (projection: NativeTaskMultiAwaitProjection) => CSSProperties;
     readonly ref?: Ref<NativeTaskMultiAwaitHandle>;
 }
 type loadView = {
@@ -77,7 +77,7 @@ const NativeTaskMultiAwait = forwardRef<NativeTaskMultiAwaitHandle, NativeTaskMu
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(_props.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "NativeTaskMultiAwait.styleProjection")?.(Object.freeze({
             status: status
         })),
         onClick: () => {

@@ -40,7 +40,7 @@ mod __pui_generated {
 
     pub struct NativeLocal {
         props: NativeLocalProps,
-        appearance: Option<Box<dyn Fn(&NativeLocalProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&NativeLocalProjection, &mut Sty)>>,
         field_0: f64,
         field_1: f64,
         field_2: f64,
@@ -55,7 +55,7 @@ mod __pui_generated {
             let field_3 = false;
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 field_1,
                 field_2,
@@ -63,11 +63,11 @@ mod __pui_generated {
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&NativeLocalProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -209,7 +209,7 @@ mod __pui_generated {
                 .id(("NativeLocal", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             let disabled = Self::__pui_fn_8(self.field_0);

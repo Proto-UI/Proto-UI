@@ -16,7 +16,7 @@ export interface NativeTaskCounterHandle extends NativeTaskCounterProjection {
 const NativeTaskCounter = defineComponent({
     name: "NativeTaskCounter",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NativeTaskCounterProjection) => CSSProperties>,
             default: undefined
         }
@@ -85,7 +85,7 @@ const NativeTaskCounter = defineComponent({
         return () => h("button", {
             ref: $bindView,
             type: "button",
-            style: readCallback(_props.appearance, "NativeTaskCounter.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
                 status: status.value
             })),
             onClick: () => {

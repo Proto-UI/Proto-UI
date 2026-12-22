@@ -29,7 +29,9 @@ function domMemberNames() {
     'connectedMoveCallback',
     'adoptedCallback',
     'attributeChangedCallback',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(declaration.name)).map((symbol) => symbol.name),
+    ...checker
+      .getPropertiesOfType(checker.getTypeAtLocation(declaration.name))
+      .map((symbol) => symbol.name),
   ]);
 }
 
@@ -62,7 +64,9 @@ const roles = [
     name: 'reset',
     make: (member) => {
       const ir = structuredClone(readonlyBadge());
-      ir.capabilities = [{ kind: 'file-picker', inputs: [], source: ir.source, meta: { reset: member } }];
+      ir.capabilities = [
+        { kind: 'file-picker', inputs: [], source: ir.source, meta: { reset: member } },
+      ];
       ir.view = { kind: 'element', tag: 'native-control', children: [], source: ir.source };
       return ir;
     },
@@ -80,14 +84,22 @@ function assertHostName(ir, member, role) {
   );
 }
 
-test('Web Components reject every HTMLElement member and appearance across surface roles', () => {
-  const members = [...domMemberNames(), 'appearance']
+test('Web Components reject every HTMLElement member and styleProjection across surface roles', () => {
+  const members = [...domMemberNames(), 'styleProjection']
     .filter((name) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name))
     .sort();
   assert.ok(members.length > 100);
   for (const member of members) {
     for (const role of roles) assertHostName(role.make(member), member, role.name);
   }
+});
+
+test('Web Components accept authored appearance prop even when projections are present', () => {
+  const ir = structuredClone(readonlyBadge());
+  ir.props[0].name = 'appearance';
+  const output = emitWebComponents(ir);
+  assert.match(output, /get appearance\(/);
+  assert.match(output, /get styleProjection\(/);
 });
 
 test('Web Components retain safe case variants and ordinary surfaces', () => {

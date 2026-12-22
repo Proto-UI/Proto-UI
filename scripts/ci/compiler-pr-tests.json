@@ -204,6 +204,11 @@
       "reason": "Focused PR guard for Wave 0C-1: accessible.tree({ hidden }), contentless () => null root, Focusable.blurSelf(), ActionContext.focusSelf(), declareImageView module propagation, and per-file independent compilation, strict 4-Web typecheck, live execution, honest GPUI/Flutter fail-closed checks, and React Adapter vs Compiled parity for Base Separator, Base Image, Brutalist Skeleton, and Brutalist Spinner."
     },
     {
+      "file": "packages/compiler/test/style-projection-appearance-unreserved.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Wave 0D: verifies authored appearance prop with expose.state projections lowers, strict-typechecks, and executes live alongside styleProjection across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter, and that styleProjection is reserved only when projections exist."
+    },
+    {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."

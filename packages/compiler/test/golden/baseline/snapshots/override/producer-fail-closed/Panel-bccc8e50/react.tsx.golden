@@ -2,7 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface PanelProps {
-    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface PanelProjection {
@@ -29,7 +29,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
             return Number.POSITIVE_INFINITY;
         }
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             first: -0,
             second: Number.NaN,
             third: Number.POSITIVE_INFINITY

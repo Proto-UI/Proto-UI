@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ProbeProps {
-    readonly appearance?: (projection: ProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ProbeProjection) => CSSProperties;
     readonly ref?: Ref<ProbeHandle>;
 }
 function readBoth(count_2: number): number {
@@ -44,7 +44,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
         },
         exercise: exercise
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "Probe.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Probe.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

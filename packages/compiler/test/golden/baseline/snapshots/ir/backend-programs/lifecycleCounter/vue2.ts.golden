@@ -21,7 +21,7 @@ const readLifecycleCounterOwner = (vm: object) => (vm as {
 const LifecycleCounter = Vue.extend({
     name: "LifecycleCounter",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LifecycleCounterProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -49,7 +49,7 @@ const LifecycleCounter = Vue.extend({
         Object.defineProperty($vm, LifecycleCounterKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "LifecycleCounter.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
                         count: count.value
                     }))
                 }, [count.value]),

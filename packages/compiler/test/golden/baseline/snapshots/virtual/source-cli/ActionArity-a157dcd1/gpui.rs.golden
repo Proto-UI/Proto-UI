@@ -73,7 +73,7 @@ mod __pui_generated {
 
     pub struct ActionArity {
         props: ActionArityProps,
-        appearance: Option<Box<dyn Fn(&ActionArityProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&ActionArityProjection, &mut Sty)>>,
         field_0: String,
     }
 
@@ -134,16 +134,16 @@ mod __pui_generated {
             let field_0 = String::from("");
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&ActionArityProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -225,7 +225,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node

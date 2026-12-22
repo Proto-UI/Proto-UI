@@ -64,7 +64,7 @@ mod __pui_generated {
 
     pub struct LifecycleCounter {
         props: LifecycleCounterProps,
-        appearance: Option<Box<dyn Fn(&LifecycleCounterProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&LifecycleCounterProjection, &mut Sty)>>,
         field_0: String,
         publication: p::PublicationQueue<LifecycleCounterCommand>,
         view_epoch: p::view_epoch::ViewEpoch,
@@ -104,7 +104,7 @@ mod __pui_generated {
                 });
                 Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     view_epoch: p::view_epoch::ViewEpoch::default(),
@@ -112,12 +112,12 @@ mod __pui_generated {
             }))
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&LifecycleCounterProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
         ) {
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -140,7 +140,7 @@ mod __pui_generated {
 
         fn __pui_release(&mut self, app: &mut g::App) {
             self.publication.retire(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_unmounted(&mut self, cx: &mut Cx<Self>) {
@@ -240,7 +240,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_1 = Str::from(self.field_0.as_str());
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

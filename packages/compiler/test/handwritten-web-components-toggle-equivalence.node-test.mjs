@@ -88,7 +88,7 @@ const client = `
     const element = document.createElement(tags[name]);
     const appearances = [];
     const events = [];
-    element.appearance = (projection) => {
+    element.styleProjection = (projection) => {
       appearances.push({
         active: projection.active,
         disabled: projection.disabled,
@@ -424,8 +424,8 @@ test('Web Components generated controlled Toggle matches an independent handwrit
   assert.doesNotMatch(handwrittenSource, /@proto\.ui\/|LiveInputs|dispatchAction|observeNativeAction/);
 
   const doubledSource = handwrittenSource.replace(
-    'const style = input.appearance?.(state);',
-    'const style = (input.appearance?.(state), input.appearance?.(state));'
+    'const style = input.styleProjection?.(state);',
+    'const style = (input.styleProjection?.(state), input.styleProjection?.(state));'
   );
   assert.notEqual(doubledSource, handwrittenSource, 'doubled projection mutation applies');
   const unguardedSource = handwrittenSource.replace(

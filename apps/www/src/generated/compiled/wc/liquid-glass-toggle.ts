@@ -115,7 +115,7 @@ type LiquidGlassToggleView = {
 class LiquidGlassToggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "material", "size", "puiTriggerParent", "preferenceSource", "materialProvider", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "material", "size", "puiTriggerParent", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -186,12 +186,12 @@ class LiquidGlassToggle extends HTMLElement {
         this.#in_materialProvider = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -211,7 +211,7 @@ class LiquidGlassToggle extends HTMLElement {
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
-        appearance: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
@@ -269,10 +269,10 @@ class LiquidGlassToggle extends HTMLElement {
             this.#in_materialProvider = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -600,7 +600,7 @@ class LiquidGlassToggle extends HTMLElement {
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-full", "border", "font-medium", "whitespace-nowrap", "select-none", "cursor-pointer", "shadow-sm", "bg-secondary", "text-secondary-foreground"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["px-2", "py-1.5", "text-xs"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["px-2", "py-2", "text-sm"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["px-3", "py-2.5", "text-base"]) : []), ...(when_5(active) ? Object.freeze(["border-border"]) : []), ...(active ? Object.freeze(["bg-primary", "text-primary-foreground", "border-ring"]) : []), ...(when_7(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_8(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
-            const $style = readCallback(this.#in_appearance, "LiquidGlassToggle.appearance")?.(Object.freeze({
+            const $style = readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,

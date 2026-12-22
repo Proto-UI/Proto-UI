@@ -26,7 +26,7 @@ const SynchronousCreated = Vue.extend({
             type: String as unknown as PropType<string>,
             default: "unconfigured"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -69,7 +69,7 @@ const SynchronousCreated = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("div", {
-                        style: readCallback($vm.appearance, "SynchronousCreated.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "SynchronousCreated.styleProjection")?.(Object.freeze({
                             phase: phase.value
                         }))
                     }, [phase.value]);

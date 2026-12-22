@@ -204,7 +204,7 @@ export function gpuiEntityStorage(
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },
-    { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+    { name: 'style_projection', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...b.observerFields,
     ...(queued
@@ -246,7 +246,7 @@ export function gpuiEntityStorage(
   ];
   const ctorFields: { name: string; value?: Expr }[] = [
     { name: 'props' },
-    { name: 'appearance', value: rPath('None') },
+    { name: 'style_projection', value: rPath('None') },
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
@@ -499,7 +499,7 @@ export function applyGpuiPreChildCapabilities(
         cond: {
           kind: 'let',
           pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-          expr: rBorrow(rField(self, 'appearance')),
+          expr: rBorrow(rField(self, 'style_projection')),
         },
         then: {
           stmts: [

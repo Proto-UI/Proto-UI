@@ -50,7 +50,7 @@ type PanelView = {
 class Panel extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["label", "size", "appearance"]);
+        upgradeProperties(this, ["label", "size", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_label: string | undefined;
@@ -69,18 +69,18 @@ class Panel extends HTMLElement {
         this.#in_size = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         label: string | undefined;
         size: number | undefined;
-        appearance: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "label"))
             this.label = $nextProps["label"] as string | undefined;
@@ -94,10 +94,10 @@ class Panel extends HTMLElement {
             this.#in_size = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -163,7 +163,7 @@ class Panel extends HTMLElement {
             $geometry.publishInputs(true);
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
-            const $style = readCallback(this.#in_appearance, "Panel.appearance")?.(Object.freeze({
+            const $style = readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 bagged: a
             }));
             $styleKeys = $style ? Object.keys($style) : [];

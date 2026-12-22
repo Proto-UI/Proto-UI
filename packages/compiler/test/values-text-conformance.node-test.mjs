@@ -262,7 +262,7 @@ function mount(label: string) {
       <div>
         <NumericEqualityProbe
           ref={numRef}
-          appearance={(obs) => ({ '--reciprocal': String(1 / obs.value) }) as CSSProperties}
+          styleProjection={(obs) => ({ '--reciprocal': String(1 / obs.value) }) as CSSProperties}
         />
         <TextProbe ref={textRef} label={label} />
       </div>

@@ -62,24 +62,24 @@ type BaseSwitchThumbView = {
 class BaseSwitchThumb extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -186,7 +186,7 @@ class BaseSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseSwitchThumb.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
                 checked: checked,
                 percentage: percentage,
                 dragging: dragging

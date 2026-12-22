@@ -19,7 +19,7 @@ const readCreatedOwner = (vm: object) => (vm as {
 const Created = Vue.extend({
     name: "Created",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -39,7 +39,7 @@ const Created = Vue.extend({
         Object.defineProperty($vm, CreatedKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Created.styleProjection")?.(Object.freeze({
                         phase: phase.value
                     }))
                 }, [phase.value]),

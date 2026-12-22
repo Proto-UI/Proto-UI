@@ -4,7 +4,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface HookProbeProps {
     readonly onEmpty?: (value: void) => void;
-    readonly appearance?: (projection: HookProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: HookProbeProjection) => CSSProperties;
     readonly ref?: Ref<HookProbeHandle>;
 }
 export interface HookProbeProjection {
@@ -59,7 +59,7 @@ const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((_props, ref) => {
         },
         increment: increment
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "HookProbe.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "HookProbe.styleProjection")?.(Object.freeze({
             current: count,
             direct: count,
             aliased: count,

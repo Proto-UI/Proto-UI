@@ -8,7 +8,7 @@ export interface AbortControllerProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: AbortControllerProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AbortControllerProjection) => CSSProperties;
     readonly ref?: Ref<AbortControllerHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const AbortController = forwardRef<AbortControllerHandle, AbortControllerProps>(
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "AbortController.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "AbortController.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "AbortController.onActiveChange"),
-        appearance: readCallback(props.appearance, "AbortController.appearance")
+        styleProjection: readCallback(props.styleProjection, "AbortController.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "AbortController.active");
@@ -82,7 +82,7 @@ const AbortController = forwardRef<AbortControllerHandle, AbortControllerProps>(
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

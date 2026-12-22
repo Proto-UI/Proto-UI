@@ -103,7 +103,7 @@ const AuthoringTabs = Vue.extend({
             type: String as unknown as PropType<string>,
             default: "alpha"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: AuthoringTabsProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -132,7 +132,7 @@ const AuthoringTabs = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("div", {
                         class: "authoring-tabs",
-                        style: readCallback($vm.appearance, "AuthoringTabs.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "AuthoringTabs.styleProjection")?.(Object.freeze({
                             value: value.value
                         }))
                     }, [value.value, h(AsyncTabPanel, { key: ":panel" })]);
@@ -229,7 +229,7 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "AsyncTabPanel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -306,7 +306,7 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
             value: {
                 render: (h_2: CreateElement): VNode => h_2("section", {
                     class: "authoring-tab-panel",
-                    style: readCallback($vm_2.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+                    style: readCallback($vm_2.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
                         panel: panel.value,
                         label: label(panel.value)
                     }))

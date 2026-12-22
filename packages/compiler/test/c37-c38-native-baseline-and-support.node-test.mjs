@@ -943,7 +943,7 @@ async function runToggleTrace(target, Component) {
     let session;
     session = await mountToggleHost(target, Component, {
       ...initial,
-      appearance: (projection) => {
+      styleProjection: (projection) => {
         renders.push({
           active: projection.active,
           disabled: projection.disabled,

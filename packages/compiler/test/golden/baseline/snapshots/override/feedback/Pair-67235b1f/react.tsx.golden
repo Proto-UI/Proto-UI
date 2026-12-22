@@ -2,7 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PairProps {
-    readonly appearance?: (projection: PairProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PairProjection) => CSSProperties;
     readonly ref?: Ref<PairHandle>;
 }
 export interface PairProjection {
@@ -26,7 +26,7 @@ const Pair = forwardRef<PairHandle, PairProps>((_props, ref) => {
             return right_2;
         }
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "Pair.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Pair.styleProjection")?.(Object.freeze({
             left: left_2,
             right: right_2
         }))

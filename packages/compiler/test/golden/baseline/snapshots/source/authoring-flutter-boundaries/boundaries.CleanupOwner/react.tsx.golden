@@ -5,7 +5,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface CleanupOwnerProps {
     readonly onNotice?: (value: string) => void;
-    readonly appearance?: (projection: CleanupOwnerProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CleanupOwnerProjection) => CSSProperties;
     readonly ref?: Ref<CleanupOwnerHandle>;
 }
 export interface CleanupOwnerProjection {
@@ -51,7 +51,7 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, 
         increment: increment
     }), [$owner], createElement("span", {
         ref: $bindView.view,
-        style: readCallback(_props.appearance, "CleanupOwner.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, "cleanup"));

@@ -26,7 +26,7 @@ type LevelOwnerView = {
 class LevelOwner extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["seed", "appearance"]);
+        upgradeProperties(this, ["seed", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_seed: string | undefined;
@@ -37,17 +37,17 @@ class LevelOwner extends HTMLElement {
         this.#in_seed = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         seed: string | undefined;
-        appearance: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "seed"))
             this.seed = $nextProps["seed"] as string | undefined;
@@ -55,10 +55,10 @@ class LevelOwner extends HTMLElement {
             this.#in_seed = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -105,7 +105,7 @@ class LevelOwner extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "LevelOwner.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                 value: value
             })));
             if (child_2 === undefined) {
@@ -202,24 +202,24 @@ type LevelReaderView = {
 class LevelReader extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps_2($nextProps_2: Partial<{
-        appearance: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps_2, "appearance"))
-            this.appearance = $nextProps_2["appearance"] as ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps_2, "styleProjection"))
+            this.styleProjection = $nextProps_2["styleProjection"] as ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -252,7 +252,7 @@ class LevelReader extends HTMLElement {
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
             _root_2.removeAttribute("style");
-            Object.assign(_root_2.style, readCallback(this.#in_appearance, "LevelReader.appearance")?.(Object.freeze({
+            Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "LevelReader.styleProjection")?.(Object.freeze({
                 initial: initial,
                 current: context_level()
             })));

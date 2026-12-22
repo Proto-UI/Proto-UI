@@ -127,7 +127,7 @@ fn removing_a_synchronous_keyed_branch_retires_actions_and_descendant_observers(
     drop(private);
     let appearance = Rc::new(());
     let appearance_weak = Rc::downgrade(&appearance);
-    a_leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| { let _keep = &appearance; }, cx));
+    a_leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| { let _keep = &appearance; }, cx));
     let a_notices = Notices::for_entity(&a, cx);
     let leaf_notices = Notices::for_entity(&a_leaf, cx);
     let b_notices = Notices::for_entity(&b_leaf, cx);
@@ -188,7 +188,7 @@ fn removing_a_synchronous_keyed_branch_retires_actions_and_descendant_observers(
     a_leaf.update(cx, |leaf, cx| leaf.set_props(SyncLeafProps { id: "stale prop".into() }, cx));
     let late_appearance = Rc::new(());
     let late_weak = Rc::downgrade(&late_appearance);
-    a_leaf.update(cx, |leaf, cx| leaf.set_appearance(move |_, _| { let _keep = &late_appearance; }, cx));
+    a_leaf.update(cx, |leaf, cx| leaf.set_style_projection(move |_, _| { let _keep = &late_appearance; }, cx));
     attempted.update(cx, |provider, cx| provider.publish("late".into(), cx));
     assert_eq!((a_notices.take(), leaf_notices.take()), (0, 0));
     cx.run_until_parked();

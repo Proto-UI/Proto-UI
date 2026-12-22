@@ -53,7 +53,7 @@ fn exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit(cx: &mut 
     let box_size = Rc::new(Cell::new((160.0_f32, 60.0_f32)));
     let appearance_size = box_size.clone();
     let exact = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(move |_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(move |_, style: &mut StyleRefinement| {
             let (width, height) = appearance_size.get();
             style.size.width = Some(px(width).into());
             style.size.height = Some(px(height).into());
@@ -150,13 +150,13 @@ fn exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit(
     cx: &mut TestAppContext,
 ) {
     let exact = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
     });
     let later = cx.new(|_| {
-        Later::new(LaterProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Later::new(LaterProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
@@ -231,13 +231,13 @@ fn exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit(
 #[gpui::test]
 fn no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh(cx: &mut TestAppContext) {
     let exact = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
     });
     let later = cx.new(|_| {
-        Later::new(LaterProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Later::new(LaterProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
@@ -339,7 +339,7 @@ fn disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly(
 
     // Part B: mounted owner queues advance(), is unmounted & dropped before next frame.
     let owner = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
@@ -383,7 +383,7 @@ fn disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly(
 
     // Part C: replacement instance mounts cleanly without stale bleed from the retired owner.
     let replacement = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
@@ -416,7 +416,7 @@ fn disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly(
 #[gpui::test]
 fn detached_geometry_lease_clears_pending_requests_before_remount(cx: &mut TestAppContext) {
     let exact = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })
@@ -503,7 +503,7 @@ fn rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_ge
     }
 
     let exact = cx.new(|_| {
-        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+        Exact::new(ExactProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
             style.size.width = Some(px(160.0).into());
             style.size.height = Some(px(60.0).into());
         })

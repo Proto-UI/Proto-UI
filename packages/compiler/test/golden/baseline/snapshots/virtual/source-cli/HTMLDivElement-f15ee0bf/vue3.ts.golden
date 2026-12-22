@@ -17,7 +17,7 @@ const HTMLDivElement = defineComponent({
             type: String as unknown as PropType<string>,
             default: "unconfigured"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: HTMLDivElementProjection) => CSSProperties>,
             default: undefined
         }
@@ -71,7 +71,7 @@ const HTMLDivElement = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("div", {
-                style: readCallback(props.appearance, "HTMLDivElement.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "HTMLDivElement.styleProjection")?.(Object.freeze({
                     phase: phase.value
                 }))
             }, [phase.value]);

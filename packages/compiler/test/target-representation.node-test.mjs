@@ -143,7 +143,7 @@ for (const route of ['native']) {
           caption: 'Ready',
           'foo-bar': 'left',
           fooBar: 'Right',
-          appearance(value) {
+          styleProjection(value) {
             projection = value;
             return {};
           },

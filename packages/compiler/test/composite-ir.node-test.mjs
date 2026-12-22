@@ -149,11 +149,13 @@ test('a generated component delivers the two typed edges and named nested record
     [{ selection: true }, 'provided', true, true],
   ]) {
     let projection;
-    const appearance = (observed) => {
+    const styleProjection = (observed) => {
       projection = observed;
       return {};
     };
-    const html = renderToStaticMarkup(createElement(SelectionSummary, { ...props, appearance }));
+    const html = renderToStaticMarkup(
+      createElement(SelectionSummary, { ...props, styleProjection })
+    );
     assert.equal(html, `<span>${label}</span>`);
     assert.deepEqual(projection, { detail: { choice: { label, enabled } }, supplied });
   }

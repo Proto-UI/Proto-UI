@@ -24,7 +24,7 @@ const readCaseLabelOwner = (vm: object) => (vm as {
 const CaseLabel = Vue.extend({
     name: "CaseLabel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CaseLabelProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -35,7 +35,7 @@ const CaseLabel = Vue.extend({
         Object.defineProperty($vm, CaseLabelKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "CaseLabel.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
                         value: "\u00E9i\u0307\uFB01\uFF41",
                         matches: matches()
                     }))

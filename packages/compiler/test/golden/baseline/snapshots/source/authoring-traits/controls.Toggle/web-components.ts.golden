@@ -64,7 +64,7 @@ type ToggleView = {
 class Toggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["disabled", "focusDisabled", "active", "puiTriggerParent", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["disabled", "focusDisabled", "active", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -100,12 +100,12 @@ class Toggle extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -121,7 +121,7 @@ class Toggle extends HTMLElement {
         focusDisabled: boolean | undefined;
         active: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
@@ -151,10 +151,10 @@ class Toggle extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -344,7 +344,7 @@ class Toggle extends HTMLElement {
             this.#sync?.();
             _root.className = mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "Toggle.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Toggle.styleProjection")?.(Object.freeze({
                 focused: focused,
                 focusVisible: focusVisible,
                 ended: ended,

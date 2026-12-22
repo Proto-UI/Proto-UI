@@ -42,7 +42,7 @@ const Ledger = Vue.extend({
             type: String as unknown as PropType<string>,
             required: true
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LedgerProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -158,7 +158,7 @@ const Ledger = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: tone.value.join(" "),
-                        style: readCallback($vm.appearance, "Ledger.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "Ledger.styleProjection")?.(Object.freeze({
                             value: stateCell.value.value,
                             count: stateCell.value.count
                         })),

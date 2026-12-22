@@ -22,7 +22,7 @@ const LevelOwner = defineComponent({
             type: String as unknown as PropType<string>,
             default: "first"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LevelOwnerProjection) => CSSProperties>,
             default: undefined
         }
@@ -57,7 +57,7 @@ const LevelOwner = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("div", {
-                style: readCallback(props.appearance, "LevelOwner.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                     value: value.value
                 }))
             }, [h(LevelReader, { key: "stable" })]);
@@ -83,7 +83,7 @@ export interface LevelReaderHandle extends LevelReaderProjection {
 const LevelReader = defineComponent({
     name: "LevelReader",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LevelReaderProjection) => CSSProperties>,
             default: undefined
         }
@@ -108,7 +108,7 @@ const LevelReader = defineComponent({
             }
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "LevelReader.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "LevelReader.styleProjection")?.(Object.freeze({
                 initial: initial,
                 current: context_level()
             }))

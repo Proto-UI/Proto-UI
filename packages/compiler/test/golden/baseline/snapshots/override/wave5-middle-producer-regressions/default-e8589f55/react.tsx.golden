@@ -13,7 +13,7 @@ const OutcomeId = Symbol();
 const Outcome = createNativeContext<Data3, typeof OutcomeId>(OutcomeId, "outcome", $contextValue => readData3($contextValue, "Context \"outcome\""), ($contextLeft, $contextRight) => sameData3($contextLeft, $contextRight));
 export { Outcome as Outcome };
 export interface InputProps {
-    readonly appearance?: (projection: InputProjection) => CSSProperties;
+    readonly styleProjection?: (projection: InputProjection) => CSSProperties;
     readonly ref?: Ref<InputHandle>;
 }
 type Data0 = {
@@ -118,7 +118,7 @@ const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
         },
         probe: probe
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             out: out
         }))
     }));

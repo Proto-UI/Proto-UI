@@ -130,7 +130,7 @@ async function runScenario(Component, initial, steps) {
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         active: projection.active,
         disabled: projection.disabled,
@@ -379,8 +379,8 @@ test('Vue 2 generated Toggle matches an independent handwritten host through ini
 
 test('the Vue 2 equivalence harness rejects extra projection work and a removed disabled commit guard', async () => {
   const doubledSource = handwrittenSource.replace(
-    'style: appearance?.(Object.freeze({ active, disabled })),',
-    'style: (appearance?.(Object.freeze({ active, disabled })), appearance?.(Object.freeze({ active, disabled }))),'
+    'style: styleProjection?.(Object.freeze({ active, disabled })),',
+    'style: (styleProjection?.(Object.freeze({ active, disabled })), styleProjection?.(Object.freeze({ active, disabled }))),'
   );
   assert.notEqual(doubledSource, handwrittenSource);
   const doubled = load(doubledSource, { vue: Vue }).ControlledToggle;

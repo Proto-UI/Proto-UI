@@ -50,7 +50,7 @@ const queueMicrotask = Vue.extend({
             type: null as unknown as PropType<boolean>,
             default: false
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: queueMicrotaskProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -61,7 +61,7 @@ const queueMicrotask = Vue.extend({
             active: $vm.active,
             defaultActive: $vm.defaultActive,
             disabled: $vm.disabled,
-            appearance: $vm.appearance
+            styleProjection: $vm.styleProjection
         });
         const publishedProps = Vue.observable({
             value: $readProps()
@@ -71,7 +71,7 @@ const queueMicrotask = Vue.extend({
             active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "queueMicrotask.active")),
             defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "queueMicrotask.defaultActive"),
             disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "queueMicrotask.disabled"),
-            appearance: readCallback(publishedProps.value.appearance, "queueMicrotask.appearance")
+            styleProjection: readCallback(publishedProps.value.styleProjection, "queueMicrotask.styleProjection")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "queueMicrotask.active");
@@ -106,7 +106,7 @@ const queueMicrotask = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: "authoring-toggle",
-                        style: $renderInputs.appearance?.(Object.freeze({
+                        style: $renderInputs.styleProjection?.(Object.freeze({
                             active: active($renderInputs.active, localActive.value),
                             disabled: $renderInputs.disabled
                         })),
