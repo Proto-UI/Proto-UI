@@ -1,9 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import {
-  asSurfaceRoot,
-  type SurfaceRootProps,
-  type SurfaceRootExposes,
-} from '@proto.ui/prototypes-base/surface';
+import { asSurfaceRoot, type SurfaceRootProps } from '@proto.ui/prototypes-base/surface';
 import {
   SHADCN_ACTION_RADIUS,
   SHADCN_MODERN_ACTION_STYLES,
@@ -22,7 +18,7 @@ export const ShadcnSurfaceRoot = definePrototype({
   setup(def) {
     const inherited = asSurfaceRoot();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
-    const colorScheme = def.meta.preference('colorScheme');
+    const colorScheme = def.meta.preference('preference.colorScheme');
     const local = def.props.define({
       actionProfile: {
         type: 'enum',

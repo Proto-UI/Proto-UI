@@ -6,7 +6,8 @@ import { waitForServerReadiness } from '../../../../scripts/test/server-readines
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
-import { createServer, type Socket } from 'node:net';
+import { type Socket } from 'node:net';
+import { createServer } from 'node:http';
 import { TLSSocket, createSecureContext } from 'node:tls';
 import {
   chromium,
@@ -239,7 +240,6 @@ export async function startTlsConnectProxy(options: {
     close: () => {
       const closed = Promise.withResolvers<void>();
       for (const socket of sockets) socket.destroy();
-      server.closeAllConnections();
       server.close((error) => (error ? closed.reject(error) : closed.resolve()));
       return closed.promise;
     },
