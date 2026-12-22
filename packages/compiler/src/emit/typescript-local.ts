@@ -501,7 +501,9 @@ export function lowerLocalModule(
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material') ||
       capabilityOf(body.capabilities, 'overlay') ||
-      capabilityOf(body.capabilities, 'scroll')
+      capabilityOf(body.capabilities, 'scroll') ||
+      // The native click of a drag would still commit the press.
+      capabilityOf(body.capabilities, 'axis')?.policies?.activation === 'directional'
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;

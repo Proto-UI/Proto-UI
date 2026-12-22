@@ -265,6 +265,8 @@ function capabilityBlocker(
             regions?.travelRole)
         )
           return 'an axis policy for one axis on both';
+        if (activation === 'directional' && element?.activate)
+          return 'a directional axis with its own element activation';
         if (!regions) break;
         const claim = capabilities.find(
           (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family

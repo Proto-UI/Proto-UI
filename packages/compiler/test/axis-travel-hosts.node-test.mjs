@@ -9,9 +9,11 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);
 
-/** A switch that a press toggles and a drag of its thumb sets. */
-function dragSwitch(axis) {
+/** A switch that a press toggles and a drag of its thumb sets. A button joins no family. */
+function dragSwitch(axis, tag = 'div') {
   const file = fileURLToPath(fixture);
+  const claim = (role) =>
+    tag === 'button' ? '' : `def.anatomy.claim(family, { role: '${role}' });`;
   const result = produceComponentIR(
     createProtoProgram({
       rootNames: [file],
@@ -20,14 +22,14 @@ function dragSwitch(axis) {
         [file]: `import { createAnatomyFamily, definePrototype, type AxisSample } from '@proto.ui/core/authoring';
           const family = createAnatomyFamily('DragSwitch', { roles: { root: {}, thumb: {} } });
           export const Thumb = definePrototype({ name: 'drag-thumb', setup(def) {
-            def.anatomy.claim(family, { role: 'thumb' });
+            ${claim('thumb')}
             return view => view.el('span');
           } });
           export const Track = definePrototype({ name: 'drag-track', setup(def) {
             const props = def.props.define({ off: { type: 'boolean', default: false } });
             const on = def.state.define<boolean>('on', { initialize: () => false });
             const log = def.state.define<string>('log', { initialize: () => '' });
-            def.anatomy.claim(family, { role: 'root' });
+            ${claim('root')}
             def.event.on('press.commit', def.action('toggle', run => {
               run.set(on, !run.get(on));
               run.set(log, run.get(log) + ' press');
@@ -38,7 +40,7 @@ function dragSwitch(axis) {
                 if (sample.phase === 'end') run.set(on, sample.totalX > 0.5);
                 run.set(log, run.get(log) + ' ' + sample.phase + sample.reason + (sample.totalX === 0.75 ? ' 0.75' : ''));
               }) });
-            return view => view.el('div', {}, [view.slot(), view.get(log)]);
+            return view => view.el('${tag}', {}, [view.slot(), view.get(log)]);
           } });
           export default definePrototype({ name: 'drag-switch', setup() {
             return view => view.el('div', {}, [
@@ -94,8 +96,16 @@ async function traceSwitch({ target }) {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   await settle();
   const thumb = host.querySelector('span');
-  const root = thumb.closest('div');
-  Object.assign(root.style, { width: '100px', height: '20px', position: 'fixed', left: 0, top: 0 });
+  const root = thumb.closest('div, button');
+  Object.assign(root.style, {
+    padding: 0,
+    border: 0,
+    width: '100px',
+    height: '20px',
+    position: 'fixed',
+    left: 0,
+    top: 0,
+  });
   Object.assign(thumb.style, { width: '20px', height: '20px', display: 'block' });
   await settle();
   const steps = {};
@@ -119,6 +129,7 @@ async function traceSwitch({ target }) {
     for (const point of points.slice(1)) send('pointermove', point);
     await during?.();
     send('pointerup', points.at(-1));
+    root.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, composed: true }));
     await settle();
     steps[label] = root.textContent.slice(before.length).trim();
   };
@@ -156,6 +167,7 @@ async function traceSwitch({ target }) {
   ]);
   setOff(false);
   thumb.style.display = 'none';
+  await settle();
   await act('drag without a thumb', [
     [10, 10],
     [70, 10],
@@ -166,33 +178,50 @@ async function traceSwitch({ target }) {
   return steps;
 }
 
+const DIRECTIONAL = `mode: 'horizontal', activation: 'directional', contactBasis: 'cancel-on-extent-change'`;
+
 test('a directional axis drags the thumb and leaves the press alone', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const drag = dragSwitch(
-    `mode: 'horizontal', activation: 'directional', contactBasis: 'cancel-on-extent-change', family, travelRole: 'thumb'`
-  );
+  const shared = {
+    touch: 'pan-y',
+    press: 'press',
+    'drag across': '',
+    'press after a drag': 'press',
+    'touch while disabled': '',
+    'drag while disabled': 'press',
+  };
+  const cases = {
+    div: [
+      dragSwitch(`${DIRECTIONAL}, family, travelRole: 'thumb'`),
+      {
+        ...shared,
+        drag: 'start end 0.75',
+        'thumb resized': 'start cancelbasis-changed',
+        'drag without a thumb': 'press',
+      },
+    ],
+    // Without its axis, this button would print its press as a native click.
+    button: [
+      dragSwitch(DIRECTIONAL, 'button'),
+      {
+        ...shared,
+        drag: 'start end',
+        'thumb resized': 'start end',
+        'drag without a thumb': 'start end',
+      },
+    ],
+  };
   for (const target of Object.keys(emitters))
-    await t.test(target, async () => {
-      const modules = { drag: emitters[target](drag) };
-      typecheckNativeModule(modules.drag, target);
-      assert.deepEqual(
-        await inputTraces(browser, target, ['Track', 'Thumb'], modules, traceSwitch),
-        {
-          drag: {
-            touch: 'pan-y',
-            press: 'press',
-            drag: 'start end 0.75',
-            'drag across': '',
-            'press after a drag': 'press',
-            'thumb resized': 'start cancelbasis-changed',
-            'touch while disabled': '',
-            'drag while disabled': 'press',
-            'drag without a thumb': 'press',
-          },
-        }
-      );
-    });
+    for (const [tag, [program, expected]] of Object.entries(cases))
+      await t.test(`${target} ${tag}`, async () => {
+        const module = emitters[target](program);
+        typecheckNativeModule(module, target);
+        assert.deepEqual(
+          await inputTraces(browser, target, ['Track', 'Thumb'], { drag: module }, traceSwitch),
+          { drag: expected }
+        );
+      });
 });
 
 test('an axis on another part, or a one-axis policy on both, is rejected', () => {

@@ -90,7 +90,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
-A part joins its root only when both are compiled into one module. Separately compiled roots and parts have separate families.
+**Known gap:** a part joins its root only when both are compiled into one module. The project build prints one module per file, and each module creates its own family. A compiled Base Switch root therefore does not find its thumb, and its drag does not start.
 
 `def.view.scroll` measures the viewport and applies a normalized position.
 
