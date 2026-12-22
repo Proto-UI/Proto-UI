@@ -309,7 +309,9 @@ export async function compileUnit(
       // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const unavailable =
-        error.category === 'extern-unbound' || error.category === 'backend-missing';
+        error.category === 'compiler-missing' ||
+        error.category === 'extern-unbound' ||
+        error.category === 'backend-missing';
       return {
         ...paths,
         ok: false,

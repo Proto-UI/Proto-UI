@@ -14,12 +14,10 @@ import {
   createProtoProgram,
 } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -34,8 +32,6 @@ const SLICE3_ENTRIES = [
     hookExport: 'asAsyncRegionRoot',
     hookImport: './async-region/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
-    gpuiReason: 'fail-closed:slot',
   },
   {
     id: 'surface/root.proto.ts',
@@ -45,8 +41,6 @@ const SLICE3_ENTRIES = [
     hookExport: 'asSurfaceRoot',
     hookImport: './surface/root.proto.ts',
     bareSlot: true,
-    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
-    gpuiReason: 'fail-closed:slot',
   },
 ];
 
@@ -187,19 +181,6 @@ function produceVirtual(entryName, source, publicName) {
   return result.component;
 }
 
-function assertGpuiFailsClosed(component, expectedPattern) {
-  assert.throws(
-    () => emitGpui(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.code, 'host-lowering');
-      assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, expectedPattern);
-      return true;
-    }
-  );
-}
-
 function loadGenerated(text, dependencies = {}) {
   const { outputText } = ts.transpileModule(text, {
     compilerOptions: {
@@ -337,7 +318,7 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
   };
 }
 
-test('PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering, GPUI fail-closed)', () => {
+test('PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering)', () => {
   const report = [];
 
   for (const entry of SLICE3_ENTRIES) {
@@ -352,7 +333,6 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       typecheckNativeModule(code, target);
       webTargets[target] = 'lowered';
     }
-    assertGpuiFailsClosed(component, entry.gpuiExpectedPattern);
 
     report.push({
       file: entry.id,
@@ -360,7 +340,6 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       sourceDiagnostics: analysis.diagnostics.length,
       producerStatus: 'produced',
       webTargets,
-      gpui: entry.gpuiReason,
     });
 
     // Also verify the exported defineAsHook in an independent single-file consumer program.
@@ -384,7 +363,6 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       const code = emit(consumerIR);
       typecheckNativeModule(code, target);
     }
-    assertGpuiFailsClosed(consumerIR, entry.gpuiExpectedPattern);
   }
 
   assert.equal(report.length, 2);

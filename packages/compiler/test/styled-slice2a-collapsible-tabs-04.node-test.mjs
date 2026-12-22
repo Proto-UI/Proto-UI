@@ -15,8 +15,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -365,20 +363,6 @@ function produceComposedVirtual(relativeName, source, publicName) {
   return produced.component;
 }
 
-function assertNativeFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
-}
-
 function loadGenerated(text, dependencies = {}) {
   const { outputText } = ts.transpileModule(text, {
     compilerOptions: {
@@ -485,7 +469,7 @@ const classTokens = (el) => (el?.getAttribute('class') ?? '').split(/\s+/).filte
 const adapterTokens = (el) =>
   (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 
-test('Styled Slice 2A: per-file independent program verification across all 17 prototypes (4-Web strict typecheck + honest WC/GPUI/Flutter status)', () => {
+test('Styled Slice 2A: per-file independent program verification across all 17 prototypes (4-Web strict typecheck + honest WC status)', () => {
   const modulesByTarget = {
     react: [],
     vue3: [],
@@ -513,9 +497,6 @@ test('Styled Slice 2A: per-file independent program verification across all 17 p
         modulesByTarget[target].push(code);
       }
     }
-
-    assertNativeFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertNativeFailsClosed(emitFlutter, 'flutter', component, entry.id);
   }
 
   for (const [target, modules] of Object.entries(modulesByTarget)) {

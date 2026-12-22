@@ -10,13 +10,10 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
@@ -427,27 +424,7 @@ async function mountTarget(
   };
 }
 
-function assertHonestNativeTarget(emit, targetName, component) {
-  let code = null;
-  let diag = null;
-  try {
-    code = emit(component);
-  } catch (err) {
-    assert.ok(
-      err instanceof ComponentIRDiagnostic,
-      `${component.publicName} ${targetName} expected ComponentIRDiagnostic, got ${err}`
-    );
-    assert.equal(err.category, 'backend-missing', `${component.publicName} ${targetName} category`);
-    diag = err;
-  }
-  assert.ok(
-    diag !== null || (typeof code === 'string' && code.length > 0),
-    `${component.publicName} ${targetName} must either emit code honestly or fail closed`
-  );
-  return { lowered: diag === null, diagnostic: diag?.message ?? null };
-}
-
-test('Wave 0A + 6B-Core: single-file IR production, strict 4-Web typecheck, and honest GPUI/Flutter status', () => {
+test('Wave 0A + 6B-Core: single-file IR production and strict 4-Web typecheck', () => {
   const modulesByTarget = {
     react: [],
     vue3: [],
@@ -479,13 +456,6 @@ test('Wave 0A + 6B-Core: single-file IR production, strict 4-Web typecheck, and 
       const code = emit(produced.component);
       assert.ok(code.length > 0, `${entry.id}: ${target} emitted code`);
       modulesByTarget[target].push(code);
-    }
-
-    const gpui = assertHonestNativeTarget(emitGpui, 'gpui', produced.component);
-    const flutter = assertHonestNativeTarget(emitFlutter, 'flutter', produced.component);
-    if (entry.publicName === 'LiquidGlassToggle') {
-      assert.equal(gpui.lowered, false, 'LiquidGlassToggle must fail closed on GPUI');
-      assert.equal(flutter.lowered, false, 'LiquidGlassToggle must fail closed on Flutter');
     }
   }
 

@@ -8,8 +8,14 @@ Provides framework-independent interaction protocols (state, events, focus, acce
 
 ## Install
 
+<!-- proto-ui-release-status:start -->
+
+> **Unpublished release preparation:** `0.4.0-alpha.0` has not been published. The command below is an example for use after publication; it is not currently an installable version.
+
+<!-- proto-ui-release-status:end -->
+
 ```bash
-npm install @proto.ui/prototypes-base@0.3.0
+npm install @proto.ui/prototypes-base@0.4.0-alpha.0
 ```
 
 ## Family Imports

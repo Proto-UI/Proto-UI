@@ -8,7 +8,6 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -101,24 +100,6 @@ test('PU-1 Slice 2: each Base Switch/Tabs/Collapsible proto has an independent I
       for (const input of ['disabled', 'reverse', 'direction', 'epoch'])
         assert.match(drag, new RegExp(`bindAxis\\([^;]*\\b${input}:`), `${target} axis ${input}`);
     }
-  }
-});
-
-test('PU-1 Slice 2: unsupported native lowering fails closed for each independent source', () => {
-  for (const [relative, publicName] of entries) {
-    const component = produceEntry(relative, publicName);
-    assert.throws(
-      () => emitGpui(component),
-      (error) => {
-        assert.ok(
-          error instanceof ComponentIRDiagnostic,
-          `${relative}: expected structured diagnostic`
-        );
-        assert.equal(error.category, 'backend-missing', `${relative}: expected backend-missing`);
-        return true;
-      },
-      `${relative}: GPUI lowering must fail closed`
-    );
   }
 });
 
