@@ -50,15 +50,19 @@ import {
 import { svgAttributeName } from '../capabilities.ts';
 import { rustName } from '../emit/rust-names.ts';
 import {
+  applyGpuiAccessible,
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
   dispatchGpuiEntry,
+  gpuiActivationSurface,
+  gpuiClicks,
   gpuiClosure as closure,
   gpuiDisabledFn,
-  gpuiElementButtonRole,
+  gpuiElementRole,
   gpuiEntityStorage,
   gpuiGeometryInitStmts,
+  gpuiNamedByContent,
   gpuiNeedsStatefulId,
   gpuiReportFailure as report,
   gpuiStorage,
@@ -472,9 +476,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           vis: 'pub',
           name: b.propIds[i]!,
           type:
-            p.empty === 'fallback'
-              ? rType('Option', [rType('Option', [ty(p.type)])])
-              : ty(p.type),
+            p.empty === 'fallback' ? rType('Option', [rType('Option', [ty(p.type)])]) : ty(p.type),
         })),
       },
     },
@@ -2630,7 +2632,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
             fields: body.props.map((p, i) => {
               const id = b.propIds[i]!;
               if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
-              const makeDefaultVal = () => x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
+              const makeDefaultVal = () =>
+                x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
               const prevVal = types.copy(p.type)
                 ? rField(rPath('prev'), id)
                 : rMethod(rField(rPath('prev'), id), 'clone');
@@ -3187,7 +3190,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const globalPointers = rootConnections.filter(
       (c) => Boolean(c.scope) && NATIVE_GLOBAL_POINTER_EVENTS.has(c.event)
     );
-    const button = gpuiElementButtonRole(el, root, presses, caps);
+    const button = gpuiActivationSurface(el, root, presses, caps);
+    const role = gpuiElementRole(el, root, presses, caps);
+    const namedByContent = gpuiNamedByContent(root, role, caps);
+    const clicks = gpuiClicks(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
     const children = geometryView
@@ -3215,7 +3221,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               pat: rIdent(name),
               init: rCall('Str::from', [b.value(child.value, 'self').e]),
             });
-            if (button || inButton) {
+            if (namedByContent || inButton) {
               labels.push(name);
               return { multi: false, expr: rPath(name) };
             }
@@ -3226,19 +3232,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
           }
           return {
             multi: false,
-            expr: { kind: 'block', block: element(child, false, button || inButton) },
+            expr: { kind: 'block', block: element(child, false, namedByContent || inButton) },
           };
         });
-    const label = labels.slice(named);
+    const label = namedByContent ? labels.slice(named) : [];
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
-    if (gpuiNeedsStatefulId(el, root, button, caps) || (root && pointerConnections.length > 0)) {
+    if (gpuiNeedsStatefulId(el, root, presses, caps) || (root && pointerConnections.length > 0)) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
-      if (button || el.tag === 'section')
-        base = rMethod(base, 'role', [rPath(button ? 'g::Role::Button' : 'g::Role::Section')]);
+      if (role) base = rMethod(base, 'role', [rPath(`g::Role::${role}`)]);
     }
     const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
@@ -3310,7 +3315,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       return inputs;
     };
     if (!scoped) {
-      lines.push(...applyGpuiPreChildCapabilities(b, el, root, button, label, caps));
+      lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps));
       lines.push(
         ...bindGpuiElementEvents(
           b,
@@ -3318,7 +3323,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           root,
           button,
           disabledFn,
-          presses,
+          clicks,
           caps,
           localKeyDowns,
           (conns) => eventStatements('key.down', conns)
@@ -3326,19 +3331,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
       lines.push(...pointerInputs());
     } else {
-      if (button && label.length)
-        lines.push(
-          setNode(
-            rMethod(node, 'aria_label', [
-              label.length === 1
-                ? rMethod(rPath(label[0]!), 'clone')
-                : rMethod(
-                    { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
-                    'concat'
-                  ),
-            ])
-          )
-        );
+      lines.push(...applyGpuiAccessible(b, root, label, caps));
       if (el.style) {
         const resolveCall = (resolver: Expr): Stmt[] => [
           { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
@@ -3420,11 +3413,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const inputs: Stmt[] = [];
       if (button && !el.tabIndex)
         inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
-      const clicks = [...presses.map((c) => c.fn), ...(el.activate ? [el.activate] : [])];
       if (clicks.length) {
         const unavailable: Expr[] = [
           ...(scoped ? [inactive(rPath('view'))] : []),
-          ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
+          ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
         ];
         const guard: Stmt[] = unavailable.length
           ? [
@@ -3456,8 +3448,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
       }
       inputs.push(...pointerInputs());
-      if (el.disabled) {
-        lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
+      if (disabledFn) {
+        lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(disabledFn, 'self').e });
         if (inputs.length)
           lines.push(
             stmt({

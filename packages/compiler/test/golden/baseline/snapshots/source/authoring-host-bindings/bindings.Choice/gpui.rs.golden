@@ -1,0 +1,219 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {}
+
+    #[derive(Clone, Debug)]
+    pub struct ChoiceProps {
+        pub label: String,
+        pub disabled: bool,
+    }
+
+    impl ChoiceProps {
+        pub fn new() -> Self {
+            Self {
+                label: String::from("Remember me"),
+                disabled: false,
+            }
+        }
+    }
+
+    impl Default for ChoiceProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ChoiceProjection {
+        checked: bool,
+        mounts: f64,
+    }
+
+    impl ChoiceProjection {
+        pub fn checked(&self) -> bool {
+            self.checked
+        }
+
+        pub fn mounts(&self) -> f64 {
+            self.mounts
+        }
+    }
+
+    pub struct Choice {
+        props: ChoiceProps,
+        appearance: Option<Box<dyn Fn(&ChoiceProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: f64,
+    }
+
+    impl Choice {
+        pub fn mount(
+            props: ChoiceProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            Ok(app.new(|cx| {
+                let field_0 = false;
+                let field_1 = 0.0;
+                let weak = cx.weak_entity();
+                cx.defer(move |app| {
+                    if let Some(owner) = weak.upgrade() {
+                        owner.update(app, |owner: &mut Self, cx| {
+                            p::dispatch_action(
+                                true,
+                                owner,
+                                cx,
+                                move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                                |_, _| {},
+                            );
+                        });
+                    }
+                });
+                Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    field_1,
+                }
+            }))
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&ChoiceProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.appearance.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {}
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        pub fn projection(&self) -> ChoiceProjection {
+            ChoiceProjection {
+                checked: self.field_0,
+                mounts: self.field_1,
+            }
+        }
+
+        pub fn set_props(&mut self, props: ChoiceProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            let changed = self.props.label != props.label || self.props.disabled != props.disabled;
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let __prev_0 = self.field_0;
+            self.field_0 = !self.field_0;
+            if __prev_0 != self.field_0 {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let __prev_1 = self.field_1;
+            self.field_1 = self.field_1 + 1.0;
+            if p::diff_f64(__prev_1, self.field_1) {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+    }
+
+    impl g::Render for Choice {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.props.label.as_str());
+            let mut node = g::div()
+                .id(("Choice", cx.entity_id()))
+                .role(g::Role::CheckBox);
+            node = node.aria_toggled(if self.field_0 {
+                g::Toggled::True
+            } else {
+                g::Toggled::False
+            });
+            node = node.aria_label(text_1.clone());
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.disabled;
+            if !disabled {
+                node = node.tab_index(0);
+                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    if view.props.disabled {
+                        return;
+                    }
+                    p::dispatch_action(
+                        true,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_5(__pui_c),
+                        |_, _| {},
+                    );
+                }));
+            }
+            node = node.child(text_1);
+            p::button_availability(node, disabled)
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

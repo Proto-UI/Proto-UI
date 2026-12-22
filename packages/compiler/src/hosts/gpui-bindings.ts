@@ -13,7 +13,7 @@ import {
   type HtmlView,
 } from '../ir.ts';
 import type { BodyAnalysis } from '../middle.ts';
-import { hasButtonRole } from '../targets/gpui-admission.ts';
+import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
 import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
 import {
   rBin,
@@ -85,12 +85,13 @@ export const gpuiStorage: RustStorageBinding = {
 export interface GpuiCapabilities {
   readonly focus: boolean;
   readonly styled: boolean;
-  readonly accessible: CapabilityUse | undefined;
+  readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleDisabled: string | undefined;
+  readonly accessibleBusy: string | undefined;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
@@ -130,6 +131,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleDisabled: capInput(accessible, 'disabled'),
+    accessibleBusy: capInput(accessible, 'busy'),
     styleRules,
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
@@ -261,29 +263,52 @@ export function gpuiEntityStorage(
 export function gpuiNeedsStatefulId(
   el: HtmlView,
   root: boolean,
-  button: boolean,
+  presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ): boolean {
   return (
-    button ||
-    el.tag === 'section' ||
-    (root &&
-      (caps.focus ||
-        Boolean(caps.boundary) ||
-        Boolean(caps.accessibleName) ||
-        Boolean(caps.accessiblePressed) ||
-        Boolean(caps.accessibleChecked) ||
-        Boolean(caps.accessibleSelected)))
+    isActivationSurface(el, root ? caps.accessible : undefined, presses) ||
+    gpuiElementRole(el, root, presses, caps) !== undefined ||
+    (root && (caps.focus || Boolean(caps.boundary)))
   );
 }
 
-export function gpuiElementButtonRole(
+export const gpuiElementRole = (
+  el: HtmlView,
+  root: boolean,
+  presses: readonly EventConnection[],
+  caps: GpuiCapabilities
+) => gpuiRole(el, root ? caps.accessible : undefined, presses);
+
+/** Text under a button, or under a root that asks for it, names the element. */
+export const gpuiNamedByContent = (
+  root: boolean,
+  role: ReturnType<typeof gpuiRole>,
+  caps: GpuiCapabilities
+): boolean =>
+  role === 'Button' ||
+  (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true);
+
+/** Entries a click runs: declared presses, element activation, and an accessible activation that
+ * no press already commits. AccessKit clicks arrive through the same listener. */
+export const gpuiClicks = (
+  el: HtmlView,
+  root: boolean,
+  presses: readonly EventConnection[],
+  caps: GpuiCapabilities
+): string[] => [
+  ...presses.map((connection) => connection.fn),
+  ...(el.activate ? [el.activate] : []),
+  ...(root && caps.accessible?.callback && !presses.length ? [caps.accessible.callback] : []),
+];
+
+export function gpuiActivationSurface(
   el: HtmlView,
   root: boolean,
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ): boolean {
-  return hasButtonRole(el, root ? caps.accessible : undefined, presses);
+  return isActivationSurface(el, root ? caps.accessible : undefined, presses);
 }
 
 export function gpuiDisabledFn(
@@ -315,16 +340,13 @@ function applyGpuiTokens(tokens: Expr): Stmt[] {
   ];
 }
 
-/** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
-export function applyGpuiPreChildCapabilities(
+/** Bind the root's accessible state and name; a name comes from the element's own text otherwise. */
+export function applyGpuiAccessible(
   b: RustBody,
-  el: HtmlView,
   root: boolean,
-  button: boolean,
   label: readonly string[],
   caps: GpuiCapabilities
 ): Stmt[] {
-  const self = rPath('self');
   const lines: Stmt[] = [];
   if (root && caps.accessiblePressed) {
     lines.push(
@@ -395,7 +417,7 @@ export function applyGpuiPreChildCapabilities(
         rMethod(node, 'aria_label', [rCall('Str::from', [b.value(caps.accessibleName, 'self').e])])
       )
     );
-  } else if (button && label.length) {
+  } else if (label.length) {
     lines.push(
       setNode(
         rMethod(node, 'aria_label', [
@@ -409,6 +431,19 @@ export function applyGpuiPreChildCapabilities(
       )
     );
   }
+  return lines;
+}
+
+/** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
+export function applyGpuiPreChildCapabilities(
+  b: RustBody,
+  el: HtmlView,
+  root: boolean,
+  label: readonly string[],
+  caps: GpuiCapabilities
+): Stmt[] {
+  const self = rPath('self');
+  const lines = applyGpuiAccessible(b, root, label, caps);
   if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e));
   if (root) {
     for (const rule of caps.styleRules) {
@@ -546,7 +581,7 @@ export function bindGpuiElementEvents(
   root: boolean,
   button: boolean,
   disabledFn: string | undefined,
-  presses: readonly EventConnection[],
+  clicks: readonly string[],
   caps: GpuiCapabilities,
   keyDowns: readonly EventConnection[] = [],
   renderKeyDownStmts?: (connections: readonly EventConnection[]) => Stmt[]
@@ -564,7 +599,7 @@ export function bindGpuiElementEvents(
   const inputs: Stmt[] = [];
   if (button && !el.tabIndex)
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
-  if (presses.length || el.activate) {
+  if (clicks.length) {
     const listener: Expr = {
       kind: 'closure',
       params: [
@@ -576,11 +611,7 @@ export function bindGpuiElementEvents(
       body: {
         kind: 'block',
         block: {
-          stmts: [
-            ...guard(),
-            ...presses.map((c) => dispatchGpuiEntry(b, c.fn)),
-            ...(el.activate ? [dispatchGpuiEntry(b, el.activate)] : []),
-          ],
+          stmts: [...guard(), ...clicks.map((fnId) => dispatchGpuiEntry(b, fnId))],
         },
       },
     };
@@ -667,16 +698,20 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
-/** Wrap the element with disabled availability and optional `g::deferred` portal presentation. */
+/** Wrap the element with busy and disabled state and optional `g::deferred` portal presentation. */
 export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
   disabledFn: string | undefined,
   caps: GpuiCapabilities
 ): Expr {
+  const announced: Expr =
+    root && caps.accessibleBusy
+      ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
+      : node;
   const available: Expr = disabledFn
-    ? rCall('p::button_availability', [node, rPath('disabled')])
-    : node;
+    ? rCall('p::button_availability', [announced, rPath('disabled')])
+    : announced;
   const portal = caps.overlay?.portal;
   if (!root || !portal) return available;
   return {

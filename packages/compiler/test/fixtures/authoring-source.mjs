@@ -184,3 +184,11 @@ export function authoredContextTaskSource() {
     'default'
   );
 }
+
+export function authoredHostBinding(name) {
+  return compileSource(
+    new URL('./authoring-host-bindings/bindings.proto.ts.txt', import.meta.url),
+    name,
+    name
+  );
+}

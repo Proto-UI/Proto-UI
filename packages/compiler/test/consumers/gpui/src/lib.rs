@@ -21,6 +21,7 @@ pub mod geometry_later;
 pub mod handwritten_badge;
 pub mod handwritten_empty;
 pub mod handwritten_toggle;
+pub mod host_bindings;
 pub mod keyed_loader;
 pub mod keyed_task_owner;
 pub mod lifecycle_counter;

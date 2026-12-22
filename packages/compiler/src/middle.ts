@@ -695,7 +695,12 @@ function selectCapability(
     return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
   for (const input of use.inputs) {
     if (binding.inputs && !binding.inputs.includes(input.name))
-      return `${target} does not implement ${use.kind} input ${input.name}.`;
+      return [
+        `${target} does not implement ${use.kind} input ${input.name}.`,
+        binding.hostLimits?.[input.name],
+      ]
+        .filter(Boolean)
+        .join(' ');
   }
   if (use.mode && binding.modes && !binding.modes.includes(use.mode))
     return `${target} does not implement ${use.kind} mode ${use.mode}.`;

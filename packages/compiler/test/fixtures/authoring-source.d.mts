@@ -23,6 +23,7 @@ export function authoredContextSource(): AuthoringResult;
 export function authoredContextCommitSource(): AuthoringResult;
 export function authoredContextNoteSource(): AuthoringResult;
 export function authoredKeyedTaskSource(): AuthoringResult;
+export function authoredHostBinding(name: string): AuthoringResult;
 export function authoredTaskPolicySource(): AuthoringResult;
 export function authoredVueTaskPolicySource(): AuthoringResult;
 export function authoredPairSource(): AuthoringResult;

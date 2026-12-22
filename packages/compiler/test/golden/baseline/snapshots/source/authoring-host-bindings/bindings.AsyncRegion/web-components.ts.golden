@@ -1,0 +1,72 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readBool, readText } from "@proto.ui/compiler/support/values";
+function text(loading_2: boolean): string {
+    return loading_2 ? "Loading" : "Ready";
+}
+class AsyncRegion extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label", "loading"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    get label(): string | undefined {
+        return this.#in_label;
+    }
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+    }
+    #in_loading: boolean | undefined;
+    get loading(): boolean | undefined {
+        return this.#in_loading;
+    }
+    set loading(value: boolean | undefined) {
+        this.#in_loading = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("role", "region");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const label = this.#in_label as unknown === undefined ? "Results" : readText(this.#in_label, "AsyncRegion.label");
+            const loading = this.#in_loading as unknown === undefined ? false : readBool(this.#in_loading, "AsyncRegion.loading");
+            _root.setAttribute("aria-label", label);
+            _root.setAttribute("aria-busy", loading ? "true" : "false");
+            text_2.data = text(loading);
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { AsyncRegion };

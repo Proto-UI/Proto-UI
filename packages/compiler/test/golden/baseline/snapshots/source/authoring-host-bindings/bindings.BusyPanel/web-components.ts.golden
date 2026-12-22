@@ -1,0 +1,58 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readBool } from "@proto.ui/compiler/support/values";
+class BusyPanel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["loading"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_loading: boolean | undefined;
+    get loading(): boolean | undefined {
+        return this.#in_loading;
+    }
+    set loading(value: boolean | undefined) {
+        this.#in_loading = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const loading = this.#in_loading as unknown === undefined ? false : readBool(this.#in_loading, "BusyPanel.loading");
+            _root.setAttribute("aria-busy", loading ? "true" : "false");
+            text_2.data = "Panel";
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { BusyPanel };

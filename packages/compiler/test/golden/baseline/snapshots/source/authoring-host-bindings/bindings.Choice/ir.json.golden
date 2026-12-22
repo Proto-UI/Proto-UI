@@ -1,0 +1,447 @@
+{
+  "version": 6,
+  "id": "Choice",
+  "name": "Choice",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+    "start": 1124,
+    "end": 2120
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+        "start": 1218,
+        "end": 1267
+      },
+      "default": {
+        "kind": "text",
+        "value": "Remember me"
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+        "start": 1275,
+        "end": 1320
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_checked:1",
+        "name": "checked",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1350,
+          "end": 1415
+        }
+      },
+      "init": "init_checked:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_mounts:3",
+        "name": "mounts",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1436,
+          "end": 1495
+        }
+      },
+      "init": "init_mounts:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+        "start": 1650,
+        "end": 1664
+      },
+      "inputs": [
+        {
+          "name": "checked",
+          "fn": "acc_checked:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1737,
+            "end": 1773
+          }
+        },
+        {
+          "name": "disabled",
+          "fn": "acc_disabled:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1779,
+            "end": 1823
+          }
+        }
+      ],
+      "meta": {
+        "role": "checkbox",
+        "nameFromContent": true
+      },
+      "callback": "act_toggle:8"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_checked:2",
+        "name": "init_checked",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1401,
+          "end": 1412
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1407,
+            "end": 1412
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_mounts:4",
+        "name": "init_mounts",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1485,
+          "end": 1492
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1491,
+            "end": 1492
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_mounted:5",
+        "name": "mounted",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1554,
+          "end": 1618
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_mounts:3",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_mounts:3"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1573,
+            "end": 1610
+          }
+        }
+      ],
+      "dependencies": [
+        "st_mounts:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "acc_checked:6",
+        "name": "acc_checked",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1765,
+          "end": 1772
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_checked:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_checked:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1765,
+            "end": 1772
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "acc_disabled:7",
+        "name": "acc_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1808,
+          "end": 1822
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1808,
+            "end": 1822
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_toggle:8",
+        "name": "toggle",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1893,
+          "end": 1956
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_checked:1",
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "state",
+              "id": "st_checked:1"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1912,
+            "end": 1948
+          }
+        }
+      ],
+      "dependencies": [
+        "st_checked:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_checked:9",
+        "name": "proj_checked",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 1997,
+          "end": 2004
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_checked:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_checked:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 1997,
+            "end": 2004
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_mounts:10",
+        "name": "proj_mounts",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 2038,
+          "end": 2044
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_mounts:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_mounts:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 2038,
+            "end": 2044
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:11",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 2088,
+          "end": 2109
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+            "start": 2088,
+            "end": 2109
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_mounted:5"
+  ],
+  "projections": [
+    {
+      "name": "checked",
+      "fn": "proj_checked:9"
+    },
+    {
+      "name": "mounts",
+      "fn": "proj_mounts:10"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:11",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+          "start": 2088,
+          "end": 2109
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
+      "start": 2068,
+      "end": 2111
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

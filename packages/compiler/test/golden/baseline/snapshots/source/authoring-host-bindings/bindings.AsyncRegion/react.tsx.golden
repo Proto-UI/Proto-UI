@@ -1,0 +1,19 @@
+import { readBool, readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface AsyncRegionProps {
+    readonly label?: string;
+    readonly loading?: boolean;
+}
+function text(loading_2: boolean): string {
+    return loading_2 ? "Loading" : "Ready";
+}
+function AsyncRegion(props: AsyncRegionProps) {
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "AsyncRegion.label") : "Results";
+    const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "AsyncRegion.loading") : false;
+    return createElement("div", {
+        role: "region",
+        "aria-label": label,
+        "aria-busy": loading ? "true" : "false"
+    }, text(loading));
+}
+export { AsyncRegion };

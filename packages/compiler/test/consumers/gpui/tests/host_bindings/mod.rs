@@ -1,0 +1,79 @@
+//! Root capabilities bound to native GPUI facilities: accessible roles, state and activation.
+
+use generated_gpui_consumer::host_bindings::{
+    async_region::{AsyncRegion, AsyncRegionProps},
+    busy_panel::{BusyPanel, BusyPanelProps},
+    choice::{Choice, ChoiceProps, ContextScope},
+};
+use gpui::{
+    accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, TestAppContext,
+    VisualTestContext, Window,
+};
+
+/// The node GPUI would push for this frame's root element.
+fn accessible(element: impl IntoElement) -> accesskit::Node {
+    let element = element.into_element();
+    let mut node = accesskit::Node::new(element.a11y_role().expect("the root reports a role"));
+    element.write_a11y_info(&mut node);
+    node
+}
+
+struct Surface(AnyView);
+impl Render for Surface {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root(cx: &mut TestAppContext) {
+    let props = |loading| AsyncRegionProps { label: "Results".into(), loading };
+    let window = cx.add_window(|_, _| AsyncRegion::new(props(false)));
+    let region = |cx: &mut TestAppContext| {
+        window.update(cx, |view, window, cx| accessible(view.render(window, cx))).unwrap()
+    };
+    let idle = region(cx);
+    assert_eq!((idle.role(), idle.label()), (accesskit::Role::Region, Some("Results")));
+    assert!(!idle.is_busy());
+    window.update(cx, |view, _, cx| view.set_props(props(true), cx)).unwrap();
+    assert!(region(cx).is_busy());
+    window.update(cx, |view, _, cx| view.set_props(props(false), cx)).unwrap();
+    assert!(!region(cx).is_busy());
+
+    // GPUI reports no node without a role, so an unnamed root is a group.
+    let panel = cx.add_window(|_, _| BusyPanel::new(BusyPanelProps { loading: true }));
+    let node = panel.update(cx, |view, window, cx| accessible(view.render(window, cx))).unwrap();
+    assert_eq!(node.role(), accesskit::Role::Group);
+    assert!(node.is_busy());
+}
+
+#[gpui::test]
+fn accessible_activation_toggles_a_named_checkbox_until_it_is_disabled(cx: &mut TestAppContext) {
+    let props = |disabled| ChoiceProps { label: "Remember me".into(), disabled };
+    let choice = cx.update(|app| Choice::mount(props(false), &ContextScope::default(), app)).unwrap();
+    let window = cx.add_window(|_, _| Surface(choice.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    let check = |ui: &mut VisualTestContext, toggled, disabled: bool| {
+        ui.run_until_parked();
+        let node = ui.update(|window, app| {
+            choice.update(app, |view, cx| accessible(view.render(window, cx)))
+        });
+        assert_eq!((node.role(), node.label()), (accesskit::Role::CheckBox, Some("Remember me")));
+        assert_eq!((node.toggled(), node.is_disabled()), (Some(toggled), disabled));
+        // Assistive technology activates through the click GPUI replays for this action.
+        assert_eq!(node.supports_action(accesskit::Action::Click), !disabled);
+    };
+    let click = |ui: &mut VisualTestContext| {
+        let inside = point(px(5.), px(5.));
+        ui.simulate_mouse_move(inside, None, Modifiers::default());
+        ui.simulate_click(inside, Modifiers::default());
+    };
+    check(&mut ui, accesskit::Toggled::False, false);
+    click(&mut ui);
+    check(&mut ui, accesskit::Toggled::True, false);
+    choice.update(&mut ui, |view, cx| view.set_props(props(true), cx));
+    check(&mut ui, accesskit::Toggled::True, true);
+    click(&mut ui);
+    check(&mut ui, accesskit::Toggled::True, true);
+    choice.read_with(&ui, |view, _| assert_eq!(view.projection().mounts(), 1.));
+}
