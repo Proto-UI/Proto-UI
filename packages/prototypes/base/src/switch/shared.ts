@@ -1,4 +1,8 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
 
 export type SwitchContextValue = {
   checked: boolean;
@@ -9,16 +13,31 @@ export type SwitchContextValue = {
   direction: 'ltr' | 'rtl';
 };
 
-// P-BASE-SWITCH-ANATOMY-FAMILY, P-BASE-SWITCH-FAMILY-ROLES
-// P-BASE-SWITCH-ROOT-CARDINALITY, P-BASE-SWITCH-THUMB-CARDINALITY
-// P-BASE-SWITCH-ROOT-CONTAINS-THUMB
 export const SWITCH_FAMILY = createAnatomyFamily('base-switch', {
   roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    thumb: { cardinality: { min: 0, max: '*' } },
+    root: {
+      states: {
+        checked: 'boolean',
+        disabled: 'boolean',
+        percentage: 'number',
+        dragging: 'boolean',
+      },
+      actions: { reset: [] },
+    },
+    thumb: {
+      states: {
+        checked: 'boolean',
+        percentage: 'number',
+        dragging: 'boolean',
+      },
+    },
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    thumb: { min: 0, max: '*' },
   },
   relations: [{ kind: 'contains', parent: 'root', child: 'thumb' }],
 });
 
-// P-BASE-SWITCH-CONTEXT-KEY
+export type SwitchFamily = typeof SWITCH_FAMILY extends AnatomyFamily<infer R> ? R : never;
 export const SWITCH_CONTEXT = createContextKey<SwitchContextValue>('base-switch');

@@ -1,5 +1,6 @@
 import {
   createAnatomyFamily as createCoreAnatomyFamily,
+  type AnatomyCardinality,
   type AnatomyFamilyDecl,
   type AnatomyPartView,
 } from './anatomy.ts';
@@ -80,7 +81,11 @@ function validateRoleSpec(roleName: string, raw: unknown): PartRole {
 
 export function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
-  spec: { roles: R }
+  spec: {
+    roles: R;
+    cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
+    relations?: AnatomyFamilyDecl['relations'];
+  }
 ): AnatomyFamily<R> {
   if (typeof debugName !== 'string' || debugName === '')
     throw new TypeError('[Authoring] anatomy family debugName must be a non-empty string');
@@ -92,9 +97,18 @@ export function createAnatomyFamily<const R extends PartRoles>(
   const coreRoles: AnatomyFamilyDecl['roles'] = {};
   for (const [roleName, roleSpec] of Object.entries(spec.roles)) {
     normalized[roleName] = validateRoleSpec(roleName, roleSpec);
-    coreRoles[roleName] = { cardinality: { min: 0, max: '*' } };
+    const cardinality = spec.cardinality?.[roleName as keyof R & string];
+    coreRoles[roleName] = {
+      cardinality: {
+        min: cardinality?.min ?? 0,
+        max: cardinality?.max ?? '*',
+      },
+    };
   }
-  const family = createCoreAnatomyFamily(debugName, { roles: coreRoles }) as AnatomyFamily<R>;
+  const family = createCoreAnatomyFamily(debugName, {
+    roles: coreRoles,
+    ...(spec.relations ? { relations: spec.relations } : {}),
+  }) as AnatomyFamily<R>;
   anatomySpecs.set(family, Object.freeze(normalized) as PartRoles);
   return family;
 }

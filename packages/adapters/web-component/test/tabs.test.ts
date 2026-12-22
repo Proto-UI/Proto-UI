@@ -58,4 +58,31 @@ describe('adapter-web-component: tabs content presence', () => {
     root.remove();
     await flushReconciliation();
   });
+
+  it('projects vertical aria-orientation and single tab stop on vertical TabsList', async () => {
+    AdaptToWebComponent(tabsRoot, { registerAs: 'x-wc-tabs-root-vertical' });
+    AdaptToWebComponent(tabsList, { registerAs: 'x-wc-tabs-list-vertical' });
+    AdaptToWebComponent(tabsTrigger, { registerAs: 'x-wc-tabs-trigger-vertical' });
+
+    const root = document.createElement('x-wc-tabs-root-vertical') as any;
+    setElementProps(root, { defaultValue: 'a', orientation: 'vertical' });
+    const list = document.createElement('x-wc-tabs-list-vertical');
+    const triggerA = document.createElement('x-wc-tabs-trigger-vertical') as HTMLElement;
+    setElementProps(triggerA, { value: 'a' });
+    const triggerB = document.createElement('x-wc-tabs-trigger-vertical') as HTMLElement;
+    setElementProps(triggerB, { value: 'b' });
+    list.append(triggerA, triggerB);
+    root.append(list);
+    document.body.appendChild(root);
+    try {
+      await flushReconciliation();
+      expect(list.getAttribute('role')).toBe('tablist');
+      expect(list.getAttribute('aria-orientation')).toBe('vertical');
+      expect(triggerA.tabIndex).toBe(0);
+      expect(triggerB.tabIndex).toBe(-1);
+    } finally {
+      root.remove();
+      await flushReconciliation();
+    }
+  });
 });

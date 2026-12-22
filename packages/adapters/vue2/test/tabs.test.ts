@@ -190,4 +190,38 @@ describe('adapter-vue2: base tabs compound protocol', () => {
       host.remove();
     }
   });
+
+  it('projects vertical aria-orientation on TabsList when root orientation is vertical', async () => {
+    const adapt = createVue2Adapter(Vue2RuntimeAny);
+    const Root = adapt(tabsRoot);
+    const List = adapt(tabsList);
+    const Trigger = adapt(tabsTrigger);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const App = Vue2Any.extend({
+      render(h: any) {
+        return h(Root, { attrs: { defaultValue: 'a', orientation: 'vertical' } }, [
+          h(List, { ref: 'list' }, [
+            h(Trigger, { attrs: { value: 'a' }, ref: 'triggerA' }, ['A']),
+            h(Trigger, { attrs: { value: 'b' }, ref: 'triggerB' }, ['B']),
+          ]),
+        ]);
+      },
+    });
+    const vm = new App().$mount();
+    host.appendChild(vm.$el);
+    try {
+      await flushVue2();
+      await flushVue2();
+      const refs = vm.$refs as Record<string, any>;
+      expect(refs.list?.$el.getAttribute('role')).toBe('tablist');
+      expect(refs.list?.$el.getAttribute('aria-orientation')).toBe('vertical');
+      expect(refs.triggerA?.$el.tabIndex).toBe(0);
+      expect(refs.triggerB?.$el.tabIndex).toBe(-1);
+    } finally {
+      vm.$destroy();
+      host.remove();
+      await flushVue2();
+    }
+  });
 });

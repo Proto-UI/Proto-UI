@@ -61,6 +61,8 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     trustedHostTypes: options.trustedHostTypes,
     capabilities: [
       'accessible',
+      'focusRoving',
+      'focusEntry',
       'control-label',
       'file-picker',
       'image-view',

@@ -1,77 +1,48 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { SWITCH_CONTEXT, SWITCH_FAMILY, type SwitchContextValue } from './shared';
-import type { SwitchThumbAsHookContract, SwitchThumbExposes, SwitchThumbProps } from './types';
+import type { SwitchThumbHookResult } from './types';
 
-function setupSwitchThumb(def: DefHandle<SwitchThumbProps, SwitchThumbExposes>): void {
-  // P-BASE-SWITCH-THUMB-ROLE-INDICATOR, P-BASE-SWITCH-THUMB-PROTOCOL-DEPENDENCY
-  // P-BASE-SWITCH-THUMB-CLAIM-ROLE, P-BASE-SWITCH-THUMB-SAME-DOMAIN
-  // P-BASE-SWITCH-THUMB-INDICATOR
-  def.anatomy.claim(SWITCH_FAMILY, { role: 'thumb' });
-  // P-BASE-SWITCH-THUMB-DERIVED-CHECKED
-  const checked = def.state.bool('checked', false);
-  // P-BASE-SWITCH-THUMB-DERIVED-DISABLED
-  const disabled = def.state.bool('disabled', false);
-  const percentage = def.state.numberRange('percentage', 0, { min: 0, max: 100 });
-  const dragging = def.state.bool('dragging', false);
-  const draggable = def.state.bool('draggable', false);
-  const direction = def.state.string('direction', 'ltr');
-
-  def.expose.state('checked', checked);
-  def.expose.state('percentage', percentage);
-  def.expose.state('dragging', dragging);
-
-  def.expose.method('isChecked', () => {
-    return checked.get();
-  });
-
-  const syncContext = (next: SwitchContextValue) => {
-    checked.set(!!next.checked, 'reason: switch thumb context checked sync');
-    disabled.set(!!next.disabled, 'reason: switch thumb context disabled sync');
-    percentage.set(next.percentage, 'reason: switch thumb Root display progress');
-    dragging.set(next.dragging, 'reason: switch thumb Root dragging');
-    draggable.set(next.draggable, 'reason: switch thumb Root enhancement');
-    direction.set(next.direction, 'reason: switch thumb Root direction');
-  };
-
-  // P-BASE-SWITCH-THUMB-CONTEXT-SUBSCRIBE, P-BASE-SWITCH-THUMB-CONTEXT-REQUIRED
-  // P-BASE-SWITCH-THUMB-DERIVED-CHECKED, P-BASE-SWITCH-THUMB-DERIVED-DISABLED
-  def.context.subscribe(SWITCH_CONTEXT, (_run, next) => {
-    syncContext(next);
-  });
-
-  def.lifecycle.onMounted((run) => {
-    syncContext(run.context.read(SWITCH_CONTEXT));
-  });
-
-  def.lifecycle.onUpdated((run) => {
-    syncContext(run.context.read(SWITCH_CONTEXT));
-  });
-}
-
-/*
- * P-BASE-SWITCH / P-BASE-SWITCH-THUMB criteria outside Switch-thumb-internal prototype syntax:
- * - P-BASE-SWITCH-THUMB-NO-VALUE-OWNER: absence of props and checkedChange is the implementation.
- * - P-BASE-SWITCH-THUMB-NO-EVENT-TARGET, P-BASE-SWITCH-THUMB-NOT-TARGET: absence of def.event usage is the implementation.
- * - P-BASE-SWITCH-THUMB-NO-FOCUS-TARGET: absence of asFocusable/focusSelf is the implementation.
- * - P-BASE-SWITCH-THUMB-PRESENTATIONAL-A11Y: absence of asAccessible() control syntax is the implementation.
- * - P-BASE-SWITCH-THUMB-NO-FORM-INTEGRATION: no form-associated props are accepted.
- * - P-BASE-SWITCH-THUMB-NO-VISUAL-VARIANT-CORE: visual parameters are owned by downstream styled prototypes.
- */
-
-// P-BASE-SWITCH-THUMB-AUTHORING-ENTRIES
-export const asSwitchThumb = defineAsHook<
-  SwitchThumbProps,
-  SwitchThumbExposes,
-  SwitchThumbAsHookContract
->({
+export const asSwitchThumb: AsHook<SwitchThumbHookResult> = defineAsHook<SwitchThumbHookResult>({
   name: 'as-switch-thumb',
-  setup: setupSwitchThumb,
+  setup(def) {
+    def.anatomy.claim(SWITCH_FAMILY, { role: 'thumb' });
+    const checked = def.state.define<boolean>('checked', { initialize: () => false });
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const percentage = def.state.define<number>('percentage', {
+      initialize: () => 0,
+      constraints: { min: 0, max: 100 },
+    });
+    const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
+    const draggable = def.state.define<boolean>('draggable', { initialize: () => false });
+    const direction = def.state.define<'ltr' | 'rtl'>('direction', { initialize: () => 'ltr' });
+    const context = def.context.consume(SWITCH_CONTEXT);
+    const syncContext = def.action('syncContext', (run) => {
+      const next: SwitchContextValue = run.get(context);
+      run.set(checked, next.checked);
+      run.set(disabled, next.disabled);
+      run.set(percentage, next.percentage);
+      run.set(dragging, next.dragging);
+      run.set(draggable, next.draggable);
+      run.set(direction, next.direction);
+    });
+    def.observe(context, syncContext);
+    def.lifecycle.onCreated(syncContext);
+
+    const isChecked = def.action('isChecked', (run) => run.get(checked));
+    def.expose.state('checked', checked);
+    def.expose.state('percentage', percentage);
+    def.expose.state('dragging', dragging);
+    def.expose.action('isChecked', isChecked);
+    return { checked, percentage, dragging, isChecked, disabled, draggable, direction };
+  },
 });
 
 const switchThumb = definePrototype({
   name: 'base-switch-thumb',
-  setup: setupSwitchThumb,
+  setup() {
+    asSwitchThumb();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default switchThumb;

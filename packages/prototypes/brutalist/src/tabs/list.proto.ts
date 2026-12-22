@@ -29,12 +29,19 @@ const tabsList = definePrototype<BrutalistTabsListProps, BrutalistTabsListExpose
     const orientation = def.state.enum('brutalistTabsListVisualOrientation', 'horizontal', {
       options: ['horizontal', 'vertical'],
     });
-    def.context.subscribe(TABS_CONTEXT, (_run, next) => {
-      orientation.set(next.orientation, 'reason: observe Base Tabs orientation for paint');
+    def.context.trySubscribe(TABS_CONTEXT as never, (_run, next) => {
+      orientation.set(
+        (next as { orientation: 'horizontal' | 'vertical' }).orientation,
+        'reason: observe Base Tabs orientation for paint'
+      );
     });
     def.lifecycle.onMounted((run) => {
       orientation.set(
-        run.context.read(TABS_CONTEXT).orientation,
+        (
+          run.context.tryRead(TABS_CONTEXT as never) as {
+            orientation: 'horizontal' | 'vertical';
+          }
+        ).orientation,
         'reason: observe Base Tabs orientation for paint'
       );
     });

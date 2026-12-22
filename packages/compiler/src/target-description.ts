@@ -80,6 +80,8 @@ const web = {
     ...translated('Publish focus and focus-visible from the active surface.'),
     needsSyncRecord: true,
   },
+  focusRoving: translated('Coordinate ordered focus members and keyboard navigation.'),
+  focusEntry: translated('Delegate focus entry to tabbable descendants or self fallback.'),
   accessible: translated('Project semantic state and activation to the root surface.'),
   trigger: {
     ...emulated('Share one activation surface across logical owners.'),
@@ -130,6 +132,8 @@ const gpui = {
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native, inputs: [], metadata: [] },
+  focusRoving: missing('There is no ordered focus-roving group runtime.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: ['name', 'pressed', 'disabled', 'checked', 'selected', 'busy'],
@@ -172,6 +176,8 @@ const flutter = {
   'image-view': { ...native, callback: 'none' },
   'file-picker': missing('There is no native file selection binding.'),
   focus: native,
+  focusRoving: missing('There is no ordered focus-roving group binding.'),
+  focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
     ...native,
     inputs: [

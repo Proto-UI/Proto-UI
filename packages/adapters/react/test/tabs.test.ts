@@ -139,4 +139,30 @@ describe('adapter-react: base tabs compound protocol', () => {
       await Promise.resolve();
     }
   });
+
+  it('projects vertical aria-orientation on TabsList when root orientation is vertical', async () => {
+    const root = createMountedReactAdapter(tabsRoot, {
+      defaultValue: 'a',
+      orientation: 'vertical',
+    });
+    const list = createMountedReactAdapterInto(tabsList, appendHost(root.root as HTMLElement), {});
+    const triggerA = createMountedReactAdapterInto(tabsTrigger, appendHost(list.root!), {
+      value: 'a',
+    });
+    const triggerB = createMountedReactAdapterInto(tabsTrigger, appendHost(list.root!), {
+      value: 'b',
+    });
+    try {
+      expect(list.root?.getAttribute('role')).toBe('tablist');
+      expect(list.root?.getAttribute('aria-orientation')).toBe('vertical');
+      expect(triggerA.root?.tabIndex).toBe(0);
+      expect(triggerB.root?.tabIndex).toBe(-1);
+    } finally {
+      triggerB.unmount();
+      triggerA.unmount();
+      list.unmount();
+      root.unmount();
+      await Promise.resolve();
+    }
+  });
 });

@@ -144,6 +144,11 @@
       "reason": "Focused PR guard for PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering, GPUI fail-closed), live 4-Web-target execution, bare-slot passive DOM preservation, Adapter parity, and 0.3 bridged asHook interoperability for Base AsyncRegion, Surface, and Text."
     },
     {
+      "file": "packages/compiler/test/base-slice2-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-1 Slice 2: independent Base Switch, Tabs, and Collapsible authoring source production, anatomy metadata validation, strict four-Web lowering, and GPUI fail-closed diagnostics."
+    },
+    {
       "file": "packages/compiler/test/base-wave4a-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-1 Wave 4A: per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest GPUI/Flutter status, React Adapter vs Compiled React parity, and 0.3 bridged asHook interoperability for Base Text, LiveRegion, and Label."
