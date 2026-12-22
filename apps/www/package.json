@@ -4,6 +4,8 @@
   "version": "0.0.1",
   "scripts": {
     "generate:proto-ui-style": "node ./scripts/generate-cli-init-docs.mjs && node ../../packages/cli/bin/proto-ui.js theme shadcn --out ./src/styles/shadcn-theme.css && node ./scripts/generate-website-prototype-tokens.mjs && node ../../packages/cli/bin/proto-ui.js style --out ./src/styles/proto-ui-style.css --theme-import ./shadcn-theme.css --tokens-import ./proto-ui-tokens.generated.css",
+    "generate:compiled": "node ./scripts/generate-compiled-components.mjs",
+    "check:compiled": "node ./scripts/generate-compiled-components.mjs --check",
     "generate:prototype-tokens": "corepack pnpm@10.32.1 run generate:proto-ui-style",
     "generate:setup:shadcn:cli": "proto-ui shadcn --styles-dir ./src/styles",
     "generate:proto-ui-tokens:cli": "corepack pnpm@10.32.1 --dir ../.. --filter @proto.ui/cli build && node ./scripts/generate-website-prototype-tokens.mjs",
@@ -51,6 +53,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.8",
+    "@proto.ui/compiler": "workspace:*",
     "@types/mdast": "^4.0.0",
     "mdast-util-mdx": "^3.0.0",
     "playwright-core": "1.58.2",

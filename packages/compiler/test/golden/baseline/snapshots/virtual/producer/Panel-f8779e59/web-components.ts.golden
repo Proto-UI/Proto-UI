@@ -14,6 +14,16 @@ class Panel extends HTMLElement {
         this.#in_kind = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        kind: ("first" | "second") | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "kind"))
+            this.kind = $nextProps["kind"] as ("first" | "second") | undefined;
+        else if (this.#in_kind !== undefined) {
+            this.#in_kind = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

@@ -3231,11 +3231,24 @@ function sourceValueSemantics(value: HookSourceValue | null | undefined): Semant
   }
   if (value.kind === 'callable') return null;
   if (value.kind === 'result') {
-    // State handles are exposed under the runtime's `stateHandles` member. Do
-    // not flatten them onto the result itself: `hook.required` is not the same
-    // path as `hook.stateHandles.required`. The member resolver materializes
-    // the nested map when that path is actually read.
-    return null;
+    // 0.3 hooks expose state handles under `.stateHandles` (not flattened onto
+    // the result). 0.4 `@proto.ui/core/authoring` hooks define states via
+    // `def.state.define(...)` (`variant === 'define'`) and return handles
+    // directly on the hook result object.
+    let hasAuthoringState = false;
+    for (const state of value.stateHandles.values()) {
+      if (state.variant === 'define') {
+        hasAuthoringState = true;
+        break;
+      }
+    }
+    if (!hasAuthoringState) return null;
+    const map: SemanticMap = new Map();
+    for (const [name, state] of value.stateHandles) {
+      const semantic = sourceStateSemantic(state);
+      if (semantic) map.set(name, semantic);
+    }
+    return map.size > 0 ? map : null;
   }
   const map: SemanticMap = new Map();
   for (const [name, member] of value.members) {
@@ -5577,23 +5590,166 @@ function collectRuleVariantTokens(
   const intentProp = config.properties.find(
     (prop) => ts.isPropertyAssignment(prop) && getPropertyName(prop.name) === 'intent'
   );
-  if (
-    !whenProp ||
-    !intentProp ||
-    !ts.isPropertyAssignment(whenProp) ||
-    !ts.isPropertyAssignment(intentProp)
-  ) {
+  const styleProp = config.properties.find(
+    (prop) => ts.isPropertyAssignment(prop) && getPropertyName(prop.name) === 'style'
+  );
+  if (!whenProp || !ts.isPropertyAssignment(whenProp)) return;
+
+  if (intentProp && ts.isPropertyAssignment(intentProp)) {
+    const chains = analyzeWhenVariants(whenProp.initializer, scope);
+    if (chains.length === 0) return;
+
+    const intentTokens = collectTwTokens(intentProp.initializer, scope, exposures);
+    for (const chain of chains) {
+      const prefix = chain.join(':');
+      for (const token of intentTokens) tokens.add(`${prefix}:${token}`);
+    }
     return;
   }
 
-  const chains = analyzeWhenVariants(whenProp.initializer, scope);
-  if (chains.length === 0) return;
+  if (styleProp && ts.isPropertyAssignment(styleProp)) {
+    const chains = analyzeAuthoringWhenVariants(whenProp.initializer, scope);
+    if (chains.length === 0) return;
 
-  const intentTokens = collectTwTokens(intentProp.initializer, scope, exposures);
-  for (const chain of chains) {
-    const prefix = chain.join(':');
-    for (const token of intentTokens) tokens.add(`${prefix}:${token}`);
+    const styleTokens = resolveExpression(styleProp.initializer, scope).strings.flatMap(
+      splitTokens
+    );
+    for (const chain of chains) {
+      const prefix = chain.join(':');
+      for (const token of styleTokens) tokens.add(`${prefix}:${token}`);
+    }
   }
+}
+
+function analyzeAuthoringWhenVariants(node: ts.Node, scope: CollectorScope): string[][] {
+  const callback = unwrapTransparent(node);
+  if (!ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return [];
+  const parameter = callback.parameters[0];
+  if (
+    !parameter ||
+    !ts.isIdentifier(parameter.name) ||
+    parameter.initializer ||
+    parameter.dotDotDotToken
+  ) {
+    return [];
+  }
+  const receiver = parameter.name.text;
+  let body: ts.Node = callback.body;
+  if (ts.isBlock(body)) {
+    if (body.statements.length !== 1 || !ts.isReturnStatement(body.statements[0])) return [];
+    if (!body.statements[0].expression) return [];
+    body = body.statements[0].expression;
+  }
+
+  const readGetTarget = (expr: ts.Node): ts.Expression | null => {
+    const unwrapped = unwrapTransparent(expr);
+    if (
+      !ts.isCallExpression(unwrapped) ||
+      unwrapped.arguments.length !== 1 ||
+      !ts.isPropertyAccessExpression(unwrapped.expression) ||
+      unwrapped.expression.name.text !== 'get'
+    ) {
+      return null;
+    }
+    const owner = unwrapTransparent(unwrapped.expression.expression);
+    if (!ts.isIdentifier(owner) || owner.text !== receiver) return null;
+    return unwrapped.arguments[0]!;
+  };
+
+  const groups: string[][] = [];
+  let incomplete = false;
+
+  const visitLeaf = (expr: ts.Node, negated: boolean): void => {
+    if (incomplete) return;
+    const current = unwrapTransparent(expr);
+    if (
+      ts.isPrefixUnaryExpression(current) &&
+      current.operator === ts.SyntaxKind.ExclamationToken
+    ) {
+      visitLeaf(current.operand, !negated);
+      return;
+    }
+    if (ts.isBinaryExpression(current)) {
+      if (current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && !negated) {
+        visitLeaf(current.left, false);
+        visitLeaf(current.right, false);
+        return;
+      }
+      if (
+        (current.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+          current.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken) &&
+        !negated
+      ) {
+        const isNotEq = current.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken;
+        const leftTarget = readGetTarget(current.left);
+        const rightTarget = readGetTarget(current.right);
+        const target = leftTarget ?? rightTarget;
+        const literal = leftTarget
+          ? unwrapTransparent(current.right)
+          : unwrapTransparent(current.left);
+        if (!target || !ts.isExpression(literal)) {
+          incomplete = true;
+          return;
+        }
+        const semantics = resolveStateHandleSemantics(target, scope);
+        if (semantics.length === 0) {
+          incomplete = true;
+          return;
+        }
+        const effectiveExpected: ts.Expression | undefined = isNotEq
+          ? literal.kind === ts.SyntaxKind.TrueKeyword
+            ? ts.factory.createFalse()
+            : literal.kind === ts.SyntaxKind.FalseKeyword
+              ? ts.factory.createTrue()
+              : undefined
+          : literal;
+        if (!effectiveExpected) {
+          incomplete = true;
+          return;
+        }
+        const variants = semantics
+          .map((semantic) => resolveStateEqVariant(semantic, effectiveExpected, scope))
+          .filter((variant): variant is string => Boolean(variant));
+        if (variants.length === 0) {
+          incomplete = true;
+          return;
+        }
+        groups.push([...new Set(variants)]);
+        return;
+      }
+      incomplete = true;
+      return;
+    }
+    const target = readGetTarget(current);
+    if (!target) {
+      incomplete = true;
+      return;
+    }
+    const semantics = resolveStateHandleSemantics(target, scope);
+    if (semantics.length === 0) {
+      incomplete = true;
+      return;
+    }
+    const expected = negated ? ts.factory.createFalse() : ts.factory.createTrue();
+    const variants = semantics
+      .map((semantic) => resolveStateEqVariant(semantic, expected, scope))
+      .filter((variant): variant is string => Boolean(variant));
+    if (variants.length === 0) {
+      incomplete = true;
+      return;
+    }
+    groups.push([...new Set(variants)]);
+  };
+
+  visitLeaf(body, false);
+  if (incomplete || groups.length === 0) return [];
+  let chains: string[][] = [[]];
+  for (const group of groups) {
+    chains = chains.flatMap((chain) => group.map((variant) => [...chain, variant]));
+  }
+  return chains
+    .map((chain) => canonicalizeLoweredVariants(chain))
+    .filter((chain) => chain.length > 0 && !chain.every(isNegativeDataVariant));
 }
 
 /**

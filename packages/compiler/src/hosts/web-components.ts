@@ -34,6 +34,8 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
 export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
   'accessible',
+  'focusRoving',
+  'focusEntry',
   'axis',
   'boundary',
   'control-label',
@@ -96,6 +98,7 @@ export function checkWebComponentsName(
     conflict ||
     htmlElementMembers().has(name) ||
     name === 'appearance' ||
+    name === 'setProps' ||
     reserved.includes(name)
   )
     unsupportedHostName(
@@ -390,6 +393,8 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
             use.kind === 'boundary' ||
             use.kind === 'control-label' ||
             use.kind === 'focus' ||
+            use.kind === 'focusRoving' ||
+            use.kind === 'focusEntry' ||
             use.kind === 'focusScope' ||
             use.kind === 'geometry' ||
             use.kind === 'hitParticipation' ||
@@ -1022,7 +1027,10 @@ export function webComponentsLocalBinding({
     publicOwner: {
       expression: id(owner),
       admit: (read, check, fallback) =>
-        call(values(fallback ? 'fallbackInputs' : 'acceptedInputs'), check ? [read, check] : [read]),
+        call(
+          values(fallback ? 'fallbackInputs' : 'acceptedInputs'),
+          check ? [read, check] : [read]
+        ),
       publishInput(name, publish) {
         publishers.set(name, [`publish${publishers.size}`, publish]);
       },
@@ -1174,8 +1182,7 @@ export function webComponentsLocalBinding({
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
-      if (rootSlot ? !slotNodes.has(view) : !elements.has(view))
-        refuse('this module shell');
+      if (rootSlot ? !slotNodes.has(view) : !elements.has(view)) refuse('this module shell');
       let scopedBody = body;
       if (hoistedRenderInputs.length) {
         const ownerStatement = body.findIndex(
@@ -2568,6 +2575,156 @@ export function webComponentsLocalBinding({
           ),
         ]),
       ];
+      const inputEffects = (name: string): ts.Statement[] => [
+        ...(syncs.length && !hoistedRenderInputs.length
+          ? [
+              stmt(
+                f.createCallChain(
+                  synchronizer,
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...(windowResets.length && name === 'renderItem'
+          ? [
+              stmt(
+                f.createCallChain(
+                  f.createPropertyAccessChain(
+                    opened,
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    'resetWindow'
+                  ),
+                  undefined,
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...(liveViewPublishes.length && name !== 'appearance' && name !== 'renderItem'
+          ? [
+              stmt(
+                f.createCallChain(
+                  f.createPropertyAccessChain(
+                    opened,
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    'publishView'
+                  ),
+                  undefined,
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...(schedules
+          ? [
+              stmt(
+                f.createCallChain(
+                  scheduler,
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
+        ...(inputObserver &&
+        name !== 'appearance' &&
+        name !== 'preferenceSource' &&
+        name !== 'materialProvider' &&
+        name !== 'instanceAssociations' &&
+        name !== 'puiTriggerParent' &&
+        name !== 'renderItem'
+          ? [
+              stmt(
+                f.createCallChain(
+                  f.createPropertyAccessChain(
+                    opened,
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    'observe'
+                  ),
+                  undefined,
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...(publishers.has(name)
+          ? [
+              stmt(
+                f.createCallChain(
+                  f.createPropertyAccessChain(
+                    opened,
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    publishers.get(name)![0]
+                  ),
+                  undefined,
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+      ];
+      const setPropsName = inputs.length ? names.take('setProps') : '';
+      const nextPropsName = inputs.length ? names.take('$nextProps') : '';
+      const inputRecordType = f.createTypeReferenceNode('Partial', [
+        f.createTypeLiteralNode(
+          inputs.map(({ name, type }) =>
+            f.createPropertySignature(undefined, propertyName(name), undefined, optional(type))
+          )
+        ),
+      ]);
+      const setProps = inputs.length
+        ? [
+            f.createMethodDeclaration(
+              undefined,
+              undefined,
+              setPropsName,
+              undefined,
+              undefined,
+              [param(nextPropsName, inputRecordType)],
+              voidType(),
+              block(
+                inputs.flatMap(({ name, type, field: key, setField }) => {
+                  const next = id(nextPropsName),
+                    present = call(member(id('Object'), 'hasOwn'), [
+                      next,
+                      f.createStringLiteral(name),
+                    ]),
+                    value = f.createElementAccessExpression(next, f.createStringLiteral(name));
+                  return [
+                    f.createIfStatement(
+                      present,
+                      stmt(
+                        f.createAssignment(
+                          member(f.createThis(), name),
+                          f.createAsExpression(value, optional(type))
+                        )
+                      ),
+                      f.createIfStatement(
+                        setField
+                          ? priv(setField)
+                          : f.createStrictInequality(priv(key), id('undefined')),
+                        block([
+                          ...(setField ? [assign(priv(setField), f.createFalse())] : []),
+                          assign(priv(key), id('undefined')),
+                          ...inputEffects(name),
+                        ])
+                      )
+                    ),
+                  ];
+                })
+              )
+            ),
+          ]
+        : [];
       return [
         ...types,
         f.createClassDeclaration(
@@ -2641,105 +2798,11 @@ export function webComponentsLocalBinding({
                 block([
                   ...(setField ? [assign(priv(setField), f.createTrue())] : []),
                   assign(priv(key), id('value')),
-                  ...(syncs.length && !hoistedRenderInputs.length
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            synchronizer,
-                            f.createToken(ts.SyntaxKind.QuestionDotToken),
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  ...(windowResets.length && name === 'renderItem'
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              'resetWindow'
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  ...(liveViewPublishes.length && name !== 'appearance' && name !== 'renderItem'
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              'publishView'
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  ...(schedules
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            scheduler,
-                            f.createToken(ts.SyntaxKind.QuestionDotToken),
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
-                  ...(inputObserver &&
-                  name !== 'appearance' &&
-                  name !== 'preferenceSource' &&
-                  name !== 'materialProvider' &&
-                  name !== 'instanceAssociations' &&
-                  name !== 'puiTriggerParent' &&
-                  name !== 'renderItem'
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              'observe'
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  // An open view publishes the write, like the existing emitter's setter.
-                  ...(publishers.has(name)
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              publishers.get(name)![0]
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
+                  ...inputEffects(name),
                 ])
               ),
             ]),
+            ...setProps,
             field('#root', optional(rootType)),
             field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
             ...shell,

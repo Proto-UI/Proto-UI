@@ -43,6 +43,30 @@ class Shelf extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        first: string | undefined;
+        second: string | undefined;
+        appearance: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "first"))
+            this.first = $nextProps["first"] as string | undefined;
+        else if (this.#in_first !== undefined) {
+            this.#in_first = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "second"))
+            this.second = $nextProps["second"] as string | undefined;
+        else if (this.#in_second !== undefined) {
+            this.#in_second = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ShelfView | undefined;
@@ -185,6 +209,23 @@ class Tally extends HTMLElement {
     set appearance(value: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined) {
         this.#in_appearance = value;
         this.#invalidate?.();
+    }
+    setProps_2($nextProps_2: Partial<{
+        label: string | undefined;
+        appearance: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "label"))
+            this.label = $nextProps_2["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "appearance"))
+            this.appearance = $nextProps_2["appearance"] as ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

@@ -59,6 +59,17 @@ class PassiveSelection extends HTMLElement {
         this.#invalidate?.();
         this.#view?.publish0();
     }
+    setProps($nextProps: Partial<{
+        selection: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "selection"))
+            this.selection = $nextProps["selection"] as string | undefined;
+        else if (this.#in_selection !== undefined) {
+            this.#in_selection = undefined;
+            this.#invalidate?.();
+            this.#view?.publish0();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PassiveSelectionView | undefined;

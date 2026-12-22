@@ -59,6 +59,30 @@ class HTMLSpanElement extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+        tone: string | undefined;
+        appearance: ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "tone"))
+            this.tone = $nextProps["tone"] as string | undefined;
+        else if (this.#in_tone !== undefined) {
+            this.#in_tone = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: HTMLSpanElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: HTMLSpanElementView | undefined;

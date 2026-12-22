@@ -16,6 +16,17 @@ class Panel extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        instanceAssociations: InstanceAssociations | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "instanceAssociations"))
+            this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
+        else if (this.#in_instanceAssociations !== undefined) {
+            this.#in_instanceAssociations = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #bind: ((root: Element | null) => void) | undefined;

@@ -54,6 +54,30 @@ class DeliveryBadge extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        connected: boolean | undefined;
+        caption: string | undefined;
+        appearance: ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "connected"))
+            this.connected = $nextProps["connected"] as boolean | undefined;
+        else if (this.#in_connected !== undefined) {
+            this.#in_connected = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "caption"))
+            this.caption = $nextProps["caption"] as string | undefined;
+        else if (this.#in_caption !== undefined) {
+            this.#in_caption = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: DeliveryBadgeView | undefined;

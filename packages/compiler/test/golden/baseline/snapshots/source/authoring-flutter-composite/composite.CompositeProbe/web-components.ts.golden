@@ -285,6 +285,72 @@ class CompositeProbe extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        gate: string | undefined;
+        leftNum: number | undefined;
+        rightNum: number | undefined;
+        leftText: string | undefined;
+        rightText: string | undefined;
+        optA: string | undefined;
+        optB: string | undefined;
+        ok: boolean | undefined;
+        appearance: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "gate"))
+            this.gate = $nextProps["gate"] as string | undefined;
+        else if (this.#in_gate !== undefined) {
+            this.#in_gate = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "leftNum"))
+            this.leftNum = $nextProps["leftNum"] as number | undefined;
+        else if (this.#in_leftNum !== undefined) {
+            this.#in_leftNum = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "rightNum"))
+            this.rightNum = $nextProps["rightNum"] as number | undefined;
+        else if (this.#in_rightNum !== undefined) {
+            this.#in_rightNum = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "leftText"))
+            this.leftText = $nextProps["leftText"] as string | undefined;
+        else if (this.#in_leftText !== undefined) {
+            this.#in_leftText = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "rightText"))
+            this.rightText = $nextProps["rightText"] as string | undefined;
+        else if (this.#in_rightText !== undefined) {
+            this.#in_rightText = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "optA"))
+            this.optA = $nextProps["optA"] as string | undefined;
+        else if (this.#in_optA !== undefined) {
+            this.#in_optA = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "optB"))
+            this.optB = $nextProps["optB"] as string | undefined;
+        else if (this.#in_optB !== undefined) {
+            this.#in_optB = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "ok"))
+            this.ok = $nextProps["ok"] as boolean | undefined;
+        else if (this.#in_ok !== undefined) {
+            this.#in_ok = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: CompositeProbeView | undefined;

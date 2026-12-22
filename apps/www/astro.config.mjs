@@ -2204,6 +2204,7 @@ export default defineConfig({
     optimizeDeps: {
       exclude: [
         '@proto.ui/core',
+        '@proto.ui/compiler',
         '@proto.ui/runtime',
         '@proto.ui/types',
         '@proto.ui/adapter-base',

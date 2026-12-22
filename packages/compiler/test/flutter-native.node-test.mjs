@@ -1444,6 +1444,16 @@ void main() {
     expect(() => handle.scores.add(5.0), throwsUnsupportedError);
     expect(handle.countChanges, 1.0);
 
+    // An invalid value with the same shape as the old generic sentinel retains prevValid.
+    await tester.pumpWidget(
+      wrap(FallbackProbe(key: key, size: 'lg', count: const Object(), range: null, scores: null)),
+    );
+    expect(handle.size, 'lg');
+    expect(handle.count, 42.0);
+    expect(handle.range, [1.0, 2.0]);
+    expect(handle.scores, [3.0, 4.5]);
+    expect(handle.countChanges, 1.0);
+
     // Explicit null retains prevValid and does not re-trigger observer
     await tester.pumpWidget(
       wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null)),

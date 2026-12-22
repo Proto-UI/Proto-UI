@@ -1,26 +1,15 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asToggle } from '@proto.ui/prototypes-base/toggle';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
-import type { BrutalistToggleExposes, BrutalistToggleProps, BrutalistToggleSize } from './types';
 
-const TOGGLE_BASE_TOKENS = [
-  'group/brutalist-toggle',
-  'rounded-base',
-  'border-2',
-  'border-black',
-  'bg-secondary-background',
-  'text-foreground',
-  'inline-flex',
-  'shrink-0',
-  'items-center',
-  'justify-center',
-  'gap-2',
-  'font-heading',
-  'font-bold',
-  'whitespace-nowrap',
-  'select-none',
-  'cursor-pointer',
-].join(' ');
+export type BrutalistToggleSize = 'default' | 'sm' | 'lg';
+export type BrutalistToggleVariant = 'default' | 'outline';
+
+const TOGGLE_VARIANTS = ['default', 'outline'] as const;
+const TOGGLE_SIZES = ['default', 'sm', 'lg'] as const;
+
+const TOGGLE_BASE_TOKENS =
+  'group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer';
 
 const SIZE_TOKENS: Record<BrutalistToggleSize, string> = {
   default: `${TOGGLE_BASE_TOKENS} h-10 min-w-10 px-3 text-sm`,
@@ -31,93 +20,76 @@ const SIZE_TOKENS: Record<BrutalistToggleSize, string> = {
 const ACTIVE_FRAME_TOKENS = 'shadow-[inset_0_0_0_2px_#000]';
 const ACTIVE_PRESSED_FRAME_TOKENS = 'shadow-[inset_0_0_0_2px_#000]';
 
-const toggle = definePrototype<BrutalistToggleProps, BrutalistToggleExposes>({
+const toggle = definePrototype({
   // P-BRUTALIST-TOGGLE-ENTRY
   name: 'brutalist-toggle',
   setup(def) {
-    // P-BRUTALIST-TOGGLE-SIZE-PROP
-    def.props.define({
-      variant: { type: 'enum', empty: 'fallback', options: ['default', 'outline'] },
-      size: { type: 'enum', empty: 'fallback', options: ['default', 'sm', 'lg'] },
-      active: { type: 'boolean', empty: 'fallback' },
-      defaultActive: { type: 'boolean', empty: 'fallback' },
-      disabled: { type: 'boolean', empty: 'fallback' },
-    });
-    // P-BRUTALIST-TOGGLE-DEFAULTS
-    def.props.setDefaults({
-      variant: 'default',
-      size: 'default',
-      defaultActive: false,
-      disabled: false,
-    });
-
     // P-BRUTALIST-TOGGLE-BASE-INHERITANCE
-    const inherited = asToggle();
-    const toggleState = inherited.stateHandles;
-    if (!toggleState) {
-      throw new Error('[brutalist-toggle] asToggle must project Toggle state handles.');
-    }
-    const { active, disabled, hovered, focusVisible, pressed } = toggleState;
+    const { active, disabled, hovered, focusVisible, pressed } = asToggle();
+
+    // P-BRUTALIST-TOGGLE-SIZE-PROP, P-BRUTALIST-TOGGLE-DEFAULTS
+    const props = def.props.define({
+      variant: { type: 'enum', options: TOGGLE_VARIANTS, default: 'default', empty: 'fallback' },
+      size: { type: 'enum', options: TOGGLE_SIZES, default: 'default', empty: 'fallback' },
+    });
 
     // P-BRUTALIST-TOGGLE-VISUAL-GRAMMAR
-    def.feedback.style.use(tw(TOGGLE_BASE_TOKENS));
-
-    (Object.keys(SIZE_TOKENS) as BrutalistToggleSize[]).forEach((size) => {
-      def.rule({
-        when: (w) => w.prop('size').eq(size),
-        intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),
-      });
+    def.rule({
+      when: () => true,
+      style: tw(TOGGLE_BASE_TOKENS),
     });
 
+    for (let i = 0; i < TOGGLE_SIZES.length; i++) {
+      const size = TOGGLE_SIZES[i]!;
+      def.rule({
+        when: (read) => read.get(props.size) === size,
+        style: tw(SIZE_TOKENS[size]),
+      });
+    }
+
     def.rule({
-      when: (w) => w.all(w.prop('variant').eq('outline'), w.state(active).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent')),
+      when: (read) => read.get(props.variant) === 'outline' && !read.get(active),
+      style: tw('bg-transparent'),
     });
 
     // P-BRUTALIST-TOGGLE-PAIR-INVARIANT — active pair
     def.rule({
-      when: (w) => w.state(active).eq(true),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground')),
+      when: (read) => read.get(active),
+      style: tw('bg-main text-main-foreground'),
     });
     // P-BRUTALIST-TOGGLE-ACTIVE-SIGNAL — an inset frame persists independently of color.
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(pressed).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(ACTIVE_FRAME_TOKENS)),
+      when: (read) => read.get(active) && !read.get(pressed),
+      style: tw(ACTIVE_FRAME_TOKENS),
     });
     // P-BRUTALIST-TOGGLE-INTERACTION — hover feedback (non-active)
     def.rule({
-      when: (w) =>
-        w.all(w.state(hovered).eq(true), w.state(active).eq(false), w.state(pressed).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground border-black')),
+      when: (read) => read.get(hovered) && !read.get(active) && !read.get(pressed),
+      style: tw('bg-muted text-foreground border-black'),
     });
     // P-BRUTALIST-TOGGLE-INTERACTION — press (non-active)
     def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(active).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground border-black')),
+      when: (read) => read.get(pressed) && !read.get(active),
+      style: tw('bg-main text-main-foreground border-black'),
     });
     // Keep the active inset marker and paired fill while pressed; no outer elevation applies.
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(pressed).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('border-black', ACTIVE_PRESSED_FRAME_TOKENS)),
+      when: (read) => read.get(active) && read.get(pressed),
+      style: tw('border-black', ACTIVE_PRESSED_FRAME_TOKENS),
     });
     // P-BRUTALIST-TOGGLE-INTERACTION — focus-visible
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(focusVisible),
+      style: tw(BRUTALIST_FOCUS_TOKENS),
     });
     // P-BRUTALIST-TOGGLE-INTERACTION — disabled
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
+      when: (read) => read.get(disabled),
+      style: tw(BRUTALIST_DISABLED_TOKENS),
     });
-    return inherited.render;
+
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export type {
-  BrutalistToggleProps,
-  BrutalistToggleExposes,
-  BrutalistToggleStateHandles,
-  BrutalistToggleAsHookContract,
-} from './types';
 export default toggle;

@@ -14,6 +14,16 @@ class Badge extends HTMLElement {
         this.#in_caption = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        caption: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "caption"))
+            this.caption = $nextProps["caption"] as string | undefined;
+        else if (this.#in_caption !== undefined) {
+            this.#in_caption = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

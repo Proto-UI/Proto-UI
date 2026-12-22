@@ -18,7 +18,13 @@ import type {
 } from '../demo-types';
 import { getPrototype } from '../registry';
 import type { HostMountLease } from '../runtimes/host-mount';
-import { ensurePreviewWcRegistered } from '../wc-registry';
+import {
+  applyCompiledPreviewWcProps,
+  clearCompiledPreviewWcSurface,
+  ensurePreviewWcRegistered,
+  getCompiledPreviewWcExposes,
+  isCompiledPreviewWc,
+} from '../wc-registry';
 import {
   EMPTY_DEMO_RENDER,
   abandonLease,
@@ -36,6 +42,7 @@ import {
 
 const wcSurfaceProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const wcRawProps = new WeakMap<HTMLElement, Record<string, unknown>>();
+const compiledWcIds = new WeakMap<HTMLElement, string>();
 
 export function renderDemoNodeWc(
   node: DemoChild,
@@ -71,8 +78,10 @@ export function renderDemoNodeWc(
     return;
   }
 
-  const proto = getPrototype(node.prototypeId);
-  const wcName = ensurePreviewWcRegistered(node.prototypeId, proto);
+  const compiled = isCompiledPreviewWc(node.prototypeId);
+  const wcName = compiled
+    ? ensurePreviewWcRegistered(node.prototypeId)
+    : ensurePreviewWcRegistered(node.prototypeId, getPrototype(node.prototypeId));
 
   const el = document.createElement(wcName);
   instances.push(el);
@@ -84,11 +93,16 @@ export function renderDemoNodeWc(
   };
   wcSurfaceProps.set(el, surfaceProps);
   wcRawProps.set(el, { ...(node.props ?? {}) });
-  setElementAssociations(el, associations.resolve(node.associations) ?? {});
-  setElementProps(el, {
-    ...(node.props ?? {}),
-    ...surfaceProps,
-  });
+  if (compiled) {
+    compiledWcIds.set(el, node.prototypeId);
+    applyCompiledPreviewWcProps(el, node.prototypeId, node.props ?? {}, surfaceProps);
+  } else {
+    setElementAssociations(el, associations.resolve(node.associations) ?? {});
+    setElementProps(el, {
+      ...(node.props ?? {}),
+      ...surfaceProps,
+    });
+  }
 
   // Materialize authored children before connecting the custom element so the
   // Web Component adapter can project slots or reject contentless children.
@@ -200,7 +214,9 @@ export async function renderDemoWc(
   lease: HostMountLease
 ): Promise<DemoRenderResult> {
   const { host, demo } = opt;
-  const { associations, dynamic, owner } = prepareDemoContext(demo);
+  const { associations, dynamic, owner } = prepareDemoContext(demo, {
+    isCompiled: isCompiledPreviewWc,
+  });
   let publicInstances: ReturnType<typeof createDemoPublicInstances> | undefined;
   let dynamicQueue: ReturnType<typeof createDynamicCommitQueue> | undefined;
   let dynamicCleanup = () => dynamic.dispose();
@@ -259,7 +275,10 @@ export async function renderDemoWc(
       if (!ownsLease(opt, lease)) return;
       const el = refs[ref] as DemoInstance & HTMLElement;
       if (!el) return;
-      const exposes = el.getExposes?.() ?? {};
+      const compiledId = compiledWcIds.get(el);
+      const exposes = compiledId
+        ? (getCompiledPreviewWcExposes(el, compiledId) ?? {})
+        : (el.getExposes?.() ?? {});
       const fn = resolvePath(exposes, path);
       if (typeof fn !== 'function') return;
       return fn(...args);
@@ -273,7 +292,10 @@ export async function renderDemoWc(
     getExposes(ref) {
       if (!ownsLease(opt, lease)) return;
       const el = refs[ref] as DemoInstance & HTMLElement;
-      return el?.getExposes?.();
+      if (!el) return undefined;
+      const compiledId = compiledWcIds.get(el);
+      if (compiledId) return getCompiledPreviewWcExposes(el, compiledId);
+      return el.getExposes?.();
     },
     removeProps(ref, names) {
       if (!ownsLease(opt, lease)) return;
@@ -290,7 +312,9 @@ export async function renderDemoWc(
       if (keys.length > 0 && keys.every(isDemoCallbackProp)) {
         // Removing only outward callbacks still withdraws their raw keys, but
         // does not request a Template commit on an unpresented portal view.
-        setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+        if (!compiledWcIds.has(el)) {
+          setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
+        }
         return;
       }
       api.setProps(ref, {});
@@ -312,6 +336,11 @@ export async function renderDemoWc(
       // DemoRuntimeApi updates are patches. The WC adapter deliberately accepts
       // full snapshots, so retain the authored props before projecting one.
       Object.assign(current, patch);
+      const compiledId = compiledWcIds.get(el);
+      if (compiledId) {
+        applyCompiledPreviewWcProps(el, compiledId, current, wcSurfaceProps.get(el) ?? {});
+        return;
+      }
       // Use the same public props channel as initial and keyed-child projection.
       // The instance's convenience setProps also requests an update; following
       // it with update would commit twice and could update a lease retired by
@@ -361,6 +390,8 @@ export async function renderDemoWc(
         steps.push(() => {
           wcRawProps.delete(element);
           wcSurfaceProps.delete(element);
+          compiledWcIds.delete(element);
+          clearCompiledPreviewWcSurface(element);
           const index = instances.indexOf(element);
           if (index >= 0) instances.splice(index, 1);
         });
@@ -376,11 +407,14 @@ export async function renderDemoWc(
     const document = host.ownerDocument;
     if (typeof authored === 'string' || authored.kind === 'text')
       return { authored, node: document.createTextNode(textValue(authored)), children: [] };
+    const isCompiled = authored.kind === 'proto' && isCompiledPreviewWc(authored.prototypeId);
     const element =
       authored.kind === 'box'
         ? document.createElement(authored.tag ?? 'div')
         : document.createElement(
-            ensurePreviewWcRegistered(authored.prototypeId, getPrototype(authored.prototypeId))
+            isCompiled
+              ? ensurePreviewWcRegistered(authored.prototypeId)
+              : ensurePreviewWcRegistered(authored.prototypeId, getPrototype(authored.prototypeId))
           );
     const record: WcOwnedNode = { authored, node: element, children: [] };
     element.setAttribute('data-demo-owner', owner);
@@ -394,8 +428,13 @@ export async function renderDemoWc(
       const surface = { surfaceClassName: authored.className, surfaceStyle: authored.surfaceStyle };
       wcSurfaceProps.set(element, surface);
       wcRawProps.set(element, { ...(authored.props ?? {}) });
-      setElementAssociations(element, associations.resolve(authored.associations) ?? {});
-      setElementProps(element, { ...(authored.props ?? {}), ...surface });
+      if (isCompiled) {
+        compiledWcIds.set(element, authored.prototypeId);
+        applyCompiledPreviewWcProps(element, authored.prototypeId, authored.props ?? {}, surface);
+      } else {
+        setElementAssociations(element, associations.resolve(authored.associations) ?? {});
+        setElementProps(element, { ...(authored.props ?? {}), ...surface });
+      }
     }
     element.setAttribute('data-demo-owner', owner);
     if (authored.ref) element.setAttribute('data-demo-ref', authored.ref);
@@ -521,14 +560,19 @@ export async function renderDemoWc(
       if (!current()) return record;
       wcRawProps.set(element, props);
       wcSurfaceProps.set(element, surface);
-      setElementAssociations(element, nextAssociations);
-      if (!current()) return record;
-      setElementProps(element, { ...props, ...surface });
-      // setChildren is a keyed author-value commit, not a forced render API.
-      // Keep delivery, association/style synchronization and descendant patching;
-      // omit only this redundant host update intent. Explicit public update/call
-      // paths and any independently scheduled Runtime work remain untouched.
-      if (current() && needsUpdate) (element as HTMLElement & DemoInstance).update?.();
+      const compiledId = compiledWcIds.get(element);
+      if (compiledId) {
+        applyCompiledPreviewWcProps(element, compiledId, props, surface);
+      } else {
+        setElementAssociations(element, nextAssociations);
+        if (!current()) return record;
+        setElementProps(element, { ...props, ...surface });
+        // setChildren is a keyed author-value commit, not a forced render API.
+        // Keep delivery, association/style synchronization and descendant patching;
+        // omit only this redundant host update intent. Explicit public update/call
+        // paths and any independently scheduled Runtime work remain untouched.
+        if (current() && needsUpdate) (element as HTMLElement & DemoInstance).update?.();
+      }
     }
     if (!current()) return record;
     element.setAttribute('data-demo-owner', owner);

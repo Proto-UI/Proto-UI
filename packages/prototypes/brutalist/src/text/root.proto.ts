@@ -1,141 +1,67 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asTextRoot } from '@proto.ui/prototypes-base/text';
-import type { TextRootProps, TextRootExposes } from '@proto.ui/prototypes-base/text';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asTextRoot } from '@proto.ui/prototypes-base/text/proto';
 
 // P-BRUTALIST-TEXT-PROJECTION: family theme variables own font and ink; all inputs are portable.
-const textRoot = definePrototype<TextRootProps, TextRootExposes>({
+const textRoot = definePrototype({
   name: 'brutalist-text-root',
   setup(def) {
-    asTextRoot();
+    const text = asTextRoot();
+    def.rule({ when: (read) => read.get(text.size) === 'xs', style: tw('text-xs') });
+    def.rule({ when: (read) => read.get(text.size) === 'sm', style: tw('text-sm') });
+    def.rule({ when: (read) => read.get(text.size) === 'base', style: tw('text-base') });
+    def.rule({ when: (read) => read.get(text.size) === 'lg', style: tw('text-lg') });
+    def.rule({ when: (read) => read.get(text.size) === 'xl', style: tw('text-xl') });
+    def.rule({ when: (read) => read.get(text.size) === '2xl', style: tw('text-2xl') });
+    def.rule({ when: (read) => read.get(text.size) === '3xl', style: tw('text-3xl') });
+    def.rule({ when: (read) => read.get(text.size) === '4xl', style: tw('text-4xl') });
+    def.rule({ when: (read) => read.get(text.size) === '5xl', style: tw('text-5xl') });
+    def.rule({ when: (read) => read.get(text.tone) === 'default', style: tw('text-foreground') });
     def.rule({
-      when: (w) => w.prop('size').eq('xs'),
-      intent: (i) => i.feedback.style.use(tw('text-xs')),
+      when: (read) => read.get(text.tone) === 'muted',
+      style: tw('text-muted-foreground'),
     });
-    def.rule({
-      when: (w) => w.prop('size').eq('sm'),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('base'),
-      intent: (i) => i.feedback.style.use(tw('text-base')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('lg'),
-      intent: (i) => i.feedback.style.use(tw('text-lg')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('xl'),
-      intent: (i) => i.feedback.style.use(tw('text-xl')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('2xl'),
-      intent: (i) => i.feedback.style.use(tw('text-2xl')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('3xl'),
-      intent: (i) => i.feedback.style.use(tw('text-3xl')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('4xl'),
-      intent: (i) => i.feedback.style.use(tw('text-4xl')),
-    });
-    def.rule({
-      when: (w) => w.prop('size').eq('5xl'),
-      intent: (i) => i.feedback.style.use(tw('text-5xl')),
-    });
-    def.rule({
-      when: (w) => w.prop('tone').eq('default'),
-      intent: (i) => i.feedback.style.use(tw('text-foreground')),
-    });
-    def.rule({
-      when: (w) => w.prop('tone').eq('muted'),
-      intent: (i) => i.feedback.style.use(tw('text-muted-foreground')),
-    });
-    def.rule({
-      when: (w) => w.prop('tone').eq('inherit'),
-      intent: (i) => i.feedback.style.use(tw('text-inherit')),
-    });
-    def.rule({
-      when: (w) => w.prop('weight').eq('normal'),
-      intent: (i) => i.feedback.style.use(tw('font-normal')),
-    });
-    def.rule({
-      when: (w) => w.prop('weight').eq('medium'),
-      intent: (i) => i.feedback.style.use(tw('font-medium')),
-    });
-    def.rule({
-      when: (w) => w.prop('weight').eq('semibold'),
-      intent: (i) => i.feedback.style.use(tw('font-semibold')),
-    });
-    def.rule({
-      when: (w) => w.prop('weight').eq('bold'),
-      intent: (i) => i.feedback.style.use(tw('font-bold')),
-    });
-    def.rule({
-      when: (w) => w.prop('font').eq('body'),
-      intent: (i) => i.feedback.style.use(tw('font-sans')),
-    });
-    def.rule({
-      when: (w) => w.prop('font').eq('heading'),
-      intent: (i) => i.feedback.style.use(tw('font-heading')),
-    });
-    def.rule({
-      when: (w) => w.prop('font').eq('mono'),
-      intent: (i) => i.feedback.style.use(tw('font-mono')),
-    });
+    def.rule({ when: (read) => read.get(text.tone) === 'inherit', style: tw('text-inherit') });
+    def.rule({ when: (read) => read.get(text.weight) === 'normal', style: tw('font-normal') });
+    def.rule({ when: (read) => read.get(text.weight) === 'medium', style: tw('font-medium') });
+    def.rule({ when: (read) => read.get(text.weight) === 'semibold', style: tw('font-semibold') });
+    def.rule({ when: (read) => read.get(text.weight) === 'bold', style: tw('font-bold') });
+    def.rule({ when: (read) => read.get(text.font) === 'body', style: tw('font-sans') });
+    def.rule({ when: (read) => read.get(text.font) === 'heading', style: tw('font-heading') });
+    def.rule({ when: (read) => read.get(text.font) === 'mono', style: tw('font-mono') });
     // leading=size keeps the selected size token's line box without an override.
+    def.rule({ when: (read) => read.get(text.leading) === 'tighter', style: tw('leading-[1.1]') });
+    def.rule({ when: (read) => read.get(text.leading) === 'tight', style: tw('leading-tight') });
+    def.rule({ when: (read) => read.get(text.leading) === 'snug', style: tw('leading-snug') });
+    def.rule({ when: (read) => read.get(text.leading) === 'normal', style: tw('leading-normal') });
     def.rule({
-      when: (w) => w.prop('leading').eq('tighter'),
-      intent: (i) => i.feedback.style.use(tw('leading-[1.1]')),
+      when: (read) => read.get(text.leading) === 'relaxed',
+      style: tw('leading-relaxed'),
     });
     def.rule({
-      when: (w) => w.prop('leading').eq('tight'),
-      intent: (i) => i.feedback.style.use(tw('leading-tight')),
+      when: (read) => read.get(text.tracking) === 'normal',
+      style: tw('tracking-normal'),
     });
     def.rule({
-      when: (w) => w.prop('leading').eq('snug'),
-      intent: (i) => i.feedback.style.use(tw('leading-snug')),
+      when: (read) => read.get(text.tracking) === 'tighter',
+      style: tw('tracking-tighter'),
+    });
+    def.rule({ when: (read) => read.get(text.tracking) === 'tight', style: tw('tracking-tight') });
+    def.rule({ when: (read) => read.get(text.emphasis) === 'normal', style: tw('not-italic') });
+    def.rule({ when: (read) => read.get(text.emphasis) === 'italic', style: tw('italic') });
+    def.rule({
+      when: (read) => read.get(text.decoration) === 'none',
+      style: tw('no-underline'),
     });
     def.rule({
-      when: (w) => w.prop('leading').eq('normal'),
-      intent: (i) => i.feedback.style.use(tw('leading-normal')),
+      when: (read) => read.get(text.decoration) === 'underline',
+      style: tw('underline'),
     });
     def.rule({
-      when: (w) => w.prop('leading').eq('relaxed'),
-      intent: (i) => i.feedback.style.use(tw('leading-relaxed')),
+      when: (read) => read.get(text.decoration) === 'line-through',
+      style: tw('line-through'),
     });
-    def.rule({
-      when: (w) => w.prop('tracking').eq('normal'),
-      intent: (i) => i.feedback.style.use(tw('tracking-normal')),
-    });
-    def.rule({
-      when: (w) => w.prop('tracking').eq('tighter'),
-      intent: (i) => i.feedback.style.use(tw('tracking-tighter')),
-    });
-    def.rule({
-      when: (w) => w.prop('tracking').eq('tight'),
-      intent: (i) => i.feedback.style.use(tw('tracking-tight')),
-    });
-    def.rule({
-      when: (w) => w.prop('emphasis').eq('normal'),
-      intent: (i) => i.feedback.style.use(tw('not-italic')),
-    });
-    def.rule({
-      when: (w) => w.prop('emphasis').eq('italic'),
-      intent: (i) => i.feedback.style.use(tw('italic')),
-    });
-    def.rule({
-      when: (w) => w.prop('decoration').eq('none'),
-      intent: (i) => i.feedback.style.use(tw('no-underline')),
-    });
-    def.rule({
-      when: (w) => w.prop('decoration').eq('underline'),
-      intent: (i) => i.feedback.style.use(tw('underline')),
-    });
-    def.rule({
-      when: (w) => w.prop('decoration').eq('line-through'),
-      intent: (i) => i.feedback.style.use(tw('line-through')),
-    });
+    return (r) => r.el('span', {}, [r.slot()]);
   },
 });
+
 export default textRoot;

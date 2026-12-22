@@ -493,7 +493,8 @@ function finalize(root, evidence) {
       .map(JSON.parse);
     return validateNodeEvents(events, plan.files, root);
   });
-  const regressions = node && verify('miscompilation regressions', () => regressionArchive(events, root));
+  const regressions =
+    node && verify('miscompilation regressions', () => regressionArchive(events, root));
   const native = verify('native GPUI consumer', () => {
     const messages = events
       .filter(

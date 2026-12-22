@@ -1,26 +1,28 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { setupBrutalistCardRootVisual } from './visual';
-import type { BrutalistCardRootExposes, BrutalistCardRootProps } from './types';
 
 // P-BRUTALIST-CARD-PASSIVE-BOUNDARY: child content owns semantics; composed controls own actions.
-export const BrutalistCardRoot = definePrototype<BrutalistCardRootProps, BrutalistCardRootExposes>({
+export const BrutalistCardRoot = definePrototype({
   name: 'brutalist-card-root',
   setup(def) {
     const { size } = setupBrutalistCardRootVisual(def);
     // P-BRUTALIST-CARD-ROOT-VISUAL
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex flex-col rounded-base border-2 border-black bg-background text-foreground font-sans font-medium shadow-[4px_4px_0_0_#000]'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(size).eq('default'),
-      intent: (i) => i.feedback.style.use(tw('gap-6 py-6')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(size).eq('sm'),
-      intent: (i) => i.feedback.style.use(tw('gap-4 py-4')),
+      when: (read) => read.get(size) === 'default',
+      style: tw('gap-6 py-6'),
     });
-    return (renderer) => [renderer.r.slot()];
+    def.rule({
+      when: (read) => read.get(size) === 'sm',
+      style: tw('gap-4 py-4'),
+    });
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
+
+export default BrutalistCardRoot;

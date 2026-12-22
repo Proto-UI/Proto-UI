@@ -51,6 +51,23 @@ class Panel extends HTMLElement {
         this.#in_fallback = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+        fallback: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "fallback"))
+            this.fallback = $nextProps["fallback"] as string | undefined;
+        else if (this.#in_fallback !== undefined) {
+            this.#in_fallback = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

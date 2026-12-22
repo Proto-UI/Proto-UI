@@ -7,6 +7,9 @@ DCO.md
 # Written by scripts/gpui/generate-*-fixture.mts and verified byte-for-byte by
 # their --check mode, so a formatter rewrite would make the check fail.
 native/gpui/fixtures/
+# Written by apps/www/scripts/generate-compiled-components.mjs and verified
+# byte-for-byte by its --check mode, so a formatter rewrite would make the check fail.
+apps/www/src/generated/compiled/
 # Consumer coverage views are generated and checked byte-for-byte by render-consumer-matrices.mjs.
 internal/coverage-matrices/prototype-coverage-matrix.json
 internal/coverage-matrices/prototype-coverage-matrix.md

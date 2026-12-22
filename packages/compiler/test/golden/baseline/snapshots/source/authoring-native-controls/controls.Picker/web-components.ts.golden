@@ -75,6 +75,30 @@ class Picker extends HTMLElement {
         this.#in_disabled = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        accept: string | undefined;
+        multiple: boolean | undefined;
+        disabled: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "accept"))
+            this.accept = $nextProps["accept"] as string | undefined;
+        else if (this.#in_accept !== undefined) {
+            this.#in_accept = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "multiple"))
+            this.multiple = $nextProps["multiple"] as boolean | undefined;
+        else if (this.#in_multiple !== undefined) {
+            this.#in_multiple = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PickerView | undefined;

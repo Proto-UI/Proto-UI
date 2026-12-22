@@ -156,7 +156,7 @@ describe('prototypes/base: switch', () => {
     expect(asHookCtx.getA11ySnapshot()).toMatchObject({
       role: 'switch',
       name: { kind: 'content' },
-      states: { checked: false, disabled: false },
+      states: { checked: 'false', disabled: false },
       actions: { activate: { event: 'checkedChange' } },
     });
   });

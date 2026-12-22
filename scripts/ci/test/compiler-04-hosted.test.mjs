@@ -62,9 +62,13 @@ test('actual Node terminal events account for both original selected files', (t)
 });
 
 test('regressions require a unique execution at the original source, independent of file totals', (t) => {
-  const observe = (line) => nodeObservation(t, `import test from 'node:test';
+  const observe = (line) =>
+    nodeObservation(
+      t,
+      `import test from 'node:test';
     import assert from 'node:assert/strict';
-    ${line}\n`);
+    ${line}\n`
+    );
   const group = {
     id: 'zero-transition',
     file: 'second.node-test.mjs',
@@ -82,7 +86,10 @@ test('regressions require a unique execution at the original source, independent
   assert.throws(() => run(positive.replace('test(', 'test.skip(')), /did not run successfully/);
   assert.throws(() => run(positive.replace('test(', 'test.todo(')), /did not run successfully/);
   assert.throws(() => run(positive + positive), /Ambiguous regression/);
-  assert.throws(() => run(`test('group', async (t) => { await t.${positive} });`), /Missing regression/);
+  assert.throws(
+    () => run(`test('group', async (t) => { await t.${positive} });`),
+    /Missing regression/
+  );
   const other = observe(positive);
   assert.throws(
     () => regressionArchive(other.events, other.root, [{ ...group, file: 'first.node-test.mjs' }]),
@@ -324,10 +331,17 @@ test('a Flutter consumer cannot borrow the other project’s lockfile or generat
   const without = (name) => files.filter((file) => file.path !== name);
   assert.throws(() => validateFlutterSources(without('probe/pubspec.lock')), /pubspec.lock/);
   assert.throws(
-    () => validateFlutterSources([...without('segments/lib/ledger.dart'), { path: 'probe/lib/ledger.dart', bytes: 10 }]),
+    () =>
+      validateFlutterSources([
+        ...without('segments/lib/ledger.dart'),
+        { path: 'probe/lib/ledger.dart', bytes: 10 },
+      ]),
     /ledger.dart/
   );
-  assert.throws(() => validateFlutterSources(without('segments/test/segments_test.dart')), /segments/);
+  assert.throws(
+    () => validateFlutterSources(without('segments/test/segments_test.dart')),
+    /segments/
+  );
 });
 
 test('generated-source collection excludes dependency trees and refuses source symlinks', (t) => {
