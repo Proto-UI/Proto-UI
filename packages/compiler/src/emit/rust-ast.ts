@@ -916,6 +916,29 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
     }
     return finishOver();
   }
+  // rustfmt (`format_last_child`): the last call overflows from a one-line receiver when its
+  // opening stays within the chain width and it spans five lines, or no fewer on its own line.
+  if (flatOn !== undefined) {
+    const on = `${flatOn}${suffix(e)}`;
+    const args = list(e.args, after(c, on), '(', ')')!;
+    const argsMarks = takeMarks();
+    const over = `${on}${args}`;
+    const lines = lineCount(over);
+    if (lines > 1 && over.indexOf('\n') <= CALL && firstFits(over, c)) {
+      const ind = c.ind + 1;
+      const own = list(e.args, { ind, used: suffix(e).length, trail: c.trail }, '(', ')')!;
+      takeMarks();
+      if (lines >= 5 || lineCount(own) >= lines) {
+        if (tracking) {
+          const merged: RelativeMark[] = [];
+          shiftMarks(flatOnMarks, 0, merged);
+          shiftMarks(argsMarks, on.length, merged);
+          lastMarks = merged;
+        }
+        return over;
+      }
+    }
+  }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' | 'await' }>[] = [];
   let root: Expr = e as Expr;
   while (
