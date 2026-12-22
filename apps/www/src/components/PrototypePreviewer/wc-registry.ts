@@ -44,7 +44,6 @@ import { ShadcnCardHeader } from '../../generated/compiled/wc/shadcn-card-header
 import { ShadcnSurfaceRoot } from '../../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
 import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
-import { ShadcnCardRoot } from '../../generated/compiled/wc/shadcn-card-root';
 import { ShadcnInputShellRoot } from '../../generated/compiled/wc/shadcn-input-shell-root';
 import { ShadcnImageRoot } from '../../generated/compiled/wc/shadcn-image-root';
 import { ShadcnToggle } from '../../generated/compiled/wc/shadcn-toggle';
@@ -112,7 +111,6 @@ const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
 const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
 const SHADCN_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS, 'styleProfile'] as const;
-const SHADCN_CARD_ROOT_PROP_KEYS = ['styleProfile', 'size'] as const;
 const SHADCN_INPUT_SHELL_PROP_KEYS = [
   'styleProfile',
   'focusVisible',
@@ -295,11 +293,6 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'duostrap-live-region-root': {
     ctor: DuostrapLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
-  },
-  'shadcn-card-root': {
-    ctor: ShadcnCardRoot,
-    propKeys: SHADCN_CARD_ROOT_PROP_KEYS,
     defaultDisplay: 'block',
   },
   'shadcn-input-shell-root': {
