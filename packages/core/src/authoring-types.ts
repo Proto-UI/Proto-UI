@@ -307,15 +307,21 @@ type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
   : F extends { empty: 'fallback' }
     ? F extends { type: 'boolean'; default: boolean }
       ? T
-      : F extends {
-            type: 'enum';
-            options: readonly (infer V extends string)[];
-            default: infer D;
-          }
-        ? D extends V
+      : F extends { type: 'string'; default: string }
+        ? T
+        : F extends { type: 'number'; default: number }
           ? T
-          : T | null
-        : T | null
+          : F extends { type: 'number-list'; default: readonly number[] }
+            ? T
+            : F extends {
+                  type: 'enum';
+                  options: readonly (infer V extends string)[];
+                  default: infer D;
+                }
+              ? D extends V
+                ? T
+                : T | null
+              : T | null
     : T;
 
 type Input<F extends Field> = F extends { type: 'string-list' }
@@ -372,6 +378,7 @@ export interface ActionContext extends ReadContext {
   readonly anatomy: { readonly order: AnatomyOrder };
   set<T>(state: StateHandle<T>, next: T): void;
   emit<T>(event: EventHandle<T>, payload: T): void;
+  focusSelf(options?: FocusRequestOptions): void;
   start<A extends readonly unknown[], R>(task: TaskHandle<A, R>, ...args: A): void;
   cancel<A extends readonly unknown[], R>(task: TaskHandle<A, R>): void;
 }
@@ -617,6 +624,7 @@ export interface Focusable {
   readonly focused: TypedHandle<'focus-fact', boolean>;
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
+  readonly blurSelf: Handle<'blur-command'>;
   configure(options: { disabled: BoolIn }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
@@ -670,7 +678,9 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : ReadHandle<AccessibleStateValues[K]>;
+    : K extends 'orientation'
+      ? ReadHandle<AccessibleOrientationValue | ''>
+      : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
@@ -696,6 +706,7 @@ export interface Accessible {
       mode?: 'replace' | 'append';
     }
   ): void;
+  tree(options: { hidden: BoolIn }): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 
@@ -732,7 +743,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 }
 
 export interface ExposeDefinition {
-  method(name: string, command: Handle<'focus-command' | 'file-reset'>): void;
+  method(name: string, command: Handle<'focus-command' | 'blur-command' | 'file-reset'>): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
   action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
   event<T>(name: string): EventHandle<T>;

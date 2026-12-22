@@ -1138,6 +1138,19 @@ class BehaviorValidator {
       if (stmt.effect === 'cap') {
         effectful();
         const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source, phase));
+        if (stmt.cap === 'focus') {
+          if (
+            stmt.op !== 'focusSelf' ||
+            !this.body.capabilities.some((cap) => cap.kind === 'focus') ||
+            args.length > 1
+          ) {
+            this.context.fail('ir-shape', stmt.source, `Invalid focus call ${stmt.op}.`);
+          }
+          if (args.length === 1) {
+            this.requireAssignable(stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
+          }
+          return true;
+        }
         if (stmt.cap === 'focusRoving') {
           const operations = new Set([
             'focusFirst',

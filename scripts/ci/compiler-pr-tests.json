@@ -194,6 +194,11 @@
       "reason": "Focused PR guard for Styled Families Slice 2B: per-file independent source analysis, 0-diagnostic IR, strict 4-Web typecheck, live Web execution, honest fail-closed diagnostics, and React Adapter vs Compiled React parity for 19 migrated Styled AsyncRegion, ScrollArea, and Switch prototypes."
     },
     {
+      "file": "packages/compiler/test/wave0c-display-media-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Wave 0C-1: accessible.tree({ hidden }), contentless () => null root, Focusable.blurSelf(), ActionContext.focusSelf(), declareImageView module propagation, and per-file independent compilation, strict 4-Web typecheck, live execution, honest GPUI/Flutter fail-closed checks, and React Adapter vs Compiled parity for Base Separator, Base Image, Brutalist Skeleton, and Brutalist Spinner."
+    },
+    {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."
