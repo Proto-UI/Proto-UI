@@ -289,7 +289,7 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     const { entered, error } = rejected(unsupported);
     assert.equal(entered, false, 'unsupported shape must fail before lowerFlutterLibrary');
     assert.equal(error.code, 'host-lowering');
-    assert.match(error.message, /has no legacy fallback/);
+    assert.match(error.message, /has does not lower this component/);
   }
 
   // 2. text.fold and unknown text.* capOp must fail closed (never fall through to .contains).

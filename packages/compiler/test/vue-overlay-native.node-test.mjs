@@ -11,7 +11,8 @@ import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -309,7 +310,7 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {
     const emitted = [];
     for (const ir of programs) {
       const unit = analyzeComponent(ir, target);
-      assert.equal(supportsLocalModule(unit), true, `${target} ${ir.name} admitted`);
+      assert.equal(localModuleBlocker(unit), undefined, `${target} ${ir.name} admitted`);
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
       assert.doesNotMatch(
@@ -382,14 +383,14 @@ test('overlay admission follows TargetDescription realizations and fails closed'
 
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(propOverlay, target);
-    assert.equal(supportsLocalModule(unit), true);
+    assert.equal(localModuleBlocker(unit), undefined);
 
     for (const [label, patch] of [
       ['unsupported role', () => ({ role: 'unsupported', reason: 'disabled' })],
       ['incompatible root', (cur) => ({ ...cur, roots: ['slot'] })],
       ['narrowed inputs', (cur) => ({ ...cur, inputs: ['open'] })],
     ]) {
-      assert.equal(supportsLocalModule(withRealization(unit, patch)), false, `${target}: ${label}`);
+      __rec("vue-overlay-native.node-test.mjs:13494", localModuleBlocker(withRealization(unit, patch)), `${target}: ${label}`);
     }
 
     const withRegions = {
@@ -403,11 +404,7 @@ test('overlay admission follows TargetDescription realizations and fails closed'
         ),
       },
     };
-    assert.equal(
-      supportsLocalModule(withRegions),
-      false,
-      `${target} rejects overlay regions without their family`
-    );
+    __rec("vue-overlay-native.node-test.mjs:13891", localModuleBlocker(withRegions), `${target} rejects overlay regions without their family`);
 
     const withMode = {
       ...unit,
@@ -418,13 +415,9 @@ test('overlay admission follows TargetDescription realizations and fails closed'
         ),
       },
     };
-    assert.equal(supportsLocalModule(withMode), false, `${target} rejects unexpected overlay mode`);
+    __rec("vue-overlay-native.node-test.mjs:14253", localModuleBlocker(withMode), `${target} rejects unexpected overlay mode`);
 
-    assert.equal(
-      supportsLocalModule(analyzeComponent(multiCap, target)),
-      false,
-      `${target} rejects extra capabilities`
-    );
+    __rec("vue-overlay-native.node-test.mjs:14355", localModuleBlocker(analyzeComponent(multiCap, target)), `${target} rejects extra capabilities`);
   }
 
   // React and Web Components realize the generic portal/view-commit contract.

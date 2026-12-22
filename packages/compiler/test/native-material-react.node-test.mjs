@@ -151,9 +151,10 @@ test('bounded root material and material-rule native lowering', async (t) => {
   const { createProtoProgram } = await import('../src/frontend.ts');
   const { produceComponentIR } = await import('../src/producer.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
-  const { lowerLocalModule, supportsLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { localModuleBlocker } = await import('../src/targets/typescript-admission.ts');
   const { reactLocalBinding } = await import('../src/hosts/react.ts');
-  const { supportsWebComponentsLocal, webComponentsLocalBinding } =
+  const { webComponentsBlocker, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
 
@@ -172,9 +173,9 @@ test('bounded root material and material-rule native lowering', async (t) => {
   const interactiveIr = produce(interactiveMaterialSource, 'InteractiveMaterial');
   const emptyIr = produce(emptyMaterialSource, 'EmptyMaterial');
   const webTargets = [
-    { id: 'react', emit: emitReact, re: /no legacy fallback/ },
-    { id: 'vue3', emit: emitVue3, re: /no legacy fallback/ },
-    { id: 'vue2', emit: emitVue2, re: /no legacy fallback/ },
+    { id: 'react', emit: emitReact, re: /does not lower this component/ },
+    { id: 'vue3', emit: emitVue3, re: /does not lower this component/ },
+    { id: 'vue2', emit: emitVue2, re: /does not lower this component/ },
   ];
 
   await t.test(
@@ -191,7 +192,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
         assert.equal(facts.realizations.get('material')?.role, 'translated', target.id);
         assert.equal(facts.realizations.get('material-rule')?.role, 'translated', target.id);
         assert.deepEqual(facts.reservedProps, ['preferenceSource', 'materialProvider'], target.id);
-        assert.equal(supportsLocalModule(unit), true, target.id);
+        assert.equal(localModuleBlocker(unit), undefined, target.id);
 
         const generated = target.emit(blurIr);
         assert.match(generated, /@proto\.ui\/compiler\/support\/material/, target.id);
@@ -362,7 +363,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
       }
 
       const wcUnit = analyzeComponent(blurIr, 'web-components');
-      assert.equal(supportsWebComponentsLocal(wcUnit), true);
+      assert.equal(webComponentsBlocker(wcUnit), undefined);
       assert.ok(lowerLocalModule(wcUnit, webComponentsLocalBinding));
       const withoutCommitView = (ctx) => ({
         ...webComponentsLocalBinding(ctx),
@@ -372,7 +373,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
 
       // Admission responds to TargetDescription realizations and reservedProps, never target name.
       const reactUnit = analyzeComponent(blurIr, 'react');
-      assert.equal(supportsLocalModule(reactUnit), true);
+      assert.equal(localModuleBlocker(reactUnit), undefined);
       const withoutMaterial = {
         ...reactUnit,
         description: {
@@ -383,7 +384,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutMaterial), false);
+      __rec("native-material-react.node-test.mjs:16016", localModuleBlocker(withoutMaterial));
       const withoutMaterialRule = {
         ...reactUnit,
         description: {
@@ -394,7 +395,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutMaterialRule), false);
+      __rec("native-material-react.node-test.mjs:16391", localModuleBlocker(withoutMaterialRule));
       const withoutReservedProps = {
         ...reactUnit,
         description: {
@@ -409,7 +410,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutReservedProps), false);
+      __rec("native-material-react.node-test.mjs:16854", localModuleBlocker(withoutReservedProps));
 
       const sampledIr = produce(sampledMaterialSource, 'SampledBlurPanel');
       const siblingIr = produce(siblingStyleMaterialSource, 'StyledMaterial');
@@ -429,7 +430,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
 
       for (const target of webTargets) {
         const unit = analyzeComponent(sampledIr, target.id);
-        assert.equal(supportsLocalModule(unit), true, `${target.id} onSample callback`);
+        assert.equal(localModuleBlocker(unit), undefined, `${target.id} onSample callback`);
         const generated = target.emit(sampledIr);
         assert.match(generated, /observeNativeAction\(recordBlur\(\$sample\)\)/, target.id);
       }
@@ -444,17 +445,9 @@ test('bounded root material and material-rule native lowering', async (t) => {
         id: 'extra_sample',
         name: 'extra',
       });
-      assert.equal(
-        supportsLocalModule(analyzeComponent(malformedSample, 'react')),
-        false,
-        'wide material sample callback should stay on fallback'
-      );
+      __rec("native-material-react.node-test.mjs:18281", localModuleBlocker(analyzeComponent(malformedSample, 'react')), 'wide material sample callback should stay on fallback');
       for (const target of webTargets) {
-        assert.equal(
-          supportsLocalModule(analyzeComponent(siblingIr, target.id)),
-          true,
-          `sibling style-rule capability on ${target.id} lowers natively`
-        );
+        assert.equal(localModuleBlocker(analyzeComponent(siblingIr, target.id)), undefined, `sibling style-rule capability on ${target.id} lowers natively`);
         const generated = target.emit(siblingIr);
         assert.match(generated, /is-active/, target.id);
       }
@@ -465,11 +458,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
         ['orphan material-rule without material slot', orphanRuleIr],
       ]) {
         for (const target of webTargets) {
-          assert.equal(
-            supportsLocalModule(analyzeComponent(ir, target.id)),
-            false,
-            `${label} on ${target.id} should stay on fallback`
-          );
+          __rec("native-material-react.node-test.mjs:19045", localModuleBlocker(analyzeComponent(ir, target.id)), `${label} on ${target.id} should stay on fallback`);
           assert.throws(() => target.emit(ir), target.re, `${label} on ${target.id}`);
         }
       }

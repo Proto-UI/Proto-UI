@@ -3,12 +3,11 @@ import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
-import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from './host-props.ts';
-import { reject } from './validate.ts';
 
 export type { ReactExternBindings };
 
@@ -47,21 +46,13 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     (component) =>
       `The React backend does not yet support logical keyed child identity for ${JSON.stringify(component)} across different host element parents. This is a missing backend capability for valid component topology, even when the current keys are distinct.`
   );
-  const native = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, earlier), {
+  return lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, earlier), {
     validate: validateReactProps,
     publicName: options.componentName,
     bindings: options.bindings,
     identifierExports: true,
     trustedHostTypes: options.trustedHostTypes,
   });
-  if (!native) {
-    reject(
-      'host-lowering',
-      authored.source,
-      `The React target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
-    );
-  }
-  return native;
 }
 
 /** Emit a typed React module directly from Structured HIR v6. */

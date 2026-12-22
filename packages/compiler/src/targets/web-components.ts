@@ -5,13 +5,13 @@ import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
-  supportsWebComponentsLocal,
   validateWebComponentsSurface,
+  webComponentsBlocker,
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
@@ -22,32 +22,25 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
   const unit = analyzeComponent(authored, 'web-components');
   const localButton = nativeButtonModule(unit, options.componentName);
   if (localButton) return localButton;
-  if (!supportsWebComponentsLocal(unit)) {
+  const blocker = webComponentsBlocker(unit);
+  if (blocker)
     reject(
       'host-lowering',
       authored.source,
-      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+      `The web-components target does not lower this component yet: ${blocker}.`,
+      [authored.id]
     );
-  }
   const publicName = options.componentName ?? authored.name;
   // The class is named before the host binds, so reserve the shell's globals first.
   const names = new NameAllocator();
   for (const name of WEB_COMPONENT_GLOBALS) names.take(name);
-  const native = lowerLocalModule(unit, webComponentsLocalBinding, {
+  return lowerLocalModule(unit, webComponentsLocalBinding, {
     publicName,
     localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
-  if (!native) {
-    reject(
-      'host-lowering',
-      authored.source,
-      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
-    );
-  }
-  return native;
 }
 
 /** Emit a typed Custom Elements module directly from Structured HIR v6. */

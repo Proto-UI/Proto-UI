@@ -5,7 +5,7 @@ import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { dynamicSelection } from './fixtures/backend-programs.ts';
@@ -190,7 +190,7 @@ test('Vue owned components lower SVG views and geometry choices natively', async
   ]) {
     await t.test(target, async (t) => {
       const ir = program();
-      assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
       const generated = emitter(ir);
       typecheckNativeModule(generated, target);
 

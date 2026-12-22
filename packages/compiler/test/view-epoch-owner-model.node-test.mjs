@@ -12,7 +12,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
+import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
 
@@ -505,10 +505,7 @@ async function compileEpochProbe(t) {
   });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   validateComponent(produced.component);
-  assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(produced.component, 'web-components')),
-    true
-  );
+  assert.equal(webComponentsBlocker(analyzeComponent(produced.component, 'web-components')), undefined);
   return produced.component;
 }
 

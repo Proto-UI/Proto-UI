@@ -6,7 +6,7 @@ import test from 'node:test';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 
 const source = `import { definePrototype } from '@proto.ui/core/authoring';
@@ -58,7 +58,7 @@ async function authored(t) {
 test('Vue 3 native lowering keeps fixed-instance input presence validation and observer dependencies', async (t) => {
   const ir = await authored(t);
 
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue3')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(ir, 'vue3')), undefined);
   const generated = emitVue3(ir);
   assert.doesNotMatch(generated, /\bbindInputView\b/);
   assert.match(generated, /acceptedInputs\(/);

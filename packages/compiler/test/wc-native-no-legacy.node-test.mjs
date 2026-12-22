@@ -9,7 +9,7 @@ test('the local counter compiles for Web Components', async (t) => {
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { nativeButtonModule, supportsWebComponentsLocal, webComponentsLocalBinding } =
+  const { nativeButtonModule, webComponentsBlocker, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
@@ -27,7 +27,7 @@ test('the local counter compiles for Web Components', async (t) => {
     /class \$Element extends HTMLElement \{[^]*export \{ \$Element as queueMicrotask \};/
   );
   const unit = analyzeComponent(ir, 'web-components');
-  assert.equal(supportsWebComponentsLocal(unit), true);
+  assert.equal(webComponentsBlocker(unit), undefined);
   // The single-button shape lowers through the shared native module with its element binding.
   const file = nativeButtonModule(unit);
   const visit = (node) => {
@@ -109,7 +109,7 @@ test('the local counter compiles for Web Components', async (t) => {
     components: [child],
   };
   const composedUnit = analyzeComponent(composed, 'web-components');
-  assert.equal(supportsWebComponentsLocal(composedUnit), true);
+  assert.equal(webComponentsBlocker(composedUnit), undefined);
   const composedOutput = emitWebComponents(composed);
   assert.match(composedOutput, /createChild\(NativeChild, "only"\)/);
   assert.match(composedOutput, /\.append\(child/);
@@ -138,7 +138,7 @@ test('the local counter compiles for Web Components', async (t) => {
     } catch {
       continue;
     }
-    if (!supportsWebComponentsLocal(analyzed)) continue;
+    if (!webComponentsBlocker(analyzed) === undefined) continue;
     try {
       emitWebComponents(program, { bindings: externBindings(program, 'web-components') });
     } catch (error) {
@@ -170,7 +170,7 @@ test('the local counter compiles for Web Components', async (t) => {
     view: { ...ir.view, tag: 'div', activate: ir.connections[0].fn },
   };
   const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
-  assert.equal(supportsWebComponentsLocal(divUnit), true);
+  assert.equal(webComponentsBlocker(divUnit), undefined);
   const divOutput = emitWebComponents(nonButtonDisabled);
   assert.match(
     divOutput,
@@ -184,12 +184,9 @@ test('the local counter compiles for Web Components', async (t) => {
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(withCapability, 'web-components')),
-    false
-  );
+  __rec("wc-native-no-legacy.node-test.mjs:7154", webComponentsBlocker(analyzeComponent(withCapability, 'web-components')));
   assert.throws(
     () => emitWebComponents(withCapability),
-    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
+    (error) => error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
   );
 });

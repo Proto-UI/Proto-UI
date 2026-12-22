@@ -90,6 +90,6 @@ test('a capability without native admission fails closed on every web target', a
   };
   for (const target of targets) {
     assert.doesNotThrow(() => target.emit(component), `${target.id} NativeLocal`);
-    assert.throws(() => target.emit(dropped), /no legacy fallback/, `${target.id} admission drop`);
+    assert.throws(() => target.emit(dropped), /does not lower this component/, `${target.id} admission drop`);
   }
 });

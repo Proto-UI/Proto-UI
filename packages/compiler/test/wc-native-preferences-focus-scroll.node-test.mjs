@@ -218,7 +218,7 @@ const flush = async () => {
 test('preferences, focus, and scroll lower natively on Web Components', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
-  const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
+  const { webComponentsBlocker } = await import('../src/hosts/web-components.ts');
   const prefIr = produce(traitsEntry, traitsProject, preferenceSource, 'WcPreferenceProbe');
   const focusIr = produce(traitsEntry, traitsProject, focusCommandSource, 'WcFocusProbe');
   const scrollIr = produce(
@@ -233,11 +233,7 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
 
   const emitted = [];
   for (const ir of [prefIr, focusIr, scrollIr, anchoredIr]) {
-    assert.equal(
-      supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')),
-      true,
-      `${ir.name} should be admitted natively`
-    );
+    assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined, `${ir.name} should be admitted natively`);
     const code = emitWebComponents(ir);
     assert.doesNotMatch(code, /\bbindInputView\b/, `${ir.name} must not use legacy bindInputView`);
     emitted.push(code);

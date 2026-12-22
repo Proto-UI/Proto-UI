@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { printFile, sourceFile } from '../src/emit/typescript-ast.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -117,11 +117,7 @@ async function bundlePairs(runtime, emit, variants, { dropSelection = false } = 
             },
           }
         : ir;
-    assert.equal(
-      supportsLocalModule(analyzeComponent(component, runtime)),
-      route !== 'legacy',
-      `${runtime} ${route}`
-    );
+    assert.equal(localModuleBlocker(analyzeComponent(component, runtime)) === undefined, route !== 'legacy', `${runtime} ${route}`);
     const generated = emit(component);
     typecheckNativeModule(generated, runtime);
     modules.set(`generated:${route}`, generated);
@@ -312,11 +308,7 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
   t.after(() => browser.close());
   for (const [runtime, emit] of Object.entries(targets))
     await t.test(runtime, async () => {
-      assert.equal(
-        supportsLocalModule(analyzeComponent(legacy, runtime)),
-        false,
-        `${runtime} legacy`
-      );
+      __rec("publication-cells-vue.node-test.mjs:10907", localModuleBlocker(analyzeComponent(legacy, runtime)), `${runtime} legacy`);
       assert.throws(() => emit(legacy), { code: 'host-lowering' }, `${runtime} legacy fails closed`);
       const page = await browser.newPage(),
         errors = [];

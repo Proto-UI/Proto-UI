@@ -6,7 +6,8 @@ import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -431,27 +432,23 @@ test('element-activate admission is synthetic and fail-closed on React', () => {
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.bodies.get(ir.id).localOnly, false);
 
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const composed = composedActivate();
   const composedUnit = analyzeComponent(composed, 'react');
-  assert.equal(supportsLocalModule(composedUnit), true);
+  assert.equal(localModuleBlocker(composedUnit), undefined);
 
   // Negative controls stay fail-closed.
   const withPreferences = {
     ...propSignalActivate(),
     capabilities: [{ kind: 'preferences', inputs: [], source }],
   };
-  assert.equal(supportsLocalModule(analyzeComponent(withPreferences, 'react')), false);
+  __rec("react-element-activate.node-test.mjs:13377", localModuleBlocker(analyzeComponent(withPreferences, 'react')));
 
   const withAccessibleCallback = accessibleActivate();
   withAccessibleCallback.capabilities[0].callback = 'toggle';
   for (const target of ['react', 'vue3', 'vue2', 'web-components'])
-    assert.equal(
-      supportsLocalModule(analyzeComponent(withAccessibleCallback, target)),
-      false,
-      `${target} would run one press twice`
-    );
+    __rec("react-element-activate.node-test.mjs:13653", localModuleBlocker(analyzeComponent(withAccessibleCallback, target)), `${target} would run one press twice`);
 
   const withSvgChild = propSignalActivate();
   withSvgChild.behaviors.push(read('svgBox', 'text', [], litText('0 0 8 8')));
@@ -464,7 +461,7 @@ test('element-activate admission is synthetic and fail-closed on React', () => {
   });
   // #2727 admits SVG view nodes in the shared lowering for every TypeScript host; React's
   // native markup for this body matched the legacy emitter's when checked.
-  assert.equal(supportsLocalModule(analyzeComponent(withSvgChild, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(withSvgChild, 'react')), undefined);
 
   const file = lowerLocalModule(unit, reactLocalBinding, {
     identifierExports: true,

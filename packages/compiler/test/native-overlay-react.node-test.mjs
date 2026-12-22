@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -133,7 +133,7 @@ test('a single root overlay lowers natively on React through the target realizat
     ['overlay']
   );
   const unit = analyzeComponent(ir, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(ir);
   assert.match(
@@ -189,8 +189,8 @@ test('overlay composes with positioning and rejects an unsupported companion', (
   typecheckNativeModule(generated, 'react');
 
   const unsupported = overlayProgram({ extra: 'def.view.geometry({ revision: 1 });' });
-  assert.equal(supportsLocalModule(analyzeComponent(unsupported, 'react')), false);
-  assert.throws(() => emitReact(unsupported), /no legacy fallback/);
+  __rec("native-overlay-react.node-test.mjs:8154", localModuleBlocker(analyzeComponent(unsupported, 'react')));
+  assert.throws(() => emitReact(unsupported), /does not lower this component/);
 
   const ir = overlayProgram();
   for (const [target, emit] of [
@@ -209,7 +209,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
   const unit = analyzeComponent(panel.component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(panel.component);
   assert.doesNotMatch(generated, /\$bindInputs/);
@@ -237,7 +237,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
     'Dialog'
   );
   assert.equal(dialog.status, 'produced', JSON.stringify(dialog.diagnostics));
-  assert.equal(supportsLocalModule(analyzeComponent(dialog.component, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(dialog.component, 'react')), undefined);
   const dialogGenerated = emitReact(dialog.component);
   assert.doesNotMatch(dialogGenerated, /\$bindInputs/);
   assert.doesNotMatch(dialogGenerated, /position:\s*\{/);

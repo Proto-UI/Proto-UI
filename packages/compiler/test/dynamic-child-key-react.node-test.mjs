@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -300,13 +300,13 @@ async function afterDelivery(page, path) {
 test('dynamic keyed prop-free children lower through the native React AST path', async (t) => {
   const component = await authored(t, tabsSource, 'DynamicTabOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(TabPanel, \{\s*key:\s*selected\s*\}\)/);
 
   const withProps = await authored(t, tabsWithPropsSource, 'DynamicTabPropsOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(withProps, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(withProps, 'react')), undefined);
   const propOutput = emitReact(withProps);
   assert.doesNotMatch(propOutput, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(

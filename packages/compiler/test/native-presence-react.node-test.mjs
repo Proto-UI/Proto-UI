@@ -10,7 +10,8 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -179,11 +180,7 @@ test('native React presence lowers via synthetic TS AST and respects target cont
   const generatedModules = [];
   for (const ir of [quiet, transition, immediate, contextBox]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(
-      supportsLocalModule(unit),
-      true,
-      `${ir.name} should be admitted natively with presence capability`
-    );
+    assert.equal(localModuleBlocker(unit), undefined, `${ir.name} should be admitted natively with presence capability`);
 
     const file = lowerLocalModule(unit, reactLocalBinding);
     assert.ok(file, `${ir.name} should produce a native ts.SourceFile`);
@@ -199,7 +196,7 @@ test('native React presence lowers via synthetic TS AST and respects target cont
   // Negative controls on admission & target descriptions:
   // 1. Fade pairs geometry with presence.
   const fadeUnit = analyzeComponent(fade, 'react');
-  assert.equal(supportsLocalModule(fadeUnit), true);
+  assert.equal(localModuleBlocker(fadeUnit), undefined);
   assert.doesNotMatch(emitReact(fade), /\bbindInputView\b/);
 
   // 2. A host binding that lacks viewCommit fails closed instead of silently dropping presence.

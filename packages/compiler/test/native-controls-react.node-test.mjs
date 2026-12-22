@@ -196,9 +196,10 @@ test('native React file-picker and text-control lowering', async (t) => {
   const { produceComponentIR } = await import('../src/producer.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
   const { validateComponent } = await import('../src/targets/validate.ts');
-  const { lowerLocalModule, supportsLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { localModuleBlocker } = await import('../src/targets/typescript-admission.ts');
   const { reactLocalBinding } = await import('../src/hosts/react.ts');
-  const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
+  const { webComponentsBlocker } = await import('../src/hosts/web-components.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
 
@@ -350,11 +351,11 @@ test('native React file-picker and text-control lowering', async (t) => {
       const stateUnit = analyzeComponent(stateEditorIr, 'react');
       const singleUnit = analyzeComponent(singleEditorIr, 'react');
       const multiUnit = analyzeComponent(multiEditorIr, 'react');
-      assert.equal(supportsLocalModule(pickerUnit), true);
-      assert.equal(supportsLocalModule(pictureUnit), true);
-      assert.equal(supportsLocalModule(stateUnit), true);
-      assert.equal(supportsLocalModule(singleUnit), true);
-      assert.equal(supportsLocalModule(multiUnit), true);
+      assert.equal(localModuleBlocker(pickerUnit), undefined);
+      assert.equal(localModuleBlocker(pictureUnit), undefined);
+      assert.equal(localModuleBlocker(stateUnit), undefined);
+      assert.equal(localModuleBlocker(singleUnit), undefined);
+      assert.equal(localModuleBlocker(multiUnit), undefined);
 
       const withRealization = (unit, kind, patch) => {
         const nextRealization = patch(unit.description.realizations[kind]);
@@ -389,49 +390,15 @@ test('native React file-picker and text-control lowering', async (t) => {
         ['restricted metadata', (r) => ({ ...r, metadata: [] })],
         ['excluding native-control root', (r) => ({ ...r, roots: ['element'] })],
       ]) {
-        assert.equal(
-          supportsLocalModule(withRealization(pickerUnit, 'file-picker', patch)),
-          false,
-          `file-picker: ${label}`
-        );
+        __rec("native-controls-react.node-test.mjs:15909", localModuleBlocker(withRealization(pickerUnit, 'file-picker', patch)), `file-picker: ${label}`);
       }
 
       // TargetDescription mutations genuinely govern admission for text-control.
-      assert.equal(
-        supportsLocalModule(
-          withRealization(multiUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))
-        ),
-        false,
-        'multiline text-control requires realization.multiline'
-      );
-      assert.equal(
-        supportsLocalModule(
-          withRealization(stateUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))
-        ),
-        true,
-        'single-line text-control does not require realization.multiline'
-      );
-      assert.equal(
-        supportsLocalModule(
-          withRealization(singleUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))
-        ),
-        false,
-        'callback-bearing text-control rejects callback: none'
-      );
-      assert.equal(
-        supportsLocalModule(
-          withRealization(stateUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))
-        ),
-        true,
-        'callback-free text-control stays admitted with callback: none'
-      );
-      assert.equal(
-        supportsLocalModule(
-          withRealization(multiUnit, 'text-control', (r) => ({ ...r, modes: ['single'] }))
-        ),
-        false,
-        'multiline text-control rejects single-only modes'
-      );
+      __rec("native-controls-react.node-test.mjs:16164", localModuleBlocker(withRealization(multiUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))), 'multiline text-control requires realization.multiline');
+      assert.equal(localModuleBlocker(withRealization(stateUnit, 'text-control', (r) => ({ ...r, multiline: undefined }))), undefined, 'single-line text-control does not require realization.multiline');
+      __rec("native-controls-react.node-test.mjs:16657", localModuleBlocker(withRealization(singleUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))), 'callback-bearing text-control rejects callback: none');
+      assert.equal(localModuleBlocker(withRealization(stateUnit, 'text-control', (r) => ({ ...r, callback: 'none' }))), undefined, 'callback-free text-control stays admitted with callback: none');
+      __rec("native-controls-react.node-test.mjs:17140", localModuleBlocker(withRealization(multiUnit, 'text-control', (r) => ({ ...r, modes: ['single'] }))), 'multiline text-control rejects single-only modes');
 
       // A host opting into native controls without implementing `sync` must fail closed.
       for (const ir of [pickerIr, stateEditorIr]) {
@@ -449,30 +416,19 @@ test('native React file-picker and text-control lowering', async (t) => {
       // Bounded fallback preserves sibling capabilities, composed modules, and other targets.
       const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
       const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
-      assert.equal(
-        supportsLocalModule(analyzeComponent(focusEditorIr, 'react')),
-        true,
-        'focus + text-control must lower natively'
-      );
+      assert.equal(localModuleBlocker(analyzeComponent(focusEditorIr, 'react')), undefined, 'focus + text-control must lower natively');
       const focusEditorReact = emitReact(focusEditorIr);
       assert.match(focusEditorReact, /createFocusTarget\(\)/);
       assert.match(focusEditorReact, /\$focusTarget\.attach\(_root, \$signal, /);
       assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
       assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
-      assert.equal(
-        supportsLocalModule(analyzeComponent(composedControlsIr, 'react')),
-        true,
-        'composed native controls now lower natively'
-      );
+      assert.equal(localModuleBlocker(analyzeComponent(composedControlsIr, 'react')), undefined, 'composed native controls now lower natively');
       const composedControlsReact = emitReact(composedControlsIr);
       assert.match(composedControlsReact, /createTextControl\(true\)/);
       assert.doesNotMatch(composedControlsReact, /\bbindInputView\b/);
 
-      assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), true);
-      assert.equal(
-        supportsWebComponentsLocal(analyzeComponent(stateEditorIr, 'web-components')),
-        true
-      );
+      assert.equal(webComponentsBlocker(analyzeComponent(pickerIr, 'web-components')), undefined);
+      assert.equal(webComponentsBlocker(analyzeComponent(stateEditorIr, 'web-components')), undefined);
       for (const [name, emit] of [
         ['vue3', emitVue3],
         ['vue2', emitVue2],

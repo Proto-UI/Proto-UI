@@ -9,7 +9,8 @@ import { chromium } from 'playwright-core';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -97,7 +98,7 @@ test('a standalone root scroll capability lowers natively on React', () => {
     ['scroll']
   );
   const unit = analyzeComponent(ir, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(ir);
   assert.match(
@@ -155,39 +156,23 @@ test('admission follows target realizations and preserves bounded fallback', () 
     ['vertical mode', (r) => ({ ...r, modes: ['vertical'] }), true],
   ]) {
     const changed = withRealization(unit, patch);
-    assert.equal(supportsLocalModule(changed), expected, label);
+    assert.equal(localModuleBlocker(changed) === undefined, expected, label);
   }
 
   const callbackFree = analyzeComponent(
     produce(scrollSource({ callback: false }), 'AnchoredScroll'),
     'react'
   );
-  assert.equal(
-    supportsLocalModule(withRealization(callbackFree, (r) => ({ ...r, callback: 'none' }))),
-    true,
-    'callback-free scroll stays admitted when the host forbids callbacks'
-  );
-  assert.equal(
-    supportsLocalModule(withRealization(callbackFree, (r) => ({ ...r, callback: 'nullary' }))),
-    true,
-    'callback-free scroll stays admitted when the host admits only nullary callbacks'
-  );
+  assert.equal(localModuleBlocker(withRealization(callbackFree, (r) => ({ ...r, callback: 'none' }))), undefined, 'callback-free scroll stays admitted when the host forbids callbacks');
+  assert.equal(localModuleBlocker(withRealization(callbackFree, (r) => ({ ...r, callback: 'nullary' }))), undefined, 'callback-free scroll stays admitted when the host admits only nullary callbacks');
 
   const preserveOnly = analyzeComponent(
     produce(scrollSource({ position: false }), 'AnchorOnlyScroll'),
     'react'
   );
-  assert.equal(supportsLocalModule(preserveOnly), true);
-  assert.equal(
-    supportsLocalModule(
-      withRealization(preserveOnly, (r) => ({ ...r, inputs: ['preserveAnchor'] }))
-    ),
-    true
-  );
-  assert.equal(
-    supportsLocalModule(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['position'] }))),
-    false
-  );
+  assert.equal(localModuleBlocker(preserveOnly), undefined);
+  assert.equal(localModuleBlocker(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['preserveAnchor'] }))), undefined);
+  __rec("native-scroll-react.node-test.mjs:7209", localModuleBlocker(withRealization(preserveOnly, (r) => ({ ...r, inputs: ['position'] }))));
 
   const sibling = produce(
     scrollSource({ extra: 'def.view.geometry({ revision: props.position });' }),
@@ -197,12 +182,8 @@ test('admission follows target realizations and preserves bounded fallback', () 
     sibling.capabilities.map((cap) => cap.kind),
     ['scroll', 'geometry']
   );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(sibling, 'react')),
-    false,
-    'sibling capability stays outside native admission'
-  );
-  assert.throws(() => emitReact(sibling), /no legacy fallback/);
+  __rec("native-scroll-react.node-test.mjs:7573", localModuleBlocker(analyzeComponent(sibling, 'react')), 'sibling capability stays outside native admission');
+  assert.throws(() => emitReact(sibling), /does not lower this component/);
 
   const composed = produce(
     `import { definePrototype } from '@proto.ui/core/authoring';
@@ -221,18 +202,10 @@ test('admission follows target realizations and preserves bounded fallback', () 
     });`,
     'ComposedScroll'
   );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(composed, 'react')),
-    true,
-    'composed child modules lower natively'
-  );
+  assert.equal(localModuleBlocker(analyzeComponent(composed, 'react')), undefined, 'composed child modules lower natively');
   assert.doesNotMatch(emitReact(composed), /\bbindInputView\b/);
 
-  assert.equal(
-    supportsLocalModule({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }),
-    false,
-    'a non-element root is rejected even if realization data permits it'
-  );
+  __rec("native-scroll-react.node-test.mjs:8533", localModuleBlocker({ ...unit, ir: { ...unit.ir, view: { ...unit.ir.view, kind: 'slot' } } }), 'a non-element root is rejected even if realization data permits it');
 
   const malformed = [
     [
@@ -275,7 +248,7 @@ test('admission follows target realizations and preserves bounded fallback', () 
     mutate(copy);
     let admitted = false;
     try {
-      admitted = supportsLocalModule(analyzeComponent(copy, 'react'));
+      admitted = localModuleBlocker(analyzeComponent(copy, 'react')) === undefined;
     } catch (error) {
       if (error?.name !== 'ComponentIRDiagnostic') throw error;
     }

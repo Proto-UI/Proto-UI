@@ -227,9 +227,10 @@ test('native React accessible activation and control-label target lowering', asy
   const { createProtoProgram } = await import('../src/frontend.ts');
   const { produceComponentIR } = await import('../src/producer.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
-  const { lowerLocalModule, supportsLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { localModuleBlocker } = await import('../src/targets/typescript-admission.ts');
   const { reactLocalBinding } = await import('../src/hosts/react.ts');
-  const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
+  const { webComponentsBlocker } = await import('../src/hosts/web-components.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
 
@@ -368,7 +369,7 @@ test('native React accessible activation and control-label target lowering', asy
     'admission reads TargetDescription realizations and preserves bounded fallback',
     () => {
       const pairedUnit = analyzeComponent(pairedIr, 'react');
-      assert.equal(supportsLocalModule(pairedUnit), true);
+      assert.equal(localModuleBlocker(pairedUnit), undefined);
 
       // Mutating TargetDescription realizations controls admission without target-name branching.
       const withoutAccessible = {
@@ -381,7 +382,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessible), false);
+      __rec("native-accessible-react.node-test.mjs:15660", localModuleBlocker(withoutAccessible));
 
       const withoutAccessibleCallback = {
         ...pairedUnit,
@@ -393,7 +394,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessibleCallback), false);
+      __rec("native-accessible-react.node-test.mjs:16053", localModuleBlocker(withoutAccessibleCallback));
 
       const withoutAccessibleInput = {
         ...pairedUnit,
@@ -405,7 +406,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutAccessibleInput), false);
+      __rec("native-accessible-react.node-test.mjs:16449", localModuleBlocker(withoutAccessibleInput));
 
       const withoutControlLabel = {
         ...pairedUnit,
@@ -417,7 +418,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutControlLabel), false);
+      __rec("native-accessible-react.node-test.mjs:16835", localModuleBlocker(withoutControlLabel));
 
       const withoutReservedProp = {
         ...pairedUnit,
@@ -429,7 +430,7 @@ test('native React accessible activation and control-label target lowering', asy
           },
         },
       };
-      assert.equal(supportsLocalModule(withoutReservedProp), false);
+      __rec("native-accessible-react.node-test.mjs:17226", localModuleBlocker(withoutReservedProp));
 
       // A host opting into control-label without implementing `sync` must fail closed.
       assert.throws(
@@ -467,19 +468,11 @@ test('native React accessible activation and control-label target lowering', asy
         ['callback-free accessible', callbackFreeAccIr],
         ['callback-free control-label', labelIr],
       ]) {
-        assert.equal(
-          supportsLocalModule(analyzeComponent(ir, 'react')),
-          true,
-          `${label} keeps callback-free native admission`
-        );
+        assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined, `${label} keeps callback-free native admission`);
         emitReact(ir);
       }
 
-      assert.equal(
-        supportsLocalModule(analyzeComponent(siblingIr, 'react')),
-        true,
-        'focus composes with accessible activation and control-label targets'
-      );
+      assert.equal(localModuleBlocker(analyzeComponent(siblingIr, 'react')), undefined, 'focus composes with accessible activation and control-label targets');
       assert.match(emitReact(siblingIr), /createFocusTarget/);
 
       // Composed modules, non-element roots and malformed callbacks fail closed without fallback.
@@ -489,16 +482,12 @@ test('native React accessible activation and control-label target lowering', asy
         ['slot root', slotIr],
         ['non-nullary target callback', nonNullaryIr],
       ]) {
-        assert.equal(
-          supportsLocalModule(analyzeComponent(ir, 'react')),
-          false,
-          `${label} must stay out of this bounded slice`
-        );
-        assert.throws(() => emitReact(ir), /no legacy fallback/, label);
+        __rec("native-accessible-react.node-test.mjs:19477", localModuleBlocker(analyzeComponent(ir, 'react')), `${label} must stay out of this bounded slice`);
+        assert.throws(() => emitReact(ir), /does not lower this component/, label);
       }
 
       // Vue 3, Vue 2, and Web Components now lower NativeControlTarget natively without legacy fallback.
-      assert.equal(supportsWebComponentsLocal(analyzeComponent(targetIr, 'web-components')), true);
+      assert.equal(webComponentsBlocker(analyzeComponent(targetIr, 'web-components')), undefined);
       for (const [name, emit] of [
         ['vue3', emitVue3],
         ['vue2', emitVue2],

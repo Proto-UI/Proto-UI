@@ -11,9 +11,10 @@ import { AUTHORING_DECLARATIONS, produceComponentIR } from '../src/producer.ts';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
-import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
+import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { validateReactProps } from '../src/targets/host-props.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -257,22 +258,22 @@ test('localOnly Context-key admission is synthetic and fail-closed', async (t) =
   assert.equal(unit.bodies.get('LocalCounter').localOnly, true);
   assert.equal(unit.bodies.get('StaticDivider').localOnly, true);
 
-  assert.equal(supportsLocalModule(unit), true);
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
+  assert.equal(localModuleBlocker(unit), undefined);
+  assert.equal(webComponentsBlocker(analyzeComponent(ir, 'web-components')), undefined);
 
   // Negative controls stay fail-closed .
   const withPreferences = {
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  assert.equal(supportsLocalModule(analyzeComponent(withPreferences, 'react')), false);
+  __rec("react-local-only-context-keys.node-test.mjs:9034", localModuleBlocker(analyzeComponent(withPreferences, 'react')));
   const withRequiredChildProp = structuredClone(ir);
   const divider = withRequiredChildProp.components.find((body) => body.id === 'StaticDivider');
   divider.props = [...divider.props, bind('requiredChildLabel', 'text')];
-  assert.equal(supportsLocalModule(analyzeComponent(withRequiredChildProp, 'react')), false);
+  __rec("react-local-only-context-keys.node-test.mjs:9345", localModuleBlocker(analyzeComponent(withRequiredChildProp, 'react')));
 
   // Trap CodeWriter and prove the admitted native module does not reach it.
-  assert.throws(() => emitReact(withPreferences), /no legacy fallback/);
+  assert.throws(() => emitReact(withPreferences), /does not lower this component/);
 
   const file = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
     validate: validateReactProps,
@@ -304,17 +305,14 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
   const exportedUnit = analyzeComponent(exportedRecord, 'react');
   assert.equal(exportedUnit.bodies.get(exportedRecord.id).localOnly, true);
 
-  assert.equal(supportsLocalModule(exportedUnit), true);
-  assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(exportedRecord, 'web-components')),
-    true
-  );
+  assert.equal(localModuleBlocker(exportedUnit), undefined);
+  assert.equal(webComponentsBlocker(analyzeComponent(exportedRecord, 'web-components')), undefined);
 
   const unusedPrivate = localCounterWithKeys({ exported: false, record: true });
   const unusedUnit = analyzeComponent(unusedPrivate, 'react');
   assert.equal(unusedUnit.bodies.get(unusedPrivate.id).localOnly, true);
 
-  assert.equal(supportsLocalModule(unusedUnit), true);
+  assert.equal(localModuleBlocker(unusedUnit), undefined);
 
   // 1. Exported record Context key retains full validation and structural equality while LocalCounter stays lean.
   const exportedCode = emitReact(exportedRecord);

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
@@ -115,7 +115,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   );
   assert.equal(authored.status, 'produced', JSON.stringify(authored.diagnostics));
   const { ir, panelSource } = addFailingPanelCleanup(authored);
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined);
 
   const bindings = { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } };
   const generated = emitReact(ir, { bindings });

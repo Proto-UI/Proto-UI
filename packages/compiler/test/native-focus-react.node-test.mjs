@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -47,7 +47,7 @@ test('a root focus publication without command or inputs lowers natively on the 
   assert.equal(focus.inputs.length, 0);
   assert.equal(focus.meta?.command, undefined);
   assert.match(focus.meta.publish, /^domain:focus:publish/);
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(ir);
   assert.match(
@@ -73,7 +73,7 @@ test('the focus slice uses the shared TypeScript web host bindings', () => {
     ['vue2', emitVue2],
     ['vue3', emitVue3],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /createFocusTarget/, target);
     assert.match(
@@ -93,7 +93,7 @@ test('focus exposes configured commands, eligibility inputs and accessible sibli
     ['vue2', emitVue2],
     ['vue3', emitVue3],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(command, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(command, target)), undefined, target);
     const generated = emit(command);
     assert.match(generated, /focusSelf\(options\?: FocusRequestOptions\): void/, target);
     assert.match(generated, /\$focusTarget\.focusSelf\(options\)/, target);
@@ -104,7 +104,7 @@ test('focus exposes configured commands, eligibility inputs and accessible sibli
     { kind: 'focus', inputs: [], source: sibling.source },
     { kind: 'accessible', inputs: [], source: sibling.source },
   ];
-  assert.equal(supportsLocalModule(analyzeComponent(sibling, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(sibling, 'react')), undefined);
   const generated = emitReact(sibling);
   assert.match(generated, /createFocusTarget/);
   assert.doesNotMatch(generated, /\bbindInputView\b/);
@@ -112,7 +112,7 @@ test('focus exposes configured commands, eligibility inputs and accessible sibli
     setup: `const focusProps = def.props.define({ disabled: { type: 'boolean', default: false } });`,
     extra: `focus.configure({ disabled: focusProps.disabled });`,
   });
-  assert.equal(supportsLocalModule(analyzeComponent(disabled, 'react')), true);
+  assert.equal(localModuleBlocker(analyzeComponent(disabled, 'react')), undefined);
   const disabledGenerated = emitReact(disabled);
   assert.match(
     disabledGenerated,
