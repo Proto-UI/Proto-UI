@@ -83,6 +83,37 @@ class OrdinaryToggle extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        active: boolean | undefined;
+        defaultActive: boolean | undefined;
+        disabled: boolean | undefined;
+        appearance: ((projection: OrdinaryToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "active"))
+            this.active = $nextProps["active"] as boolean | undefined;
+        else if (this.#in_active !== undefined) {
+            this.#in_active = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "defaultActive"))
+            this.defaultActive = $nextProps["defaultActive"] as boolean | undefined;
+        else if (this.#in_defaultActive !== undefined) {
+            this.#in_defaultActive = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: OrdinaryToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: OrdinaryToggleView | undefined;

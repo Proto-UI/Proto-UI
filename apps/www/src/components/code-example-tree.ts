@@ -1,7 +1,11 @@
-import { lucideFileTextIcon } from '@proto.ui/prototypes-lucide/icons/file-text';
-import { lucideFileCogIcon } from '@proto.ui/prototypes-lucide/icons/file-cog';
-import { lucideFileBracesIcon } from '@proto.ui/prototypes-lucide/icons/file-braces';
-import { lucideFileCodeIcon } from '@proto.ui/prototypes-lucide/icons/file-code';
+import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
+import { LucideChevronRightIcon } from '../generated/compiled/wc/lucide-chevron-right-icon';
+import { LucideFileBracesIcon } from '../generated/compiled/wc/lucide-file-braces-icon';
+import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-icon';
+import { LucideFileCogIcon } from '../generated/compiled/wc/lucide-file-cog-icon';
+import { LucideFileIcon } from '../generated/compiled/wc/lucide-file-icon';
+import { LucideFileTextIcon } from '../generated/compiled/wc/lucide-file-text-icon';
+import { LucideFolderIcon } from '../generated/compiled/wc/lucide-folder-icon';
 import { codeFileIcon } from './code-file-icon';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as shadcn from '@proto.ui/prototypes-shadcn/tree';
@@ -16,10 +20,19 @@ const treeDefinitions = {
   'duostrap': bootstrap,
   'liquid-glass': liquid,
 } as const;
-import { lucideChevronDownIcon } from '@proto.ui/prototypes-lucide/icons/chevron-down';
-import { lucideChevronRightIcon } from '@proto.ui/prototypes-lucide/icons/chevron-right';
-import { lucideFileIcon } from '@proto.ui/prototypes-lucide/icons/file';
-import { lucideFolderIcon } from '@proto.ui/prototypes-lucide/icons/folder';
+
+const compiledTreeIcons = {
+  down: LucideChevronDownIcon,
+  right: LucideChevronRightIcon,
+  file: LucideFileIcon,
+  'file-code': LucideFileCodeIcon,
+  'file-braces': LucideFileBracesIcon,
+  'file-cog': LucideFileCogIcon,
+  'file-text': LucideFileTextIcon,
+  folder: LucideFolderIcon,
+} as const;
+
+type CompiledTreeIconElement = HTMLElement & { size?: number };
 
 import { codeFileNodes, codeTreeIndent } from './code-file-tree-model';
 export { codeFileNodes, codeTreeIndent } from './code-file-tree-model';
@@ -65,19 +78,9 @@ export function enhanceCodeExampleTree(options: {
     if (!customElements.get(tag))
       customElements.define(tag, AdaptToWebComponent(proto, { register: false }));
   }
-  for (const [direction, proto] of Object.entries({
-    down: lucideChevronDownIcon,
-    right: lucideChevronRightIcon,
-    file: lucideFileIcon,
-    'file-code': lucideFileCodeIcon,
-    'file-braces': lucideFileBracesIcon,
-    'file-cog': lucideFileCogIcon,
-    'file-text': lucideFileTextIcon,
-    folder: lucideFolderIcon,
-  })) {
+  for (const [direction, CompiledIcon] of Object.entries(compiledTreeIcons)) {
     const tag = `pui-code-example-chevron-${direction}`;
-    if (!customElements.get(tag))
-      customElements.define(tag, AdaptToWebComponent(proto, { register: false }));
+    if (!customElements.get(tag)) customElements.define(tag, CompiledIcon);
   }
   const root = doc.createElement(`pui-code-example-${family}-tree-root`);
   root.dataset.codeExampleTree = family;
@@ -135,14 +138,15 @@ export function enhanceCodeExampleTree(options: {
     if (node.fileIndex === undefined && !hasChildren) item.dataset.codeTreeEmpty = 'true';
     if (node.fileIndex === undefined && hasChildren) {
       for (const direction of ['down', 'right']) {
-        const glyph = doc.createElement(`pui-code-example-chevron-${direction}`);
+        const glyph = doc.createElement(
+          `pui-code-example-chevron-${direction}`
+        ) as CompiledTreeIconElement;
         glyph.dataset.codeTreeChevron = direction;
         glyph.setAttribute('aria-hidden', 'true');
         glyph.hidden = direction === 'right';
-        setElementProps(glyph, {
-          size: family === 'shadcn' ? 16 : 14,
-          surfaceStyle: { flex: 'none', pointerEvents: 'none' },
-        });
+        glyph.size = family === 'shadcn' ? 16 : 14;
+        glyph.style.flex = 'none';
+        glyph.style.pointerEvents = 'none';
         item.append(glyph);
       }
     }
@@ -154,10 +158,14 @@ export function enhanceCodeExampleTree(options: {
         item.append(spacer);
       }
       const iconKind = node.fileIndex === undefined ? 'folder' : codeFileIcon(node.key);
-      const icon = doc.createElement(`pui-code-example-chevron-${iconKind}`);
+      const icon = doc.createElement(
+        `pui-code-example-chevron-${iconKind}`
+      ) as CompiledTreeIconElement;
       icon.dataset.codeTreeIcon = iconKind;
       icon.setAttribute('aria-hidden', 'true');
-      setElementProps(icon, { size: 16, surfaceStyle: { flex: 'none', pointerEvents: 'none' } });
+      icon.size = 16;
+      icon.style.flex = 'none';
+      icon.style.pointerEvents = 'none';
       item.append(icon);
     }
     const label = doc.createElement('span');

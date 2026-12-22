@@ -20,6 +20,16 @@ class FoldProbe extends HTMLElement {
         this.#in_value = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        value: string | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "value"))
+            this.value = $nextProps["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

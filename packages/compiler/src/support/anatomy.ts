@@ -68,3 +68,236 @@ export function computeTableCell<Row, Cell>(
   });
   return computeTableCellCoordinates(rowInputs, cellInputs, cellIndex);
 }
+
+type PartRelationDomainLike = {
+  subscribe(role: string, callback: () => void): () => void;
+};
+
+type PartKeyOwnerEntry = {
+  readonly element: Element;
+  readonly readKey: () => string;
+  readonly fallbackId: string;
+  ownedId?: string;
+};
+
+const partKeyOwnersByDomain = new WeakMap<object, Map<string, Set<PartKeyOwnerEntry>>>();
+const partKeyChangeListeners = new WeakMap<object, Set<() => void>>();
+let nextFallbackAccessiblePartId = 1;
+
+function notifyPartKeyOwners(domain: object): void {
+  for (const listener of [...(partKeyChangeListeners.get(domain) ?? [])]) listener();
+}
+
+function partOwnerElementId(entry: PartKeyOwnerEntry): string {
+  if (!entry.element.id) {
+    const id = entry.fallbackId;
+    entry.element.id = id;
+    entry.ownedId = id;
+  }
+  return entry.element.id;
+}
+
+function readAttributeTokens(element: Element, attribute: string): string[] {
+  return (element.getAttribute(attribute) ?? '').split(/\s+/).filter((token) => token.length > 0);
+}
+
+export type AccessiblePartRelationFact =
+  | {
+      readonly kind: 'part';
+      readonly family: string;
+      readonly attribute: string;
+      readonly role: string;
+      readonly targetKey: string;
+      readonly mode: 'replace' | 'append';
+    }
+  | {
+      readonly kind: 'id';
+      readonly attribute: string;
+      readonly targetId: string;
+      readonly mode: 'replace' | 'append';
+    };
+
+export function createAccessiblePartRelations() {
+  let ownKey: string | undefined;
+  let facts: readonly AccessiblePartRelationFact[] = [];
+  let root: Element | undefined;
+  let domainsByFamily = new Map<string, PartRelationDomainLike>();
+  let ownRegistration:
+    | { domain: PartRelationDomainLike; role: string; entry: PartKeyOwnerEntry }
+    | undefined;
+  let unsubs: (() => void)[] = [];
+  let roleSubs: (() => void)[] = [];
+  let roleSubsKey = '';
+  const attrState = new Map<string, { owned: string[]; baseline: string[] }>();
+
+  const update = () => {
+    const el = root;
+    if (!el) return;
+    const attributes = new Set<string>([
+      ...attrState.keys(),
+      ...facts.map((fact) => fact.attribute),
+    ]);
+    for (const attribute of attributes) {
+      const matching = facts.filter((fact) => fact.attribute === attribute);
+      let desired: string[] = [];
+      let replace = false;
+      for (const fact of matching) {
+        let tokens: string[] = [];
+        if (fact.kind === 'id') {
+          if (fact.targetId) tokens = [fact.targetId];
+        } else if (fact.targetKey) {
+          const domain = domainsByFamily.get(fact.family);
+          const owners = domain
+            ? [...(partKeyOwnersByDomain.get(domain)?.get(fact.role) ?? [])]
+            : [];
+          const matches = new Map<Element, PartKeyOwnerEntry>();
+          for (const owner of owners) {
+            if (owner.readKey() === fact.targetKey && owner.element.isConnected)
+              matches.set(owner.element, owner);
+          }
+          if (matches.size === 1) {
+            const target = [...matches.values()][0]!;
+            tokens = [partOwnerElementId(target)];
+          }
+        }
+        if (fact.mode === 'replace') {
+          replace = true;
+          desired = tokens;
+        } else if (!replace) {
+          desired = [...new Set([...desired, ...tokens])];
+        }
+      }
+      const current = readAttributeTokens(el, attribute);
+      const prev = attrState.get(attribute);
+      const prevOwned = new Set(prev?.owned ?? []);
+      const baselineSet = new Set(prev?.baseline ?? []);
+      const retained = current.filter((token) => !prevOwned.has(token) || baselineSet.has(token));
+      const nextTokens =
+        replace && matching.length > 0 ? desired : [...new Set([...retained, ...desired])];
+      const nextValue = nextTokens.length ? nextTokens.join(' ') : null;
+      if (nextValue === null) {
+        if (el.hasAttribute(attribute)) el.removeAttribute(attribute);
+      } else if (el.getAttribute(attribute) !== nextValue) {
+        el.setAttribute(attribute, nextValue);
+      }
+      const retainedSet = new Set(retained);
+      attrState.set(attribute, {
+        baseline: prev ? prev.baseline : current,
+        owned: desired.filter((token) => !retainedSet.has(token)),
+      });
+    }
+  };
+
+  const refreshRoleSubscriptions = () => {
+    if (!root) return;
+    const pairs = new Map<string, { domain: PartRelationDomainLike; role: string }>();
+    for (const fact of facts) {
+      if (fact.kind !== 'part') continue;
+      const domain = domainsByFamily.get(fact.family);
+      if (domain) pairs.set(`${fact.family}\u0000${fact.role}`, { domain, role: fact.role });
+    }
+    const key = [...pairs.keys()].sort().join('\n');
+    if (key === roleSubsKey) return;
+    for (const stop of roleSubs) stop();
+    roleSubs = [];
+    roleSubsKey = key;
+    for (const pair of [...pairs.values()].sort((a, b) => a.role.localeCompare(b.role))) {
+      roleSubs.push(pair.domain.subscribe(pair.role, () => update()));
+    }
+  };
+
+  const cleanup = () => {
+    for (const stop of roleSubs.splice(0)) stop();
+    roleSubsKey = '';
+    for (const stop of unsubs.splice(0)) stop();
+    if (ownRegistration) {
+      const { domain, role, entry } = ownRegistration;
+      const owners = partKeyOwnersByDomain.get(domain)?.get(role);
+      owners?.delete(entry);
+      if (entry.ownedId && entry.element.id === entry.ownedId) {
+        entry.element.removeAttribute('id');
+      }
+      ownRegistration = undefined;
+      notifyPartKeyOwners(domain);
+    }
+    if (root) {
+      for (const [attribute, state] of attrState) {
+        const owned = new Set(state.owned);
+        const baseline = new Set(state.baseline);
+        const rest = readAttributeTokens(root, attribute).filter(
+          (token) => !owned.has(token) || baseline.has(token)
+        );
+        if (rest.length) root.setAttribute(attribute, rest.join(' '));
+        else root.removeAttribute(attribute);
+      }
+    }
+    attrState.clear();
+    root = undefined;
+  };
+
+  return {
+    sync(nextOwnKey: string | undefined, nextFacts: readonly AccessiblePartRelationFact[]): void {
+      ownKey = nextOwnKey;
+      facts = nextFacts;
+      refreshRoleSubscriptions();
+      update();
+      if (ownRegistration) notifyPartKeyOwners(ownRegistration.domain);
+    },
+    attach(
+      participants: readonly {
+        readonly family: string;
+        readonly domain: PartRelationDomainLike | undefined;
+      }[],
+      ownParticipant:
+        | {
+            readonly domain: PartRelationDomainLike | undefined;
+            idOfSelf(): string;
+          }
+        | undefined,
+      ownRole: string | undefined,
+      element: Element,
+      signal: AbortSignal
+    ): void {
+      if (signal.aborted) return;
+      cleanup();
+      root = element;
+      domainsByFamily = new Map<string, PartRelationDomainLike>();
+      for (const entry of participants) {
+        if (entry.domain) domainsByFamily.set(entry.family, entry.domain);
+      }
+      if (ownParticipant?.domain && ownRole) {
+        const domain = ownParticipant.domain;
+        const ownerEntry: PartKeyOwnerEntry = {
+          element,
+          readKey: () => ownKey ?? '',
+          fallbackId:
+            ownParticipant.idOfSelf() || `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
+        };
+        let byRole = partKeyOwnersByDomain.get(domain);
+        if (!byRole) {
+          byRole = new Map();
+          partKeyOwnersByDomain.set(domain, byRole);
+        }
+        let owners = byRole.get(ownRole);
+        if (!owners) {
+          owners = new Set();
+          byRole.set(ownRole, owners);
+        }
+        owners.add(ownerEntry);
+        ownRegistration = { domain, role: ownRole, entry: ownerEntry };
+        let listeners = partKeyChangeListeners.get(domain);
+        if (!listeners) {
+          listeners = new Set();
+          partKeyChangeListeners.set(domain, listeners);
+        }
+        listeners.add(update);
+        unsubs.push(() => {
+          listeners.delete(update);
+        });
+      }
+      refreshRoleSubscriptions();
+      update();
+      signal.addEventListener('abort', cleanup, { once: true });
+    },
+  };
+}

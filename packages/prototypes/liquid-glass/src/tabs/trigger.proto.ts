@@ -33,7 +33,11 @@ export default definePrototype<FamilyTabsTriggerProps, TabsTriggerExposes>({
     });
     const syncVisual = (run: RunHandle<FamilyTabsTriggerProps>) => {
       orientation.set(
-        run.context.read(TABS_CONTEXT).orientation,
+        (
+          run.context.tryRead(TABS_CONTEXT as never) as {
+            orientation: 'horizontal' | 'vertical';
+          }
+        ).orientation,
         'reason: observe Base Tabs orientation for paint'
       );
       variant.set(
@@ -41,7 +45,7 @@ export default definePrototype<FamilyTabsTriggerProps, TabsTriggerExposes>({
         'reason: observe Liquid Glass Tabs List variant for paint'
       );
     };
-    def.context.subscribe(TABS_CONTEXT, syncVisual);
+    def.context.trySubscribe(TABS_CONTEXT as never, syncVisual);
     def.context.trySubscribe(LIQUID_GLASS_TABS_LIST_VARIANT, syncVisual);
     def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onMounted(syncVisual);

@@ -88,6 +88,25 @@ class Panel extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        destination: string | undefined;
+        exitMs: number | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "destination"))
+            this.destination = $nextProps["destination"] as string | undefined;
+        else if (this.#in_destination !== undefined) {
+            this.#in_destination = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "exitMs"))
+            this.exitMs = $nextProps["exitMs"] as number | undefined;
+        else if (this.#in_exitMs !== undefined) {
+            this.#in_exitMs = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;

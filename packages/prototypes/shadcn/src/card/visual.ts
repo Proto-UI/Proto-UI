@@ -1,4 +1,5 @@
 import { createContextKey, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import { CARD_DENSITY_04 } from './authoring';
 import {
   SHADCN_STYLE_SCOPE,
   setupShadcnStyleScope,
@@ -14,6 +15,7 @@ export function setupCardRootVisual(def: DefHandle<ShadcnCardRootProps>) {
   def.props.define({ size: { type: 'enum', options: ['default', 'sm'], empty: 'fallback' } });
   def.props.setDefaults({ size: 'default' });
   def.context.provide(CARD_DENSITY, { size: 'default' });
+  def.context.provide(CARD_DENSITY_04, { value: 'default' });
   def.context.subscribe(CARD_DENSITY);
   const style = def.state.enum('cardResolvedStyle', 'new-york-v4', {
     options: CARD_PROJECTED_STYLES,
@@ -31,8 +33,10 @@ export function setupCardRootVisual(def: DefHandle<ShadcnCardRootProps>) {
       'reason: observe resolved family Card scope'
     );
     size.set(density, 'reason: Card density');
-    if (run.context.read(CARD_DENSITY).size !== density)
+    if (run.context.read(CARD_DENSITY).size !== density) {
       run.context.update(CARD_DENSITY, { size: density });
+      run.context.update(CARD_DENSITY_04, { value: density });
+    }
   };
   def.context.trySubscribe(SHADCN_STYLE_SCOPE, sync);
   def.props.watch(['size'], sync);

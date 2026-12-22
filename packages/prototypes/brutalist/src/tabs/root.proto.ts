@@ -16,12 +16,16 @@ const tabsRoot = definePrototype<BrutalistTabsRootProps, BrutalistTabsRootExpose
     });
     const syncOrientation = (run: import('@proto.ui/core').RunHandle<BrutalistTabsRootProps>) => {
       orientation.set(
-        run.context.read(TABS_CONTEXT).orientation,
+        (run.context.tryRead(TABS_CONTEXT as never) as { orientation: 'horizontal' | 'vertical' })
+          .orientation,
         'reason: observe Base Tabs orientation for paint'
       );
     };
-    def.context.subscribe(TABS_CONTEXT, (_run, next) => {
-      orientation.set(next.orientation, 'reason: observe Base Tabs orientation for paint');
+    def.context.trySubscribe(TABS_CONTEXT as never, (_run, next) => {
+      orientation.set(
+        (next as { orientation: 'horizontal' | 'vertical' }).orientation,
+        'reason: observe Base Tabs orientation for paint'
+      );
     });
     def.lifecycle.onCreated(syncOrientation);
     def.lifecycle.onMounted(syncOrientation);

@@ -14,6 +14,16 @@ class BusyPanel extends HTMLElement {
         this.#in_loading = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        loading: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "loading"))
+            this.loading = $nextProps["loading"] as boolean | undefined;
+        else if (this.#in_loading !== undefined) {
+            this.#in_loading = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     connectedCallback(): void {

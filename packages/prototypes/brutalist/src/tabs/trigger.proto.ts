@@ -49,7 +49,11 @@ const tabsTrigger = definePrototype<BrutalistTabsTriggerProps, BrutalistTabsTrig
     });
     const syncVisual = (run: RunHandle<BrutalistTabsTriggerProps>) => {
       orientation.set(
-        run.context.read(TABS_CONTEXT).orientation,
+        (
+          run.context.tryRead(TABS_CONTEXT as never) as {
+            orientation: 'horizontal' | 'vertical';
+          }
+        ).orientation,
         'reason: observe Base Tabs orientation for paint'
       );
       variant.set(
@@ -57,7 +61,7 @@ const tabsTrigger = definePrototype<BrutalistTabsTriggerProps, BrutalistTabsTrig
         'reason: observe Brutalist Tabs List variant for paint'
       );
     };
-    def.context.subscribe(TABS_CONTEXT, syncVisual);
+    def.context.trySubscribe(TABS_CONTEXT as never, syncVisual);
     def.context.trySubscribe(BRUTALIST_TABS_LIST_VARIANT, syncVisual);
     def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onMounted(syncVisual);

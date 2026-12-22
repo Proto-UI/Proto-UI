@@ -228,6 +228,44 @@ class GlassButton extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        material: ("auto" | "opaque") | undefined;
+        variant: ("regular" | "prominent" | "conflict" | "clear") | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+        appearance: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "material"))
+            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+        else if (this.#in_material !== undefined) {
+            this.#in_material = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "variant"))
+            this.variant = $nextProps["variant"] as ("regular" | "prominent" | "conflict" | "clear") | undefined;
+        else if (this.#in_variant !== undefined) {
+            this.#in_variant = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "materialProvider"))
+            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: GlassButtonView | undefined;
@@ -538,6 +576,25 @@ class PressMaterialButton extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
+    setProps_2($nextProps_2: Partial<{
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_2, "preferenceSource"))
+            this.preferenceSource = $nextProps_2["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_2, "materialProvider"))
+            this.materialProvider = $nextProps_2["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PressMaterialButtonView | undefined;
@@ -727,6 +784,30 @@ class BlurPanel extends HTMLElement {
         this.#in_materialProvider = value;
         this.#invalidate?.();
     }
+    setProps_3($nextProps_3: Partial<{
+        mode: ("auto" | "opaque") | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_3, "mode"))
+            this.mode = $nextProps_3["mode"] as ("auto" | "opaque") | undefined;
+        else if (this.#in_mode !== undefined) {
+            this.#in_mode = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "preferenceSource"))
+            this.preferenceSource = $nextProps_3["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_3, "materialProvider"))
+            this.materialProvider = $nextProps_3["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: BlurPanelView | undefined;
@@ -893,6 +974,25 @@ class SceneSurface extends HTMLElement {
         this.#in_materialProvider = value;
         this.#sync?.();
         this.#invalidate?.();
+    }
+    setProps_4($nextProps_4: Partial<{
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_4, "preferenceSource"))
+            this.preferenceSource = $nextProps_4["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_4, "materialProvider"))
+            this.materialProvider = $nextProps_4["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;

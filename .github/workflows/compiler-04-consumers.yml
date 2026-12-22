@@ -100,14 +100,40 @@ jobs:
       - name: Select current and previous React from their locked workspace installations
         id: environment
         run: node driver/scripts/ci/compiler-04-hosted.mjs environment candidate "$COMPILER_EVIDENCE"
-      - name: Cache source-checked Cargo compilation
-        uses: actions/cache@v4
+      - name: Identify every input of the third-party Cargo build
+        id: cargo-key
+        run: echo "key=$(node driver/scripts/ci/compiler-04-cargo.mjs key candidate)" >> "$GITHUB_OUTPUT"
+      - name: Restore third-party Cargo dependencies
+        id: cargo-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             ${{ runner.temp }}/compiler-04-cargo-target
-          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('candidate/packages/compiler/support/gpui/Cargo.toml', 'candidate/native/gpui/Cargo.lock') }}
+          key: ${{ steps.cargo-key.outputs.key }}
+      # Nothing else runs yet, so a cold build may use every core. A failure here is only
+      # slower: the consumer tests then build the same dependencies themselves.
+      - name: Build third-party Cargo dependencies
+        id: cargo-dependencies
+        if: ${{ steps.cargo-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        env:
+          CARGO_BUILD_JOBS: '4'
+        run: |
+          node driver/scripts/ci/compiler-04-cargo.mjs build candidate "$RUNNER_TEMP/compiler-04-cargo-dependencies"
+          du -sh ~/.cargo/registry ~/.cargo/git "$CARGO_TARGET_DIR"
+      # Saved before the tests, so a red run keeps the cache and no test output enters it.
+      - name: Save third-party Cargo dependencies
+        if: ${{ steps.cargo-dependencies.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/compiler-04-cargo-target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
       - name: Build every public package with the existing producer
         id: build
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.dependencies.outcome == 'success' }}

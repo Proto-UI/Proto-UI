@@ -156,6 +156,44 @@ class GlassButton extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        material: ("auto" | "opaque") | undefined;
+        variant: ("regular" | "prominent" | "conflict" | "clear") | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+        appearance: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "material"))
+            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+        else if (this.#in_material !== undefined) {
+            this.#in_material = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "variant"))
+            this.variant = $nextProps["variant"] as ("regular" | "prominent" | "conflict" | "clear") | undefined;
+        else if (this.#in_variant !== undefined) {
+            this.#in_variant = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "materialProvider"))
+            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: GlassButtonView | undefined;

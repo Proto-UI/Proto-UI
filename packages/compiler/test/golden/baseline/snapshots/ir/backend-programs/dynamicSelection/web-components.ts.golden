@@ -75,6 +75,24 @@ class DynamicSelection extends HTMLElement {
         this.#in_appearance = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        selection: string | undefined;
+        appearance: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "selection"))
+            this.selection = $nextProps["selection"] as string | undefined;
+        else if (this.#in_selection !== undefined) {
+            this.#in_selection = undefined;
+            this.#invalidate?.();
+            this.#view?.publish0();
+        }
+        if (Object.hasOwn($nextProps, "appearance"))
+            this.appearance = $nextProps["appearance"] as ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_appearance !== undefined) {
+            this.#in_appearance = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: DynamicSelectionView | undefined;

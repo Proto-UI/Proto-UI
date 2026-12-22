@@ -1,22 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asLabelRoot,
-  type LabelRootProps,
-  type LabelRootExposes,
-} from '@proto.ui/prototypes-base/label';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asLabelRoot } from '@proto.ui/prototypes-base/label/proto';
 
-export default definePrototype<LabelRootProps, LabelRootExposes>({
+export default definePrototype({
   name: 'duostrap-label-root',
-  modules: asLabelRoot.modules,
   setup(def) {
-    const inherited = asLabelRoot();
+    asLabelRoot();
     // Classic Duostrap typography (14px/20px Helvetica Neue, normal weight)
     // without unconditional bottom margin so inline choice rows stay vertically aligned.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex w-fit max-w-full items-center gap-2 font-sans text-[14px] font-normal leading-[20px] text-start break-words text-foreground'
-      )
-    );
-    return inherited.render;
+      ),
+    });
+    return (r) => r.el('span', {}, [r.slot()]);
   },
 });

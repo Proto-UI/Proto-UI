@@ -14,6 +14,16 @@ class Dynamic extends HTMLElement {
         this.#in_name = value;
         this.#invalidate?.();
     }
+    setProps($nextProps: Partial<{
+        name: ("curve" | "ring") | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "name"))
+            this.name = $nextProps["name"] as ("curve" | "ring") | undefined;
+        else if (this.#in_name !== undefined) {
+            this.#in_name = undefined;
+            this.#invalidate?.();
+        }
+    }
     #root: SVGElement | undefined;
     #epoch = 0;
     connectedCallback(): void {
