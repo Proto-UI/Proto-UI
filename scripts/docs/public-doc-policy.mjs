@@ -98,6 +98,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ScrollAreaThumb and asScrollAreaThumb used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
         },
+        './async-region/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AsyncRegionRoot and asAsyncRegionRoot used by closed-world compiler consumers; the component family is documented at ./async-region (P-BASE-ASYNC-REGION).',
+        },
+        './switch/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SwitchRoot and asSwitchRoot used by closed-world compiler consumers; the component family is documented at ./switch (P-BASE-SWITCH).',
+        },
+        './switch/thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SwitchThumb and asSwitchThumb used by closed-world compiler consumers; the component family is documented at ./switch (P-BASE-SWITCH).',
+        },
       },
     },
     {
