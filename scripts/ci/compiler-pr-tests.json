@@ -169,6 +169,11 @@
       "reason": "Focused PR guard for PU-4/5/6 Styled Families Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution (including V2 material candidates and preferences for LiquidGlassButton), GPUI/Flutter fail-closed checks, and Adapter vs Compiled parity for Brutalist Button/Toggle, Duostrap Button/Toggle, and LiquidGlass Button."
     },
     {
+      "file": "packages/compiler/test/styled-slice2a-collapsible-tabs-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for Styled Families Slice 2A Collapsible + Tabs: orthogonal anatomy+preferences/material/presence lowering, per-file independent source/producer/4-Web-lowering strict typecheck, live 4-Web execution, honest WC/GPUI/Flutter fail-closed checks, and React Adapter vs Compiled React parity across all 17 migrated prototypes (11 Collapsible + 6 Tabs)."
+    },
+    {
       "file": "packages/compiler/test/styled-wave3a-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Styled Families Wave 3A pure primitives: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live 4-Web execution, and React Adapter vs Compiled React parity for Brutalist Badge/Card (5) and Shadcn Card parts (3)."

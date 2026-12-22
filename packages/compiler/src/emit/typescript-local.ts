@@ -477,6 +477,7 @@ function supportsNativeFocus(
         cap.kind !== 'material-rule' &&
         cap.kind !== 'focusRoving' &&
         cap.kind !== 'focusEntry' &&
+        cap.kind !== 'presence' &&
         cap.kind !== 'axis'
     )
   )
@@ -557,6 +558,9 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
         cap.kind !== 'focusEntry' &&
         cap.kind !== 'presence' &&
         cap.kind !== 'axis' &&
+        cap.kind !== 'preferences' &&
+        cap.kind !== 'material' &&
+        cap.kind !== 'material-rule' &&
         !(cap.kind === 'trigger' && supportsNativeTrigger(unit, body))
     )
   )
@@ -632,6 +636,11 @@ function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean
       cap.kind === 'accessible' ||
       cap.kind === 'control-label' ||
       cap.kind === 'focus' ||
+      cap.kind === 'focusRoving' ||
+      cap.kind === 'focusEntry' ||
+      cap.kind === 'presence' ||
+      cap.kind === 'axis' ||
+      cap.kind === 'anatomy' ||
       cap.kind === 'trigger'
     )
       continue;
@@ -1367,6 +1376,10 @@ function supportsNativePreferences(
         cap.kind !== 'control-label' &&
         cap.kind !== 'trigger' &&
         cap.kind !== 'anatomy' &&
+        cap.kind !== 'focusRoving' &&
+        cap.kind !== 'focusEntry' &&
+        cap.kind !== 'presence' &&
+        cap.kind !== 'axis' &&
         cap.kind !== 'hitParticipation' &&
         cap.kind !== 'text-control' &&
         cap.kind !== 'material' &&

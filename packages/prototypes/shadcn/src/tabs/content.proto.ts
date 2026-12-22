@@ -1,26 +1,32 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsContent } from '@proto.ui/prototypes-base/tabs';
-import { setupTabsVisual, TABS_PROJECTED_STYLES, TAB_CONTENT_TEXT } from './visual';
-import type { ShadcnTabsContentExposes, ShadcnTabsContentProps } from './types';
-const tabsContent = definePrototype<ShadcnTabsContentProps, ShadcnTabsContentExposes>({
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { TAB_CONTENT_RECIPES } from './visual-authoring';
+
+const tabsContent = definePrototype({
   name: 'shadcn-tabs-content',
   setup(def) {
-    const { hidden } = asTabsContent().stateHandles!;
-    const { style } = setupTabsVisual(def);
-    def.feedback.style.use(tw('flex-1 outline-none'));
+    const { hidden } = asTabsContent();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    def.rule({
+      when: () => true,
+      style: tw('flex-1 outline-none'),
+    });
     // `.cn-tabs-content` text size per style; new-york-v4 declares none.
-    for (const id of TABS_PROJECTED_STYLES) {
-      const recipe = TAB_CONTENT_TEXT[id];
-      if (!recipe) continue;
+    for (let i = 0; i < TAB_CONTENT_RECIPES.length; i++) {
+      const profile = TAB_CONTENT_RECIPES[i]![0];
+      const tokens = TAB_CONTENT_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) => i.feedback.style.use(recipe),
+        when: (read) => read.get(style) === profile,
+        style: tw(tokens),
       });
     }
     def.rule({
-      when: (w) => w.state(hidden).eq(true),
-      intent: (i) => i.feedback.style.use(tw('hidden')),
+      when: (read) => read.get(hidden),
+      style: tw('hidden'),
     });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
 export default tabsContent;

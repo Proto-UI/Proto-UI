@@ -486,6 +486,7 @@
     "src/tabs/root.proto.ts",
     "src/tabs/trigger.proto.ts",
     "src/tabs/types.ts",
+    "src/tabs/visual-authoring.ts",
     "src/tabs/visual.ts",
     "src/textarea/index.ts",
     "src/textarea/root.proto.ts",
