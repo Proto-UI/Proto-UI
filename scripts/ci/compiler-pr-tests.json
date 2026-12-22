@@ -54,16 +54,6 @@
       "reason": "Fixed PR core test: slotRoot requires explicit opt-in and must not be inferred from keyedChildren."
     },
     {
-      "file": "packages/compiler/test/wc-controlled-input-publication.node-test.mjs",
-      "required": false,
-      "reason": "Focused PR guard on draft branch for Web Components controlled-input publication; runs automatically once present."
-    },
-    {
-      "file": "packages/compiler/test/web-extern-unbound-before-legacy.node-test.mjs",
-      "required": false,
-      "reason": "Focused PR guard on draft branch ensuring unbound extern diagnostics fail before legacy web emission; runs automatically once present."
-    },
-    {
       "file": "packages/compiler/test/vue-overlay-native.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: native Vue 3/Vue 2 standalone root overlay lowering, portal host contract and view-commit behavior."
@@ -77,11 +67,6 @@
       "file": "packages/compiler/test/native-axis-move-ownership.node-test.mjs",
       "required": true,
       "reason": "Focused PR regression: generated Vue Axis and the public Move host share native pointer ownership across listener orders and reentrant cancellation."
-    },
-    {
-      "file": "packages/compiler/test/react-legacy-capability-classification.node-test.mjs",
-      "required": true,
-      "reason": "Focused PR guard: classifies every capability-bearing React legacy cohort entry and fails on classification drift."
     },
     {
       "file": "packages/compiler/test/qt-cpp-probe.node-test.mjs",
@@ -607,10 +592,6 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
-      "file": "packages/compiler/test/native-a11y-no-legacy.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
       "file": "packages/compiler/test/native-accessible-react.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -909,10 +890,6 @@
     {
       "file": "packages/compiler/test/task-policy-late-result-model.node-test.mjs",
       "reason": "Bounded task policy and late-result model suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/tabs-react-no-legacy.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
       "file": "packages/compiler/test/tabs-source-hosts.node-test.mjs",

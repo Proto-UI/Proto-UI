@@ -93,14 +93,6 @@ test('live compiler PR test manifest classifies every compiler node-test and mat
   ]) {
     assert.ok(selectedPresentFiles.includes(coreFile), `Missing fixed core test: ${coreFile}`);
   }
-  for (const draftFile of [
-    'packages/compiler/test/wc-controlled-input-publication.node-test.mjs',
-    'packages/compiler/test/web-extern-unbound-before-legacy.node-test.mjs',
-  ]) {
-    const entry = manifest.selected.find((item) => item.file === draftFile);
-    assert.ok(entry, `Missing registered focused test: ${draftFile}`);
-    assert.equal(entry.required, false, `${draftFile} must be optional while absent on main`);
-  }
   assert.equal(plan.invocations.length, 1);
   assert.deepEqual(plan.invocations[0].args, ['--test', ...selectedPresentFiles]);
 
@@ -377,11 +369,7 @@ test('runner batches plain selected tests into one call and isolates namePattern
         'packages/compiler/test/a.node-test.mjs',
         'packages/compiler/test/b.node-test.mjs',
       ],
-      [
-        '--test',
-        '--test-name-pattern=^focused case$',
-        'packages/compiler/test/c.node-test.mjs',
-      ],
+      ['--test', '--test-name-pattern=^focused case$', 'packages/compiler/test/c.node-test.mjs'],
     ]
   );
 
