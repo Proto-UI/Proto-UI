@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
@@ -130,11 +131,7 @@ test('同一 Trigger 的第二个直接子 Trigger 产生可定位的源码诊�
 
 // Each boundary is authored independently: the composed Toggle also reaches text.fold
 // through its focus hook, which GPUI correctly rejects before rendering a label.
-for (const [name, capability] of [
-  ['NativeTrigger', 'trigger'],
-  ['NativeControlTarget', 'control-label'],
-  ['NativeControlLabel', 'control-label'],
-]) {
+for (const [name, capability] of [['NativeTrigger', 'trigger']]) {
   test(`GPUI 在 ${name} 的准确源码位置拒绝未实现的 ${capability}`, () => {
     const nativeSource = new URL(
       './fixtures/authoring-native-traits/traits.proto.ts.txt',
@@ -162,6 +159,43 @@ for (const [name, capability] of [
     );
   });
 }
+
+test('native hosts reject a control label whose text or press the target cannot take over', () => {
+  const nativeSource = new URL(
+    './fixtures/authoring-native-traits/traits.proto.ts.txt',
+    import.meta.url
+  );
+  const label = (edit) => {
+    const { component } = authoredSource(nativeSource, 'NativeControlLabel', 'NativeControlLabel');
+    const ir = structuredClone(component);
+    edit?.(ir.view, ir.view.source);
+    return ir;
+  };
+  const button = (view, source) =>
+    view.children.push({ kind: 'element', tag: 'button', source, children: [...view.children] });
+  const slot = (view, source) => view.children.push({ kind: 'slot', source });
+  const pressed = (view) => (view.tag = 'button');
+  for (const [target, emit] of [
+    ['GPUI', emitGpui],
+    ['Flutter', emitFlutter],
+  ]) {
+    assert.doesNotThrow(() => emit(label()), target);
+    for (const [edit, message] of [
+      [slot, /a naming control label must render all of its own text; this slot/],
+      [pressed, /an activating control label cannot also contain press input/],
+      // Flutter's gesture arena already gives a nested press to the nested button alone.
+      [button, target === 'GPUI' && /an activating control label cannot also contain press input/],
+    ]) {
+      if (!message) assert.doesNotThrow(() => emit(label(edit)), target);
+      else
+        assert.throws(
+          () => emit(label(edit)),
+          (error) => error.code === 'host-lowering' && message.test(error.message),
+          `${target} ${message}`
+        );
+    }
+  }
+});
 
 test('GPUI 保留原生焦点句柄与常量样式规则的独立支持范围', () => {
   const unit = authoredSource(source, 'Toggle', 'Toggle').component;

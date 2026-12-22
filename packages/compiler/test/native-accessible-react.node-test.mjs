@@ -268,10 +268,7 @@ test('native React accessible activation and control-label target lowering', asy
   });
   const actionButtonIr = produce(accessibleActionSource, 'AccessibleActionButton');
   const dedupButtonIr = produce(deduplicatedPressSource, 'AccessiblePressButton');
-  const distinctPressRouteIr = produce(
-    distinctPressRouteSource,
-    'AccessibleDistinctPressButton'
-  );
+  const distinctPressRouteIr = produce(distinctPressRouteSource, 'AccessibleDistinctPressButton');
   const pairedIr = produce(pairedTargetSource, 'PairedAccessibleTarget');
   const focusTargetIr = produce(siblingFocusSource, 'FocusAndTarget');
 
@@ -381,13 +378,6 @@ test('native React accessible activation and control-label target lowering', asy
   await t.test(
     'admission reads TargetDescription realizations and preserves bounded fallback',
     () => {
-      for (const unsupportedTarget of ['gpui', 'flutter']) {
-        assert.throws(
-          () => analyzeComponent(targetIr, unsupportedTarget),
-          (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-          `control-label on ${unsupportedTarget}`
-        );
-      }
       assert.throws(
         () => analyzeComponent(actionButtonIr, 'gpui'),
         (error) => error.code === 'host-lowering' && error.category === 'backend-missing',

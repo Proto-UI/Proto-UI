@@ -131,4 +131,4 @@ GPUI also executes committed observers, mounted-epoch cleanup and dynamic contro
 
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
-GPUI supports ordered style rules and bounded focus/accessibility capabilities. The richer trait bindings used here, including Trigger and control-label associations, retain source-bound `host-lowering` diagnostics. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
+GPUI supports ordered style rules and bounded focus/accessibility capabilities. Trigger retains a source-bound `host-lowering` diagnostic. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
