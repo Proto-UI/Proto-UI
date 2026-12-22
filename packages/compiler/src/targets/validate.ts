@@ -968,10 +968,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     // One runtime expose registry holds every public name: projections, actions, events and handle commands.
     const exposed = new Set<string>();
     const commands = body.capabilities.flatMap((cap) => {
-      const slot =
-          cap.kind === 'focus' ? 'command' : cap.kind === 'file-picker' ? 'reset' : undefined,
-        meta = cap.meta as Partial<Record<'command' | 'reset', unknown>> | undefined;
-      return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
+      const out: { name: unknown; source: SourceSpan }[] = [];
+      if (cap.kind === 'focus') {
+        const meta = cap.meta as Partial<Record<'command' | 'blurCommand', unknown>> | undefined;
+        if (meta && 'command' in meta) out.push({ name: meta.command, source: cap.source });
+        if (meta && 'blurCommand' in meta) out.push({ name: meta.blurCommand, source: cap.source });
+      } else if (cap.kind === 'file-picker') {
+        const meta = cap.meta as Partial<Record<'reset', unknown>> | undefined;
+        if (meta && 'reset' in meta) out.push({ name: meta.reset, source: cap.source });
+      }
+      return out;
     });
     for (const { name, source } of [
       ...body.projections.map((p) => ({
@@ -1535,6 +1541,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(cap.meta.role)
         ) {
           fail('ir-shape', cap.source, `Invalid accessible role ${JSON.stringify(cap.meta.role)}.`);
+        }
+        if (
+          cap.inputs.some((inp) => inp.name === 'hidden') &&
+          cap.inputs.some((inp) => inp.name === 'treeHidden')
+        ) {
+          fail(
+            'ir-shape',
+            cap.source,
+            'Accessible capability cannot declare both state("hidden") and tree({ hidden }).'
+          );
         }
         for (const inp of cap.inputs) {
           if (inp.name === 'role') {

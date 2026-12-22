@@ -288,7 +288,7 @@ export interface CapabilityMetaByKind {
     }[];
   };
   'control-label': { kind?: 'label'; naming?: boolean; activation?: boolean };
-  focus: { publish?: string; command?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
   'file-picker': { reset?: string };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };

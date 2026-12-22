@@ -148,6 +148,20 @@ function lowerTsDelivery(
         ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
         : call(member(part, name.value.value), args.map(ex));
     }
+    if (effect.cap === 'focus' && effect.op === 'focusSelf') {
+      if (!binding.capability)
+        reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
+      const [raw] = effect.args;
+      if (!raw) return binding.capability('focus', 'focusSelf', [], scope);
+      if (raw.kind !== 'lit' || raw.value.kind !== 'text')
+        reject('host-lowering', effect.source, 'Expected static focusSelf options metadata.');
+      return binding.capability(
+        'focus',
+        'focusSelf',
+        [plainNode(JSON.parse(raw.value.value))],
+        scope
+      );
+    }
     if (!binding.capability)
       reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
     return binding.capability(effect.cap!, effect.op, effect.args.map(ex), scope);

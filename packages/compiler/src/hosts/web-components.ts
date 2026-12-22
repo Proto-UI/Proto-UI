@@ -125,6 +125,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)
     checkWebComponentsName(focusCmd, reserved, focus.source, body.id, inputs.has(focusCmd));
+  const blurCmd = focus?.meta?.blurCommand;
+  if (focus && blurCmd !== undefined)
+    checkWebComponentsName(blurCmd, reserved, focus.source, body.id, inputs.has(blurCmd));
 }
 
 type Attributes = readonly [string, ts.Expression][];
@@ -1335,10 +1338,11 @@ export function webComponentsLocalBinding({
               stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
             );
           // A whole replacement: properties the projection no longer sets are cleared.
-          // When geometry hooks own inline style properties (e.g. scroll overflow), clear only
-          // keys written by the previous appearance projection instead of wiping the style attribute.
+          // When geometry hooks or native image-view own inline style properties (e.g. scroll
+          // overflow or objectFit), clear only keys written by the previous appearance projection
+          // instead of wiping the style attribute.
           else if (key === 'style') {
-            if (hasGeometry) {
+            if (hasGeometry || (!svg && tag === 'img')) {
               const keys = names.take('$styleKeys'),
                 nextStyle = names.take('$style'),
                 prop = names.take('$k');

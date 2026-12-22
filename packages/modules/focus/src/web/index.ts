@@ -96,6 +96,11 @@ export function createFocusTarget() {
       if (enabled?.() === false || !focusElement(target, options)) return;
       observe?.();
     },
+    blurSelf(): void {
+      if (!target) return;
+      target.blur();
+      observe?.();
+    },
   };
 }
 

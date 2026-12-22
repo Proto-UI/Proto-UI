@@ -42,6 +42,10 @@
       ],
       "@proto.ui/prototypes-base/text/proto": ["packages/prototypes/base/src/text/root.proto.ts"],
       "@proto.ui/prototypes-base/label/proto": ["packages/prototypes/base/src/label/root.proto.ts"],
+      "@proto.ui/prototypes-base/separator/proto": [
+        "packages/prototypes/base/src/separator/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/image/proto": ["packages/prototypes/base/src/image/root.proto.ts"],
       "@proto.ui/prototypes-base/scroll-area/root/proto": [
         "packages/prototypes/base/src/scroll-area/root.proto.ts"
       ],
