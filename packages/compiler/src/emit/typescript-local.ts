@@ -5348,7 +5348,14 @@ function lowerLocalBody({
     if (hasDynamicLabelOptions) {
       const labelSyncEnv =
         captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
-      if (captureInRender || (host.reactiveInputSync && publicOwner)) {
+      if (host.reactiveInputSync && publicOwner && admitsInputs) {
+        for (const input of ir.props) {
+          labelSyncEnv.set(
+            input.id,
+            member(call(member(publicOwner.expression, 'read')), input.name)
+          );
+        }
+      } else if (captureInRender || (host.reactiveInputSync && publicOwner)) {
         for (const input of ir.props) {
           const value = inputReads.get(input.id);
           if (value) labelSyncEnv.set(input.id, value);
@@ -5562,7 +5569,9 @@ function lowerLocalBody({
     const effectRendered = dynamicRevision ? new Map(rendered) : rendered;
     if (dynamicRevision && publicOwner)
       for (const input of ir.props) {
-        const value = inputReads.get(input.id);
+        const value = admitsInputs
+          ? member(call(member(publicOwner.expression, 'read')), input.name)
+          : inputReads.get(input.id);
         if (value) effectRendered.set(input.id, value);
       }
     const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], effectRendered));
