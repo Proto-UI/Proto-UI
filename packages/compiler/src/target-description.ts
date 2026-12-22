@@ -280,9 +280,11 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     slotRootOwner: true,
     realizations: {
       ...webWithRenderer,
+      // The custom element itself receives what a slot root declares.
+      accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control', 'slot'] },
       'style-rule': {
         ...webWithRenderer['style-rule'],
-        roots: ['element', 'native-control', 'svg'],
+        roots: ['element', 'native-control', 'svg', 'slot'],
       },
     },
     language: 'typescript',

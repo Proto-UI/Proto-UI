@@ -531,6 +531,7 @@ export function webComponentsLocalBinding({
   const attached = f.createStrictEquality(mounted, id(root));
   // Children are lowered before their parent, so names wait for the known root.
   const slotNodes = new Set<ts.Expression>();
+  const slotAttributes = new Map<ts.Expression, Attributes>();
   const elements = new Map<
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
@@ -803,9 +804,10 @@ export function webComponentsLocalBinding({
         ? raw
         : call(values('readCallback'), [raw, f.createStringLiteral(origin)]);
     },
-    slot() {
+    slot(attributes?: Attributes) {
       const handle = f.createIdentifier('slot');
       slotNodes.add(handle);
+      if (attributes?.length) slotAttributes.set(handle, attributes);
       return handle;
     },
     windowRenderItem() {
@@ -1251,6 +1253,7 @@ export function webComponentsLocalBinding({
             key === 'aria-valuemax' ||
             key === 'aria-valuenow' ||
             key === 'aria-valuetext' ||
+            key === 'aria-orientation' ||
             (key === 'role' && !ts.isStringLiteral(value))
           ) {
             const tmp = names.take('$aria');
@@ -1619,7 +1622,76 @@ export function webComponentsLocalBinding({
         visitChildren(children);
       };
       const schedules = inputs.length > 0 || readers.length > 0;
+      const rootSlotTeardown: ts.Statement[] = [];
+      let hasRootSlotClasses = false;
       if (!rootSlot) create(view, root);
+      else {
+        const hostNode = f.createThis();
+        for (const [key, value] of slotAttributes.get(view) ?? []) {
+          if (key === 'className') {
+            hasRootSlotClasses = true;
+            const hostClasses = priv('#hostClasses');
+            patch.push(
+              assign(
+                hostClasses,
+                call(elements_('syncHostClasses'), [hostNode, hostClasses, value])
+              )
+            );
+            rootSlotTeardown.push(
+              assign(
+                hostClasses,
+                call(elements_('syncHostClasses'), [
+                  hostNode,
+                  hostClasses,
+                  f.createStringLiteral(''),
+                ])
+              )
+            );
+          } else if (
+            key === 'aria-rowcount' ||
+            key === 'aria-colcount' ||
+            key === 'aria-rowindex' ||
+            key === 'aria-colindex' ||
+            key === 'aria-rowspan' ||
+            key === 'aria-colspan' ||
+            key === 'aria-valuemin' ||
+            key === 'aria-valuemax' ||
+            key === 'aria-valuenow' ||
+            key === 'aria-valuetext' ||
+            key === 'aria-orientation' ||
+            (key === 'role' && !ts.isStringLiteral(value))
+          ) {
+            const tmp = names.take('$aria');
+            patch.push(
+              variable(tmp, value),
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  id(tmp),
+                  ts.SyntaxKind.EqualsEqualsEqualsToken,
+                  id('undefined')
+                ),
+                stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)])),
+                stmt(
+                  call(member(hostNode, 'setAttribute'), [
+                    f.createStringLiteral(key),
+                    call(id('String'), [id(tmp)]),
+                  ])
+                )
+              )
+            );
+            rootSlotTeardown.push(
+              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
+            );
+          } else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-')) {
+            (key === 'role' || key === 'data-pui-a11y-actions' ? build : patch).push(
+              stmt(call(member(hostNode, 'setAttribute'), [f.createStringLiteral(key), value]))
+            );
+            rootSlotTeardown.push(
+              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
+            );
+          } else refuse(`the ${key} attribute on slot root`);
+        }
+      }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
       if (hoistedRenderInputs.length || syncOnRender)
@@ -1713,6 +1785,20 @@ export function webComponentsLocalBinding({
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
       const shell: ts.ClassElement[] = [];
+      if (hasRootSlotClasses) {
+        shell.push(
+          f.createPropertyDeclaration(
+            undefined,
+            f.createPrivateIdentifier('#hostClasses'),
+            undefined,
+            f.createTypeOperatorNode(
+              ts.SyntaxKind.ReadonlyKeyword,
+              f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
+            ),
+            f.createArrayLiteralExpression([])
+          )
+        );
+      }
       // Readers subscribe per connection under the element's epoch, which a nested
       // connection or disconnection during delivery advances.
       const version = names.take('$epoch');
@@ -1915,6 +2001,7 @@ export function webComponentsLocalBinding({
               stmt(call(member(participant, 'bind'), [id('undefined')]))
             ),
             ...retireExtras,
+            ...rootSlotTeardown,
             ...retire,
           ],
           done = names.take('$created'),
@@ -2409,7 +2496,7 @@ export function webComponentsLocalBinding({
           ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
           ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
           ...(draws ? [stmt(call(id(render)))] : []),
-          ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
+          ...(bind ? [stmt(call(id(bind.name), [rootSlot ? f.createThis() : id(root)]))] : []),
         ];
         retired = [
           ...unsubscribe(true),
@@ -2417,6 +2504,7 @@ export function webComponentsLocalBinding({
           ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(reconnectRender ? [assign(priv('#rerender'), id('undefined'))] : []),
           ...(unslot ? clearSlot(unslot) : []),
+          ...rootSlotTeardown,
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
         ];

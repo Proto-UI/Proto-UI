@@ -1573,7 +1573,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           const keys = choiceKeys(inp.fn);
           if (keys) {
             for (const value of keys) {
-              if (!(spec.values as readonly string[]).includes(value)) {
+              if (
+                !(inp.name === 'orientation' && value === '') &&
+                !(spec.values as readonly string[]).includes(value)
+              ) {
                 fail(
                   'type-mismatch',
                   inp.source,

@@ -42,6 +42,15 @@
       ],
       "@proto.ui/prototypes-base/text/proto": ["packages/prototypes/base/src/text/root.proto.ts"],
       "@proto.ui/prototypes-base/label/proto": ["packages/prototypes/base/src/label/root.proto.ts"],
+      "@proto.ui/prototypes-base/scroll-area/root/proto": [
+        "packages/prototypes/base/src/scroll-area/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/scroll-area/scrollbar/proto": [
+        "packages/prototypes/base/src/scroll-area/scrollbar.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/scroll-area/thumb/proto": [
+        "packages/prototypes/base/src/scroll-area/thumb.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

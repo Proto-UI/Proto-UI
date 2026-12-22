@@ -708,6 +708,145 @@ function createAuthoringOwner(
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
   }
+  function inferDefaultValue(
+    target: object,
+    seen = new Set<object>()
+  ): { known: true; value: unknown } | { known: false } {
+    if (seen.has(target)) return { known: false };
+    seen.add(target);
+    for (const entry of inputs.values()) {
+      if (entry.key === target) {
+        if ('optional' in entry.spec && entry.spec.optional) {
+          return { known: true, value: { kind: 'omitted' } };
+        }
+        if ('default' in entry.spec && entry.spec.default !== undefined) {
+          return { known: true, value: entry.spec.default };
+        }
+        if (entry.spec.type === 'boolean') return { known: true, value: false };
+        if (entry.spec.type === 'string') return { known: true, value: '' };
+        if (entry.spec.type === 'number') return { known: true, value: 0 };
+        if (entry.spec.type === 'number-list') return { known: true, value: [] };
+        if (entry.spec.type === 'enum') {
+          return { known: true, value: entry.spec.options[0] ?? '' };
+        }
+        return { known: false };
+      }
+    }
+    for (const pref of preferences.values()) {
+      if (pref === target) return { known: true, value: 'unknown' };
+    }
+    if (focusFacts.some((fact) => fact.handle === target)) {
+      return { known: true, value: false };
+    }
+    const dryRead: ReadContext = {
+      get: ((dep: object) => {
+        const resolved = inferDefaultValue(dep, seen);
+        if (!resolved.known) throw new Error('unresolved');
+        return resolved.value;
+      }) as ReadContext['get'],
+    };
+    const init = initializers.get(target);
+    if (init) {
+      try {
+        return { known: true, value: snapshot(init(dryRead)) };
+      } catch {
+        return { known: false };
+      }
+    }
+    const derive = derivations.get(target);
+    if (derive) {
+      try {
+        return { known: true, value: snapshot(derive(dryRead)) };
+      } catch {
+        return { known: false };
+      }
+    }
+    return { known: false };
+  }
+  function createCoreState(name: string, handle: object): { set(v: never): void } | null {
+    if (typeof def.state?.bool !== 'function') return null;
+    for (const entry of inputs.values()) {
+      if (entry.key === handle) {
+        if ('optional' in entry.spec && entry.spec.optional) return null;
+        if (entry.spec.type === 'boolean') {
+          return def.state.bool(name, Boolean(entry.spec.default ?? false));
+        }
+        if (entry.spec.type === 'enum' && typeof def.state.enum === 'function') {
+          const opts = [...entry.spec.options];
+          const fallback = (entry.spec.default as string | undefined) ?? opts[0] ?? '';
+          return def.state.enum(name, fallback, { options: opts });
+        }
+        if (entry.spec.type === 'string' && typeof def.state.string === 'function') {
+          return def.state.string(name, String(entry.spec.default ?? ''));
+        }
+        if (entry.spec.type === 'number' && typeof def.state.numberDiscrete === 'function') {
+          return def.state.numberDiscrete(name, Number(entry.spec.default ?? 0));
+        }
+        if (entry.spec.type === 'number-list' && typeof def.state.numberList === 'function') {
+          return def.state.numberList(
+            name,
+            Array.isArray(entry.spec.default) ? [...entry.spec.default] : []
+          );
+        }
+        return null;
+      }
+    }
+    const constraint = stateConstraints.get(handle);
+    if (constraint) {
+      const inferred = inferDefaultValue(handle);
+      if (
+        hasNumberListOnlyConstraints(constraint.spec) ||
+        (inferred.known && Array.isArray(inferred.value))
+      ) {
+        return typeof def.state.numberList === 'function'
+          ? def.state.numberList(
+              name,
+              inferred.known && Array.isArray(inferred.value)
+                ? [...(inferred.value as number[])]
+                : []
+            )
+          : null;
+      }
+      const initNum =
+        inferred.known && typeof inferred.value === 'number'
+          ? inferred.value
+          : (constraint.spec.min ?? 0);
+      if (
+        typeof constraint.spec.min === 'number' &&
+        typeof constraint.spec.max === 'number' &&
+        typeof def.state.numberRange === 'function'
+      ) {
+        return def.state.numberRange(name, initNum, {
+          min: constraint.spec.min,
+          max: constraint.spec.max,
+        });
+      }
+      return typeof def.state.numberDiscrete === 'function'
+        ? def.state.numberDiscrete(name, initNum)
+        : null;
+    }
+    const inferred = inferDefaultValue(handle);
+    if (inferred.known) {
+      if (typeof inferred.value === 'boolean') {
+        return def.state.bool(name, inferred.value);
+      }
+      if (typeof inferred.value === 'string' && typeof def.state.string === 'function') {
+        return def.state.string(name, inferred.value);
+      }
+      if (typeof inferred.value === 'number' && typeof def.state.numberDiscrete === 'function') {
+        return def.state.numberDiscrete(name, inferred.value);
+      }
+      if (
+        Array.isArray(inferred.value) &&
+        inferred.value.every((v) => typeof v === 'number') &&
+        typeof def.state.numberList === 'function'
+      ) {
+        return def.state.numberList(name, [...inferred.value]);
+      }
+      return null;
+    }
+    return def.state.bool(name, false);
+  }
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
@@ -2349,32 +2488,26 @@ function createAuthoringOwner(
           stateConstraints.set(key, { name, spec: validated });
         }
         initializers.set(key, options.initialize);
-        if (bridged && statePort && def.state?.bool) {
-          const c = options.constraints;
-          const coreState =
-            c &&
-            typeof c.min === 'number' &&
-            typeof c.max === 'number' &&
-            typeof def.state.numberRange === 'function'
-              ? def.state.numberRange(name, c.min, { min: c.min, max: c.max })
-              : def.state.bool(name, false);
-          bridgedStates.set(key, coreState);
-          if (typeof statePort.watch === 'function') {
-            disposers.push(
-              statePort.watch(coreState, (_ctx, ev) => {
-                if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
-                  observeDelivery(dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), [])));
-                }
-              })
+        if (bridged && statePort && typeof def.state?.bool === 'function') {
+          const coreState = createCoreState(name, key);
+          if (coreState) {
+            bridgedStates.set(key, coreState);
+            if (typeof statePort.watch === 'function') {
+              disposers.push(
+                statePort.watch(coreState, (_ctx, ev) => {
+                  if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
+                    observeDelivery(
+                      dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), []))
+                    );
+                  }
+                })
+              );
+            }
+            addSync(
+              (read) => snapshot(read.get(key)),
+              (next) => setCoreState(coreState, next)
             );
           }
-          addSync(
-            (read) => snapshot(read.get(key)),
-            (next) => {
-              if (typeof statePort.set === 'function') statePort.set(coreState, next);
-              else (coreState as { set(v: unknown): void }).set(next);
-            }
-          );
         }
         return key;
       },
@@ -2471,38 +2604,27 @@ function createAuthoringOwner(
           def.expose.state(name, bridgedStates.get(handle) as never);
           return;
         }
-        if (statePort && def.state?.bool && def.expose?.state) {
-          const constraint = stateConstraints.get(handle)?.spec;
-          const coreState =
-            constraint &&
-            typeof constraint.min === 'number' &&
-            typeof constraint.max === 'number' &&
-            typeof def.state.numberRange === 'function'
-              ? def.state.numberRange(name, constraint.min, {
-                  min: constraint.min,
-                  max: constraint.max,
+        if (statePort && typeof def.state?.bool === 'function' && def.expose?.state) {
+          const coreState = createCoreState(name, handle);
+          if (coreState) {
+            def.expose.state(name, coreState as never);
+            if (initializers.has(handle) && typeof statePort.watch === 'function') {
+              disposers.push(
+                statePort.watch(coreState, (_ctx, ev) => {
+                  if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
+                    observeDelivery(
+                      dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
+                    );
+                  }
                 })
-              : def.state.bool(name, false);
-          def.expose.state(name, coreState as never);
-          if (initializers.has(handle) && typeof statePort.watch === 'function') {
-            disposers.push(
-              statePort.watch(coreState, (_ctx, ev) => {
-                if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
-                  observeDelivery(
-                    dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
-                  );
-                }
-              })
-            );
-          }
-          addSync(
-            (read) => snapshot(read.get(handle)),
-            (next) => {
-              if (typeof statePort.set === 'function') statePort.set(coreState, next);
-              else (coreState as { set(v: unknown): void }).set(next);
+              );
             }
-          );
-          return;
+            addSync(
+              (read) => snapshot(read.get(handle)),
+              (next) => setCoreState(coreState, next)
+            );
+            return;
+          }
         }
         const projection = createProjection(handle);
         projections.push(projection);
@@ -2666,7 +2788,7 @@ function createAuthoringOwner(
       let rendering = true;
       const reads = new Set<object>();
       try {
-        return render({
+        const result = render({
           get: readView(undefined, () => rendering && alive, reads).get,
           nativeControl() {
             if (arguments.length > 0) {
@@ -2715,6 +2837,22 @@ function createAuthoringOwner(
             return renderer.el(type);
           },
         });
+        // Unwrap a plain unstyled multi-child div root in the Adapter bridge so
+        // direct-child host geometry matches compiled targets without affecting
+        // single-slot, empty, or styled/attributed element roots.
+        if (
+          result &&
+          typeof result === 'object' &&
+          'type' in result &&
+          result.type === 'div' &&
+          result.style === undefined &&
+          result.disabled === undefined &&
+          result.tabIndex === undefined &&
+          Array.isArray(result.children)
+        ) {
+          return result.children;
+        }
+        return result;
       } finally {
         rendering = false;
         hasRendered = true;
