@@ -225,6 +225,9 @@ importers:
       '@astrojs/check':
         specifier: ^0.9.8
         version: 0.9.8(prettier-plugin-astro@0.14.1)(prettier@3.8.1)(typescript@5.9.3)
+      '@proto.ui/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
       '@types/mdast':
         specifier: ^4.0.0
         version: 4.0.4
