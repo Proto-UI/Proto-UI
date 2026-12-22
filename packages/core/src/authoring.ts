@@ -2446,19 +2446,12 @@ function createAuthoringOwner(
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {
-          if (!alive) throw new Error(`[Authoring] exposed action ${name} called after disposal`);
+          if (!alive) return { status: 'disposed' };
           const result = submit(action, ...(snapshot(args) as A));
-          if (result.status === 'effect-failed') {
-            throw new AggregateError(result.errors, 'Post-commit delivery failed.');
+          if (result.status === 'committed' && result.value !== undefined) {
+            return result.value;
           }
-          if (result.status === 'disposed') {
-            throw new Error(`[Authoring] exposed action ${name} called after disposal`);
-          }
-          if (result.status === 'queued') {
-            observeDelivery(result);
-            return undefined;
-          }
-          return result.value;
+          return result;
         });
       },
       event<T>(name: string) {
