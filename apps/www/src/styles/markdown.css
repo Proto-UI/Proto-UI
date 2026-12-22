@@ -261,7 +261,11 @@
     color: var(--site-bootstrap-foreground);
     font-weight: 700;
   }
-  [data-site-library-family='duostrap'] main[data-pagefind-body] table tbody tr:nth-child(odd) {
+  [data-site-library-family='duostrap']
+    main[data-pagefind-body]
+    table
+    tbody
+    tr:nth-child(odd) {
     background: color-mix(in oklab, var(--site-bootstrap-muted, #f9f9f9) 65%, transparent);
   }
   [data-site-library-family='duostrap'] main[data-pagefind-body] table td + td,
