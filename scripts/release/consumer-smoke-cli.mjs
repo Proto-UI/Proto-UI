@@ -311,7 +311,7 @@ function runVue2Consumer({ consumerDir, expectedPackages, packageByName, release
   );
   const rootFacade = readFileSync(join(consumerDir, 'proto-ui', 'components', 'index.js'), 'utf8');
   assert(
-    rootFacade.includes("from './vue2/index.js'"),
+    rootFacade.includes('from "./vue2/index.js"'),
     'JavaScript root facade must reference the generated JavaScript entry'
   );
   assert(config.includes('@proto.ui/adapter-vue2'), 'Vue 2 config is missing its adapter');
