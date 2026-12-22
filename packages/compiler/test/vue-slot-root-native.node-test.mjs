@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'vue-slot-root-native.proto.ts', start: 0, end: 1 };
@@ -197,22 +197,7 @@ function connectedSlotProgram() {
   };
 }
 
-function load(sourceText, Vue, modules = {}) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (name === 'vue' ? Vue : Object.hasOwn(modules, name) ? modules[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
+const load = (text, Vue, modules) => loadGenerated(text, { ...modules, vue: Vue });
 
 function mountEpochVue3(Vue, window, Component, events, errors) {
   const host = window.document.createElement('main');

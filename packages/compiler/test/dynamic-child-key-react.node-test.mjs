@@ -14,6 +14,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
+import { openPage } from './fixtures/browser-page.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -240,23 +241,6 @@ async function buildConsumer(t, moduleSource) {
     await writeFile(moduleFile, moduleSource);
   }
   return { original, mutants };
-}
-
-async function openPage(t, browser, origin, script) {
-  const page = await browser.newPage();
-  page.setDefaultTimeout(15_000);
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  t.after(async () => {
-    try {
-      assert.deepEqual(errors, []);
-    } finally {
-      await page.close();
-    }
-  });
-  await page.goto(origin);
-  await page.addScriptTag({ content: script });
-  return page;
 }
 
 async function enqueue(page, key, resource, cancellable = true) {

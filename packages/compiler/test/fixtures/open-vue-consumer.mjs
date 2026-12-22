@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { copyFile, lstat, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  mkdtemp,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,7 +25,17 @@ const compiler = fileURLToPath(new URL('../../', import.meta.url));
 export async function openVueConsumer(
   t,
   runtime,
-  { source, also = [], bindings, files, client, origin, transform, nodeModules, workspaceAdapter = false }
+  {
+    source,
+    also = [],
+    bindings,
+    files,
+    client,
+    origin,
+    transform,
+    nodeModules,
+    workspaceAdapter = false,
+  }
 ) {
   const emit = runtime === 'vue2' ? emitVue2 : emitVue3;
   const dependency = runtime === 'vue2' ? 'vue2' : 'vue';

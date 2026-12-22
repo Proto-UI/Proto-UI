@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -16,6 +15,8 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -154,23 +155,6 @@ function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label
   );
 }
 
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
-}
-
 async function loadAdapterAndWave4CPrototypes() {
   const React = require('react');
   const result = await build({
@@ -214,30 +198,6 @@ async function loadAdapterAndWave4CPrototypes() {
     mod.exports
   );
   return mod.exports;
-}
-
-function createManualPreferenceSource(initial = {}) {
-  const values = { ...initial };
-  const listeners = new Set();
-  return {
-    get(key) {
-      return Object.hasOwn(values, key) ? values[key] : 'unknown';
-    },
-    subscribe(_keys, invalidate, signal) {
-      if (signal?.aborted) return () => {};
-      listeners.add(invalidate);
-      const off = () => {
-        listeners.delete(invalidate);
-        signal?.removeEventListener('abort', off);
-      };
-      signal?.addEventListener('abort', off, { once: true });
-      return off;
-    },
-    set(key, value) {
-      values[key] = value;
-      for (const listener of [...listeners]) listener();
-    },
-  };
 }
 
 function controlImageDecodes() {

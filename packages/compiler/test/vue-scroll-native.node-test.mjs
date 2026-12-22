@@ -3,11 +3,11 @@
 // fail-closed boundaries, and Vue 3 / Vue 2 runtime execution including view commits,
 // anchor preservation, KeepAlive epochs, Context updates, and teardown.
 import assert from 'node:assert/strict';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -239,22 +239,7 @@ function withNullaryCallback(base) {
   return ir;
 }
 
-function loadModule(sourceText, Vue) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (name === 'vue' ? Vue : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
+const loadModule = (text, Vue) => loadGenerated(text, { vue: Vue });
 
 function installDom(t) {
   const win = new Window({ url: 'http://localhost/' });
