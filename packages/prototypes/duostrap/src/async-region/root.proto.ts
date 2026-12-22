@@ -1,9 +1,5 @@
 import { definePrototype } from '@proto.ui/core/authoring';
-import {
-  asAsyncRegionRoot,
-  type AsyncRegionRootProps,
-  type AsyncRegionRootExposes,
-} from '@proto.ui/prototypes-base/async-region';
+import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/proto';
 
 // Semantic-only extension: Duostrap has no Async Region widget.
 // Busy must not replace, hide or restyle the caller's retained content.
