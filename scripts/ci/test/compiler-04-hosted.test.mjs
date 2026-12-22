@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,6 +17,7 @@ import {
   validateWorkflowSteps,
 } from '../compiler-04-hosted.mjs';
 import { regressionArchive } from '../compiler-04-regressions.mjs';
+import { runtimeSourceSnapshot } from '../../test/runtime-observation.mjs';
 
 const reporter = fileURLToPath(new URL('../compiler-04-hosted.mjs', import.meta.url));
 function temporary(t) {
@@ -62,9 +63,13 @@ test('actual Node terminal events account for both original selected files', (t)
 });
 
 test('regressions require a unique execution at the original source, independent of file totals', (t) => {
-  const observe = (line) => nodeObservation(t, `import test from 'node:test';
+  const observe = (line) =>
+    nodeObservation(
+      t,
+      `import test from 'node:test';
     import assert from 'node:assert/strict';
-    ${line}\n`);
+    ${line}\n`
+    );
   const group = {
     id: 'zero-transition',
     file: 'second.node-test.mjs',
@@ -82,7 +87,10 @@ test('regressions require a unique execution at the original source, independent
   assert.throws(() => run(positive.replace('test(', 'test.skip(')), /did not run successfully/);
   assert.throws(() => run(positive.replace('test(', 'test.todo(')), /did not run successfully/);
   assert.throws(() => run(positive + positive), /Ambiguous regression/);
-  assert.throws(() => run(`test('group', async (t) => { await t.${positive} });`), /Missing regression/);
+  assert.throws(
+    () => run(`test('group', async (t) => { await t.${positive} });`),
+    /Missing regression/
+  );
   const other = observe(positive);
   assert.throws(
     () => regressionArchive(other.events, other.root, [{ ...group, file: 'first.node-test.mjs' }]),
@@ -306,6 +314,61 @@ test('a failed hosted run preserves the original workflow outcome before conclus
   );
 });
 
+test('a command run beside another keeps its own receipt and its own failure', (t) => {
+  const root = temporary(t);
+  const evidence = temporary(t);
+  const git = (...args) => execFileSync('git', args, { cwd: root });
+  for (const [file, source] of [
+    [
+      'scripts/build/public-packages.mjs',
+      `console.log('built'); process.exit(process.argv.includes('--plan') ? 0 : 3);`,
+    ],
+    ['scripts/coverage-matrices/check-website-production-bundle.mjs', `console.log('checked');`],
+  ]) {
+    mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+    writeFileSync(path.join(root, file), source + '\n');
+  }
+  git('init', '--quiet');
+  git('add', '.');
+  git(
+    '-c',
+    'user.name=control',
+    '-c',
+    'user.email=control@localhost',
+    'commit',
+    '--quiet',
+    '-m',
+    'control'
+  );
+  const driverRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  writeFileSync(
+    path.join(evidence, 'plan.json'),
+    JSON.stringify({
+      session: 'control',
+      root,
+      candidate: runtimeSourceSnapshot(root),
+      driver: runtimeSourceSnapshot(driverRoot),
+    })
+  );
+  const hosted = (command, ...kinds) =>
+    spawnSync(process.execPath, [reporter, command, root, evidence, ...kinds], {
+      encoding: 'utf8',
+    });
+
+  const missing = hosted('receipt', 'build');
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /ENOENT/);
+  const outcome = hosted('run', 'website', 'build');
+  assert.equal(outcome.status, 0, outcome.stderr);
+  assert.equal(outcome.stdout, 'checked\n');
+  const website = hosted('receipt', 'website');
+  assert.equal(website.status, 0, website.stderr);
+  const build = hosted('receipt', 'build');
+  assert.equal(build.status, 1);
+  assert.equal(build.stdout, 'built\n');
+  assert.match(build.stderr, /3 !== 0/);
+});
+
 test('a Flutter consumer cannot borrow the other project’s lockfile or generated ledger', () => {
   const files = [
     'segments/test/segments_test.dart',
@@ -324,10 +387,17 @@ test('a Flutter consumer cannot borrow the other project’s lockfile or generat
   const without = (name) => files.filter((file) => file.path !== name);
   assert.throws(() => validateFlutterSources(without('probe/pubspec.lock')), /pubspec.lock/);
   assert.throws(
-    () => validateFlutterSources([...without('segments/lib/ledger.dart'), { path: 'probe/lib/ledger.dart', bytes: 10 }]),
+    () =>
+      validateFlutterSources([
+        ...without('segments/lib/ledger.dart'),
+        { path: 'probe/lib/ledger.dart', bytes: 10 },
+      ]),
     /ledger.dart/
   );
-  assert.throws(() => validateFlutterSources(without('segments/test/segments_test.dart')), /segments/);
+  assert.throws(
+    () => validateFlutterSources(without('segments/test/segments_test.dart')),
+    /segments/
+  );
 });
 
 test('generated-source collection excludes dependency trees and refuses source symlinks', (t) => {

@@ -23,7 +23,7 @@ jobs:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       DRIVER_SHA: ${{ github.workflow_sha }}
       RUSTUP_TOOLCHAIN: 1.98.1
-      CARGO_BUILD_JOBS: '1'
+      CARGO_BUILD_JOBS: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
       BOT: 'true'
@@ -100,31 +100,58 @@ jobs:
       - name: Select current and previous React from their locked workspace installations
         id: environment
         run: node driver/scripts/ci/compiler-04-hosted.mjs environment candidate "$COMPILER_EVIDENCE"
-      - name: Cache source-checked Cargo compilation
-        uses: actions/cache@v4
+      - name: Identify every input of the third-party Cargo build
+        id: cargo-key
+        run: echo "key=$(node driver/scripts/ci/compiler-04-cargo.mjs key candidate)" >> "$GITHUB_OUTPUT"
+      - name: Restore third-party Cargo dependencies
+        id: cargo-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             ${{ runner.temp }}/compiler-04-cargo-target
-          key: compiler-04-linux-rust-1.98.1-${{ hashFiles('candidate/packages/compiler/support/gpui/Cargo.toml', 'candidate/native/gpui/Cargo.lock') }}
+          key: ${{ steps.cargo-key.outputs.key }}
+      # Nothing else runs yet, so a cold build may use every core. A failure here is only
+      # slower: the consumer tests then build the same dependencies themselves.
+      - name: Build third-party Cargo dependencies
+        id: cargo-dependencies
+        if: ${{ steps.cargo-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        env:
+          CARGO_BUILD_JOBS: '4'
+        run: |
+          node driver/scripts/ci/compiler-04-cargo.mjs build candidate "$RUNNER_TEMP/compiler-04-cargo-dependencies"
+          du -sh ~/.cargo/registry ~/.cargo/git "$CARGO_TARGET_DIR"
+      # Saved before the tests, so a red run keeps the cache and no test output enters it.
+      - name: Save third-party Cargo dependencies
+        if: ${{ steps.cargo-dependencies.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/compiler-04-cargo-target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
       - name: Build every public package with the existing producer
         id: build
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.dependencies.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 15
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" build
+      # The website build needs only the public packages, so it runs beside the tests.
       - name: Execute every original compiler Node file including native consumers
         id: compiler
         if: ${{ !cancelled() && steps.environment.outcome == 'success' }}
         continue-on-error: true
-        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler
+        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler docs
       - name: Build the complete production website with the original command
         id: docs
-        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.dependencies.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.compiler.outcome != 'skipped' }}
         continue-on-error: true
-        # Executes corepack pnpm@10.32.1 -s docs:build, retaining its original output and status.
-        run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" docs
+        # Reports corepack pnpm@10.32.1 -s docs:build with its original output and status.
+        run: node driver/scripts/ci/compiler-04-hosted.mjs receipt candidate "$COMPILER_EVIDENCE" docs
       - name: Check the actual production graph with its original owner
         id: website
         if: ${{ !cancelled() && steps.docs.outcome == 'success' }}

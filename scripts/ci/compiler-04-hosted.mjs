@@ -14,6 +14,7 @@ import {
   realpathSync,
   writeFileSync,
 } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runtimeSourceSnapshot } from '../test/runtime-observation.mjs';
@@ -77,7 +78,8 @@ export function commandArgs(kind, plan, evidence) {
   assert.equal(kind, 'compiler', 'Unknown command');
   return [
     '--test',
-    '--test-concurrency=2',
+    // One file per core of the hosted runner. Each receipt records the memory left at the peak.
+    '--test-concurrency=4',
     '--test-reporter=tap',
     `--test-reporter=${reporter}`,
     '--test-reporter-destination=stdout',
@@ -364,6 +366,8 @@ function environment(root, evidence) {
       encoding: 'utf8',
     }).trim(),
     platform: process.platform,
+    cpus: os.availableParallelism(),
+    memoryBytes: os.totalmem(),
     architecture: process.arch,
     currentReact: current,
     previousReact: previous,
@@ -381,30 +385,17 @@ function environment(root, evidence) {
   });
 }
 
-async function run(root, evidence, kind) {
-  const plan = readJson(path.join(evidence, 'plan.json'));
-  assert.equal(root, plan.root);
-  assertExactSource(runtimeSourceSnapshot(root), plan.candidate.checkoutSha);
-  assert.deepEqual(runtimeSourceSnapshot(driverRoot), plan.driver);
-  const args = commandArgs(kind, plan, evidence);
+async function execute(root, evidence, plan, kind, echo) {
   const executable = commandExecutable(kind);
-  if (kind === 'docs')
-    assert.ok(
-      !existsSync(path.join(root, websiteGraph)),
-      'Do not reuse an earlier production graph'
-    );
-  if (kind === 'build') {
-    const bytes = execFileSync(
-      process.execPath,
-      ['scripts/build/public-packages.mjs', '--plan', '--json'],
-      { cwd: root }
-    );
-    writeFileSync(path.join(evidence, 'public-build-plan.json'), bytes, { flag: 'wx' });
-  }
+  const args = commandArgs(kind, plan, evidence);
   const stdout = createWriteStream(path.join(evidence, `${kind}.stdout.log`), { flags: 'wx' });
   const stderr = createWriteStream(path.join(evidence, `${kind}.stderr.log`), { flags: 'wx' });
   const startedAt = new Date().toISOString();
   let error = null;
+  let minimumFreeMemoryBytes = os.freemem();
+  const sampler = setInterval(() => {
+    minimumFreeMemoryBytes = Math.min(minimumFreeMemoryBytes, os.freemem());
+  }, 1000);
   const child = spawn(executable, args, {
     cwd: root,
     env: commandEnv(kind, process.env),
@@ -412,11 +403,11 @@ async function run(root, evidence, kind) {
   });
   child.stdout.on('data', (chunk) => {
     stdout.write(chunk);
-    process.stdout.write(chunk);
+    if (echo) process.stdout.write(chunk);
   });
   child.stderr.on('data', (chunk) => {
     stderr.write(chunk);
-    process.stderr.write(chunk);
+    if (echo) process.stderr.write(chunk);
   });
   child.once('error', (reason) => {
     error = reason.message;
@@ -424,6 +415,7 @@ async function run(root, evidence, kind) {
   const [exitCode, signal] = await new Promise((resolve) =>
     child.once('close', (...result) => resolve(result))
   );
+  clearInterval(sampler);
   await Promise.all([
     new Promise((resolve) => stdout.end(resolve)),
     new Promise((resolve) => stderr.end(resolve)),
@@ -436,11 +428,52 @@ async function run(root, evidence, kind) {
     args,
     startedAt,
     finishedAt: new Date().toISOString(),
+    minimumFreeMemoryBytes,
     exitCode,
     signal,
     error,
   });
-  process.exitCode = exitCode === 0 && signal === null && error === null ? 0 : 1;
+  return exitCode === 0 && signal === null && error === null;
+}
+
+// `beside` runs next to `kind` on the same clean source. Its own workflow step reports it
+// from its receipt, so this exit code stays the result of `kind` alone.
+async function run(root, evidence, kind, beside) {
+  const plan = readJson(path.join(evidence, 'plan.json'));
+  assert.equal(root, plan.root);
+  assertExactSource(runtimeSourceSnapshot(root), plan.candidate.checkoutSha);
+  assert.deepEqual(runtimeSourceSnapshot(driverRoot), plan.driver);
+  const kinds = beside ? [kind, beside] : [kind];
+  if (kinds.includes('docs'))
+    assert.ok(
+      !existsSync(path.join(root, websiteGraph)),
+      'Do not reuse an earlier production graph'
+    );
+  if (kinds.includes('build')) {
+    const bytes = execFileSync(
+      process.execPath,
+      ['scripts/build/public-packages.mjs', '--plan', '--json'],
+      { cwd: root }
+    );
+    writeFileSync(path.join(evidence, 'public-build-plan.json'), bytes, { flag: 'wx' });
+  }
+  const [passed] = await Promise.all(
+    kinds.map((each) => execute(root, evidence, plan, each, each === kind))
+  );
+  process.exitCode = passed ? 0 : 1;
+}
+
+function receipt(root, evidence, kind) {
+  for (const stream of ['stdout', 'stderr'])
+    process[stream].write(readFileSync(path.join(evidence, `${kind}.${stream}.log`)));
+  const plan = readJson(path.join(evidence, 'plan.json'));
+  assert.equal(root, plan.root);
+  validateExecution(
+    readJson(path.join(evidence, `${kind}.execution.json`)),
+    plan,
+    commandArgs(kind, plan, evidence),
+    commandExecutable(kind)
+  );
 }
 
 function finalize(root, evidence) {
@@ -493,7 +526,8 @@ function finalize(root, evidence) {
       .map(JSON.parse);
     return validateNodeEvents(events, plan.files, root);
   });
-  const regressions = node && verify('miscompilation regressions', () => regressionArchive(events, root));
+  const regressions =
+    node && verify('miscompilation regressions', () => regressionArchive(events, root));
   const native = verify('native GPUI consumer', () => {
     const messages = events
       .filter(
@@ -588,7 +622,8 @@ if (commandFile && existsSync(commandFile) && realpathSync(commandFile) === repo
   const evidence = path.resolve(evidenceRoot);
   if (command === 'prepare') prepare(root, evidence, ...args);
   else if (command === 'environment') environment(root, evidence);
-  else if (command === 'run') await run(root, evidence, args[0]);
+  else if (command === 'run') await run(root, evidence, ...args);
+  else if (command === 'receipt') receipt(root, evidence, args[0]);
   else if (command === 'finish') finalize(root, evidence);
   else throw new Error(`Unknown command: ${command}`);
 }
