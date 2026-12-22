@@ -710,7 +710,8 @@ function printMember(m: Member, indent: number): string {
           return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
         return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent, indent + 4, 1)};\n`;
       }
-      return `${annot}${sig} {\n${printStmts(m.body as Stmt[], indent + 2)}${p}}\n`;
+      const stmts = printStmts(m.body as Stmt[], indent + 2);
+      return `${annot}${sig} {${stmts && `\n${stmts}${p}`}}\n`;
     }
   }
 }

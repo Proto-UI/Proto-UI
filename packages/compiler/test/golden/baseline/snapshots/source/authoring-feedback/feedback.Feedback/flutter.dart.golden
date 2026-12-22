@@ -1,0 +1,210 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Feedback extends StatefulWidget {
+  const Feedback({super.key});
+
+  @override
+  State<Feedback> createState() => FeedbackState();
+}
+
+class FeedbackState extends State<Feedback> {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrapper(key: ValueKey<String>('w')),
+        Fixed(key: ValueKey<String>('f')),
+        Dynamic(key: ValueKey<String>('d')),
+        OnlyContent(key: ValueKey<String>('c')),
+      ],
+    );
+  }
+}
+
+class Wrapper extends StatefulWidget {
+  const Wrapper({super.key, this.label = 'before', this.child});
+
+  final String label;
+  final Widget? child;
+
+  @override
+  State<Wrapper> createState() => WrapperState();
+}
+
+class WrapperState extends State<Wrapper> {
+  late final WrapperHandle handle = WrapperHandle._(this);
+  bool _active = false;
+
+  ProtoActionDispatch<void> _toggle() {
+    _active = !_active;
+    setState(() {});
+    return ProtoActionDispatch<void>.completed(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(
+      tokens: <String>[
+        if (_active) ...const <String>['active'],
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.label),
+          widget.child ?? const SizedBox.shrink(),
+          Text('after'),
+        ],
+      ),
+    );
+  }
+}
+
+class WrapperHandle {
+  WrapperHandle._(this._state);
+
+  final WrapperState _state;
+
+  ProtoActionDispatch<void> toggle() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._toggle();
+  }
+}
+
+class Fixed extends StatefulWidget {
+  const Fixed({
+    super.key,
+    this.size = 24.0,
+    this.strokeWidth = 2.0,
+    this.stroke = 'currentColor',
+    this.fill = 'none',
+  });
+
+  final double size;
+  final double strokeWidth;
+  final String stroke;
+  final String fill;
+
+  @override
+  State<Fixed> createState() => FixedState();
+}
+
+class FixedState extends State<Fixed> {
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(widget.size),
+      painter: _FixedPainter(
+        strokeWidth: protoSvgWidth(widget.strokeWidth),
+        stroke: protoSvgColor(context, widget.stroke),
+      ),
+    );
+  }
+}
+
+final class _FixedPainter extends CustomPainter {
+  const _FixedPainter({required this.strokeWidth, required this.stroke});
+
+  final double strokeWidth;
+  final Color? stroke;
+
+  static final _path = Path()
+    ..moveTo(1, 2)
+    ..lineTo(9, 10);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    protoSvgViewBox(canvas, size, const Rect.fromLTWH(0, 0, 24, 24));
+    final strokePaint = protoSvgStroke(
+      stroke,
+      strokeWidth,
+      cap: StrokeCap.round,
+      join: StrokeJoin.round,
+    );
+    if (strokePaint != null) {
+      canvas.drawPath(_path, strokePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FixedPainter oldDelegate) =>
+      strokeWidth != oldDelegate.strokeWidth || stroke != oldDelegate.stroke;
+}
+
+class Dynamic extends StatefulWidget {
+  const Dynamic({super.key, this.name = 'curve'});
+
+  final String name;
+
+  @override
+  State<Dynamic> createState() => DynamicState();
+}
+
+class DynamicState extends State<Dynamic> {
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(18),
+      painter: _DynamicPainter(geometry: widget.name),
+    );
+  }
+}
+
+final class _DynamicPainter extends CustomPainter {
+  const _DynamicPainter({required this.geometry});
+
+  final String geometry;
+
+  static final _path = Path()
+    ..moveTo(1, 2)
+    ..lineTo(9, 10);
+
+  static final _path_2 = Path()
+    ..moveTo(8, 8)
+    ..lineTo(7, 7);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    protoSvgViewBox(canvas, size, const Rect.fromLTWH(0, 0, 24, 24));
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0xFF000000)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    switch (geometry) {
+      case 'curve':
+        canvas.drawPath(_path, strokePaint);
+      case 'ring':
+        canvas.save();
+        canvas.translate(1, 1);
+        canvas.drawCircle(const Offset(4, 5), 3, strokePaint);
+        canvas.drawPath(_path_2, strokePaint);
+        canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DynamicPainter oldDelegate) =>
+      geometry != oldDelegate.geometry;
+}
+
+class OnlyContent extends StatefulWidget {
+  const OnlyContent({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  State<OnlyContent> createState() => OnlyContentState();
+}
+
+class OnlyContentState extends State<OnlyContent> {
+  @override
+  Widget build(BuildContext context) {
+    return widget.child ?? const SizedBox.shrink();
+  }
+}

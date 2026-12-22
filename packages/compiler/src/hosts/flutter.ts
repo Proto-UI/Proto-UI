@@ -651,9 +651,10 @@ export function lowerFlutterLibrary(
           ...node.props.map((prop) => named(prop.name, lowered.value(prop.fn))),
         ]);
       }
-      if (node.kind === 'svg') {
+      const drawing = node.kind === 'svg' ? admitted.drawings.get(node) : undefined;
+      if (drawing) {
         const { painter, widget: drawn } = lowerFlutterSvg(
-          admitted.drawings.get(node)!,
+          drawing,
           `_${topNames.take(`${widget}Painter`)}`,
           { fw, support: host.support, value: lowered.value },
           styled

@@ -61,7 +61,7 @@ function expectedUpstreamGeometry(iconName) {
   ]);
 }
 
-test('PU-2 full export inventory: all 1,696 Lucide identities pass source analysis, IR production, upstream geometry parity, and all five official host lowerings (with Flutter fail-closed)', () => {
+test('PU-2 full export inventory: all 1,696 Lucide identities pass source analysis, IR production, upstream geometry parity, and all six host lowerings', () => {
   const inventory = discoverFamilies();
   const lucide = inventory.families.find((family) => family.family === 'lucide');
   assert.ok(lucide, 'lucide family discovered');
@@ -86,7 +86,7 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
     vue2: 0,
     'web-components': 0,
     gpui: 0,
-    flutterFailClosed: 0,
+    flutter: 0,
   };
 
   for (const entry of plan.entries) {
@@ -144,14 +144,9 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
     assert.ok(typeof gpui === 'string' && gpui.length > 0, `${entry.id}:gpui`);
     counts.gpui += 1;
 
-    assert.throws(
-      () => emitFlutter(result.component),
-      (error) =>
-        (error.code === 'host-lowering' && /Inline SVG/.test(error.message)) ||
-        (error.code === 'host-name' && /Reserved Dart name/.test(error.message)),
-      `${entry.id}:flutter`
-    );
-    counts.flutterFailClosed += 1;
+    const flutter = emitFlutter(result.component);
+    assert.match(flutter, /extends CustomPainter/, `${entry.id}:flutter`);
+    counts.flutter += 1;
   }
 
   assert.deepEqual(counts, {
@@ -161,6 +156,6 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
     vue2: 1696,
     'web-components': 1696,
     gpui: 1696,
-    flutterFailClosed: 1696,
+    flutter: 1696,
   });
 });

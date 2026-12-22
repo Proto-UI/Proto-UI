@@ -1,0 +1,42 @@
+import 'package:flutter/widgets.dart';
+
+class Fixed extends StatefulWidget {
+  const Fixed({
+    super.key,
+    this.size = 24.0,
+    this.strokeWidth = 2.0,
+    this.stroke = 'currentColor',
+    this.fill = 'none',
+  });
+
+  final double size;
+  final double strokeWidth;
+  final String stroke;
+  final String fill;
+
+  @override
+  State<Fixed> createState() => FixedState();
+}
+
+class FixedState extends State<Fixed> {
+  @override
+  Widget build(BuildContext context) {
+    return const LimitedBox(
+      maxWidth: 300,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: CustomPaint(painter: _FixedPainter()),
+      ),
+    );
+  }
+}
+
+final class _FixedPainter extends CustomPainter {
+  const _FixedPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_FixedPainter oldDelegate) => false;
+}
