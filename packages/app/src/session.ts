@@ -432,7 +432,12 @@ export class Session {
     const replaced: string[] = [];
     const results = await this.plan<UnitResult>(keys, async (plan) => {
       const { unit, result, output, previous, elapsed } = plan;
-      const base = { source: unit.source, exportName: unit.exportName, target: unit.target };
+      const base = {
+        source: unit.source,
+        exportName: unit.exportName,
+        target: unit.target,
+        ...this.mark(unit),
+      };
       let failure = plan.failure;
       const started = performance.now();
       if (!failure && result.ok && output !== null) {
@@ -446,7 +451,6 @@ export class Session {
               source: projectPath(this.project.root, unit.source),
               export: unit.exportName,
               target: unit.target,
-              ...this.mark(unit),
               ...this.mark(unit),
             });
             this.#unsaved = true;
