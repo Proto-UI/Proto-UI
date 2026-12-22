@@ -144,20 +144,22 @@ export class FocusEntryTarget {
     if (signal.aborted) return;
     this.#root = root;
     const update = () => this.#update();
-    const Observer = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
-    const observer = new Observer(update);
-    observer.observe(root, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ENTRY_ATTRIBUTES,
-    });
-    // Removing tabindex from the focused region would drop focus to the document.
-    root.addEventListener('blur', update, { signal });
+    if (this.strategy === 'descendant-first' && this.fallback === 'self') {
+      const Observer = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+      const observer = new Observer(update);
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ENTRY_ATTRIBUTES,
+      });
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      // Removing tabindex from the focused region would drop focus to the document.
+      root.addEventListener('blur', update, { signal });
+    }
     signal.addEventListener(
       'abort',
       () => {
-        observer.disconnect();
         if (this.#root === root) this.#root = undefined;
       },
       { once: true }

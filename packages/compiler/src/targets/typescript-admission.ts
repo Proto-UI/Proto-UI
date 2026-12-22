@@ -98,7 +98,6 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'material',
       'material-rule',
       'focusRoving',
-      'focusEntry',
       'axis',
       'presence',
     ],
@@ -263,6 +262,11 @@ function capabilityBlocker(
         if (!use.meta?.publish) return 'focus without a publisher';
         if (composedChild && !use.inputs.some((input) => input.name === 'disabled'))
           return 'focus in a composed child without a disabled input';
+        break;
+      case 'focusEntry':
+        // Both would decide the same tab stop.
+        if (kinds.has('focus') || element?.tabIndex)
+          return 'focusEntry on a root that is already a tab stop';
         break;
       case 'preferences':
         if (!use.meta?.publish) return 'preferences without a publisher';
