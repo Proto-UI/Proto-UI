@@ -95,10 +95,11 @@ test('PU-1 Slice 2: each Base Switch/Tabs/Collapsible proto has an independent I
       }
       typecheckNativeModule(lowered, target);
     } else {
-      typecheckNativeModule(
-        components.map((component) => emit(component)),
-        target
-      );
+      const modules = components.map((component) => emit(component));
+      typecheckNativeModule(modules, target);
+      const drag = modules[entries.findIndex(([, name]) => name === 'BaseSwitchRoot')];
+      for (const input of ['disabled', 'reverse', 'direction', 'epoch'])
+        assert.match(drag, new RegExp(`bindAxis\\([^;]*\\b${input}:`), `${target} axis ${input}`);
     }
   }
 });

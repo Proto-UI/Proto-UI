@@ -5,11 +5,13 @@
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
+    "@proto.ui/module-axis-input": "workspace:*",
     "@proto.ui/module-base": "workspace:*",
     "@proto.ui/module-expose-state": "workspace:*",
     "@proto.ui/runtime": "workspace:*",
     "@proto.ui/types": "workspace:*",
     "@proto.ui/module-feedback": "workspace:*",
+    "@proto.ui/module-focus": "workspace:*",
     "@proto.ui/module-positioning": "workspace:*"
   },
   "devDependencies": {},

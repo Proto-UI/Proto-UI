@@ -1,1 +1,1 @@
-export { bindAxis } from '@proto.ui/module-axis-input/web';
+export { bindAxis, unlessDragged } from '@proto.ui/module-axis-input/web';

@@ -104,6 +104,12 @@ export function createFocusTarget() {
   };
 }
 
+export {
+  FocusEntryTarget,
+  isWebNativelyFocusable,
+  projectWebFocusable,
+  resolveWebFocusEntryTarget,
+} from './entry.ts';
 export { createFocusRovingMember, createRegisteredFocusRovingProvider } from './roving.ts';
 export type {
   RovingConfig,

@@ -98,7 +98,6 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'material',
       'material-rule',
       'focusRoving',
-      'focusEntry',
       'axis',
       'presence',
     ],
@@ -256,6 +255,28 @@ function capabilityBlocker(
           return 'overlay regions of a family the root does not join';
         break;
       }
+      case 'axis': {
+        const { activation, contactBasis } = use.policies ?? {};
+        const regions = use.meta?.regions;
+        if (
+          use.mode === 'both' &&
+          (activation === 'directional' ||
+            contactBasis === 'cancel-on-extent-change' ||
+            regions?.travelRole)
+        )
+          return 'an axis policy for one axis on both';
+        if (activation === 'directional' && element?.activate)
+          return 'a directional axis with its own element activation';
+        if (!regions) break;
+        const claim = capabilities.find(
+          (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+        );
+        if (claim?.kind !== 'anatomy') return 'axis regions of a family the root does not join';
+        const { inputRole = 'root', geometryRole = 'root' } = regions;
+        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+          return 'an axis that listens to or measures another part';
+        break;
+      }
       case 'material-rule':
         if (!kinds.has('material')) return 'material-rule without material';
         break;
@@ -263,6 +284,11 @@ function capabilityBlocker(
         if (!use.meta?.publish) return 'focus without a publisher';
         if (composedChild && !use.inputs.some((input) => input.name === 'disabled'))
           return 'focus in a composed child without a disabled input';
+        break;
+      case 'focusEntry':
+        // Both would decide the same tab stop.
+        if (kinds.has('focus') || element?.tabIndex)
+          return 'focusEntry on a root that is already a tab stop';
         break;
       case 'preferences':
         if (!use.meta?.publish) return 'preferences without a publisher';
