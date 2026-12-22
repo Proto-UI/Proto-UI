@@ -1,5 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asButton } from '@proto.ui/prototypes-base/button';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asButton } from '@proto.ui/prototypes-base/button/proto';
 import {
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
@@ -8,26 +8,40 @@ import {
   BRUTALIST_PRESS_TOKENS,
   BRUTALIST_STRUCTURE_TOKENS,
 } from '../style';
-import type {
-  BrutalistButtonColor,
-  BrutalistButtonExposes,
-  BrutalistButtonProps,
-  BrutalistButtonSize,
-  BrutalistButtonVariant,
-} from './types';
+
+export type BrutalistButtonVariant = 'solid' | 'surface' | 'destructive' | 'noShadow';
+export type BrutalistButtonColor = 'main' | 'mint' | 'lavender' | 'coral' | 'sky';
+export type BrutalistButtonSize =
+  | 'default'
+  | 'xs'
+  | 'sm'
+  | 'lg'
+  | 'icon'
+  | 'icon-xs'
+  | 'icon-sm'
+  | 'icon-lg';
+
+type TextButtonSize = 'default' | 'xs' | 'sm' | 'lg';
+type IconButtonSize = 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg';
+
+const BUTTON_VARIANTS = ['solid', 'surface', 'destructive', 'noShadow'] as const;
+const BUTTON_COLORS = ['main', 'mint', 'lavender', 'coral', 'sky'] as const;
+const BUTTON_SIZES = [
+  'default',
+  'xs',
+  'sm',
+  'lg',
+  'icon',
+  'icon-xs',
+  'icon-sm',
+  'icon-lg',
+] as const;
+const TEXT_SIZES: readonly TextButtonSize[] = ['default', 'xs', 'sm', 'lg'];
+const ICON_SIZES: readonly IconButtonSize[] = ['icon', 'icon-xs', 'icon-sm', 'icon-lg'];
+const VARIANT_FILL_KEYS = ['surface', 'destructive'] as const;
 
 // P-BRUTALIST-BUTTON-VISUAL-GRAMMAR
-const BUTTON_BASE_TOKENS = [
-  'group/brutalist-button',
-  'inline-flex',
-  'shrink-0',
-  'items-center',
-  'justify-center',
-  'gap-2',
-  'font-sans',
-  'font-medium',
-  BRUTALIST_STRUCTURE_TOKENS,
-].join(' ');
+const BUTTON_BASE_TOKENS = `group/brutalist-button inline-flex shrink-0 items-center justify-center gap-2 font-sans font-medium ${BRUTALIST_STRUCTURE_TOKENS}`;
 
 /**
  * Solid accent pairs. Background and foreground are always co-selected.
@@ -74,150 +88,138 @@ const SIZE_TOKENS: Record<BrutalistButtonSize, string> = {
   'icon-lg': 'h-11 aspect-square whitespace-nowrap',
 };
 
-const ICON_SIZES = new Set<BrutalistButtonSize>(['icon', 'icon-xs', 'icon-sm', 'icon-lg']);
-
 // Proto UI opt-in multiline extension. Pinned default geometry remains unchanged.
-const WRAP_SIZE_TOKENS = {
+const WRAP_SIZE_TOKENS: Record<TextButtonSize, string> = {
   default:
     'min-h-10 h-auto px-4 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
   xs: 'min-h-6 h-auto px-2.5 py-0.5 text-xs whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
   sm: 'min-h-9 h-auto px-3 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
   lg: 'min-h-11 h-auto px-8 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center',
-} as const;
+};
 
-const button = definePrototype<BrutalistButtonProps, BrutalistButtonExposes>({
+const button = definePrototype({
   // P-BRUTALIST-BUTTON-ENTRY
   name: 'brutalist-button',
   setup(def) {
-    // P-BRUTALIST-BUTTON-VARIANT-PROP, P-BRUTALIST-BUTTON-COLOR-PROP, P-BRUTALIST-BUTTON-SIZE-PROP
-    def.props.define({
+    // P-BRUTALIST-BUTTON-BASE-INHERITANCE (disabled and interaction states from Base Button)
+    const { disabled, hovered, focusVisible, pressed } = asButton();
+
+    // P-BRUTALIST-BUTTON-VARIANT-PROP, P-BRUTALIST-BUTTON-COLOR-PROP,
+    // P-BRUTALIST-BUTTON-SIZE-PROP, P-BRUTALIST-BUTTON-DEFAULTS
+    const props = def.props.define({
       variant: {
         type: 'enum',
+        options: BUTTON_VARIANTS,
+        default: 'solid',
         empty: 'fallback',
-        options: ['solid', 'surface', 'destructive', 'noShadow'],
       },
       color: {
         type: 'enum',
+        options: BUTTON_COLORS,
+        default: 'main',
         empty: 'fallback',
-        options: ['main', 'mint', 'lavender', 'coral', 'sky'],
       },
       size: {
         type: 'enum',
+        options: BUTTON_SIZES,
+        default: 'default',
         empty: 'fallback',
-        options: ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-lg'],
       },
-      wrap: { type: 'boolean', empty: 'fallback' },
-      // P-BRUTALIST-BUTTON-BASE-INHERITANCE (disabled from Base Button)
-      disabled: { type: 'boolean', empty: 'fallback' },
-    });
-    // P-BRUTALIST-BUTTON-DEFAULTS
-    def.props.setDefaults({
-      variant: 'solid',
-      color: 'main',
-      size: 'default',
-      wrap: false,
-      disabled: false,
+      wrap: {
+        type: 'boolean',
+        default: false,
+        empty: 'fallback',
+      },
     });
 
-    // P-BRUTALIST-BUTTON-BASE-INHERITANCE
-    const inherited = asButton();
-    const buttonState = inherited.stateHandles;
-    if (!buttonState) {
-      throw new Error('[brutalist-button] asButton must project Button state handles.');
-    }
-    const { disabled, hovered, focusVisible, pressed } = buttonState;
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
 
-    def.feedback.style.use(tw(BUTTON_BASE_TOKENS));
+    def.rule({
+      when: () => true,
+      style: tw(BUTTON_BASE_TOKENS),
+    });
 
     // P-BRUTALIST-BUTTON-MOTION: one CSS clock covers both transform and shadow.
     // The bounded preference lease updates already-mounted controls. Unknown is
     // deliberately static; no resident writer competes for these properties.
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw('transition-all')),
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw('transition-all'),
     });
     def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
     });
 
     // P-BRUTALIST-BUTTON-COLOR-PROP — solid and noShadow color pairs
-    (Object.keys(SOLID_COLOR_TOKENS) as BrutalistButtonColor[]).forEach((color) => {
+    for (let i = 0; i < BUTTON_COLORS.length; i++) {
+      const color = BUTTON_COLORS[i]!;
       def.rule({
-        when: (w) => w.all(w.prop('variant').eq('solid'), w.prop('color').eq(color)),
-        intent: (i) => i.feedback.style.use(tw(SOLID_COLOR_TOKENS[color])),
+        when: (read) => read.get(props.variant) === 'solid' && read.get(props.color) === color,
+        style: tw(SOLID_COLOR_TOKENS[color]),
       });
       def.rule({
-        when: (w) => w.all(w.prop('variant').eq('noShadow'), w.prop('color').eq(color)),
-        intent: (i) => i.feedback.style.use(tw(NO_SHADOW_COLOR_TOKENS[color])),
+        when: (read) => read.get(props.variant) === 'noShadow' && read.get(props.color) === color,
+        style: tw(NO_SHADOW_COLOR_TOKENS[color]),
       });
-    });
+    }
 
     // P-BRUTALIST-BUTTON-VARIANT-PROP — surface / destructive fills
-    (Object.keys(VARIANT_FILL_TOKENS) as Array<keyof typeof VARIANT_FILL_TOKENS>).forEach(
-      (variant) => {
-        def.rule({
-          when: (w) => w.prop('variant').eq(variant),
-          intent: (i) => i.feedback.style.use(tw(VARIANT_FILL_TOKENS[variant])),
-        });
-      }
-    );
-
-    // P-BRUTALIST-BUTTON-SIZE-PROP
-    (Object.keys(SIZE_TOKENS) as BrutalistButtonSize[]).forEach((size) => {
+    for (let i = 0; i < VARIANT_FILL_KEYS.length; i++) {
+      const variant = VARIANT_FILL_KEYS[i]!;
       def.rule({
-        when: (w) =>
-          ICON_SIZES.has(size)
-            ? w.prop('size').eq(size)
-            : w.all(w.prop('size').eq(size), w.prop('wrap').eq(false)),
-        intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),
+        when: (read) => read.get(props.variant) === variant,
+        style: tw(VARIANT_FILL_TOKENS[variant]),
       });
-    });
+    }
 
-    // P-BRUTALIST-BUTTON-WRAP: family-owned minimum, not a consumer height override.
-    for (const size of ['default', 'xs', 'sm', 'lg'] as const) {
+    // P-BRUTALIST-BUTTON-SIZE-PROP & P-BRUTALIST-BUTTON-WRAP
+    for (let i = 0; i < TEXT_SIZES.length; i++) {
+      const size = TEXT_SIZES[i]!;
       def.rule({
-        when: (w) => w.all(w.prop('size').eq(size), w.prop('wrap').eq(true)),
-        intent: (i) => i.feedback.style.use(tw(WRAP_SIZE_TOKENS[size])),
+        when: (read) => read.get(props.size) === size && !read.get(props.wrap),
+        style: tw(SIZE_TOKENS[size]),
+      });
+      def.rule({
+        when: (read) => read.get(props.size) === size && read.get(props.wrap),
+        style: tw(WRAP_SIZE_TOKENS[size]),
+      });
+    }
+    for (let i = 0; i < ICON_SIZES.length; i++) {
+      const size = ICON_SIZES[i]!;
+      def.rule({
+        when: (read) => read.get(props.size) === size,
+        style: tw(SIZE_TOKENS[size]),
       });
     }
 
     // P-BRUTALIST-BUTTON-INTERACTION — hover feedback (omitted for noShadow)
     def.rule({
-      when: (w) => w.all(w.state(hovered).eq(true), w.not(w.prop('variant').eq('noShadow'))),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: (read) => read.get(hovered) && read.get(props.variant) !== 'noShadow',
+      style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     // P-BRUTALIST-BUTTON-INTERACTION — press snap (omitted for noShadow)
     def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.not(w.prop('variant').eq('noShadow'))),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: (read) => read.get(pressed) && read.get(props.variant) !== 'noShadow',
+      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
     });
     // P-BRUTALIST-BUTTON-INTERACTION — focus-visible ring
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(focusVisible),
+      style: tw(BRUTALIST_FOCUS_TOKENS),
     });
     // P-BRUTALIST-BUTTON-INTERACTION — disabled
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS)),
+      when: (read) => read.get(disabled),
+      style: tw(BRUTALIST_DISABLED_TOKENS),
     });
 
     // Intentionally no blanket dark `text-foreground` override.
     // P-BRUTALIST-BUTTON-PAIR-INVARIANT, P-BRUTALIST-BUTTON-LIGHT-DARK:
     // accent pairs are theme-invariant; surface/destructive use CSS variables so a
     // host theme change repaints mounted controls without pointer interaction.
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export type {
-  BrutalistButtonColor,
-  BrutalistButtonExposes,
-  BrutalistButtonProps,
-  BrutalistButtonSize,
-  BrutalistButtonVariant,
-};
 export default button;
