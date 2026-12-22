@@ -73,9 +73,12 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-Flutter joins each part to its root through an inherited scope and orders a role by the element tree. A keyed reorder tells no widget, so a root that subscribes compares the order after each frame. The handle of a part throws after disposal. [SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
+Flutter joins each part to its root through an inherited scope and orders a role by the element tree. A keyed reorder tells no widget, so a root that subscribes compares the order after each frame. The handle of a part throws after disposal.
+
+Inputs change during a build, while parts still move, so an `observe` action that reads or calls parts runs after the frame. The actions observed after it in the same component wait with it, to keep their order. Its result shows one frame later. [SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
 - `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell` diagnose, as do roving focus, focus entry and the axis region. Tabs list, trigger and content and the Switch root wait for those.
+- `onUnmounted` cannot call another part, a second `accessible.part` has no identifier left, and a relation needs a claim in its family. Each diagnoses.
 - `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
 - A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
 
@@ -103,6 +106,8 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 ### Parts in separate files
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter needs this more than the Web: a Dart type from another file is another type. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
+
+For the same reason a Flutter component cannot use two shared declarations that carry the same record type. The second one diagnoses.
 
 **Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
 
@@ -164,7 +169,7 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 | `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
 | Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
 | Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
-| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names the identifier of the other part. |
+| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

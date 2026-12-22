@@ -3,6 +3,7 @@
  * interface per role. Dart types are nominal, so a library either imports them from the module that
  * declares them or keeps a private copy, and names the data types they carry the same way.
  */
+import { componentBodies } from '../ir.ts';
 import type { AnatomyFamilyIR, AnatomyRole, ComponentIR, ContextKeyIR, ValueType } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
@@ -12,13 +13,15 @@ import { createDartData } from '../emit/dart-local.ts';
 import {
   checkDartName,
   CLASS_RESERVED,
+  DATA_MEMBERS,
   dartMemberName,
   KEYWORDS,
   LOCAL_RESERVED,
   OBJECT_MEMBERS,
 } from '../emit/dart-names.ts';
 import { NameAllocator } from '../emit/names.ts';
-import { reject } from '../targets/validate.ts';
+import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { eventPropName } from '../targets/host-props.ts';
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
 const call = (fn: Expr, args: Expr[] = []): Expr => ({ kind: 'call', fn, args });
@@ -31,6 +34,8 @@ export function camelCase(text: string): string {
     .map((word) => (/[a-z]/.test(word) ? word : word.toLowerCase()))
     .map((word, i) => (i ? word[0]!.toUpperCase() + word.slice(1) : word));
   const joined = words.join('');
+  // The allocator would put `_` before a digit, and Dart keeps such a name inside its library.
+  if (/^\d/.test(joined)) return `n${joined}`;
   return joined ? joined[0]!.toLowerCase() + joined.slice(1) : 'shared';
 }
 const pascalCase = (text: string) => {
@@ -74,6 +79,17 @@ export interface DartFamily {
 
 function nameFamily(ir: AnatomyFamilyIR, take: (hint: string) => string): DartFamily {
   const title = pascalCase(ir.debugName);
+  for (const role of ir.roles) {
+    const seen = new Set(role.focusSelf ? ['focusSelf'] : []);
+    for (const member of [...role.states, ...role.actions]) {
+      const spelled = dartMemberName(member.name);
+      const at = [ir.id, role.name, member.name];
+      checkDartName(spelled, DATA_MEMBERS, 'Reserved Dart member.', member.source, at);
+      if (seen.has(spelled))
+        unsupportedHostName('Flutter', spelled, member.source, 'Duplicate role member.', at);
+      seen.add(spelled);
+    }
+  }
   const members = new NameAllocator([...KEYWORDS, ...OBJECT_MEMBERS]);
   return {
     ir,
@@ -96,32 +112,19 @@ function familyDecls(
   support: (name: string) => string
 ): Decl[] {
   const role = (spec: AnatomyRole): Decl => {
-    const check = (member: { name: string; source: AnatomyRole['source'] }) =>
-      checkDartName(
-        dartMemberName(member.name),
-        OBJECT_MEMBERS,
-        'Reserved Object member.',
-        member.source,
-        [family.ir.id, spec.name, member.name]
-      );
-    const members: Member[] = spec.states.map((state) => {
-      check(state);
-      return {
-        kind: 'method',
-        getter: true,
-        ret: type(state.type),
-        name: dartMemberName(state.name),
-      };
-    });
-    for (const action of spec.actions) {
-      check(action);
+    const members: Member[] = spec.states.map((state) => ({
+      kind: 'method',
+      getter: true,
+      ret: type(state.type),
+      name: dartMemberName(state.name),
+    }));
+    for (const action of spec.actions)
       members.push({
         kind: 'method',
         ret: { name: 'void' },
         name: dartMemberName(action.name),
         params: action.params.map((t, i): Param => ({ name: `a${i}`, type: type(t) })),
       });
-    }
     if (spec.focusSelf)
       members.push({
         kind: 'method',
@@ -223,9 +226,22 @@ export function flutterDeclarations(
     from.used = true;
     return `${from.as}.${local}`;
   };
+  // Inside a class, a member of the same name would hide the prefix of an import.
+  const members = new Set(
+    componentBodies(ir).flatMap((body) => [
+      ...body.props.map((prop) => prop.name),
+      ...body.signals.map((signal) => eventPropName(signal.name)),
+      ...[...body.projections, ...body.actions].map((item) => dartMemberName(item.name)),
+    ])
+  );
+  const prefix = () => {
+    let as = topNames.take('shared');
+    while (members.has(as)) as = topNames.take('shared');
+    return as;
+  };
   for (const [id, uri] of shared) {
     const module = declare(ir, id, (symbol) => symbol);
-    imports.set(id, { uri, as: topNames.take('shared'), used: false });
+    imports.set(id, { uri, as: prefix(), used: false });
     for (const [type, moved] of module.shared.moved) {
       if (!/^(record|tagged)$/.test(module.data.data(moved)!.kind)) continue;
       if (foreign.has(type)) {

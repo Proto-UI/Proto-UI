@@ -1,5 +1,5 @@
 {
   "code": "host-name",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:653-689: Flutter cannot expose \"set-left\". Reserved Object member."
+  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:653-689: Flutter cannot expose \"set-left\". Reserved Dart member."
 }

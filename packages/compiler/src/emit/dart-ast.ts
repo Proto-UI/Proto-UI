@@ -339,16 +339,26 @@ const pad = (n: number) => ' '.repeat(n);
 const fits = (col: number, text: string, tail: number) =>
   !text.includes('\n') && col + text.length + tail <= WIDTH;
 
-/** `target.first(…).last()` on one line per call: a last call without arguments cannot split. */
-function chain(e: Extract<Expr, { kind: 'call' }>, indent: number, tail: number) {
+/** `target.first(…).last()` on one line per call: a last call without arguments cannot split. A
+ * getter after a call takes a line too; those before the first call stay with the target. */
+function chain(e: Expr, indent: number, tail: number) {
   const links: string[] = [];
+  let getters: string[] = [];
   let on: Expr = e;
-  while (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
-    links.unshift(`\n${pad(indent + 4)}.${on.fn.name}(${on.args.map(flatArg).join(', ')})`);
-    on = children(on.fn.on);
+  let target: Expr = e;
+  for (;;) {
+    if (on.kind === 'member' && !on.nullAware) {
+      getters.unshift(`\n${pad(indent + 4)}.${on.name}`);
+      on = children(on.on);
+    } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
+      const args = on.args.map(flatArg).join(', ');
+      links.unshift(`\n${pad(indent + 4)}.${on.fn.name}(${args})`, ...getters);
+      getters = [];
+      target = on = children(on.fn.on);
+    } else break;
   }
   return links.length > 1 && links.every((link) => link.length - 1 + tail <= WIDTH)
-    ? `${flat(on)}${links.join('')}`
+    ? `${flat(target)}${links.join('')}`
     : undefined;
 }
 
@@ -363,6 +373,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
   switch (e.kind) {
     case 'paren':
       return `(${layout(e.expr, indent, col + 1, tail + 1)})`;
+    case 'member':
+      return chain(e, indent, tail) ?? text;
     case 'unary':
       return `${e.op}${layout(e.expr, indent, col + e.op.length, tail)}`;
     case 'call': {
@@ -556,7 +568,10 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
     /^(list|closure|record|cascade)$/.test(e.kind)
   )
     return ` ${layout(e, indent, col, tail)}`;
-  const split = e.kind === 'call' && !e.args.length ? chain(e, indent, tail) : undefined;
+  const split =
+    e.kind === 'member' || (e.kind === 'call' && !e.args.length)
+      ? chain(e, indent, tail)
+      : undefined;
   if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
@@ -749,7 +764,14 @@ function printClass(c: Class): string {
     ...(c.implements?.length ? [`implements ${c.implements.map(printType).join(', ')}`] : []),
   ];
   const line = [own, ...clauses].join(' ');
-  const head = line.length + 2 <= WIDTH ? line : [own, ...clauses].join('\n    ');
+  // Only `implements` moves down when `extends` still fits after the name.
+  const parent = [own, ...clauses.slice(0, -1)].join(' ');
+  const head =
+    line.length + 2 <= WIDTH
+      ? line
+      : clauses.length > 1 && parent.length <= WIDTH
+        ? `${parent}\n    ${clauses.at(-1)}`
+        : [own, ...clauses].join('\n    ');
   if (!c.members.length) return `${head} {}\n`;
   const body = c.members.map((m) => (m ? printMember(m, 2) : '\n')).join('');
   return `${head} {\n${body}}\n`;
