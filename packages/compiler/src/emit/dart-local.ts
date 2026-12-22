@@ -45,6 +45,7 @@ const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'boundary',
+  'control-label',
   'focus',
   'focusScope',
   'image-view',
@@ -400,11 +401,7 @@ export function lowerDartBody(
     if (spec.step !== undefined) {
       const base = spec.stepBase ?? spec.min ?? 0;
       checks.push(
-        call(name(host.support('protoStepInvalid')), [
-          val,
-          dartNumber(base),
-          dartNumber(spec.step),
-        ])
+        call(name(host.support('protoStepInvalid')), [val, dartNumber(base), dartNumber(spec.step)])
       );
     }
     return checks.slice(1).reduce((left, right) => bin('||', left, right), checks[0]!);

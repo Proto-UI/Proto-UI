@@ -65,6 +65,14 @@ import {
   resolveGpuiCapabilities,
   wrapGpuiElement,
 } from './gpui-bindings.ts';
+import {
+  controlLabelField,
+  controlLabelInit,
+  controlLabelMethods,
+  focusTarget,
+  presentControlLabel,
+  presentsLabel,
+} from './gpui-control-label.ts';
 
 const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
@@ -472,9 +480,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           vis: 'pub',
           name: b.propIds[i]!,
           type:
-            p.empty === 'fallback'
-              ? rType('Option', [rType('Option', [ty(p.type)])])
-              : ty(p.type),
+            p.empty === 'fallback' ? rType('Option', [rType('Option', [ty(p.type)])]) : ty(p.type),
         })),
       },
     },
@@ -622,6 +628,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ]
           : []),
         ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+        ...(caps.controlLabel ? [controlLabelField] : []),
         ...(hasGeometry
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
@@ -1528,6 +1535,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                       ]
                     : []),
                   ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
+                  ...(caps.controlLabel ? [controlLabelInit] : []),
                   ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                   { name: 'retired', value: rBool(false) },
@@ -2630,7 +2638,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
             fields: body.props.map((p, i) => {
               const id = b.propIds[i]!;
               if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
-              const makeDefaultVal = () => x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
+              const makeDefaultVal = () =>
+                x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
               const prevVal = types.copy(p.type)
                 ? rField(rPath('prev'), id)
                 : rMethod(rField(rPath('prev'), id), 'clone');
@@ -3189,6 +3198,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
     );
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
+    const controlLabel = root ? caps.controlLabel : undefined;
+    const labelRoot = presentsLabel(controlLabel, button);
+    const singleText = button || inButton || labelRoot;
     const named = labels.length;
     const children = geometryView
       ? [{ multi: false, expr: svgElement(geometryView) }]
@@ -3215,7 +3227,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               pat: rIdent(name),
               init: rCall('Str::from', [b.value(child.value, 'self').e]),
             });
-            if (button || inButton) {
+            if (singleText) {
               labels.push(name);
               return { multi: false, expr: rPath(name) };
             }
@@ -3226,7 +3238,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           }
           return {
             multi: false,
-            expr: { kind: 'block', block: element(child, false, button || inButton) },
+            expr: { kind: 'block', block: element(child, false, singleText) },
           };
         });
     const label = labels.slice(named);
@@ -3469,9 +3481,42 @@ function component(b: RustBody, mod: RustModule): Item[] {
       } else lines.push(...inputs);
     }
     if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    const associationGuard = [
+      ...(scoped ? [inactive(rPath('view'))] : []),
+      ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+    ];
+    const association =
+      controlLabel &&
+      presentControlLabel(
+        b,
+        controlLabel,
+        label,
+        labelRoot,
+        controlLabel.activate
+          ? [
+              ...(associationGuard.length
+                ? [
+                    stmt({
+                      kind: 'if',
+                      cond: associationGuard.reduce((a, c) => ({
+                        kind: 'binary',
+                        op: '||',
+                        left: a,
+                        right: c,
+                      })),
+                      then: { stmts: [returnStmt()] },
+                    }),
+                  ]
+                : []),
+              ...(focus ? [focusTarget()] : []),
+              dispatchEntry(controlLabel.activate),
+            ]
+          : []
+      );
+    if (association) lines.push(...association.stmts);
     for (const child of children)
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
-    let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps);
+    let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
     const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
     const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
     if (enters.length || leaves.length) {
@@ -3699,6 +3744,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
     }
   }
+  if (caps.controlLabel) methods.push(...controlLabelMethods(!scoped && !rooted));
   const root = element(body.view, true, false);
   const traits = [
     'InteractiveElement',

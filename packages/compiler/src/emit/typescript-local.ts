@@ -433,7 +433,9 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
-    ir.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback') ||
+    ir.props.some(
+      (input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback'
+    ) ||
     ir.actions.length ||
     ir.projections.length ||
     ir.created.length ||
@@ -4587,9 +4589,7 @@ function lowerLocalBody({
     }
     if (
       accessible?.callback &&
-      !ir.connections?.some(
-        (connection) => connection.event === 'press.commit'
-      )
+      !ir.connections?.some((connection) => connection.event === 'press.commit')
     )
       presses.push(
         property(
@@ -5308,19 +5308,12 @@ function lowerLocalBody({
         ),
         optional: true,
       }),
-      isLabel = label.meta?.kind === 'label',
-      namingInput = capInputFn(label, 'naming'),
-      activationInput = capInputFn(label, 'activation'),
-      hasDynamicLabelOptions = isLabel && Boolean(namingInput || activationInput);
-    const flag = (on: boolean | undefined) => (isLabel && on ? f.createTrue() : f.createFalse());
-    const labelNaming = (env: Environment) =>
-      isLabel ? (namingInput ? read(namingInput, env) : flag(label.meta?.naming)) : f.createFalse();
-    const labelActivation = (env: Environment) =>
-      isLabel
-        ? activationInput
-          ? read(activationInput, env)
-          : flag(label.meta?.activation)
-        : f.createFalse();
+      { naming, activation: activates } = info.controlLabel!,
+      hasDynamicLabelOptions = typeof naming === 'object' || typeof activates === 'object';
+    const labelOption = (option: typeof naming, env: Environment) =>
+      typeof option === 'object' ? read(option.fn, env) : option ? f.createTrue() : f.createFalse();
+    const labelNaming = (env: Environment) => labelOption(naming, env);
+    const labelActivation = (env: Environment) => labelOption(activates, env);
     body.push(
       host.stable(participant.text, call(id(imports.add(module, 'createLabelParticipant')))),
       ...host.sync(
@@ -5459,14 +5452,8 @@ function lowerLocalBody({
       id(root),
       id(signal),
       f.createObjectLiteralExpression([
-        property(
-          'naming',
-          hasDynamicLabelOptions ? labelNaming(labelAttachEnv) : flag(label.meta?.naming)
-        ),
-        property(
-          'activation',
-          hasDynamicLabelOptions ? labelActivation(labelAttachEnv) : flag(label.meta?.activation)
-        ),
+        property('naming', labelNaming(labelAttachEnv)),
+        property('activation', labelActivation(labelAttachEnv)),
       ]),
     ];
     if (activation) attachArgs.push(activation);

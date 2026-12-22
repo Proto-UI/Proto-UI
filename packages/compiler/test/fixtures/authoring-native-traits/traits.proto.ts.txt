@@ -1,4 +1,10 @@
-import { asControlLabel, asTrigger, definePrototype } from '@proto.ui/core/authoring';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  definePrototype,
+} from '@proto.ui/core/authoring';
 
 export const NativeTrigger = definePrototype({
   name: 'native-trigger',
@@ -22,5 +28,39 @@ export const NativeControlLabel = definePrototype({
   setup() {
     asControlLabel().label({ naming: true, activation: true });
     return (view) => view.el('span', {}, ['Label']);
+  },
+});
+
+export const LabelledButton = definePrototype({
+  name: 'labelled-button',
+  setup(def) {
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      name: { type: 'string', default: '' },
+    });
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const activate = def.action('activate', (run) => {
+      run.set(count, run.get(count) + 1);
+    });
+    def.event.on('press.commit', activate);
+    def.expose.state('count', count);
+    asFocusable();
+    const accessible = asAccessible();
+    accessible.name(props.name);
+    asControlLabel().target(activate);
+    return (view) => view.el('button', { disabled: view.get(props.disabled) }, ['Content']);
+  },
+});
+
+export const FieldLabel = definePrototype({
+  name: 'field-label',
+  setup(def) {
+    const props = def.props.define({
+      text: { type: 'string', default: 'Alerts' },
+      naming: { type: 'boolean', default: true },
+      activation: { type: 'boolean', default: true },
+    });
+    asControlLabel().label({ naming: props.naming, activation: props.activation });
+    return (view) => view.el('span', {}, [view.get(props.text)]);
   },
 });

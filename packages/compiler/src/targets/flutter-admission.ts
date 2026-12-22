@@ -28,6 +28,7 @@ import {
   type FlutterBinding,
   type FlutterExternBindings,
 } from './extern-bindings.ts';
+import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject, unsupportedHostName } from './validate.ts';
 
 const GLOBAL_POINTER_EVENTS = new Set([
@@ -179,9 +180,18 @@ export function admitFlutter(
       }
     }
     checkFlutterTopology(body);
+    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true);
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {
+      if (analysis.reservedProps.some((reserved) => reserved === prop.name))
+        unsupportedHostName(
+          'Flutter',
+          prop.name,
+          prop.source,
+          'A capability of this component already uses this Widget parameter.',
+          [prop.id]
+        );
       checkDartName(prop.name, WIDGET_MEMBERS, 'Reserved Widget member.', prop.source, [prop.id]);
       widgetFields.add(prop.name);
     }
