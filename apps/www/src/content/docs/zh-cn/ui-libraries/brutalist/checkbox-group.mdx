@@ -6,6 +6,8 @@ description: '管理多选框字符串数组值、全选联动、水平排列与
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Checkbox Group 用于管理一组多选框的选中值数组，支持全选/半选联动与垂直/水平排布，遵循 Brutalist 的 2px 实线方框、DM Sans 500 正文字重与高对比度焦点环规范。
 
@@ -23,23 +25,16 @@ Brutalist Checkbox Group 用于管理一组多选框的选中值数组，支持�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistCheckboxGroupRoot,
-  BrutalistCheckboxGroupAll,
-  BrutalistCheckboxGroupItem,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistCheckboxGroupRoot defaultValue={['email']} ariaLabel="Notification channels">
-      <BrutalistCheckboxGroupAll>All notifications</BrutalistCheckboxGroupAll>
-      <BrutalistCheckboxGroupItem value="email">Email updates</BrutalistCheckboxGroupItem>
-      <BrutalistCheckboxGroupItem value="sms">SMS alerts</BrutalistCheckboxGroupItem>
-    </BrutalistCheckboxGroupRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/checkbox-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Checkbox Group 原型与目标代码映射"
+/>
 
 ### 部件结构与键盘交互
 

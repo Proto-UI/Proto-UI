@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -32,20 +34,14 @@ import { BrutalistLiveRegionRoot } from '@proto.ui/prototypes-brutalist/live-reg
 
 ## Usage
 
-```tsx
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { BrutalistLiveRegionRoot } from '@proto.ui/prototypes-brutalist/live-region';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const LiveRegionRoot = AdaptToReact(BrutalistLiveRegionRoot);
-
-export function StatusAnnouncement({ message }: { message: string }) {
-  return (
-    <LiveRegionRoot politeness="polite" atomic>
-      {message}
-    </LiveRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/live-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Live Region prototype-to-target code mapping"
+/>
 
 - **Politeness level**: `politeness="polite"` (default) sets `role="status"` and `aria-live="polite"` for routine status updates; `politeness="assertive"` sets `role="alert"` and `aria-live="assertive"` for urgent alerts.
 - **Atomic updates**: `atomic` (default `true`) sets `aria-atomic` so the full announcement is read together; set `false` to announce only changed descendant nodes. Update your children directly to deliver a new announcement.

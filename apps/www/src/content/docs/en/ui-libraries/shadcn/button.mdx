@@ -9,7 +9,7 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
-import { shadcnButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Shadcn Button inherits activation, keyboard handling, focus, and disabled semantics from Base Button while adding six variants, a complete size scale, and selectable style profiles. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -42,10 +42,10 @@ Every target tab follows the same chain: `button.proto.ts` prototype source → 
 Switch targets below, then pick a file in the file list or a file step in the mapping chain; hover or click concept terms for summary cards. Import the generated `src/styles/proto-ui-style.css` once at your application entry point (`./styles/proto-ui-style.css` relative to `src/`), then render the button.
 
 <CodeExample
-  usage={shadcnButtonPrototypeUsage}
+  usage={getPrototypeUsage('shadcn/button')}
   layout="browser"
   initialHost="wc"
-  label="Shadcn Button source-to-target mapping and multi-host usage"
+  label="Button prototype-to-target code mapping"
 />
 
 - **Keyboard & accessibility**: Inherited from [Base Button](../../base/button/), supporting `Enter` and `Space` activation, focus-visible rings, and disabled suppression. For icon-only buttons, include a visually hidden label (`sr-only`) so assistive technology announces a clear name.

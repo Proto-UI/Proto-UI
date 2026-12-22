@@ -8,7 +8,7 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
-import { baseButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Button 是用于触发单次离散动作的可聚焦按钮组件。它统一处理激活、禁用状态、焦点与按压交互，样式完全由应用自定义。
 
@@ -42,10 +42,10 @@ React 或 Vue 3 项目请将命令中的 `wc` 替换为 `react` 或 `vue`。CLI 
 每个目标页签同时列出应用用法、CLI 生成的本地封装 `proto-ui/components/<host>` 与共享的 `button.proto.ts` 原型源码，展示 `button.proto.ts` → `add` 命令与 Adapter → 本地封装 → 应用文件的对应关系。在 `0.3.0` 稳定版中，封装通过所选宿主 Adapter 在运行时执行原型；Compiler 静态编译与在线重编译属于后续编译路径。Web Component 版本请在入口中加载一次 `src/main.ts`，并使用 CLI 生成的自定义元素标签。
 
 <CodeExample
-  usage={baseButtonPrototypeUsage}
+  usage={getPrototypeUsage('base/button')}
   layout="browser"
   initialHost="wc"
-  label="Base Button 完整宿主用法"
+  label="Button 原型与目标代码映射"
 />
 
 ### 交互与事件

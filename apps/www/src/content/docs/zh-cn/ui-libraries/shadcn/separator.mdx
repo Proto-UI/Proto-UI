@@ -7,6 +7,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Separator 以 1px 细线在视觉或语义上划分相邻内容区域，支持水平和垂直两种方向。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -36,13 +38,14 @@ Separator 以 1px 细线在视觉或语义上划分相邻内容区域，支持�
 
 ## 用法
 
-```tsx
-import { ShadcnSeparatorRoot } from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<ShadcnSeparatorRoot styleProfile="rhea" />
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Separator 原型与目标代码映射"
+/>
 
 - `orientation` 默认为 `'horizontal'`，设为 `'vertical'` 可切换为垂直分隔线；在现代预设（如 `rhea`、`nova`）中垂直分隔线会自动沿弹性容器交叉轴拉伸（`self-stretch`），`new-york-v4` 则沿用 `h-full`。
 - `decorative` 默认为 `true`，此时分隔线仅用于视觉装饰，对辅助技术隐藏；设为 `false` 时会暴露 `role="separator"` 及对应的 `aria-orientation`。

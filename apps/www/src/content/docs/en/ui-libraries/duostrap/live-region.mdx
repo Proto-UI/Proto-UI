@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -30,20 +32,16 @@ import { liveRegionRoot } from '@proto.ui/prototypes-duostrap/live-region';
 
 ## Usage
 
-```tsx
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { liveRegionRoot } from '@proto.ui/prototypes-duostrap/live-region';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const BootstrapLiveRegionRoot = AdaptToReact(liveRegionRoot);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function StatusBanner({ message }: { message: string }) {
-  return (
-    <BootstrapLiveRegionRoot politeness="polite" atomic>
-      {message}
-    </BootstrapLiveRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/live-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Live Region prototype-to-target code mapping"
+/>
 
 - **Politeness levels**: `politeness="polite"` (default) sets `role="status"` and `aria-live="polite"`; `politeness="assertive"` sets `role="alert"` and `aria-live="assertive"`.
 - **Atomic updates**: `atomic={true}` (default) sets `aria-atomic="true"` so the entire message is announced together; set `false` to announce only mutated child text.

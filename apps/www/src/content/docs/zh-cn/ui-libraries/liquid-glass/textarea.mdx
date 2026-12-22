@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,13 +28,16 @@ Liquid Glass Textarea 遵循 Apple Liquid Glass 人机界面指南中的层次�
 
 ## 用法
 
-```tsx
-import { LiquidGlassTextareaRoot } from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<LiquidGlassTextareaRoot placeholder="Type your message here." rows={4} />
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/textarea')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Textarea 原型与目标代码映射"
+/>
 
 - **内容层与材质层级**：文本编辑区始终保持不透明可读表面，避免玻璃叠玻璃或背景透出干扰阅读；将其置于外层 `rounded-3xl` 容器内时，`rounded-2xl` 内圆角保持同心圆角过渡。
 - **可访问性与状态反馈**：键盘焦点显示 `forced-colors` 兼容的高对比度外偏焦点环；禁用态使用语义化的 `bg-muted` 与 `text-muted-foreground`，不降低整块不透明度以确保高对比度回退可读；校验错误通过 `FieldTextarea` 呈现语义化红色边框与光晕。

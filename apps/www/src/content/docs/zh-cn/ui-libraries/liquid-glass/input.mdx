@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -27,13 +29,16 @@ Liquid Glass Input 基于 [Base Input](../../base/input/) 构建。遵循 Apple 
 
 ## 用法
 
-```tsx
-import { LiquidGlassInputRoot } from '@/components/ui/liquid-glass-input';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return <LiquidGlassInputRoot placeholder="Enter text" ariaLabel="Text input" />;
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/input')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Input 原型与目标代码映射"
+/>
 
 - **层级与可读性**：采用 `h-11`、`rounded-2xl`、清晰边界与高对比度不透明背景，避免玻璃叠玻璃导致文字可读性下降；点击聚焦呈现柔和蓝环，键盘聚焦显示高对比度外偏焦点环与强制色彩回退。
 - **状态反馈**：`readOnly` 与 `disabled` 通过语义中性表面和对比度墨色区分，不依赖降低整体不透明度，确保回退状态依然清晰可读。

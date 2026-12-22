@@ -6,6 +6,8 @@ description: 'An eleven-part Liquid Glass single-select dropdown with controlled
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Select builds on [Base Select](/en/ui-libraries/base/select/) with eleven composable parts. Glass material requests belong exclusively to `Trigger` and open `Surface` with concentric corner geometry and high-contrast opaque fallbacks, never stacking glass on glass.
 
@@ -40,45 +42,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassSelectContent,
-  LiquidGlassSelectGroup,
-  LiquidGlassSelectItem,
-  LiquidGlassSelectItemText,
-  LiquidGlassSelectLabel,
-  LiquidGlassSelectRoot,
-  LiquidGlassSelectSurface,
-  LiquidGlassSelectTrigger,
-  LiquidGlassSelectValue,
-  LiquidGlassSelectViewport,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function FruitSelect() {
-  return (
-    <LiquidGlassSelectRoot defaultValue="apple">
-      <LiquidGlassSelectTrigger className="w-48" accessibleLabel="Fruit selector">
-        <LiquidGlassSelectValue placeholder="Select a fruit" />
-      </LiquidGlassSelectTrigger>
-      <LiquidGlassSelectContent>
-        <LiquidGlassSelectSurface>
-          <LiquidGlassSelectViewport>
-            <LiquidGlassSelectGroup>
-              <LiquidGlassSelectLabel>Fruits</LiquidGlassSelectLabel>
-              <LiquidGlassSelectItem value="apple" textValue="Apple">
-                <LiquidGlassSelectItemText>Apple</LiquidGlassSelectItemText>
-              </LiquidGlassSelectItem>
-              <LiquidGlassSelectItem value="banana" textValue="Banana">
-                <LiquidGlassSelectItemText>Banana</LiquidGlassSelectItemText>
-              </LiquidGlassSelectItem>
-            </LiquidGlassSelectGroup>
-          </LiquidGlassSelectViewport>
-        </LiquidGlassSelectSurface>
-      </LiquidGlassSelectContent>
-    </LiquidGlassSelectRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select prototype-to-target code mapping"
+/>
 
 ### Composition & material principles
 

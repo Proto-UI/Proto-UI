@@ -8,6 +8,7 @@ import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { baseTooltipFiles } from '@/content/docs/demo_components/tooltip-usage';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Displays a concise floating label on hover or keyboard focus, with optional `TooltipGroup` coordination for shared default delays and instant sibling handoff.
 
@@ -37,6 +38,17 @@ The React example passes `createPortal` from `react-dom` into `createReactAdapte
 <CodeExample files={baseTooltipFiles} initialHost="wc" label="Base Tooltip complete host Usage" />
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('base/tooltip')}
+  layout="browser"
+  initialHost="wc"
+  label="Tooltip prototype-to-target code mapping"
+/>
 
 ### Interaction and group coordination
 

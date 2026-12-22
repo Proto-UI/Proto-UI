@@ -9,7 +9,7 @@ import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
-import { brutalistButtonPrototypeUsage } from '@/content/docs/demo_components/button/buttonPrototypeUsage';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -42,10 +42,10 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your fram
 Switch target tabs to follow `button.proto.ts` from prototype source through `CLI add` and the target Adapter into the local facade `proto-ui/components/<host>` and on into your app files. Stable `0.3.0` executes the prototype through its Adapter at runtime; the Compiler's static compilation targets lower `.proto.ts` directly to target code, and online recompilation comes after the compiler matures. Brutalist components require the `brutalist` style preset (`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`) and a single import of the generated stylesheet at your app entry.
 
 <CodeExample
-  usage={brutalistButtonPrototypeUsage}
+  usage={getPrototypeUsage('brutalist/components/button')}
   layout="browser"
   initialHost="wc"
-  label="Brutalist Button source-to-target mapping and multi-host usage"
+  label="Brutalist Button prototype-to-target code mapping"
 />
 
 Brutalist Button supports `solid`, `surface`, `destructive`, and `noShadow` variants alongside the `main`, `mint`, `lavender`, `coral`, and `sky` accent color pairs. Hover and press settle raised controls into their 4px shadow (snapping instantaneously under reduced motion), while keyboard focus displays a high-contrast offset focus ring.

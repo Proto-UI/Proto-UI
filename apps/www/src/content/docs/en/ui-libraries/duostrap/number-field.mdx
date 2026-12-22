@@ -6,6 +6,8 @@ description: 'A Duostrap numeric input with steppers, locale formatting, nullabl
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Number Field projects classic `forms.less` input geometry and `buttons.less` beveled gradient steppers over the Base Number Field protocol, with keyboard stepping, locale formatting, nullable values, label scrubbing, and `Field` / `Form` integration.
 
@@ -34,20 +36,16 @@ import {
 
 ## Usage
 
-```tsx
-<DuostrapNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <DuostrapNumberFieldLabel>Quantity</DuostrapNumberFieldLabel>
-  <DuostrapNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </DuostrapNumberFieldDecrement>
-  <DuostrapNumberFieldInput />
-  <DuostrapNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </DuostrapNumberFieldIncrement>
-</DuostrapNumberFieldRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Number Field prototype-to-target code mapping"
+/>
 
 - **Editing and stepping**: Incomplete text drafts remain editable until blur or `Enter` commits valid numbers or restores the last accepted value. Stepper buttons restore classic Duostrap hover and active inset-shadow feedback; `ArrowUp` / `ArrowDown` step by `step` (`Shift` multiplies by 10), and `Home` / `End` jump to `min` / `max`. IME composition pauses parsing and stepping.
 - **Locale formatting**: Pass `locale` and `formatOptions` for decimal, currency, or percent display and parsing without rounding away underlying precision.

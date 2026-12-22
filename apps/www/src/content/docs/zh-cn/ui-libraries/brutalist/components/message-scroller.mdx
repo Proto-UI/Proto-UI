@@ -6,6 +6,8 @@ description: '支持自动贴底跟随与浮动回底按钮的 Brutalist 风格�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Message Scroller 面向聊天与实时日志流场景，采用 2px 粗黑边框、5px 基础圆角与 4px 硬阴影的 Brutalist 表面规范：当用户停留在底部时自动跟随新消息，向上翻阅历史后可通过浮动跳转按钮快速回到末尾。
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller 原型与目标代码映射"
+/>
 
 为 `Root` 的父容器提供明确高度，`Root` 负责圆角与 4px 阴影外框，`Viewport` 负责内部直角纵向滚动，`Jump` 浮动在右下角并在按压时沿阴影方向落位 `+4px, +4px`：
 

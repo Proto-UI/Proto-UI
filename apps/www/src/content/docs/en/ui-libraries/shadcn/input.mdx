@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A single-line text input for forms and user data entry built on [Base Input](../../base/input/), providing controlled and uncontrolled value management, normalized IME composition events, disabled and read-only handling, and accessible naming. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,13 +30,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the local facade for you
 
 ## Usage
 
-```tsx
-import { ShadcnInputRoot } from '@/components/ui/shadcn-input';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return <ShadcnInputRoot placeholder="Enter text" ariaLabel="Text input" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/input')}
+  layout="browser"
+  initialHost="wc"
+  label="Input prototype-to-target code mapping"
+/>
 
 - **Style presets**: Switch presets via an enclosing [Style Scope](../style-scope/) or `styleProfile`. Under **Shadcn Rhea**, the input uses `h-8` (32px), `radius-2xl`, `bg-input/50` (`bg-input/30` in dark mode), and a `border-ring ring-3 ring-ring/30` focus ring, scaling text to small at viewports `>= 768px`.
 - **Validation and labels**: Standalone `Input` focuses on text editing; pair with [Field](../field/) for label focus forwarding, helper descriptions, and validation error styling.

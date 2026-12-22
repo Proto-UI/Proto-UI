@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Select renders an accessible single-selection dropdown with shared selection, focus, typeahead, and ARIA behavior across Web Components, React, Vue, and Vue 2. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,45 +30,14 @@ Replace `wc` with `react` or `vue` to generate the facade for your target framew
 
 ## Usage
 
-```tsx
-import {
-  ShadcnSelectContent,
-  ShadcnSelectGroup,
-  ShadcnSelectItem,
-  ShadcnSelectItemText,
-  ShadcnSelectLabel,
-  ShadcnSelectRoot,
-  ShadcnSelectSurface,
-  ShadcnSelectTrigger,
-  ShadcnSelectValue,
-  ShadcnSelectViewport,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function ThemeSelect() {
-  return (
-    <ShadcnSelectRoot styleProfile="rhea">
-      <ShadcnSelectTrigger styleProfile="rhea" className="w-48" accessibleLabel="Theme">
-        <ShadcnSelectValue styleProfile="rhea" placeholder="Theme" />
-      </ShadcnSelectTrigger>
-      <ShadcnSelectContent styleProfile="rhea">
-        <ShadcnSelectSurface styleProfile="rhea">
-          <ShadcnSelectViewport styleProfile="rhea">
-            <ShadcnSelectGroup styleProfile="rhea">
-              <ShadcnSelectLabel styleProfile="rhea">Theme</ShadcnSelectLabel>
-              <ShadcnSelectItem styleProfile="rhea" value="light" textValue="Light">
-                <ShadcnSelectItemText styleProfile="rhea">Light</ShadcnSelectItemText>
-              </ShadcnSelectItem>
-              <ShadcnSelectItem styleProfile="rhea" value="dark" textValue="Dark">
-                <ShadcnSelectItemText styleProfile="rhea">Dark</ShadcnSelectItemText>
-              </ShadcnSelectItem>
-            </ShadcnSelectGroup>
-          </ShadcnSelectViewport>
-        </ShadcnSelectSurface>
-      </ShadcnSelectContent>
-    </ShadcnSelectRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select prototype-to-target code mapping"
+/>
 
 ### Composition
 

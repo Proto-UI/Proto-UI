@@ -6,6 +6,8 @@ description: 'Unstyled Gregorian date selection supporting single, multiple, and
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Calendar is an unstyled Gregorian calendar supporting `single` (default), `multiple`, and `range` selection modes. Dates use `YYYY-MM-DD` and the visible `month` uses `YYYY-MM`, with independent controlled state for both selection and month.
 
@@ -30,6 +32,17 @@ Base calendar with month and year caption composition:
 Available in `0.3.0` and later releases.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/calendar')}
+  layout="browser"
+  initialHost="wc"
+  label="Calendar prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

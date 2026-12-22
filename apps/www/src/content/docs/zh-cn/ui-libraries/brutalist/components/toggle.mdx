@@ -8,6 +8,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -39,13 +41,14 @@ Brutalist Toggle 继承 Base Toggle 的 `aria-pressed` 开关语义，以 5px �
 
 ## 用法
 
-```tsx
-import { BrutalistToggle } from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<BrutalistToggle variant="outline">Toggle</BrutalistToggle>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/toggle')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Toggle 原型与目标代码映射"
+/>
 
 - **变体与尺寸**：通过 `variant` 选择 `'default'`（中性表面填充）或 `'outline'`（透明背景）；通过 `size` 选择 `'sm'`（36px）、`'default'`（40px）或 `'lg'`（44px）。
 - **扁平交互反馈**：悬停时呈现中性高对比表面，按压与激活态切换为主色配对，激活态持久保留 2px 内嵌边框且不产生外影或位移。
