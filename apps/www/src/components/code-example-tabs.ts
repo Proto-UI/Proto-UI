@@ -40,6 +40,10 @@ export function enhanceCodeExampleTabs(options: {
     return { select() {}, destroy() {} };
   }
   const family = runtimePreviewFamily(list);
+  // CodeExample host strips carry an explicit horizontal-overflow hint and may
+  // reveal clipped tabs. File tabs wrap in place like standard Tabs and never
+  // become a scroll container in the page.
+  const isHostStrip = list.hasAttribute('data-code-host-tabs');
   const definitions = familyDefinitions[family];
   const entries = {
     root: definitions.tabsRoot,
@@ -75,20 +79,27 @@ export function enhanceCodeExampleTabs(options: {
   });
   root.dataset.codeExampleTabsProjection = family;
   const projectedList = element('list', {
-    variant: family === 'shadcn' ? 'line' : 'default',
+    variant: isHostStrip && family === 'shadcn' ? 'line' : 'default',
     a11yLabel: list.getAttribute('aria-label') ?? 'Code example',
     loop: false,
-    surfaceStyle: {
-      maxWidth: '100%',
-      overflowX: 'auto',
-      justifyContent: 'flex-start',
-      flexWrap: 'nowrap',
-    },
+    surfaceStyle: isHostStrip
+      ? {
+          maxWidth: '100%',
+          overflowX: 'auto',
+          justifyContent: 'flex-start',
+          flexWrap: 'nowrap',
+        }
+      : {
+          maxWidth: '100%',
+          height: 'auto',
+          overflowX: 'visible',
+          overflowY: 'visible',
+          justifyContent: 'flex-start',
+          flexWrap: 'wrap',
+        },
   });
   projectedList.style.setProperty('scrollbar-width', 'none');
-  projectedList.dataset.codeExampleTablist = list.hasAttribute('data-code-host-tabs')
-    ? 'host'
-    : 'file';
+  projectedList.dataset.codeExampleTablist = isHostStrip ? 'host' : 'file';
   root.append(projectedList);
   const originals = panels.map((panel) => ({
     panel,
@@ -102,7 +113,16 @@ export function enhanceCodeExampleTabs(options: {
   for (const [index, tab] of tabs.entries()) {
     const trigger = element('trigger', {
       value: String(index),
-      surfaceStyle: { minHeight: '2.75rem', flex: 'none' },
+      surfaceStyle: isHostStrip
+        ? { minHeight: '2.75rem', flex: 'none' }
+        : {
+            flex: '0 1 auto',
+            minWidth: '0',
+            maxWidth: '100%',
+            height: 'auto',
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
+          },
     });
     // Astro preserves formatting whitespace around authored labels. Keep the
     // projected label exact without touching source-code whitespace.
@@ -138,7 +158,7 @@ export function enhanceCodeExampleTabs(options: {
   };
   let revealFrame: number | undefined;
   const scheduleReveal = () => {
-    if (destroyed || revealFrame !== undefined) return;
+    if (destroyed || !isHostStrip || revealFrame !== undefined) return;
     if (typeof view?.requestAnimationFrame !== 'function') {
       reveal();
       return;
@@ -151,10 +171,11 @@ export function enhanceCodeExampleTabs(options: {
     });
   };
   const onFocus = (event: Event) => {
+    if (!isHostStrip) return;
     const index = triggers.findIndex((trigger) => trigger.contains(event.target as Node));
     if (index >= 0) revealCodeExampleTab(triggers[index], projectedList);
   };
-  const hint = list.hasAttribute('data-code-host-tabs')
+  const hint = isHostStrip
     ? list.closest('[data-code-example]')?.querySelector<HTMLElement>('[data-code-host-overflow]')
     : null;
   const hintMarker = hint ? doc.createComment('code-example-host-hint') : null;

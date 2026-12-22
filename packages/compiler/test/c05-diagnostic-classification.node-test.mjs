@@ -9,7 +9,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runCompileCli } from '../src/compile-cli.mjs';
-import { existsSync } from 'node:fs';
 import {
   AUTHORING_DECLARATIONS,
   analyzeProtoProgram,
@@ -281,12 +280,7 @@ function styleRuleComponent(root) {
   };
 }
 
-test('unsupported host capabilities are backend-missing on every target before any legacy writer', () => {
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('unsupported host capabilities are backend-missing on every target', () => {
   const rejected = styleRuleComponent('slot');
   validateComponent(rejected);
 

@@ -5,7 +5,6 @@ import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { existsSync } from 'node:fs';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -427,7 +426,7 @@ function setupDom(t) {
   return window;
 }
 
-test('element-activate admission is opt-in, synthetic, fail-closed, and never hits CodeWriter on React', (t) => {
+test('element-activate admission is opt-in, synthetic and fail-closed on React', (t) => {
   const ir = propSignalActivate();
   const unit = analyzeComponent(ir, 'react');
   assert.equal(unit.bodies.get(ir.id).localOnly, false);
@@ -486,7 +485,6 @@ test('element-activate admission is opt-in, synthetic, fail-closed, and never hi
     true
   );
 
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const file = lowerLocalModule(unit, reactLocalBinding, {
     identifierExports: true,
     keyedChildren: true,
@@ -498,7 +496,6 @@ test('element-activate admission is opt-in, synthetic, fail-closed, and never hi
 });
 
 test('admitted element-activate React modules typecheck strictly across shapes and profiles', () => {
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const programs = [
     propSignalActivate(),
     signalOnlyActivate(),

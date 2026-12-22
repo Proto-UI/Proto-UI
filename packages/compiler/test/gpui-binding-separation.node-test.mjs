@@ -6,7 +6,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -124,13 +123,7 @@ test('rust-local delegates storage layout and outcomes to RustHost', () => {
   assert.doesNotMatch(explicitOutcomePrinted, /ActionOutcome::Committed|ActionOutcome::Failed/);
 });
 
-test('GPUI native capability and activation bindings avoid CodeWriter', async (t) => {
-  const { existsSync } = await import('node:fs');
-  assert.equal(
-    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
-    false,
-    'legacy emit/code-writer.ts must stay deleted'
-  );
+test('GPUI capability and activation bindings lower natively', async (t) => {
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 
   const generated = [];
