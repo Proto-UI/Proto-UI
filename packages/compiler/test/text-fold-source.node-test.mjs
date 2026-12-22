@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -11,27 +10,13 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
+const load = (text, target) =>
+  loadGenerated(text, target === 'vue2' ? { vue: require('vue2') } : {});
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-
-function load(generated, target) {
-  const { outputText } = ts.transpileModule(generated, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => require(name === 'vue' && target === 'vue2' ? 'vue2' : name),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 test('text.fold removes every Mark in recorded setup and emitted derivations', async (t) => {
   // C-COMPILER-AUTHORING-0001-TEXT-SEARCH requires NFKD, all Marks and locale-independent case.

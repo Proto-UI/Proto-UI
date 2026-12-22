@@ -3,19 +3,16 @@
 // happy-dom runtime behavior (subscription lifecycle, move preservation, focus
 // commands/eligibility, scroll geometry commits, anchor preservation, and teardown).
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-
-const require = createRequire(import.meta.url);
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const traitsEntry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -99,19 +96,6 @@ export default definePrototype({
   },
 });
 `;
-
-function loadModule(sourceText) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(require, module, module.exports);
-  return module.exports;
-}
 
 function installDom(t) {
   const win = new Window({ url: 'http://localhost/' });
