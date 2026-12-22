@@ -2277,21 +2277,125 @@ function lowerLocalBody({
     );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
-    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
-    /** Root controllers that follow one value: attached per view, then synced after each commit. */
-    const rootSyncs: {
+    /** Attached with each view, then synced after each commit. */
+    interface ViewFollower {
       publish?: ts.Identifier;
       attach(root: string, signal: string): readonly ts.Statement[];
       commit(): readonly ts.Statement[];
-    }[] = [];
-    let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitPresence: (() => readonly ts.Statement[]) | undefined;
-    let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitViewInputs: (() => readonly ts.Statement[]) | undefined;
-    let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitAxis: (() => readonly ts.Statement[]) | undefined;
+    }
+    const rootSyncs: ViewFollower[] = [];
+    let presenceFollower: ViewFollower | undefined;
+    let geometryFollower: ViewFollower | undefined;
+    let viewInputsFollower: ViewFollower | undefined;
+    let axisFollower: ViewFollower | undefined;
     let presenceGeometry: ts.Identifier | undefined;
+    const viewCommitFor = (cap: CapabilityUse): NativeViewCommit =>
+      host.viewCommit ??
+      reject(
+        'host-lowering',
+        cap.source,
+        `${unit.description.name} host binding has no view-commit realization for ${cap.kind}.`,
+        [ir.id]
+      );
+    /** A controller of `support/<module>` the component keeps for its whole life. */
+    const controller = (
+      hint: string,
+      module: string,
+      type: string,
+      args: readonly ts.Expression[] = []
+    ): ts.Identifier => {
+      const name = names.take(hint);
+      const constructor = id(imports.add(`@proto.ui/compiler/support/${module}`, type));
+      body.push(host.stable(name, f.createNewExpression(constructor, undefined, args)));
+      return id(name);
+    };
+    const viewGeometry = (mode?: string) =>
+      controller(
+        '$geometry',
+        'view-geometry',
+        'ViewGeometry',
+        mode ? [f.createStringLiteral(mode)] : []
+      );
+    /** The listener that hands a native sample to an authored callback. */
+    const reporter = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const run = (args: ts.Expression[]) =>
+        block([
+          exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(callback)!), args)])),
+        ]);
+      if (functions.get(callback)!.params.length === 0) return arrow(run([]));
+      const sample = names.scope().take('$sample');
+      return functionArrow([param(sample)], run([id(sample)]));
+    };
+    /**
+     * Capability inputs a controller follows. `send` passes it their values. They are read from
+     * the committed state when a view attaches and after a field write, and from the render at
+     * each commit.
+     */
+    const follow = (
+      inputs: readonly CapabilityUse['inputs'][number][],
+      send: (values: ts.Expression[]) => ts.Statement
+    ) => {
+      const values = (environment: Environment) =>
+        inputs.map((input) => read(input.fn, environment));
+      const sent = (environment: Environment) => [send(values(environment))];
+      const fresh = (): ts.Statement[] =>
+        inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+          ? [variable(current, readOwner())]
+          : [];
+      const latest = () => [...fresh(), ...sent(snapshot)];
+      return {
+        values,
+        sent,
+        fresh,
+        latest,
+        /** Declares the function a field write calls. */
+        publisher(hint: string): ts.Identifier | undefined {
+          if (!info.writtenFields.size) return undefined;
+          const name = id(names.take(hint));
+          body.push(
+            f.createFunctionDeclaration(
+              undefined,
+              undefined,
+              name,
+              undefined,
+              [],
+              f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+              block(latest())
+            )
+          );
+          return name;
+        },
+      };
+    };
+    const followGeometry = (
+      geometry: ts.Identifier,
+      inputs: readonly CapabilityUse['inputs'][number][],
+      method = 'publishInputs'
+    ) => {
+      const followed = follow(inputs, (values) => exprStmt(call(member(geometry, method), values)));
+      return {
+        ...followed,
+        attach: (rootName: string, signalName: string, report: ts.Expression = id('undefined')) => [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), report])),
+          ...followed.latest(),
+        ],
+        commit(
+          viewCommit: NativeViewCommit,
+          before: readonly ts.Statement[] = [],
+          revision = (): ts.Expression =>
+            call(member(geometry, 'revisionFor'), followed.values(rendered))
+        ) {
+          const name = names.take('$revision');
+          return viewCommit.commit(
+            followed.sent(rendered),
+            [...before, exprStmt(call(member(geometry, 'commit'), [id(name)]))],
+            { name, render: revision },
+            followed.sent(live)
+          );
+        },
+      };
+    };
     if (presenceCap && !compositeOverlay) {
       const viewCommit = host.viewCommit;
       if (!viewCommit?.refresh)
@@ -2303,263 +2407,63 @@ function lowerLocalBody({
         );
       const refresh = viewCommit.refresh();
       const combinedGeometry = geometryCap !== undefined;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      presenceGeometry = geometry;
-      const presenceName = names.take('$presence');
-      const presence = id(presenceName);
-      const viewGeometry = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      const structuralPresence = id(
-        imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
-      );
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            viewGeometry,
-            undefined,
-            combinedGeometry && geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-          )
-        ),
-        host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
-        ...refresh.setup
-      );
-      const presenceReadsInputs = presenceCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      const presenceValues = (environment: Environment) =>
-        presenceCap.inputs.map((input) => read(input.fn, environment));
-      const publishInputsStmt = (environment: Environment) =>
-        exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
-      if (info.writtenFields.size > 0 && !combinedGeometry) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-              publishInputsStmt(snapshot),
+      const geometry = (presenceGeometry = viewGeometry(geometryCap?.mode));
+      const presence = controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...refresh.setup);
+      const followed = followGeometry(geometry, presenceCap.inputs);
+      if (!combinedGeometry) publishView = followed.publisher('$publishView');
+      presenceFollower = {
+        attach: (rootName, signalName) => {
+          const attach = exprStmt(
+            call(member(presence, 'attach'), [
+              geometry,
+              id(signalName),
+              f.createStringLiteral(presenceCap.mode ?? ''),
+              arrow(
+                block([
+                  ...followed.fresh(),
+                  f.createReturnStatement(
+                    f.createObjectLiteralExpression(
+                      presenceCap.inputs.map((input) =>
+                        property(input.name, read(input.fn, snapshot))
+                      )
+                    )
+                  ),
+                ])
+              ),
+              refresh.trigger,
+              reporter(presenceCap.callback),
             ])
-          )
-        );
-      }
-      attachPresence = (rootName, signalName) => {
-        const readOptions = block([
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          f.createReturnStatement(
-            f.createObjectLiteralExpression(
-              presenceCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
-            )
-          ),
-        ]);
-        let reportSample: ts.Expression = id('undefined');
-        if (presenceCap.callback) {
-          const callbackFn = functions.get(presenceCap.callback)!;
-          const callbackId = id(fnNames.get(presenceCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        const attach = exprStmt(
-          call(member(presence, 'attach'), [
-            geometry,
-            id(signalName),
-            f.createStringLiteral(presenceCap.mode ?? ''),
-            arrow(readOptions),
-            refresh.trigger,
-            reportSample,
-          ])
-        );
-        if (combinedGeometry) return [attach];
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          publishInputsStmt(snapshot),
-          attach,
-        ];
-      };
-      if (!combinedGeometry) {
-        commitPresence = () => {
-          const revisionName = names.take('$revision');
-          return viewCommit.commit(
-            [publishInputsStmt(rendered)],
-            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-            {
-              name: revisionName,
-              render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
-            },
-            [publishInputsStmt(live)]
           );
-        };
-      }
+          return combinedGeometry ? [attach] : [...followed.attach(rootName, signalName), attach];
+        },
+        commit: () => (combinedGeometry ? [] : followed.commit(viewCommit)),
+      };
       const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
       presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
     }
     if (geometryCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          geometryCap.source,
-          `${unit.description.name} host binding has no view-commit realization for geometry.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      let geometry: ts.Identifier;
-      if (presenceGeometry) geometry = presenceGeometry;
-      else {
-        const geometryName = names.take('$geometry');
-        geometry = id(geometryName);
-        body.push(
-          host.stable(
-            geometryName,
-            f.createNewExpression(
-              id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-              undefined,
-              geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-            )
-          )
-        );
-      }
-      const geometryInputs = ['revision', 'request'].flatMap((name) => {
-        const input = geometryCap.inputs.find((item) => item.name === name);
-        return input ? [input] : [];
-      });
-      const geometryValues = (environment: Environment) =>
-        geometryInputs.map((input) => read(input.fn, environment));
-      const geometryReadsInputs = geometryInputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
+      const viewCommit = viewCommitFor(geometryCap);
+      const geometry = presenceGeometry ?? viewGeometry(geometryCap.mode);
+      const followed = followGeometry(
+        geometry,
+        ['revision', 'request'].flatMap(
+          (name) => geometryCap.inputs.find((input) => input.name === name) ?? []
+        ),
+        'publish'
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachGeometry = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (geometryCap.callback) {
-          const callbackFn = functions.get(geometryCap.callback)!;
-          const callbackId = id(fnNames.get(geometryCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        return [
-          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])),
-          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-        ];
-      };
-      commitGeometry = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => geometryValues(rendered)[0]!,
-          },
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(live)))]
-        );
+      publishView = followed.publisher('$publishView');
+      geometryFollower = {
+        attach: (rootName, signalName) =>
+          followed.attach(rootName, signalName, reporter(geometryCap.callback)),
+        commit: () => followed.commit(viewCommit, [], () => followed.values(rendered)[0]!),
       };
     }
     if (viewInputsCap && !compositeOverlay) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          viewInputsCap.source,
-          `${unit.description.name} host binding has no view-commit realization for ${viewInputsCap.kind}.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const viewInputs = viewInputsCap.inputs;
-      const viewInputsValues = (environment: Environment) =>
-        viewInputs.map((input) => read(input.fn, environment));
-      const viewInputsRead = viewInputs.some((input) => info.behaviors.get(input.fn)!.readsInputs);
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(viewInputsRead ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachViewInputs = (rootName, signalName) => [
-        exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
-        ...(viewInputsRead ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-      ];
-      commitViewInputs = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), viewInputsValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(live)))]
-        );
-      };
+      const viewCommit = viewCommitFor(viewInputsCap);
+      const followed = followGeometry(viewGeometry(), viewInputsCap.inputs);
+      publishView = followed.publisher('$publishView');
+      viewInputsFollower = { attach: followed.attach, commit: () => followed.commit(viewCommit) };
     }
     const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
     const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
@@ -2587,174 +2491,83 @@ function lowerLocalBody({
       },
     ]) {
       if (!cap) continue;
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          cap.source,
-          `${unit.description.name} host binding has no view-commit realization for ${cap.kind}.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const target = id(names.take(name));
-      const targetClass = id(imports.add(`@proto.ui/compiler/support/${module}`, type));
-      body.push(
-        host.stable(target.text, f.createNewExpression(targetClass, undefined, args ?? []))
-      );
-      const fn = cap.inputs.find((item) => item.name === input)?.fn;
-      const sync = (environment: Environment) =>
-        fn ? [exprStmt(call(member(target, 'sync'), [read(fn, environment)]))] : [];
-      const readsInputs = fn !== undefined && info.behaviors.get(fn)!.readsInputs;
-      let publish: ts.Identifier | undefined;
-      if (fn && info.writtenFields.size > 0) {
-        publish = id(names.take(publisher));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publish,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([...(readsInputs ? [variable(current, readOwner())] : []), ...sync(snapshot)])
-          )
-        );
-      }
+      const viewCommit = viewCommitFor(cap);
+      const target = controller(name, module, type, args);
+      const inputs = cap.inputs.filter((item) => item.name === input);
+      const followed = inputs.length
+        ? follow(inputs, (values) => exprStmt(call(member(target, 'sync'), values)))
+        : undefined;
+      const publish = followed?.publisher(publisher);
       rootSyncs.push({
         ...(publish ? { publish } : {}),
         attach: (rootName, signalName) => [
           exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
-          ...(readsInputs ? [variable(current, readOwner())] : []),
-          ...sync(snapshot),
+          ...(followed?.latest() ?? []),
         ],
-        commit: () => (fn ? viewCommit.commit([], sync(rendered), undefined, sync(live)) : []),
+        commit: () =>
+          followed
+            ? viewCommit.commit([], followed.sent(rendered), undefined, followed.sent(live))
+            : [],
       });
     }
     const publishRoot = (): ts.Statement[] =>
       rootSyncs.flatMap(({ publish }) => (publish ? [exprStmt(call(publish))] : []));
     if (axisCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          axisCap.source,
-          `${unit.description.name} host binding has no view-commit realization for axis.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const axisValues = (environment: Environment) =>
-        axisCap.inputs.map((input) => read(input.fn, environment));
-      const axisReadsInputs = axisCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachAxis = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (axisCap.callback) {
-          const callbackFn = functions.get(axisCap.callback)!;
-          const callbackId = id(fnNames.get(axisCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+      const viewCommit = viewCommitFor(axisCap);
+      const geometry = viewGeometry();
+      const followed = followGeometry(geometry, axisCap.inputs);
+      publishView = followed.publisher('$publishView');
+      axisFollower = {
+        attach: (rootName, signalName) => {
+          const policy = Object.entries(axisCap.policies ?? {}).map(([name, value]) =>
+            property(name, f.createStringLiteral(value))
+          );
+          const regions = axisCap.meta?.regions;
+          if (regions?.travelRole)
+            policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
+          return [
+            ...followed.attach(rootName, signalName),
+            exprStmt(
+              call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
+                geometry,
+                id(rootName),
+                id(signalName),
+                f.createStringLiteral(axisCap.mode ?? ''),
+                arrow(
+                  block([
+                    ...followed.fresh(),
+                    f.createReturnStatement(
+                      f.createObjectLiteralExpression(
+                        axisCap.inputs.map((input) =>
+                          property(input.name, read(input.fn, snapshot))
+                        )
+                      )
+                    ),
+                  ])
                 ),
+                reporter(axisCap.callback),
+                ...(policy.length ? [f.createObjectLiteralExpression(policy)] : []),
               ])
-            );
-          }
-        }
-        const axisOptionEntries = axisCap.inputs.map((input) =>
-          property(input.name, read(input.fn, snapshot))
-        );
-        const policy = Object.entries(axisCap.policies ?? {}).map(([name, value]) =>
-          property(name, f.createStringLiteral(value))
-        );
-        const regions = axisCap.meta?.regions;
-        if (regions?.travelRole)
-          policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
-        const readAxisOptions = arrow(
-          block([
-            ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-            f.createReturnStatement(f.createObjectLiteralExpression(axisOptionEntries)),
-          ])
-        );
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-          exprStmt(
-            call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
-              geometry,
-              id(rootName),
-              id(signalName),
-              f.createStringLiteral(axisCap.mode ?? ''),
-              readAxisOptions,
-              reportSample,
-              ...(policy.length ? [f.createObjectLiteralExpression(policy)] : []),
-            ])
-          ),
-        ];
-      };
-      commitAxis = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), axisValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(live)))]
-        );
+            ),
+          ];
+        },
+        commit: () => followed.commit(viewCommit),
       };
     }
+    /** As `reporter`, always declaring the facts and reading through `snapshot`. */
+    const reportFacts = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const facts = names.scope().take('$facts');
+      const args = functions.get(callback)?.params.length === 1 ? [id(facts)] : [];
+      return functionArrow(
+        [param(facts)],
+        block([exprStmt(call(actions('observeNativeAction'), [invoke(callback, args, snapshot)]))])
+      );
+    };
     if (scroll && scrollGeometryName) {
       const geometry = id(scrollGeometryName);
       const hasInputValues = ir.props.length > 0 || ir.consumes.length > 0;
-      const reportScope = names.scope();
-      const facts = reportScope.take('$facts');
-      const callback = scroll.callback;
-      const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-      const report = callback
-        ? functionArrow(
-            [param(facts)],
-            block([
-              exprStmt(
-                call(actions('observeNativeAction'), [
-                  invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                ])
-              ),
-            ])
-          )
-        : id('undefined');
+      const report = reportFacts(scroll.callback);
       const readScrollInputs = functionArrow(
         [],
         block([
@@ -2790,22 +2603,7 @@ function lowerLocalBody({
       );
       if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
         const windowId = id(windowName);
-        const callback = windowCap.callback;
-        const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-        const reportScope = names.scope();
-        const facts = reportScope.take('$facts');
-        const reportWindow = callback
-          ? functionArrow(
-              [param(facts)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [
-                    invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                  ])
-                ),
-              ])
-            )
-          : id('undefined');
+        const reportWindow = reportFacts(windowCap.callback);
         const readEnv = new Map(live);
         for (const input of ir.props) readEnv.set(input.id, member(id(current), input.name));
         const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
@@ -3047,6 +2845,14 @@ function lowerLocalBody({
     }
     const elements = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
     const presses: ts.PropertyAssignment[] = [];
+    const overlaySurface = (portal: NativePortalView) => {
+      const geometry = viewGeometry();
+      const surface = controller('$overlay', 'overlay', 'OverlaySurface');
+      const owner = portal.owner
+        ? portal.owner(surface)
+        : f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement'));
+      return { geometry, surface, owner };
+    };
     if (overlay && !compositeOverlay) {
       const portalHost = host.portal,
         viewCommit = host.viewCommit;
@@ -3058,29 +2864,9 @@ function lowerLocalBody({
           [ir.id]
         );
       const portal = portalHost();
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...portal.setup
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      body.push(...portal.setup);
+      const followed = followGeometry(geometry, overlay.inputs);
       const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
       const openInput = findInput('open')!,
         portalInput = findInput('portal'),
@@ -3106,17 +2892,11 @@ function lowerLocalBody({
           )
         ),
       ];
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
@@ -3126,36 +2906,13 @@ function lowerLocalBody({
           ])
         )
       );
-      // Initial host setup runs before the render closure on Vue. Read the
-      // admitted live values here; the owner-backed callback above supplies
-      // current props on every later projection.
-      const renderValues = overlay.inputs.map((input) => read(input.fn, rendered));
-      const liveValues = overlay.inputs.map((input) => read(input.fn, live));
-      const publish = [exprStmt(call(member(geometry, 'publishInputs'), renderValues))];
-      const livePublish = [exprStmt(call(member(geometry, 'publishInputs'), liveValues))];
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          publish,
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () =>
-              call(
-                member(geometry, 'revisionFor'),
-                overlay.inputs.map((input) => read(input.fn, rendered))
-              ),
-          },
-          livePublish
-        )
-      );
+      // Initial host setup runs before the render closure on Vue, so the commit reads the
+      // admitted live values. The owner-backed callback above supplies current props on
+      // every later projection.
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (compositeOverlay && overlay) {
       const portalHost = host.portal,
@@ -3169,49 +2926,10 @@ function lowerLocalBody({
         );
       const portal = portalHost();
       const refresh = presenceCap ? viewCommit.refresh!() : undefined;
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      const presenceName = presenceCap ? names.take('$presence') : undefined;
-      const presence = presenceName ? id(presenceName) : undefined;
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...(presenceName
-          ? [
-              host.stable(
-                presenceName,
-                f.createNewExpression(
-                  id(
-                    imports.add(
-                      '@proto.ui/compiler/support/structural-presence',
-                      'StructuralPresence'
-                    )
-                  ),
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
-        ...portal.setup,
-        ...(refresh?.setup ?? [])
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      const presence =
+        presenceCap && controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...portal.setup, ...(refresh?.setup ?? []));
       const presentationCaps = ir.capabilities.filter(
         (cap) =>
           cap.kind === 'overlay' ||
@@ -3220,13 +2938,10 @@ function lowerLocalBody({
           cap.kind === 'focusScope' ||
           cap.kind === 'boundary'
       );
-      const inputValues = (environment: Environment) =>
-        presentationCaps.flatMap((cap) => cap.inputs.map((input) => read(input.fn, environment)));
-      const presentationReadsInputs = presentationCaps.some((cap) =>
-        cap.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+      const followed = followGeometry(
+        geometry,
+        presentationCaps.flatMap((cap): CapabilityUse['inputs'][number][] => [...cap.inputs])
       );
-      const readFresh = (): readonly ts.Statement[] =>
-        presentationReadsInputs ? [variable(current, readOwner())] : [];
       const findOverlayInput = (name: string) =>
         overlay.inputs.find((input) => input.name === name);
       const openInput = findOverlayInput('open')!;
@@ -3248,23 +2963,9 @@ function lowerLocalBody({
           ],
           true
         );
-      const report = (cap: CapabilityUse | undefined): ts.Expression => {
-        const callback = cap?.callback;
-        if (!callback) return id('undefined');
-        const fn = functions.get(callback);
-        if (!fn) return id('undefined');
-        const callbackId = id(fnNames.get(callback)!);
-        if (fn.params.length === 0)
-          return arrow(block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))]));
-        const sample = names.scope().take('$sample');
-        return functionArrow(
-          [param(sample)],
-          block([exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sample)])]))])
-        );
-      };
       const readOverlayInputs = arrow(
         block([
-          ...readFresh(),
+          ...followed.fresh(),
           f.createReturnStatement(
             f.createObjectLiteralExpression(
               [
@@ -3285,12 +2986,6 @@ function lowerLocalBody({
           ),
         ])
       );
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       const regionParts: ts.PropertyAssignment[] = [];
       const regions = overlay.meta?.regions;
       if (regions && bodyParts.has(regions.family))
@@ -3301,15 +2996,15 @@ function lowerLocalBody({
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
             id(signal),
             readOverlayInputs,
             f.createObjectLiteralExpression(regionParts, true),
-            report(boundaryCap),
-            report(positioningCap),
+            reporter(boundaryCap?.callback),
+            reporter(positioningCap?.callback),
           ])
         ),
         ...(presence && presenceCap && refresh
@@ -3321,7 +3016,7 @@ function lowerLocalBody({
                   f.createStringLiteral(presenceCap.mode ?? ''),
                   arrow(
                     block([
-                      ...readFresh(),
+                      ...followed.fresh(),
                       f.createReturnStatement(
                         f.createObjectLiteralExpression(
                           presenceCap.inputs.map((input) =>
@@ -3333,49 +3028,17 @@ function lowerLocalBody({
                     ])
                   ),
                   refresh.trigger,
-                  report(presenceCap),
+                  reporter(presenceCap.callback),
                 ])
               ),
             ]
           : [])
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...readFresh(),
-              exprStmt(call(member(geometry, 'publishInputs'), inputValues(snapshot))),
-            ])
-          )
-        );
-      }
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(rendered)))],
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), inputValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(live)))]
-        )
-      );
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       if (presence && presentInput) presenceGate = keepsExpr(rendered);
       else overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
@@ -3585,11 +3248,14 @@ function lowerLocalBody({
         )
       );
     }
-    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
-    for (const controller of rootSyncs) viewGroups.push(...controller.attach(root, signal));
-    if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
-    if (attachAxis) viewGroups.push(...attachAxis(root, signal));
-    if (attachPresence) viewGroups.push(...attachPresence(root, signal));
+    const followers = [
+      geometryFollower,
+      ...rootSyncs,
+      viewInputsFollower,
+      axisFollower,
+      presenceFollower,
+    ].filter((follower) => follower !== undefined);
+    for (const follower of followers) viewGroups.push(...follower.attach(root, signal));
     if (focusRovingCap && focusRovingProvider) {
       viewGroups.push(
         exprStmt(
@@ -3894,24 +3560,7 @@ function lowerLocalBody({
       });
       body.push(...viewCommit.setup);
       const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
-      let materialReport: ts.Expression = id('undefined');
-      if (material.callback) {
-        const callbackFn = functions.get(material.callback)!;
-        const callbackId = id(fnNames.get(material.callback)!);
-        if (callbackFn.params.length === 0) {
-          materialReport = arrow(
-            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-          );
-        } else {
-          const sampleParam = names.scope().take('$sample');
-          materialReport = functionArrow(
-            [param(sampleParam)],
-            block([
-              exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])),
-            ])
-          );
-        }
-      }
+      const materialReport = reporter(material.callback);
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
@@ -4329,11 +3978,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
-    if (commitGeometry) body.push(...commitGeometry());
-    for (const controller of rootSyncs) body.push(...controller.commit());
-    if (commitViewInputs) body.push(...commitViewInputs());
-    if (commitAxis) body.push(...commitAxis());
-    if (commitPresence) body.push(...commitPresence());
+    for (const follower of followers) body.push(...follower.commit());
   }
   if (accessible && partRelationsName) {
     const module = '@proto.ui/compiler/support/anatomy',
