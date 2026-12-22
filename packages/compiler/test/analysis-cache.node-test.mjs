@@ -388,3 +388,177 @@ test('oversized sparse arrays and deep extra nesting stay bounded and uncached',
   assert.equal(deepUnit.target, 'react');
   assert.notEqual(deepUnit, sparseUnit);
 });
+
+test('analysis content keys include own data descriptor flags on objects and arrays', () => {
+  for (const flag of ['enumerable', 'writable', 'configurable']) {
+    const ir = localComponent();
+    ir.extra = { nested: { a: 1, b: 2 } };
+    const initial = analyzeComponent(ir, 'react');
+    assert.equal(analyzeComponent(ir, 'react'), initial);
+    Object.defineProperty(ir.extra.nested, 'a', { [flag]: false });
+    const changed = analyzeComponent(ir, 'react');
+    assert.notEqual(
+      changed,
+      initial,
+      `${flag} change on nested data property must invalidate cache`
+    );
+    assert.equal(analyzeComponent(ir, 'react'), changed);
+
+    const arrIr = localComponent();
+    arrIr.extra = [10, 20];
+    const arrInitial = analyzeComponent(arrIr, 'react');
+    assert.equal(analyzeComponent(arrIr, 'react'), arrInitial);
+    Object.defineProperty(arrIr.extra, '0', { [flag]: false });
+    const arrChanged = analyzeComponent(arrIr, 'react');
+    assert.notEqual(
+      arrChanged,
+      arrInitial,
+      `${flag} change on array element must invalidate cache`
+    );
+    assert.equal(analyzeComponent(arrIr, 'react'), arrChanged);
+  }
+
+  const nullProtoIr = localComponent();
+  nullProtoIr.extra = Object.assign(Object.create(null), { a: 1 });
+  const nullProtoInitial = analyzeComponent(nullProtoIr, 'react');
+  Object.defineProperty(nullProtoIr.extra, 'a', { writable: false });
+  assert.notEqual(analyzeComponent(nullProtoIr, 'react'), nullProtoInitial);
+
+  // Ordinary data objects with default flags stay canonical across key insertion order.
+  const orderIr = localComponent();
+  orderIr.extra = { b: 2, a: 1 };
+  const ordered = analyzeComponent(orderIr, 'react');
+  orderIr.extra = { a: 1, b: 2 };
+  assert.equal(analyzeComponent(orderIr, 'react'), ordered);
+});
+
+test('analysis content keys account for array length and extra own properties', () => {
+  const ir = localComponent();
+  ir.extra = [1, 2, 3];
+  const initial = analyzeComponent(ir, 'react');
+
+  Object.defineProperty(ir.extra, 'length', { writable: false });
+  assert.equal(ir.extra.length, 3);
+  const lengthChanged = analyzeComponent(ir, 'react');
+  assert.notEqual(lengthChanged, initial);
+
+  ir.extra.tag = 'first';
+  const extraAdded = analyzeComponent(ir, 'react');
+  assert.notEqual(extraAdded, lengthChanged);
+
+  ir.extra.tag = 'second';
+  const extraValueChanged = analyzeComponent(ir, 'react');
+  assert.notEqual(extraValueChanged, extraAdded);
+
+  Object.defineProperty(ir.extra, 'hidden', {
+    value: 'x',
+    enumerable: false,
+    writable: true,
+    configurable: true,
+  });
+  const nonEnumerableAdded = analyzeComponent(ir, 'react');
+  assert.notEqual(nonEnumerableAdded, extraValueChanged);
+
+  Object.defineProperty(ir.extra, '-0', {
+    value: 'named',
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+  const nonIndexKeyAdded = analyzeComponent(ir, 'react');
+  assert.notEqual(nonIndexKeyAdded, nonEnumerableAdded);
+
+  delete ir.extra.tag;
+  delete ir.extra.hidden;
+  delete ir.extra['-0'];
+  const cleaned = analyzeComponent(ir, 'react');
+  assert.notEqual(cleaned, nonIndexKeyAdded);
+
+  const extraA = ['x'];
+  extraA.second = 2;
+  extraA.first = 1;
+  ir.extra = extraA;
+  const firstOrder = analyzeComponent(ir, 'react');
+  const extraB = ['x'];
+  extraB.first = 1;
+  extraB.second = 2;
+  ir.extra = extraB;
+  assert.equal(analyzeComponent(ir, 'react'), firstOrder);
+});
+
+test('enumerable descriptor changes on cached IR policies cannot return stale target analysis', () => {
+  const ir = localComponent();
+  ir.capabilities.push({
+    kind: 'positioning',
+    inputs: [],
+    policies: { placement: 'top' },
+    source: ir.source,
+  });
+  const policies = ir.capabilities[0].policies;
+  Object.defineProperty(policies, 'placement', { enumerable: false });
+
+  const hidden = analyzeComponent(ir, 'gpui');
+  assert.equal(analyzeComponent(ir, 'gpui'), hidden);
+
+  // Only the enumerable flag changes; property names and values stay identical.
+  Object.defineProperty(policies, 'placement', { enumerable: true });
+  const expectedError = captureThrow(() => analyzeComponent(withFreshRoot(ir), 'gpui'));
+  assertDiagnostic(expectedError, { code: expectedError.code, category: expectedError.category });
+  assert.throws(
+    () => analyzeComponent(ir, 'gpui'),
+    (error) => {
+      assertDiagnostic(error, {
+        code: expectedError.code,
+        category: expectedError.category,
+        source: expectedError.source,
+      });
+      assert.equal(error.message, expectedError.message);
+      return true;
+    }
+  );
+});
+
+test('array accessors and symbol keys fail closed without invoking getters or caching', () => {
+  const ir = localComponent();
+  ir.extra = ['safe'];
+  const cached = analyzeComponent(ir, 'react');
+  assert.equal(analyzeComponent(ir, 'react'), cached);
+
+  let indexGetterCalls = 0;
+  Object.defineProperty(ir.extra, '0', {
+    get() {
+      indexGetterCalls++;
+      return 'safe';
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  const indexUncachedA = analyzeComponent(ir, 'react');
+  const indexUncachedB = analyzeComponent(ir, 'react');
+  assert.equal(indexUncachedA.target, 'react');
+  assert.notEqual(indexUncachedA, cached);
+  assert.notEqual(indexUncachedB, indexUncachedA);
+  assert.equal(indexGetterCalls, 0);
+
+  delete ir.extra[0];
+  ir.extra[0] = 'safe';
+  let extraGetterCalls = 0;
+  Object.defineProperty(ir.extra, 'extraProp', {
+    get() {
+      extraGetterCalls++;
+      return 1;
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  const extraUncachedA = analyzeComponent(ir, 'react');
+  const extraUncachedB = analyzeComponent(ir, 'react');
+  assert.notEqual(extraUncachedA, extraUncachedB);
+  assert.equal(extraGetterCalls, 0);
+
+  delete ir.extra.extraProp;
+  ir.extra[Symbol('array-symbol')] = 'value';
+  const symbolUncachedA = analyzeComponent(ir, 'react');
+  const symbolUncachedB = analyzeComponent(ir, 'react');
+  assert.notEqual(symbolUncachedA, symbolUncachedB);
+});
