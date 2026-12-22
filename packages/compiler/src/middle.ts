@@ -304,24 +304,6 @@ export { expandActionHelpers } from './segments.ts';
 const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
   body.controlled?.filter((pair): pair is DynamicPair => pair.local !== undefined) ?? [];
 
-function planInputPublication(
-  inputs: readonly string[],
-  controlled: readonly DynamicPair[]
-): InputPublication {
-  return {
-    controlled,
-    bindings: controlled.length ? [...inputs, ...controlled.map((pair) => pair.local)] : inputs,
-  };
-}
-
-/** A host property setter publishes only that input and its own accepted local writes. */
-export function propPublication(plan: InputPublication, prop: string): InputPublication {
-  return planInputPublication(
-    [prop],
-    plan.controlled.filter((pair) => pair.prop === prop)
-  );
-}
-
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
   const rewriteBody = (body: ComponentBody): ComponentBody => {
@@ -701,16 +683,6 @@ export const affectedObservers = (
     );
     return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
   });
-/** Whether running a behavior that writes `writes` reads host inputs, itself or through an observer it wakes. */
-export const runReadsInputs = (
-  analysis: BodyAnalysis,
-  facts: BehaviorFacts | undefined,
-  writes: readonly string[]
-): boolean =>
-  Boolean(facts?.readsInputs) ||
-  affectedObservers(analysis.observers, writes).some((o) =>
-    o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs)
-  );
 
 const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
@@ -1157,7 +1129,10 @@ function selectBody(
     behaviors,
     reachedBehaviors,
     writtenFields,
-    inputPublication: planInputPublication(observers.inputDependencies, controlled),
+    inputPublication: {
+      controlled,
+      bindings: [...observers.inputDependencies, ...controlled.map((pair) => pair.local)],
+    },
     emittedSignals,
     observedFields,
     viewReads,
