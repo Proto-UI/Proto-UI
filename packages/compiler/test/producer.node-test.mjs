@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import ts from 'typescript';
 import { analyzeProtoFiles, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
@@ -12,14 +11,6 @@ import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { lookupDataType, walkStmts } from '@proto.ui/compiler/ir';
-import {
-  call,
-  factory as f,
-  identifier,
-  literalNode,
-  member,
-  property,
-} from '../src/emit/typescript-ast.ts';
 import {
   createTestTsContext,
   emitBehavior,
@@ -1057,7 +1048,6 @@ export default definePrototype({ name: 'mixed-destructuring', setup(def) {
 export function add(): void { total = total + 1; }
 export function read(): number { return total; }`,
     'entry.ts': `import { definePrototype } from '@proto.ui/core/authoring';
-import { add } from './counter.ts';
 export default definePrototype({ name: 'moved-writer', setup(def) {
   const bump = def.action('bump', () => { add(); });
   def.expose.action('bump', bump);

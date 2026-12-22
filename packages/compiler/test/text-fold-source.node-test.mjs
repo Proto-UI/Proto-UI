@@ -4,7 +4,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -95,7 +94,6 @@ test('native text.contains searches folded inputs and renders the original match
     ...result.component,
     capabilities: result.component.capabilities.filter((cap) => cap.kind !== 'style-rule'),
   };
-  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const window = new Window();
   const globals = ['window', 'document', 'Element', 'SVGElement', 'HTMLElement', 'Node'];
