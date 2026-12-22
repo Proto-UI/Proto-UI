@@ -4,13 +4,19 @@ import type {
   TabsContentProps,
   TabsIndicatorExposes,
   TabsIndicatorProps,
+  TabsRootExposes,
+  TabsRootProps,
 } from '@proto.ui/prototypes-base/tabs';
-import tabsRoot from './root.proto';
+import tabsRootProto from './root.proto';
 import tabsList from './list.proto';
 import tabsTrigger from './trigger.proto';
 import tabsContentProto from './content.proto';
 import tabsIndicatorProto from './indicator.proto';
 
+const tabsRoot: Prototype<TabsRootProps, TabsRootExposes> = tabsRootProto as Prototype<
+  TabsRootProps,
+  TabsRootExposes
+>;
 const tabsContent: Prototype<TabsContentProps, TabsContentExposes> = tabsContentProto as Prototype<
   TabsContentProps,
   TabsContentExposes

@@ -1,10 +1,9 @@
-import { createContextKey, definePrototype, type RunHandle, tw } from '@proto.ui/core';
+import { definePrototype, type RunHandle, tw } from '@proto.ui/core';
 import { asTabsList, TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
+import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 import type { BrutalistTabsListExposes, BrutalistTabsListProps } from './types';
 
-export const BRUTALIST_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
-  'brutalist-tabs-list-variant'
-);
+export { BRUTALIST_TABS_LIST_VARIANT };
 
 const tabsList = definePrototype<BrutalistTabsListProps, BrutalistTabsListExposes>({
   // P-BRUTALIST-TABS-LIST-ENTRY
