@@ -103,7 +103,7 @@ type BrutalistToggleView = {
 class BrutalistToggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -158,12 +158,12 @@ class BrutalistToggle extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -181,7 +181,7 @@ class BrutalistToggle extends HTMLElement {
         variant: ("default" | "outline") | undefined;
         size: ("default" | "sm" | "lg") | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
@@ -227,10 +227,10 @@ class BrutalistToggle extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -503,7 +503,7 @@ class BrutalistToggle extends HTMLElement {
             this.#sync?.();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_5($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_7(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_8(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_9(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BrutalistToggle.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,

@@ -237,8 +237,8 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     assert.match(rust, /pub fn new\(\s*props: DeliveryBadgeProps,\s*resolve_token:/);
     const idxA = rust.indexOf('"rule-a"');
     const idxB = rust.indexOf('"rule-b"');
-    const idxApp = rust.indexOf('if let Some(a) = &self.appearance');
-    assert.ok(idxA > 0 && idxB > idxA && idxApp > idxB, 'style rules precede host appearance');
+    const idxApp = rust.indexOf('if let Some(a) = &self.style_projection');
+    assert.ok(idxA > 0 && idxB > idxA && idxApp > idxB, 'style rules precede host style_projection');
   }
 
   // 4. `overlay` (`open` + `portal`) + `disabled`: `invisible()` runs after children, and

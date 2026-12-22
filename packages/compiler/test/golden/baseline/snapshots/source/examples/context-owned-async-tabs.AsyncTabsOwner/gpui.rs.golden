@@ -393,7 +393,7 @@ mod __pui_generated {
 
     pub struct AsyncTabsOwner {
         props: AsyncTabsOwnerProps,
-        appearance: Option<Box<dyn Fn(&AsyncTabsOwnerProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&AsyncTabsOwnerProjection, &mut Sty)>>,
         field_0: String,
         publication: p::PublicationQueue<AsyncTabsOwnerCommand>,
         scope: ContextScope,
@@ -442,7 +442,7 @@ mod __pui_generated {
                 ch.update(app, |o, c| o.__pui_retire(c));
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -480,7 +480,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
@@ -493,7 +493,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&AsyncTabsOwnerProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -502,7 +502,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -717,7 +717,7 @@ mod __pui_generated {
                     r(t.as_str(), node.style());
                 }
             }
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(
@@ -762,7 +762,7 @@ mod __pui_generated {
 
     pub struct AsyncTabPanel {
         props: AsyncTabPanelProps,
-        appearance: Option<Box<dyn Fn(&AsyncTabPanelProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&AsyncTabPanelProjection, &mut Sty)>>,
         field_0: AsyncTabsOwnerData8,
         publication: p::PublicationQueue<AsyncTabPanelCommand>,
         scope: ContextScope,
@@ -833,7 +833,7 @@ mod __pui_generated {
             self.owned_task_0.retire(app);
             self.context_0.retire();
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -876,7 +876,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
@@ -904,7 +904,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&AsyncTabPanelProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -913,7 +913,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -1265,7 +1265,7 @@ mod __pui_generated {
                     r(t.as_str(), node.style());
                 }
             }
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

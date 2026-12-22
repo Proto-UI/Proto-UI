@@ -139,7 +139,7 @@ async function runScenario(Component, initial, steps) {
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         active: projection.active,
         disabled: projection.disabled,
@@ -386,8 +386,8 @@ test('React generated Toggle matches an independent handwritten host through ini
 
 test('the React equivalence harness rejects extra projection work and missing disabled or commit guards', async () => {
   const doubledSource = handwrittenSource.replace(
-    'style: props.appearance?.(projection()),',
-    'style: (props.appearance?.(projection()), props.appearance?.(projection())),'
+    'style: props.styleProjection?.(projection()),',
+    'style: (props.styleProjection?.(projection()), props.styleProjection?.(projection())),'
   );
   assert.notEqual(doubledSource, handwrittenSource);
   const doubled = load(doubledSource, { react: React }).ControlledToggle;

@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface StateNamesProps {
-    readonly appearance?: (projection: StateNamesProjection) => CSSProperties;
+    readonly styleProjection?: (projection: StateNamesProjection) => CSSProperties;
     readonly ref?: Ref<StateNamesHandle>;
 }
 function text(value_3: number): string {
@@ -77,7 +77,7 @@ const StateNames = forwardRef<StateNamesHandle, StateNamesProps>((_props, ref) =
         "set-left": set_left,
         "set-right": set_right
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "StateNames.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "StateNames.styleProjection")?.(Object.freeze({
             left: value,
             right: value_2
         }))

@@ -72,13 +72,7 @@ export function checkWebComponentsName(
   binding: string,
   conflict = false
 ): void {
-  if (
-    conflict ||
-    htmlElementMembers().has(name) ||
-    name === 'appearance' ||
-    name === 'setProps' ||
-    reserved.includes(name)
-  )
+  if (conflict || htmlElementMembers().has(name) || name === 'setProps' || reserved.includes(name))
     unsupportedHostName(
       'web-components',
       name,
@@ -103,14 +97,16 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   );
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
+  const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
-  for (const p of body.props) checkWebComponentsName(p.name, reserved, p.source, p.id);
-  for (const p of body.projections) checkWebComponentsName(p.name, reserved, sourceOf(p.fn), p.fn);
+  for (const p of body.props) checkWebComponentsName(p.name, hostReserved, p.source, p.id);
+  for (const p of body.projections)
+    checkWebComponentsName(p.name, hostReserved, sourceOf(p.fn), p.fn);
   for (const a of body.actions)
     checkWebComponentsName(
       a.name,
-      reserved,
+      hostReserved,
       sourceOf(a.fn),
       a.fn,
       inputs.has(a.name) && !projected.has(a.name)
@@ -118,14 +114,14 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const picker = body.capabilities.find((c) => c.kind === 'file-picker');
   const resetCmd = picker?.meta?.reset;
   if (picker && resetCmd !== undefined)
-    checkWebComponentsName(resetCmd, reserved, picker.source, body.id, inputs.has(resetCmd));
+    checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)
-    checkWebComponentsName(focusCmd, reserved, focus.source, body.id, inputs.has(focusCmd));
+    checkWebComponentsName(focusCmd, hostReserved, focus.source, body.id, inputs.has(focusCmd));
   const blurCmd = focus?.meta?.blurCommand;
   if (focus && blurCmd !== undefined)
-    checkWebComponentsName(blurCmd, reserved, focus.source, body.id, inputs.has(blurCmd));
+    checkWebComponentsName(blurCmd, hostReserved, focus.source, body.id, inputs.has(blurCmd));
 }
 
 type Attributes = readonly [string, ts.Expression][];
@@ -199,7 +195,7 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
     contextRead: nativeButtonUnsupported,
     contextProvide: nativeButtonUnsupported,
     stable: nativeButtonUnsupported,
-    appearance: nativeButtonUnsupported,
+    styleProjection: nativeButtonUnsupported,
     slot: nativeButtonUnsupported,
     sync: nativeButtonUnsupported,
     get publicOwner(): never {
@@ -793,9 +789,9 @@ export function webComponentsLocalBinding({
         wrap: (view) => view,
       };
     },
-    appearance(type, origin) {
+    styleProjection(type, origin) {
       const raw = input({
-        name: 'appearance',
+        name: 'styleProjection',
         optional: true,
         type: f.createFunctionTypeNode(
           undefined,
@@ -2610,7 +2606,7 @@ export function webComponentsLocalBinding({
               ),
             ]
           : []),
-        ...(liveViewPublishes.length && name !== 'appearance' && name !== 'renderItem'
+        ...(liveViewPublishes.length && name !== 'styleProjection' && name !== 'renderItem'
           ? [
               stmt(
                 f.createCallChain(
@@ -2640,7 +2636,7 @@ export function webComponentsLocalBinding({
           : []),
         ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
         ...(inputObserver &&
-        name !== 'appearance' &&
+        name !== 'styleProjection' &&
         name !== 'preferenceSource' &&
         name !== 'materialProvider' &&
         name !== 'instanceAssociations' &&

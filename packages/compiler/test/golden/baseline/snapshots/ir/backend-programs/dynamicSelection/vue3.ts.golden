@@ -31,7 +31,7 @@ const DynamicSelection = defineComponent({
             type: String as unknown as PropType<string>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: DynamicSelectionProjection) => CSSProperties>,
             default: undefined
         }
@@ -90,7 +90,7 @@ const DynamicSelection = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("span", {
-                style: readCallback(props.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
                     current: stateCell.value.accepted
                 }))
             }, [stateCell.value.accepted]);

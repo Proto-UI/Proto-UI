@@ -479,14 +479,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         ownerBinding.published ??= id(names.take('$publishedInputs'));
         return call(ownerBinding.published);
       },
-      appearance(type, origin) {
+      styleProjection(type, origin) {
         const styleType = legacy
           ? f.createTypeReferenceNode(id('Partial'), [
               f.createTypeReferenceNode(id('CSSStyleDeclaration')),
             ])
           : f.createTypeReferenceNode(vue('CSSProperties', true));
         const raw = input({
-          name: 'appearance',
+          name: 'styleProjection',
           optional: true,
           type: f.createFunctionTypeNode(undefined, [param('projection', type)], styleType),
         });

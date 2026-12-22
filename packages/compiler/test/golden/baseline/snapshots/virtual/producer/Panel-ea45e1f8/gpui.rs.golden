@@ -39,19 +39,22 @@ mod __pui_generated {
 
     pub struct Panel {
         props: PanelProps,
-        appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
     }
 
     impl Panel {
         pub fn new(props: PanelProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(mut self, s: impl Fn(&PanelProjection, &mut Sty) + 'static) -> Self {
-            self.appearance = Some(Box::new(s));
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&PanelProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -126,7 +129,7 @@ mod __pui_generated {
             let text_5 = Str::from(Self::__pui_fn_4());
             let text_6 = Str::from(Self::__pui_fn_5());
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));

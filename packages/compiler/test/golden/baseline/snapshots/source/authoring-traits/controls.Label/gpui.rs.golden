@@ -40,7 +40,7 @@ mod __pui_generated {
 
     pub struct Label {
         props: LabelProps,
-        appearance: Option<Box<dyn Fn(&LabelProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&LabelProjection, &mut Sty)>>,
         control_label: p::control_label::ControlLabel,
     }
 
@@ -48,13 +48,16 @@ mod __pui_generated {
         pub fn new(props: LabelProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 control_label: p::control_label::ControlLabel::default(),
             }
         }
 
-        pub fn with_appearance(mut self, s: impl Fn(&LabelProjection, &mut Sty) + 'static) -> Self {
-            self.appearance = Some(Box::new(s));
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&LabelProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -97,7 +100,7 @@ mod __pui_generated {
                 .flex_row()
                 .id(("Label", cx.entity_id()))
                 .role(g::Role::Label);
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             let label_text = text_1.clone();

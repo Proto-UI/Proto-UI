@@ -10,7 +10,7 @@ export interface SpanOwnerProps {
     readonly ref?: Ref<SpanOwnerHandle>;
 }
 export interface SpanReaderProps {
-    readonly appearance?: (projection: SpanReaderProjection) => CSSProperties;
+    readonly styleProjection?: (projection: SpanReaderProjection) => CSSProperties;
     readonly ref?: Ref<SpanReaderHandle>;
 }
 function provide_span(from_2: string, to_2: string): string {
@@ -64,7 +64,7 @@ const SpanReader = forwardRef<SpanReaderHandle, SpanReaderProps>((_props_2, ref_
             return $inputs_2.context_span.getSnapshot();
         }
     }), [$owner_2], createElement("span", {
-        style: readCallback(_props_2.appearance, "SpanReader.appearance")?.(Object.freeze({
+        style: readCallback(_props_2.styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
             current: context_spanValue
         }))
     }, context_spanValue));

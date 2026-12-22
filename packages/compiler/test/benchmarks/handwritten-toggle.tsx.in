@@ -34,7 +34,7 @@ function readInputs(props: ControlledToggleProps) {
     defaultActive: props.defaultActive ?? false,
     disabled: props.disabled ?? false,
     onActiveChange: props.onActiveChange,
-    appearance: props.appearance,
+    styleProjection: props.styleProjection,
   };
 }
 
@@ -119,7 +119,7 @@ export const ControlledToggle = forwardRef<ControlledToggleHandle, ControlledTog
         type: 'button',
         className: 'authoring-toggle',
         onClick: () => report(handle.activate()),
-        style: inputs.appearance?.(Object.freeze({ active, disabled: inputs.disabled })),
+        style: inputs.styleProjection?.(Object.freeze({ active, disabled: inputs.disabled })),
       },
       active ? 'On' : 'Off'
     );

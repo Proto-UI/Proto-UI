@@ -76,7 +76,7 @@ const Input = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "Input",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: InputProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -137,7 +137,7 @@ const Input = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm, InputKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.appearance, "Input.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Input.styleProjection")?.(Object.freeze({
                         out: out.value.value
                     }))
                 }, []),

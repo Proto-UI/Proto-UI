@@ -6,7 +6,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleCounterProps {
     readonly onEnded?: (value: string) => void;
-    readonly appearance?: (projection: LifecycleCounterProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LifecycleCounterProjection) => CSSProperties;
     readonly ref?: Ref<LifecycleCounterHandle>;
 }
 export interface LifecycleCounterProjection {
@@ -46,7 +46,7 @@ const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProp
         }
     }), [$owner], createElement("span", {
         ref: $bindView.view,
-        style: readCallback(_props.appearance, "LifecycleCounter.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "LifecycleCounter.styleProjection")?.(Object.freeze({
             count: count
         }))
     }, count));

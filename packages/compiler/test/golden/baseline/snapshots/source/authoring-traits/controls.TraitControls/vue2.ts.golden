@@ -90,7 +90,7 @@ const Toggle = Vue.extend({
             type: null as unknown as PropType<TriggerRoute>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ToggleProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         },
@@ -241,7 +241,7 @@ const Toggle = Vue.extend({
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("button", {
                         class: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(stateCell.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(stateCell.value["st_focusVisible:2"] ? Object.freeze(["bg-green-500", "visible"]) : []), ...(stateCell_2.value["st_active:11"] ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
-                        style: readCallback($vm_2.appearance, "Toggle.appearance")?.(Object.freeze({
+                        style: readCallback($vm_2.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
                             focused: stateCell.value["st_focused:1"],
                             focusVisible: stateCell.value["st_focusVisible:2"],
                             ended: ended.value.value,
@@ -377,7 +377,7 @@ const Button = Vue.extend({
             type: null as unknown as PropType<TriggerRoute>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ButtonProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         },
@@ -469,7 +469,7 @@ const Button = Vue.extend({
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {
                         class: mergeTwTokensV0([...Object.freeze(["anchor"]), ...(stateCell_3.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" "),
-                        style: readCallback($vm_3.appearance, "Button.appearance")?.(Object.freeze({
+                        style: readCallback($vm_3.styleProjection, "Button.styleProjection")?.(Object.freeze({
                             focused: stateCell_3.value["st_focused:1"],
                             focusVisible: stateCell_3.value["st_focusVisible:2"],
                             activationCount: count.value.value

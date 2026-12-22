@@ -40,7 +40,7 @@ mod __pui_generated {
 
     pub struct Counter {
         props: CounterProps,
-        appearance: Option<Box<dyn Fn(&CounterProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&CounterProjection, &mut Sty)>>,
         field_0: f64,
         field_1: f64,
         field_2: bool,
@@ -53,18 +53,18 @@ mod __pui_generated {
             let field_2 = false;
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 field_1,
                 field_2,
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&CounterProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -140,7 +140,7 @@ mod __pui_generated {
                 .id(("Counter", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label([text_1.as_str(), text_2.as_str()].concat());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);

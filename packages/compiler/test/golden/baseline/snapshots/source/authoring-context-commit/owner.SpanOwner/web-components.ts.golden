@@ -144,24 +144,24 @@ type SpanReaderView = {
 class SpanReader extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -191,7 +191,7 @@ class SpanReader extends HTMLElement {
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
             _root_2.removeAttribute("style");
-            Object.assign(_root_2.style, readCallback(this.#in_appearance, "SpanReader.appearance")?.(Object.freeze({
+            Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
                 current: context_span()
             })));
             text_2.data = context_span();

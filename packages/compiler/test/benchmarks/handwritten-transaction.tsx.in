@@ -54,7 +54,7 @@ export function SelectionControl(props: SelectionControlProps) {
   useImperativeHandle(props.ref, () => handle, [handle]);
   const selection = props.controlled ? props.accepted : state.local;
   return <button type="button" disabled={props.disabled}
-    style={props.appearance?.(Object.freeze({ selection, attempts: state.attempts }))}
+    style={props.styleProjection?.(Object.freeze({ selection, attempts: state.attempts }))}
     onClick={() => { if (inputs.current && !inputs.current.disabled) report(handle.choose()); }}>
     {prefix + selection}
   </button>;

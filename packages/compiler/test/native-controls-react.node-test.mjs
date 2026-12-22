@@ -714,7 +714,7 @@ test('native React file-picker and text-control lowering', async (t) => {
             root.render(
               createElement(Comp, {
                 ref,
-                appearance: (p) => {
+                styleProjection: (p) => {
                   projections.push(p.initial);
                   return {};
                 },

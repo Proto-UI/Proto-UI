@@ -85,7 +85,7 @@ const LifecycleProbe = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LifecycleProbeProjection) => CSSProperties>,
             default: undefined
         }
@@ -103,7 +103,7 @@ const LifecycleProbe = defineComponent({
             initial: props.initial as unknown === undefined ? false : readBool(props.initial, "LifecycleProbe.initial"),
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "LifecycleProbe.disabled"),
             fixed: props.fixed as unknown === undefined ? omittedInput : presentInput(readBool(props.fixed, "LifecycleProbe.fixed")),
-            appearance: readCallback(props.appearance, "LifecycleProbe.appearance"),
+            styleProjection: readCallback(props.styleProjection, "LifecycleProbe.styleProjection"),
             context_level: context_level
         }), ($before, $after) => {
             if ($before.fixed.kind !== $after.fixed.kind)
@@ -329,7 +329,7 @@ const LifecycleProbe = defineComponent({
             return h("button", {
                 ref: $bindView,
                 type: "button",
-                style: $renderInputs.appearance?.(Object.freeze({
+                style: $renderInputs.styleProjection?.(Object.freeze({
                     active: stateCell.value["st_active:1"],
                     pressed: pressed.value,
                     left: stateCell_2.value["st_left:5"],

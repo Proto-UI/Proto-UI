@@ -46,7 +46,7 @@ export interface PickerProps {
 }
 export interface CountdownProps {
     readonly onElapsed?: (value: number) => void;
-    readonly appearance?: (projection: CountdownProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CountdownProjection) => CSSProperties;
     readonly ref?: Ref<CountdownHandle>;
 }
 type Data1 = {};
@@ -555,7 +555,7 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props_2, ref_4) 
         resume: resume,
         stop: stop
     }), [$owner_6], createElement("span", {
-        style: readCallback(_props_2.appearance, "Countdown.appearance")?.(Object.freeze({
+        style: readCallback(_props_2.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
             remaining: remaining,
             fired: fired,
             status: status

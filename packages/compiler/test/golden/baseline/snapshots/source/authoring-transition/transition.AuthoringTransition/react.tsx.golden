@@ -11,7 +11,7 @@ export interface AuthoringTransitionProps {
     readonly onAfterEnter?: (value: Data0) => void;
     readonly onBeforeLeave?: (value: Data0) => void;
     readonly onAfterLeave?: (value: Data0) => void;
-    readonly appearance?: (projection: AuthoringTransitionProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AuthoringTransitionProjection) => CSSProperties;
     readonly ref?: Ref<AuthoringTransitionHandle>;
 }
 type Data0 = {
@@ -226,7 +226,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         complete: complete
     }), [$owner], createElement("div", {
         className: style(phase).join(" "),
-        style: readCallback(props.appearance, "AuthoringTransition.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
             phase: phase,
             present: present(phase),
             generation: generation

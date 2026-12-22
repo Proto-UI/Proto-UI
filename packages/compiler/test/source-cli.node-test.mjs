@@ -558,7 +558,7 @@ test('Web Components keep native globals visible with same-named public exports 
     [
       ...imports,
       `export const components: (typeof HTMLElement)[] = [${bindings.join(', ')}];`,
-      `new ${bindings[names.indexOf('CSSStyleDeclaration')]}().appearance = () => ({ color: 'red' });`,
+      `new ${bindings[names.indexOf('CSSStyleDeclaration')]}().styleProjection = () => ({ color: 'red' });`,
     ].join('\n')
   );
   const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));

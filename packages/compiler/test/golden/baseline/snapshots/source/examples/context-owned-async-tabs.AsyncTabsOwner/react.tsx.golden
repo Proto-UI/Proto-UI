@@ -11,11 +11,11 @@ const TAB_SELECTION = createNativeContext<Data0, typeof TAB_SELECTIONId>(TAB_SEL
 export { TAB_SELECTION as TAB_SELECTION };
 export interface AsyncTabsOwnerProps {
     readonly defaultValue?: string;
-    readonly appearance?: (projection: AsyncTabsOwnerProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AsyncTabsOwnerProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabsOwnerHandle>;
 }
 export interface AsyncTabPanelProps {
-    readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
 type Data0 = {
@@ -127,7 +127,7 @@ const AsyncTabsOwner = forwardRef<AsyncTabsOwnerHandle, AsyncTabsOwnerProps>((pr
         value: contextValue
     }, createElement("div", {
         className: "authoring-tabs",
-        style: readCallback(props.appearance, "AsyncTabsOwner.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "AsyncTabsOwner.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, value, createElement(AsyncTabPanel, { key: "panel" }))));
@@ -258,7 +258,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         cancel: cancel
     }), [$owner_2], createElement("section", {
         className: "authoring-tab-panel",
-        style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))

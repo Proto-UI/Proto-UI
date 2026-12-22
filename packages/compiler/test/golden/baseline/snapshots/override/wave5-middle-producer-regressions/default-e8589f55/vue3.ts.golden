@@ -64,7 +64,7 @@ export interface InputHandle extends InputProjection {
 const Input = defineComponent({
     name: "Input",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: InputProjection) => CSSProperties>,
             default: undefined
         }
@@ -112,7 +112,7 @@ const Input = defineComponent({
             probe: probe
         });
         return () => h("div", {
-            style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
                 out: out.value
             }))
         }, []);

@@ -101,7 +101,7 @@ type LifecycleProbeView = {
 class LifecycleProbe extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "initial", "disabled", "fixed", "appearance"]);
+        upgradeProperties(this, ["active", "initial", "disabled", "fixed", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_active: boolean | undefined;
@@ -137,12 +137,12 @@ class LifecycleProbe extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_appearance: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -150,7 +150,7 @@ class LifecycleProbe extends HTMLElement {
         initial: boolean | undefined;
         disabled: boolean | undefined;
         fixed: boolean | undefined;
-        appearance: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
             this.active = $nextProps["active"] as boolean | undefined;
@@ -180,10 +180,10 @@ class LifecycleProbe extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -200,7 +200,7 @@ class LifecycleProbe extends HTMLElement {
             initial: this.#in_initial as unknown === undefined ? false : readBool(this.#in_initial, "LifecycleProbe.initial"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LifecycleProbe.disabled"),
             fixed: this.#in_fixed as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_fixed, "LifecycleProbe.fixed")),
-            appearance: readCallback(this.#in_appearance, "LifecycleProbe.appearance"),
+            styleProjection: readCallback(this.#in_styleProjection, "LifecycleProbe.styleProjection"),
             context_level: context_level
         }), ($before, $after) => {
             if ($before.fixed.kind !== $after.fixed.kind)
@@ -418,7 +418,7 @@ class LifecycleProbe extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+            Object.assign(_root.style, $renderInputs.styleProjection?.(Object.freeze({
                 active: active,
                 pressed: pressed,
                 left: left,

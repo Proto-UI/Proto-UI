@@ -24,7 +24,7 @@ type Props = {
   readonly defaultActive?: boolean;
   readonly disabled?: boolean;
   readonly onActiveChange?: (payload: Payload) => void;
-  readonly appearance?: (projection: Projection) => CSSProperties;
+  readonly styleProjection?: (projection: Projection) => CSSProperties;
 };
 
 function released(): Error {
@@ -95,7 +95,7 @@ export const ControlledToggle = forwardRef<Handle, Props>(function ControlledTog
     {
       type: 'button',
       className: 'authoring-toggle',
-      style: props.appearance?.(projection()),
+      style: props.styleProjection?.(projection()),
       onClick: () => {
         if (!live.current) return;
         handle.activate();

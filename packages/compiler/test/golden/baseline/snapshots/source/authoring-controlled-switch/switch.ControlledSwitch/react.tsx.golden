@@ -8,7 +8,7 @@ export interface ControlledSwitchProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: boolean) => void;
-    readonly appearance?: (projection: ControlledSwitchProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ControlledSwitchProjection) => CSSProperties;
     readonly ref?: Ref<ControlledSwitchHandle>;
 }
 type Data0 = {
@@ -37,7 +37,7 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ControlledSwitch.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ControlledSwitch.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "ControlledSwitch.onActiveChange"),
-        appearance: readCallback(props.appearance, "ControlledSwitch.appearance")
+        styleProjection: readCallback(props.styleProjection, "ControlledSwitch.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
@@ -79,7 +79,7 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
     }), [$owner], createElement("button", {
         type: "button",
         className: "controlled-switch",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

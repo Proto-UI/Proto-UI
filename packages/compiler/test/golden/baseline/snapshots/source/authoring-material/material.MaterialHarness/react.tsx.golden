@@ -16,7 +16,7 @@ export interface GlassButtonProps {
     readonly materialProvider?: MaterialHostProvider;
     readonly onMotion?: (value: string) => void;
     readonly onSample?: (value: Data4) => void;
-    readonly appearance?: (projection: GlassButtonProjection) => CSSProperties;
+    readonly styleProjection?: (projection: GlassButtonProjection) => CSSProperties;
     readonly ref?: Ref<GlassButtonHandle>;
 }
 export interface PressMaterialButtonProps {
@@ -274,7 +274,7 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
         ref: $bindView,
         type: "button",
         className: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2(variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3(variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4(variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
-        style: readCallback(props.appearance, "GlassButton.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
             reducedMotion: preference_reducedMotion,
             pressed: pressed,
             decision: decision

@@ -16,7 +16,7 @@ export interface CaseLabelHandle extends CaseLabelProjection {
 const CaseLabel = defineComponent({
     name: "CaseLabel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CaseLabelProjection) => CSSProperties>,
             default: undefined
         }
@@ -37,7 +37,7 @@ const CaseLabel = defineComponent({
             }
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "CaseLabel.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
                 value: "\u00E9i\u0307\uFB01\uFF41",
                 matches: matches()
             }))

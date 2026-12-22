@@ -138,7 +138,7 @@ async function runScenario(Component, initial, steps) {
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         hovered: projection.hovered,
         pressed: projection.pressed,
@@ -381,8 +381,8 @@ test('Vue 2 generated Base Button transient states match an independent handwrit
 
 test('the Vue 2 equivalence harness rejects extra projection work and an unguarded disabled Pressable', async () => {
   const doubledSource = handwrittenSource.replace(
-    'style: appearance?.(projection()),',
-    'style: (appearance?.(projection()), appearance?.(projection())),'
+    'style: styleProjection?.(projection()),',
+    'style: (styleProjection?.(projection()), styleProjection?.(projection())),'
   );
   assert.notEqual(doubledSource, handwrittenSource);
   const doubled = load(doubledSource, { vue: Vue }).Pressable;

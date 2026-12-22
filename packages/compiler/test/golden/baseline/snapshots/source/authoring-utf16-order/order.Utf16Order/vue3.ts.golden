@@ -32,7 +32,7 @@ const Utf16Order = defineComponent({
             type: String as unknown as PropType<string>,
             default: "a"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: Utf16OrderProjection) => CSSProperties>,
             default: undefined
         }
@@ -63,7 +63,7 @@ const Utf16Order = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("span", {
-                style: readCallback(publishedProps.value!.appearance, "Utf16Order.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
                     order: order($renderInputs.left, $renderInputs.right),
                     fixed: fixed()
                 }))

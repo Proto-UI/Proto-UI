@@ -521,7 +521,7 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
           t.after(() => badHost.remove());
           if (target === 'vue3') {
             const badApp = Vue.createApp({
-              render: () => Vue.h(SlotController, { selection: 'A', appearance: 123 }),
+              render: () => Vue.h(SlotController, { selection: 'A', styleProjection: 123 }),
             });
             badApp.config.errorHandler = (error) => badErrors.push(error);
             try {
@@ -538,7 +538,8 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
             let badVm;
             try {
               badVm = new Vue({
-                render: (h) => h(SlotController, { props: { selection: 'A', appearance: 123 } }),
+                render: (h) =>
+                  h(SlotController, { props: { selection: 'A', styleProjection: 123 } }),
               }).$mount(badPoint);
             } catch (error) {
               badErrors.push(error);
@@ -549,7 +550,7 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
           }
           assert.equal(badErrors.length, 1, target);
           assert.equal(badErrors[0].code, 'invalid-host-value', target);
-          assert.equal(badErrors[0].origin, 'SlotController.appearance', target);
+          assert.equal(badErrors[0].origin, 'SlotController.styleProjection', target);
         }
       );
 

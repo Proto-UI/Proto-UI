@@ -50,19 +50,22 @@ mod __pui_generated {
 
     pub struct Fixed {
         props: FixedProps,
-        appearance: Option<Box<dyn Fn(&FixedProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&FixedProjection, &mut Sty)>>,
     }
 
     impl Fixed {
         pub fn new(props: FixedProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(mut self, s: impl Fn(&FixedProjection, &mut Sty) + 'static) -> Self {
-            self.appearance = Some(Box::new(s));
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&FixedProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -87,7 +90,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(

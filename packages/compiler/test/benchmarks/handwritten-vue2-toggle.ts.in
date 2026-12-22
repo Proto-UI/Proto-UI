@@ -16,7 +16,7 @@ type Vm = {
   readonly active: boolean | undefined;
   readonly defaultActive: boolean;
   readonly disabled: boolean;
-  readonly appearance:
+  readonly styleProjection:
     | ((projection: Projection) => Partial<CSSStyleDeclaration>)
     | undefined;
   $emit(event: string, payload: Payload): void;
@@ -48,7 +48,7 @@ export const ControlledToggle = Vue.extend({
     active: { type: null as unknown as PropType<boolean>, default: undefined },
     defaultActive: { type: null as unknown as PropType<boolean>, default: false },
     disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: {
+    styleProjection: {
       type: null as unknown as PropType<
         (projection: Projection) => Partial<CSSStyleDeclaration>
       >,
@@ -97,7 +97,7 @@ export const ControlledToggle = Vue.extend({
           const activeInput = vm.active;
           const defaultActive = vm.defaultActive;
           const disabledInput = vm.disabled;
-          const appearance = vm.appearance;
+          const styleProjection = vm.styleProjection;
           void defaultActive;
           const active = currentActive(activeInput);
           const disabled = disabledInput === true;
@@ -105,7 +105,7 @@ export const ControlledToggle = Vue.extend({
             'button',
             {
               class: 'authoring-toggle',
-              style: appearance?.(Object.freeze({ active, disabled })),
+              style: styleProjection?.(Object.freeze({ active, disabled })),
               attrs: { type: 'button' },
               on: {
                 click: () => {
