@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
@@ -20,10 +21,7 @@ const toggleFixture = path.join(
   repoRoot,
   'internal/compiler/examples/controlled-toggle.proto.ts.txt'
 );
-const badgeFixture = path.join(
-  repoRoot,
-  'internal/compiler/examples/readonly-badge.proto.ts.txt'
-);
+const badgeFixture = path.join(repoRoot, 'internal/compiler/examples/readonly-badge.proto.ts.txt');
 const authoringImport = "import { definePrototype, tw } from '@proto.ui/core/authoring';";
 const emitters = {
   react: emitReact,
@@ -361,4 +359,87 @@ test('cached ComponentIR and target artifacts stay byte-identical across target 
   assert.deepEqual(cache.stats, { irHits: 2, irMisses: 1, outputHits: 1, outputMisses: 2 });
   const rebuilt = compileFresh(firstFixture.directory, 'toggle.proto.ts', 'vue3');
   assertSameBuild(cachedVueAgain, rebuilt);
+});
+
+const sharedEntry = path.join(repoRoot, 'shared-declarations.proto.ts');
+const sharedText = `${authoringImport}
+export default definePrototype({ name: 'shared', setup: () => (view) => view.el('div', {}, []) });`;
+const openShared = ({ files = {}, options = {} } = {}) =>
+  createProtoProgram({
+    rootNames: [
+      sharedEntry,
+      ...Object.keys(files).filter((file) => file !== AUTHORING_DECLARATIONS),
+    ],
+    currentDirectory: repoRoot,
+    sourceOverrides: { [sharedEntry]: sharedText, ...files },
+    compilerOptions: {
+      paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] },
+      ...options,
+    },
+  });
+const declarations = (program) => program.getSourceFile(AUTHORING_DECLARATIONS);
+const codes = (program) => analyzeProtoProgram(program).diagnostics.map((d) => d.code);
+
+test('Programs share a parsed compiler declaration only for the same text and parse options', () => {
+  const first = openShared();
+  assert.deepEqual(codes(first), []);
+  assert.equal(declarations(openShared()), declarations(first), 'one parse serves both');
+
+  const text = readFileSync(AUTHORING_DECLARATIONS, 'utf8');
+  const edited = openShared({
+    files: { [AUTHORING_DECLARATIONS]: `${text}\nexport declare const broken: MissingType;\n` },
+  });
+  assert.match(declarations(edited).text, /broken: MissingType/);
+  assert.notDeepEqual(codes(edited), [], 'the edited declaration is checked');
+  const restored = openShared();
+  assert.equal(declarations(restored).text, text);
+  assert.deepEqual(codes(restored), []);
+
+  const older = openShared({ options: { target: ts.ScriptTarget.ES2020 } });
+  assert.notEqual(declarations(older), declarations(first), 'another target parses again');
+
+  // Seventeen other option sets push the first parse out of the bounded cache.
+  const targets = [2, 3, 4, 5, 6, 8, 9, 10, 11];
+  for (const target of targets)
+    for (const moduleDetection of [ts.ModuleDetectionKind.Force, ts.ModuleDetectionKind.Legacy])
+      openShared({ options: { target, moduleDetection } });
+  assert.notEqual(declarations(openShared()), declarations(first), 'the cache is bounded');
+});
+
+test('a source that reaches into the compiler declarations has them checked again', () => {
+  const duplicate = 'type Awaited<T> = T;';
+  for (const [name, text] of [
+    ['module', `export {}; declare global { ${duplicate} }`],
+    ['script', duplicate],
+  ]) {
+    const file = path.join(repoRoot, `ambient-${name}.ts`);
+    const found = analyzeProtoProgram(openShared({ files: { [file]: text } })).diagnostics;
+    assert.ok(
+      found.some((d) => /proto\.d\.ts/.test(JSON.stringify(d)) && /Awaited/.test(d.message)),
+      `${name}: ${JSON.stringify(found)}`
+    );
+  }
+});
+
+test('the compiler declarations are clean on their own under every target and module kind', () => {
+  const dirty = (options, files) => {
+    const program = openShared({ options, files });
+    return program
+      .getSourceFiles()
+      .filter((file) => file.fileName.includes('/compiler/prelude/'))
+      .flatMap((file) => program.getSemanticDiagnostics(file).map((d) => d.code));
+  };
+  const values = (kind) => Object.values(kind).filter((value) => typeof value === 'number');
+  const { Classic, ...resolutions } = ts.ModuleResolutionKind;
+  const sets = [
+    ...values(ts.ScriptTarget)
+      .filter((t) => t !== ts.ScriptTarget.JSON)
+      .map((target) => ({ target })),
+    ...values(ts.ModuleKind).map((module) => ({ module })),
+    ...values(resolutions).map((moduleResolution) => ({ moduleResolution })),
+  ];
+  for (const options of sets) assert.deepEqual(dirty(options), [], JSON.stringify(options));
+  const text = readFileSync(AUTHORING_DECLARATIONS, 'utf8');
+  const broken = `${text}\nexport declare const broken: MissingType;\n`;
+  assert.notDeepEqual(dirty({}, { [AUTHORING_DECLARATIONS]: broken }), [], 'control');
 });
