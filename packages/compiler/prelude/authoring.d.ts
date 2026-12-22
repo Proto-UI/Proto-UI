@@ -344,6 +344,7 @@ export interface ActionContext extends ReadContext {
   readonly anatomy: { readonly order: AnatomyOrder };
   set<V>(state: StateHandle<V>, value: V): void;
   emit<P>(event: EventHandle<P>, payload: P): void;
+  focusSelf(options?: FocusRequestOptions): void;
   start<Args extends readonly unknown[], Out>(task: TaskHandle<Args, Out>, ...args: Args): void;
   cancel<Args extends readonly unknown[], Out>(task: TaskHandle<Args, Out>): void;
 }
@@ -596,6 +597,7 @@ export interface Focusable {
   readonly focused: TypedHandle<'focus-fact', boolean>;
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
+  readonly blurSelf: Identity<'blur-command'>;
   configure(options: { disabled: BoolIn }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
@@ -728,7 +730,9 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : ReadHandle<AccessibleStateValues[K]>;
+    : K extends 'orientation'
+      ? ReadHandle<AccessibleOrientationValue | ''>
+      : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
@@ -749,6 +753,7 @@ export interface Accessible {
       mode?: 'replace' | 'append';
     }
   ): void;
+  tree(options: { hidden: BoolIn }): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 export declare function asAccessible(): Accessible;
@@ -770,7 +775,7 @@ export declare function defineAsHook<R>(decl: {
 }): AsHook<R>;
 
 export interface ExposeDefinition {
-  method(name: string, command: Identity<'focus-command' | 'file-reset'>): void;
+  method(name: string, command: Identity<'focus-command' | 'blur-command' | 'file-reset'>): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
   action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
   event<P>(name: string): EventHandle<P>;
@@ -933,5 +938,5 @@ export interface Renderer extends ReadContext {
 }
 export declare function definePrototype(decl: {
   name: string;
-  setup: (def: Definition) => (render: Renderer) => TemplateNode;
+  setup: (def: Definition) => (render: Renderer) => TemplateNode | null;
 }): Prototype;

@@ -1,11 +1,6 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { definePrototype, tw } from '@proto.ui/core';
-import type { BrutalistSkeletonRootExposes, BrutalistSkeletonRootProps } from './types';
+import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
 
-export const BrutalistSkeletonRoot = definePrototype<
-  BrutalistSkeletonRootProps,
-  BrutalistSkeletonRootExposes
->({
+export const BrutalistSkeletonRoot = definePrototype({
   name: 'brutalist-skeleton-root',
   setup(def) {
     const accessible = asAccessible();
@@ -13,7 +8,12 @@ export const BrutalistSkeletonRoot = definePrototype<
     accessible.tree({ hidden: true });
     // P-BRUTALIST-SKELETON-CONSUMER-SIZE — the consuming composition owns dimensions.
     // P-BRUTALIST-SKELETON-VISUAL-GRAMMAR
-    def.feedback.style.use(tw('block rounded-base border-2 border-black bg-secondary-background'));
+    def.rule({
+      when: () => true,
+      style: tw('block rounded-base border-2 border-black bg-secondary-background'),
+    });
     return () => null;
   },
 });
+
+export default BrutalistSkeletonRoot;

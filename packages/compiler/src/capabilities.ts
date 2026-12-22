@@ -200,7 +200,7 @@ const CAPABILITY_ROWS = {
   focus: {
     category: 'trait',
     inputs: { disabled: 'bool', selected: 'bool', active: 'bool' },
-    metadata: { publish: 'text', command: 'text' },
+    metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
   },
   focusRoving: {
     category: 'presentation',
@@ -221,7 +221,7 @@ const CAPABILITY_ROWS = {
   },
   accessible: {
     category: 'trait',
-    inputs: { name: 'text', role: 'text', ...ACCESSIBLE_STATE_INPUTS },
+    inputs: { name: 'text', role: 'text', treeHidden: 'bool', ...ACCESSIBLE_STATE_INPUTS },
     callbackKey: 'activate',
     metadata: { role: 'text', nameFromContent: [true], parts: 'list', relations: 'list' },
   },
