@@ -79,7 +79,7 @@ Flutter joins each part to its root through an inherited scope and orders a role
 - `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
 - A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
 
-The Rust receiver checks role membership, exposed signatures, subscribers and typed operands before reporting `host-lowering` at a valid claim. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
 ## Native controls and owned timeouts
 
@@ -104,7 +104,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter needs this more than the Web: a Dart type from another file is another type. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
-**Known gap:** GPUI still prints a private copy of each Context key, so parts there have to be compiled into one module. It rejects anatomy families.
+**Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
 
 ### Scroll and other geometry
 
@@ -155,7 +155,7 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 ### Root bindings on the native hosts
 
-[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) lists the official parts that compile to each native target. Every other part has to carry a source-bound diagnostic. A new capability updates that list and no other test.
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |

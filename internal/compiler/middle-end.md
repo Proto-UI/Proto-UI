@@ -135,6 +135,8 @@ React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the sync
 
 ## Shared facts and host publication
 
+`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A private family registers parts of those roles only.
+
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 
 `BodyAnalysis.localOnly` proves a bounded local path for all four Web targets: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. These components use host state and input mechanisms without compiler support imports. Public handles retain their current-value and retirement mechanisms.
@@ -153,7 +155,7 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 | Ownership discipline        | Rust last-use analysis                              |
 | Capability bindings         | Host admission and synchronous-storage requirements |
 
-Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals; it does not depend on Rust move analysis. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
+Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
@@ -163,7 +165,7 @@ A successful publication reserves affected observer actions in registration orde
 
 Vue can run synchronous watchers during assignment. The middle end groups mutually published observed fields into `publicationCells`, and Vue publishes each cell through one record update. React's general path retains synchronously readable state because public handles and callbacks can run before React renders again.
 
-`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact need not be consumed by every printer. It must describe a checked semantic requirement rather than let a printer invent transaction order.
+`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact must describe a checked semantic requirement rather than let a printer invent transaction order.
 
 ## Owned tasks and runtime boundaries
 

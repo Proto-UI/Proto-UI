@@ -1031,16 +1031,22 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   }
 
   const menuRootIr = produce(MENU_SOURCE, 'MenuRoot', 'MenuRoot');
-  for (const [name, emit] of [
-    ['gpui', emitGpui],
-    ['flutter', emitFlutter],
-  ]) {
-    assert.throws(
-      () => emit(menuRootIr, { componentName: 'MenuRoot' }),
-      (err) => err?.code === 'host-lowering' && /anatomy/.test(err.message),
-      `${name} should fail closed on anatomy`
-    );
-  }
+  assert.throws(
+    () => emitGpui(menuRootIr, { componentName: 'MenuRoot' }),
+    (err) => err?.code === 'host-lowering' && /anatomy/.test(err.message),
+    'gpui should fail closed on anatomy'
+  );
+  // Flutter finds the parts, and stops at the first fact of a menu that it cannot express.
+  assert.throws(
+    () => emitFlutter(menuRootIr, { componentName: 'MenuRoot' }),
+    (err) => {
+      assert.equal(err.code, 'host-lowering');
+      assert.match(err.message, /flutter does not implement accessible metadata role=menu\./);
+      assert.match(err.source.file, /MenuRoot\.proto\.ts$/);
+      assert.match(MENU_SOURCE.slice(err.source.start, err.source.end), /^asAccessible\(\)/);
+      return true;
+    }
+  );
 
   // 6. Direct IR validator rejects malformed anatomy.step arity and non-string anatomy.matchPrefix state
   const malformedIr = structuredClone(menuRootIr);

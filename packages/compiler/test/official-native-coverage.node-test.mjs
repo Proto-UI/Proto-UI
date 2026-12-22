@@ -1,5 +1,6 @@
-// Every official part either compiles to a native target or gets a source-bound diagnostic. The
-// lists are the parts that compile. A new capability adds to them here and nowhere else.
+// Every official part either compiles to a target or gets a source-bound diagnostic. The native
+// lists are the parts that compile. The Web lists are the parts that do not, and every module that
+// compiles type-checks. A new capability changes them here and nowhere else.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,12 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
+import { emitReact } from '../src/targets/react.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
@@ -24,7 +30,28 @@ const both = [
   'shadcn/style-scope/scope04',
 ];
 const targets = {
-  gpui: { emit: emitGpui, compiles: ['base/async-region/root', ...both] },
+  gpui: {
+    emit: emitGpui,
+    compiles: [
+      ...both,
+      'base/async-region/root',
+      'base/checkbox/indicator',
+      'base/scroll-area/root',
+      'base/scroll-area/scrollbar',
+      'base/scroll-area/thumb',
+      'base/switch/thumb',
+      'base/tabs/indicator',
+      'brutalist/scroll-area/root',
+      'brutalist/scroll-area/scrollbar',
+      'duostrap/scroll-area/root',
+      'duostrap/scroll-area/scrollbar',
+      'duostrap/tabs/indicator',
+      'liquid-glass/scroll-area/root',
+      'liquid-glass/tabs/indicator',
+      'shadcn/scroll-area/root',
+      'shadcn/tabs/indicator',
+    ],
+  },
   flutter: {
     emit: emitFlutter,
     compiles: [
@@ -56,10 +83,51 @@ const targets = {
     ],
   },
 };
+/** React and Vue have no element for a rule or a role on a bare-slot root. */
+const slotRoots = [
+  'brutalist/surface/root',
+  'duostrap/live-region/root',
+  'duostrap/surface/root',
+  'shadcn/card/content',
+  'shadcn/card/footer',
+  'shadcn/card/header',
+  'shadcn/card/root',
+  'shadcn/input-shell/root',
+  'shadcn/label/root',
+  'shadcn/live-region/root',
+  'shadcn/surface/root',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/async-region/root`,
+    `${library}/tabs/root`,
+  ]),
+  ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
+];
+const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
+const webTargets = {
+  react: { emit: emitReact, ...web },
+  vue3: { emit: emitVue3, ...web },
+  vue2: { emit: emitVue2, ...web },
+  'web-components': {
+    emit: emitWebComponents,
+    rejects: {
+      'host-lowering': ['brutalist/image/root', 'shadcn/label/root'],
+      // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
+      'host-name': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/tabs/content`
+        ),
+        ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/collapsible/content`
+        ),
+        ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
+      ],
+    },
+  },
+};
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 
-test('official parts compile to GPUI and Flutter or carry a source-bound diagnostic', (t) => {
+test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
     readdirSync(path.join(prototypes, library, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.proto.ts'))
@@ -70,8 +138,8 @@ test('official parts compile to GPUI and Flutter or carry a source-bound diagnos
     rootNames: files,
     project: path.join(root, 'tsconfig.json'),
   });
-  const compiled = { gpui: [], flutter: [] };
-  const rejected = [];
+  const components = new Map();
+  const withoutComponent = [];
   for (const fileName of files) {
     const id = path
       .relative(prototypes, fileName)
@@ -79,24 +147,41 @@ test('official parts compile to GPUI and Flutter or carry a source-bound diagnos
       .replace('/src/', '/')
       .replace('.proto.ts', '');
     const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
-    if (produced.status !== 'produced') {
-      rejected.push(id);
-      continue;
-    }
-    for (const [target, { emit }] of Object.entries(targets)) {
-      try {
-        assert.ok(emit(produced.component).length > 0);
-        compiled[target].push(id);
-      } catch (error) {
-        assert.ok(error instanceof ComponentIRDiagnostic, `${id}/${target}: ${error}`);
-        assert.equal(error.category, 'backend-missing', `${id}/${target}`);
-        assert.ok(error.source?.file, `${id}/${target} names its source`);
+    if (produced.status === 'produced') {
+      assert.deepEqual(produced.diagnostics, [], id);
+      components.set(id, produced.component);
+    } else withoutComponent.push(id);
+  }
+  assert.deepEqual(withoutComponent.sort(), withoutIR);
+  const tabs = components.get('base/tabs/root').families.find((f) => f.debugName === 'base-tabs');
+  const { min, max } = tabs.roles.find((role) => role.name === 'root').cardinality;
+  assert.deepEqual([min, max], [1, 1]);
+  assert.ok(
+    tabs.relations.some((r) => r.kind === 'contains' && r.parent === 'root' && r.child === 'list')
+  );
+  for (const [target, { emit, compiles, rejects }] of Object.entries({ ...targets, ...webTargets }))
+    await t.test(target, (t) => {
+      const modules = new Map();
+      const rejected = {};
+      for (const [id, component] of components) {
+        try {
+          const code = emit(component);
+          assert.ok(code.length > 0, id);
+          modules.set(id, code);
+        } catch (error) {
+          assert.ok(error instanceof ComponentIRDiagnostic, `${id}: ${error}`);
+          assert.equal(error.category, 'backend-missing', id);
+          assert.ok(error.source?.file, `${id} names its source`);
+          (rejected[error.code] ??= []).push(id);
+        }
       }
-    }
-  }
-  assert.deepEqual(rejected.sort(), withoutIR);
-  for (const [target, { compiles }] of Object.entries(targets)) {
-    assert.deepEqual(compiled[target].sort(), compiles.toSorted(), target);
-    t.diagnostic(`${target}: ${compiles.length} of ${files.length - rejected.length} parts`);
-  }
+      t.diagnostic(`${modules.size} of ${components.size} parts`);
+      if (compiles) {
+        assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
+        return;
+      }
+      for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();
+      assert.deepEqual(rejected, rejects);
+      typecheckNativeModule([...modules.values()], target);
+    });
 });

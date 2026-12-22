@@ -10,7 +10,6 @@ import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import {
   HostValueError,
-  numberFromBits,
   readBool,
   readNumber,
   readText,
@@ -188,7 +187,6 @@ test('host value guards reject implicit coercions, unpaired surrogates, and pres
 
   assert.equal(Object.is(readNumber(-0, 'number.negZero'), -0), true);
   assert.equal(Number.isNaN(readNumber(Number.NaN, 'number.nan')), true);
-  assert.equal(Number.isNaN(numberFromBits(0x7ff80000, 0x00000001)), true);
 
   const mutable = ['alpha', 'beta'];
   const snapshot = readTokens(mutable, 'tokens.valid');
