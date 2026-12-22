@@ -24,7 +24,28 @@ const both = [
   'shadcn/style-scope/scope04',
 ];
 const targets = {
-  gpui: { emit: emitGpui, compiles: ['base/async-region/root', ...both] },
+  gpui: {
+    emit: emitGpui,
+    compiles: [
+      ...both,
+      'base/async-region/root',
+      'base/checkbox/indicator',
+      'base/scroll-area/root',
+      'base/scroll-area/scrollbar',
+      'base/scroll-area/thumb',
+      'base/switch/thumb',
+      'base/tabs/indicator',
+      'brutalist/scroll-area/root',
+      'brutalist/scroll-area/scrollbar',
+      'duostrap/scroll-area/root',
+      'duostrap/scroll-area/scrollbar',
+      'duostrap/tabs/indicator',
+      'liquid-glass/scroll-area/root',
+      'liquid-glass/tabs/indicator',
+      'shadcn/scroll-area/root',
+      'shadcn/tabs/indicator',
+    ],
+  },
   flutter: {
     emit: emitFlutter,
     compiles: [
