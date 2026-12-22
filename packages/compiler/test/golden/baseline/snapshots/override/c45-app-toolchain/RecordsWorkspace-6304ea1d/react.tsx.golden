@@ -1,0 +1,1026 @@
+import { appLoadRecord as loadRecordExtern, appLoadTab as loadTabExtern, appSaveRecord as saveRecordExtern } from "./externs";
+import { type ActionDispatch, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const WORKSPACE_CTXId = Symbol();
+const WORKSPACE_CTX = createNativeContext<Data5, typeof WORKSPACE_CTXId>(WORKSPACE_CTXId, "c45-workspace-context", $contextValue => readData5($contextValue, "Context \"c45-workspace-context\""), ($contextLeft, $contextRight) => sameData5($contextLeft, $contextRight));
+export { WORKSPACE_CTX as WORKSPACE_CTX };
+export interface RecordsWorkspaceProps {
+    readonly initialSelected?: string;
+    readonly initialTab?: string;
+    readonly appearance?: (projection: RecordsWorkspaceProjection) => CSSProperties;
+    readonly ref?: Ref<RecordsWorkspaceHandle>;
+}
+export interface AsyncTabPanelProps {
+    readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+    readonly ref?: Ref<AsyncTabPanelHandle>;
+}
+export interface RecordEditorProps {
+    readonly recordId?: string;
+    readonly appearance?: (projection: RecordEditorProjection) => CSSProperties;
+    readonly ref?: Ref<RecordEditorHandle>;
+}
+type Data0 = {};
+type Data1 = {
+    readonly id: string;
+    readonly label: string;
+};
+type Data2 = {
+    readonly value: Data1;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data1;
+};
+type Data4 = {
+    readonly slot0: Data3;
+    readonly slot1: Data3;
+    readonly slot2: Data3;
+};
+type Data5 = {
+    readonly activeTab: string;
+    readonly rowCount: number;
+    readonly screen: string;
+    readonly selectedId: string;
+};
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ activeTab: readText(ownMember(o, "activeTab", $o), $o + ".activeTab"), rowCount: readNumber(ownMember(o, "rowCount", $o), $o + ".rowCount"), screen: readText(ownMember(o, "screen", $o), $o + ".screen"), selectedId: readText(ownMember(o, "selectedId", $o), $o + ".selectedId") }))(readObject($v, $o));
+}
+function sameData5(a: Data5, b: Data5): boolean {
+    return a.activeTab === b.activeTab && Object.is(a.rowCount, b.rowCount) && a.screen === b.screen && a.selectedId === b.selectedId;
+}
+type Data6 = {
+    readonly requested: string;
+};
+type Data7 = {
+    readonly selected: string;
+    readonly text: string;
+};
+type Data8 = {
+    readonly code: string;
+    readonly message: string;
+};
+function readData8($v: unknown, $o: string): Data8 {
+    return (o => Object.freeze({ code: readText(ownMember(o, "code", $o), $o + ".code"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
+}
+type Data9 = {
+    readonly failure: Data8;
+    readonly selected: string;
+};
+type Data10 = {
+    readonly current: string;
+    readonly requested: string;
+};
+type Data11 = {
+    readonly kind: "cancelled";
+} | {
+    readonly kind: "failed";
+    readonly failure: Data8;
+    readonly selected: string;
+} | {
+    readonly kind: "idle";
+} | {
+    readonly kind: "loading";
+    readonly requested: string;
+} | {
+    readonly kind: "ready";
+    readonly selected: string;
+    readonly text: string;
+} | {
+    readonly kind: "stale";
+    readonly current: string;
+    readonly requested: string;
+};
+type Data12 = {
+    readonly value: string;
+};
+type Data13 = {
+    readonly error: Data8;
+};
+type Data14 = {
+    readonly kind: "err";
+    readonly error: Data8;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function readData14($v: unknown, $o: string): Data14 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData8(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+type Data15 = {
+    readonly id: string;
+    readonly priority: number;
+    readonly status: string;
+    readonly title: string;
+};
+function readData15($v: unknown, $o: string): Data15 {
+    return (o => Object.freeze({ id: readText(ownMember(o, "id", $o), $o + ".id"), priority: readNumber(ownMember(o, "priority", $o), $o + ".priority"), status: readText(ownMember(o, "status", $o), $o + ".status"), title: readText(ownMember(o, "title", $o), $o + ".title") }))(readObject($v, $o));
+}
+type Data16 = {
+    readonly value: Data15;
+};
+type Data17 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data15;
+};
+type Data18 = {
+    readonly summary: string;
+};
+type Data19 = {
+    readonly kind: "cancelled";
+} | {
+    readonly kind: "load_error";
+    readonly code: string;
+    readonly message: string;
+} | {
+    readonly kind: "none";
+} | {
+    readonly kind: "save_error";
+    readonly code: string;
+    readonly message: string;
+} | {
+    readonly kind: "saved";
+    readonly summary: string;
+} | {
+    readonly kind: "validation_error";
+    readonly code: string;
+    readonly message: string;
+};
+type Data20 = {
+    readonly kind: "invalid";
+    readonly code: string;
+    readonly message: string;
+} | {
+    readonly kind: "valid";
+};
+type Data21 = {
+    readonly kind: "err";
+    readonly error: Data8;
+} | {
+    readonly kind: "ok";
+    readonly value: Data15;
+};
+function readData21($v: unknown, $o: string): Data21 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData8(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData15(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+export type LoadTabResult = Data14;
+export type LoadRecordResult = Data21;
+export type SaveRecordResult = Data21;
+function init_rows(): Data4 {
+    return Object.freeze({ slot0: Object.freeze({ kind: "some" as const, value: Object.freeze({ id: "rec-1", label: "[spec] Alpha" }) }), slot1: Object.freeze({ kind: "some" as const, value: Object.freeze({ id: "rec-2", label: "[spec] Beta" }) }), slot2: Object.freeze({ kind: "none" as const }) });
+}
+function countRows(slots: Data4): number {
+    const c0 = slots.slot0.kind === "some" ? 1 : 0;
+    const c1 = slots.slot1.kind === "some" ? 1 : 0;
+    const c2 = slots.slot2.kind === "some" ? 1 : 0;
+    return c0 + c1 + c2;
+}
+function rowCount(rows_2: Data4): number {
+    return countRows(rows_2);
+}
+function formatRowIds(slots: Data4): string {
+    const s0 = slots.slot0;
+    const s1 = slots.slot1;
+    const s2 = slots.slot2;
+    const p0 = s0.kind === "some" ? s0.value.id : "";
+    const p1 = s1.kind === "some" ? s1.value.id : "";
+    const p2 = s2.kind === "some" ? s2.value.id : "";
+    const first = p0 === "" ? p1 : p1 === "" ? p0 : p0 + "," + p1;
+    return first === "" ? p2 : p2 === "" ? first : first + "," + p2;
+}
+function rowIds(rows_2: Data4): string {
+    return formatRowIds(rows_2);
+}
+function editorRecordId(selectedId_2: string, screen_2: string): string {
+    return screen_2 === "detail" ? selectedId_2 : "";
+}
+function editorKey(selectedId_2: string, screen_2: string): string {
+    return screen_2 === "detail" ? "detail:" + selectedId_2 : "list-idle";
+}
+function workspaceSummary(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): string {
+    return screen_2 + "|" + selectedId_2 + "|" + activeTab_2 + "|" + rowIds(rows_2);
+}
+function provide_c45_workspace_context(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): Data5 {
+    return Object.freeze({ activeTab: activeTab_2, rowCount: rowCount(rows_2), screen: screen_2, selectedId: selectedId_2 });
+}
+function hasRow(slots: Data4, id: string): boolean {
+    const s0 = slots.slot0;
+    switch (s0.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            if (s0.value.id === id) {
+                return true;
+            }
+            break;
+        }
+    }
+    const s1 = slots.slot1;
+    switch (s1.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            if (s1.value.id === id) {
+                return true;
+            }
+            break;
+        }
+    }
+    const s2 = slots.slot2;
+    switch (s2.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            if (s2.value.id === id) {
+                return true;
+            }
+            break;
+        }
+    }
+    return false;
+}
+function addRowToSlots(slots: Data4, id: string, label: string): Data4 {
+    if (id === "" || hasRow(slots, id)) {
+        return slots;
+    }
+    const entry = Object.freeze({ kind: "some" as const, value: Object.freeze({ id: id, label: label }) });
+    if (slots.slot0.kind === "none") {
+        return Object.freeze({ slot0: entry, slot1: slots.slot1, slot2: slots.slot2 });
+    }
+    if (slots.slot1.kind === "none") {
+        return Object.freeze({ slot0: slots.slot0, slot1: entry, slot2: slots.slot2 });
+    }
+    if (slots.slot2.kind === "none") {
+        return Object.freeze({ slot0: slots.slot0, slot1: slots.slot1, slot2: entry });
+    }
+    return slots;
+}
+function removeRowFromSlots(slots: Data4, id: string): Data4 {
+    const none = Object.freeze({ kind: "none" as const });
+    const s0 = slots.slot0;
+    const next0 = s0.kind === "some" && s0.value.id === id ? none : s0;
+    const s1 = slots.slot1;
+    const next1 = s1.kind === "some" && s1.value.id === id ? none : s1;
+    const s2 = slots.slot2;
+    const next2 = s2.kind === "some" && s2.value.id === id ? none : s2;
+    return Object.freeze({ slot0: next0, slot1: next1, slot2: next2 });
+}
+function firstRowId(slots: Data4): string {
+    const s0 = slots.slot0;
+    switch (s0.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            return s0.value.id;
+        }
+    }
+    const s1 = slots.slot1;
+    switch (s1.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            return s1.value.id;
+        }
+    }
+    const s2 = slots.slot2;
+    switch (s2.kind) {
+        case "none": {
+            break;
+        }
+        case "some": {
+            return s2.value.id;
+        }
+    }
+    return "";
+}
+function text(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): string {
+    return workspaceSummary(rows_2, selectedId_2, screen_2, activeTab_2);
+}
+function child_key_2(selectedId_2: string, screen_2: string): string {
+    return editorKey(selectedId_2, screen_2);
+}
+function cp_recordId(selectedId_2: string, screen_2: string): string {
+    return editorRecordId(selectedId_2, screen_2);
+}
+export interface RecordsWorkspaceProjection {
+    readonly rows: Data4;
+    readonly selectedId: string;
+    readonly screen: string;
+    readonly activeTab: string;
+    readonly rowCount: number;
+    readonly rowIds: string;
+    readonly workspaceSummary: string;
+}
+export interface RecordsWorkspaceHandle extends RecordsWorkspaceProjection {
+    selectRow(id: string): ActionDispatch<void>;
+    addRow(id: string, label: string): ActionDispatch<void>;
+    removeRow(id: string): ActionDispatch<void>;
+    openDetail(id: string): ActionDispatch<void>;
+    backToList(): ActionDispatch<void>;
+    selectTab(tab: string): ActionDispatch<void>;
+}
+const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProps>((props, ref) => {
+    const initialSelected = Object.hasOwn(props, "initialSelected") ? readText(props.initialSelected, "RecordsWorkspace.initialSelected") : "rec-1";
+    const initialTab = Object.hasOwn(props, "initialTab") ? readText(props.initialTab, "RecordsWorkspace.initialTab") : "overview";
+    const $owner = useRetainedInputs({
+        initialSelected: initialSelected,
+        initialTab: initialTab
+    });
+    const [rows, set_rows] = useState<Data4>(() => init_rows());
+    const rowsRef = useRef(rows);
+    const [selectedId, set_selectedId] = useState<string>(() => initialSelected);
+    const selectedIdRef = useRef(selectedId);
+    const [screen, set_screen] = useState<string>(() => "list");
+    const screenRef = useRef(screen);
+    const [activeTab, set_activeTab] = useState<string>(() => initialTab);
+    const activeTabRef = useRef(activeTab);
+    function selectRow(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "RecordsWorkspace.selectRow.id");
+        return dispatchAction($owner, () => {
+            if (hasRow(rowsRef.current, id)) {
+                set_selectedId(selectedIdRef.current = id);
+            }
+            return;
+        });
+    }
+    function addRow(id: string, label: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "RecordsWorkspace.addRow.id");
+        readText(label, "RecordsWorkspace.addRow.label");
+        return dispatchAction($owner, () => {
+            const next = addRowToSlots(rowsRef.current, id, label);
+            set_rows(rowsRef.current = next);
+            if (hasRow(next, id)) {
+                set_selectedId(selectedIdRef.current = id);
+            }
+            return;
+        });
+    }
+    function removeRow(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "RecordsWorkspace.removeRow.id");
+        return dispatchAction($owner, () => {
+            const next = removeRowFromSlots(rowsRef.current, id);
+            set_rows(rowsRef.current = next);
+            if (selectedIdRef.current === id) {
+                set_selectedId(selectedIdRef.current = firstRowId(next));
+                set_screen(screenRef.current = "list");
+            }
+            return;
+        });
+    }
+    function openDetail(id: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(id, "RecordsWorkspace.openDetail.id");
+        return dispatchAction($owner, () => {
+            if (hasRow(rowsRef.current, id)) {
+                set_selectedId(selectedIdRef.current = id);
+                set_screen(screenRef.current = "detail");
+            }
+            return;
+        });
+    }
+    function backToList(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            set_screen(screenRef.current = "list");
+            return;
+        });
+    }
+    function selectTab(tab: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(tab, "RecordsWorkspace.selectTab.tab");
+        return dispatchAction($owner, () => {
+            set_activeTab(activeTabRef.current = tab);
+            return;
+        });
+    }
+    const contextValue = useProvidedContext(WORKSPACE_CTX, provide_c45_workspace_context(rows, selectedId, screen, activeTab), () => provide_c45_workspace_context(rowsRef.current, selectedIdRef.current, screenRef.current, activeTabRef.current));
+    const $handle = useRef<RecordsWorkspaceHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get rows(): Data4 {
+            $owner.read();
+            return rowsRef.current;
+        },
+        get selectedId(): string {
+            $owner.read();
+            return selectedIdRef.current;
+        },
+        get screen(): string {
+            $owner.read();
+            return screenRef.current;
+        },
+        get activeTab(): string {
+            $owner.read();
+            return activeTabRef.current;
+        },
+        get rowCount(): number {
+            $owner.read();
+            return rowCount(rowsRef.current);
+        },
+        get rowIds(): string {
+            $owner.read();
+            return rowIds(rowsRef.current);
+        },
+        get workspaceSummary(): string {
+            $owner.read();
+            return workspaceSummary(rowsRef.current, selectedIdRef.current, screenRef.current, activeTabRef.current);
+        },
+        selectRow: selectRow,
+        addRow: addRow,
+        removeRow: removeRow,
+        openDetail: openDetail,
+        backToList: backToList,
+        selectTab: selectTab
+    }), [$owner], createElement(WORKSPACE_CTX.Provider, {
+        value: contextValue
+    }, createElement("div", {
+        style: readCallback(props.appearance, "RecordsWorkspace.appearance")?.(Object.freeze({
+            rows: rows,
+            selectedId: selectedId,
+            screen: screen,
+            activeTab: activeTab,
+            rowCount: rowCount(rows),
+            rowIds: rowIds(rows),
+            workspaceSummary: workspaceSummary(rows, selectedId, screen, activeTab)
+        }))
+    }, text(rows, selectedId, screen, activeTab), createElement(AsyncTabPanel, { key: "tabs" }), createElement(RecordEditor, { key: child_key_2(selectedId, screen), recordId: cp_recordId(selectedId, screen) }))));
+});
+export { RecordsWorkspace };
+function init_panel(): Data11 {
+    return Object.freeze({ kind: "idle" as const });
+}
+function tabLabel(state: Data11): string {
+    switch (state.kind) {
+        case "cancelled": {
+            return "Tab:Cancelled";
+        }
+        case "failed": {
+            return "Tab:Error:" + state.failure.message;
+        }
+        case "idle": {
+            return "Tab:Idle";
+        }
+        case "loading": {
+            return "Tab:Loading:" + state.requested;
+        }
+        case "ready": {
+            return "Tab:" + state.selected + ":" + state.text;
+        }
+        case "stale": {
+            return "Tab:Stale:" + state.requested + ">" + state.current;
+        }
+    }
+}
+function label(panel_2: Data11): string {
+    return tabLabel(panel_2);
+}
+function text_2(panel_2: Data11): string {
+    return label(panel_2);
+}
+type loadView = {
+    "st_panel:2": Data11;
+    "ctx_c45-workspace-context:1": Data5;
+};
+export interface AsyncTabPanelProjection {
+    readonly panel: Data11;
+    readonly label: string;
+}
+export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
+    reload(): ActionDispatch<void>;
+    cancel(): ActionDispatch<void>;
+}
+const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_props, ref_2) => {
+    const context_c45_workspace_context = useRequiredContext(WORKSPACE_CTX, "AsyncTabPanel.c45-workspace-context");
+    const context_c45_workspace_contextValue = useContextSnapshot(context_c45_workspace_context);
+    const $owner_2 = useRetainedInputs({
+        context_c45_workspace_context: context_c45_workspace_context
+    });
+    const [panel, set_panel] = useState<Data11>(() => init_panel());
+    const panelRef = useRef(panel);
+    function load($view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
+        const requested = $view["ctx_c45-workspace-context:1"].activeTab;
+        $view["st_panel:2"] = Object.freeze({ kind: "loading" as const, requested: requested });
+        const operand = requested;
+        set_panel(panelRef.current = $view["st_panel:2"]);
+        const arg: string = operand;
+        return $task.await($signal_3 => checkTaskResult(loadTabExtern(arg, $signal_3), $value => readData14($value, "app.load-tab")), ($view, $task, result) => {
+            const current = $view["ctx_c45-workspace-context:1"].activeTab;
+            if (!(current === requested)) {
+                $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
+                set_panel(panelRef.current = $view["st_panel:2"]);
+                return $task.complete(undefined);
+            }
+            switch (result.kind) {
+                case "err": {
+                    $view["st_panel:2"] = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
+                    set_panel(panelRef.current = $view["st_panel:2"]);
+                    return $task.complete(undefined);
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            $view["st_panel:2"] = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
+            set_panel(panelRef.current = $view["st_panel:2"]);
+            return $task.complete(undefined);
+        });
+    }
+    const [$loadTasks] = useState(() => new OwnedTaskGroup<loadView, void>("latest", $enter => dispatchAction($owner_2, $inputs_2 => $enter($body => {
+        const $view: loadView = {
+            "st_panel:2": panelRef.current,
+            "ctx_c45-workspace-context:1": $inputs_2.context_c45_workspace_context.getSnapshot()
+        };
+        $body($view);
+        return finishAction($owner_2);
+    }))));
+    function reload(): ActionDispatch<void> {
+        return dispatchAction($owner_2, () => {
+            return sendSignals($owner_2, () => {
+                $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+            });
+        });
+    }
+    function cancel(): ActionDispatch<void> {
+        return dispatchAction($owner_2, () => {
+            let panel_2: Data11 = panelRef.current;
+            panel_2 = Object.freeze({ kind: "cancelled" as const });
+            set_panel(panelRef.current = panel_2);
+            return sendSignals($owner_2, () => {
+                $loadTasks.cancel($afterCommit => $afterCommit());
+            });
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $loadTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    useCreatedActions($owner_2, () => {
+        observeNativeAction(reload());
+    });
+    const $handle_2 = useRef<AsyncTabPanelHandle | null>(null);
+    return useRetainedHandle($owner_2, ref_2, () => $handle_2.current ??= Object.freeze({
+        get panel(): Data11 {
+            $owner_2.read();
+            return panelRef.current;
+        },
+        get label(): string {
+            $owner_2.read();
+            return label(panelRef.current);
+        },
+        reload: reload,
+        cancel: cancel
+    }), [$owner_2], createElement("section", {
+        style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+            panel: panel,
+            label: label(panel)
+        }))
+    }, text_2(panel)), true);
+});
+export { AsyncTabPanel };
+function init_committed(): Data17 {
+    return Object.freeze({ kind: "none" as const });
+}
+function init_feedback(): Data19 {
+    return Object.freeze({ kind: "none" as const });
+}
+function validateRecordDraft(title: string, priority: number, status: string): Data20 {
+    if (title === "") {
+        return Object.freeze({ kind: "invalid" as const, code: "empty-title", message: "Title is required" });
+    }
+    if (!title.includes("[spec]")) {
+        return Object.freeze({ kind: "invalid" as const, code: "missing-tag", message: "Title must contain " + "[spec]" });
+    }
+    if (priority < 1 || priority > 5) {
+        return Object.freeze({ kind: "invalid" as const, code: "priority-range", message: "Priority out of range" });
+    }
+    if (status === "archived") {
+        return Object.freeze({ kind: "invalid" as const, code: "archived-locked", message: "Archived records cannot be edited" });
+    }
+    if (!(status === "draft") && !(status === "active")) {
+        return Object.freeze({ kind: "invalid" as const, code: "invalid-status", message: "Status must be draft or active" });
+    }
+    return Object.freeze({ kind: "valid" as const });
+}
+function draftValidation(draftTitle_2: string, draftPriority_2: number, draftStatus_2: string): Data20 {
+    return validateRecordDraft(draftTitle_2, draftPriority_2, draftStatus_2);
+}
+function canSave(mode_2: string, draftTitle_2: string, draftPriority_2: number, draftStatus_2: string): boolean {
+    return draftValidation(draftTitle_2, draftPriority_2, draftStatus_2).kind === "valid" && !(mode_2 === "loading") && !(mode_2 === "saving");
+}
+function workspaceSelected(c45_workspace_context: Data5): string {
+    return c45_workspace_context.selectedId;
+}
+function priorityText(priority: number): string {
+    if (priority === 1) {
+        return "P1";
+    }
+    if (priority === 2) {
+        return "P2";
+    }
+    if (priority === 3) {
+        return "P3";
+    }
+    if (priority === 4) {
+        return "P4";
+    }
+    if (priority === 5) {
+        return "P5";
+    }
+    return "P?";
+}
+function formatRecordBanner(id: string, title: string, priority: number, status: string): string {
+    return id + ":" + title + "[" + priorityText(priority) + "/" + status + "]";
+}
+function editorLabel(recordId_2: string, mode_2: string, committed_2: Data17, feedback_2: Data19): string {
+    if (mode_2 === "idle") {
+        return "Editor:Idle";
+    }
+    if (mode_2 === "loading") {
+        return "Editor:Loading:" + recordId_2;
+    }
+    if (mode_2 === "saving") {
+        return "Editor:Saving:" + recordId_2;
+    }
+    switch (feedback_2.kind) {
+        case "cancelled": {
+            return "Editor:Cancelled:" + recordId_2;
+        }
+        case "load_error": {
+            return "Editor:LoadError:" + feedback_2.code + ":" + feedback_2.message;
+        }
+        case "none": {
+            switch (committed_2.kind) {
+                case "none": {
+                    break;
+                }
+                case "some": {
+                    const rec = committed_2.value;
+                    return "Editor:" + mode_2 + ":" + formatRecordBanner(rec.id, rec.title, rec.priority, rec.status);
+                }
+            }
+            return "Editor:" + mode_2 + ":" + recordId_2;
+        }
+        case "save_error": {
+            return "Editor:SaveError:" + feedback_2.code + ":" + feedback_2.message;
+        }
+        case "saved": {
+            return "Editor:Saved:" + feedback_2.summary;
+        }
+        case "validation_error": {
+            return "Editor:Invalid:" + feedback_2.code + ":" + feedback_2.message;
+        }
+    }
+}
+function statusLabel(recordId_2: string, mode_2: string, committed_2: Data17, feedback_2: Data19): string {
+    return editorLabel(recordId_2, mode_2, committed_2, feedback_2);
+}
+function text_3(recordId_2: string, mode_2: string, committed_2: Data17, feedback_2: Data19): string {
+    return statusLabel(recordId_2, mode_2, committed_2, feedback_2);
+}
+type loadView_2 = {
+    "st_mode:2": string;
+    "st_committed:4": Data17;
+    "st_draftTitle:6": string;
+    "st_draftPriority:8": number;
+    "st_draftStatus:10": string;
+    "st_feedback:12": Data19;
+    "prop:recordId": string;
+};
+type saveView = {
+    "st_mode:2": string;
+    "st_committed:4": Data17;
+    "st_draftTitle:6": string;
+    "st_draftPriority:8": number;
+    "st_draftStatus:10": string;
+    "st_feedback:12": Data19;
+};
+export interface RecordEditorProjection {
+    readonly mode: string;
+    readonly committed: Data17;
+    readonly draftTitle: string;
+    readonly draftPriority: number;
+    readonly draftStatus: string;
+    readonly feedback: Data19;
+    readonly draftValidation: Data20;
+    readonly canSave: boolean;
+    readonly workspaceSelected: string;
+    readonly statusLabel: string;
+}
+export interface RecordEditorHandle extends RecordEditorProjection {
+    reload(): ActionDispatch<void>;
+    beginEdit(): ActionDispatch<void>;
+    updateDraft(title: string, priority: number, status: string): ActionDispatch<void>;
+    submitSave(): ActionDispatch<void>;
+    cancelPending(): ActionDispatch<void>;
+}
+const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_2, ref_3) => {
+    const context_c45_workspace_context_2 = useRequiredContext(WORKSPACE_CTX, "RecordEditor.c45-workspace-context");
+    const context_c45_workspace_context_2Value = useContextSnapshot(context_c45_workspace_context_2);
+    const recordId = Object.hasOwn(props_2, "recordId") ? readText(props_2.recordId, "RecordEditor.recordId") : "";
+    const $owner_3 = useRetainedInputs({
+        recordId: recordId,
+        context_c45_workspace_context_2: context_c45_workspace_context_2
+    });
+    const [mode, set_mode] = useState<string>(() => "idle");
+    const modeRef = useRef(mode);
+    const [committed, set_committed] = useState<Data17>(() => init_committed());
+    const committedRef = useRef(committed);
+    const [draftTitle, set_draftTitle] = useState<string>(() => "");
+    const draftTitleRef = useRef(draftTitle);
+    const [draftPriority, set_draftPriority] = useState<number>(() => 1);
+    const draftPriorityRef = useRef(draftPriority);
+    const [draftStatus, set_draftStatus] = useState<string>(() => "draft");
+    const draftStatusRef = useRef(draftStatus);
+    const [feedback, set_feedback] = useState<Data19>(() => init_feedback());
+    const feedbackRef = useRef(feedback);
+    function load_2($view_2: loadView_2, $task_2: TaskControl<loadView_2, void>): TaskExit<loadView_2, void> {
+        const id = $view_2["prop:recordId"];
+        $view_2["st_mode:2"] = "loading";
+        $view_2["st_feedback:12"] = Object.freeze({ kind: "none" as const });
+        const operand = id;
+        set_mode(modeRef.current = $view_2["st_mode:2"]);
+        set_feedback(feedbackRef.current = $view_2["st_feedback:12"]);
+        const arg: string = operand;
+        return $task_2.await($signal_4 => checkTaskResult(loadRecordExtern(arg, $signal_4), $value => readData21($value, "app.load-record")), ($view_2, $task_2, result) => {
+            switch (result.kind) {
+                case "err": {
+                    $view_2["st_mode:2"] = "failed";
+                    $view_2["st_feedback:12"] = Object.freeze({ kind: "load_error" as const, code: result.error.code, message: result.error.message });
+                    set_mode(modeRef.current = $view_2["st_mode:2"]);
+                    set_feedback(feedbackRef.current = $view_2["st_feedback:12"]);
+                    return $task_2.complete(undefined);
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            $view_2["st_committed:4"] = Object.freeze({ kind: "some" as const, value: result.value });
+            $view_2["st_draftTitle:6"] = result.value.title;
+            $view_2["st_draftPriority:8"] = result.value.priority;
+            $view_2["st_draftStatus:10"] = result.value.status;
+            $view_2["st_mode:2"] = "detail";
+            $view_2["st_feedback:12"] = Object.freeze({ kind: "none" as const });
+            set_committed(committedRef.current = $view_2["st_committed:4"]);
+            set_draftTitle(draftTitleRef.current = $view_2["st_draftTitle:6"]);
+            set_draftPriority(draftPriorityRef.current = $view_2["st_draftPriority:8"]);
+            set_draftStatus(draftStatusRef.current = $view_2["st_draftStatus:10"]);
+            set_mode(modeRef.current = $view_2["st_mode:2"]);
+            set_feedback(feedbackRef.current = $view_2["st_feedback:12"]);
+            return $task_2.complete(undefined);
+        });
+    }
+    const [$loadTasks_2] = useState(() => new OwnedTaskGroup<loadView_2, void>("latest", $enter_2 => dispatchAction($owner_3, $inputs_3 => $enter_2($body_2 => {
+        const $view_2: loadView_2 = {
+            "st_mode:2": modeRef.current,
+            "st_committed:4": committedRef.current,
+            "st_draftTitle:6": draftTitleRef.current,
+            "st_draftPriority:8": draftPriorityRef.current,
+            "st_draftStatus:10": draftStatusRef.current,
+            "st_feedback:12": feedbackRef.current,
+            "prop:recordId": $inputs_3.recordId
+        };
+        $body_2($view_2);
+        return finishAction($owner_3);
+    }))));
+    function save($view_3: saveView, $task_3: TaskControl<saveView, void>, recordId_2: string, title: string, priority: number, status: string): TaskExit<saveView, void> {
+        $view_3["st_mode:2"] = "saving";
+        $view_3["st_feedback:12"] = Object.freeze({ kind: "none" as const });
+        const operand = recordId_2;
+        const operand_2 = title;
+        const operand_3 = priority;
+        const operand_4 = status;
+        set_mode(modeRef.current = $view_3["st_mode:2"]);
+        set_feedback(feedbackRef.current = $view_3["st_feedback:12"]);
+        const arg: string = operand;
+        const arg_2: string = operand_2;
+        const arg_3: number = operand_3;
+        const arg_4: string = operand_4;
+        return $task_3.await($signal_4 => checkTaskResult(saveRecordExtern(arg, arg_2, arg_3, arg_4, $signal_4), $value => readData21($value, "app.save-record")), ($view_3, $task_3, result) => {
+            switch (result.kind) {
+                case "err": {
+                    $view_3["st_mode:2"] = "editing";
+                    $view_3["st_feedback:12"] = Object.freeze({ kind: "save_error" as const, code: result.error.code, message: result.error.message });
+                    set_mode(modeRef.current = $view_3["st_mode:2"]);
+                    set_feedback(feedbackRef.current = $view_3["st_feedback:12"]);
+                    return $task_3.complete(undefined);
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            const saved = result.value;
+            $view_3["st_committed:4"] = Object.freeze({ kind: "some" as const, value: saved });
+            $view_3["st_draftTitle:6"] = saved.title;
+            $view_3["st_draftPriority:8"] = saved.priority;
+            $view_3["st_draftStatus:10"] = saved.status;
+            $view_3["st_mode:2"] = "detail";
+            $view_3["st_feedback:12"] = Object.freeze({ kind: "saved" as const, summary: formatRecordBanner(saved.id, saved.title, saved.priority, saved.status) });
+            set_committed(committedRef.current = $view_3["st_committed:4"]);
+            set_draftTitle(draftTitleRef.current = $view_3["st_draftTitle:6"]);
+            set_draftPriority(draftPriorityRef.current = $view_3["st_draftPriority:8"]);
+            set_draftStatus(draftStatusRef.current = $view_3["st_draftStatus:10"]);
+            set_mode(modeRef.current = $view_3["st_mode:2"]);
+            set_feedback(feedbackRef.current = $view_3["st_feedback:12"]);
+            return $task_3.complete(undefined);
+        });
+    }
+    const [$saveTasks] = useState(() => new OwnedTaskGroup<saveView, void>("serial", $enter_3 => dispatchAction($owner_3, () => $enter_3($body_3 => {
+        const $view_3: saveView = {
+            "st_mode:2": modeRef.current,
+            "st_committed:4": committedRef.current,
+            "st_draftTitle:6": draftTitleRef.current,
+            "st_draftPriority:8": draftPriorityRef.current,
+            "st_draftStatus:10": draftStatusRef.current,
+            "st_feedback:12": feedbackRef.current
+        };
+        $body_3($view_3);
+        return finishAction($owner_3);
+    }))));
+    function reload_2(): ActionDispatch<void> {
+        return dispatchAction($owner_3, $inputs_3 => {
+            let mode_2: string = modeRef.current;
+            let feedback_2: Data19 = feedbackRef.current;
+            let pendingEffect: [
+            ] | undefined;
+            if ($inputs_3.recordId === "") {
+                mode_2 = "idle";
+                feedback_2 = Object.freeze({ kind: "none" as const });
+                set_mode(modeRef.current = mode_2);
+                set_feedback(feedbackRef.current = feedback_2);
+                return;
+            }
+            pendingEffect = [];
+            return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
+                $loadTasks_2.start($afterCommit => $afterCommit(), ($view_4, $task_4) => load_2($view_4, $task_4), observeNativeTask);
+            });
+        });
+    }
+    function beginEdit(): ActionDispatch<void> {
+        return dispatchAction($owner_3, () => {
+            set_mode(modeRef.current = "editing");
+            set_feedback(feedbackRef.current = Object.freeze({ kind: "none" as const }));
+            return;
+        });
+    }
+    function updateDraft(title: string, priority: number, status: string): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        readText(title, "RecordEditor.updateDraft.title");
+        readNumber(priority, "RecordEditor.updateDraft.priority");
+        readText(status, "RecordEditor.updateDraft.status");
+        return dispatchAction($owner_3, () => {
+            set_draftTitle(draftTitleRef.current = title);
+            set_draftPriority(draftPriorityRef.current = priority);
+            set_draftStatus(draftStatusRef.current = status);
+            set_mode(modeRef.current = "editing");
+            set_feedback(feedbackRef.current = Object.freeze({ kind: "none" as const }));
+            return;
+        });
+    }
+    function submitSave(): ActionDispatch<void> {
+        return dispatchAction($owner_3, $inputs_3 => {
+            let mode_2: string = modeRef.current;
+            let feedback_2: Data19 = feedbackRef.current;
+            let pendingEffect: [
+                string,
+                string,
+                number,
+                string
+            ] | undefined;
+            const title = draftTitleRef.current;
+            const priority = draftPriorityRef.current;
+            const status = draftStatusRef.current;
+            const check = validateRecordDraft(title, priority, status);
+            switch (check.kind) {
+                case "invalid": {
+                    mode_2 = "editing";
+                    feedback_2 = Object.freeze({ kind: "validation_error" as const, code: check.code, message: check.message });
+                    set_mode(modeRef.current = mode_2);
+                    set_feedback(feedbackRef.current = feedback_2);
+                    return;
+                }
+                case "valid": {
+                    break;
+                }
+            }
+            pendingEffect = [$inputs_3.recordId, title, priority, status];
+            return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
+                $saveTasks.start($afterCommit => $afterCommit(), ($view_4, $task_4) => save($view_4, $task_4, pendingEffect![0], pendingEffect![1], pendingEffect![2], pendingEffect![3]), observeNativeTask);
+            });
+        });
+    }
+    function cancelPending(): ActionDispatch<void> {
+        return dispatchAction($owner_3, () => {
+            let mode_2: string = modeRef.current;
+            let feedback_2: Data19 = feedbackRef.current;
+            mode_2 = "cancelled";
+            feedback_2 = Object.freeze({ kind: "cancelled" as const });
+            set_mode(modeRef.current = mode_2);
+            set_feedback(feedbackRef.current = feedback_2);
+            return sendSignals($owner_3, () => {
+                $loadTasks_2.cancel($afterCommit => $afterCommit());
+            }, () => {
+                $saveTasks.cancel($afterCommit_2 => $afterCommit_2());
+            });
+        });
+    }
+    const [$retireTasks_2] = useState(() => () => {
+        $loadTasks_2.dispose();
+        $saveTasks.dispose();
+    });
+    useTaskLifetime($retireTasks_2);
+    useCreatedActions($owner_3, () => {
+        observeNativeAction(reload_2());
+    });
+    const $handle_3 = useRef<RecordEditorHandle | null>(null);
+    return useRetainedHandle($owner_3, ref_3, () => $handle_3.current ??= Object.freeze({
+        get mode(): string {
+            $owner_3.read();
+            return modeRef.current;
+        },
+        get committed(): Data17 {
+            $owner_3.read();
+            return committedRef.current;
+        },
+        get draftTitle(): string {
+            $owner_3.read();
+            return draftTitleRef.current;
+        },
+        get draftPriority(): number {
+            $owner_3.read();
+            return draftPriorityRef.current;
+        },
+        get draftStatus(): string {
+            $owner_3.read();
+            return draftStatusRef.current;
+        },
+        get feedback(): Data19 {
+            $owner_3.read();
+            return feedbackRef.current;
+        },
+        get draftValidation(): Data20 {
+            $owner_3.read();
+            return draftValidation(draftTitleRef.current, draftPriorityRef.current, draftStatusRef.current);
+        },
+        get canSave(): boolean {
+            $owner_3.read();
+            return canSave(modeRef.current, draftTitleRef.current, draftPriorityRef.current, draftStatusRef.current);
+        },
+        get workspaceSelected(): string {
+            const $inputs_3 = $owner_3.read();
+            return workspaceSelected($inputs_3.context_c45_workspace_context_2.getSnapshot());
+        },
+        get statusLabel(): string {
+            const $inputs_3 = $owner_3.read();
+            return statusLabel($inputs_3.recordId, modeRef.current, committedRef.current, feedbackRef.current);
+        },
+        reload: reload_2,
+        beginEdit: beginEdit,
+        updateDraft: updateDraft,
+        submitSave: submitSave,
+        cancelPending: cancelPending
+    }), [$owner_3], createElement("section", {
+        style: readCallback(props_2.appearance, "RecordEditor.appearance")?.(Object.freeze({
+            mode: mode,
+            committed: committed,
+            draftTitle: draftTitle,
+            draftPriority: draftPriority,
+            draftStatus: draftStatus,
+            feedback: feedback,
+            draftValidation: draftValidation(draftTitle, draftPriority, draftStatus),
+            canSave: canSave(mode, draftTitle, draftPriority, draftStatus),
+            workspaceSelected: workspaceSelected(context_c45_workspace_context_2Value),
+            statusLabel: statusLabel(recordId, mode, committed, feedback)
+        }))
+    }, text_3(recordId, mode, committed, feedback)), true);
+});
+export { RecordEditor };

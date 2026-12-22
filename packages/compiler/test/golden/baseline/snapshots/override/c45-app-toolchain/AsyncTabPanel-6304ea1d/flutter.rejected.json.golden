@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt:4212-4248: Extern app.load-tab does not declare target flutter."
+}

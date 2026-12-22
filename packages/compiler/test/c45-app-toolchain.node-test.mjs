@@ -35,6 +35,8 @@ import {
   materializeC45AppSources,
 } from './fixtures/c45-app-fixture.mjs';
 import { findRustTool, isRustToolsRequired, resolveRustTools } from './fixtures/rust-tools.mjs';
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
 
 const require = createRequire(import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1593,4 +1595,24 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
     0,
     `GPUI pui package v2 failed:\n${gpuiPkgV2.stdout}\n${gpuiPkgV2.stderr}`
   );
+});
+
+test('authored C45 application source compiles in place for every exported prototype', () => {
+  // The checked-in source is the golden corpus entry for the application; its
+  // shared `./rules` module is supplied as the on-disk `rules.ts` it imports.
+  const fixture = new URL('./fixtures/authoring-app-records/', import.meta.url);
+  const file = fileURLToPath(new URL('app.proto.ts.txt', fixture));
+  const program = createProtoProgram({
+    rootNames: [file],
+    project: fileURLToPath(new URL('tsconfig.json', fixture)),
+    sourceOverrides: { [fileURLToPath(new URL('rules.ts', fixture))]: C45_RULES_V1 },
+  });
+  for (const [publicName, exportName] of [
+    ['AsyncTabPanel', 'AsyncTabPanel'],
+    ['RecordEditor', 'RecordEditor'],
+    ['RecordsWorkspace', 'default'],
+  ]) {
+    const result = produceComponentIR(program, { fileName: file, publicName, exportName });
+    assert.equal(result.status, 'produced', `${publicName}: ${JSON.stringify(result.diagnostics)}`);
+  }
 });

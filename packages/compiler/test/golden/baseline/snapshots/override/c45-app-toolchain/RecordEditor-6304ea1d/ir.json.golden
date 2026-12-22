@@ -1,0 +1,4127 @@
+{
+  "version": 6,
+  "id": "RecordEditor",
+  "name": "RecordEditor",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+    "start": 5188,
+    "end": 11000
+  },
+  "props": [
+    {
+      "id": "prop:recordId",
+      "name": "recordId",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5293,
+        "end": 5334
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    }
+  ],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_c45-workspace-context:1",
+        "name": "c45-workspace-context",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5366,
+          "end": 5400
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_mode:2",
+        "name": "mode",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5419,
+          "end": 5481
+        }
+      },
+      "init": "init_mode:3"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_committed:4",
+        "name": "committed",
+        "type": "data:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5505,
+          "end": 5607
+        }
+      },
+      "init": "init_committed:5"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_draftTitle:6",
+        "name": "draftTitle",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5632,
+          "end": 5696
+        }
+      },
+      "init": "init_draftTitle:7"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_draftPriority:8",
+        "name": "draftPriority",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5724,
+          "end": 5790
+        }
+      },
+      "init": "init_draftPriority:9"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_draftStatus:10",
+        "name": "draftStatus",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5816,
+          "end": 5886
+        }
+      },
+      "init": "init_draftStatus:11"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_feedback:12",
+        "name": "feedback",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5909,
+          "end": 6006
+        }
+      },
+      "init": "init_feedback:13"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_mode:3",
+        "name": "init_mode",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5466,
+          "end": 5478
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5472,
+            "end": 5478
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_committed:5",
+        "name": "init_committed",
+        "type": "data:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5575,
+          "end": 5599
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:4",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5581,
+            "end": 5599
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_draftTitle:7",
+        "name": "init_draftTitle",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5685,
+          "end": 5693
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5691,
+            "end": 5693
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_draftPriority:9",
+        "name": "init_draftPriority",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5780,
+          "end": 5787
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5786,
+            "end": 5787
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_draftStatus:11",
+        "name": "init_draftStatus",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5870,
+          "end": 5883
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "draft"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5876,
+            "end": 5883
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_feedback:13",
+        "name": "init_feedback",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 5974,
+          "end": 5998
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5980,
+            "end": 5998
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_validateRecordDraft:15",
+        "name": "validateRecordDraft",
+        "type": "data:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+          "start": 914,
+          "end": 1863
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_title",
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 953,
+            "end": 966
+          }
+        },
+        {
+          "id": "p_1_priority",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 970,
+            "end": 986
+          }
+        },
+        {
+          "id": "p_2_status",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 990,
+            "end": 1004
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_title"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "invalid",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:5",
+                  "fields": [
+                    {
+                      "name": "code",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "empty-title"
+                        }
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Title is required"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1052,
+                "end": 1130
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1028,
+            "end": 1134
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "capOp",
+              "cap": "text",
+              "op": "contains",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "p_0_title"
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "[spec]"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1142,
+                "end": 1182
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "invalid",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:5",
+                  "fields": [
+                    {
+                      "name": "code",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "missing-tag"
+                        }
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "value": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Title must contain "
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "[spec]"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1190,
+                "end": 1314
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1137,
+            "end": 1318
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "or",
+            "left": {
+              "kind": "bin",
+              "op": "lt",
+              "left": {
+                "kind": "ref",
+                "id": "p_1_priority"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              }
+            },
+            "right": {
+              "kind": "bin",
+              "op": "gt",
+              "left": {
+                "kind": "ref",
+                "id": "p_1_priority"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "4014000000000000"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "invalid",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:5",
+                  "fields": [
+                    {
+                      "name": "code",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "priority-range"
+                        }
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Priority out of range"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1383,
+                "end": 1491
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1321,
+            "end": 1495
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_2_status"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "archived"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "invalid",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:5",
+                  "fields": [
+                    {
+                      "name": "code",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "archived-locked"
+                        }
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Archived records cannot be edited"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1531,
+                "end": 1652
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1498,
+            "end": 1656
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "and",
+            "left": {
+              "kind": "bin",
+              "op": "neq",
+              "left": {
+                "kind": "ref",
+                "id": "p_2_status"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "draft"
+                }
+              },
+              "operandType": "text"
+            },
+            "right": {
+              "kind": "bin",
+              "op": "neq",
+              "left": {
+                "kind": "ref",
+                "id": "p_2_status"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "active"
+                }
+              },
+              "operandType": "text"
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "invalid",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:5",
+                  "fields": [
+                    {
+                      "name": "code",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "invalid-status"
+                        }
+                      }
+                    },
+                    {
+                      "name": "message",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Status must be draft or active"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1712,
+                "end": 1829
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1659,
+            "end": 1833
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:8",
+            "tag": "valid",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1836,
+            "end": 1861
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_draftValidation:14",
+        "name": "draftValidation",
+        "type": "data:8",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 6084,
+          "end": 6189
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_validateRecordDraft:15",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_draftTitle:6"
+              },
+              {
+                "kind": "state",
+                "id": "st_draftPriority:8"
+              },
+              {
+                "kind": "state",
+                "id": "st_draftStatus:10"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6100,
+            "end": 6189
+          }
+        }
+      ],
+      "dependencies": [
+        "st_draftTitle:6",
+        "st_draftPriority:8",
+        "st_draftStatus:10"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_canSave:16",
+        "name": "canSave",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 6261,
+          "end": 6400
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "and",
+            "left": {
+              "kind": "bin",
+              "op": "and",
+              "left": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "tag",
+                  "value": {
+                    "kind": "derived",
+                    "id": "drv_draftValidation:14"
+                  },
+                  "discriminant": "kind"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "valid"
+                  }
+                },
+                "operandType": "text"
+              },
+              "right": {
+                "kind": "bin",
+                "op": "neq",
+                "left": {
+                  "kind": "state",
+                  "id": "st_mode:2"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "loading"
+                  }
+                },
+                "operandType": "text"
+              }
+            },
+            "right": {
+              "kind": "bin",
+              "op": "neq",
+              "left": {
+                "kind": "state",
+                "id": "st_mode:2"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "saving"
+                }
+              },
+              "operandType": "text"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6279,
+            "end": 6400
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_draftValidation:14",
+        "st_mode:2"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_workspaceSelected:17",
+        "name": "workspaceSelected",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 6491,
+          "end": 6531
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "context",
+              "id": "ctx_c45-workspace-context:1"
+            },
+            "field": "selectedId"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6501,
+            "end": 6531
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_c45-workspace-context:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_priorityText:22",
+        "name": "priorityText",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+          "start": 1865,
+          "end": 2113
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_priority",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1894,
+            "end": 1910
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_priority"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "P1"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1944,
+                "end": 1956
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1924,
+            "end": 1956
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_priority"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "P2"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 1979,
+                "end": 1991
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1959,
+            "end": 1991
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_priority"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4008000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "P3"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 2014,
+                "end": 2026
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 1994,
+            "end": 2026
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_priority"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4010000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "P4"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 2049,
+                "end": 2061
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2029,
+            "end": 2061
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_priority"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4014000000000000"
+              }
+            },
+            "operandType": "number"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "P5"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+                "start": 2084,
+                "end": 2096
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2064,
+            "end": 2096
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "P?"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2099,
+            "end": 2111
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_formatRecordBanner:21",
+        "name": "formatRecordBanner",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+          "start": 2115,
+          "end": 2311
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2153,
+            "end": 2163
+          }
+        },
+        {
+          "id": "p_1_title",
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2167,
+            "end": 2180
+          }
+        },
+        {
+          "id": "p_2_priority",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2184,
+            "end": 2200
+          }
+        },
+        {
+          "id": "p_3_status",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2204,
+            "end": 2218
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "ref",
+                          "id": "p_0_id"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": ":"
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "ref",
+                        "id": "p_1_title"
+                      }
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "["
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "call",
+                    "fn": "fn_priorityText:22",
+                    "args": [
+                      {
+                        "kind": "ref",
+                        "id": "p_2_priority"
+                      }
+                    ]
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "/"
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_3_status"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "]"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/rules.ts",
+            "start": 2233,
+            "end": 2309
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_editorLabel:19",
+        "name": "editorLabel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 2595,
+          "end": 3664
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_recordId",
+          "name": "recordId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2619,
+            "end": 2635
+          }
+        },
+        {
+          "id": "p_1_mode",
+          "name": "mode",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2639,
+            "end": 2651
+          }
+        },
+        {
+          "id": "p_2_committed",
+          "name": "committed",
+          "type": "data:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2655,
+            "end": 2684
+          }
+        },
+        {
+          "id": "p_3_feedback",
+          "name": "feedback",
+          "type": "data:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2688,
+            "end": 2712
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_mode"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "idle"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "Editor:Idle"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 2748,
+                "end": 2769
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2727,
+            "end": 2769
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_mode"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "loading"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "Editor:Loading:"
+                  }
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "p_0_recordId"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 2796,
+                "end": 2832
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2772,
+            "end": 2832
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_mode"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "saving"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "Editor:Saving:"
+                  }
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "p_0_recordId"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 2858,
+                "end": 2893
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2835,
+            "end": 2893
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_3_feedback"
+          },
+          "cases": [
+            {
+              "tag": "cancelled",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "Editor:Cancelled:"
+                      }
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "p_0_recordId"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3314,
+                    "end": 3352
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "load_error",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Editor:LoadError:"
+                          }
+                        },
+                        "right": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_3_feedback"
+                          },
+                          "field": "code"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_3_feedback"
+                      },
+                      "field": "message"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3150,
+                    "end": 3218
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "none",
+              "body": [
+                {
+                  "kind": "match",
+                  "mode": "tagged",
+                  "discriminant": "kind",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_2_committed"
+                  },
+                  "cases": [
+                    {
+                      "tag": "none",
+                      "body": []
+                    },
+                    {
+                      "tag": "some",
+                      "body": [
+                        {
+                          "kind": "let",
+                          "binding": {
+                            "id": "v_rec:20",
+                            "name": "rec",
+                            "type": "data:2",
+                            "source": {
+                              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                              "start": 3423,
+                              "end": 3444
+                            }
+                          },
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "p_2_committed"
+                            },
+                            "field": "value"
+                          },
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                            "start": 3417,
+                            "end": 3445
+                          }
+                        },
+                        {
+                          "kind": "return",
+                          "value": {
+                            "kind": "bin",
+                            "op": "concat",
+                            "left": {
+                              "kind": "bin",
+                              "op": "concat",
+                              "left": {
+                                "kind": "bin",
+                                "op": "concat",
+                                "left": {
+                                  "kind": "lit",
+                                  "value": {
+                                    "kind": "text",
+                                    "value": "Editor:"
+                                  }
+                                },
+                                "right": {
+                                  "kind": "ref",
+                                  "id": "p_1_mode"
+                                }
+                              },
+                              "right": {
+                                "kind": "lit",
+                                "value": {
+                                  "kind": "text",
+                                  "value": ":"
+                                }
+                              }
+                            },
+                            "right": {
+                              "kind": "call",
+                              "fn": "fn_formatRecordBanner:21",
+                              "args": [
+                                {
+                                  "kind": "field",
+                                  "value": {
+                                    "kind": "ref",
+                                    "id": "v_rec:20"
+                                  },
+                                  "field": "id"
+                                },
+                                {
+                                  "kind": "field",
+                                  "value": {
+                                    "kind": "ref",
+                                    "id": "v_rec:20"
+                                  },
+                                  "field": "title"
+                                },
+                                {
+                                  "kind": "field",
+                                  "value": {
+                                    "kind": "ref",
+                                    "id": "v_rec:20"
+                                  },
+                                  "field": "priority"
+                                },
+                                {
+                                  "kind": "field",
+                                  "value": {
+                                    "kind": "ref",
+                                    "id": "v_rec:20"
+                                  },
+                                  "field": "status"
+                                }
+                              ]
+                            }
+                          },
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                            "start": 3454,
+                            "end": 3602
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3376,
+                    "end": 3610
+                  }
+                },
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Editor:"
+                          }
+                        },
+                        "right": {
+                          "kind": "ref",
+                          "id": "p_1_mode"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "p_0_recordId"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3617,
+                    "end": 3658
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "save_error",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Editor:SaveError:"
+                          }
+                        },
+                        "right": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_3_feedback"
+                          },
+                          "field": "code"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_3_feedback"
+                      },
+                      "field": "message"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3052,
+                    "end": 3120
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "saved",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "Editor:Saved:"
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_3_feedback"
+                      },
+                      "field": "summary"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 3243,
+                    "end": 3285
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "validation_error",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "Editor:Invalid:"
+                          }
+                        },
+                        "right": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_3_feedback"
+                          },
+                          "field": "code"
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ":"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_3_feedback"
+                      },
+                      "field": "message"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 2956,
+                    "end": 3022
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 2896,
+            "end": 3662
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_statusLabel:18",
+        "name": "statusLabel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 6597,
+          "end": 6747
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_editorLabel:19",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:recordId"
+              },
+              {
+                "kind": "state",
+                "id": "st_mode:2"
+              },
+              {
+                "kind": "state",
+                "id": "st_committed:4"
+              },
+              {
+                "kind": "state",
+                "id": "st_feedback:12"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6613,
+            "end": 6747
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:recordId",
+        "st_mode:2",
+        "st_committed:4",
+        "st_feedback:12"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_load:23",
+        "name": "load",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 6812,
+          "end": 7544
+        }
+      },
+      "phase": "task",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_id:24",
+            "name": "id",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 6842,
+              "end": 6871
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:recordId"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6836,
+            "end": 6872
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "loading"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6879,
+            "end": 6905
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6912,
+            "end": 6949
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:25",
+            "name": "result",
+            "type": "data:10",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 6962,
+              "end": 6968
+            }
+          },
+          "extern": "loadRecord",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "v_id:24"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6971,
+            "end": 7003
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:25"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_mode:2",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "failed"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 7048,
+                    "end": 7073
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_feedback:12",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:7",
+                    "tag": "load_error",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:5",
+                      "fields": [
+                        {
+                          "name": "code",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "aw_result:25"
+                              },
+                              "field": "error"
+                            },
+                            "field": "code"
+                          }
+                        },
+                        {
+                          "name": "message",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "aw_result:25"
+                              },
+                              "field": "error"
+                            },
+                            "field": "message"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 7082,
+                    "end": 7220
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 7229,
+                    "end": 7236
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7011,
+            "end": 7244
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_committed:4",
+          "value": {
+            "kind": "tagged",
+            "type": "data:4",
+            "tag": "some",
+            "payload": {
+              "kind": "record",
+              "type": "data:3",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "aw_result:25"
+                    },
+                    "field": "value"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7251,
+            "end": 7310
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftTitle:6",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "aw_result:25"
+              },
+              "field": "value"
+            },
+            "field": "title"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7317,
+            "end": 7358
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftPriority:8",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "aw_result:25"
+              },
+              "field": "value"
+            },
+            "field": "priority"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7365,
+            "end": 7412
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftStatus:10",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "aw_result:25"
+              },
+              "field": "value"
+            },
+            "field": "status"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7419,
+            "end": 7462
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "detail"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7469,
+            "end": 7494
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7501,
+            "end": 7538
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:recordId"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_save:26",
+        "name": "save",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 7697,
+          "end": 8656
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_recordId",
+          "name": "recordId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7710,
+            "end": 7718
+          }
+        },
+        {
+          "id": "p_1_title",
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7720,
+            "end": 7725
+          }
+        },
+        {
+          "id": "p_2_priority",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7727,
+            "end": 7735
+          }
+        },
+        {
+          "id": "p_3_status",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7737,
+            "end": 7743
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "saving"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7756,
+            "end": 7781
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7788,
+            "end": 7825
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_result:27",
+            "name": "result",
+            "type": "data:10",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 7838,
+              "end": 7844
+            }
+          },
+          "extern": "saveRecord",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_recordId"
+            },
+            {
+              "kind": "ref",
+              "id": "p_1_title"
+            },
+            {
+              "kind": "ref",
+              "id": "p_2_priority"
+            },
+            {
+              "kind": "ref",
+              "id": "p_3_status"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7847,
+            "end": 7910
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "aw_result:27"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_mode:2",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "editing"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 8047,
+                    "end": 8073
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_feedback:12",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:7",
+                    "tag": "save_error",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:5",
+                      "fields": [
+                        {
+                          "name": "code",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "aw_result:27"
+                              },
+                              "field": "error"
+                            },
+                            "field": "code"
+                          }
+                        },
+                        {
+                          "name": "message",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "aw_result:27"
+                              },
+                              "field": "error"
+                            },
+                            "field": "message"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 8082,
+                    "end": 8220
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 8229,
+                    "end": 8236
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 7918,
+            "end": 8244
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_saved:28",
+            "name": "saved",
+            "type": "data:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 8257,
+              "end": 8277
+            }
+          },
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "aw_result:27"
+            },
+            "field": "value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8251,
+            "end": 8278
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_committed:4",
+          "value": {
+            "kind": "tagged",
+            "type": "data:4",
+            "tag": "some",
+            "payload": {
+              "kind": "record",
+              "type": "data:3",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_saved:28"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8285,
+            "end": 8337
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftTitle:6",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "v_saved:28"
+            },
+            "field": "title"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8344,
+            "end": 8378
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftPriority:8",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "v_saved:28"
+            },
+            "field": "priority"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8385,
+            "end": 8425
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftStatus:10",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "v_saved:28"
+            },
+            "field": "status"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8432,
+            "end": 8468
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "detail"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8475,
+            "end": 8500
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "saved",
+            "payload": {
+              "kind": "record",
+              "type": "data:6",
+              "fields": [
+                {
+                  "name": "summary",
+                  "value": {
+                    "kind": "call",
+                    "fn": "fn_formatRecordBanner:21",
+                    "args": [
+                      {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_saved:28"
+                        },
+                        "field": "id"
+                      },
+                      {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_saved:28"
+                        },
+                        "field": "title"
+                      },
+                      {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_saved:28"
+                        },
+                        "field": "priority"
+                      },
+                      {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "v_saved:28"
+                        },
+                        "field": "status"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8507,
+            "end": 8650
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_reload:29",
+        "name": "reload",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 8700,
+          "end": 8883
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "prop:recordId"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_mode:2",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "idle"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 8763,
+                "end": 8785
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_feedback:12",
+              "value": {
+                "kind": "tagged",
+                "type": "data:7",
+                "tag": "none",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:1",
+                  "fields": []
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 8794,
+                "end": 8830
+              }
+            },
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                "start": 8839,
+                "end": 8846
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8717,
+            "end": 8854
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_load:23",
+          "effect": "start",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8861,
+            "end": 8877
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:recordId"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_beginEdit:30",
+        "name": "beginEdit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 8932,
+          "end": 9023
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "editing"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8949,
+            "end": 8974
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 8981,
+            "end": 9017
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_updateDraft:31",
+        "name": "updateDraft",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 9089,
+          "end": 9351
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_title",
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9095,
+            "end": 9108
+          }
+        },
+        {
+          "id": "p_1_priority",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9110,
+            "end": 9126
+          }
+        },
+        {
+          "id": "p_2_status",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9128,
+            "end": 9142
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_draftTitle:6",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_title"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9157,
+            "end": 9184
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftPriority:8",
+          "value": {
+            "kind": "ref",
+            "id": "p_1_priority"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9193,
+            "end": 9226
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_draftStatus:10",
+          "value": {
+            "kind": "ref",
+            "id": "p_2_status"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9235,
+            "end": 9264
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "editing"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9273,
+            "end": 9298
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9307,
+            "end": 9343
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_submitSave:32",
+        "name": "submitSave",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 9407,
+          "end": 9927
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_title:33",
+            "name": "title",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 9430,
+              "end": 9457
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_draftTitle:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9424,
+            "end": 9458
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_priority:34",
+            "name": "priority",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 9471,
+              "end": 9504
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_draftPriority:8"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9465,
+            "end": 9505
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_status:35",
+            "name": "status",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 9518,
+              "end": 9547
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_draftStatus:10"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9512,
+            "end": 9548
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_check:36",
+            "name": "check",
+            "type": "data:8",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+              "start": 9561,
+              "end": 9613
+            }
+          },
+          "value": {
+            "kind": "call",
+            "fn": "fn_validateRecordDraft:15",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "v_title:33"
+              },
+              {
+                "kind": "ref",
+                "id": "v_priority:34"
+              },
+              {
+                "kind": "ref",
+                "id": "v_status:35"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9555,
+            "end": 9614
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "v_check:36"
+          },
+          "cases": [
+            {
+              "tag": "invalid",
+              "body": [
+                {
+                  "kind": "set",
+                  "target": "st_mode:2",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "editing"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 9661,
+                    "end": 9686
+                  }
+                },
+                {
+                  "kind": "set",
+                  "target": "st_feedback:12",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:7",
+                    "tag": "validation_error",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:5",
+                      "fields": [
+                        {
+                          "name": "code",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "v_check:36"
+                            },
+                            "field": "code"
+                          }
+                        },
+                        {
+                          "name": "message",
+                          "value": {
+                            "kind": "field",
+                            "value": {
+                              "kind": "ref",
+                              "id": "v_check:36"
+                            },
+                            "field": "message"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 9695,
+                    "end": 9824
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+                    "start": 9833,
+                    "end": 9840
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "valid",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9621,
+            "end": 9848
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_save:26",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "prop",
+              "id": "prop:recordId"
+            },
+            {
+              "kind": "ref",
+              "id": "v_title:33"
+            },
+            {
+              "kind": "ref",
+              "id": "v_priority:34"
+            },
+            {
+              "kind": "ref",
+              "id": "v_status:35"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 9855,
+            "end": 9921
+          }
+        }
+      ],
+      "dependencies": [
+        "st_draftTitle:6",
+        "st_draftPriority:8",
+        "st_draftStatus:10",
+        "prop:recordId"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_cancelPending:37",
+        "name": "cancelPending",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 9984,
+          "end": 10130
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_load:23",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10001,
+            "end": 10018
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_save:26",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10025,
+            "end": 10042
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_mode:2",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "cancelled"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10049,
+            "end": 10076
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_feedback:12",
+          "value": {
+            "kind": "tagged",
+            "type": "data:7",
+            "tag": "cancelled",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10083,
+            "end": 10124
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_mode:38",
+        "name": "proj_mode",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10200,
+          "end": 10204
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_mode:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_mode:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10200,
+            "end": 10204
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_committed:39",
+        "name": "proj_committed",
+        "type": "data:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10241,
+          "end": 10250
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_committed:4"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_committed:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10241,
+            "end": 10250
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_draftTitle:40",
+        "name": "proj_draftTitle",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10288,
+          "end": 10298
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_draftTitle:6"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_draftTitle:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10288,
+            "end": 10298
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_draftPriority:41",
+        "name": "proj_draftPriority",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10339,
+          "end": 10352
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_draftPriority:8"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_draftPriority:8"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10339,
+            "end": 10352
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_draftStatus:42",
+        "name": "proj_draftStatus",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10391,
+          "end": 10402
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_draftStatus:10"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_draftStatus:10"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10391,
+            "end": 10402
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_feedback:43",
+        "name": "proj_feedback",
+        "type": "data:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10438,
+          "end": 10446
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_feedback:12"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_feedback:12"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10438,
+            "end": 10446
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:44",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10964,
+          "end": 10989
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_statusLabel:18"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 10964,
+            "end": 10989
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_statusLabel:18"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_load:23",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 6773,
+        "end": 7545
+      }
+    },
+    {
+      "fn": "tsk_save:26",
+      "policy": "serial",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 7565,
+        "end": 8657
+      }
+    }
+  ],
+  "created": [
+    "act_reload:29"
+  ],
+  "projections": [
+    {
+      "name": "mode",
+      "fn": "proj_mode:38"
+    },
+    {
+      "name": "committed",
+      "fn": "proj_committed:39"
+    },
+    {
+      "name": "draftTitle",
+      "fn": "proj_draftTitle:40"
+    },
+    {
+      "name": "draftPriority",
+      "fn": "proj_draftPriority:41"
+    },
+    {
+      "name": "draftStatus",
+      "fn": "proj_draftStatus:42"
+    },
+    {
+      "name": "feedback",
+      "fn": "proj_feedback:43"
+    },
+    {
+      "name": "draftValidation",
+      "fn": "drv_draftValidation:14"
+    },
+    {
+      "name": "canSave",
+      "fn": "drv_canSave:16"
+    },
+    {
+      "name": "workspaceSelected",
+      "fn": "drv_workspaceSelected:17"
+    },
+    {
+      "name": "statusLabel",
+      "fn": "drv_statusLabel:18"
+    }
+  ],
+  "actions": [
+    {
+      "name": "reload",
+      "fn": "act_reload:29"
+    },
+    {
+      "name": "beginEdit",
+      "fn": "act_beginEdit:30"
+    },
+    {
+      "name": "updateDraft",
+      "fn": "act_updateDraft:31"
+    },
+    {
+      "name": "submitSave",
+      "fn": "act_submitSave:32"
+    },
+    {
+      "name": "cancelPending",
+      "fn": "act_cancelPending:37"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:44",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 10964,
+          "end": 10989
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+      "start": 10936,
+      "end": 10991
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "activeTab",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "rowCount",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "screen",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        },
+        {
+          "name": "selectedId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 557,
+            "end": 616
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 557,
+        "end": 616
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5505,
+        "end": 5607
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        },
+        {
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5505,
+        "end": 5607
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5505,
+        "end": 5607
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "none",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        },
+        {
+          "tag": "some",
+          "payload": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5505,
+            "end": 5607
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5505,
+        "end": 5607
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5909,
+        "end": 6006
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "summary",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5909,
+        "end": 6006
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "cancelled",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "tag": "load_error",
+          "payload": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "tag": "none",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "tag": "save_error",
+          "payload": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "tag": "saved",
+          "payload": "data:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        },
+        {
+          "tag": "validation_error",
+          "payload": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 5909,
+            "end": 6006
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 5909,
+        "end": 6006
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "invalid",
+          "payload": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6037,
+            "end": 6195
+          }
+        },
+        {
+          "tag": "valid",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 6037,
+            "end": 6195
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 6037,
+        "end": 6195
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "data:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1655,
+            "end": 1849
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 1655,
+        "end": 1849
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1655,
+            "end": 1849
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1655,
+            "end": 1849
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+        "start": 1655,
+        "end": 1849
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "WORKSPACE_CTX",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 557,
+          "end": 616
+        }
+      },
+      "debugName": "c45-workspace-context",
+      "exportName": "WORKSPACE_CTX"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadRecord",
+        "name": "loadRecord",
+        "type": "data:10",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 1655,
+          "end": 1849
+        }
+      },
+      "name": "app.load-record",
+      "params": [
+        {
+          "id": "p0",
+          "name": "recordId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1670,
+            "end": 1686
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    },
+    {
+      "binding": {
+        "id": "saveRecord",
+        "name": "saveRecord",
+        "type": "data:10",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+          "start": 1871,
+          "end": 2120
+        }
+      },
+      "name": "app.save-record",
+      "params": [
+        {
+          "id": "p0",
+          "name": "recordId",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1889,
+            "end": 1905
+          }
+        },
+        {
+          "id": "p1",
+          "name": "title",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1907,
+            "end": 1920
+          }
+        },
+        {
+          "id": "p2",
+          "name": "priority",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1922,
+            "end": 1938
+          }
+        },
+        {
+          "id": "p3",
+          "name": "status",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
+            "start": 1940,
+            "end": 1954
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": []
+}
