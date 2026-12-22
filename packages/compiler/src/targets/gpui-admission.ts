@@ -103,7 +103,8 @@ function connectionReason({ scope, event, payload, response }: EventConnection) 
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
 
-/** Without a shared family module, a role no part here claims would always be found empty. */
+/** A private family is found only inside its module, so a lookup needs both its root and the
+ * role there. */
 function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
   const claimed = new Set(
@@ -114,11 +115,12 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
     )
   );
   const admit = (body: string, family: string, role: string, source: SourceSpan) => {
-    if (shared?.has(family) || claimed.has(`${family} ${role}`)) return;
+    const missing = [role, 'root'].find((name) => !claimed.has(`${family} ${name}`));
+    if (shared?.has(family) || missing === undefined) return;
     reject(
       'host-lowering',
       source,
-      `GPUI: no part in this module claims the role ${role}. Compile the family as a shared module to find parts of other modules.`,
+      `GPUI: no part in this module claims the role ${missing}. Compile the family as a shared module to find parts of other modules.`,
       [body, family]
     );
   };
@@ -131,8 +133,13 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
           admit(body.id, cap.meta.family, role, source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
-        if (cap === 'anatomy' && op === 'partsOf')
-          admit(body.id, text(args[0]), text(args[1]), source ?? body.source);
+        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf'))
+          admit(
+            body.id,
+            text(args[0]),
+            op === 'partsOf' ? text(args[1]) : 'root',
+            source ?? body.source
+          );
   }
 }
 

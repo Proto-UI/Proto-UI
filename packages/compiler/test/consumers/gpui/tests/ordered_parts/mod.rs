@@ -1,8 +1,14 @@
 //! Parts of one anatomy family: drawn order, membership, the nearest root and failed lookups.
 //! The list and its rows run once from separate modules and once from a single module.
 
-use gpui::{div, prelude::*, px, AnyElement, AnyView, Context, Entity, StyleRefinement, TestAppContext, Window};
-use std::{cell::{Cell, RefCell}, rc::Rc};
+use gpui::{
+    div, prelude::*, px, AnyElement, AnyView, Context, Entity, StyleRefinement, TestAppContext,
+    Window,
+};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 /// The rows a list draws; cached views are redrawn only when they change.
 #[derive(Default)]
@@ -34,7 +40,7 @@ macro_rules! ordered_parts {
     ($name:ident, $list:ident, $row:ident, $within:expr) => {
         mod $name {
             use super::*;
-            use generated_gpui_consumer::{
+            use generated_gpui_consumer::ordered_parts::{
                 $list::{self as list, List, ListProps},
                 $row::{self as row, Row, RowProps},
             };
@@ -45,31 +51,58 @@ macro_rules! ordered_parts {
                 within(scope)
             }
 
-            fn new_list(cx: &mut TestAppContext, scope: &list::ContextScope) -> (Entity<List>, Shown) {
+            fn new_list(
+                cx: &mut TestAppContext,
+                scope: &list::ContextScope,
+            ) -> (Entity<List>, Shown) {
                 let shown = Shown::default();
                 let content = shown.clone();
-                let list = cx.update(|app| List::mount(ListProps::new(), scope, app)).ok().unwrap();
+                let list = cx
+                    .update(|app| List::mount(ListProps::new(), scope, app))
+                    .ok()
+                    .unwrap();
                 list.update(cx, |list, cx| {
                     list.set_content(move |_, _| content.draw(), cx)
                 });
                 (list, shown)
             }
 
-            fn new_row(cx: &mut TestAppContext, label: &str, scope: &row::ContextScope) -> Entity<Row> {
-                let props = RowProps { label: label.into() };
+            fn new_row(
+                cx: &mut TestAppContext,
+                label: &str,
+                scope: &row::ContextScope,
+            ) -> Entity<Row> {
+                let props = RowProps {
+                    label: label.into(),
+                };
                 cx.update(|app| Row::mount(props, scope, app)).ok().unwrap()
             }
 
-            fn show(cx: &mut TestAppContext, list: &Entity<List>, shown: &Shown, rows: &[&Entity<Row>]) {
-                *shown.views.borrow_mut() = rows.iter().map(|row| AnyView::from((*row).clone())).collect();
+            fn show(
+                cx: &mut TestAppContext,
+                list: &Entity<List>,
+                shown: &Shown,
+                rows: &[&Entity<Row>],
+            ) {
+                *shown.views.borrow_mut() = rows
+                    .iter()
+                    .map(|row| AnyView::from((*row).clone()))
+                    .collect();
                 list.update(cx, |_, cx| cx.notify());
                 cx.run_until_parked();
             }
 
             /// Enabled rows, the first of them, and the place of `label` among them.
-            fn survey(cx: &mut TestAppContext, list: &Entity<List>, label: &str) -> (f64, String, f64) {
+            fn survey(
+                cx: &mut TestAppContext,
+                list: &Entity<List>,
+                label: &str,
+            ) -> (f64, String, f64) {
                 list.update(cx, |list, cx| {
-                    assert_eq!(list.actions(cx).survey(label.into()), ActionOutcome::Committed);
+                    assert_eq!(
+                        list.actions(cx).survey(label.into()),
+                        ActionOutcome::Committed
+                    );
                     let seen = list.projection();
                     (seen.count(), seen.first().into(), seen.place())
                 })
@@ -90,7 +123,9 @@ macro_rules! ordered_parts {
                 let [c, a, b] = ["c", "a", "b"].map(|label| new_row(cx, label, &scope));
                 let view = list.clone();
                 let window = cx.add_window(|_, _| Surface(vec![view.into()]));
-                let changes = |cx: &mut TestAppContext| list.read_with(cx, |list, _| list.projection().changes());
+                let changes = |cx: &mut TestAppContext| {
+                    list.read_with(cx, |list, _| list.projection().changes())
+                };
                 show(cx, &list, &shown, &[&a, &b, &c]);
                 assert_eq!(survey(cx, &list, "c"), (3., "a".into(), 2.));
                 assert_eq!(changes(cx), 1.);
@@ -119,9 +154,15 @@ macro_rules! ordered_parts {
                 assert_eq!(changes(cx), 4.);
 
                 show(cx, &list, &shown, &[&a]);
-                window.update(cx, |_, window, _| window.remove_window()).unwrap();
+                window
+                    .update(cx, |_, window, _| window.remove_window())
+                    .unwrap();
                 cx.run_until_parked();
-                assert_eq!(survey(cx, &list, "a").0, 0., "a closed window draws no part");
+                assert_eq!(
+                    survey(cx, &list, "a").0,
+                    0.,
+                    "a closed window draws no part"
+                );
             }
 
             #[gpui::test]
@@ -139,7 +180,9 @@ macro_rules! ordered_parts {
                 assert_eq!(survey(cx, &outer, "b"), (1., "a".into(), -1.));
                 assert_eq!(survey(cx, &inner, "b"), (1., "b".into(), 0.));
 
-                b.update(cx, |row, cx| row.rebind(&within(&outer_scope), cx)).ok().unwrap();
+                b.update(cx, |row, cx| row.rebind(&within(&outer_scope), cx))
+                    .ok()
+                    .unwrap();
                 cx.run_until_parked();
                 assert_eq!(survey(cx, &outer, "b"), (2., "a".into(), 1.));
                 assert_eq!(survey(cx, &inner, "b").0, 0.);
@@ -156,13 +199,24 @@ macro_rules! ordered_parts {
                 let pick = |cx: &mut TestAppContext, index: f64| {
                     list.update(cx, |list, cx| {
                         let outcome = list.actions(cx).pick(index);
-                        (outcome, list.projection().first().to_owned(), list.projection().count())
+                        (
+                            outcome,
+                            list.projection().first().to_owned(),
+                            list.projection().count(),
+                        )
                     })
                 };
                 for index in [1., -1., 0.5, f64::NAN] {
                     let (outcome, first, count) = pick(cx, index);
-                    let failed = ActionOutcome::Failed(SegmentFailure { reason: "missing-anatomy-part", ..failure(outcome) });
-                    assert_eq!((outcome, first.as_str(), count), (failed, "", 1.), "{index}");
+                    let failed = ActionOutcome::Failed(SegmentFailure {
+                        reason: "missing-anatomy-part",
+                        ..failure(outcome)
+                    });
+                    assert_eq!(
+                        (outcome, first.as_str(), count),
+                        (failed, "", 1.),
+                        "{index}"
+                    );
                 }
                 assert_eq!(pick(cx, 0.), (ActionOutcome::Committed, "a".into(), -1.));
 

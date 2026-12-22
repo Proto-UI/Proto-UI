@@ -29,27 +29,42 @@ const both = [
   'brutalist/text/root',
   'shadcn/style-scope/scope04',
 ];
+const gpui = [
+  ...both,
+  'base/async-region/root',
+  'base/checkbox/indicator',
+  'base/scroll-area/root',
+  'base/scroll-area/scrollbar',
+  'base/scroll-area/thumb',
+  'base/switch/thumb',
+  'base/tabs/indicator',
+  'brutalist/scroll-area/root',
+  'brutalist/scroll-area/scrollbar',
+  'duostrap/scroll-area/root',
+  'duostrap/scroll-area/scrollbar',
+  'duostrap/tabs/indicator',
+  'liquid-glass/scroll-area/root',
+  'liquid-glass/tabs/indicator',
+  'shadcn/scroll-area/root',
+  'shadcn/tabs/indicator',
+];
 const targets = {
   gpui: {
     emit: emitGpui,
+    compiles: gpui,
+  },
+  // A root that looks up its parts needs the family as a module they all name.
+  'gpui with shared families': {
+    emit: (component) =>
+      emitGpui(component, {
+        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+      }),
     compiles: [
-      ...both,
-      'base/async-region/root',
-      'base/checkbox/indicator',
-      'base/scroll-area/root',
-      'base/scroll-area/scrollbar',
-      'base/scroll-area/thumb',
-      'base/switch/thumb',
-      'base/tabs/indicator',
-      'brutalist/scroll-area/root',
-      'brutalist/scroll-area/scrollbar',
-      'duostrap/scroll-area/root',
-      'duostrap/scroll-area/scrollbar',
-      'duostrap/tabs/indicator',
-      'liquid-glass/scroll-area/root',
-      'liquid-glass/tabs/indicator',
-      'shadcn/scroll-area/root',
-      'shadcn/tabs/indicator',
+      ...gpui,
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/root`
+      ),
+      'base/tabs/root',
     ],
   },
   flutter: {

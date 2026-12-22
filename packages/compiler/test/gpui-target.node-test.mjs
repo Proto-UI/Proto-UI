@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
-import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -29,6 +29,7 @@ import {
   authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
+  authoredParts,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
@@ -920,6 +921,26 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // A list and its rows, from separate modules that share the family and from one module.
+  const [list, row, rows] = ['List', 'Row', 'default'].map((name) => {
+    const produced = authoredParts(name);
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    return produced.component;
+  });
+  const [{ id: family }] = list.families;
+  const shared = new Map([[family, 'crate::ordered_parts::family']]);
+  writeFileSync(
+    join(crate, 'src', 'ordered_parts.rs'),
+    Object.entries({
+      family: emitGpuiDeclaration(row, family),
+      list_part: emitGpui(list, { shared }),
+      row_part: emitGpui(row, { shared }),
+      rows: emitGpui(rows),
+    })
+      .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1027,6 +1048,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
+    ...['separate_modules', 'one_module'].flatMap((form) =>
+      [
+        'lookups_follow_the_drawn_order_and_the_committed_states',
+        'a_part_belongs_to_the_nearest_root_and_follows_a_new_scope',
+        'a_failed_lookup_ends_the_action_without_a_commit',
+        'a_new_part_among_cached_views_gets_its_own_place',
+      ].map((name) => new RegExp(`^test ordered_parts::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
+    ),
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,

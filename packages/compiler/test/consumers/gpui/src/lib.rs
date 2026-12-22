@@ -44,6 +44,7 @@ pub mod native_panel_b;
 pub mod native_styled_panel;
 pub mod observer_probe;
 pub mod observer_task;
+pub mod ordered_parts;
 pub mod pair_reader;
 pub mod policy_reader;
 pub mod press_probe;

@@ -73,7 +73,18 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+### GPUI registers only parts that a module looks up
+
+On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+
+Where a role is looked up, the root owns one GPUI entity with that role's parts. A part joins the nearest root while a window draws it, so the order is the drawn order. A created hook sees no parts yet, and the first frame announces a change. States follow each commit without a new frame. A failed lookup ends the action as `Failed`, before it publishes anything. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
+
+A family is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. Every module that takes part has to get the same path. GPUI reports `host-lowering` at the source of:
+
+- a lookup in a private family without both the root and the role in its module
+- a lookup outside an action or task
+- a call on another part, or `focusSelf`
+- a structured state in a shared family
 
 ## Native controls and owned timeouts
 
@@ -98,7 +109,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
 
-**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there have to be compiled into one module. An anatomy family is private in the same way: on GPUI no other module can find a part, and Flutter rejects the claim.
+**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there that read each other's Context have to be compiled into one module. The project build does not pass `shared` to GPUI yet, so a root that looks up parts from other files is diagnosed there. Flutter rejects the claim of an anatomy family.
 
 ### Scroll and other geometry
 

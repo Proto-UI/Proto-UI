@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { authoredParts } from './fixtures/authoring-source.mjs';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { PartParticipant } from '@proto.ui/compiler/support/anatomy';
@@ -331,20 +332,30 @@ test('the shared receiver rejects malformed declarations, foreign operands and p
   }
 });
 
-test('GPUI prints no registration for a role its module never looks up and rejects a lookup at its claim', () => {
-  const unit = checked(original, 'Group');
-  const c = claim(unit);
-  assert.throws(
-    () => emitGpui(unit),
-    (err) => {
-      assert.equal(err.code, 'host-lowering', err.message);
-      assert.deepEqual(err.source, c.source);
-      assert.ok(err.bindings.includes(unit.id));
-      assert.match(err.message, /anatomy/);
-      return true;
-    }
-  );
+test('GPUI prints no registration for a role its module never looks up', () => {
   const alone = checked(original, 'Indicator');
   assert.equal(claims(alone).length, 1);
   assert.equal(emitGpui(alone), emitGpui({ ...alone, capabilities: [] }));
+});
+
+test('GPUI rejects a lookup of parts that only another module can hold, unless the family is shared', () => {
+  const lookup = {
+    List: [(body) => claim(body).meta.subscriptions[0].source, 'row'],
+    Row: [(body) => edge(body, 'indexOfSelf').source, 'root'],
+  };
+  for (const [name, [source, role]] of Object.entries(lookup)) {
+    const { component } = authoredParts(name);
+    assert.throws(
+      () => emitGpui(component),
+      (err) => {
+        assert.equal(err.code, 'host-lowering', err.message);
+        assert.deepEqual(err.source, source(component));
+        assert.match(err.message, new RegExp(`no part in this module claims the role ${role}`));
+        return true;
+      }
+    );
+    const shared = new Map([[component.families[0].id, 'crate::family']]);
+    assert.match(emitGpui(component, { shared }), /crate::family::RowPart/);
+  }
+  assert.doesNotMatch(emitGpui(authoredParts('default').component), /crate::/);
 });

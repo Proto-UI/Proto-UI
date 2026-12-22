@@ -192,3 +192,12 @@ export function authoredHostBinding(name) {
     name
   );
 }
+
+/** The default export is the component that holds the list and a row in one module. */
+export function authoredParts(name) {
+  return compileSource(
+    new URL('./authoring-parts/rows.proto.ts.txt', import.meta.url),
+    name === 'default' ? 'Rows' : name,
+    name
+  );
+}

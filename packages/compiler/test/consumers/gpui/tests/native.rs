@@ -19,6 +19,7 @@ mod lifecycle_probe;
 mod native_button;
 mod native_inputs;
 mod public_action_values;
+mod ordered_parts;
 mod pair_source;
 mod resumed_failure;
 mod scoped_mount;
