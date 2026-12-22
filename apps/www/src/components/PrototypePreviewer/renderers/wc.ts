@@ -109,6 +109,8 @@ export function renderDemoNodeWc(
     compiledWcAssociations.set(el, resolvedAssociations);
     if (node.prototypeId === 'brutalist-card-root') {
       attachCardDensityBridge(el, 'brutalist-card-density', node.props ?? {});
+    } else if (node.prototypeId === 'shadcn-card-root') {
+      attachCardDensityBridge(el, 'shadcn-card-density-04', node.props ?? {});
     }
     applyCompiledPreviewWcProps(
       el,

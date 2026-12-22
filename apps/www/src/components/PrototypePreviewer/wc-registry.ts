@@ -109,6 +109,16 @@ const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
+const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
+const SHADCN_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS, 'styleProfile'] as const;
+const SHADCN_CARD_ROOT_PROP_KEYS = ['styleProfile', 'size'] as const;
+const SHADCN_INPUT_SHELL_PROP_KEYS = [
+  'styleProfile',
+  'focusVisible',
+  'disabled',
+  'invalid',
+  'focusIndicator',
+] as const;
 const BADGE_PROP_KEYS = ['tone'] as const;
 const CARD_ROOT_PROP_KEYS = ['size'] as const;
 const CARD_DIVIDER_PROP_KEYS = ['divider'] as const;
@@ -288,17 +298,17 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   },
   'shadcn-card-root': {
     ctor: ShadcnCardRoot,
-    propKeys: CARD_ROOT_PROP_KEYS,
+    propKeys: SHADCN_CARD_ROOT_PROP_KEYS,
     defaultDisplay: 'block',
   },
   'shadcn-input-shell-root': {
     ctor: ShadcnInputShellRoot,
-    propKeys: EMPTY_PROP_KEYS,
+    propKeys: SHADCN_INPUT_SHELL_PROP_KEYS,
     defaultDisplay: 'block',
   },
   'shadcn-image-root': {
     ctor: ShadcnImageRoot,
-    propKeys: IMAGE_PROP_KEYS,
+    propKeys: SHADCN_IMAGE_PROP_KEYS,
     defaultDisplay: 'inline-block',
     exposeReadKeys: ['source', 'loadingStatus', 'fit'],
   },
@@ -322,7 +332,7 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   },
   'liquid-glass-image-root': {
     ctor: LiquidGlassImageRoot,
-    propKeys: IMAGE_PROP_KEYS,
+    propKeys: LIQUID_GLASS_IMAGE_PROP_KEYS,
     defaultDisplay: 'inline-block',
     exposeReadKeys: ['source', 'loadingStatus', 'fit'],
   },
