@@ -17,12 +17,13 @@
 //  - two simultaneously mounted owners on each target alternate two longer traces that
 //    reach every action branch, checking owner isolation after every single action.
 import assert from 'node:assert/strict';
+import { allSequences } from './fixtures/operation-sequences.mjs';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -210,17 +211,6 @@ function readSnapshot(handle) {
   };
 }
 
-function allSequences(alphabet, maxLength) {
-  const traces = [];
-  const visit = (prefix) => {
-    traces.push(prefix);
-    if (prefix.length === maxLength) return;
-    for (const op of alphabet) visit([...prefix, op]);
-  };
-  visit([]);
-  return traces;
-}
-
 function traceLabel(index, trace) {
   return `trace ${index} [${trace.map((op) => op.label).join(', ')}]`;
 }
@@ -250,23 +240,6 @@ async function compileFixture(t) {
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   assert.deepEqual(validateComponent(produced.component), []);
   return produced.component;
-}
-
-function loadModule(sourceText, dependencies) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 const EMITTERS = {

@@ -29,6 +29,8 @@ The remaining static readers must agree about what a binding holds, which body a
 
 A differential row marked `debt` records an unresolved outcome. A repair removes that mark only when the behavior passes. A silent-wrong-output fix includes a discriminating case that fails before the repair and passes afterward.
 
+Tests share their helpers in `packages/compiler/test/fixtures`. [`loadGenerated`](../../packages/compiler/test/fixtures/load-generated.mjs) runs generated TypeScript for every Web target. Import a helper from there instead of copying it into a test file.
+
 `pnpm check:compiler-gates` runs the local architecture and differential gates. The pre-commit hook invokes them for compiler and review-rule changes; missing or stale imported packages are built first. Additional focused host tests follow the affected behavior. Timing depends on whether those dependencies already exist.
 
 ## R1: read a value through its binding, never choose it by its type
