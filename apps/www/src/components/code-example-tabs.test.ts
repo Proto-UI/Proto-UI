@@ -13,11 +13,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function fixture(prefix = '') {
+function fixture(prefix = '', options: { host?: boolean } = {}) {
   const root = document.createElement('section');
   root.dataset.codeExample = '';
   root.innerHTML = `
-    <div data-code-toolbar><div role="tablist" aria-label="Host">
+    <div data-code-toolbar><div role="tablist" aria-label="Host"${options.host === false ? '' : ' data-code-host-tabs'}>
       <button id="${prefix}a" role="tab" aria-selected="true">React</button>
       <button id="${prefix}b" role="tab" aria-selected="false">Web Components</button>
     </div></div>
@@ -187,6 +187,53 @@ describe('CodeExample real legacy Tabs enhancement', () => {
       .querySelector('[data-code-example-tabs-projection]')!
       .dispatchEvent(new CustomEvent('valueChange', { detail: { value: '1' } }));
     expect(changes).toEqual([1]);
+  });
+
+  it('projects standard default Tabs that wrap without scrolling for file strips', () => {
+    const { root, list, tabs, panels } = fixture('', { host: false });
+    const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
+    projections.push(projection);
+    const projectedList = root.querySelector<HTMLElement>('[data-code-example-tablist="file"]')!;
+    expect(projectedList).not.toBeNull();
+    expect(projectedList.getAttribute('role')).toBe('tablist');
+    expect(projectedList.getAttribute('data-pui-style')).toContain('bg-muted');
+    expect(projectedList.style.overflowX).not.toBe('auto');
+    expect(projectedList.style.overflowY).not.toBe('auto');
+    expect(projectedList.style.flexWrap).toBe('wrap');
+    expect(projectedList.style.height).toBe('auto');
+    const projectedTabs = [...projectedList.querySelectorAll<HTMLElement>('[role="tab"]')];
+    for (const trigger of projectedTabs) {
+      expect(trigger.style.flex).not.toBe('none');
+      expect(Number.parseFloat(trigger.style.minWidth)).toBe(0);
+      expect(trigger.style.whiteSpace).toBe('normal');
+      expect(trigger.style.minHeight).toBe('');
+    }
+  });
+
+  it('never measures reveal geometry or moves scroll offsets for file strips on select or focus', async () => {
+    const clock = frameClock();
+    const { root, list, tabs, panels } = fixture('', { host: false });
+    const owner = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
+    projections.push(owner);
+    clock.frame();
+    const projectedList = root.querySelector<HTMLElement>('[data-code-example-tablist="file"]')!;
+    const triggers = [...projectedList.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const viewportRead = vi
+      .spyOn(projectedList, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(10, 20, 100, 32));
+    const targetReads = triggers.map((trigger, index) =>
+      vi
+        .spyOn(trigger, 'getBoundingClientRect')
+        .mockImplementation(() => new DOMRect(10 + index * 200, 20, 100, 26))
+    );
+    owner.select(1);
+    await Promise.resolve();
+    clock.frame();
+    triggers[1]!.focus();
+    expect(viewportRead).not.toHaveBeenCalled();
+    for (const read of targetReads) expect(read).not.toHaveBeenCalled();
+    expect(projectedList.scrollLeft).toBe(0);
+    expect(projectedList.scrollTop).toBe(0);
   });
 });
 
