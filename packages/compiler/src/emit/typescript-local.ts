@@ -2133,7 +2133,6 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
-    const hitParticipationCap = capabilityOf(ir.capabilities, 'hitParticipation');
     const positioningCap = capabilityOf(ir.capabilities, 'positioning');
     const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
     const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
@@ -2143,13 +2142,14 @@ function lowerLocalBody({
     );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
-    let publishHitParticipation: ts.Identifier | undefined;
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
-    let attachHitParticipation:
-      | ((root: string, signal: string) => readonly ts.Statement[])
-      | undefined;
-    let commitHitParticipation: (() => readonly ts.Statement[]) | undefined;
+    /** Root controllers that follow one value: attached per view, then synced after each commit. */
+    const rootSyncs: {
+      publish?: ts.Identifier;
+      attach(root: string, signal: string): readonly ts.Statement[];
+      commit(): readonly ts.Statement[];
+    }[] = [];
     let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
     let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
@@ -2426,53 +2426,76 @@ function lowerLocalBody({
         );
       };
     }
-    if (hitParticipationCap) {
+    const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
+    const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
+    for (const { cap, input, name, publisher, module, type, args } of [
+      {
+        cap: hitParticipation,
+        input: 'mode',
+        name: '$hit',
+        publisher: '$publishHit',
+        module: 'hit-participation',
+        type: 'HitParticipationTarget',
+        args: undefined,
+      },
+      {
+        cap: focusEntry,
+        input: 'disabled',
+        name: '$focusEntry',
+        publisher: '$publishFocusEntry',
+        module: 'focus-entry',
+        type: 'FocusEntryTarget',
+        args: ['strategy', 'fallback'].map((policy) => {
+          const value = focusEntry?.policies?.[policy];
+          return value ? f.createStringLiteral(value) : id('undefined');
+        }),
+      },
+    ]) {
+      if (!cap) continue;
       if (!host.viewCommit)
         reject(
           'host-lowering',
-          hitParticipationCap.source,
-          `${unit.description.name} host binding has no view-commit realization for hitParticipation.`,
+          cap.source,
+          `${unit.description.name} host binding has no view-commit realization for ${cap.kind}.`,
           [ir.id]
         );
       const viewCommit = host.viewCommit;
-      const hitName = names.take('$hit');
-      const hitTarget = id(hitName);
-      const hitClass = id(
-        imports.add('@proto.ui/compiler/support/hit-participation', 'HitParticipationTarget')
+      const target = id(names.take(name));
+      const targetClass = id(imports.add(`@proto.ui/compiler/support/${module}`, type));
+      body.push(
+        host.stable(target.text, f.createNewExpression(targetClass, undefined, args ?? []))
       );
-      body.push(host.stable(hitName, f.createNewExpression(hitClass, undefined, [])));
-      const modeInput = hitParticipationCap.inputs.find((input) => input.name === 'mode')!;
-      const hitReads = info.behaviors.get(modeInput.fn)!.readsInputs;
-      if (info.writtenFields.size > 0) {
-        publishHitParticipation = id(names.take('$publishHit'));
+      const fn = cap.inputs.find((item) => item.name === input)?.fn;
+      const sync = (environment: Environment) =>
+        fn ? [exprStmt(call(member(target, 'sync'), [read(fn, environment)]))] : [];
+      const readsInputs = fn !== undefined && info.behaviors.get(fn)!.readsInputs;
+      let publish: ts.Identifier | undefined;
+      if (fn && info.writtenFields.size > 0) {
+        publish = id(names.take(publisher));
         body.push(
           f.createFunctionDeclaration(
             undefined,
             undefined,
-            publishHitParticipation,
+            publish,
             undefined,
             [],
             f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(hitReads ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-            ])
+            block([...(readsInputs ? [variable(current, readOwner())] : []), ...sync(snapshot)])
           )
         );
       }
-      attachHitParticipation = (rootName, signalName) => [
-        exprStmt(call(member(hitTarget, 'attach'), [id(rootName), id(signalName)])),
-        ...(hitReads ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-      ];
-      commitHitParticipation = () =>
-        viewCommit.commit(
-          [],
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, rendered)]))],
-          undefined,
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, live)]))]
-        );
+      rootSyncs.push({
+        ...(publish ? { publish } : {}),
+        attach: (rootName, signalName) => [
+          exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
+          ...(readsInputs ? [variable(current, readOwner())] : []),
+          ...sync(snapshot),
+        ],
+        commit: () => (fn ? viewCommit.commit([], sync(rendered), undefined, sync(live)) : []),
+      });
     }
+    const publishRoot = (): ts.Statement[] =>
+      rootSyncs.flatMap(({ publish }) => (publish ? [exprStmt(call(publish))] : []));
     if (axisCap) {
       if (!host.viewCommit)
         reject(
@@ -2691,7 +2714,7 @@ function lowerLocalBody({
           ...publish(keys, values),
           ...synced,
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-          ...(publishHitParticipation ? [exprStmt(call(publishHitParticipation))] : []),
+          ...publishRoot(),
           ...provided.notify(keys),
         ];
         if (!observed.length) return [...provided.capture, ...commit];
@@ -3433,7 +3456,7 @@ function lowerLocalBody({
       );
     }
     if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
-    if (attachHitParticipation) viewGroups.push(...attachHitParticipation(root, signal));
+    for (const controller of rootSyncs) viewGroups.push(...controller.attach(root, signal));
     if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
     if (attachAxis) viewGroups.push(...attachAxis(root, signal));
     if (attachPresence) viewGroups.push(...attachPresence(root, signal));
@@ -3947,19 +3970,15 @@ function lowerLocalBody({
                       publish: (keys: readonly string[]) => [
                         ...syncNativeControl(keys),
                         ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                        ...(publishHitParticipation
-                          ? [exprStmt(call(publishHitParticipation))]
-                          : []),
+                        ...publishRoot(),
                         ...(provided?.notify(keys) ?? []),
                       ],
                     }
-                  : viewPublisher || publishHitParticipation || provided?.capture.length
+                  : viewPublisher || publishRoot().length || provided?.capture.length
                     ? {
                         publish: (keys: readonly string[]) => [
                           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                          ...(publishHitParticipation
-                            ? [exprStmt(call(publishHitParticipation))]
-                            : []),
+                          ...publishRoot(),
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
@@ -4116,7 +4135,7 @@ function lowerLocalBody({
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
     if (commitGeometry) body.push(...commitGeometry());
-    if (commitHitParticipation) body.push(...commitHitParticipation());
+    for (const controller of rootSyncs) body.push(...controller.commit());
     if (commitViewInputs) body.push(...commitViewInputs());
     if (commitAxis) body.push(...commitAxis());
     if (commitPresence) body.push(...commitPresence());
@@ -4402,6 +4421,7 @@ function lowerLocalBody({
           cap.kind === 'preferences' ||
           cap.kind === 'geometry' ||
           cap.kind === 'hitParticipation' ||
+          cap.kind === 'focusEntry' ||
           cap.kind === 'presence' ||
           cap.kind === 'positioning' ||
           cap.kind === 'focusScope' ||
