@@ -164,6 +164,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
   return {
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
+      ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),
       ...owns.map((role) => ({ name: role.slot, type: partsType(role.part) })),
       ...watches.map((_, i) => ({
         name: `watch_${i}`,
@@ -187,11 +188,16 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
             },
           ]
         : []),
+      ...(owns.length
+        ? [{ kind: 'let' as const, pat: rIdent('tree'), init: rCall('an::Tree::default') }]
+        : []),
       ...owns.map(
         ({ slot }): Stmt => ({
           kind: 'let',
           pat: rIdent(slot),
-          init: rMethod(cx, 'new', [closure(['_'], rCall('an::Parts::default'))]),
+          init: rMethod(cx, 'new', [
+            closure(['_'], rCall('an::Parts::new', [rBorrow(rPath('tree'))])),
+          ]),
         })
       ),
       ...watches.map(
@@ -204,6 +210,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
     ],
     inits: [
       ...(waits ? [{ name: 'after_frame' }] : []),
+      ...(owns.length ? [{ name: 'tree' }] : []),
       ...owns.map(({ slot }) => ({ name: slot })),
       ...watches.map((_, i) => ({ name: `watch_${i}` })),
     ],
@@ -265,12 +272,14 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           ]
         : []
     ),
-    wrap: (view: Expr): Expr =>
-      joins.reduce(
+    wrap: (view: Expr): Expr => {
+      const joined = joins.reduce(
         (element, join) =>
           rCall('an::part', [element, reach(join.role), rMethod(cx, 'entity_id'), state(join)]),
         view
-      ),
+      );
+      return owns.length ? rCall('an::root', [joined, rBorrow(rField(self, 'tree'))]) : joined;
+    },
     drawn: waits
       ? [stmt(rMethod(rField(self, 'after_frame'), 'drawn', [cx, rPath('Self::__pui_placed')]))]
       : [],

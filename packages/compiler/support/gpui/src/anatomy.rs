@@ -1,153 +1,283 @@
-//! The parts that joined one anatomy root, in the order its windows draw them. Every role is
-//! one entity of its own nominal part type, so a query reads values the parts published and
-//! never leases a part that is being updated.
+//! The parts that joined one anatomy root. Every role is one entity of its own nominal part
+//! type, so a query reads values the parts published and never leases a part being updated.
+//!
+//! The order is tree order, as far as GPUI shows it:
+//! - A part takes its place when its view is prepainted. That phase visits plain, cached and list
+//!   content in tree order. Layout does not count: cached and list content is laid out later, and
+//!   a list lays out a row only to measure it.
+//! - A deferred element is prepainted after everything else. It keeps its place beside the part
+//!   that was laid out next to it.
+//! - A frame does not show where the cached views are that it reused. It is trusted when each
+//!   part it drew is known, in the old order and inside its old bounds. Otherwise the next frame
+//!   draws all parts, and until then the old order stands.
+//! - Each window has its own places. Windows follow in the order in which they first drew a part.
 use gpui::{accesskit as ak, *};
-use std::{cell::Cell, collections::HashMap, mem, panic::Location, rc::Rc};
+use std::{
+    cell::{Cell, OnceCell, RefCell},
+    collections::{HashMap, HashSet},
+    mem,
+    panic::Location,
+    rc::Rc,
+};
 
 /// The members of a role, or their order, changed.
 pub struct PartsChanged;
 
-struct Member<P> {
-    owner: EntityId,
-    window: WindowId,
-    state: P,
+#[derive(Clone, Copy, PartialEq)]
+enum Step {
+    Laid(EntityId),
+    Drawn(EntityId, Bounds<Pixels>),
+    /// The root's own content is prepainted; what follows was deferred.
+    RootDone,
+}
+
+#[derive(Default)]
+struct Trace {
+    steps: Vec<Step>,
+    /// A role has read these steps, so the next one belongs to a new frame.
+    read: bool,
+}
+
+/// What the windows drew below one root since its roles last settled.
+#[derive(Clone, Default)]
+pub struct Tree(Rc<RefCell<HashMap<WindowId, Trace>>>);
+
+impl Tree {
+    fn record(&self, window: WindowId, step: Step) {
+        let mut traces = self.0.borrow_mut();
+        let trace = traces.entry(window).or_default();
+        if mem::take(&mut trace.read) {
+            trace.steps.clear();
+        }
+        trace.steps.push(step);
+    }
+}
+
+/// Parts in tree order, each with its bounds.
+fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, Bounds<Pixels>)> {
+    let done = steps.iter().position(|step| *step == Step::RootDone);
+    let (within, after) = steps.split_at(done.unwrap_or(steps.len()));
+    let drawn = |steps: &[Step]| -> Vec<(EntityId, Bounds<Pixels>)> {
+        let drawn = steps.iter().filter_map(|step| match step {
+            Step::Drawn(part, bounds) => Some((*part, *bounds)),
+            _ => None,
+        });
+        drawn.collect()
+    };
+    let placed = drawn(within);
+    let deferred = drawn(after);
+    let mut seen = HashSet::new();
+    let mut order = Vec::with_capacity(placed.len() + deferred.len());
+    let mut push = |part: (EntityId, Bounds<Pixels>)| {
+        if joined(part.0) && seen.insert(part.0) {
+            order.push(part);
+        }
+    };
+    if deferred.is_empty() {
+        placed.into_iter().for_each(&mut push);
+        return order;
+    }
+    // The placed part laid out next to each one: the following, or else the preceding one.
+    let known: HashSet<_> = placed.iter().map(|(part, _)| *part).collect();
+    let mut beside: HashMap<EntityId, (EntityId, bool)> = HashMap::new();
+    let mut scan = |steps: &mut dyn Iterator<Item = &Step>, before: bool| {
+        let mut near = None;
+        for step in steps {
+            match step {
+                Step::Laid(part) if known.contains(part) => near = Some(*part),
+                Step::Laid(part) => {
+                    if let Some(near) = near {
+                        beside.entry(*part).or_insert((near, before));
+                    }
+                }
+                _ => near = None,
+            }
+        }
+    };
+    scan(&mut within.iter().rev(), true);
+    scan(&mut within.iter(), false);
+    // Cached and list content of a deferred element follows what was drawn with it.
+    let mut anchors: Vec<_> = deferred
+        .iter()
+        .map(|(part, _)| beside.get(part).copied())
+        .collect();
+    let mut last = anchors.iter().flatten().next().copied();
+    for anchor in &mut anchors {
+        last = anchor.or(last);
+        *anchor = last;
+    }
+    let mut groups: HashMap<Option<(EntityId, bool)>, Vec<_>> = HashMap::new();
+    for (part, anchor) in deferred.into_iter().zip(anchors) {
+        groups.entry(anchor).or_default().push(part);
+    }
+    for part in placed {
+        let mut group = |before| groups.remove(&Some((part.0, before))).unwrap_or_default();
+        let (before, after) = (group(true), group(false));
+        before.into_iter().for_each(&mut push);
+        push(part);
+        after.into_iter().for_each(&mut push);
+    }
+    let rest = groups.remove(&None).unwrap_or_default();
+    rest.into_iter().for_each(&mut push);
+    order
+}
+
+struct Member {
+    bounds: Bounds<Pixels>,
     mounts: Rc<Cell<usize>>,
 }
 
-pub struct Parts<P> {
-    members: Vec<Member<P>>,
-    /// Parts drawn since the last settled frame, in tree order.
-    drawn: Vec<(EntityId, WindowId)>,
-    announced: Vec<EntityId>,
-    order: Rc<[P]>,
-    /// A complete frame was requested to place parts that a cached view left out.
+struct Shown {
+    window: WindowId,
+    members: HashMap<EntityId, Member>,
+    order: Vec<EntityId>,
+    /// A frame that draws every part was asked for.
     completing: bool,
+}
+
+pub struct Parts<P> {
+    tree: Tree,
+    states: HashMap<EntityId, P>,
+    windows: Vec<Shown>,
+    order: Vec<EntityId>,
+    places: HashMap<EntityId, usize>,
+    announced: Vec<EntityId>,
+    list: OnceCell<Rc<[P]>>,
+    settling: bool,
 }
 
 impl<P: Clone + 'static> EventEmitter<PartsChanged> for Parts<P> {}
 
-impl<P: Clone + 'static> Default for Parts<P> {
-    fn default() -> Self {
+impl<P: Clone + PartialEq + 'static> Parts<P> {
+    pub fn new(tree: &Tree) -> Self {
         Self {
-            members: Vec::new(),
-            drawn: Vec::new(),
+            tree: tree.clone(),
+            states: HashMap::new(),
+            windows: Vec::new(),
+            order: Vec::new(),
+            places: HashMap::new(),
             announced: Vec::new(),
-            order: Rc::new([]),
-            completing: false,
+            list: OnceCell::new(),
+            settling: false,
         }
     }
-}
 
-impl<P: Clone + 'static> Parts<P> {
     /// The current parts. The list keeps its values when parts change later.
     pub fn all(&self) -> Rc<[P]> {
-        self.order.clone()
+        let list = || self.order.iter().map(|part| self.states[part].clone());
+        self.list.get_or_init(|| list().collect()).clone()
     }
 
     pub fn index_of(&self, owner: EntityId) -> f64 {
-        let index = self.announced.iter().position(|id| *id == owner);
-        index.map_or(-1., |index| index as f64)
+        self.places.get(&owner).map_or(-1., |index| *index as f64)
     }
 
     /// Whether the last frame gave every part its place.
     pub fn placed(&self) -> bool {
-        !self.completing
+        self.windows.iter().all(|shown| !shown.completing)
     }
 
     /// A joined part committed new exposed values.
     pub fn publish(&mut self, owner: EntityId, state: P) {
-        if let Some(member) = self.members.iter_mut().find(|m| m.owner == owner) {
-            member.state = state;
-            self.refresh();
+        if let Some(known) = self.states.get_mut(&owner).filter(|known| **known != state) {
+            *known = state;
+            self.list = OnceCell::new();
         }
     }
 
-    fn refresh(&mut self) {
-        let states: HashMap<_, _> = self.members.iter().map(|m| (m.owner, &m.state)).collect();
-        let announced = self.announced.iter().filter_map(|id| states.get(id));
-        self.order = announced.map(|state| (*state).clone()).collect();
-    }
-
-    fn draw(
+    fn join(
         &mut self,
         owner: EntityId,
         window: WindowId,
+        bounds: Bounds<Pixels>,
         state: P,
         cx: &mut Context<Self>,
     ) -> Rc<Cell<usize>> {
-        if self.drawn.is_empty() {
+        self.tree.record(window, Step::Drawn(owner, bounds));
+        self.states.entry(owner).or_insert(state);
+        if !mem::replace(&mut self.settling, true) {
             // Runs when the frame is complete and the views it dropped are gone.
             let parts = cx.weak_entity();
             cx.defer(move |app| drop(parts.update(app, Self::settle)));
         }
-        self.drawn.push((owner, window));
-        if let Some(member) = self.members.iter_mut().find(|m| m.owner == owner) {
-            member.window = window;
-            return member.mounts.clone();
-        }
-        let mounts = Rc::new(Cell::new(0));
-        self.members.push(Member {
-            owner,
-            window,
-            state,
-            mounts: mounts.clone(),
+        let shown = match self.windows.iter().position(|shown| shown.window == window) {
+            Some(index) => &mut self.windows[index],
+            None => {
+                self.windows.push(Shown {
+                    window,
+                    members: HashMap::new(),
+                    order: Vec::new(),
+                    completing: false,
+                });
+                self.windows.last_mut().expect("just added")
+            }
+        };
+        let member = shown.members.entry(owner).or_insert_with(|| Member {
+            bounds,
+            mounts: Rc::default(),
         });
-        mounts
+        member.mounts.clone()
+    }
+
+    /// Removes the parts that left. Only a drawn frame can change the order of the others.
+    fn leave(&mut self) {
+        for shown in &mut self.windows {
+            shown.members.retain(|_, member| member.mounts.get() > 0);
+            shown.order.retain(|part| shown.members.contains_key(part));
+        }
+        self.windows.retain(|shown| !shown.members.is_empty());
+        let windows = &self.windows;
+        let live = |part: &EntityId| windows.iter().any(|shown| shown.members.contains_key(part));
+        self.states.retain(|part, _| live(part));
     }
 
     fn settle(&mut self, cx: &mut Context<Self>) {
-        let drawn = mem::take(&mut self.drawn).into_iter().enumerate();
-        let drawn: HashMap<_, _> = drawn.map(|(place, part)| (part, place)).collect();
-        self.members.retain(|m| m.mounts.get() > 0);
-        let place = |m: &Member<P>| drawn.get(&(m.owner, m.window));
-        let mut windows: Vec<WindowId> = Vec::new();
-        for m in &self.members {
-            if !windows.contains(&m.window) {
-                windows.push(m.window);
+        self.settling = false;
+        self.leave();
+        let mut redraw = Vec::new();
+        for shown in &mut self.windows {
+            let mut traces = self.tree.0.borrow_mut();
+            let Some(trace) = traces.get_mut(&shown.window) else {
+                continue;
+            };
+            trace.read = true;
+            let drawn = places(&trace.steps, |part| shown.members.contains_key(&part));
+            drop(traces);
+            if drawn.is_empty() {
+                continue;
+            }
+            let old: HashMap<_, _> = shown.order.iter().zip(0..).map(|(k, v)| (*k, v)).collect();
+            let mut previous = None;
+            let mut trusted = true;
+            for (part, bounds) in &drawn {
+                let place = old.get(part).copied();
+                let member = shown.members.get_mut(part).expect("a joined part");
+                trusted &= place.is_some() && place > previous && member.bounds == *bounds;
+                previous = place;
+                member.bounds = *bounds;
+            }
+            if drawn.len() == shown.members.len() {
+                shown.order = drawn.into_iter().map(|(part, _)| part).collect();
+                shown.completing = false;
+            } else if !trusted {
+                shown.completing = true;
+                redraw.extend(shown.members.keys().copied());
             }
         }
-        let mut incomplete = Vec::new();
-        let mut next = Vec::with_capacity(self.members.len());
-        for window in windows {
-            let (mut group, rest): (Vec<_>, Vec<_>) = mem::take(&mut self.members)
-                .into_iter()
-                .partition(|m| m.window == window);
-            self.members = rest;
-            // The drawn parts exchange places; a part that a cached view kept stays where it is.
-            let slots: Vec<usize> = (0..group.len())
-                .filter(|i| place(&group[*i]).is_some())
-                .collect();
-            let whole = slots.len() == group.len();
-            let mut sorted = slots.clone();
-            sorted.sort_by_key(|i| place(&group[*i]));
-            let known = slots
-                .iter()
-                .all(|i| self.announced.contains(&group[*i].owner));
-            if !whole && (!known || sorted != slots) {
-                incomplete.extend(group.iter().map(|m| m.owner));
-            }
-            let mut order: Vec<usize> = (0..group.len()).collect();
-            for (slot, from) in slots.into_iter().zip(sorted) {
-                order[slot] = from;
-            }
-            let mut group: Vec<_> = group.drain(..).map(Some).collect();
-            next.extend(order.into_iter().filter_map(|i| group[i].take()));
+        self.arrange(cx);
+        for part in redraw {
+            App::notify(cx, part);
         }
-        self.members = next;
-        if !incomplete.is_empty() && !self.completing {
-            self.completing = true;
-            for owner in incomplete {
-                App::notify(cx, owner);
-            }
-            self.refresh();
-            return;
-        }
-        self.completing = false;
-        let owners: Vec<_> = self.members.iter().map(|m| m.owner).collect();
-        let changed = owners != self.announced;
-        self.announced = owners;
-        self.refresh();
-        if changed {
+    }
+
+    fn arrange(&mut self, cx: &mut Context<Self>) {
+        let mut seen = HashSet::new();
+        let shown = self.windows.iter().flat_map(|shown| &shown.order);
+        self.order = shown.copied().filter(|part| seen.insert(*part)).collect();
+        self.places = self.order.iter().zip(0..).map(|(k, v)| (*k, v)).collect();
+        self.list = OnceCell::new();
+        if self.placed() && self.order != self.announced {
+            self.announced.clone_from(&self.order);
             cx.emit(PartsChanged);
         }
     }
@@ -224,13 +354,13 @@ impl Domains {
 }
 
 /// Keeps a part joined while GPUI keeps its rendered element.
-struct Lease<P: Clone + 'static> {
+struct Lease<P: Clone + PartialEq + 'static> {
     mounts: Rc<Cell<usize>>,
     parts: WeakEntity<Parts<P>>,
     app: AsyncApp,
 }
 
-impl<P: Clone + 'static> Drop for Lease<P> {
+impl<P: Clone + PartialEq + 'static> Drop for Lease<P> {
     fn drop(&mut self) {
         self.mounts.set(self.mounts.get() - 1);
         if self.mounts.get() > 0 {
@@ -239,48 +369,141 @@ impl<P: Clone + 'static> Drop for Lease<P> {
         // GPUI holds the app while it drops a frame. When other parts were drawn, their
         // settled frame has removed this one already.
         let (parts, app) = (self.parts.clone(), self.app.clone());
+        let leave = move |parts: &mut Parts<P>, cx: &mut Context<Parts<P>>| {
+            if !parts.settling {
+                parts.leave();
+                parts.arrange(cx);
+            }
+        };
         self.app
             .foreground_executor()
-            .spawn(async move { app.update(|app| drop(parts.update(app, Parts::settle))) })
+            .spawn(async move { app.update(|app| drop(parts.update(app, leave))) })
             .detach();
     }
 }
 
+/// `element` as the rendered view of a root, whose own prepaint ends before what it deferred.
+pub fn root<E: IntoElement>(element: E, tree: &Tree) -> impl IntoElement {
+    Watched {
+        element: element.into_element(),
+        watch: Root(tree.clone()),
+    }
+}
+
 /// `element` as the rendered view of a part; without a root in reach it joins nothing.
-pub fn part<P: Clone + 'static, E: IntoElement>(
+pub fn part<P: Clone + PartialEq + 'static, E: IntoElement>(
     element: E,
     parts: Option<Entity<Parts<P>>>,
     owner: EntityId,
     state: P,
 ) -> impl IntoElement {
-    Joined {
+    Watched {
         element: element.into_element(),
-        join: parts.map(|parts| (parts, owner, Some(state))),
+        watch: parts.map(|parts| Part {
+            parts,
+            owner,
+            state: Some(state),
+        }),
     }
 }
 
-struct Joined<P: Clone + 'static, E> {
+/// What an element reports about the frame that draws it.
+trait Watch: 'static {
+    /// The identity that keeps its element state, when it has any.
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+    fn laid(&self, _: &Window, _: &App) {}
+    fn drawing(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+    fn drawn(&self, _: &Window) {}
+}
+
+struct Root(Tree);
+
+impl Watch for Root {
+    fn laid(&self, window: &Window, _: &App) {
+        self.0
+             .0
+            .borrow_mut()
+            .remove(&window.window_handle().window_id());
+    }
+    fn drawn(&self, window: &Window) {
+        self.0
+            .record(window.window_handle().window_id(), Step::RootDone);
+    }
+}
+
+struct Part<P: Clone + PartialEq + 'static> {
+    parts: Entity<Parts<P>>,
+    owner: EntityId,
+    state: Option<P>,
+}
+
+impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
+    fn id(&self) -> Option<ElementId> {
+        self.as_ref().map(|part| ("proto-part", part.owner).into())
+    }
+    fn laid(&self, window: &Window, app: &App) {
+        if let Some(part) = self {
+            let tree = &part.parts.read(app).tree;
+            tree.record(window.window_handle().window_id(), Step::Laid(part.owner));
+        }
+    }
+    fn drawing(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        let Some(part) = self else { return };
+        let state = part.state.take().expect("an element is prepainted once");
+        let (owner, shown) = (part.owner, window.window_handle().window_id());
+        let join = |parts: &mut Parts<P>, cx: &mut Context<Parts<P>>| {
+            parts.join(owner, shown, bounds, state, cx)
+        };
+        let mounts = part.parts.update(app, join);
+        window.with_element_state(id.expect("part id"), |lease: Option<Lease<P>>, _| {
+            let lease = lease.filter(|lease| Rc::ptr_eq(&lease.mounts, &mounts));
+            let lease = lease.unwrap_or_else(|| {
+                mounts.set(mounts.get() + 1);
+                Lease {
+                    mounts,
+                    parts: part.parts.downgrade(),
+                    app: app.to_async(),
+                }
+            });
+            ((), lease)
+        });
+    }
+}
+
+struct Watched<E, W> {
     element: E,
-    join: Option<(Entity<Parts<P>>, EntityId, Option<P>)>,
+    watch: W,
 }
 
 #[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<P: Clone + 'static, E: Element> IntoElement for Joined<P, E> {
+impl<E: Element, W: Watch> IntoElement for Watched<E, W> {
     type Element = Self;
     fn into_element(self) -> Self {
         self
     }
 }
 
-impl<P: Clone + 'static, E: Element> Element for Joined<P, E> {
+impl<E: Element, W: Watch> Element for Watched<E, W> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;
 
     fn id(&self) -> Option<ElementId> {
-        match &self.join {
-            Some((_, owner, _)) => Some(("proto-part", *owner).into()),
-            None => self.element.id(),
-        }
+        self.watch.id().or_else(|| self.element.id())
     }
     fn source_location(&self) -> Option<&'static Location<'static>> {
         self.element.source_location()
@@ -299,23 +522,7 @@ impl<P: Clone + 'static, E: Element> Element for Joined<P, E> {
         window: &mut Window,
         app: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        if let Some((parts, owner, state)) = &mut self.join {
-            let state = state.take().expect("layout runs once");
-            let shown = window.window_handle().window_id();
-            let mounts = parts.update(app, |parts, cx| parts.draw(*owner, shown, state, cx));
-            window.with_element_state(id.expect("part id"), |lease: Option<Lease<P>>, _| {
-                let lease = lease.filter(|lease| Rc::ptr_eq(&lease.mounts, &mounts));
-                let lease = lease.unwrap_or_else(|| {
-                    mounts.set(mounts.get() + 1);
-                    Lease {
-                        mounts,
-                        parts: parts.downgrade(),
-                        app: app.to_async(),
-                    }
-                });
-                ((), lease)
-            });
-        }
+        self.watch.laid(window, app);
         self.element.request_layout(id, inspector, window, app)
     }
 
@@ -328,8 +535,12 @@ impl<P: Clone + 'static, E: Element> Element for Joined<P, E> {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
-        self.element
-            .prepaint(id, inspector, bounds, layout, window, app)
+        self.watch.drawing(id, bounds, window, app);
+        let state = self
+            .element
+            .prepaint(id, inspector, bounds, layout, window, app);
+        self.watch.drawn(window);
+        state
     }
 
     fn paint(

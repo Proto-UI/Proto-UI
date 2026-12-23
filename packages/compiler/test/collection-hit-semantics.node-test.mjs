@@ -1031,16 +1031,24 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   }
 
   const menuRootIr = produce(MENU_SOURCE, 'MenuRoot', 'MenuRoot');
-  for (const [name, emit] of [
-    ['gpui', emitGpui],
-    ['flutter', emitFlutter],
-  ]) {
-    assert.throws(
-      () => emit(menuRootIr, { componentName: 'MenuRoot' }),
-      (err) => err?.code === 'host-lowering' && /anatomy/.test(err.message),
-      `${name} should fail closed on anatomy`
-    );
-  }
+  assert.throws(
+    () => emitFlutter(menuRootIr, { componentName: 'MenuRoot' }),
+    (err) => err?.code === 'host-lowering' && /anatomy/.test(err.message),
+    'flutter should fail closed on anatomy'
+  );
+  assert.throws(
+    () => emitGpui(menuRootIr, { componentName: 'MenuRoot' }),
+    (err) => {
+      const { start, end } = err.source;
+      return (
+        err.code === 'host-lowering' &&
+        /no part in this module claims the role item\b/.test(err.message) &&
+        MENU_SOURCE.slice(start, end) ===
+          "def.anatomy.subscribeParts(menuFamily, 'item', reconcile)"
+      );
+    },
+    'gpui should fail closed on anatomy'
+  );
 
   // 6. Direct IR validator rejects malformed anatomy.step arity and non-string anatomy.matchPrefix state
   const malformedIr = structuredClone(menuRootIr);

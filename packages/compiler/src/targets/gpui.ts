@@ -39,6 +39,23 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
   for (const module of options.shared?.values() ?? [])
     if (!isValidRustPath(module))
       throw new TypeError(`Invalid Rust path ${JSON.stringify(module)} for a shared module.`);
+  const modules = new Set<string>();
+  for (const { id, source } of unit.ir.families ?? []) {
+    const module = options.shared?.get(id);
+    if (module === undefined) continue;
+    if (modules.has(module))
+      reject('host-lowering', source, `GPUI: two anatomy families share the module ${module}.`, [
+        authored.id,
+        id,
+      ]);
+    modules.add(module);
+  }
+  for (const { binding } of unit.ir.keys)
+    if (options.shared?.has(binding.id))
+      reject('host-lowering', binding.source, 'GPUI: a Context key has no shared module.', [
+        authored.id,
+        binding.id,
+      ]);
   admitGpui(unit, options.shared);
   if (!supportsRustModule(unit, options.shared)) {
     reject('host-lowering', authored.source, 'The GPUI target does not lower this component yet.', [

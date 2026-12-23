@@ -34,6 +34,7 @@ import {
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
   authoredUtf16OrderSource,
+  officialPart,
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -941,6 +942,29 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // Official roots look up parts that other files hold.
+  writeFileSync(
+    join(crate, 'src', 'official_roots.rs'),
+    ['base/collapsible/root', 'base/tabs/root']
+      .map((id) => {
+        const { component, diagnostics } = officialPart(id);
+        assert.deepEqual(diagnostics, [], id);
+        const module = id.split('/')[1];
+        const families = component.families.map(({ id: key }, index) => [key, `family_${index}`]);
+        const shared = new Map(
+          families.map(([key, name]) => [key, `crate::official_roots::${module}::${name}`])
+        );
+        return [
+          `pub mod ${module} {`,
+          ...families.map(
+            ([key, name]) => `pub mod ${name} {\n${emitGpuiDeclaration(component, key)}\n}`
+          ),
+          `${emitGpui(component, { shared })}\n}\n`,
+        ].join('\n');
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1057,6 +1081,12 @@ test('external Rust consumer renders and interacts with generated views in headl
         'an_observed_input_reads_the_order_of_the_frame_it_changes_with',
       ].map((name) => new RegExp(`^test ordered_parts::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
     ),
+    ...[
+      'plain_cached_list_and_deferred_rows_follow_the_tree',
+      'a_part_that_moves_past_reused_views_gets_its_new_place',
+      'a_hidden_row_stays_and_a_measured_row_never_joins',
+      'every_window_keeps_its_own_places',
+    ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,

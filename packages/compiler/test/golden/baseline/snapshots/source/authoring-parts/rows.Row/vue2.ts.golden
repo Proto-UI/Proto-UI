@@ -1,0 +1,207 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+interface RowsParts {
+    readonly root: {};
+    readonly row: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+    };
+}
+const RowsDomain = Symbol("RowsDomain");
+export interface RowProjection {
+    readonly noticed: number;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly index: number;
+}
+export interface RowHandle extends RowProjection {
+    disable(): ActionDispatch<void>;
+    locate(): ActionDispatch<void>;
+}
+const RowKey = Symbol();
+const readRowOwner = (vm: object) => (vm as {
+    [RowKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: RowHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[RowKey];
+const Row = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0?: PartDomain<RowsParts>;
+}>).extend({
+    name: "Row",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: RowProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    inject: {
+        $inj_part_fam_0: {
+            from: RowsDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<RowsParts, "row">("row", false);
+        $part_fam_0.bind($vm.$inj_part_fam_0);
+        const $readInputs = () => ({
+            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "Row.label")
+        });
+        const $owner = new LiveInputs($readInputs);
+        const $initialInputs = $readInputs();
+        const disabled = Vue.observable({
+            value: false as boolean
+        });
+        const index = Vue.observable({
+            value: Object.freeze({
+                value: -1 as number
+            })
+        });
+        const noticed = Vue.observable({
+            value: Object.freeze({
+                value: -1 as number
+            })
+        });
+        function disable(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let disabled_2: boolean = disabled.value;
+                disabled_2 = true;
+                disabled.value = disabled_2;
+                return;
+            });
+        }
+        function locate(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let index_2: number = index.value.value;
+                index_2 = $part_fam_0.indexOfSelf();
+                index.value = Object.freeze({
+                    value: index_2
+                });
+                return;
+            });
+        }
+        function announce(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                const operand = $inputs.label;
+                return sendSignals($owner, () => {
+                    $vm.$emit("relabel", operand);
+                });
+            });
+        }
+        function notice(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let noticed_2: number = noticed.value.value;
+                noticed_2 = $part_fam_0.indexOfSelf();
+                noticed.value = Object.freeze({
+                    value: noticed_2
+                });
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, { label: () => {
+                    const $inputs = $owner.read();
+                    return $inputs.label;
+                }, disabled: () => disabled.value });
+        });
+        Object.defineProperty($vm, RowKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.styleProjection, "Row.styleProjection")?.(Object.freeze({
+                            noticed: noticed.value.value,
+                            label: $renderInputs.label,
+                            disabled: disabled.value,
+                            index: index.value.value
+                        }))
+                    }, [$renderInputs.label]);
+                })(),
+                handle: Object.freeze({
+                    get noticed(): number {
+                        $owner.read();
+                        return noticed.value.value;
+                    },
+                    get label(): string {
+                        const $inputs = $owner.read();
+                        return $inputs.label;
+                    },
+                    get disabled(): boolean {
+                        $owner.read();
+                        return disabled.value;
+                    },
+                    get index(): number {
+                        $owner.read();
+                        return index.value.value;
+                    },
+                    disable: disable,
+                    locate: locate
+                }),
+                created() {
+                    $vm.$watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
+                        const previous = $before.label;
+                        const previous_2 = $before.label;
+                        const changed = !(previous === $after.label);
+                        const changed_2 = !(previous_2 === $after.label);
+                        if (changed)
+                            observeCallback(announce());
+                        if (changed_2)
+                            observeCallback(notice());
+                    })));
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(notice());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readRowOwner(this).render(h);
+    },
+    computed: {
+        handle(): RowHandle {
+            return readRowOwner(this).handle;
+        }
+    },
+    created() {
+        readRowOwner(this).created();
+    },
+    mounted() {
+        readRowOwner(this).mounted();
+    },
+    activated() {
+        readRowOwner(this).activated();
+    },
+    deactivated() {
+        readRowOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readRowOwner(this).beforeDestroy();
+    }
+});
+export { Row };

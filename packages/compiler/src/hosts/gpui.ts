@@ -660,7 +660,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       : rMethod(rField(receiver, `context_${k}`), 'provider');
   const anatomy = anatomyBody(b, mod, inactive);
   const createdNow = b.created.filter(
-    ({ index }) => !b.afterFrame.some((entry) => entry.index === index)
+    ({ index }) => !b.afterFrame.some((entry) => entry.created && entry.index === index)
   );
   const ownerClosure = (body: Expr): Expr => ({
     kind: 'closure',
@@ -3713,7 +3713,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ),
       ]
     : [];
-  const joined = b.parts.joins.length > 0;
+  const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(root.tail!);
     if (caps.geometry) {
@@ -3769,7 +3769,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ...root.stmts,
           ],
           // View geometry binds layout bounds to revisions; view epoch reports window departure;
-          // a part stays joined while its view is drawn.
+          // a part
+          // stays joined, and a root is watched, while its view is drawn.
           tail:
             cleanup || hasGeometry || joined
               ? scoped

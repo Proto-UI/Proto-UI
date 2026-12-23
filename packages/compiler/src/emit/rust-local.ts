@@ -612,6 +612,21 @@ function lowerBody(
   };
   const orExprs = (exprs: readonly Expr[]): Expr =>
     exprs.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }));
+  // A hook that looks up parts waits for a frame, and so does one of a part that emits, because
+  // its listener can look them up. Those authored after it wait too, in order.
+  const fromFirstLookup = (fns: readonly string[]) => {
+    const first = fns.findIndex(
+      (fn) => looksUpParts(facts(fn)) || (parts.joins.length > 0 && facts(fn).emits.size > 0)
+    );
+    return first < 0 ? [] : fns.slice(first);
+  };
+  const createdWaits = fromFirstLookup(body.created);
+  const observerWaits = fromFirstLookup((body.observers ?? []).map((o) => o.fn));
+  const afterFrame = [...new Set([...createdWaits, ...observerWaits])].map((fn) => ({
+    fn,
+    index: behIdx.get(fn)!,
+    created: createdWaits.includes(fn),
+  }));
   const prepareObservers = (published: readonly string[]) => {
     const matched = affectedObservers(info.observers, published);
     const affected = [...new Set(matched.flatMap((o) => o.watched))];
@@ -655,7 +670,7 @@ function lowerBody(
             then: {
               stmts: [
                 withRustOrigin(
-                  looksUpParts(facts(obs.fn))
+                  observerWaits.includes(obs.fn)
                     ? host.afterFrame(behIdx.get(obs.fn)!)
                     : host.reserve(name, behIdx.get(obs.fn)!),
                   obs.source,
@@ -858,9 +873,6 @@ function lowerBody(
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
   const created = body.created.map(entry);
-  const afterFrame = [...new Set([...body.created, ...(body.observers ?? []).map((o) => o.fn)])]
-    .filter((fn) => looksUpParts(facts(fn)))
-    .map((fn) => ({ fn, index: behIdx.get(fn)!, created: body.created.includes(fn) }));
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
 

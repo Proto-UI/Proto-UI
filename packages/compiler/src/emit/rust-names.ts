@@ -22,6 +22,7 @@ export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
   // Generated module imports and type aliases (hosts/gpui.ts).
   'g',
   'p',
+  'an',
   'pc',
   'ot',
   'Cx',
@@ -95,7 +96,7 @@ export const RESERVED_TAGGED_METHODS: ReadonlySet<string> = new Set([
   'fmt',
 ]);
 
-export function rustIdent(name: string): string | undefined {
+function rustIdent(name: string): string | undefined {
   if (!name || name.startsWith('r#') || name.normalize('NFC') !== name) return undefined;
   if (NON_RAW_KW.has(name) || !IDENT_RE.test(name)) return undefined;
   return RAW_KW.has(name) ? `r#${name}` : name;

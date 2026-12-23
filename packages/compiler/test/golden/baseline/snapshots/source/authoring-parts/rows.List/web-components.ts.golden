@@ -1,0 +1,245 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+interface RowsParts {
+    readonly root: {};
+    readonly row: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+    };
+}
+const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
+type Data0 = readonly (() => RowsParts["row"])[];
+export interface ListProjection {
+    readonly count: number;
+    readonly first: string;
+    readonly place: number;
+    readonly changes: number;
+}
+export interface ListHandle extends ListProjection {
+    survey(label: string): ActionDispatch<void>;
+    pick(index: number): ActionDispatch<void>;
+}
+type ListView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly handle: ListHandle;
+};
+class List extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_styleProjection: ((projection: ListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: ListProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: ListProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        styleProjection: ((projection: ListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: ListProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ListView | undefined;
+    #open(): ListView {
+        const $part_fam_0 = new PartParticipant<RowsParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        let count: number = 0;
+        let first: string = "";
+        let place: number = -1;
+        let changes: number = 0;
+        function survey(label: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(label, "List.survey.label");
+            return dispatchAction($owner, $inputs => {
+                let count_2: number = count;
+                let place_2: number = place;
+                let first_2: string = first;
+                const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+                count_2 = enabled.length;
+                place_2 = enabled.findIndex($p => $p().label() === label);
+                first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                if (!Object.is(place, place = place_2))
+                    $invalidate();
+                if (!Object.is(first, first = first_2))
+                    $invalidate();
+                return;
+            });
+        }
+        function pick(index: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(index, "List.pick.index");
+            return dispatchAction($owner, $inputs => {
+                let count_2: number = count;
+                let first_2: string = first;
+                count_2 = -1;
+                first_2 = $part_fam_0.partsOf("row")[index]!().label();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                if (!Object.is(first, first = first_2))
+                    $invalidate();
+                return;
+            });
+        }
+        function sub_row(parts: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            return dispatchAction($owner, () => {
+                let changes_2: number = changes;
+                let count_2: number = count;
+                changes_2 = changes_2 + 1;
+                count_2 = parts.length;
+                if (!Object.is(changes, changes = changes_2))
+                    $invalidate();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                return;
+            });
+        }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0.domain!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $part_fam_0.attach(_root_2, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
+        });
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "List.styleProjection")?.(Object.freeze({
+                count: count,
+                first: first,
+                place: place,
+                changes: changes
+            })));
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get count(): number {
+                    $owner.read();
+                    return count;
+                },
+                get first(): string {
+                    $owner.read();
+                    return first;
+                },
+                get place(): number {
+                    $owner.read();
+                    return place;
+                },
+                get changes(): number {
+                    $owner.read();
+                    return changes;
+                },
+                survey: survey,
+                pick: pick
+            })
+        };
+    }
+    get count() {
+        return (this.#view ?? this.#open()).handle.count;
+    }
+    get first() {
+        return (this.#view ?? this.#open()).handle.first;
+    }
+    get place() {
+        return (this.#view ?? this.#open()).handle.place;
+    }
+    get changes() {
+        return (this.#view ?? this.#open()).handle.changes;
+    }
+    survey(...args: Parameters<ListHandle["survey"]>) {
+        return (this.#view ?? this.#open()).handle.survey(...args);
+    }
+    pick(...args: Parameters<ListHandle["pick"]>) {
+        return (this.#view ?? this.#open()).handle.pick(...args);
+    }
+    #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
+    readonly #anatomyProvider0 = new ElementProvider(this, RowsDomain, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#anatomyProvide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            view.unslot();
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { List };

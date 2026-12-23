@@ -51,6 +51,11 @@ export const Row = definePrototype({
       'locate',
       def.action('locate', (run) => run.set(index, run.anatomy.order.indexOfSelf(rows)))
     );
+    const relabel = def.expose.event<string>('relabel');
+    def.observe(
+      props.label,
+      def.action('announce', (run) => run.emit(relabel, run.get(props.label)))
+    );
     const noticed = def.state.define<number>('noticed', { initialize: () => -1 });
     const notice = def.action('notice', (run) =>
       run.set(noticed, run.anatomy.order.indexOfSelf(rows))

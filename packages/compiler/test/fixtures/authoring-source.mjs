@@ -193,6 +193,16 @@ export function authoredHostBinding(name) {
   );
 }
 
+/** The part of an official library, with the project that its package uses. */
+export function officialPart(id) {
+  const file = resolve(root, `packages/prototypes/${id.replace('/', '/src/')}.proto.ts`);
+  const program = createProtoProgram({
+    rootNames: [file],
+    project: resolve(root, 'tsconfig.json'),
+  });
+  return produceComponentIR(program, { fileName: file, publicName: 'Part' });
+}
+
 /** The default export is the component that holds the list and a row in one module. */
 export function authoredParts(name) {
   return compileSource(

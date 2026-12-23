@@ -24,7 +24,7 @@ import {
   type RustTypes,
 } from './rust-data.ts';
 import type { RustEnv, RustExprs, Val } from './rust-expr.ts';
-import { pascalCase, rustIdent } from './rust-names.ts';
+import { pascalCase, publicIdent } from './rust-names.ts';
 
 /** Lookups with a native binding. */
 export const ANATOMY_LOOKUPS = new Set([
@@ -75,22 +75,19 @@ function admitSharedStates(family: AnatomyFamilyIR, role: AnatomyRole): void {
 }
 const states = (role: AnatomyRole, read = role.states) =>
   read.map(({ name, type, source }) => {
-    const field = rustIdent(name);
-    if (!field)
-      reject(
-        'host-name',
-        source,
-        `GPUI: the state ${JSON.stringify(name)} of an anatomy role is not a Rust field name.`,
-        [role.name]
-      );
-    return { name, field, type };
+    return { name, field: publicIdent(name, role.name, source), type };
   });
 
 const partStruct = (name: string, fields: RustPartRole['states'], types: RustTypes): Item => ({
   kind: 'struct',
   vis: 'pub',
   attrs: [
-    { meta: { path: path('derive'), args: ['Clone', 'Debug'].map((n) => ({ path: path(n) })) } },
+    {
+      meta: {
+        path: path('derive'),
+        args: ['Clone', 'Debug', 'PartialEq'].map((n) => ({ path: path(n) })),
+      },
+    },
   ],
   name,
   fields: {
@@ -294,6 +291,7 @@ export function rustLookups(
     // The value is read once, before the parts are compared with it.
     const wanted = x.expr(e.args[2]!, env);
     const inline = e.args[2]!.kind === 'lit';
+    const literal = types.data(wanted.t)?.kind === 'text-literal';
     const value = inline ? wanted.e : rPath('wanted');
     const field = rField(rPath('part'), state.field);
     const same: R =
@@ -315,7 +313,11 @@ export function rustLookups(
     const bound: Stmt = {
       kind: 'let',
       pat: rIdent('wanted'),
-      init: state.type === 'text' ? wanted.e : x.own(wanted),
+      init: literal
+        ? rMethod(wanted.e, 'as_str')
+        : state.type === 'text'
+          ? wanted.e
+          : x.own(wanted),
     };
     return {
       e: inline ? result : { kind: 'block', block: { stmts: [bound], tail: result } },

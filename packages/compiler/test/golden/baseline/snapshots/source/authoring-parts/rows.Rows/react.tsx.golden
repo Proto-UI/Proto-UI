@@ -1,0 +1,247 @@
+import { type ActionDispatch, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type ReactNode, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+interface RowsParts {
+    readonly root: {};
+    readonly row: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+    };
+}
+const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
+export interface RowsProps {
+}
+export interface ListProps {
+    readonly styleProjection?: (projection: ListProjection) => CSSProperties;
+    readonly ref?: Ref<ListHandle>;
+    readonly children?: ReactNode;
+}
+export interface RowProps {
+    readonly label?: string;
+    readonly onRelabel?: (value: string) => void;
+    readonly styleProjection?: (projection: RowProjection) => CSSProperties;
+    readonly ref?: Ref<RowHandle>;
+}
+type Data0 = readonly (() => RowsParts["row"])[];
+function Rows(_props: RowsProps) {
+    return createElement("div", null, createElement(List, { key: "list" }), createElement(Row, { key: "row" }));
+}
+export { Rows };
+export interface ListProjection {
+    readonly count: number;
+    readonly first: string;
+    readonly place: number;
+    readonly changes: number;
+}
+export interface ListHandle extends ListProjection {
+    survey(label: string): ActionDispatch<void>;
+    pick(index: number): ActionDispatch<void>;
+}
+const List = forwardRef<ListHandle, ListProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
+        $part_fam_0.attach(_root_2, $signal_2, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
+    const $owner_2 = useRetainedInputs(undefined);
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    const [first, set_first] = useState<string>(() => "");
+    const firstRef = useRef(first);
+    const [place, set_place] = useState<number>(() => -1);
+    const placeRef = useRef(place);
+    const [changes, set_changes] = useState<number>(() => 0);
+    const changesRef = useRef(changes);
+    function survey(label: string): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        readText(label, "List.survey.label");
+        return dispatchAction($owner_2, $inputs_2 => {
+            let count_2: number = countRef.current;
+            let place_2: number = placeRef.current;
+            let first_2: string = firstRef.current;
+            const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+            count_2 = enabled.length;
+            place_2 = enabled.findIndex($p => $p().label() === label);
+            first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
+            set_count(countRef.current = count_2);
+            set_place(placeRef.current = place_2);
+            set_first(firstRef.current = first_2);
+            return;
+        });
+    }
+    function pick(index: number): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        readNumber(index, "List.pick.index");
+        return dispatchAction($owner_2, $inputs_2 => {
+            let count_2: number = countRef.current;
+            let first_2: string = firstRef.current;
+            count_2 = -1;
+            first_2 = $part_fam_0.partsOf("row")[index]!().label();
+            set_count(countRef.current = count_2);
+            set_first(firstRef.current = first_2);
+            return;
+        });
+    }
+    function sub_row(parts: Data0): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        return dispatchAction($owner_2, () => {
+            let changes_2: number = changesRef.current;
+            let count_2: number = countRef.current;
+            changes_2 = changes_2 + 1;
+            count_2 = parts.length;
+            set_changes(changesRef.current = changes_2);
+            set_count(countRef.current = count_2);
+            return;
+        });
+    }
+    const $handle = useRef<ListHandle | null>(null);
+    return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner_2.read();
+            return countRef.current;
+        },
+        get first(): string {
+            $owner_2.read();
+            return firstRef.current;
+        },
+        get place(): number {
+            $owner_2.read();
+            return placeRef.current;
+        },
+        get changes(): number {
+            $owner_2.read();
+            return changesRef.current;
+        },
+        survey: survey,
+        pick: pick
+    }), [$owner_2], createElement(RowsDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView,
+        style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+            count: count,
+            first: first,
+            place: place,
+            changes: changes
+        }))
+    }, props.children)));
+});
+export { List };
+export interface RowProjection {
+    readonly noticed: number;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly index: number;
+}
+export interface RowHandle extends RowProjection {
+    disable(): ActionDispatch<void>;
+    locate(): ActionDispatch<void>;
+}
+const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
+    const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
+        $part_fam_0_2.attach(_root_3, $signal_3, { label: () => {
+                const $inputs_3 = $owner_3.read();
+                return $inputs_3.label;
+            }, disabled: () => disabledRef.current });
+    }));
+    useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
+    const [$part_fam_0_2] = useState(() => new PartParticipant<RowsParts, "row">("row", false));
+    const $inj_part_fam_0 = useContext(RowsDomain);
+    useLayoutEffect(() => $part_fam_0_2.bind($inj_part_fam_0), [$inj_part_fam_0]);
+    const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Row.label") : "";
+    const $owner_3 = useRetainedInputs({
+        label: label,
+        $signal_relabel: readCallback(props_2.onRelabel, "Row.onRelabel")
+    });
+    const [disabled, set_disabled] = useState<boolean>(() => false);
+    const disabledRef = useRef(disabled);
+    const [index, set_index] = useState<number>(() => -1);
+    const indexRef = useRef(index);
+    const [noticed, set_noticed] = useState<number>(() => -1);
+    const noticedRef = useRef(noticed);
+    useInputPublication({
+        label: label
+    }, ($before, $after) => observeCallback(dispatchAction($owner_3, () => {
+        const previous = $before.label;
+        const previous_2 = $before.label;
+        const changed = !(previous === $after.label);
+        const changed_2 = !(previous_2 === $after.label);
+        if (changed)
+            observeCallback(announce());
+        if (changed_2)
+            observeCallback(notice());
+    })), [label]);
+    function disable(): ActionDispatch<void> {
+        return dispatchAction($owner_3, () => {
+            let disabled_2: boolean = disabledRef.current;
+            disabled_2 = true;
+            set_disabled(disabledRef.current = disabled_2);
+            return;
+        });
+    }
+    function locate(): ActionDispatch<void> {
+        return dispatchAction($owner_3, $inputs_3 => {
+            let index_2: number = indexRef.current;
+            index_2 = $part_fam_0_2.indexOfSelf();
+            set_index(indexRef.current = index_2);
+            return;
+        });
+    }
+    function announce(): ActionDispatch<void> {
+        return dispatchAction($owner_3, $inputs_3 => {
+            const operand = $inputs_3.label;
+            return sendSignals($owner_3, $inputs_3 => {
+                $inputs_3.$signal_relabel?.(operand);
+            });
+        });
+    }
+    function notice(): ActionDispatch<void> {
+        return dispatchAction($owner_3, $inputs_3 => {
+            let noticed_2: number = noticedRef.current;
+            noticed_2 = $part_fam_0_2.indexOfSelf();
+            set_noticed(noticedRef.current = noticed_2);
+            return;
+        });
+    }
+    useCreatedActions($owner_3, () => {
+        observeNativeAction(notice());
+    });
+    const $handle_2 = useRef<RowHandle | null>(null);
+    return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
+        get noticed(): number {
+            $owner_3.read();
+            return noticedRef.current;
+        },
+        get label(): string {
+            const $inputs_3 = $owner_3.read();
+            return $inputs_3.label;
+        },
+        get disabled(): boolean {
+            $owner_3.read();
+            return disabledRef.current;
+        },
+        get index(): number {
+            $owner_3.read();
+            return indexRef.current;
+        },
+        disable: disable,
+        locate: locate
+    }), [$owner_3], createElement("span", {
+        ref: $bindView_2,
+        style: readCallback(props_2.styleProjection, "Row.styleProjection")?.(Object.freeze({
+            noticed: noticed,
+            label: label,
+            disabled: disabled,
+            index: index
+        }))
+    }, label));
+});
+export { Row };
