@@ -988,7 +988,7 @@ class BehaviorValidator {
           if (args.length === 1) {
             this.requireAssignable(stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
           }
-          return true;
+          return false;
         }
         if (stmt.cap === 'focusRoving') {
           if (
@@ -1003,7 +1003,7 @@ class BehaviorValidator {
             args.length !== (stmt.op === 'configure' ? 1 : 0)
           )
             this.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
-          return true;
+          return false;
         }
         if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
           this.fail('ir-shape', stmt.source, `Unknown capability call ${stmt.cap}.${stmt.op}.`);
