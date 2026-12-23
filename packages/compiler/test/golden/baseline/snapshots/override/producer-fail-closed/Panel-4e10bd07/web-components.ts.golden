@@ -22,9 +22,9 @@ class Panel extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("div");
         const $render = () => {
-            const $revision = $geometry.revisionFor();
-            $geometry.publishInputs();
-            $geometry.commit($revision);
+            const $rendered = $geometry.rendered();
+            $geometry.land($rendered);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

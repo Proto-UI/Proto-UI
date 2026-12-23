@@ -930,10 +930,10 @@ export function webComponentsLocalBinding({
       };
     },
     commitView({ commit, livePublish }) {
-      const revision = names.take('$rev');
+      const render = names.take('$rendered');
       const live = livePublish();
-      geometryBeforePaint.push(variable(revision, live));
-      geometryAfterLayout.push(commit(id(revision)));
+      geometryBeforePaint.push(variable(render, live));
+      geometryAfterLayout.push(commit(id(render)));
       return { setup: [] };
     },
     sync(dependencies, effect, onRender) {

@@ -677,9 +677,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         return [];
       },
       commitView({ commit, livePublish }) {
-        const revision = names.take('$rev');
+        const render = names.take('$rendered');
         const live = livePublish();
-        updated.push(variable(revision, live), commit(id(revision)));
+        updated.push(variable(render, live), commit(id(render)));
         return {
           setup: [stmt(live)],
           attachCommit: commit,

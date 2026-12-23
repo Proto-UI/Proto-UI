@@ -30,9 +30,9 @@ const Quiet = defineComponent({
             $refreshTick.value++;
         };
         const $commitView = () => {
-            const $revision = $geometry.revisionFor($renderInputs.shown, $renderInputs.ms);
-            $geometry.publishInputs($renderInputs.shown, $renderInputs.ms);
-            $geometry.commit($revision);
+            const $rendered = $geometry.rendered($renderInputs.shown, $renderInputs.ms);
+            $geometry.land($rendered);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.shown, $initialInputs.ms);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {

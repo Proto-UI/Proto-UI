@@ -8,9 +8,9 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => undefined);
         const $geometry = new ViewGeometry();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor();
-            $geometry.publishInputs();
-            $geometry.commit($revision);
+            const $rendered = $geometry.rendered();
+            $geometry.land($rendered);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs();
         const $viewEpoch = bindViewEpoch((_root, $signal) => {

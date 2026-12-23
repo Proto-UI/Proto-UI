@@ -260,6 +260,7 @@ test('StructuralPresence settles when the delay expires during a write that is u
   const phases = [];
   const input = { present: true, duration: 10 };
   const publish = () => geometry.publishInputs(input.present, input.duration);
+  const commit = () => geometry.commitRender(geometry.rendered(input.present, input.duration));
   const elapse = () => new Promise((resolve) => setTimeout(resolve, 30));
 
   geometry.attach(createGeometryNode(), controller.signal);
@@ -272,11 +273,11 @@ test('StructuralPresence settles when the delay expires during a write that is u
     (sample) => phases.push(sample.phase)
   );
   publish();
-  geometry.commit(0);
+  commit();
   await elapse();
   input.present = false;
   publish();
-  geometry.commit(1);
+  commit();
   input.duration = 500;
   publish();
   await elapse();
@@ -289,69 +290,53 @@ test('StructuralPresence settles when the delay expires during a write that is u
   controller.abort();
 });
 
-test('ViewGeometry keeps waiting for a write that a late commit does not contain', (t) => {
+test('ViewGeometry waits for exactly the writes that a commit does not contain', (t) => {
   mockResizeObserver(t);
   const controller = new AbortController();
-  const open = () => {
+  t.after(() => controller.abort());
+  /** Commits a render of `drawn`. `before` writes come after the render, `during` ones after the
+   * commit has begun. */
+  const commit = (geometry, drawn, { before = [], during = [] } = {}) => {
+    const render = geometry.rendered(drawn);
+    for (const value of before) geometry.publishInputs(value);
+    geometry.land(render);
+    assert.equal(geometry.current(), undefined);
+    for (const value of during) geometry.publishInputs(value);
+    assert.equal(geometry.current(), undefined);
+    geometry.commitRender(render);
+  };
+  const cases = [
+    // [writes before the render, writes around the commit of B, is the frame current?]
+    [['B'], {}, true],
+    [[], {}, true], // The host drew B for another reason, such as a new prop.
+    [['B'], { before: ['C'] }, false],
+    [['B'], { before: ['A'] }, false],
+    [['B'], { before: ['C', 'B'] }, true],
+    [['B'], { during: ['A'] }, false],
+    [['B'], { during: ['A', 'C'] }, false],
+    [['B'], { during: ['C', 'B'] }, true],
+  ];
+  for (const [writes, around, current] of cases) {
     const geometry = new ViewGeometry();
     geometry.attach(createGeometryNode(), controller.signal);
-    geometry.publishInputs('A');
-    geometry.commit(0);
-    return geometry;
-  };
-  /** What a host does with a render: it publishes the rendered inputs, then commits. */
-  const land = (geometry, inputs, revision) => {
-    geometry.publishInputs(inputs);
-    geometry.commit(revision);
-  };
-  t.after(() => controller.abort());
-
-  // B renders, A is written again, then the commit of B lands.
-  const undone = open();
-  undone.publishInputs('B');
-  const renderedB = undone.revisionFor('B');
-  undone.publishInputs('A');
-  assert.equal(undone.current()?.revision, 0);
-  land(undone, 'B', renderedB);
-  assert.equal(undone.current(), undefined);
-  land(undone, 'A', undone.revisionFor('A'));
-  assert.ok(undone.current().revision > renderedB);
-
-  // An unrelated render of A lands after C was written.
-  const unrelated = open();
-  const renderedA = unrelated.revisionFor('A');
-  unrelated.publishInputs('C');
-  land(unrelated, 'A', renderedA);
-  assert.equal(unrelated.current(), undefined);
-  land(unrelated, 'C', unrelated.revisionFor('C'));
-  assert.ok(unrelated.current());
-
-  // The same write is undone before that render, which then has nothing left to wait for.
-  unrelated.publishInputs('D');
-  unrelated.publishInputs('C');
-  land(unrelated, 'C', unrelated.revisionFor('C'));
-  assert.ok(unrelated.current());
-
-  // While B commits, a child writes A back and then C. The commit still shows B, not C.
-  const nested = open();
-  nested.publishInputs('B');
-  const shown = nested.revisionFor('B');
-  nested.publishInputs('B');
-  nested.publishInputs('A');
-  nested.publishInputs('C');
-  nested.commit(shown);
-  nested.publishInputs('C');
-  assert.equal(nested.current(), undefined);
-  land(nested, 'C', nested.revisionFor('C'));
-  assert.ok(nested.current());
+    commit(geometry, 'A');
+    const { revision } = geometry.current();
+    for (const value of writes) geometry.publishInputs(value);
+    geometry.rendered('X'); // A render that the host gives up.
+    commit(geometry, 'B', around);
+    assert.equal(geometry.current() !== undefined, current, JSON.stringify([writes, around]));
+    commit(geometry, 'D');
+    assert.ok(geometry.current().revision > revision);
+  }
 
   // A list that is computed again on each read is the same list, also with NaN in it.
-  const list = open();
-  land(list, [NaN, 1], list.revisionFor([NaN, 1]));
+  const list = new ViewGeometry();
+  list.attach(createGeometryNode(), controller.signal);
+  commit(list, [NaN, 1]);
   list.publishInputs([2]);
+  assert.equal(list.current(), undefined);
   list.publishInputs([NaN, 1]);
   assert.ok(list.current());
-  controller.abort();
 });
 
 test('createTextControl preserves live value when defaultValue updates on an undirtied input or textarea', () => {

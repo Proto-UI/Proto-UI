@@ -648,9 +648,9 @@ class Axis extends HTMLElement {
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
             const $renderInputs_4 = $owner_4.read();
-            const $revision_3 = $geometry_3.revisionFor($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.publishInputs($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.commit($revision_3);
+            const $rendered = $geometry_3.rendered($renderInputs_4.reverse, $renderInputs_4.disabled);
+            $geometry_3.land($rendered);
+            $geometry_3.commitRender($rendered);
         };
         return this.#view = {
             root: _root_4,
@@ -820,7 +820,7 @@ class Rows extends HTMLElement {
                 });
             });
         }
-        let $revision_4 = $geometry_4.revisionFor(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+        let $rendered_2 = $geometry_4.rendered(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
         let $windowRequest = $window.request;
         const $bindView_4 = bindViewEpoch((_root_13, $signal_5) => {
             $geometry_4.attach(_root_13, $signal_5, undefined);
@@ -867,10 +867,10 @@ class Rows extends HTMLElement {
         const $render_5 = () => {
             const $renderInputs_5 = $owner_5.read();
             $windowRequest = $window.request;
-            $revision_4 = $geometry_4.revisionFor(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
-            $geometry_4.publishInputs(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+            $rendered_2 = $geometry_4.rendered(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+            $geometry_4.land($rendered_2);
             $rows.render(_track, $window, this.#in_renderItem);
-            $geometry_4.commit($revision_4);
+            $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean(this.#in_renderItem));
         };
         return this.#view = {
@@ -943,7 +943,7 @@ class Anchored extends HTMLElement {
     #open(): AnchoredView {
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $revision_5 = $geometry_5.revisionFor(true);
+        let $rendered_3 = $geometry_5.rendered(true);
         const $bindView_5 = bindViewEpoch((_root_14, $signal_6) => {
             $geometry_5.attach(_root_14, $signal_6, undefined);
             $geometry_5.publishInputs(true);
@@ -958,9 +958,9 @@ class Anchored extends HTMLElement {
         const slotStart = _root_6.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root_6.appendChild(this.ownerDocument.createTextNode(""));
         const $render_6 = () => {
-            $revision_5 = $geometry_5.revisionFor(true);
-            $geometry_5.publishInputs(true);
-            $geometry_5.commit($revision_5);
+            $rendered_3 = $geometry_5.rendered(true);
+            $geometry_5.land($rendered_3);
+            $geometry_5.commitRender($rendered_3);
         };
         return this.#view = {
             root: _root_6,
@@ -1146,7 +1146,7 @@ class Fade extends HTMLElement {
         this.#invalidate = $invalidate_7;
         const $render_7 = () => {
             const $renderInputs_7 = $owner_7.read();
-            const $revision_6 = $renderInputs_7.noise;
+            const $revision_3 = $renderInputs_7.noise;
             $geometry_6.publish($renderInputs_7.noise);
             if ($presence.keepsContent($renderInputs_7.shown)) {
                 if ($park) {
@@ -1158,7 +1158,7 @@ class Fade extends HTMLElement {
                 $park = this.ownerDocument.createDocumentFragment();
                 $park.append(..._root_7.childNodes);
             }
-            $geometry_6.commit($revision_6);
+            $geometry_6.commit($revision_3);
         };
         return this.#view = {
             root: _root_7,
@@ -1314,8 +1314,8 @@ class Quiet extends HTMLElement {
         this.#invalidate = $invalidate_8;
         const $render_8 = () => {
             const $renderInputs_8 = $owner_8.read();
-            const $revision_7 = $geometry_7.revisionFor($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.publishInputs($renderInputs_8.shown, $renderInputs_8.ms);
+            const $rendered_4 = $geometry_7.rendered($renderInputs_8.shown, $renderInputs_8.ms);
+            $geometry_7.land($rendered_4);
             if ($presence_2.keepsContent($renderInputs_8.shown)) {
                 if ($park_2) {
                     _root_8.append($park_2);
@@ -1326,7 +1326,7 @@ class Quiet extends HTMLElement {
                 $park_2 = this.ownerDocument.createDocumentFragment();
                 $park_2.append(..._root_8.childNodes);
             }
-            $geometry_7.commit($revision_7);
+            $geometry_7.commitRender($rendered_4);
         };
         return this.#view = {
             root: _root_8,

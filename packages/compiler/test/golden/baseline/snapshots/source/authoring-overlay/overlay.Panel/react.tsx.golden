@@ -113,13 +113,13 @@ function Panel(props: PanelProps) {
     const [$presence] = useState(() => new StructuralPresence());
     const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
     const $refresh = useReducer((v: number) => v + 1, 0)[1];
-    const $revision = $geometry.revisionFor(context_openValue, true, destination, context_openValue, exitMs, true, true, true, false, true, 5, 2, 8, true);
+    const $rendered = $geometry.rendered(context_openValue, true, destination, context_openValue, exitMs, true, true, true, false, true, 5, 2, 8, true);
     useInsertionEffect(() => {
-        $geometry.publishInputs(context_openValue, true, destination, context_openValue, exitMs, true, true, true, false, true, 5, 2, 8, true);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
         $overlay.project();
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     function dismiss(reason: string): ActionDispatch<void> {
         if (!$owner.active())

@@ -293,9 +293,9 @@ const Axis = defineComponent({
             });
         }
         const $commitView_3 = () => {
-            const $revision_3 = $geometry_3.revisionFor($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.publishInputs($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.commit($revision_3);
+            const $rendered = $geometry_3.rendered($renderInputs_4.reverse, $renderInputs_4.disabled);
+            $geometry_3.land($rendered);
+            $geometry_3.commitRender($rendered);
         };
         $geometry_3.publishInputs($initialInputs.reverse, $initialInputs.disabled);
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
@@ -392,7 +392,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $revision_4 = $geometry_4.revisionFor(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+        let $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
         let $windowRequest = $window.request;
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
@@ -423,24 +423,24 @@ const Rows = defineComponent({
         const $bindView_4 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_4($bindView_4.value);
-            $revision_4 = $geometry_4.revisionFor(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.publishInputs(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.commit($revision_4);
+            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+            $geometry_4.land($rendered_2);
+            $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean($slots_5.item));
         });
         onBeforeUpdate(() => {
-            $revision_4 = $geometry_4.revisionFor(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.publishInputs(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+            $geometry_4.land($rendered_2);
         });
         onUpdated(() => {
-            $geometry_4.commit($revision_4);
+            $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean($slots_5.item));
         });
         onActivated(() => {
             $viewEpoch_4($bindView_4.value);
-            $revision_4 = $geometry_4.revisionFor(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.publishInputs(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.commit($revision_4);
+            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+            $geometry_4.land($rendered_2);
+            $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean($slots_5.item));
         });
         onDeactivated(() => {
@@ -476,7 +476,7 @@ const Anchored = defineComponent({
     setup(props_4, { slots: $slots_6 }) {
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $revision_5 = $geometry_5.revisionFor(true);
+        let $rendered_3 = $geometry_5.rendered(true);
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
             $geometry_5.attach(_root_6, $signal_6, undefined);
             $geometry_5.publishInputs(true);
@@ -489,22 +489,22 @@ const Anchored = defineComponent({
         const $bindView_5 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_5($bindView_5.value);
-            $revision_5 = $geometry_5.revisionFor(true);
-            $geometry_5.publishInputs(true);
-            $geometry_5.commit($revision_5);
+            $rendered_3 = $geometry_5.rendered(true);
+            $geometry_5.land($rendered_3);
+            $geometry_5.commitRender($rendered_3);
         });
         onBeforeUpdate(() => {
-            $revision_5 = $geometry_5.revisionFor(true);
-            $geometry_5.publishInputs(true);
+            $rendered_3 = $geometry_5.rendered(true);
+            $geometry_5.land($rendered_3);
         });
         onUpdated(() => {
-            $geometry_5.commit($revision_5);
+            $geometry_5.commitRender($rendered_3);
         });
         onActivated(() => {
             $viewEpoch_5($bindView_5.value);
-            $revision_5 = $geometry_5.revisionFor(true);
-            $geometry_5.publishInputs(true);
-            $geometry_5.commit($revision_5);
+            $rendered_3 = $geometry_5.rendered(true);
+            $geometry_5.land($rendered_3);
+            $geometry_5.commitRender($rendered_3);
         });
         onDeactivated(() => {
             $viewEpoch_5(null);
@@ -564,9 +564,9 @@ const Fade = defineComponent({
             });
         }
         const $commitView_4 = () => {
-            const $revision_6 = $renderInputs_7.noise;
+            const $revision_3 = $renderInputs_7.noise;
             $geometry_6.publish($renderInputs_7.noise);
-            $geometry_6.commit($revision_6);
+            $geometry_6.commit($revision_3);
         };
         $geometry_6.publish($initialInputs_3.noise);
         const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
@@ -637,9 +637,9 @@ const Quiet = defineComponent({
             $refreshTick_3.value++;
         };
         const $commitView_5 = () => {
-            const $revision_7 = $geometry_7.revisionFor($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.publishInputs($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.commit($revision_7);
+            const $rendered_4 = $geometry_7.rendered($renderInputs_8.shown, $renderInputs_8.ms);
+            $geometry_7.land($rendered_4);
+            $geometry_7.commitRender($rendered_4);
         };
         $geometry_7.publishInputs($initialInputs_4.shown, $initialInputs_4.ms);
         const $viewEpoch_7 = bindViewEpoch((_root_8, $signal_8) => {

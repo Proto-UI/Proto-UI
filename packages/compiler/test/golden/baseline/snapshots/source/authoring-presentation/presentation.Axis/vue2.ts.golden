@@ -63,9 +63,9 @@ const Axis = Vue.extend({
             });
         }
         const $commitView = () => {
-            const $revision = $geometry.revisionFor($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.publishInputs($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.commit($revision);
+            const $rendered = $geometry.rendered($renderInputs.reverse, $renderInputs.disabled);
+            $geometry.land($rendered);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.reverse, $initialInputs.disabled);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {

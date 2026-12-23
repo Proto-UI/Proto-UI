@@ -148,11 +148,10 @@ const GlassButton = Vue.extend({
         const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $pubView = (): number => {
+        const $pubView = () => {
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
+            return $geometry.rendered(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
         };
         $pubView();
         function emitMotion(): ActionDispatch<void> {
@@ -233,7 +232,7 @@ const GlassButton = Vue.extend({
                     }] });
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
+            const $rendered_2 = $geometry.rendered(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
@@ -260,7 +259,7 @@ const GlassButton = Vue.extend({
             }, $sample => {
                 observeNativeAction(recordSample($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.commit($rev_2);
+            $geometry.commitRender($rendered_2);
         });
         Object.defineProperty($vm, GlassButtonKey, {
             value: {
@@ -310,8 +309,8 @@ const GlassButton = Vue.extend({
                     $viewEpoch($vm.$el);
                 },
                 updated() {
-                    const $rev = $pubView();
-                    $geometry.commit($rev);
+                    const $rendered = $pubView();
+                    $geometry.commitRender($rendered);
                 },
                 activated() {
                     $viewEpoch($vm.$el);

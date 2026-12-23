@@ -163,12 +163,12 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $revision = $geometry.revisionFor(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+    const $rendered = $geometry.rendered(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
     useInsertionEffect(() => {
-        $geometry.publishInputs(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     function emitMotion(): ActionDispatch<void> {
         return dispatchAction($owner, () => {

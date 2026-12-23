@@ -312,11 +312,10 @@ class GlassButton extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        const $pubView = (): number => {
+        const $pubView = () => {
             const $inputs_2 = $owner_2.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            return $rev_2;
+            return $geometry.rendered(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
         };
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner_2, () => {
@@ -454,7 +453,7 @@ class GlassButton extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered = $pubView();
             _root_2.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root_2.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -466,7 +465,7 @@ class GlassButton extends HTMLElement {
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root_2.style, $style);
             text_2.data = text(preference_reducedMotion);
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root_2,
@@ -619,11 +618,10 @@ class PressMaterialButton extends HTMLElement {
             $prevDeps_3 = $nextDeps_3;
             $syncEffect_3();
         };
-        const $pubView_2 = (): number => {
+        const $pubView_2 = () => {
             const $inputs_3 = $owner_3.read();
-            const $rev_3 = $geometry_2.revisionFor(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            return $rev_3;
+            return $geometry_2.rendered(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
         };
         function pressStart_2(): ActionDispatch<void> {
             if (!$owner_3.active())
@@ -688,10 +686,10 @@ class PressMaterialButton extends HTMLElement {
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
-            const $rev_2 = $pubView_2();
+            const $rendered_2 = $pubView_2();
             _root_3.className = "press-root";
             text_4.data = "Press";
-            $geometry_2.commit($rev_2);
+            $geometry_2.commitRender($rendered_2);
         };
         return this.#view = {
             root: _root_3,
@@ -835,11 +833,10 @@ class BlurPanel extends HTMLElement {
             $prevDeps_4 = $nextDeps_4;
             $syncEffect_4();
         };
-        const $pubView_3 = (): number => {
+        const $pubView_3 = () => {
             const $inputs_4 = $owner_4.read();
-            const $rev_4 = $geometry_3.revisionFor(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            return $rev_4;
+            return $geometry_3.rendered(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
         };
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner_4.active())
@@ -888,10 +885,10 @@ class BlurPanel extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
-            const $rev_3 = $pubView_3();
+            const $rendered_3 = $pubView_3();
             _root_4.className = "blur-panel";
             text_6.data = "Blur";
-            $geometry_3.commit($rev_3);
+            $geometry_3.commitRender($rendered_3);
         };
         return this.#view = {
             root: _root_4,
@@ -1018,11 +1015,10 @@ class SceneSurface extends HTMLElement {
             $prevDeps_5 = $nextDeps_5;
             $syncEffect_5();
         };
-        const $pubView_4 = (): number => {
+        const $pubView_4 = () => {
             const $inputs_5 = $owner_5.read();
-            const $rev_5 = $geometry_4.revisionFor(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
             $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            return $rev_5;
+            return $geometry_4.rendered(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
         };
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
@@ -1065,10 +1061,10 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
-            const $rev_4 = $pubView_4();
+            const $rendered_4 = $pubView_4();
             _root_5.className = "surface-regular";
             text_8.data = "Scene";
-            $geometry_4.commit($rev_4);
+            $geometry_4.commitRender($rendered_4);
         };
         return this.#view = {
             root: _root_5,

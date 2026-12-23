@@ -89,6 +89,9 @@ const sdk = {
   react: [
     ['react', 'createElement'],
     ['react', 'StrictMode'],
+    ['react', 'startTransition'],
+    ['react', 'useLayoutEffect'],
+    ['react', 'useState'],
     ['react-dom/client', 'createRoot'],
     ['react-dom', 'flushSync'],
   ],

@@ -63,7 +63,7 @@ const Panel = Vue.extend({
                 return;
             });
         }
-        let $revision = $geometry.revisionFor(true);
+        let $rendered = $geometry.rendered(true);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
@@ -111,16 +111,16 @@ const Panel = Vue.extend({
                 }),
                 mounted() {
                     $viewEpoch($vm.$el);
-                    $revision = $geometry.revisionFor(true);
-                    $geometry.publishInputs(true);
-                    $geometry.commit($revision);
+                    $rendered = $geometry.rendered(true);
+                    $geometry.land($rendered);
+                    $geometry.commitRender($rendered);
                 },
                 beforeUpdate() {
-                    $revision = $geometry.revisionFor(true);
-                    $geometry.publishInputs(true);
+                    $rendered = $geometry.rendered(true);
+                    $geometry.land($rendered);
                 },
                 updated() {
-                    $geometry.commit($revision);
+                    $geometry.commitRender($rendered);
                 },
                 activated() {
                     $viewEpoch($vm.$el);

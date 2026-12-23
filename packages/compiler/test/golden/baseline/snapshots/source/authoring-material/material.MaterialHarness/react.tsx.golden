@@ -184,12 +184,12 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $revision = $geometry.revisionFor(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+    const $rendered = $geometry.rendered(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
     useInsertionEffect(() => {
-        $geometry.publishInputs(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     function emitMotion(): ActionDispatch<void> {
         return dispatchAction($owner_2, () => {
@@ -320,12 +320,12 @@ function PressMaterialButton(props_2: PressMaterialButtonProps) {
     useLayoutEffect(() => {
         $material_2.update(props_2.preferenceSource, props_2.materialProvider);
     }, [props_2.preferenceSource, props_2.materialProvider]);
-    const $revision_2 = $geometry_2.revisionFor(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
+    const $rendered_2 = $geometry_2.rendered(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
     useInsertionEffect(() => {
-        $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
+        $geometry_2.land($rendered_2);
     });
     useLayoutEffect(() => {
-        $geometry_2.commit($revision_2);
+        $geometry_2.commitRender($rendered_2);
     });
     function pressStart_2(): ActionDispatch<void> {
         if (!$owner_3.active())
@@ -388,12 +388,12 @@ function BlurPanel(props_3: BlurPanelProps) {
     useLayoutEffect(() => {
         $material_3.update(props_3.preferenceSource, props_3.materialProvider);
     }, [props_3.preferenceSource, props_3.materialProvider]);
-    const $revision_3 = $geometry_3.revisionFor(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
+    const $rendered_3 = $geometry_3.rendered(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
     useInsertionEffect(() => {
-        $geometry_3.publishInputs(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
+        $geometry_3.land($rendered_3);
     });
     useLayoutEffect(() => {
-        $geometry_3.commit($revision_3);
+        $geometry_3.commitRender($rendered_3);
     });
     function recordBlur(value: Data4): ActionDispatch<void> {
         if (!$owner_4.active())
@@ -438,12 +438,12 @@ function SceneSurface(props_4: SceneSurfaceProps) {
     useLayoutEffect(() => {
         $material_4.update(props_4.preferenceSource, props_4.materialProvider);
     }, [props_4.preferenceSource, props_4.materialProvider]);
-    const $revision_4 = $geometry_4.revisionFor(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
+    const $rendered_4 = $geometry_4.rendered(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
     useInsertionEffect(() => {
-        $geometry_4.publishInputs(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
+        $geometry_4.land($rendered_4);
     });
     useLayoutEffect(() => {
-        $geometry_4.commit($revision_4);
+        $geometry_4.commitRender($rendered_4);
     });
     function recordScene(value: Data4): ActionDispatch<void> {
         if (!$owner_5.active())

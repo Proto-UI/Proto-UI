@@ -367,10 +367,10 @@ const Panel = (Vue as VueConstructor<Vue & {
         const $presence = new StructuralPresence();
         const $refresh = () => $vm_5.$forceUpdate();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            const $rendered = $geometry.rendered(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            $geometry.land($rendered);
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs(context_open(), true, $initialInputs_3.destination, context_open(), $initialInputs_3.exitMs, true, true, true, false, true, 5, 2, 8, true);
         function dismiss(reason_2: string): ActionDispatch<void> {
@@ -557,10 +557,10 @@ const Dialog = (Vue as VueConstructor<Vue & {
         const $presence_2 = new StructuralPresence();
         const $refresh_2 = () => $vm_6.$forceUpdate();
         const $commitView_2 = () => {
-            const $revision_2 = $geometry_2.revisionFor(context_open_3(), true, $renderInputs_6.destination, context_open_3(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
-            $geometry_2.publishInputs(context_open_3(), true, $renderInputs_6.destination, context_open_3(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
+            const $rendered_2 = $geometry_2.rendered(context_open_3(), true, $renderInputs_6.destination, context_open_3(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
+            $geometry_2.land($rendered_2);
             $overlay_2.project();
-            $geometry_2.commit($revision_2);
+            $geometry_2.commitRender($rendered_2);
         };
         $geometry_2.publishInputs(context_open_3(), true, $initialInputs_4.destination, context_open_3(), $initialInputs_4.exitMs, true, true, $initialInputs_4.focusDismiss, true, true);
         function dismiss_2(reason_2: string): ActionDispatch<void> {

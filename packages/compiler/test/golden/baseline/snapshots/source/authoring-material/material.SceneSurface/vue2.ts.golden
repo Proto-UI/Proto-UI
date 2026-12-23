@@ -69,11 +69,10 @@ const SceneSurface = Vue.extend({
         }));
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $pubView = (): number => {
+        const $pubView = () => {
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
+            return $geometry.rendered(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
         };
         $pubView();
         function recordScene(value: Data4): ActionDispatch<void> {
@@ -90,7 +89,7 @@ const SceneSurface = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            const $rendered_2 = $geometry.rendered(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
                 const $candidates: MaterialCandidate[] = [];
@@ -101,7 +100,7 @@ const SceneSurface = Vue.extend({
             }, $sample => {
                 observeNativeAction(recordScene($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.commit($rev_2);
+            $geometry.commitRender($rendered_2);
         });
         Object.defineProperty($vm, SceneSurfaceKey, {
             value: {
@@ -123,8 +122,8 @@ const SceneSurface = Vue.extend({
                     $viewEpoch($vm.$el);
                 },
                 updated() {
-                    const $rev = $pubView();
-                    $geometry.commit($rev);
+                    const $rendered = $pubView();
+                    $geometry.commitRender($rendered);
                 },
                 activated() {
                     $viewEpoch($vm.$el);

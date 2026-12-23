@@ -59,12 +59,12 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             return;
         });
     }
-    const $revision = $geometry.revisionFor(true);
+    const $rendered = $geometry.rendered(true);
     useInsertionEffect(() => {
-        $geometry.publishInputs(true);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     const $handle = useRef<PanelHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({

@@ -99,12 +99,12 @@ function Rows(props: RowsProps) {
             });
         });
     }
-    const $revision = $geometry.revisionFor(true, position);
+    const $rendered = $geometry.rendered(true, position);
     useInsertionEffect(() => {
-        $geometry.publishInputs(true, position);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
         $window.commitDOM($windowRequest, Boolean(props.renderItem));
     });
     const $windowRequest = $window.request;

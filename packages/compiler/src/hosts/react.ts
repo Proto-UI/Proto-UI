@@ -411,16 +411,16 @@ export function reactLocalBinding(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
       ),
     ],
-    commitView({ renderRevision, renderPublish, commit }) {
-      const revision = names.take('$revision');
+    commitView({ rendered, land, commit }) {
+      const render = names.take('$rendered');
       return {
         setup: [
-          variable(revision, renderRevision()),
+          variable(render, rendered()),
           f.createExpressionStatement(
-            call(react('useInsertionEffect'), [arrow(block([renderPublish()]))])
+            call(react('useInsertionEffect'), [arrow(block([land(id(render))]))])
           ),
           f.createExpressionStatement(
-            call(react('useLayoutEffect'), [arrow(block([commit(id(revision))]))])
+            call(react('useLayoutEffect'), [arrow(block([commit(id(render))]))])
           ),
         ],
       };

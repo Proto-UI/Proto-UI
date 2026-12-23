@@ -69,12 +69,12 @@ function SceneSurface(props: SceneSurfaceProps) {
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $revision = $geometry.revisionFor(true, "surface-regular", props.preferenceSource, props.materialProvider);
+    const $rendered = $geometry.rendered(true, "surface-regular", props.preferenceSource, props.materialProvider);
     useInsertionEffect(() => {
-        $geometry.publishInputs(true, "surface-regular", props.preferenceSource, props.materialProvider);
+        $geometry.land($rendered);
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     function recordScene(value: Data4): ActionDispatch<void> {
         if (!$owner.active())

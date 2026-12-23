@@ -391,10 +391,11 @@ export interface LocalHost {
   ): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
   commitView?(spec: {
-    renderRevision: () => ts.Expression;
-    renderPublish: () => ts.Statement;
+    rendered: () => ts.Expression;
+    land: (render: ts.Expression) => ts.Statement;
+    /** Publishes the live inputs and returns the render that draws them. */
     livePublish: () => ts.Expression;
-    commit: (revision: ts.Expression) => ts.Statement;
+    commit: (render: ts.Expression) => ts.Statement;
   }): {
     readonly setup: readonly ts.Statement[];
     readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
@@ -899,7 +900,7 @@ function lowerLocalBody({
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
-  const scrollRevisionName = scroll ? names.take('$revision') : undefined;
+  const scrollRenderName = scroll ? names.take('$rendered') : undefined;
   const windowCap = capabilityOf(ir.capabilities, 'window');
   const windowName = windowCap ? names.take('$window') : undefined;
   const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
@@ -2340,15 +2341,17 @@ function lowerLocalBody({
           ? [variable(current, readOwner())]
           : [];
       const latest = () => [...fresh(), ...sent(snapshot)];
+      let published: ts.Identifier | undefined;
       return {
         values,
         sent,
         fresh,
         latest,
+        published: () => published,
         /** Declares the function a field write calls. */
         publisher(hint: string): ts.Identifier | undefined {
           if (!info.writtenFields.size) return undefined;
-          const name = id(names.take(hint));
+          const name = (published = id(names.take(hint)));
           body.push(
             f.createFunctionDeclaration(
               undefined,
@@ -2364,29 +2367,39 @@ function lowerLocalBody({
         },
       };
     };
+    /** The author numbers the revisions of a view that asks for its geometry. Any other view waits
+     * for the render that draws its inputs. */
     const followGeometry = (
       geometry: ts.Identifier,
       inputs: readonly CapabilityUse['inputs'][number][],
-      method = 'publishInputs'
+      numbered = false
     ) => {
-      const followed = follow(inputs, (values) => exprStmt(call(member(geometry, method), values)));
+      const followed = follow(inputs, (values) =>
+        exprStmt(call(member(geometry, numbered ? 'publish' : 'publishInputs'), values))
+      );
       return {
         ...followed,
         attach: (rootName: string, signalName: string, report: ts.Expression = id('undefined')) => [
           exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), report])),
           ...followed.latest(),
         ],
-        commit(
-          viewCommit: NativeViewCommit,
-          before: readonly ts.Statement[] = [],
-          revision = (): ts.Expression =>
-            call(member(geometry, 'revisionFor'), followed.values(rendered))
-        ) {
-          const name = names.take('$revision');
+        commit(viewCommit: NativeViewCommit, before: readonly ts.Statement[] = []) {
+          const name = names.take(numbered ? '$revision' : '$rendered');
+          const values = () => followed.values(rendered);
+          const step = (method: string, ...args: ts.Expression[]) =>
+            exprStmt(call(member(geometry, method), [id(name), ...args]));
+          const publish = followed.published();
           return viewCommit.commit(
-            followed.sent(rendered),
-            [...before, exprStmt(call(member(geometry, 'commit'), [id(name)]))],
-            { name, render: revision },
+            numbered ? followed.sent(rendered) : [step('land')],
+            [
+              ...before,
+              numbered ? step('commit') : step('commitRender', ...(publish ? [publish] : [])),
+            ],
+            {
+              name,
+              render: () =>
+                numbered ? values()[0]! : call(member(geometry, 'rendered'), values()),
+            },
             followed.sent(live)
           );
         },
@@ -2446,13 +2459,13 @@ function lowerLocalBody({
         ['revision', 'request'].flatMap(
           (name) => geometryCap.inputs.find((input) => input.name === name) ?? []
         ),
-        'publish'
+        true
       );
       publishView = followed.publisher('$publishView');
       geometryFollower = {
         attach: (rootName, signalName) =>
           followed.attach(rootName, signalName, reporter(geometryCap.callback)),
-        commit: () => followed.commit(viewCommit, [], () => followed.values(rendered)[0]!),
+        commit: () => followed.commit(viewCommit),
       };
     }
     if (viewInputsCap && !compositeOverlay) {
@@ -3503,7 +3516,6 @@ function lowerLocalBody({
       const ensurePubView = () => {
         if (!pubViewId) {
           pubViewId = id(names.take('$pubView'));
-          const rev = names.scope().take('$rev');
           body.push(
             variable(
               pubViewId.text,
@@ -3511,24 +3523,22 @@ function lowerLocalBody({
                 undefined,
                 undefined,
                 [],
-                f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+                undefined,
                 undefined,
                 block([
                   variable(current, readOwner()),
-                  variable(
-                    rev,
-                    call(
-                      member(geometry, 'revisionFor'),
-                      materialVals(snapshot, readLivePref, readLiveProvider)
-                    )
-                  ),
                   exprStmt(
                     call(
                       member(geometry, 'publishInputs'),
                       materialVals(snapshot, readLivePref, readLiveProvider)
                     )
                   ),
-                  f.createReturnStatement(id(rev)),
+                  f.createReturnStatement(
+                    call(
+                      member(geometry, 'rendered'),
+                      materialVals(snapshot, readLivePref, readLiveProvider)
+                    )
+                  ),
                 ])
               )
             )
@@ -3537,33 +3547,27 @@ function lowerLocalBody({
         return pubViewId;
       };
       const viewCommit = host.commitView!({
-        renderRevision: () =>
+        rendered: () =>
           call(
-            member(geometry, 'revisionFor'),
+            member(geometry, 'rendered'),
             materialVals(rendered, readSyncPref, readSyncProvider)
           ),
-        renderPublish: () =>
-          exprStmt(
-            call(
-              member(geometry, 'publishInputs'),
-              materialVals(rendered, readSyncPref, readSyncProvider)
-            )
-          ),
+        land: (render) => exprStmt(call(member(geometry, 'land'), [render])),
         livePublish: () => call(ensurePubView()),
-        commit: (revision) => exprStmt(call(member(geometry, 'commit'), [revision])),
+        commit: (render) => exprStmt(call(member(geometry, 'commitRender'), [render])),
       });
       body.push(...viewCommit.setup);
-      const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
+      const attachRender = viewCommit.attachCommit ? names.scope().take('$rendered') : undefined;
       const materialReport = reporter(material.callback);
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
-        ...(attachRev
+        ...(attachRender
           ? [
               variable(
-                attachRev,
+                attachRender,
                 call(
-                  member(geometry, 'revisionFor'),
+                  member(geometry, 'rendered'),
                   materialVals(snapshot, readLivePref, readLiveProvider)
                 )
               ),
@@ -3587,7 +3591,7 @@ function lowerLocalBody({
             readLiveProvider(),
           ])
         ),
-        ...(attachRev ? [viewCommit.attachCommit!(id(attachRev))] : [])
+        ...(attachRender ? [viewCommit.attachCommit!(id(attachRender))] : [])
       );
     }
     const projectionFields = ir.projections.map(({ name, fn }) => {
@@ -4298,9 +4302,9 @@ function lowerLocalBody({
         : undefined;
     if (bind || created.length || retire.length) lifecycle = { bind, created, retire };
   }
-  if (scroll && scrollGeometryName && scrollRevisionName) {
+  if (scroll && scrollGeometryName && scrollRenderName) {
     const geometry = id(scrollGeometryName),
-      revision = id(scrollRevisionName),
+      revision = id(scrollRenderName),
       effects = host.geometryEffects,
       dynamicRevision = host.dynamicGeometryRevision === true;
     if (!effects)
@@ -4319,16 +4323,16 @@ function lowerLocalBody({
         if (value) effectRendered.set(input.id, value);
       }
     const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], effectRendered));
-    const revisionValue = () => call(member(geometry, 'revisionFor'), renderedValues());
+    const revisionValue = () => call(member(geometry, 'rendered'), renderedValues());
     body.push(
-      variable(scrollRevisionName, revisionValue(), undefined, dynamicRevision),
+      variable(scrollRenderName, revisionValue(), undefined, dynamicRevision),
       ...effects({
         beforePaint: [
           ...(dynamicRevision ? [exprStmt(f.createAssignment(revision, revisionValue()))] : []),
-          exprStmt(call(member(geometry, 'publishInputs'), renderedValues())),
+          exprStmt(call(member(geometry, 'land'), [revision])),
         ],
         afterLayout: [
-          exprStmt(call(member(geometry, 'commit'), [revision])),
+          exprStmt(call(member(geometry, 'commitRender'), [revision])),
           ...(windowCap && windowName && windowRequestName && windowRenderItem
             ? [
                 exprStmt(

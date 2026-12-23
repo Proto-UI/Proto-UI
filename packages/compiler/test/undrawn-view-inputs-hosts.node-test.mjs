@@ -55,12 +55,13 @@ const AXIS = `
   const blocked = def.derive('blocked', run => run.get(flag));
   def.view.axis({ mode: 'horizontal', disabled: blocked,
     onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(log, s.phase)) });`;
-const PRESENCE = `
+const PRESENCE_FOR = (duration) => `
   const shown = def.state.define<boolean>('shown', { initialize: () => true });
   def.expose.action('hide', def.action('hide', run => run.set(shown, false)));
   def.expose.action('show', def.action('show', run => run.set(shown, true)));
-  def.view.presence({ mode: 'transition', present: shown, duration: count,
+  def.view.presence({ mode: 'transition', present: shown, duration: ${duration},
     onSample: def.action<[PresenceSample], void>('phase', (run, s) => run.emit(log, s.phase)) });`;
+const PRESENCE = PRESENCE_FOR('count');
 
 async function trace({ target }) {
   const { createElement, createRoot, flushSync, createApp, h, ref, Vue, Panel } = window.consumer;
@@ -153,12 +154,34 @@ test('a view input that nothing draws still commits after its state changes', as
 
 /** Writes a value and undoes it in one batch. React then renders nothing new and does not commit. */
 async function undo({ name }) {
-  const { createElement, createRoot, flushSync, StrictMode, Panel } = window.consumer;
+  const { createElement, createRoot, flushSync, startTransition, StrictMode, Panel } =
+    window.consumer;
+  const { useLayoutEffect, useState } = window.consumer;
   const host = document.body.appendChild(document.createElement('main'));
   const steps = [];
   let panel;
   const ref = (value) => (panel = value ?? panel);
-  const view = createElement(Panel, { ref, onLogged: (text) => steps.push(text) });
+  const undoing = () => (panel.show(), panel.hide());
+  let update;
+  const Undoer = ({ on }) => void useLayoutEffect(() => void (on && undoing()), [on]);
+  const Slow = () => {
+    for (const end = performance.now() + 4; performance.now() < end; );
+  };
+  const App = () => {
+    const [{ undoes, slow }, set] = useState({ undoes: false, slow: 0 });
+    update = set;
+    return [
+      createElement(Undoer, { key: 'undoer', on: undoes }),
+      createElement(Panel, {
+        key: 'panel',
+        ref,
+        ms: slow ? 60 : 40,
+        onLogged: (text) => steps.push(text),
+      }),
+      ...Array.from({ length: slow }, (_, key) => createElement(Slow, { key })),
+    ];
+  };
+  const view = createElement(App);
   const strict = name.endsWith('strict');
   flushSync(() => createRoot(host).render(strict ? createElement(StrictMode, null, view) : view));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -172,6 +195,13 @@ async function undo({ name }) {
     root.setPointerCapture = root.releasePointerCapture = () => {};
     const at = { clientX: 10, clientY: 10, pointerId: 1, isPrimary: true, bubbles: true };
     for (const type of ['pointerdown', 'pointerup']) root.dispatchEvent(new PointerEvent(type, at));
+  } else if (name.startsWith('during a commit')) {
+    flushSync(() => (panel.hide(), update({ undoes: true, slow: 0 })));
+  } else if (name.startsWith('during a transition')) {
+    startTransition(() => (panel.hide(), update({ undoes: false, slow: 40 })));
+    await wait(30);
+    startTransition(undoing);
+    await wait(500);
   } else {
     batch('hide');
     if (name.startsWith('undone')) batch('show', 'hide');
@@ -186,6 +216,13 @@ test('a React view does not wait for a commit after a write that is undone', asy
   const cases = {
     exit: [PRESENCE, ['unmounting', 'absent', '']],
     'undone exit': [PRESENCE, ['unmounting', 'absent', '']],
+    'during a commit': [PRESENCE, ['unmounting', 'absent', '']],
+    // The transition also brings a new prop, which the write during it cannot read yet.
+    'during a transition': [
+      `const ms = def.props.define({ ms: { type: 'number' as const, default: 40 } }).ms;
+      ${PRESENCE_FOR(`def.derive('length', run => run.get(ms))`)}`,
+      ['unmounting', 'absent', ''],
+    ],
     'axis drag': [AXIS, ['start', 'end', 'content']],
   };
   for (const [kind, [body, expected]] of Object.entries(cases))

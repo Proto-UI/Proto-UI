@@ -69,10 +69,10 @@ const Panel = defineComponent({
             $refreshTick.value++;
         };
         const $commitView = () => {
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            const $rendered = $geometry.rendered(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            $geometry.land($rendered);
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs(context_open(), true, $initialInputs.destination, context_open(), $initialInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
         function dismiss(reason: string): ActionDispatch<void> {
