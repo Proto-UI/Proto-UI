@@ -207,7 +207,7 @@ class Fixed extends HTMLElement {
         this.#in_fill = value;
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         size: number | undefined;
         strokeWidth: number | undefined;
         stroke: string | undefined;
@@ -305,7 +305,7 @@ class Dynamic extends HTMLElement {
         this.#in_name = value;
         this.#invalidate?.();
     }
-    setProps_3($nextProps_3: Partial<{
+    setProps($nextProps_3: Partial<{
         name: ("curve" | "ring") | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_3, "name"))
