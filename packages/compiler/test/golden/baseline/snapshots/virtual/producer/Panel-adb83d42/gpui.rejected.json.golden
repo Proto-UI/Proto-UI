@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "entry.ts:1130-1143: gpui does not implement focus metadata publish."
-}

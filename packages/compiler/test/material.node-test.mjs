@@ -424,28 +424,19 @@ test('native targets diagnose unsupported material slices and preserve supported
       (err) => err.code === 'ir-shape' && pattern.test(err.message)
     );
   }
-  const prefCap = glassCaps.find((c) => c.kind === 'preferences');
-  assert.ok(prefCap);
-  assert.throws(
-    () => emitGpui(glassResult.component),
-    (err) => {
-      assert.equal(err.code, 'host-lowering');
-      assert.deepEqual(err.source, prefCap.source);
-      return true;
-    }
-  );
   const glassMatCap = glassCaps.find((cap) => cap.kind === 'material');
   assert.ok(glassMatCap);
-  assert.throws(
-    () => emitFlutter(glassResult.component),
-    (error) => {
-      assert.equal(error.code, 'host-lowering');
-      assert.equal(error.category, 'backend-missing');
-      assert.deepEqual(error.source, glassMatCap.source);
-      return true;
-    }
-  );
-  // Flutter can still realize the preference-only slice; the full material/observer
+  for (const emit of [emitGpui, emitFlutter])
+    assert.throws(
+      () => emit(glassResult.component),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.equal(error.category, 'backend-missing');
+        assert.deepEqual(error.source, glassMatCap.source);
+        return true;
+      }
+    );
+  // Both can still realize the preference-only slice; the full material/observer
   // component above must fail explicitly instead of dropping those declarations.
   const preferenceOnly = structuredClone(glassResult.component);
   preferenceOnly.capabilities = preferenceOnly.capabilities.filter(
@@ -454,6 +445,7 @@ test('native targets diagnose unsupported material slices and preserve supported
   preferenceOnly.observers = [];
   delete preferenceOnly.connections;
   assert.match(emitFlutter(preferenceOnly), /protoPreference/);
+  assert.match(emitGpui(preferenceOnly), /p::reduced_motion\(cx\)/);
 
   const sceneResult = compileFixture('SceneSurface');
   assert.equal(sceneResult.status, 'produced', JSON.stringify(sceneResult.diagnostics));

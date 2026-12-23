@@ -83,3 +83,26 @@ export default definePrototype({
       ]);
   },
 });
+
+/** A preference reaches its observer while the view that it belongs to is drawn. */
+export const MotionList = definePrototype({
+  name: 'motion-list',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'root' });
+    const seen = def.state.define<string>('seen', { initialize: () => '' });
+    const motion = def.meta.preference('preference.reducedMotion');
+    def.observe(
+      motion,
+      def.action('look', (run) => {
+        const parts = run.anatomy.order.partsOf(rows, 'row');
+        run.set(seen, run.get(seen) + run.get(motion) + ':' + parts.at(parts.length - 1).get('label') + ' ');
+      })
+    );
+    def.expose.state('seen', seen);
+    return (view) =>
+      view.el('div', {}, [
+        view.child(Row, { key: 'a', props: { label: 'a' } }),
+        view.child(Row, { key: 'b', props: { label: 'b' } }),
+      ]);
+  },
+});

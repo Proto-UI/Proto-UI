@@ -130,7 +130,7 @@ test('GPUI lowers mounted epochs, observers, pointer input and dynamic ownership
   assert.match(rust, /on_any_mouse_down/);
   assert.match(rust, /was_present/);
   const bad = structuredClone(supported);
-  bad.capabilities.push({ kind: 'preferences', inputs: [], source: ir.source });
+  bad.capabilities.push({ kind: 'focusEntry', inputs: [], source: ir.source });
   assert.throws(
     () => emitGpui(bad),
     (error) => {

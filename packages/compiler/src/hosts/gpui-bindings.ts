@@ -14,10 +14,15 @@ import {
   type HtmlView,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
-import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
+import {
+  gpuiNamedByDescendants,
+  gpuiRole,
+  isActivationSurface,
+} from '../targets/gpui-admission.ts';
 import {
   path,
   type Bound,
+  type Block,
   type Expr,
   type Field,
   type Param,
@@ -69,6 +74,106 @@ const setNode = (value: Expr) => gpuiAssign(node, value);
 const capInput = (cap: CapabilityUse | undefined, name: string) =>
   cap?.inputs.find((input) => input.name === name)?.fn;
 
+/** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
+export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
+  root && Boolean(caps.focusDisabled || caps.focusPublish);
+
+/** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
+const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
+  ['preference.reducedMotion', rCall('p::reduced_motion', [gpuiCx])],
+  [
+    'preference.colorScheme',
+    rMethod(rField(rPath('self'), 'color_scheme'), 'read', [rPath('window'), gpuiCx]),
+  ],
+]);
+
+/** Publishes changed preferences before the view renders, so no frame shows the old ones. */
+export function gpuiPreferenceStmts(
+  caps: GpuiCapabilities,
+  dispatch: (fn: string, args: Expr[], owner: Expr) => Stmt
+): Stmt[] {
+  if (!caps.preferences) return [];
+  const { publish, keys } = caps.preferences;
+  const [now, last] = [rPath('preferences'), rField(rPath('self'), 'preferences')];
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('preferences'),
+      init: {
+        kind: 'tuple',
+        items: keys.map((key) => gpuiPreferences.get(key) ?? rStr('unknown')),
+      },
+    },
+    gpuiStmt({
+      kind: 'if',
+      cond: rBin('!=', last, now),
+      then: {
+        stmts: [
+          gpuiAssign(last, now),
+          dispatch(
+            publish,
+            keys.map((_, i) => rCall('String::from', [rField(now, String(i))])),
+            rPath('self')
+          ),
+        ],
+      },
+    }),
+  ];
+}
+
+/** Entity storage of the focus handle, of the listeners that publish its state and of the last
+ * published preferences. */
+export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.focus
+    ? [
+        {
+          name: 'focus_handle',
+          type: rType('g::FocusHandle'),
+          value: gpuiManagesFocus(true, caps)
+            ? rMethod(rMethod(gpuiCx, 'focus_handle'), 'tab_stop', [{ kind: 'bool', value: true }])
+            : rMethod(gpuiCx, 'focus_handle'),
+        },
+      ]
+    : []),
+  ...(caps.focusPublish
+    ? [
+        {
+          name: 'focus_events',
+          type: rType('p::FocusEvents'),
+          value: rCall('p::FocusEvents::default'),
+        },
+      ]
+    : []),
+  ...(caps.preferences
+    ? [
+        {
+          name: 'preferences',
+          type: {
+            kind: 'tuple',
+            items: caps.preferences.keys.map(() => ({
+              kind: 'ref',
+              lifetime: 'static',
+              to: rType('str'),
+            })),
+          } satisfies Type as Type,
+          value: {
+            kind: 'tuple',
+            items: caps.preferences.keys.map(() => rStr('unknown')),
+          } satisfies Expr as Expr,
+        },
+      ]
+    : []),
+  ...(caps.preferences?.keys.includes('preference.colorScheme')
+    ? [
+        {
+          name: 'color_scheme',
+          type: rType('p::ColorScheme'),
+          value: rCall('p::ColorScheme::default'),
+        },
+      ]
+    : []),
+];
+
 /** GPUI entity storage layout for props (`props.<name>`) and state (`field_<i>`). */
 export const gpuiStorage: RustStorageBinding = {
   prop: (name, at) => rField(at === 'new' ? rPath('props') : rField(rPath(at), 'props'), name),
@@ -94,6 +199,14 @@ export const gpuiStorage: RustStorageBinding = {
 /** Resolved native GPUI capability declarations for one component body. */
 export interface GpuiCapabilities {
   readonly focus: boolean;
+  /** While this value holds, the root is neither a tab stop nor focusable. */
+  readonly focusDisabled: string | undefined;
+  /** The action that receives each focus change. */
+  readonly focusPublish: string | undefined;
+  /** The declared preferences and the action that receives them. */
+  readonly preferences: { readonly publish: string; readonly keys: readonly string[] } | undefined;
+  /** The public method that focuses the root. */
+  readonly focusCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
@@ -119,6 +232,8 @@ export interface GpuiCapabilities {
 
 export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
+  const focus = capabilityOf(body.capabilities, 'focus');
+  const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
@@ -135,6 +250,13 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   );
   return {
     focus: info.realizations.has('focus'),
+    focusDisabled: capInput(focus, 'disabled'),
+    focusPublish: focus?.meta?.publish,
+    focusCommand: focus?.meta?.command,
+    preferences:
+      preferences?.publish && preferences.items?.some((item) => gpuiPreferences.has(item.key))
+        ? { publish: preferences.publish, keys: preferences.items.map((item) => item.key) }
+        : undefined,
     controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
@@ -259,7 +381,7 @@ export function gpuiEntityStorage(
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
-    ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...gpuiHostFields(caps).map(({ name, type }) => ({ name, type })),
     ...(caps.controlLabel ? [controlLabelField] : []),
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
@@ -299,7 +421,7 @@ export function gpuiEntityStorage(
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
-    ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled
@@ -340,14 +462,28 @@ export const gpuiElementRole = (
   return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
 };
 
-/** Text under a button, or under a root that asks for it, names the element. */
+/** Whether the text a caller puts in the slot names an element around it. */
+export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
+  const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
+  return [...viewNodes(body.view)].some((view) => {
+    const root = view === body.view;
+    return (
+      view.kind === 'element' &&
+      gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
+    );
+  });
+};
+
+/** Text under a button, or under a root that asks for it, is the element's label. */
 export const gpuiNamedByContent = (
+  el: HtmlView,
   root: boolean,
   role: ReturnType<typeof gpuiElementRole>,
   caps: GpuiCapabilities
 ): boolean =>
-  role === 'Button' ||
-  (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true);
+  !gpuiNamedByDescendants(el, role) &&
+  (role === 'Button' ||
+    (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true));
 
 /** Entries a click runs: declared presses, element activation, and an accessible activation that
  * no press already commits. AccessKit clicks arrive through the same listener. */
@@ -546,8 +682,37 @@ export function applyGpuiPreChildCapabilities(
         )
       );
   }
-  if (root && caps.focus)
-    lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
+  const tabIndex = rPath('tab_index');
+  // A negative index leaves the tab order. GPUI would only sort it first.
+  const tabStop = (on: Expr): Expr =>
+    rMethod(rMethod(on, 'tab_index', [tabIndex]), 'tab_stop', [
+      rBin('>=', tabIndex, { kind: 'int', value: 0 }),
+    ]);
+  if (el.tabIndex)
+    lines.push({
+      kind: 'let',
+      pat: rIdent('tab_index'),
+      init: { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
+    });
+  const managed = gpuiManagesFocus(root, caps);
+  if (root && caps.focus) {
+    // GPUI reads the tab order of a tracked handle from the handle and not from the element.
+    const handle = rField(self, 'focus_handle');
+    const focusable = setNode(
+      rMethod(node, 'track_focus', [
+        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
+      ])
+    );
+    lines.push(
+      caps.focusDisabled
+        ? gpuiStmt({
+            kind: 'if',
+            cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
+            then: { stmts: [focusable] },
+          })
+        : focusable
+    );
+  }
   if (root)
     lines.push(
       gpuiStmt({
@@ -564,14 +729,7 @@ export function applyGpuiPreChildCapabilities(
         },
       })
     );
-  if (el.tabIndex)
-    lines.push(
-      setNode(
-        rMethod(node, 'tab_index', [
-          { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
-        ])
-      )
-    );
+  if (el.tabIndex && !managed) lines.push(setNode(tabStop(node)));
   return lines;
 }
 
@@ -646,6 +804,28 @@ export function dispatchGpuiEntry(
     : gpuiStmt(call);
 }
 
+/**
+ * GPUI forgets a press on release only while the element listens for clicks. This listener keeps
+ * a press from surviving the time an element is disabled, and offers no action to assistive
+ * technology.
+ */
+export const gpuiForgetPress = (clicks: readonly string[]): Block | undefined =>
+  clicks.length
+    ? {
+        stmts: [
+          setNode(
+            rMethod(node, 'on_aux_click', [
+              {
+                kind: 'closure',
+                params: Array.from({ length: 3 }, () => ({ pat: { kind: 'wild' } })),
+                body: { kind: 'block', block: { stmts: [] } },
+              },
+            ])
+          ),
+        ],
+      }
+    : undefined;
+
 /** Bind tab stops, click activation (`press.commit` / `activate`) and boundary escape listeners. */
 export function bindGpuiElementEvents(
   b: RustBody,
@@ -669,7 +849,7 @@ export function bindGpuiElementEvents(
         ]
       : [];
   const inputs: Stmt[] = [];
-  if (button && !el.tabIndex)
+  if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
   if (clicks.length) {
     const listener: Expr = {
@@ -745,6 +925,7 @@ export function bindGpuiElementEvents(
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
               then: { stmts: inputs },
+              else: gpuiForgetPress(clicks),
             }),
           ]
         : []),
@@ -770,7 +951,7 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
-/** Wrap the element with busy and disabled state and optional `g::deferred` portal presentation. */
+/** Wrap the element with busy and disabled state. */
 export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
@@ -782,9 +963,18 @@ export function wrapGpuiElement(
     root && caps.accessibleBusy
       ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
       : node;
-  const available: Expr = present(
+  return present(
     disabledFn ? rCall('p::button_availability', [announced, rPath('disabled')]) : announced
   );
+}
+
+/** Defers a portalled root. It goes last, since a type-erased element has no id. */
+export function gpuiPortal(
+  b: RustBody,
+  root: boolean,
+  caps: GpuiCapabilities,
+  available: Expr
+): Expr {
   const portal = caps.overlay?.portal;
   if (!root || !portal) return available;
   return {

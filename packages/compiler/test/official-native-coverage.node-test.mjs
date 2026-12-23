@@ -28,6 +28,10 @@ const both = [
   'brutalist/card/root',
   'brutalist/text/root',
   'shadcn/style-scope/scope04',
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+    `${library}/button/button`,
+    `${library}/toggle/toggle`,
+  ]),
 ];
 const gpui = [
   ...both,
@@ -40,12 +44,18 @@ const gpui = [
   'base/tabs/indicator',
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
+  'brutalist/scroll-area/thumb',
   'duostrap/scroll-area/root',
   'duostrap/scroll-area/scrollbar',
+  'duostrap/scroll-area/thumb',
+  'duostrap/switch/thumb',
   'duostrap/tabs/indicator',
   'liquid-glass/scroll-area/root',
+  'liquid-glass/scroll-area/scrollbar',
+  'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
+  'shadcn/scroll-area/thumb',
   'shadcn/tabs/indicator',
 ];
 const targets = {
@@ -61,22 +71,13 @@ const targets = {
       }),
     compiles: [
       ...gpui,
-      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
       ),
       'base/tabs/root',
     ],
   },
-  flutter: {
-    emit: emitFlutter,
-    compiles: [
-      ...both,
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-        `${library}/button/button`,
-        `${library}/toggle/toggle`,
-      ]),
-    ],
-  },
+  flutter: { emit: emitFlutter, compiles: both },
 };
 /** React and Vue have no element for a rule or a role on a bare-slot root. */
 const slotRoots = [

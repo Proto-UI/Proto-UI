@@ -1,4 +1,10 @@
-import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  definePrototype,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
 
 /** An asynchronous region: its role and name stay fixed while its content reloads. */
 export const AsyncRegion = definePrototype({
@@ -55,5 +61,125 @@ export const Choice = definePrototype({
     def.expose.state('checked', checked);
     def.expose.state('mounts', mounts);
     return (view) => view.el('div', {}, [view.get(props.label)]);
+  },
+});
+
+/** A listener for the whole window on a root with no role, focus or input of its own. */
+export const Shortcut = definePrototype({
+  name: 'shortcut',
+  setup(def) {
+    const pressed = def.state.define('pressed', { initialize: () => '' });
+    def.expose.state('pressed', pressed);
+    def.event.onGlobal(
+      'key.down',
+      def.action<[KeyFacts], void>('record', (run, facts) => run.set(pressed, facts.key))
+    );
+    return (view) => view.el('div', {}, []);
+  },
+});
+
+/** A root that only hears that a press did not complete. */
+export const PressWatch = definePrototype({
+  name: 'press-watch',
+  setup(def) {
+    const cancelled = def.state.define('cancelled', { initialize: () => 0 });
+    def.expose.state('cancelled', cancelled);
+    def.event.on(
+      'press.cancel',
+      def.action('count', (run) => run.set(cancelled, run.get(cancelled) + 1))
+    );
+    return (view) => view.el('div', {}, []);
+  },
+});
+
+/** A portalled dialog outside the tab order that takes Escape from the window. */
+export const Popup = definePrototype({
+  name: 'popup',
+  setup(def) {
+    const closed = def.state.define('closed', { initialize: () => 0 });
+    const created = def.state.define('created', { initialize: () => false });
+    def.expose.state('closed', closed);
+    def.expose.state('created', created);
+    def.lifecycle.onCreated(def.action('created', (run) => run.set(created, true)));
+    const focus = asFocusable();
+    def.expose.state('focused', focus.focused);
+    def.view.overlay({
+      open: def.props.define({ open: { type: 'boolean', default: true } }).open,
+      portal: true,
+    });
+    def.event.onGlobal(
+      'key.down',
+      def.action<[KeyFacts], void>('close', (run, facts) => {
+        if (facts.key === 'Escape') run.set(closed, run.get(closed) + 1);
+      }),
+      { preventDefault: (_read, facts) => facts.key === 'Escape' }
+    );
+    return (view) => view.el('div', { tabIndex: -1 }, []);
+  },
+});
+
+const PlainTrigger = definePrototype({
+  name: 'plain-trigger',
+  setup(def) {
+    asTrigger();
+    def.event.on(
+      'press.commit',
+      def.action('press', () => {})
+    );
+    return (view) => view.el('div', {}, []);
+  },
+});
+const Between = definePrototype({
+  name: 'between',
+  setup: () => (view) =>
+    view.el('div', {}, [view.child(PlainTrigger, { key: 'inner', props: {} })]),
+});
+
+/** A trigger that reaches another one through a component that is none. */
+export const DeepTrigger = definePrototype({
+  name: 'deep-trigger',
+  setup() {
+    asTrigger();
+    return (view) => view.el('div', {}, [view.child(Between, { key: 'between', props: {} })]);
+  },
+});
+
+/** Prevents a key that the button it composes would need. */
+export const KeyThief = definePrototype({
+  name: 'key-thief',
+  setup(def) {
+    def.event.onGlobal(
+      'key.down',
+      def.action('hear', () => {}),
+      { preventDefault: () => true }
+    );
+    return (view) => view.el('div', {}, [view.child(Between, { key: 'between', props: {} })]);
+  },
+});
+
+/** Prevents the default of an event that has none. */
+export const CancelResponse = definePrototype({
+  name: 'cancel-response',
+  setup(def) {
+    def.event.on(
+      'press.cancel',
+      def.action('hear', () => {}),
+      { preventDefault: () => true }
+    );
+    return (view) => view.el('div', {}, []);
+  },
+});
+
+const DialActions = definePrototype({
+  name: 'dial-actions',
+  setup: () => (view) => view.el('div', {}, []),
+});
+
+/** Exposes only `focusSelf`, whose facade needs the name that its child already has. */
+export const Dial = definePrototype({
+  name: 'dial',
+  setup(def) {
+    def.expose.method('focusSelf', asFocusable().focusSelf);
+    return (view) => view.el('div', {}, [view.child(DialActions, { key: 'actions', props: {} })]);
   },
 });

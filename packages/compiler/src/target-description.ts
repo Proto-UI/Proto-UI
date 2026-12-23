@@ -131,7 +131,7 @@ const gpui = {
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
-  focus: { ...native, inputs: [], metadata: [] },
+  focus: { ...native, inputs: ['disabled'], metadata: ['publish', 'command'] },
   focusRoving: missing('There is no ordered focus-roving group runtime.'),
   focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
@@ -141,9 +141,9 @@ const gpui = {
     metadataValues: { role: Object.keys(GPUI_ROLES) },
     callback: 'nullary',
   },
-  trigger: missing('There is no shared activation surface binding.'),
+  trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': translated('Publish the label text through the shared reference.'),
-  preferences: missing('There is no preference publisher.'),
+  preferences: translated('Read GPUI motion and appearance. GPUI has no other preference.'),
   anatomy: translated('Register a part only when its module looks up the role.'),
   'style-rule': {
     ...translated('Resolve the authored tokens against the element style.'),

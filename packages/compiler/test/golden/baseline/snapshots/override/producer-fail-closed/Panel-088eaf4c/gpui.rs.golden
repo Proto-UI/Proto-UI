@@ -1,0 +1,203 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PanelData0 {
+        _p: (),
+    }
+
+    impl PanelData0 {
+        pub const fn as_str(&self) -> &'static str {
+            "Control"
+        }
+    }
+
+    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
+        false
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProps {}
+
+    impl PanelProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for PanelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProjection {}
+
+    impl PanelProjection {}
+
+    pub struct Panel {
+        props: PanelProps,
+        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: bool,
+        field_2: bool,
+        focus_handle: g::FocusHandle,
+        focus_events: p::FocusEvents,
+        control_label: p::control_label::ControlLabel,
+    }
+
+    impl Panel {
+        pub fn new(props: PanelProps, cx: &mut Cx<Self>) -> Self {
+            let field_0 = false;
+            let field_1 = false;
+            let field_2 = false;
+            Self {
+                props,
+                style_projection: None,
+                field_0,
+                field_1,
+                field_2,
+                focus_handle: cx.focus_handle().tab_stop(true),
+                focus_events: p::FocusEvents::default(),
+                control_label: p::control_label::ControlLabel::default(),
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&PanelProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> PanelProjection {
+            PanelProjection {}
+        }
+
+        pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_8(&mut self, cx: &mut Cx<Self>, arg_0: bool, arg_1: bool) -> ActionOutcome {
+            self.field_0 = arg_0;
+            self.field_1 = arg_1;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            ActionOutcome::Committed
+        }
+
+        fn __pui_focus_changed(&mut self, focused: bool, visible: bool, cx: &mut Cx<Self>) {
+            p::dispatch_action(
+                true,
+                self,
+                cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_8(__pui_c, focused, visible),
+                |_, _| {},
+            );
+        }
+
+        pub fn with_instance_associations(
+            mut self,
+            associations: p::control_label::InstanceAssociations,
+            cx: &mut Cx<Self>,
+        ) -> Self {
+            self.control_label.associate(associations, cx);
+            self
+        }
+
+        pub fn set_instance_associations(
+            &mut self,
+            associations: p::control_label::InstanceAssociations,
+            cx: &mut Cx<Self>,
+        ) {
+            self.control_label.associate(associations, cx);
+        }
+
+        fn __pui_fn_4() -> PanelData0 {
+            String::from("Control")
+        }
+    }
+
+    impl g::Render for Panel {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            if false && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            self.focus_events
+                .watch(&self.focus_handle, window, cx, Self::__pui_focus_changed);
+            let mut node = g::div()
+                .id(("Panel", cx.entity_id()))
+                .role(g::Role::Heading);
+            node = node.aria_label(Str::from(Self::__pui_fn_4()));
+            if !false {
+                node = node.track_focus(&self.focus_handle);
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.field_2;
+            if !disabled {
+                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    if view.field_2 {
+                        return;
+                    }
+                    p::dispatch_action(
+                        true,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                        |_, _| {},
+                    );
+                }));
+            } else {
+                node = node.on_aux_click(|_, _, _| {});
+            }
+            self.control_label.target(
+                p::button_availability(node, disabled),
+                !Str::from(Self::__pui_fn_4()).is_empty(),
+                Some(std::rc::Rc::new(cx.listener(|view, _: &(), window, cx| {
+                    if view.field_2 {
+                        return;
+                    }
+                    window.focus(&view.focus_handle, cx);
+                    p::dispatch_action(
+                        true,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                        |_, _| {},
+                    );
+                }))),
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

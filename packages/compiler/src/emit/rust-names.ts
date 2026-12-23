@@ -1,9 +1,11 @@
 import {
+  capabilityOf,
   componentBodies,
   lookupDataType,
   type ComponentIR,
   type SourceSpan,
   type ValueType,
+  type ComponentBody,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
@@ -201,6 +203,10 @@ export function isValidRustPath(path: string): boolean {
   return start < segs.length && segs.slice(start).every(isRustPathIdent);
 }
 
+/** Whether a component has an actions facade: public actions, or a public `focusSelf`. */
+export const hasGpuiActions = (body: ComponentBody): boolean =>
+  body.actions.length > 0 || capabilityOf(body.capabilities, 'focus')?.meta?.command !== undefined;
+
 /** Validate every public Rust declaration and module-scope type name before any GPUI printer
  * runs, so invalid spellings, reserved module/prelude types and item collisions fail closed
  * with `host-name` diagnostics instead of emitting uncompilable Rust. */
@@ -248,7 +254,7 @@ export function validateGpuiNames(unit: LoweredUnit): void {
     claimType(`${stem}Projection`, `${body.name}Projection`, body.id, body.source);
     if (body.signals.length > 0)
       claimType(`${stem}Signal`, `${body.name}Signal`, body.id, body.source);
-    if (body.actions.length > 0)
+    if (hasGpuiActions(body))
       claimType(`${stem}Actions`, `${body.name}Actions`, body.id, body.source);
     if (body.props.some((p) => p.controlMode === 'fixed-instance'))
       claimType(`${stem}InputError`, `${body.name}InputError`, body.id, body.source);
