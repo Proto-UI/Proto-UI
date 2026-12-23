@@ -19,7 +19,7 @@ export interface StateNamesHandle extends StateNamesProjection {
 const StateNames = defineComponent({
     name: "StateNames",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: StateNamesProjection) => CSSProperties>,
             default: undefined
         }
@@ -77,7 +77,7 @@ const StateNames = defineComponent({
             "set-right": set_right
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "StateNames.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "StateNames.styleProjection")?.(Object.freeze({
                 left: stateCell.value["st_value:1"],
                 right: stateCell.value["st_value:3"]
             }))

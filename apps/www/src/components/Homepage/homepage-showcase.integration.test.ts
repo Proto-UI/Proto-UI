@@ -141,10 +141,21 @@ for (const family of ['shadcn', 'brutalist'] as const) {
         new InputEvent('input', { bubbles: true, data: '真实组合编辑', inputType: 'insertText' })
       );
       await expect.poll(() => editorText.value).toBe('真实组合编辑');
-      ref('editor-bold').click();
+      const editorBold = ref('editor-bold');
+      const editorBoldControl = editorBold.matches('[role="button"]')
+        ? editorBold
+        : (editorBold.querySelector<HTMLElement>('[role="button"]') ?? editorBold);
+      editorBoldControl.click();
       await expect.poll(() => ref('editor-preview').textContent).toBe('真实组合编辑');
       await expect
-        .poll(() => ref('editor-preview-text').getAttribute('data-pui-style')?.split(/\s+/))
+        .poll(() => {
+          const previewText = ref('editor-preview-text');
+          const raw =
+            previewText.getAttribute('data-pui-style') ||
+            previewText.firstElementChild?.className ||
+            previewText.className;
+          return raw.split(/\s+/);
+        })
         .toContain('font-bold');
       ref('choice-product').click();
       ref('choice-apply').click();

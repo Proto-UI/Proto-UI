@@ -1,33 +1,30 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection } from '../style-scope';
-import type { ShadcnScrollAreaThumbExposes, ShadcnScrollAreaThumbProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asScrollAreaThumb } from '@proto.ui/prototypes-base/scroll-area/thumb/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-const scrollAreaThumb = definePrototype<ShadcnScrollAreaThumbProps, ShadcnScrollAreaThumbExposes>({
+const scrollAreaThumb = definePrototype({
   name: 'shadcn-scroll-area-thumb',
-  modules: asScrollAreaThumb.modules,
   setup(def) {
-    const inherited = asScrollAreaThumb();
-    const style = setupShadcnStyleSelection(def, 'new-york-v4', {
-      supportedStyles: SHADCN_STYLE_IDS,
-    });
+    asScrollAreaThumb();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    const forcedColors = def.meta.preference('preference.forcedColors');
     // Fill the track's cross-axis thickness. The Scroll host overrides the
     // scrolling-axis dimension with its measured extent and owns flex-grow: 0.
     // Keeping flex-1 would leave a zero flex basis on the empty hit target.
-    def.feedback.style.use(tw('relative h-full w-full bg-border'));
+    def.rule({ when: () => true, style: tw('relative h-full w-full bg-border') });
     def.rule({
-      when: (w) => w.meta('preference.forcedColors').eq('active'),
-      intent: (i) => i.feedback.style.use(tw('box-border border border-current')),
+      when: (read) => read.get(forcedColors) === 'active',
+      style: tw('box-border border border-current'),
     });
     def.rule({
-      when: (w) => w.any(w.state(style).eq('lyra'), w.state(style).eq('sera')),
-      intent: (i) => i.feedback.style.use(tw('rounded-none')),
+      when: (read) => read.get(style) === 'lyra' || read.get(style) === 'sera',
+      style: tw('rounded-none'),
     });
     def.rule({
-      when: (w) => w.not(w.any(w.state(style).eq('lyra'), w.state(style).eq('sera'))),
-      intent: (i) => i.feedback.style.use(tw('rounded-full')),
+      when: (read) => read.get(style) !== 'lyra' && read.get(style) !== 'sera',
+      style: tw('rounded-full'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

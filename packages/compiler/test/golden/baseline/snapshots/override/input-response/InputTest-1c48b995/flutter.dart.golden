@@ -1,0 +1,204 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class InputTestData0 {
+  const InputTestData0({
+    required this.altKey,
+    required this.code,
+    required this.ctrlKey,
+    required this.key,
+    required this.metaKey,
+    required this.repeat,
+    required this.shiftKey,
+  });
+
+  final bool altKey;
+  final String code;
+  final bool ctrlKey;
+  final String key;
+  final bool metaKey;
+  final bool repeat;
+  final bool shiftKey;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InputTestData0 &&
+      altKey == other.altKey &&
+      code == other.code &&
+      ctrlKey == other.ctrlKey &&
+      key == other.key &&
+      metaKey == other.metaKey &&
+      repeat == other.repeat &&
+      shiftKey == other.shiftKey;
+
+  @override
+  int get hashCode => Object.hash(
+    InputTestData0,
+    altKey,
+    code,
+    ctrlKey,
+    key,
+    metaKey,
+    repeat,
+    shiftKey,
+  );
+}
+
+class InputTest extends StatefulWidget {
+  const InputTest({super.key});
+
+  @override
+  State<InputTest> createState() => InputTestState();
+}
+
+class InputTestState extends State<InputTest> {
+  bool _viewRetiring = false;
+  bool _inputsAttached = false;
+  final bool _enabled = true;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _detachInputs();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _endView(errors);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (!_inputsAttached) {
+      _inputsAttached = true;
+      ProtoKeys.add(_globalKey);
+    }
+    if (_viewMounted) {
+      return;
+    }
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) {
+      return;
+    }
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _detachInputs();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  void _detachInputs() {
+    if (!_inputsAttached) {
+      return;
+    }
+    _inputsAttached = false;
+    ProtoKeys.remove(_globalKey);
+  }
+
+  bool _globalKey(KeyEvent event) {
+    if (!mounted || _viewRetiring || !_inputsAttached) {
+      return false;
+    }
+    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+      final facts = InputTestData0(
+        key: protoKey(event),
+        code: protoKeyCode(event),
+        repeat: event is KeyRepeatEvent,
+        altKey: HardwareKeyboard.instance.isAltPressed,
+        ctrlKey: HardwareKeyboard.instance.isControlPressed,
+        metaKey: HardwareKeyboard.instance.isMetaPressed,
+        shiftKey: HardwareKeyboard.instance.isShiftPressed,
+      );
+      final prevented = _preventDefault(facts);
+      _run();
+      return prevented;
+    }
+    return false;
+  }
+
+  void _run() {
+    return;
+  }
+
+  bool _isSpace(InputTestData0 facts) {
+    return facts.key == ' ';
+  }
+
+  bool _preventDefault(InputTestData0 facts) {
+    return _isSpace(facts) && _enabled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoViewEpoch(
+      key: _viewKey,
+      onMounted: _beginView,
+      onUnmounted: _endView,
+      onDetached: _detachInputs,
+      child: Text('Test'),
+    );
+  }
+}

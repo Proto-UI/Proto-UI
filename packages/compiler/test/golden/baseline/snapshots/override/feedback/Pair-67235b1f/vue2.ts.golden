@@ -18,7 +18,7 @@ const readPairOwner = (vm: object) => (vm as {
 const Pair = Vue.extend({
     name: "Pair",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PairProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -31,7 +31,7 @@ const Pair = Vue.extend({
         Object.defineProperty($vm, PairKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.appearance, "Pair.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Pair.styleProjection")?.(Object.freeze({
                         left: left_2,
                         right: right_2
                     }))

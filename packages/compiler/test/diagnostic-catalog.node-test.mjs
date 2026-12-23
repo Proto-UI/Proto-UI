@@ -287,6 +287,55 @@ test('producer emits catalog-owned rejectSource, completeness and trigger-branch
       body: "asAccessible().role(44 as any); return r => r.el('div');",
       imports: "import { asAccessible } from '@proto.ui/core/authoring';",
     },
+    {
+      label: 'anatomyCardinality',
+      code: 'PUI_ANATOMY_CARDINALITY',
+      capabilityKey: 'anatomy',
+      ruleId: 'proto/anatomy',
+      body: "def.anatomy.claim(fam, { role: 'root' }); return r => r.el('div');",
+      imports:
+        "import { createAnatomyFamily } from '@proto.ui/core/authoring';\nconst fam = createAnatomyFamily('cat-card', { roles: { root: {} }, cardinality: { root: { min: -1, max: 1 } } });",
+    },
+    {
+      label: 'anatomyRelation',
+      code: 'PUI_ANATOMY_RELATION',
+      capabilityKey: 'anatomy',
+      ruleId: 'proto/anatomy',
+      body: "def.anatomy.claim(fam, { role: 'root' }); return r => r.el('div');",
+      imports:
+        "import { createAnatomyFamily } from '@proto.ui/core/authoring';\nconst fam = createAnatomyFamily('cat-rel', { roles: { root: {} }, relations: [{ kind: 'contains' as const, parent: 'root', child: 'absent' }] });",
+    },
+    {
+      label: 'focusRequired',
+      code: 'PUI_FOCUS_REQUIRED',
+      capabilityKey: 'focus',
+      ruleId: 'proto/focus',
+      body: "const act = def.action('focusViaAction', (run) => { run.focusSelf(); }); def.expose.action('focusViaAction', act); return r => r.el('div');",
+    },
+    {
+      label: 'a11yPart',
+      code: 'PUI_A11Y_PART',
+      capabilityKey: 'a11y-part',
+      ruleId: 'proto/a11y-part',
+      body: "asAccessible().part(fam, { key: 'k' }); return r => r.el('div');",
+      imports:
+        "import { asAccessible, createAnatomyFamily } from '@proto.ui/core/authoring';\nconst fam = createAnatomyFamily('cat-part', { roles: { root: {} } });",
+    },
+    {
+      label: 'a11yRelation',
+      code: 'PUI_A11Y_RELATION',
+      capabilityKey: 'a11y-relation',
+      ruleId: 'proto/a11y-relation',
+      body: "asAccessible().relation(123 as any, { target: 'x' }); return r => r.el('div');",
+      imports: "import { asAccessible } from '@proto.ui/core/authoring';",
+    },
+    {
+      label: 'textControlOptions',
+      code: 'PUI_TEXT_CONTROL_OPTIONS',
+      capabilityKey: 'native',
+      ruleId: 'proto/native',
+      body: "def.native.textControl({ lineMode: 'single', rows: 4 }); return r => r.nativeControl();",
+    },
   ];
 
   for (const row of cases) {

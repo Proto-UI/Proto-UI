@@ -6,6 +6,8 @@ description: '由十一个部件构成的 Liquid Glass 单选下拉框，支持�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Select 基于 [Base Select](/zh-cn/ui-libraries/base/select/)，由十一个可组合部件构成，将玻璃材质集中在 `Trigger` 与展开态 `Surface` 上，采用同心圆角几何与高对比度不透明回退，避免嵌套叠层玻璃。
 
@@ -40,45 +42,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassSelectContent,
-  LiquidGlassSelectGroup,
-  LiquidGlassSelectItem,
-  LiquidGlassSelectItemText,
-  LiquidGlassSelectLabel,
-  LiquidGlassSelectRoot,
-  LiquidGlassSelectSurface,
-  LiquidGlassSelectTrigger,
-  LiquidGlassSelectValue,
-  LiquidGlassSelectViewport,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function FruitSelect() {
-  return (
-    <LiquidGlassSelectRoot defaultValue="apple">
-      <LiquidGlassSelectTrigger className="w-48" accessibleLabel="Fruit selector">
-        <LiquidGlassSelectValue placeholder="Select a fruit" />
-      </LiquidGlassSelectTrigger>
-      <LiquidGlassSelectContent>
-        <LiquidGlassSelectSurface>
-          <LiquidGlassSelectViewport>
-            <LiquidGlassSelectGroup>
-              <LiquidGlassSelectLabel>Fruits</LiquidGlassSelectLabel>
-              <LiquidGlassSelectItem value="apple" textValue="Apple">
-                <LiquidGlassSelectItemText>Apple</LiquidGlassSelectItemText>
-              </LiquidGlassSelectItem>
-              <LiquidGlassSelectItem value="banana" textValue="Banana">
-                <LiquidGlassSelectItemText>Banana</LiquidGlassSelectItemText>
-              </LiquidGlassSelectItem>
-            </LiquidGlassSelectGroup>
-          </LiquidGlassSelectViewport>
-        </LiquidGlassSelectSurface>
-      </LiquidGlassSelectContent>
-    </LiquidGlassSelectRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select 原型与目标代码映射"
+/>
 
 ### 组合与材质原则
 

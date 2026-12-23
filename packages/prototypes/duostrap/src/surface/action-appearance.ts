@@ -1,5 +1,5 @@
 import type { TextRootProps } from '@proto.ui/prototypes-base/text';
-import type { DuostrapSurfaceRootProps } from './root.proto';
+import type { DuostrapSurfaceRootProps } from './types';
 import { duostrapButtonDefaultLayout } from '../button/paint';
 
 export interface DuostrapActionAppearanceOptions {

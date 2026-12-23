@@ -9,6 +9,7 @@ import {
 import { produceComponentIR } from '../src/producer.ts';
 import { SetupRun } from '../src/setup-run.ts';
 
+SetupRun.limitMs = 2000;
 const fileName = fileURLToPath(new URL('./fixtures/setup-call.proto.ts', import.meta.url));
 const programFor = (source) =>
   createProtoProgram({
@@ -71,7 +72,10 @@ test('promise cleanup preserves a primary throw and restores the enclosing setup
   `);
   for (const mode of ['throw', 'range-throw']) {
     for (const reason of [undefined, null, 0, false, '', new Error('primary')]) {
-      assert.throws(() => run.call(invoke, mode, reason), (error) => Object.is(error, reason));
+      assert.throws(
+        () => run.call(invoke, mode, reason),
+        (error) => Object.is(error, reason)
+      );
       assert.equal(run.ended, false);
     }
   }
@@ -148,19 +152,23 @@ test('each compilation gets fresh module state while imports within one run shar
       def.expose.event<string>(second);
       return view => view.el('div');
     } });`;
-  const withCounter = (entry) => createProtoProgram({
-    rootNames: [fileName, dep],
-    sourceOverrides: {
-      [fileName]: entry,
-      [dep]: `const labels = 'first,second'.split(','); export function next() { return labels.shift()!; }`,
-    },
-    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
-  });
+  const withCounter = (entry) =>
+    createProtoProgram({
+      rootNames: [fileName, dep],
+      sourceOverrides: {
+        [fileName]: entry,
+        [dep]: `const labels = 'first,second'.split(','); export function next() { return labels.shift()!; }`,
+      },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    });
   const program = withCounter(entrySource);
   const compile = () => {
     const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-    assert.deepEqual(result.component.signals.map((signal) => signal.name), ['first', 'second']);
+    assert.deepEqual(
+      result.component.signals.map((signal) => signal.name),
+      ['first', 'second']
+    );
     return result.component;
   };
   const first = compile();

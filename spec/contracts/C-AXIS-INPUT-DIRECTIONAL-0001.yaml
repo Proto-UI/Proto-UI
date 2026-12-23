@@ -39,6 +39,7 @@ sources:
   - path: packages/core/src/move.ts
   - path: packages/core/src/axis-input.ts
   - path: packages/modules/axis-input/src/create.ts
+  - path: packages/modules/axis-input/src/web/geometry.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
   - path: packages/adapters/base/src/gestures/web-move-gesture-host.ts
 openQuestions:

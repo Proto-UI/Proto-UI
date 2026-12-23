@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -14,6 +13,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated as loadReactModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -37,15 +37,6 @@ function produce(source, publicName, { expectProduced = true } = {}) {
     return result.component;
   }
   return result;
-}
-
-function loadReactModule(generated) {
-  const commonjs = ts.transpileModule(generated, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', commonjs)(require, mod, mod.exports);
-  return mod.exports;
 }
 
 const SLIDER_SOURCE = `

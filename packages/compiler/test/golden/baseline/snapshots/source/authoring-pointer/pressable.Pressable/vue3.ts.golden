@@ -36,7 +36,7 @@ const Pressable = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: false
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PressableProjection) => CSSProperties>,
             default: undefined
         }
@@ -202,7 +202,7 @@ const Pressable = defineComponent({
                 ref: $bindView,
                 type: "button",
                 class: "pressable",
-                style: readCallback(props.appearance, "Pressable.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "Pressable.styleProjection")?.(Object.freeze({
                     hovered: stateCell.value["st_hovered:1"],
                     pressed: stateCell.value["st_pressed:3"],
                     moves: moves.value,

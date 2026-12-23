@@ -2,7 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface RustStringsProps {
-    readonly appearance?: (projection: RustStringsProjection) => CSSProperties;
+    readonly styleProjection?: (projection: RustStringsProjection) => CSSProperties;
     readonly ref?: Ref<RustStringsHandle>;
 }
 function text(): string {
@@ -47,7 +47,7 @@ const RustStrings = forwardRef<RustStringsHandle, RustStringsProps>((_props, ref
             return "";
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "RustStrings.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "RustStrings.styleProjection")?.(Object.freeze({
             paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
             controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
             unicode: "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF",

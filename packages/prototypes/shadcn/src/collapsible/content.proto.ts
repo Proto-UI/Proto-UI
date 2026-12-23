@@ -1,7 +1,6 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCollapsibleContent } from '@proto.ui/prototypes-base/collapsible';
-import { SHADCN_STYLE_IDS, setupShadcnStyleSelection, type ShadcnStyleId } from '../style-scope';
-import type { ShadcnCollapsibleContentProps, ShadcnCollapsibleContentExposes } from './types';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
 // Keep the finite profile inventory visible to static package CSS collection.
 const PROFILE_CONTENT_RECIPES = [
@@ -19,59 +18,57 @@ const PROFILE_CONTENT_RECIPES = [
   ['nova', 'rounded-lg'],
   ['mira', 'rounded-lg'],
   ['sera', 'rounded-lg'],
-] as const satisfies readonly (readonly [ShadcnStyleId, string])[];
+] as const;
+
+const VARIANT_OPTIONS = ['default', 'plain'] as const;
 
 // P-SHADCN-COLLAPSIBLE-CONTENT-BASE-INHERITANCE: Base is the only semantic owner.
 // The pinned reference primitives are unstyled; these safe host defaults are a Proto UI delta.
-const collapsibleContent = definePrototype<
-  ShadcnCollapsibleContentProps,
-  ShadcnCollapsibleContentExposes
->({
+const collapsibleContent = definePrototype({
   name: 'shadcn-collapsible-content',
-  modules: asCollapsibleContent.modules,
   setup(def) {
-    const inherited = asCollapsibleContent();
-    const style = setupShadcnStyleSelection(def, 'new-york-v4', {
-      supportedStyles: SHADCN_STYLE_IDS,
-    });
-    def.props.define({
+    asCollapsibleContent();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    const props = def.props.define({
       variant: {
         type: 'enum',
-        options: ['default', 'plain'],
+        options: VARIANT_OPTIONS,
         empty: 'fallback',
+        default: 'default',
       },
     });
-    def.props.setDefaults({ variant: 'default' });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
     // P-SHADCN-COLLAPSIBLE-CONTENT-VISUAL-SAFETY: no fixed width/height or clipped long label.
     // duration-150 also sets transition-duration. Keep the entry fade without
     // interpolating layout when the profile or the reader's font size changes.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'min-w-0 max-w-full text-foreground wrap-anywhere rounded-md border border-border bg-background p-3 text-sm transition-none'
-      )
-    );
-    def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('reduce')),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-150')),
+      ),
     });
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('animate-none')),
+      when: (read) => read.get(reducedMotion) !== 'reduce',
+      style: tw('animate-in fade-in-0 duration-150'),
     });
-    for (const [profile, tokens] of PROFILE_CONTENT_RECIPES) {
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('animate-none'),
+    });
+    for (let i = 0; i < PROFILE_CONTENT_RECIPES.length; i++) {
+      const profile = PROFILE_CONTENT_RECIPES[i]![0];
+      const tokens = PROFILE_CONTENT_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('default')),
-        intent: (i) => i.feedback.style.use(tw(tokens)),
+        when: (read) => read.get(style) === profile && read.get(props.variant) === 'default',
+        style: tw(tokens),
       });
     }
     def.rule({
-      when: (w) => w.prop('variant').eq('plain'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('border-0 border-transparent bg-transparent p-0 rounded-none shadow-none ring-0')
-        ),
+      when: (read) => read.get(props.variant) === 'plain',
+      style: tw('border-0 border-transparent bg-transparent p-0 rounded-none shadow-none ring-0'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

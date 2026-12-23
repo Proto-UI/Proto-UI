@@ -6,6 +6,8 @@ description: '支持游走焦点与多面板键盘协调切换的 Duostrap 顶�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap 风格的桌面应用水平菜单栏，还原经典 `.navbar-inner` 浅灰渐变顶栏、内凹展开触发态与 `.dropdown-menu` 蓝/红渐变高亮菜单项，同时提供完整的键盘游走焦点与暗色模式适配。
 
@@ -23,26 +25,16 @@ Duostrap 风格的桌面应用水平菜单栏，还原经典 `.navbar-inner` 浅
 
 ## 用法
 
-```tsx
-import {
-  DuostrapMenubarRoot,
-  DuostrapMenubarTrigger,
-  DuostrapMenubarContent,
-  DuostrapMenubarItem,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <DuostrapMenubarRoot a11yLabel="Application menu">
-      <DuostrapMenubarTrigger value="file">File</DuostrapMenubarTrigger>
-      <DuostrapMenubarContent value="file" a11yLabel="File menu">
-        <DuostrapMenubarItem value="new-tab">New Tab</DuostrapMenubarItem>
-        <DuostrapMenubarItem value="print">Print...</DuostrapMenubarItem>
-      </DuostrapMenubarContent>
-    </DuostrapMenubarRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/menubar')}
+  layout="browser"
+  initialHost="wc"
+  label="Menubar 原型与目标代码映射"
+/>
 
 ### 组件结构
 

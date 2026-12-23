@@ -4,7 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface BadgeProps {
     readonly label?: string;
     readonly tone?: string;
-    readonly appearance?: (projection: BadgeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: BadgeProjection) => CSSProperties;
     readonly ref?: Ref<BadgeHandle>;
 }
 function badgeStyle(tone_2: string): readonly string[] {
@@ -56,7 +56,7 @@ const Badge = forwardRef<BadgeHandle, BadgeProps>((props, ref) => {
         }
     }), [$owner], createElement("span", {
         className: style_3(tone).join(" "),
-        style: readCallback(props.appearance, "Badge.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Badge.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone
         }))

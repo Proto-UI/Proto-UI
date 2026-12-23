@@ -9,7 +9,7 @@ const documentKeyId = Symbol();
 const documentKey = createNativeContext<string, typeof documentKeyId>(documentKeyId, "expected document", $contextValue => readText($contextValue, "Context \"expected document\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { documentKey as EXPECTED_DOCUMENT };
 export interface FailureReaderProps {
-    readonly appearance?: (projection: FailureReaderProjection) => CSSProperties;
+    readonly styleProjection?: (projection: FailureReaderProjection) => CSSProperties;
     readonly ref?: Ref<FailureReaderHandle>;
 }
 export type ReadDocumentResult = string;
@@ -113,7 +113,7 @@ const FailureReader = forwardRef<FailureReaderHandle, FailureReaderProps>((_prop
         cancelAndFail: cancelAndFail,
         startAndFail: startAndFail
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "FailureReader.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "FailureReader.styleProjection")?.(Object.freeze({
             stage: stage,
             accepted: accepted,
             expected: context_expectedValue

@@ -6,6 +6,8 @@ description: '管理多选复选框集合、全选/半选汇总、水平排列�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于管理一组关联复选框的分组组件，内置字符串数组值管理、全选/半选联动、垂直与水平排布，以及与 `Field` / `Form` 的无缝集成。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,27 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnCheckboxGroupRoot,
-  ShadcnCheckboxGroupAll,
-  ShadcnCheckboxGroupItem,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <ShadcnCheckboxGroupRoot
-      styleProfile="rhea"
-      defaultValue={['email']}
-      ariaLabel="Notification channels"
-    >
-      <ShadcnCheckboxGroupAll>All notifications</ShadcnCheckboxGroupAll>
-      <ShadcnCheckboxGroupItem value="email">Email updates</ShadcnCheckboxGroupItem>
-      <ShadcnCheckboxGroupItem value="sms">SMS alerts</ShadcnCheckboxGroupItem>
-    </ShadcnCheckboxGroupRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/checkbox-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox Group 原型与目标代码映射"
+/>
 
 ### 部件结构与键盘交互
 

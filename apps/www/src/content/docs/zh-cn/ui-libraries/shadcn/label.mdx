@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 `Label` 通过显式引用关联为控件提供无障碍名称（`naming`）与点击激活/聚焦能力（`activation`），无需手写 DOM `id` 或隐式查找相邻节点。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -35,6 +37,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 把 `wc` 替换为 `react`、`vue` 或 `vue2`，即可生成对应框架的本地组件封装。也可以直接从 `@proto.ui/prototypes-shadcn/label` 导入 `labelRoot`。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/label')}
+  layout="browser"
+  initialHost="wc"
+  label="Label 原型与目标代码映射"
+/>
 
 每对标签与控件通过 `@proto.ui/core` 的 `createControlLabelRef()` 创建唯一引用，并通过适配器通道传入（不放入普通 JSON Props）：
 

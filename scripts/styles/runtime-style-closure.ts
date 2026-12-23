@@ -281,7 +281,18 @@ export async function collectFamilyRuntimeStyleClosure(
           lastErrors.delete(proto.name);
           progressed = true;
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
+          const aggregate =
+            error instanceof Error &&
+            Array.isArray((error as Error & { errors?: unknown[] }).errors)
+              ? (error as Error & { errors: unknown[] })
+              : undefined;
+          const message = aggregate
+            ? `${aggregate.message}: ${aggregate.errors
+                .map((cause: unknown) => (cause instanceof Error ? cause.message : String(cause)))
+                .join('; ')}`
+            : error instanceof Error
+              ? error.message
+              : String(error);
           if (message.includes('Field permits one control in each Root') && fieldRootProto) {
             try {
               const freshField = await tryMount(fieldRootProto, chainTail);

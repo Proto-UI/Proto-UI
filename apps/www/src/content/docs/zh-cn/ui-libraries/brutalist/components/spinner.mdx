@@ -9,6 +9,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -30,13 +32,14 @@ Spinner 是 Brutalist 家族的纯视觉加载指示器，采用 2px `currentCol
 
 ## 用法
 
-```tsx
-import { BrutalistSpinnerRoot } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return <BrutalistSpinnerRoot size="md" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/spinner')}
+  layout="browser"
+  initialHost="wc"
+  label="Spinner 原型与目标代码映射"
+/>
 
 - **尺寸档位**：`size` 支持 `'sm'`（16px）、`'md'`（24px，默认值）与 `'lg'`（32px）；移除该属性会恢复为 `'md'`。
 - **动态与无障碍偏好**：默认以 1000ms 为周期线性旋转；当用户开启 `prefers-reduced-motion: reduce` 时停止旋转，并保留开口弧段作为非颜色视觉提示。

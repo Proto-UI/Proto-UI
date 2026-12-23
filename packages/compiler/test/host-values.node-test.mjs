@@ -190,7 +190,7 @@ const hostSetup = {
 
 const probe = `
   window.probe = async () => {
-    const numeric = mount(Numeric, { appearance: ({ value }) => ({ color: Object.is(value, -0) ? 'red' : 'blue' }) });
+    const numeric = mount(Numeric, { styleProjection: ({ value }) => ({ color: Object.is(value, -0) ? 'red' : 'blue' }) });
     const numbers = [];
     for (const next of [-0, +0, NaN, NaN]) {
       const outcome = numeric.handle.setValue(next);

@@ -1,0 +1,399 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Toggle extends StatefulWidget {
+  const Toggle({
+    super.key,
+    this.disabled = false,
+    this.focusDisabled = false,
+    this.active,
+    this.onRequest,
+    this.instanceAssociations,
+  });
+
+  final bool disabled;
+  final bool focusDisabled;
+  final bool? active;
+  final ValueChanged<bool>? onRequest;
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<Toggle> createState() => ToggleState();
+}
+
+class ToggleState extends State<Toggle> {
+  late final _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  bool _observersReady = false;
+  late bool _observed;
+  late final ToggleHandle handle = ToggleHandle._(this);
+  final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+  bool _focusVisible = false;
+  late bool _active;
+  bool _pressed = false;
+  double _ended = 0.0;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _active = _initialize_active();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _observeInputs();
+  }
+
+  @override
+  void didUpdateWidget(covariant Toggle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != null && !sameValue(widget.active, oldWidget.active)) {
+      _active = widget.active!;
+    }
+    _observeInputs();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      FocusManager.instance.removeListener(_syncFocus);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _focusNode.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _endView(errors);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _actions.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (_viewMounted) {
+      return;
+    }
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) {
+      return;
+    }
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _clear();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  void _observeInputs() {
+    if (!_observersReady) {
+      _observed = widget.disabled;
+      _observersReady = true;
+      return;
+    }
+    _actions.run<void>(() {
+      final next = widget.disabled;
+      final changed = !sameValue(_observed, next);
+      _observed = next;
+      if (changed) {
+        _clear();
+      }
+    });
+  }
+
+  ProtoActionDispatch<void> _activate() {
+    return _actions.run<void>(() {
+      var pending_active = _active;
+      (bool,)? pendingEffect;
+      if (widget.disabled) {
+        return;
+      }
+      final next = !pending_active;
+      if (widget.active == null) {
+        pending_active = next;
+      }
+      pendingEffect = (next,);
+      _active = pending_active;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          widget.onRequest?.call(prepared);
+        });
+      }
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _clear() {
+    return _actions.run<void>(() {
+      var pending_pressed = _pressed;
+      pending_pressed = false;
+      _pressed = pending_pressed;
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _press() {
+    return _actions.run<void>(() {
+      var pending_pressed = _pressed;
+      pending_pressed = true;
+      _pressed = pending_pressed;
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _recordEnd() {
+    return _actions.run<void>(() {
+      var pending_ended = _ended;
+      pending_ended = pending_ended + 1.0;
+      _ended = pending_ended;
+      return;
+    });
+  }
+
+  String _text() {
+    return _active ? 'On' : 'Off';
+  }
+
+  ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
+    return _actions.run<void>(() {
+      var pending_focused = _focused;
+      var pending_focusVisible = _focusVisible;
+      pending_focused = value0;
+      pending_focusVisible = value1;
+      _focused = pending_focused;
+      _focusVisible = pending_focusVisible;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      return;
+    });
+  }
+
+  bool _initialize_active() {
+    if (widget.active case final accepted?) {
+      return accepted;
+    } else {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPress(
+      onPress: widget.disabled ? null : _activate,
+      child: Focus(
+        canRequestFocus: !widget.focusDisabled,
+        focusNode: _focusNode,
+        child: Semantics(
+          button: true,
+          toggled: _active,
+          enabled: !widget.disabled,
+          onTap: () => _activate(),
+          child: ProtoViewEpoch(
+            key: _viewKey,
+            onMounted: _beginView,
+            onUnmounted: _endView,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.disabled ? null : _activate,
+              onTapDown: (_) {
+                _press();
+              },
+              onTapUp: (_) {
+                _clear();
+                _recordEnd();
+              },
+              child: ProtoControlTarget(
+                controlLabel: widget.instanceAssociations?.controlLabel,
+                replacesContent: true,
+                onActivate: () {
+                  if (widget.disabled) {
+                    return;
+                  }
+                  _focusNode.requestFocus();
+                  _syncFocus();
+                  _activate();
+                },
+                child: TokenStyle(
+                  tokens: <String>[
+                    ...const <String>['bg-gray-500', 'base'],
+                    if (_focused) ...const <String>['bg-blue-500', 'focused'],
+                    if (_focusVisible) ...const <String>[
+                      'bg-green-500',
+                      'visible',
+                    ],
+                    if (_active) ...const <String>['bg-red-500', 'active'],
+                  ],
+                  child: Text(_text()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ToggleHandle {
+  ToggleHandle._(this._state);
+
+  final ToggleState _state;
+
+  bool get focused {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._focused;
+  }
+
+  bool get focusVisible {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusVisible;
+  }
+
+  double get ended {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._ended;
+  }
+
+  bool get active {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._active;
+  }
+
+  bool get pressed {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._pressed;
+  }
+
+  void focusSelf({bool preventScroll = false}) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    if (_state.widget.focusDisabled) {
+      return;
+    }
+    _state._focusNode.requestFocus();
+    _state._syncFocus();
+  }
+}

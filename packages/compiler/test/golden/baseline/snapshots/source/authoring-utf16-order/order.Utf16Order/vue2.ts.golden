@@ -41,7 +41,7 @@ const Utf16Order = Vue.extend({
             type: String as unknown as PropType<string>,
             default: "a"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -51,7 +51,7 @@ const Utf16Order = Vue.extend({
         const $readProps = () => Object.freeze({
             left: $vm.left,
             right: $vm.right,
-            appearance: $vm.appearance
+            styleProjection: $vm.styleProjection
         });
         const publishedProps = Vue.observable({
             value: $readProps()
@@ -66,7 +66,7 @@ const Utf16Order = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: readCallback(publishedProps.value.appearance, "Utf16Order.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
                             order: order($renderInputs.left, $renderInputs.right),
                             fixed: fixed()
                         }))

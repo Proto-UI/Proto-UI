@@ -44,6 +44,8 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { lowerReference } from './reference/lower.mjs';
+import { allSequences } from './fixtures/operation-sequences.mjs';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const window = new Window({ url: 'http://localhost/' });
@@ -235,17 +237,6 @@ function snapshotMismatches(actual, expected, label) {
   return mismatches;
 }
 
-function allSequences(alphabet, maxLength) {
-  const traces = [];
-  const visit = (prefix) => {
-    traces.push(prefix);
-    if (prefix.length === maxLength) return;
-    for (const op of alphabet) visit([...prefix, op]);
-  };
-  visit([]);
-  return traces;
-}
-
 function traceLabel(index, trace) {
   return `trace ${index} [${trace.map((op) => op.label).join(', ')}]`;
 }
@@ -264,23 +255,6 @@ async function compileSource(t, source, publicName) {
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   assert.deepEqual(validateComponent(produced.component), []);
   return produced.component;
-}
-
-function loadModule(sourceText, dependencies) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 const EMITTERS = {

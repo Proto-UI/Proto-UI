@@ -27,7 +27,7 @@ const PropTaskPolicies = defineComponent({
             type: String as unknown as PropType<string>,
             default: "one"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PropTaskPoliciesProjection) => CSSProperties>,
             default: undefined
         }
@@ -126,7 +126,7 @@ const PropTaskPolicies = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("div", {
-                style: readCallback(props.appearance, "PropTaskPolicies.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "PropTaskPolicies.styleProjection")?.(Object.freeze({
                     serialLog: serialLog.value,
                     parallelLog: parallelLog.value
                 }))

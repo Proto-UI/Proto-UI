@@ -9,7 +9,7 @@ const PAIR_ZONEId = Symbol();
 const PAIR_ZONE = createNativeContext<string, typeof PAIR_ZONEId>(PAIR_ZONEId, "pair-zone", $contextValue => readText($contextValue, "Context \"pair-zone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
 export { PAIR_ZONE as PAIR_ZONE };
 export interface PairReaderProps {
-    readonly appearance?: (projection: PairReaderProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PairReaderProjection) => CSSProperties;
     readonly ref?: Ref<PairReaderHandle>;
 }
 export type LoadItemResult = string;
@@ -74,7 +74,7 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) =
         },
         begin: begin
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "PairReader.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "PairReader.styleProjection")?.(Object.freeze({
             stage: stage
         }))
     }, stage), true);

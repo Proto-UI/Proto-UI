@@ -27,7 +27,7 @@ const readNativeTaskCounterOwner = (vm: object) => (vm as {
 const NativeTaskCounter = Vue.extend({
     name: "NativeTaskCounter",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NativeTaskCounterProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -71,7 +71,7 @@ const NativeTaskCounter = Vue.extend({
         Object.defineProperty($vm, NativeTaskCounterKey, {
             value: {
                 render: (h: CreateElement): VNode => h("button", {
-                    style: readCallback($vm.appearance, "NativeTaskCounter.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
                         status: status.value
                     })),
                     on: {

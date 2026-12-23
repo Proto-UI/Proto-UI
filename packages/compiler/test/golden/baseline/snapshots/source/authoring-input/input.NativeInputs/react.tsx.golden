@@ -14,7 +14,7 @@ export interface NativeInputsProps {
     readonly onPoint?: (value: Data0) => void;
     readonly onKeys?: (value: Data1) => void;
     readonly onEntry?: (value: string) => void;
-    readonly appearance?: (projection: NativeInputsProjection) => CSSProperties;
+    readonly styleProjection?: (projection: NativeInputsProjection) => CSSProperties;
     readonly ref?: Ref<NativeInputsHandle>;
 }
 type Data0 = {
@@ -275,7 +275,7 @@ const NativeInputs = forwardRef<NativeInputsHandle, NativeInputsProps>((_props, 
     }, createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(_props.appearance, "NativeInputs.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
             eligible: eligible
         }))
     }, "Input")));

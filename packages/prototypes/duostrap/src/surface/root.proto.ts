@@ -9,17 +9,7 @@ import {
   duostrapButtonRaised,
   duostrapButtonPressed,
 } from '../button/paint';
-import {
-  asSurfaceRoot,
-  type SurfaceRootProps,
-  type SurfaceRootExposes,
-} from '@proto.ui/prototypes-base/surface';
-export interface DuostrapSurfaceRootProps extends SurfaceRootProps {
-  /** Passive ordinary Button paint. The native owner supplies interaction facts. */
-  actionProfile?: 'none' | 'button';
-  /** Blue navbar transparent navigation only; ordinary surfaces retain their palette. */
-  colorContext?: 'default' | 'navbar';
-}
+import { asSurfaceRoot } from '@proto.ui/prototypes-base/surface/proto';
 export const DuostrapSurfaceRoot = definePrototype({
   name: 'duostrap-surface-root',
   setup(def) {
@@ -292,14 +282,18 @@ export const DuostrapSurfaceRoot = definePrototype({
         'inline-flex items-center justify-center border select-none'
       ),
     });
-    for (const [surfaceVariant, buttonVariant] of [
+    const surfaceButtonVariants = [
       ['solid', 'primary'],
       ['secondary', 'default'],
       ['outline', 'default'],
       ['muted', 'default'],
       ['accent', 'default'],
       ['scrim', 'default'],
-    ] as const) {
+    ] as const;
+    for (let i = 0; i < surfaceButtonVariants.length; i++) {
+      const pair = surfaceButtonVariants[i]!;
+      const surfaceVariant = pair[0];
+      const buttonVariant = pair[1];
       def.rule({
         when: (read) =>
           read.get(local.actionProfile) === 'button' &&

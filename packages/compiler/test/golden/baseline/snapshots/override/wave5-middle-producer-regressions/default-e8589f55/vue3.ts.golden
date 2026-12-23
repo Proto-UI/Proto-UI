@@ -17,21 +17,12 @@ type Data0 = {
 function readData0($v: unknown, $o: string): Data0 {
     return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readNumber(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
 }
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && Object.is(a.value, b.value);
-}
 type Data1 = {
     readonly value: number;
 };
-function sameData1(a: Data1, b: Data1): boolean {
-    return Object.is(a.value, b.value);
-}
 type Data2 = {
     readonly error: string;
 };
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.error === b.error;
-}
 type Data3 = {
     readonly kind: "err";
     readonly error: string;
@@ -47,14 +38,6 @@ function readData3($v: unknown, $o: string): Data3 {
         }
     })(readObject($v, $o));
 }
-function sameData3(a: Data3, b: Data3): boolean {
-    if (a.kind !== b.kind)
-        return false;
-    switch (a.kind) {
-        case "err": return a.error === (b as typeof a).error;
-        case "ok": return Object.is(a.value, (b as typeof a).value);
-    }
-}
 export interface InputProjection {
     readonly out: number;
 }
@@ -64,7 +47,7 @@ export interface InputHandle extends InputProjection {
 const Input = defineComponent({
     name: "Input",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: InputProjection) => CSSProperties>,
             default: undefined
         }
@@ -112,7 +95,7 @@ const Input = defineComponent({
             probe: probe
         });
         return () => h("div", {
-            style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
                 out: out.value
             }))
         }, []);

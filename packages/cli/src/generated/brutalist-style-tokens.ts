@@ -83,7 +83,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'dark:border-foreground',
   'dark:data-[focus-visible]:ring-ring',
   'dark:not-[data-invalid]:border-foreground',
-  'dark:shadow-[4px_4px_0_0_var(--pui-foreground)]',
   'dark:text-foreground',
   'data-[active]:bg-destructive',
   'data-[active]:bg-main',

@@ -1,6 +1,5 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-import { readNumber } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<number>("level");
 export { LEVEL };
 function text(level: number): string {

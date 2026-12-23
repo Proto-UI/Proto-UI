@@ -55,7 +55,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "InputOwner",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: InputOwnerProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -286,7 +286,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm, InputOwnerKey, {
             value: {
                 render: (h: CreateElement): VNode => h("button", {
-                    style: readCallback($vm.appearance, "InputOwner.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "InputOwner.styleProjection")?.(Object.freeze({
                         eligible: stateCell.value["st_eligible:1"]
                     })),
                     attrs: {

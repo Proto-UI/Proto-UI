@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
+import { loadGenerated as load } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'task-fields.proto.ts', start: 0, end: 1 };
@@ -106,23 +106,6 @@ function program(capturedName) {
     ],
     view: { kind: 'element', tag: 'span', children: [], source },
   };
-}
-
-function load(code, dependencies) {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));

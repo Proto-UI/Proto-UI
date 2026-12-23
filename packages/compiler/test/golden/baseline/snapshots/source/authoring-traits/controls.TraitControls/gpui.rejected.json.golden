@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt:220-231: gpui does not implement capability trigger. There is no shared activation surface binding."
+  "message": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt:220-231: The gpui target needs a shared activation route for a trigger that composes a trigger."
 }

@@ -17,7 +17,7 @@ export const ControlledToggle = defineComponent({
     active: { type: null as unknown as PropType<boolean>, default: undefined },
     defaultActive: { type: null as unknown as PropType<boolean>, default: false },
     disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: {
+    styleProjection: {
       type: null as unknown as PropType<(projection: Projection) => CSSProperties>,
       default: undefined,
     },
@@ -64,7 +64,7 @@ export const ControlledToggle = defineComponent({
       activate,
     });
     const project = () =>
-      props.appearance?.(
+      props.styleProjection?.(
         Object.freeze({ active: currentActive(), disabled: props.disabled === true })
       );
     return () =>

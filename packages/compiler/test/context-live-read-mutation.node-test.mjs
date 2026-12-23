@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +13,10 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { authoredContextNoteSource } from './fixtures/authoring-source.mjs';
+import { loadGenerated as load } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
+
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 const webComponentsClient = `
 import { NoteOwner, NoteReader } from './NoteOwner.ts';
@@ -46,23 +48,6 @@ async function run(): Promise<void> {
 
 void run();
 `;
-
-function load(sourceText, dependencies = {}) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 function replaceOnce(generated, target, replacement) {
   assert.equal(

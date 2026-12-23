@@ -39,7 +39,7 @@ impl AuthoringBadgeProjection {
 
 pub struct AuthoringBadge {
     props: AuthoringBadgeProps,
-    appearance: Option<Box<dyn Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement)>>,
+    style_projection: Option<Box<dyn Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement)>>,
     resolve_token: Box<dyn Fn(&str, &mut g::StyleRefinement)>,
 }
 
@@ -50,16 +50,16 @@ impl AuthoringBadge {
     ) -> Self {
         Self {
             props,
-            appearance: None,
+            style_projection: None,
             resolve_token: Box::new(resolve_token),
         }
     }
 
-    pub fn with_appearance(
+    pub fn with_style_projection(
         mut self,
-        appearance: impl Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement) + 'static,
+        style_projection: impl Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement) + 'static,
     ) -> Self {
-        self.appearance = Some(Box::new(appearance));
+        self.style_projection = Some(Box::new(style_projection));
         self
     }
 
@@ -99,8 +99,8 @@ impl g::Render for AuthoringBadge {
         if let Some(token) = tone_token {
             (self.resolve_token)(token, root.style());
         }
-        if let Some(appearance) = &self.appearance {
-            appearance(&self.projection(), root.style());
+        if let Some(style_projection) = &self.style_projection {
+            style_projection(&self.projection(), root.style());
         }
         let mut dot = g::div().flex().flex_row();
         (self.resolve_token)("shenko-status-dot", dot.style());

@@ -6,6 +6,8 @@ description: 'An unstyled form field coordinating labels, descriptions, built-in
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Field pairs a single form control with its `Label`, `Description`, `Error`, and `Validity` readers, automatically managing ARIA relationships along with built-in and versioned asynchronous validation.
 
@@ -23,6 +25,17 @@ Base Field pairs a single form control with its `Label`, `Description`, `Error`,
 Available in `0.3.0` and later releases. Import `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, and the `asFieldControl` / `asFieldTextControl` bridges from `@proto.ui/prototypes-base/field`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/field')}
+  layout="browser"
+  initialHost="wc"
+  label="Base Field prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

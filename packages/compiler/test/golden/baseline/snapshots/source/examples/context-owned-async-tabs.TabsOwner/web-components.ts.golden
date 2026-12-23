@@ -9,12 +9,6 @@ export { TAB_SELECTION };
 type Data0 = {
     readonly value: string;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function sameData0(a: Data0, b: Data0): boolean {
-    return a.value === b.value;
-}
 type Data1 = {};
 type Data2 = {
     readonly requested: string;
@@ -98,7 +92,7 @@ type TabsOwnerView = {
 class TabsOwner extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["defaultValue", "appearance"]);
+        upgradeProperties(this, ["defaultValue", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_defaultValue: string | undefined;
@@ -109,17 +103,17 @@ class TabsOwner extends HTMLElement {
         this.#in_defaultValue = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         defaultValue: string | undefined;
-        appearance: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "defaultValue"))
             this.defaultValue = $nextProps["defaultValue"] as string | undefined;
@@ -127,10 +121,10 @@ class TabsOwner extends HTMLElement {
             this.#in_defaultValue = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: TabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -178,7 +172,7 @@ class TabsOwner extends HTMLElement {
             const $renderInputs = $owner.read();
             _root.className = "authoring-tabs";
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "TabsOwner.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "TabsOwner.styleProjection")?.(Object.freeze({
                 value: value
             })));
             text_2.data = value;
@@ -299,24 +293,24 @@ type AsyncTabPanelView = {
 class AsyncTabPanel extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps_2($nextProps_2: Partial<{
-        appearance: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps_2, "appearance"))
-            this.appearance = $nextProps_2["appearance"] as ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps_2, "styleProjection"))
+            this.styleProjection = $nextProps_2["styleProjection"] as ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -407,7 +401,7 @@ class AsyncTabPanel extends HTMLElement {
         const $render_2 = () => {
             _root_2.className = "authoring-tab-panel";
             _root_2.removeAttribute("style");
-            Object.assign(_root_2.style, readCallback(this.#in_appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+            Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
                 panel: panel,
                 label: label(panel)
             })));

@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import ts from 'typescript';
 import { printFile, sourceFile } from '../src/emit/typescript-ast.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -118,7 +118,7 @@ async function bundlePairs(runtime, emit, variants, { dropSelection = false } = 
           }
         : ir;
     assert.equal(
-      supportsLocalModule(analyzeComponent(component, runtime)),
+      localModuleBlocker(analyzeComponent(component, runtime)) === undefined,
       route !== 'legacy',
       `${runtime} ${route}`
     );
@@ -179,7 +179,7 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
     const seen = [],
       rendered = [],
       steps = [];
-    const appearance = ({ pair }) => {
+    const styleProjection = ({ pair }) => {
       rendered.push(pair);
       return {};
     };
@@ -198,7 +198,11 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       update = (props) =>
         flushSync(() =>
           root.render(
-            createElement(Component, { ...props, appearance, ref }, handle && createElement(Probe))
+            createElement(
+              Component,
+              { ...props, styleProjection, ref },
+              handle && createElement(Probe)
+            )
           )
         );
       update(inputs[0]);
@@ -208,7 +212,9 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       const { createApp, h, shallowRef, nextTick, watch } = sdk;
       const props = shallowRef(inputs[0]),
         ref = shallowRef();
-      const app = createApp({ render: () => h(Component, { ...props.value, appearance, ref }) });
+      const app = createApp({
+        render: () => h(Component, { ...props.value, styleProjection, ref }),
+      });
       app.mount(host);
       current = () => ref.value;
       const retained = current();
@@ -222,7 +228,7 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       const vm = new sdk.Vue({
         data: () => ({ inputs: inputs[0] }),
         render(h) {
-          return h(Component, { ref: 'probe', props: { ...this.inputs, appearance } });
+          return h(Component, { ref: 'probe', props: { ...this.inputs, styleProjection } });
         },
       }).$mount();
       host.append(vm.$el);
@@ -313,11 +319,15 @@ test('dynamic selection and ordinary inputs publish atomically on native and leg
   for (const [runtime, emit] of Object.entries(targets))
     await t.test(runtime, async () => {
       assert.equal(
-        supportsLocalModule(analyzeComponent(legacy, runtime)),
-        false,
+        localModuleBlocker(analyzeComponent(legacy, runtime)),
+        'focus without a publisher',
         `${runtime} legacy`
       );
-      assert.throws(() => emit(legacy), { code: 'host-lowering' }, `${runtime} legacy fails closed`);
+      assert.throws(
+        () => emit(legacy),
+        { code: 'host-lowering' },
+        `${runtime} legacy fails closed`
+      );
       const page = await browser.newPage(),
         errors = [];
       page.on('pageerror', (error) => errors.push(error.message));

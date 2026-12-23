@@ -5,7 +5,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useSta
 export interface ScopedEffectsProps {
     readonly onNotice?: (value: number) => void;
     readonly onObserved?: (value: number) => void;
-    readonly appearance?: (projection: ScopedEffectsProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ScopedEffectsProjection) => CSSProperties;
     readonly ref?: Ref<ScopedEffectsHandle>;
 }
 export interface ScopedEffectsProjection {
@@ -93,7 +93,7 @@ const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((_prop
         },
         run: run
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "ScopedEffects.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "ScopedEffects.styleProjection")?.(Object.freeze({
             value: value
         }))
     }, "effects"));

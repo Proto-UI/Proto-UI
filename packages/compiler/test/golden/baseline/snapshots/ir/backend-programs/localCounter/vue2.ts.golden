@@ -22,7 +22,7 @@ const LocalCounter = Vue.extend({
             type: Number as unknown as PropType<number>,
             default: 0
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -51,7 +51,7 @@ const LocalCounter = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: readCallback($vm.appearance, "LocalCounter.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                             count: count.value.value
                         }))
                     }, []);

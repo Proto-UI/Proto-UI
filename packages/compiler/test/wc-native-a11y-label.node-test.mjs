@@ -52,14 +52,14 @@ test('accessible and control-label components lower natively on Web Components',
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { supportsWebComponentsLocal, webComponentsLocalBinding } =
+  const { webComponentsBlocker, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
 
   const { button, label, pressableLabel } = a11yPrograms();
   const outputs = {};
   for (const [name, ir] of Object.entries({ button, label, pressableLabel })) {
     const unit = analyzeComponent(ir, 'web-components');
-    assert.equal(supportsWebComponentsLocal(unit), true, `${name} should be admitted natively`);
+    assert.equal(webComponentsBlocker(unit), undefined, `${name} should be admitted natively`);
     const output = emitWebComponents(ir);
     const file = lowerLocalModule(unit, webComponentsLocalBinding);
     assert.ok(file, `${name} produced a native AST`);
@@ -100,12 +100,12 @@ test('accessible and control-label components lower natively on Web Components',
       callback: button.connections[0].fn,
     })),
   };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')), true);
+  assert.equal(webComponentsBlocker(analyzeComponent(withCallback, 'web-components')), undefined);
   const callbackOutput = emitWebComponents(withCallback);
   assert.match(callbackOutput, /setAttribute\("data-pui-a11y-actions", "activate"\)/);
   typecheckNativeModule(callbackOutput, 'web-components');
 
-  // Control: incompatible capability shapes fail closed without legacy fallback.
+  // Control: incompatible capability shapes are rejected with a diagnostic.
   const withPreferences = {
     ...label,
     capabilities: [
@@ -113,13 +113,11 @@ test('accessible and control-label components lower natively on Web Components',
       { kind: 'preferences', inputs: [], source: label.source },
     ],
   };
-  assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(withPreferences, 'web-components')),
-    false
-  );
+
   assert.throws(
     () => emitWebComponents(withPreferences),
-    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
+    (error) =>
+      error?.code === 'host-lowering' && /does not lower this component/.test(error.message)
   );
 });
 

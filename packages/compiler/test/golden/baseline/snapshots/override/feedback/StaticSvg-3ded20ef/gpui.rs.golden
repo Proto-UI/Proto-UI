@@ -40,22 +40,22 @@ mod __pui_generated {
 
     pub struct StaticSvg {
         props: StaticSvgProps,
-        appearance: Option<Box<dyn Fn(&StaticSvgProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&StaticSvgProjection, &mut Sty)>>,
     }
 
     impl StaticSvg {
         pub fn new(props: StaticSvgProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&StaticSvgProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -76,7 +76,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(

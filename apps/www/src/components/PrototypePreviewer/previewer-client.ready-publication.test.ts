@@ -130,7 +130,7 @@ function fixture(initialRuntime: RuntimeId = 'wc', beforeStart?: (root: Root) =>
       const active = slots.filter(
         (slot) =>
           slot.querySelector('[data-demo-ref="__website_runtime_preview_surface__-content"]') &&
-          slot.querySelectorAll('[data-pui-root]').length === 4 &&
+          slot.querySelectorAll('[data-pui-root], wc-base-text-root').length === 4 &&
           slot.closest<HTMLElement>('.pui-runtime-preview-surface')?.dataset.projectionRuntime ===
             runtime
       ).length;

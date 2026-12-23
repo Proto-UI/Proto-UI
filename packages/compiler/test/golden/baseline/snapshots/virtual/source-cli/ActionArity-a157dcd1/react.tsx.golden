@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ActionArityProps {
-    readonly appearance?: (projection: ActionArityProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ActionArityProjection) => CSSProperties;
     readonly ref?: Ref<ActionArityHandle>;
 }
 type Data0 = {
@@ -98,7 +98,7 @@ const ActionArity = forwardRef<ActionArityHandle, ActionArityProps>((_props, ref
         act2: act2,
         act3: act3
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "ActionArity.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "ActionArity.styleProjection")?.(Object.freeze({
             last: last
         }))
     }));

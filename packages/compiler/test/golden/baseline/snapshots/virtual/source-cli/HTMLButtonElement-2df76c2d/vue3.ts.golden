@@ -39,7 +39,7 @@ const HTMLButtonElement = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: false
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: HTMLButtonElementProjection) => CSSProperties>,
             default: undefined
         }
@@ -57,7 +57,7 @@ const HTMLButtonElement = defineComponent({
             active: publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "HTMLButtonElement.active")),
             defaultActive: publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "HTMLButtonElement.defaultActive"),
             disabled: publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "HTMLButtonElement.disabled"),
-            appearance: readCallback(publishedProps.value!.appearance, "HTMLButtonElement.appearance")
+            styleProjection: readCallback(publishedProps.value!.styleProjection, "HTMLButtonElement.styleProjection")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
@@ -110,7 +110,7 @@ const HTMLButtonElement = defineComponent({
             return h("button", {
                 type: "button",
                 class: "authoring-toggle",
-                style: $renderInputs.appearance?.(Object.freeze({
+                style: $renderInputs.styleProjection?.(Object.freeze({
                     active: active($renderInputs.active, localActive.value),
                     disabled: $renderInputs.disabled
                 })),

@@ -155,7 +155,7 @@ mod __pui_generated {
 
     pub struct LevelOwner {
         props: LevelOwnerProps,
-        appearance: Option<Box<dyn Fn(&LevelOwnerProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&LevelOwnerProjection, &mut Sty)>>,
         field_0: String,
         publication: p::PublicationQueue<LevelOwnerCommand>,
         scope: ContextScope,
@@ -206,7 +206,7 @@ mod __pui_generated {
                 ch.update(app, |o, c| o.__pui_retire(c));
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -240,7 +240,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
@@ -254,7 +254,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&LevelOwnerProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -263,7 +263,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -449,7 +449,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
@@ -490,7 +490,7 @@ mod __pui_generated {
 
     pub struct LevelReader {
         props: LevelReaderProps,
-        appearance: Option<Box<dyn Fn(&LevelReaderProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&LevelReaderProjection, &mut Sty)>>,
         field_0: String,
         scope: ContextScope,
         retired: bool,
@@ -509,7 +509,7 @@ mod __pui_generated {
             }
             self.context_1.retire();
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -543,7 +543,7 @@ mod __pui_generated {
                 let field_0 = Self::__pui_fn_1((*context_1.read()).as_str());
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     scope: scope.clone(),
                     retired: false,
@@ -553,7 +553,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&LevelReaderProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -562,10 +562,10 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            if self.appearance.is_none() {
+            if self.style_projection.is_none() {
                 Self::__pui_observe_release(cx);
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -690,7 +690,7 @@ mod __pui_generated {
             let text_2 = Str::from(" / ");
             let text_3 = Str::from(Self::__pui_fn_8((*self.context_1.read()).as_str()));
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(
