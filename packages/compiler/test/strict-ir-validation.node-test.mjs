@@ -357,6 +357,42 @@ test('overlay anchor is optional but must name a role in the selected family', (
   }
 });
 
+test('axis regions name declared roles of a declared family', () => {
+  const ir = fixture();
+  const role = (name) => ({ name, states: [], actions: [], focusSelf: false, source });
+  ir.families = [
+    { id: 'slider', debugName: 'Slider', roles: [role('root'), role('thumb')], source },
+    { id: 'other', debugName: 'Other', roles: [role('elsewhere')], source },
+  ];
+  ir.behaviors.push(behavior('sample', 'unit', 'action', []));
+  const axis = {
+    kind: 'axis',
+    mode: 'horizontal',
+    inputs: [],
+    callback: 'sample',
+    source,
+  };
+  ir.capabilities.push(axis);
+  const validate = (regions) => {
+    axis.meta = { regions };
+    validateComponent(ir);
+  };
+  validate({ family: 'slider' });
+  validate({ family: 'slider', inputRole: 'root', geometryRole: 'root', travelRole: 'thumb' });
+  const located = (message) => (error) =>
+    error instanceof ComponentIRDiagnostic &&
+    error.code === 'ir-shape' &&
+    error.source?.file === source.file &&
+    message.test(error.message);
+  assert.throws(() => validate({ family: 'unknown' }), located(/Axis regions .* family/));
+  for (const name of ['inputRole', 'geometryRole', 'travelRole'])
+    for (const invalid of ['elsewhere', 'unknown', '', null])
+      assert.throws(
+        () => validate({ family: 'slider', [name]: invalid }),
+        located(new RegExp(`Axis ${name} .* role`))
+      );
+});
+
 for (const kind of ['ref', 'prop', 'state', 'capture', 'context', 'derived']) {
   test(`unknown ${kind} references fail before code generation`, () => {
     rejects(fixture([stmt('set', { target: 'count', value: { kind, id: 'missing' } })]));
