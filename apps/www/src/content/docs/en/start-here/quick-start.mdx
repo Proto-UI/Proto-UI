@@ -7,6 +7,7 @@ import StaticCodeBlock from '@/components/StaticCodeBlock.astro';
 import CliInitOutput from '@/components/CliInitOutput.astro';
 import DocStageNotice from '@/components/DocStageNotice.astro';
 import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 import Steps from '@/components/Steps.astro';
 import Step from '@/components/Step.astro';
 
@@ -37,6 +38,26 @@ import { ShadcnButton } from '../proto-ui/components/vue';
 </template>`,
     },
   ],
+  vue2: [
+    {
+      name: 'src/App.vue',
+      lang: 'vue',
+      highlightLines: '2,6,12',
+      code: `<script lang="ts">
+import { ShadcnButton } from '../proto-ui/components/vue2';
+
+export default {
+  components: {
+    ShadcnButton,
+  },
+};
+</script>
+
+<template>
+  <ShadcnButton variant="outline">Proto UI</ShadcnButton>
+</template>`,
+    },
+  ],
   wc: [
     {
       name: 'src/main.ts',
@@ -58,35 +79,19 @@ import '../proto-ui/components/wc';`,
 export const buttonHostCommands = /** @type {const} */ ({
   react: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add react shadcn-button' },
   vue: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add vue shadcn-button' },
+  vue2: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add vue2 shadcn-button' },
   wc: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add wc shadcn-button' },
 });
 
-export const pendingButtonHosts = /** @type {const} */ ([
-  {
-    'id': 'vue2',
-    'label': 'Vue 2',
-    'message':
-      'WIP for this walkthrough. @proto.ui/adapter-vue2@0.3.0 is published for Vue >=2.6.0 <2.7 and supported via `npx @proto.ui/cli@0.3.0 add vue2 shadcn-button`.',
-  },
-  {
-    'id': 'gpui',
-    'label': 'GPUI',
-    'message':
-      'WIP for public quick-start integration. The repository has an implemented private GPUI source-compilation profile, not a published official Adapter or a stable CLI add workflow.',
-  },
-  {
-    'id': 'qt',
-    'label': 'Qt',
-    'message':
-      'WIP. Qt is a declared compiler target, but its profile is unimplemented and currently rejects compilation. No stable CLI installation or import example is available.',
-  },
-  {
-    'id': 'flutter',
-    'label': 'Flutter',
-    'message':
-      'WIP. Flutter is a declared compiler target, but its profile is unimplemented and currently rejects compilation. No stable CLI installation or import example is available.',
-  },
-]);
+export const quickStartBaseUsage = getPrototypeUsage('shadcn/button');
+
+export const quickStartUsage = {
+  ...quickStartBaseUsage,
+  hosts: quickStartBaseUsage.hosts.map((host) => ({
+    ...host,
+    appFiles: buttonHostFiles[host.host],
+  })),
+};
 
 <DocStageNotice
   title="Get started with the stable release"
@@ -180,13 +185,12 @@ Import `app.css` once from the application entry instead of importing those styl
 
 <Step title="Add and import a component" id="add-component">
 
-Choose your application’s host, run the install command from your project root, and add the single-file snippet to your application:
+Choose your application’s host, run the install command from your project root, and add the example to your application. The mapping chain below connects the `button.proto.ts` prototype source, target Adapter and CLI command, generated local facade, and application code: select steps to compare files in the file tree, switch target tabs across hosts, and hover or click concept tags for prototype, Adapter, and host explanations.
 
 <CodeExample
-  layout="steps"
-  files={buttonHostFiles}
+  usage={quickStartUsage}
+  layout="browser"
   commands={buttonHostCommands}
-  pendingHosts={pendingButtonHosts}
   labels={{
     files: 'Files',
     install: 'Install component',
@@ -199,10 +203,10 @@ Choose your application’s host, run the install command from your project root
     wc: 'For an existing TypeScript bundler app (such as Vite), not a standalone file:// page. Add the element to your existing HTML and the registration import to your module entry. Keep existing content and do not load the entry twice; adjust paths as needed.',
   }}
   initialHost="react"
-  label="Shadcn Button host examples and WIP availability"
+  label="Shadcn Button source-to-target mapping and host examples"
 />
 
-The command installs the matching Adapter and `@proto.ui/prototypes-shadcn`, then generates the host entry under `proto-ui/components/`. Generated facades preserve the Prototype's declared props, event listeners, and ref/expose surface.
+The command installs the matching Adapter and `@proto.ui/prototypes-shadcn`, then generates the host entry under `proto-ui/components/` (for `wc`, `react`, `vue`, and `vue2` on Vue 2.6). Generated facades preserve the Prototype's declared props, event listeners, and ref/expose surface. The facade file above shows the real output of workspace `@proto.ui/cli` `renderHostIndex`; see the WIP tabs for native GPUI, Qt, and Flutter boundaries.
 
 </Step>
 

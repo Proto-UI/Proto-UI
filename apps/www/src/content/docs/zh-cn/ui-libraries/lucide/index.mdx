@@ -9,6 +9,24 @@ import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 import { lucideIconFiles } from '@/content/docs/demo_components/lucideIconCode';
 
+export const lucideBaseUsage = getPrototypeUsage('lucide/index');
+
+export const lucideCheckUsage = {
+  ...lucideBaseUsage,
+  hosts: lucideBaseUsage.hosts.map((host) => ({
+    ...host,
+    appFiles: (lucideIconFiles[host.host] ?? host.appFiles).map((file) => ({
+      ...file,
+      hint:
+        file.lang === 'html'
+          ? '页面标记：保留原有 `<p>` 与文本“Saved”，把自定义元素挂到占位 `<span>` 中，并在该容器上设置 `aria-hidden="true"`。'
+          : file.name === 'src/main.ts'
+            ? '应用入口：用 `AdaptToWebComponent` 将 `lucideCheckIcon` 注册为自定义元素（无需主题样式表），用 `setElementProps` 传入 `size` 与 `strokeWidth` 后挂载到占位节点。'
+            : '应用组件：从 `@proto.ui/prototypes-lucide/icons/check` 导入 `lucideCheckIcon` 并用目标 Adapter 适配为组件，传入 `size` 与 `strokeWidth`；外层 `<span aria-hidden="true">` 让装饰图标不重复朗读，含义由旁边的文本“Saved”表达。',
+    })),
+  })),
+};
+
 Proto UI 基于 `lucide-static` 提供按需加载的 Lucide 图标原型。你可以在下方直接搜索图标，打开任意卡片查看导入路径，并复制 `asHook` 或内联 `render` 片段。
 
 每个图标都提供独立入口以支持按需引入；图标网格按视口分批懒加载 SVG，无需逐个跳转到独立详情页。
@@ -37,18 +55,14 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 
 ## 用法
 
-下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件。
+从独立子路径导入固定图标，再通过对应框架的 Adapter API 挂载（此路径直接使用包入口与 Adapter，无 CLI `add` 目标）。此 SVG 图标不依赖主题配置或 Tailwind。下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份图标原型源码如何经目标 Adapter 映射为对应宿主的组件或自定义元素；点击映射步骤或源码标签可直接跳到对应文件，悬停或点击概念标签可查看说明。
 
 <CodeExample
-  usage={getPrototypeUsage('lucide/index')}
+  usage={lucideCheckUsage}
   layout="browser"
   initialHost="wc"
-  label="Lucide 图标库 原型与目标代码映射"
+  label="Lucide Check 图标原型与目标代码映射"
 />
-
-从独立子路径导入固定图标，再通过对应框架的 Adapter API 挂载。此 SVG 图标不依赖主题配置或 Tailwind：
-
-<CodeExample files={lucideIconFiles} initialHost="wc" label="Lucide Check 图标宿主用法" />
 
 示例将对勾图标与文本“Saved”并排展示，布局由应用控制。对于装饰性图标，请在宿主容器上对辅助技术隐藏图标，由旁边的可见文本表达含义；对于纯图标控件，请在所属按钮或链接上提供明确的可访问名称。
 

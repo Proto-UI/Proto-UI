@@ -4,6 +4,7 @@ import CodeFileBrowser from './CodeFileBrowser.astro';
 import { AdapterIds } from './PrototypePreviewer/runtimes/ids';
 import { isRuntimeId } from './adapter-preference';
 import { buildPrototypeUsage } from './prototype-usage-model';
+import { inlineCodeSegments } from './inline-code-segments';
 import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
 
 export type { CodeExampleFile, CodeExampleProps, CodeExamplesByHost } from './code-example-types';
@@ -51,9 +52,9 @@ const {
 } = Astro.props;
 
 const files = explicitFiles ?? builtUsage?.files ?? {};
-const commands = explicitCommands ?? builtUsage?.commands ?? {};
+const commands = { ...builtUsage?.commands, ...explicitCommands };
 const pendingHosts = explicitPendingHosts ?? builtUsage?.pendingHosts ?? [];
-const guidance = explicitGuidance ?? builtUsage?.guidance ?? {};
+const guidance = { ...builtUsage?.guidance, ...explicitGuidance };
 const mappings = explicitMappings ?? builtUsage?.mappings ?? {};
 const labels = { ...defaultLabels, ...builtUsage?.labels, ...labelOverrides };
 
@@ -164,9 +165,15 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
           );
         return filePanelId(hostIndex, fileIndex);
       };
+      const commandId = `${instanceId}-${hostIndex}-command`;
       const mappingSteps = mapping?.steps.map((step) => {
-        if (!step.fileName) return { ...step, panelId: undefined };
-        return { ...step, panelId: resolveFilePanelId(step.fileName, 'step') };
+        if (step.commandAnchor && command) return { ...step, panelId: undefined, commandId };
+        if (!step.fileName) return { ...step, panelId: undefined, commandId: undefined };
+        return {
+          ...step,
+          panelId: resolveFilePanelId(step.fileName, 'step'),
+          commandId: undefined,
+        };
       });
       const mappingSourceLinks = mapping?.sourceFiles?.map((link) => ({
         ...link,
@@ -184,6 +191,8 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
         >
           {command && (
             <section
+              id={commandId}
+              tabindex={-1}
               data-code-example-command
               data-site-code-surface="frame"
               aria-label={command.label}
@@ -235,7 +244,17 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
                         →
                       </span>
                     )}
-                    {step.panelId ? (
+                    {step.commandId ? (
+                      <a
+                        class="code-example__mapping-link"
+                        href={`#${step.commandId}`}
+                        aria-controls={step.commandId}
+                        data-code-command-jump
+                      >
+                        <span class="code-example__mapping-step-label">{step.label}</span>
+                        <code>{step.value}</code>
+                      </a>
+                    ) : step.panelId ? (
                       <a
                         class="code-example__mapping-link"
                         href={`#${step.panelId}`}
@@ -275,7 +294,9 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
                 </div>
               )}
               <p class="code-example__mapping-summary" data-code-mapping-summary>
-                {mapping.summary}
+                {inlineCodeSegments(mapping.summary).map((segment) =>
+                  segment.code ? <code>{segment.text}</code> : segment.text
+                )}
               </p>
               {mapping.concepts && mapping.concepts.length > 0 && (
                 <div class="code-example__mapping-concepts" data-code-mapping-concepts>
@@ -290,7 +311,9 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
           )}
           {!pendingHost && isRuntimeId(host) && guidance[host] && (
             <p class="code-example__guidance" data-code-example-guidance>
-              {guidance[host]}
+              {inlineCodeSegments(guidance[host]!).map((segment) =>
+                segment.code ? <code>{segment.text}</code> : segment.text
+              )}
             </p>
           )}
           {pendingHost ? (
@@ -501,6 +524,16 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
     margin: 0.625rem 0 0;
     color: color-mix(in oklab, var(--color-foreground) 85%, transparent);
   }
+  .code-example__mapping-summary code,
+  .code-example__guidance code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
   .code-example__mapping-sources {
     display: flex;
     flex-wrap: wrap;
@@ -631,5 +664,36 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
   .code-example__tabs :is(button, a):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 1px;
+  }
+
+  /* The WC renderer mounts light-DOM children inside an unstyled wrapper div;
+   * make that row flex so host triggers stay on one line inside the scrollport
+   * instead of wrapping as inline boxes inside a 32px variant-line host. */
+  .code-example :global([data-code-example-tablist='host'] > div) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: max-content;
+    min-width: 100%;
+    gap: 0.25rem;
+  }
+
+  @media (max-width: 640px) {
+    .code-example__mapping-steps {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.375rem;
+    }
+    .code-example__mapping-step {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      gap: 0.25rem;
+    }
+    .code-example__mapping-arrow {
+      justify-self: center;
+      line-height: 1;
+      transform: rotate(90deg);
+    }
   }
 </style>
