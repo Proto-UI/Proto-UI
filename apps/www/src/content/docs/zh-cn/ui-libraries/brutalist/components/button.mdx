@@ -39,7 +39,7 @@ Brutalist Button 继承 Base Button 的完整交互与无障碍行为，搭配 5
 
 ## 用法
 
-切换目标页签可查看 `button.proto.ts` 原型源码经 `CLI add` 与目标 Adapter 映射为本地封装 `proto-ui/components/<host>`、再被应用文件导入的完整过程。`0.3.0` 稳定版通过 Adapter 在运行时执行原型；Compiler 静态编译目标将 `.proto.ts` 直接编译为目标代码，在线重编译则是 Compiler 成熟后的方向。Brutalist 组件要求项目样式预设为 `brutalist`（`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`），并在应用入口导入一次生成的样式表。
+Brutalist 组件需要 `brutalist` 样式预设（`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`），并在应用入口引入一次生成的样式表。
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/button')}

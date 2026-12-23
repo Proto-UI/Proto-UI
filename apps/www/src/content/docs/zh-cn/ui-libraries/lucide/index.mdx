@@ -37,7 +37,7 @@ Proto UI 基于 `lucide-static` 提供按需加载的 Lucide 图标原型。你�
 
 ## 安装
 
-在已有打包工具的 Web Component 项目中安装 `0.3.0`：
+在已有打包工具的 Web Component 项目中安装已发布的 `0.3.0` 包：
 
 ```sh
 npm install @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
@@ -55,7 +55,7 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 
 ## 用法
 
-从独立子路径导入固定图标，再通过对应框架的 Adapter API 挂载（此路径直接使用包入口与 Adapter，无 CLI `add` 目标）。此 SVG 图标不依赖主题配置或 Tailwind。下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份图标原型源码如何经目标 Adapter 映射为对应宿主的组件或自定义元素；点击映射步骤或源码标签可直接跳到对应文件，悬停或点击概念标签可查看说明。
+从独立子路径按需导入图标并通过对应框架的 Adapter 挂载（无需主题配置或 Tailwind），或使用 `@proto.ui/compiler` 直接编译到 GPUI / Flutter。
 
 <CodeExample
   usage={lucideCheckUsage}

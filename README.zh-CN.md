@@ -6,7 +6,7 @@ Proto UI 的“原型（Prototype）”描述组件的身份与交互语义，Ad
 
 中文 | [English](README.md)
 
-> **当前状态：** Proto UI 是一个 v0 项目。稳定版上手流程使用 npm `latest`（当前为 `0.3.0`，见 [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)）。0.3 release line 的发布不等于 v1 兼容性承诺；用于生产环境前，请先评估当前边界。
+> **当前状态：** Proto UI 是一个 v0 项目，当前处于 **`0.4.0-alpha.0`** 开发线（见 [V-PROTO-UI-0016](spec/versions/V-PROTO-UI-0016.yaml)；前一个稳定版快照为 `0.3.0`，见 [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)）。0.4 API 与编译器目标仍在持续演进；用于生产环境前，请先评估当前边界。
 
 ## 核心思路
 
@@ -20,27 +20,34 @@ Prototype 负责可移植行为和语义身份，Adapter 负责将它翻译到�
 
 因此，Proto UI 并不是要再发明一个应用框架，而是希望与现有技术栈协作。
 
-[0.4 编译器基础文档](internal/compiler/README.md)定义后续源码编译路线：
+[0.4 编译器](internal/compiler/README.md)支持将共享 0.4 原型直接编译为目标代码：
 
 ```text
 Prototype protocol -> Compiler -> Host component code
 ```
 
-`0.3.0` 的接入路线基于 Adapter。旧的私有编译器已经退役。0.4 编译器已可将共享原型编译为 React、Vue 3、Vue 2、Web Components 与 GPUI 目标源码。
+Web 目标既可以通过 `@proto.ui/cli@0.3.0` 生成 Adapter 封装，也可通过 `@proto.ui/compiler` 静态编译；GPUI（Rust）与 Flutter（Dart）则直接由 `@proto.ui/compiler` 从 `.proto.ts` 编译为原生源码。
 
 ## 快速上手
 
-以下命令使用 npm 的稳定版渠道 `latest`。CLI 会按自身精确版本安装 Adapter 与 Prototype package。
+下方可执行 CLI 命令使用 npm 已发布的 `0.3.0` 版本，并按精确版本安装匹配的 `0.3.0` Adapter 与 Prototype package（下文源码与编译器示例对应 `0.4.0-alpha.0` 工作区预发布线）。
 
 ```sh
-npx @proto.ui/cli@latest --help
-npx @proto.ui/cli@latest init
-npx @proto.ui/cli@latest add react shadcn-button
+npx @proto.ui/cli@0.3.0 --help
+npx @proto.ui/cli@0.3.0 init
+npx @proto.ui/cli@0.3.0 add react shadcn-button
+```
+
+如需在工作区中直接编译到原生目标（GPUI / Flutter）：
+
+```sh
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target gpui --name ShadcnButton --out shadcn_button.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target flutter --name ShadcnButton --out shadcn_button.dart
 ```
 
 请在已有应用项目中执行 `init` 和 `add`。CLI 会创建本地 `proto-ui/` workspace，安装版本完全一致的官方 package，生成样式预设和宿主专用的 component facade。
 
-完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。已发布的包范围与发行证据见 [0.3.0 发行说明](internal/releases/0.3.0/release-notes.zh-CN.md)。
+完整的生成路径、样式引入、带类型组件使用、多宿主方式和当前限制见[快速开始](https://proto-ui.com/zh-cn/start-here/quick-start/)。前一个稳定版的包范围见 [0.3.0 发行说明](internal/releases/0.3.0/release-notes.zh-CN.md)。
 
 ## 已发布的稳定版基线
 

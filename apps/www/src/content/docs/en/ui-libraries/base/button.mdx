@@ -25,7 +25,7 @@ Base Button is a focusable command control for triggering a single discrete acti
 
 ## Installation
 
-First [initialize your project](/en/start-here/quick-start/), then add Base Button using the `0.3.0` CLI:
+First [initialize your project](/en/start-here/quick-start/), then add Base Button using the published `0.3.0` CLI:
 
 <InstallCommandCard
   commands={{
@@ -39,7 +39,7 @@ Replace `wc` with `react` or `vue` for React or Vue 3 projects. The CLI installs
 
 ## Usage
 
-Each target tab lists your app usage alongside the CLI-generated local facade `proto-ui/components/<host>` and the shared `button.proto.ts` source, making the `button.proto.ts` → `add` command and Adapter → local facade → app mapping explicit. On stable `0.3.0` the facade runs the prototype through the selected host Adapter at runtime; Compiler static compilation and online recompilation are later compilation paths. For Web Components, load `src/main.ts` once in your entry and use the CLI-generated custom element tag.
+Web targets use CLI-generated local entries (load `src/main.ts` once for Web Components); GPUI and Flutter compile `button.proto.ts` directly with `@proto.ui/compiler`.
 
 <CodeExample
   usage={getPrototypeUsage('base/button')}
@@ -60,7 +60,7 @@ Each target tab lists your app usage alongside the CLI-generated local facade `p
 
 `@proto.ui/prototypes-base/button` exports both the standalone `button` prototype and the `asButton()` hook for derived components.
 
-`@proto.ui/prototypes-base/button` also exports an opt-in `asFocusRetainedVisibility` hook (with `FocusRetainedVisibilityProps`) in `0.3.0` and later releases. Composed with `asButton()`, it takes `requestedVisible?: boolean` (default `false`) and keeps the control visible while focused even after `requestedVisible` turns `false`—useful for floating actions such as "Jump to latest".
+`@proto.ui/prototypes-base/button` also exports an opt-in `asFocusRetainedVisibility` hook (with `FocusRetainedVisibilityProps`) in `0.4.0-alpha.0` and later releases. Composed with `asButton()`, it takes `requestedVisible?: boolean` (default `false`) and keeps the control visible while focused even after `requestedVisible` turns `false`—useful for floating actions such as "Jump to latest".
 
 ## API
 

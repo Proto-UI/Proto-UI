@@ -6,7 +6,7 @@ A Proto UI _prototype_ describes the identity and interaction semantics of a com
 
 English | [中文](README.zh-CN.md)
 
-> **Status:** Proto UI is a v0 project. The stable onboarding channel is npm `latest` (currently `0.3.0`; [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)). Publication on the 0.3 line does not imply a v1 compatibility promise; evaluate the current boundaries before production adoption.
+> **Status:** Proto UI is a v0 project currently on the **`0.4.0-alpha.0`** development train ([V-PROTO-UI-0016](spec/versions/V-PROTO-UI-0016.yaml); preceding stable snapshot: `0.3.0`, [V-PROTO-UI-0012](spec/versions/V-PROTO-UI-0012.yaml)). APIs and compiler targets are actively evolving; evaluate the current boundaries before production adoption.
 
 ## The core idea
 
@@ -20,27 +20,34 @@ The prototype owns portable behavior and semantic identity. The Adapter owns tra
 
 This is deliberately different from inventing another application framework: Proto UI is intended to work with the stack you already have.
 
-The [0.4 compiler foundation](internal/compiler/README.md) defines a future source compilation route:
+The [0.4 compiler](internal/compiler/README.md) compiles shared 0.4 prototypes directly into native target code:
 
 ```text
 Prototype protocol -> Compiler -> Host component code
 ```
 
-The `0.3.0` onboarding path is Adapter-based. The old private compiler is retired. The 0.4 compiler lowers shared prototypes into React, Vue 3, Vue 2, Web Components, and GPUI source code.
+Web targets can either run through runtime Adapters (via `@proto.ui/cli@0.3.0`) or compile statically via `@proto.ui/compiler`; GPUI (Rust) and Flutter (Dart) compile directly from `.proto.ts` via `@proto.ui/compiler`.
 
 ## Get started
 
-The commands below use npm’s stable `latest` channel. The CLI installs Adapter and Prototype packages at its own exact version.
+The runnable CLI commands below use the published `0.3.0` npm packages and install matching `0.3.0` Adapter and Prototype packages (repository source and compiler examples below follow the `0.4.0-alpha.0` workspace train).
 
 ```sh
-npx @proto.ui/cli@latest --help
-npx @proto.ui/cli@latest init
-npx @proto.ui/cli@latest add react shadcn-button
+npx @proto.ui/cli@0.3.0 --help
+npx @proto.ui/cli@0.3.0 init
+npx @proto.ui/cli@0.3.0 add react shadcn-button
+```
+
+To compile a prototype directly to a native target (e.g. GPUI or Flutter) from the repository workspace:
+
+```sh
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target gpui --name ShadcnButton --out shadcn_button.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target flutter --name ShadcnButton --out shadcn_button.dart
 ```
 
 Run `init` and `add` from an existing application project. The CLI creates a local `proto-ui/` workspace, installs the matching official packages, writes style presets, and generates host-specific component facades.
 
-Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See [0.3.0 release notes](internal/releases/0.3.0/release-notes.md) for published package scope and release evidence.
+Follow the complete [Quick Start](https://proto-ui.com/en/start-here/quick-start/) for generated paths, style imports, typed component usage, multiple hosts, and the current limitations. See [0.3.0 release notes](internal/releases/0.3.0/release-notes.md) for the preceding stable package BOM.
 
 ## Published stable baseline
 

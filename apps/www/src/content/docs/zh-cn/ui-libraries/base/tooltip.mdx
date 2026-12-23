@@ -23,7 +23,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 ## 安装
 
-已在 `0.3.0` 及后续版本中提供（接入方式见[快速开始](/zh-cn/start-here/quick-start/)）。Base Tooltip 通过 `@proto.ui/prototypes-base/tooltip` 直接导出，无独立的 `proto-ui add` 目标。
+在 `0.4.0-alpha.0` 工作区预发布线中提供（接入方式见[快速开始](/zh-cn/start-here/quick-start/)）。Base Tooltip 通过 `@proto.ui/prototypes-base/tooltip` 直接导出，无独立的 `proto-ui add` 目标。
 
 从同一份源码修订安装 `@proto.ui/cli`、`@proto.ui/prototypes-base` 与对应宿主 Adapter（`@proto.ui/adapter-web-component`、`@proto.ui/adapter-react`、`@proto.ui/adapter-vue` 或 `@proto.ui/adapter-vue2`，Vue 2 需使用 Vue `>=2.6.0 <2.7`）。本地源码检出可通过仓库的[仅打包流程](https://github.com/Proto-UI/Proto-UI/blob/main/scripts/release/publish.mjs)与[干净消费者安装流程](https://github.com/Proto-UI/Proto-UI/blob/main/scripts/release/consumer-smoke-cli.mjs)准备本地包。
 
@@ -39,9 +39,7 @@ React 示例通过向 `createReactAdapter` 传入 `react-dom` 的 `createPortal`
 
 ## 用法
 
-下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
-
-此原型直接从包入口导入并通过目标 Adapter 挂载，没有独立的 CLI `add` 组件目标；下方展示包导入、Adapter 绑定与应用代码的对应关系。
+从包入口直接导入并通过目标 Adapter 挂载，或使用 `@proto.ui/compiler` 直接编译。
 
 <CodeExample
   usage={getPrototypeUsage('base/tooltip')}

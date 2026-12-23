@@ -52,6 +52,6 @@ Proto UI 通过 Adapter profile 实体及其指向 Module、host capability 与�
 - **尚未登记：**profile 尚未作出支持或省略决策。
 - **没有官方 profile：**目录没有该宿主的官方 Adapter identity。
 
-Package availability 与 entity lifecycle 彼此独立。Proto UI 0.3.0（`V-PROTO-UI-0012`）是当前已发布的稳定生态版本（继 `0.2.0` / `V-PROTO-UI-0008` 之后）。当前工作区开发以 [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) 和对应[版本实体](https://github.com/Proto-UI/Proto-UI/tree/main/spec/versions)为准；draft train 不代表已经发布。兼容性判断必须同时读取发行身份、profile lifecycle、精确 relation 与可执行证据。
+Package availability 与 entity lifecycle 彼此独立。当前工作区与文档口径为 **0.4.0-alpha.0**（[`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) / `V-PROTO-UI-0016`）；前一个稳定生态快照为 0.3.0（`V-PROTO-UI-0012`，继 `0.2.0` / `V-PROTO-UI-0008` 之后）。兼容性判断请同时核对版本身份、profile lifecycle、精确 relation 与可执行证据。
 
 底层协议模型见[核心规范](/zh-cn/specifications/core/)；实现与参与路径见[参与贡献](/zh-cn/contribute/)。
