@@ -2,7 +2,7 @@ id: T-COMPILER-LINT-0001
 type: test
 title: Independent cases for shared compiler lint and source migration
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
     用例来自诊断及单源合同，预期不由旧 parser、Adapter 结果或现有扫描器决定。 所列完整分析、编辑器/CLI 一致性及迁移清单路线尚无完整可执行证据，保留 missing 和 draft。
@@ -183,13 +183,13 @@ references:
 sources:
   - path: spec/contracts/C-COMPILER-LINT-0001.yaml
 revisions:
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: introduced
     summary: Add independent diagnostic, rule, migration and denominator cases with absent implementation routes reported honestly.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     summary: Add the persistent-capture case for proto/persistent-capture-state and the composite-value case for proto/composite-value-semantics.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     breaking: true
     summary: Replace the admitted-equality expectation in CASE-COERCION with the foundation's == and != operand rule.

@@ -2,7 +2,7 @@ id: T-COMPILER-AUTHORING-0001
 type: test
 title: Independent traces for the explicit 0.4 authoring inputs
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
     本用例将作者面映射到已接受的独立语义预期。完整作者面、共同源码 Adapter 执行和消费迁移仍缺少完整证据，因此保持 draft。hook 身份的有界实现单独记录已执行的正反用例，不将语法解析或该子集推广为完整路线通过。
@@ -193,17 +193,17 @@ sources:
   - path: internal/compiler/examples/controlled-toggle.proto.ts.txt
   - path: internal/compiler/examples/context-owned-async-tabs.proto.ts.txt
 revisions:
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: introduced
     summary: Record independent authoring, ownership and async traces with all Adapter/compiler execution routes missing.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     breaking: true
     summary: Align CASE-ACTION-VIEW with the revised CAPTURES rule requiring def.state.define for persistent mutable bindings instead of transactional writable captures.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     summary: State CASE-BINDINGS in terms of the foundation's == operand rule instead of an undefined admitted spelling.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     summary: Add executable compiler hook-identity coverage for aliases, independent instances and explicit public-name collision diagnostics while retaining the full-route evidence gap.
 tags: [compiler, authoring, conformance, controlled, context, async]

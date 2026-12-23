@@ -2,7 +2,7 @@ id: C-COMPILER-LINT-0001
 type: contract
 title: Shared frontend diagnostics, source validity and versioned Proto lint
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
     单源迁移及同源诊断方向已确定。本合同把已接受的语言约束投射为作者工具接口，不重新定义语言； 完整源分析、编辑器接入、目标准入和迁移验收尚无完整执行证据，因此保留 draft。
@@ -152,18 +152,18 @@ sources:
   - path: internal/compiler/source-compatibility-and-lint.md
   - path: https://github.com/Proto-UI/Proto-UI/pull/1915#issuecomment-7170144913
 revisions:
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: introduced
     summary: Define shared versioned diagnostics, explicit validity/completeness/compilability states, safe single-source migration and honest coverage gates.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     breaking: true
     summary: Add proto/persistent-capture-state for the revised CAPTURES criterion, which narrows the draft language by requiring declared state for mutable data that outlives a segment.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     breaking: true
     summary: Add proto/composite-value-semantics for composite operator equality and member or element assignment.
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: revised
     breaking: true
     summary: Bind proto/no-implicit-coercion to the foundation's == and != operand rule instead of an undefined authoring admission, so == or != between operands whose types can differ is source-invalid.
