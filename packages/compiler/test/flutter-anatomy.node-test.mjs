@@ -243,11 +243,15 @@ export const Item = definePrototype({
     def.expose.action('locate', def.action('locate', (run) => {
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
     }));
+    const order = def.state.define<string>('order', { initialize: () => '' });
+    def.expose.state('order', order);
     def.observe([props.change], def.action('sync', (run) => {
+      run.set(order, run.get(order) + '1');
       run.set(seen, run.get(props.change));
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
+    def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
@@ -350,6 +354,11 @@ void main() {
     // The root hears of the order after the parts took that frame's change; x is new, so it has none.
     expect(changes, [1, 0, 3]);
   });
+  testWidgets('observers of one input keep their order when only the first needs parts', (tester) async {
+    await tester.pumpWidget(picker(['a'], change: 1));
+    await tester.pumpWidget(picker(['a'], change: 2));
+    expect(item(tester, 'a').order, '12');
+  });
   testWidgets('a preference and a reorder arrive in one frame', (tester) async {
     Widget app(Brightness scheme, List<String> labels) => MediaQuery(
       data: MediaQueryData(platformBrightness: scheme),
@@ -439,6 +448,7 @@ void main() {
   assert.notEqual(now, files['item.dart']);
   assert.deepEqual(run.failing({ 'item.dart': now }), [
     'one frame moves parts and changes what they watch',
+    'observers of one input keep their order when only the first needs parts',
     'a call from a watched input repaints the root the part is in now',
   ]);
   assert.deepEqual(run.mutant('role(parts).leave(part);', '{}'), [
@@ -553,6 +563,25 @@ export const Listener = definePrototype({ name: 'listener', setup(def) {
   def.view.presence({ present: shown, mode: 'immediate', duration: wait });
   return (view) => view.el('div', {}, [view.slot()]);
 } });
+// A part call is the only effect of these.
+export const PressCaller = definePrototype({ name: 'press-caller', setup(def) {
+  ${claim('root')}
+  def.event.on('press.commit', def.action('press', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const CreatedCaller = definePrototype({ name: 'created-caller', setup(def) {
+  ${claim('root')}
+  def.lifecycle.onCreated(def.action('created', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const PartsCaller = definePrototype({ name: 'parts-caller', setup(def) {
+  ${claim('root')}
+  def.anatomy.subscribeParts(FAM, '2nd-item', (_run, items) => {
+    if (items.length > 0) items.at(0).call('mark', items.length); });
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
 export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def) {
   ${claim('root')} ${claim('root', 'LEAF_FAMILY')}
   return (view) => view.el('div', {}, [view.slot()]);
@@ -560,7 +589,11 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
   const parts = [
     ['Probe', file, 'Probe'],
     ['ProbeWithALongerName', file, 'ProbeWithALongerName'],
-    ['Listener', file, 'Listener'],
+    ...['Listener', 'PressCaller', 'CreatedCaller', 'PartsCaller'].map((name) => [
+      name,
+      file,
+      name,
+    ]),
   ];
   const files = compile(parts, { sources: { [file]: source } });
   assert.match(files['probe.dart'], /shared_\d\.n3dTabs/i);

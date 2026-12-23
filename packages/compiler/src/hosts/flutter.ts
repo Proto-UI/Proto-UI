@@ -248,13 +248,13 @@ export function lowerFlutterLibrary(
       info.observers.observers.length > 0 ||
       hasViewEpoch ||
       reachedTasks.length > 0;
+    // A committed effect needs the dispatcher. So does an entry that a host callback can re-enter.
     const hasDispatcher =
       reachedTasks.length > 0 ||
+      info.commitsEffects ||
       (info.serialized &&
         (body.actions.length > 0 ||
-          info.emittedSignals.size > 0 ||
           featureDispatcher ||
-          hasViewEpoch ||
           Boolean(focusPublish) ||
           Boolean(prefPublish)));
     const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
