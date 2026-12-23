@@ -612,11 +612,10 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     });
 
-  const program = ts.createProgram({
-    rootNames: [PRELUDE_PATH, AUTHORING_DECLARATIONS, ...roots],
-    options,
-    host,
-  });
+  // Authoring declarations resolve through module resolution (respecting project .d.ts overrides)
+  // rather than an unconditional root, so compiler-owned authoring.d.ts never leaks into a project
+  // source closure that maps @proto.ui/core/authoring elsewhere.
+  const program = ts.createProgram({ rootNames: [PRELUDE_PATH, ...roots], options, host });
   for (const root of roots)
     if (!program.getSourceFile(root)) missing.push({ path: root, reason: 'Root missing.' });
   programRecords.set(program, record);
