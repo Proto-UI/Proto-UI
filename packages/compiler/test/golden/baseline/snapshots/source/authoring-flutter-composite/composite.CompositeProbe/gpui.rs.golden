@@ -35,9 +35,7 @@ mod __pui_generated {
     }
 
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct CompositeProbeData2 {
-        _p: (),
-    }
+    pub struct CompositeProbeData2;
 
     impl CompositeProbeData2 {
         pub const fn as_str(&self) -> &'static str {
@@ -653,7 +651,7 @@ mod __pui_generated {
                     },
                     label: String::from(p3),
                     score: p1,
-                    version: CompositeProbeData2 { _p: () },
+                    version: CompositeProbeData2,
                 }
             };
             CompositeProbeData12 {
@@ -664,7 +662,7 @@ mod __pui_generated {
 
         fn __pui_fn_3(p1: f64, p3: &str, p2: f64, p4: &str) -> bool {
             let local_1: CompositeProbeData3 = CompositeProbeData3 {
-                version: CompositeProbeData2 { _p: () },
+                version: CompositeProbeData2,
                 score: p1,
                 label: String::from(p3),
                 tokens: {
@@ -673,7 +671,7 @@ mod __pui_generated {
                 },
             };
             let local_2: CompositeProbeData3 = CompositeProbeData3 {
-                version: CompositeProbeData2 { _p: () },
+                version: CompositeProbeData2,
                 score: p2,
                 label: String::from(p4),
                 tokens: {

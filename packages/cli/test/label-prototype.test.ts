@@ -12,7 +12,7 @@ describe('Label compiler consumption boundaries', () => {
     (family) => {
       for (const host of ['wc', 'react', 'vue', 'vue2'])
         expect(renderHostIndex(host, [`${family}-label`])).toContain(
-          `from '@proto.ui/prototypes-${family}/label'`
+          `from "@proto.ui/prototypes-${family}/label"`
         );
     }
   );
@@ -22,7 +22,7 @@ describe('Label compiler consumption boundaries', () => {
       for (const host of ['wc', 'react', 'vue', 'vue2']) {
         expect(() => renderHostIndex(host, [`${family}-label`])).toThrow(/workspace-source-only/);
         expect(renderHostIndex(host, [`${family}-label`], { sourceMode: 'workspace' })).toContain(
-          `from '@proto.ui/prototypes-${family}/label'`
+          `from "@proto.ui/prototypes-${family}/label"`
         );
       }
       expect(listComponentChoices().some((item) => item.value === `${family}-label`)).toBe(false);

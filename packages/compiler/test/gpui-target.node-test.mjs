@@ -24,6 +24,7 @@ import {
 import {
   authoredBadgeSource,
   authoredBidiTextSource,
+  authoredLiteral,
   authoredContextSource,
   authoredEqualsSource,
   authoredHostBinding,
@@ -630,6 +631,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(syncTree.status, 'produced', JSON.stringify(syncTree.diagnostics));
   const equalsParity = authoredEqualsSource();
   assert.equal(equalsParity.status, 'produced', JSON.stringify(equalsParity.diagnostics));
+  const literal = authoredLiteral();
+  assert.equal(literal.status, 'produced', JSON.stringify(literal.diagnostics));
   const bidiText = authoredBidiTextSource();
   assert.equal(bidiText.status, 'produced', JSON.stringify(bidiText.diagnostics));
   const scopedEffects = authoredSource(
@@ -860,6 +863,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
     ['bidi_text', bidiText.component],
+    ['literal_values', literal.component],
     [
       'tabs_owner',
       tabsOwner.component,
@@ -1054,6 +1058,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
     /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
     /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
+    /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
     /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,

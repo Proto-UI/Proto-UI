@@ -87,7 +87,7 @@ class ShadcnLiveRegionRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
+            const $aria = acc_role($renderInputs.politeness) || undefined;
             if ($aria === undefined)
                 this.removeAttribute("role");
             else
