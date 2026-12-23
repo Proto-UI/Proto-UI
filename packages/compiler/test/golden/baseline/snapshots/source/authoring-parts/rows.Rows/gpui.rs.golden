@@ -652,10 +652,10 @@ mod __pui_generated {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_2 = p::PendingWrite::new(&self.field_2);
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            let local_1: ::std::rc::Rc<[__PuiPart0_1]> = an::matching(
-                &self.parts_0_1.read(cx).all(),
-                |part| part.disabled == false,
-            );
+            let local_1: ::std::rc::Rc<[__PuiPart0_1]> =
+                an::matching(&self.parts_0_1.read(cx).all(), |part| {
+                    part.disabled == false
+                });
             pending_0.write((&local_1).len() as f64);
             pending_2.write({
                 let wanted = arg_0.as_str();
@@ -678,7 +678,8 @@ mod __pui_generated {
                             end: 1135,
                         });
                     }
-                }).label
+                })
+                .label
             });
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
@@ -721,7 +722,8 @@ mod __pui_generated {
                             end: 1316,
                         });
                     }
-                }.label,
+                }
+                .label,
             );
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
@@ -767,7 +769,8 @@ mod __pui_generated {
                                 end: 1552,
                             });
                         }
-                    }.noticed,
+                    }
+                    .noticed,
                 );
             }
             let mut changed = false;
@@ -1302,12 +1305,11 @@ mod __pui_generated {
                 window,
                 cx,
                 |cx| {
-                    vec![
-                        self.scope
-                            .anatomy
-                            .get::<__PuiPart0_1>()
-                            .map(|parts| an::hold(&parts, cx)),
-                    ]
+                    vec![self
+                        .scope
+                        .anatomy
+                        .get::<__PuiPart0_1>()
+                        .map(|parts| an::hold(&parts, cx))]
                 },
                 Self::__pui_placed,
                 |view| view.retired || !view.publication.publishing,
