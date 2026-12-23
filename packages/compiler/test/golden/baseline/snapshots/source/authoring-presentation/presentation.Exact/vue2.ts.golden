@@ -54,6 +54,7 @@ const Exact = Vue.extend({
         function $publishView(): void {
             $geometry.publish(revision.value.value);
         }
+        const $refresh = () => $vm.$forceUpdate();
         function measure(sample: Data0): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -66,6 +67,7 @@ const Exact = Vue.extend({
                     value: measured_2
                 });
                 $publishView();
+                $refresh();
                 return sendSignals($owner, () => {
                     $vm.$emit("sampled", operand);
                 });
@@ -79,6 +81,7 @@ const Exact = Vue.extend({
                     value: revision.value.value + 1
                 });
                 $publishView();
+                $refresh();
                 return committed;
             };
             if (deferAction)

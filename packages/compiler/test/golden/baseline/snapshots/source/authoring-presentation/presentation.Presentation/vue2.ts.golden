@@ -138,6 +138,7 @@ const Exact = Vue.extend({
         function $publishView(): void {
             $geometry.publish(revision.value.value);
         }
+        const $refresh = () => $vm_2.$forceUpdate();
         function measure(sample: Data1): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
@@ -150,6 +151,7 @@ const Exact = Vue.extend({
                     value: measured_2
                 });
                 $publishView();
+                $refresh();
                 return sendSignals($owner_2, () => {
                     $vm_2.$emit("sampled", operand);
                 });
@@ -163,6 +165,7 @@ const Exact = Vue.extend({
                     value: revision.value.value + 1
                 });
                 $publishView();
+                $refresh();
                 return committed;
             };
             if (deferAction)
@@ -273,6 +276,7 @@ const Later = Vue.extend({
         function $publishView_2(): void {
             $geometry_2.publish(revision_2.value.value);
         }
+        const $refresh_2 = () => $vm_3.$forceUpdate();
         function measure_2(sample: Data1): ActionDispatch<void> {
             if (!$owner_3.active())
                 return disposed;
@@ -285,6 +289,7 @@ const Later = Vue.extend({
                     value: measured_3
                 });
                 $publishView_2();
+                $refresh_2();
                 return sendSignals($owner_3, () => {
                     $vm_3.$emit("sampled", operand);
                 });
@@ -298,6 +303,7 @@ const Later = Vue.extend({
                     value: revision_2.value.value + 1
                 });
                 $publishView_2();
+                $refresh_2();
                 return committed;
             };
             if (deferAction)
@@ -515,7 +521,7 @@ const Rows = Vue.extend({
         const $initialInputs_2 = $owner_5.read();
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
-        const $refresh = () => $vm_5.$forceUpdate();
+        const $refresh_3 = () => $vm_5.$forceUpdate();
         function scroll(s: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
                 return disposed;
@@ -562,7 +568,7 @@ const Rows = Vue.extend({
                     limit: 12,
                     preserveAnchor: true
                 };
-            }, $refresh, $facts => {
+            }, $refresh_3, $facts => {
                 observeNativeAction(window($facts));
             });
         });
@@ -754,7 +760,7 @@ const Fade = Vue.extend({
         const $initialInputs_3 = $owner_7.read();
         const $geometry_6 = new ViewGeometry();
         const $presence = new StructuralPresence();
-        const $refresh_2 = () => $vm_7.$forceUpdate();
+        const $refresh_4 = () => $vm_7.$forceUpdate();
         function change(s: Data5): ActionDispatch<void> {
             if (!$owner_7.active())
                 return disposed;
@@ -779,7 +785,7 @@ const Fade = Vue.extend({
             $presence.attach($geometry_6, $signal_7, "transition", () => {
                 const $inputs_7 = $owner_7.read();
                 return { present: $inputs_7.shown, duration: $inputs_7.ms };
-            }, $refresh_2, $sample => {
+            }, $refresh_4, $sample => {
                 observeNativeAction(change($sample));
             });
         });
@@ -864,7 +870,7 @@ const Quiet = Vue.extend({
         const $initialInputs_4 = $owner_8.read();
         const $geometry_7 = new ViewGeometry();
         const $presence_2 = new StructuralPresence();
-        const $refresh_3 = () => $vm_8.$forceUpdate();
+        const $refresh_5 = () => $vm_8.$forceUpdate();
         const $commitView_5 = () => {
             const $revision_7 = $geometry_7.revisionFor($renderInputs_8.shown, $renderInputs_8.ms);
             $geometry_7.publishInputs($renderInputs_8.shown, $renderInputs_8.ms);
@@ -878,7 +884,7 @@ const Quiet = Vue.extend({
             $presence_2.attach($geometry_7, $signal_8, "transition", () => {
                 const $inputs_8 = $owner_8.read();
                 return { present: $inputs_8.shown, duration: $inputs_8.ms };
-            }, $refresh_3, undefined);
+            }, $refresh_5, undefined);
         });
         Object.defineProperty($vm_8, QuietKey, {
             value: {

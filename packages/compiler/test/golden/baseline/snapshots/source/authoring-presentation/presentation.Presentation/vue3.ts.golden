@@ -103,6 +103,10 @@ const Exact = defineComponent({
         function $publishView(): void {
             $geometry.publish(revision.value);
         }
+        const $refreshTick = shallowRef(0);
+        const $refresh = () => {
+            $refreshTick.value++;
+        };
         function measure(sample: Data1): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
@@ -113,6 +117,7 @@ const Exact = defineComponent({
                 const operand = sample;
                 measured.value = measured_2;
                 $publishView();
+                $refresh();
                 return sendSignals($owner_2, () => {
                     $emit("sampled", operand);
                 });
@@ -124,6 +129,7 @@ const Exact = defineComponent({
             const $run = (): ActionResult<void> => {
                 revision.value = revision.value + 1;
                 $publishView();
+                $refresh();
                 return committed;
             };
             if (deferAction)
@@ -164,9 +170,12 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => h("section", {
-            ref: $bindView
-        }, [text(revision.value)]);
+        return () => {
+            void $refreshTick.value;
+            return h("section", {
+                ref: $bindView
+            }, [text(revision.value)]);
+        };
     }
 });
 export { Exact };
@@ -191,6 +200,10 @@ const Later = defineComponent({
         function $publishView_2(): void {
             $geometry_2.publish(revision_2.value);
         }
+        const $refreshTick_2 = shallowRef(0);
+        const $refresh_2 = () => {
+            $refreshTick_2.value++;
+        };
         function measure_2(sample: Data1): ActionDispatch<void> {
             if (!$owner_3.active())
                 return disposed;
@@ -201,6 +214,7 @@ const Later = defineComponent({
                 const operand = sample;
                 measured_2.value = measured_3;
                 $publishView_2();
+                $refresh_2();
                 return sendSignals($owner_3, () => {
                     $emit_2("sampled", operand);
                 });
@@ -212,6 +226,7 @@ const Later = defineComponent({
             const $run = (): ActionResult<void> => {
                 revision_2.value = revision_2.value + 1;
                 $publishView_2();
+                $refresh_2();
                 return committed;
             };
             if (deferAction)
@@ -252,9 +267,12 @@ const Later = defineComponent({
         $expose_2({
             advance: advance_2
         });
-        return () => h("section", {
-            ref: $bindView_2
-        }, [text_2(revision_2.value)]);
+        return () => {
+            void $refreshTick_2.value;
+            return h("section", {
+                ref: $bindView_2
+            }, [text_2(revision_2.value)]);
+        };
     }
 });
 export { Later };
@@ -366,9 +384,9 @@ const Rows = defineComponent({
         const $initialInputs_2 = $owner_5.read();
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
-        const $refreshTick = shallowRef(0);
-        const $refresh = () => {
-            $refreshTick.value++;
+        const $refreshTick_3 = shallowRef(0);
+        const $refresh_3 = () => {
+            $refreshTick_3.value++;
         };
         function scroll(s: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
@@ -416,7 +434,7 @@ const Rows = defineComponent({
                     limit: 12,
                     preserveAnchor: true
                 };
-            }, $refresh, $facts => {
+            }, $refresh_3, $facts => {
                 observeNativeAction(window($facts));
             });
         });
@@ -451,7 +469,7 @@ const Rows = defineComponent({
             $owner_5.release();
         });
         return () => {
-            void $refreshTick.value;
+            void $refreshTick_3.value;
             return (() => {
                 const $renderInputs_5 = $owner_5.read();
                 const $req = $windowRequest = $window.request;
@@ -548,9 +566,9 @@ const Fade = defineComponent({
         const $initialInputs_3 = $owner_7.read();
         const $geometry_6 = new ViewGeometry();
         const $presence = new StructuralPresence();
-        const $refreshTick_2 = shallowRef(0);
-        const $refresh_2 = () => {
-            $refreshTick_2.value++;
+        const $refreshTick_4 = shallowRef(0);
+        const $refresh_4 = () => {
+            $refreshTick_4.value++;
         };
         function change(s: Data5): ActionDispatch<void> {
             if (!$owner_7.active())
@@ -576,7 +594,7 @@ const Fade = defineComponent({
             $presence.attach($geometry_6, $signal_7, "transition", () => {
                 const $inputs_7 = $owner_7.read();
                 return { present: $inputs_7.shown, duration: $inputs_7.ms };
-            }, $refresh_2, $sample => {
+            }, $refresh_4, $sample => {
                 observeNativeAction(change($sample));
             });
         });
@@ -600,7 +618,7 @@ const Fade = defineComponent({
             $owner_7.release();
         });
         return () => {
-            void $refreshTick_2.value;
+            void $refreshTick_4.value;
             return (() => {
                 $renderInputs_7 = $owner_7.read();
                 return h("section", {
@@ -632,9 +650,9 @@ const Quiet = defineComponent({
         const $initialInputs_4 = $owner_8.read();
         const $geometry_7 = new ViewGeometry();
         const $presence_2 = new StructuralPresence();
-        const $refreshTick_3 = shallowRef(0);
-        const $refresh_3 = () => {
-            $refreshTick_3.value++;
+        const $refreshTick_5 = shallowRef(0);
+        const $refresh_5 = () => {
+            $refreshTick_5.value++;
         };
         const $commitView_5 = () => {
             const $revision_7 = $geometry_7.revisionFor($renderInputs_8.shown, $renderInputs_8.ms);
@@ -649,7 +667,7 @@ const Quiet = defineComponent({
             $presence_2.attach($geometry_7, $signal_8, "transition", () => {
                 const $inputs_8 = $owner_8.read();
                 return { present: $inputs_8.shown, duration: $inputs_8.ms };
-            }, $refresh_3, undefined);
+            }, $refresh_5, undefined);
         });
         const $bindView_7 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
@@ -671,7 +689,7 @@ const Quiet = defineComponent({
             $owner_8.release();
         });
         return () => {
-            void $refreshTick_3.value;
+            void $refreshTick_5.value;
             return (() => {
                 $renderInputs_8 = $owner_8.read();
                 return h("section", {

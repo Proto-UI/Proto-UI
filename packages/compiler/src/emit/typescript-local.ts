@@ -283,6 +283,8 @@ export interface NativePortalView {
 export interface NativeViewCommit {
   /** Trigger a render after a view-lifetime capability settles. */
   refresh?(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
+  /** Schedule a render commit after field writes publish view inputs. */
+  refreshOnFieldWrite?: boolean;
   commit(
     publish: readonly ts.Statement[],
     layout: readonly ts.Statement[],
@@ -2642,6 +2644,16 @@ function lowerLocalBody({
       }
     }
     const viewPublisher = publishView;
+    const fieldRefresh =
+      viewPublisher && host.viewCommit?.refreshOnFieldWrite && host.viewCommit.refresh
+        ? host.viewCommit.refresh()
+        : undefined;
+    if (fieldRefresh?.setup.length) body.push(...fieldRefresh.setup);
+    const publishFieldViews = (): ts.Statement[] => [
+      ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+      ...publishRoot(),
+      ...(fieldRefresh ? [exprStmt(call(fieldRefresh.trigger))] : []),
+    ];
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
@@ -2653,8 +2665,7 @@ function lowerLocalBody({
         const commit = [
           ...publish(keys, values),
           ...synced,
-          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-          ...publishRoot(),
+          ...publishFieldViews(),
           ...provided.notify(keys),
         ];
         if (!observed.length) return [...provided.capture, ...commit];
@@ -3748,16 +3759,17 @@ function lowerLocalBody({
                   ? {
                       publish: (keys: readonly string[]) => [
                         ...syncNativeControl(keys),
-                        ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                        ...publishRoot(),
+                        ...publishFieldViews(),
                         ...(provided?.notify(keys) ?? []),
                       ],
                     }
-                  : viewPublisher || publishRoot().length || provided?.capture.length
+                  : viewPublisher ||
+                      publishRoot().length ||
+                      fieldRefresh ||
+                      provided?.capture.length
                     ? {
                         publish: (keys: readonly string[]) => [
-                          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                          ...publishRoot(),
+                          ...publishFieldViews(),
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }

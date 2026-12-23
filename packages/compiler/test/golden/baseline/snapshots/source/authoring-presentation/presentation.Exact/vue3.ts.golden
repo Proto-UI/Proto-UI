@@ -36,6 +36,10 @@ const Exact = defineComponent({
         function $publishView(): void {
             $geometry.publish(revision.value);
         }
+        const $refreshTick = shallowRef(0);
+        const $refresh = () => {
+            $refreshTick.value++;
+        };
         function measure(sample: Data0): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -46,6 +50,7 @@ const Exact = defineComponent({
                 const operand = sample;
                 measured.value = measured_2;
                 $publishView();
+                $refresh();
                 return sendSignals($owner, () => {
                     $emit("sampled", operand);
                 });
@@ -57,6 +62,7 @@ const Exact = defineComponent({
             const $run = (): ActionResult<void> => {
                 revision.value = revision.value + 1;
                 $publishView();
+                $refresh();
                 return committed;
             };
             if (deferAction)
@@ -97,9 +103,12 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => h("section", {
-            ref: $bindView
-        }, [text(revision.value)]);
+        return () => {
+            void $refreshTick.value;
+            return h("section", {
+                ref: $bindView
+            }, [text(revision.value)]);
+        };
     }
 });
 export { Exact };

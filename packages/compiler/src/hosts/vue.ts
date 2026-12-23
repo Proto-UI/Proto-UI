@@ -258,6 +258,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let portalOwnerRef: ts.Identifier | undefined;
     let usesWindowSlot = false;
     let refreshTickRef: ts.Identifier | undefined;
+    let viewRefresh: { setup: readonly ts.Statement[]; trigger: ts.Expression } | undefined;
+    let viewRefreshSetupTaken = false;
     let vueInst: ts.Identifier | undefined;
     let propTick: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
@@ -807,26 +809,33 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
       },
       viewCommit: {
+        refreshOnFieldWrite: true,
         refresh() {
-          const refresh = id(names.take('$refresh'));
-          if (legacy) {
-            return {
-              setup: [variable(refresh.text, arrow([], call(member(vm, '$forceUpdate'))))],
-              trigger: refresh,
-            };
+          if (!viewRefresh) {
+            const refresh = id(names.take('$refresh'));
+            if (legacy) {
+              viewRefresh = {
+                setup: [variable(refresh.text, arrow([], call(member(vm, '$forceUpdate'))))],
+                trigger: refresh,
+              };
+            } else {
+              const tick = id(names.take('$refreshTick'));
+              refreshTickRef = tick;
+              viewRefresh = {
+                setup: [
+                  variable(tick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
+                  variable(
+                    refresh.text,
+                    arrow([], block([stmt(f.createPostfixIncrement(member(tick, 'value')))]))
+                  ),
+                ],
+                trigger: refresh,
+              };
+            }
           }
-          const tick = id(names.take('$refreshTick'));
-          refreshTickRef = tick;
-          return {
-            setup: [
-              variable(tick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
-              variable(
-                refresh.text,
-                arrow([], block([stmt(f.createPostfixIncrement(member(tick, 'value')))]))
-              ),
-            ],
-            trigger: refresh,
-          };
+          const setup = viewRefreshSetupTaken ? [] : viewRefresh.setup;
+          viewRefreshSetupTaken = true;
+          return { setup, trigger: viewRefresh.trigger };
         },
         commit(publish, layout, revision, livePublish) {
           commitViewActive = true;
