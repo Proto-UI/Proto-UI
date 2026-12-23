@@ -122,6 +122,7 @@ const BOUND_FD_ENV = 'PUI_COMPILER_REPORT_BOUND_FD';
 const BOUND_KIND_ENV = 'PUI_COMPILER_REPORT_BOUND_KIND';
 const BOUND_ROOT_ENV = 'PUI_COMPILER_REPORT_BOUND_ROOT';
 const BOUND_CALLER_OPTIONS_ENV = 'PUI_COMPILER_REPORT_BOUND_CALLER_OPTIONS';
+const BOUND_WIN32_ENV = 'PUI_COMPILER_REPORT_BOUND_WIN32';
 
 // Format kinds shared by the snapshot writer and the child loader hook.
 const KIND_MODULE = 0;
@@ -129,6 +130,7 @@ const KIND_COMMONJS = 1;
 const KIND_JSON = 2;
 const KIND_TS_MODULE = 3;
 const KIND_TS_COMMONJS = 4;
+const KIND_UNKNOWN = 5;
 
 const { containsModuleSyntax } = process.binding('contextify');
 
@@ -136,7 +138,7 @@ const { containsModuleSyntax } = process.binding('contextify');
 // thread. registerHooks (sync hooks, not module.register worker hooks) keeps CJS
 // on Node's native CJS loader contract (require.cache, require.resolve.paths,
 // native require conditions) while sourcing bound code from fds 3 and 4.
-const BOUND_PRELOAD_SOURCE = `
+const BOUND_PRELOAD_SOURCE = String.raw`
 import fs from 'node:fs';
 import path from 'node:path';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
@@ -148,6 +150,7 @@ const cfg = {
   snapshotFd: ${NON_LINUX_SNAPSHOT_FD},
   entryKind: Number(process.env.${BOUND_KIND_ENV}),
   root: process.env.${BOUND_ROOT_ENV},
+  isWindows: process.env.${BOUND_WIN32_ENV} === '1',
 };
 const callerOptions = process.env.${BOUND_CALLER_OPTIONS_ENV} || '';
 
@@ -231,6 +234,139 @@ function resolveSnapshotKey(relKey, isRequire) {
   return null;
 }
 
+function resolveRelKey(dirRel, ...parts) {
+  return path.posix.resolve('/', dirRel, ...parts).replace(/^\/+/, '');
+}
+
+let dirSetCache = null;
+function getDirSet() {
+  if (dirSetCache !== null) return dirSetCache;
+  const set = new Set(['']);
+  for (const key of getIndex().keys()) {
+    let slash = key.indexOf('/');
+    while (slash !== -1) {
+      set.add(key.slice(0, slash));
+      slash = key.indexOf('/', slash + 1);
+    }
+  }
+  dirSetCache = set;
+  return set;
+}
+
+function statSnapshotRel(relKey) {
+  if (relKey !== '' && getIndex().has(relKey)) return 0;
+  if (getDirSet().has(relKey)) return 1;
+  return -1;
+}
+
+// Object.keys(Module._extensions) order in Node 24: .js, .json, .node (not .cjs).
+const CJS_EXTENSIONS = ['.js', '.json', '.node'];
+
+function tryFileRel(relKey) {
+  return statSnapshotRel(relKey) === 0 ? relKey : false;
+}
+
+function tryExtensionsRel(baseRel, exts) {
+  for (const ext of exts) {
+    const found = tryFileRel(baseRel + ext);
+    if (found) return found;
+  }
+  return false;
+}
+
+const pkgMainCache = new Map();
+function readMainField(relDir) {
+  if (pkgMainCache.has(relDir)) return pkgMainCache.get(relDir);
+  const pkgKey = relDir === '' ? 'package.json' : relDir + '/package.json';
+  const entry = getIndex().get(pkgKey);
+  let main = null;
+  if (entry !== undefined) {
+    try {
+      const text = preadExact(cfg.snapshotFd, entry.offset, entry.length).toString('utf8');
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === 'object' && typeof parsed.main === 'string') {
+        main = parsed.main;
+      }
+    } catch {}
+  }
+  pkgMainCache.set(relDir, main);
+  return main;
+}
+
+// Mirrors Node 24 tryPackage over snapshot files and package.json main fields.
+function tryPackageRel(requestRel, exts) {
+  const main = readMainField(requestRel);
+  if (!main) return tryExtensionsRel(resolveRelKey(requestRel, 'index'), exts);
+  const targetRel = resolveRelKey(requestRel, main);
+  let actual =
+    tryFileRel(targetRel) ||
+    tryExtensionsRel(targetRel, exts) ||
+    tryExtensionsRel(resolveRelKey(targetRel, 'index'), exts);
+  if (!actual) {
+    actual = tryExtensionsRel(resolveRelKey(requestRel, 'index'), exts) || false;
+  }
+  return actual;
+}
+
+function trailingSlashRequest(request) {
+  return (
+    request.length > 0 &&
+    (request.charCodeAt(request.length - 1) === 47 ||
+      (request.charCodeAt(request.length - 1) === 46 &&
+        (request.length === 1 ||
+          request.charCodeAt(request.length - 2) === 47 ||
+          (request.charCodeAt(request.length - 2) === 46 &&
+            (request.length === 2 || request.charCodeAt(request.length - 3) === 47)))))
+  );
+}
+
+// Mirrors Module._findPath on one resolved base path, over snapshot only.
+function findCjsInSnapshot(baseRel, request) {
+  const trailing = trailingSlashRequest(request);
+  const rc = statSnapshotRel(baseRel);
+  let filename = false;
+  if (!trailing) {
+    if (rc === 0) filename = baseRel;
+    if (!filename) filename = tryExtensionsRel(baseRel, CJS_EXTENSIONS);
+  }
+  if (!filename && rc === 1) filename = tryPackageRel(baseRel, CJS_EXTENSIONS);
+  return filename || null;
+}
+
+const BS = String.fromCharCode(92);
+
+function isRelativeCjs(spec) {
+  if (spec.length === 0 || spec.charCodeAt(0) !== 46) return false;
+  return (
+    spec.length === 1 ||
+    spec === '..' ||
+    spec.startsWith('./') ||
+    spec.startsWith('../') ||
+    (cfg.isWindows && spec.startsWith('.' + BS)) ||
+    spec.startsWith('..' + BS)
+  );
+}
+
+function moduleNotFoundError(spec) {
+  const err = new Error("Cannot find module '" + spec + "'");
+  err.code = 'MODULE_NOT_FOUND';
+  return err;
+}
+
+function unknownExtensionError(spec) {
+  const err = new Error('Unknown file extension: ' + spec);
+  err.code = 'ERR_UNKNOWN_FILE_EXTENSION';
+  return err;
+}
+
+function serveKind(bytes, kind, isRequire, url) {
+  if (kind === ${KIND_UNKNOWN}) {
+    if (isRequire) return { format: 'commonjs', source: bytes.toString('utf8'), shortCircuit: true };
+    throw unknownExtensionError(url);
+  }
+  return moduleResult(bytes, kind);
+}
+
 function resolve(specifier, context, nextResolve) {
   const spec = typeof specifier === 'string' ? specifier : String(specifier);
   const isRequire =
@@ -240,6 +376,46 @@ function resolve(specifier, context, nextResolve) {
     context.parentURL === cfg.entryUrl ||
     (parentRel !== null && getIndex().has(parentRel));
 
+  if (isRequire) {
+    const relSpec = isRelativeCjs(spec);
+    const absSpec = cfg.isWindows
+      ? path.win32.isAbsolute(spec) || spec.startsWith('/')
+      : path.posix.isAbsolute(spec);
+
+    // Only bound snapshot modules have their relative paths rebound to snapshot;
+    // node_modules and other non-bound CJS modules keep native CJS resolution.
+    if ((relSpec || absSpec) && parentIsBound) {
+      const parentRelDirRaw = path.posix.dirname(parentRel);
+      const parentRelDir = parentRelDirRaw === '.' ? '' : parentRelDirRaw;
+
+      let baseRel = '';
+      if (cfg.isWindows) {
+        const joined = path.win32
+          .resolve(parentRelDir === '' ? '/' : '/' + parentRelDir, spec)
+          .split(BS)
+          .join('/');
+        baseRel = joined.replace(/^\/+/, '');
+      } else {
+        const parentDirHost = path.dirname(fileURLToPath(context.parentURL));
+        const baseAbs = path.resolve(parentDirHost, spec);
+        const rel = path.relative(cfg.root, baseAbs);
+        if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
+          throw moduleNotFoundError(spec);
+        }
+        baseRel = rel === '' ? '' : rel.split(path.sep).join('/');
+      }
+
+      const found = findCjsInSnapshot(baseRel, spec);
+      if (found === null) throw moduleNotFoundError(spec);
+      return { url: canonicalUrl(found), shortCircuit: true };
+    }
+
+    // Bare package or file: specifier in CJS require: native CJS resolution only
+    // (file: URLs are not bound to in-root snapshot and fail MODULE_NOT_FOUND).
+    return nextResolve(spec, context);
+  }
+
+  // ESM import resolution from bound modules: exact snapshot key only.
   const isRelative =
     spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..';
   let relKey = null;
@@ -265,27 +441,33 @@ function resolve(specifier, context, nextResolve) {
     if (relKey === null) {
       throw new Error('Bound relative import escapes repository root: ' + spec);
     }
-    const found = resolveSnapshotKey(relKey, isRequire);
-    if (found === null) {
+    if (!getIndex().has(relKey)) {
       const err = new Error('Bound module missing from pre-launch snapshot: ' + spec);
       err.code = 'ERR_MODULE_NOT_FOUND';
       throw err;
     }
-    return { url: canonicalUrl(found) + suffix, shortCircuit: true };
+    return { url: canonicalUrl(relKey) + suffix, shortCircuit: true };
   }
   return nextResolve(spec, context);
 }
 
 function load(url, context, nextLoad) {
+  const isRequire =
+    Array.isArray(context.conditions) && context.conditions.includes('require');
   if (url === cfg.entryUrl) {
     const size = fs.fstatSync(cfg.entryFd).size;
-    return moduleResult(preadExact(cfg.entryFd, 0, size), cfg.entryKind);
+    return serveKind(preadExact(cfg.entryFd, 0, size), cfg.entryKind, isRequire, url);
   }
   const relKey = fileUrlRelKey(url);
   if (relKey !== null) {
     const entry = getIndex().get(relKey);
     if (entry !== undefined) {
-      return moduleResult(preadExact(cfg.snapshotFd, entry.offset, entry.length), entry.kind);
+      return serveKind(
+        preadExact(cfg.snapshotFd, entry.offset, entry.length),
+        entry.kind,
+        isRequire,
+        url
+      );
     }
   }
   return nextLoad(url, context);
@@ -313,6 +495,9 @@ let boundSnapshotCounter = 0;
 function moduleKindFor(key, data, packageTypeForDir, rootAbs) {
   const ext = path.posix.extname(key);
   const dir = path.posix.dirname(key);
+  if (ext !== '' && !['.mjs', '.cjs', '.json', '.mts', '.cts', '.js', '.ts'].includes(ext)) {
+    return KIND_UNKNOWN;
+  }
   if (ext === '.mjs') return KIND_MODULE;
   if (ext === '.cjs') return KIND_COMMONJS;
   if (ext === '.json') return KIND_JSON;
@@ -1050,6 +1235,7 @@ export async function runCompilerAnalysisReport({
           [BOUND_KIND_ENV]: String(entryKind),
           [BOUND_ROOT_ENV]: rootAbs,
           [BOUND_CALLER_OPTIONS_ENV]: childEnv.NODE_OPTIONS || '',
+          [BOUND_WIN32_ENV]: platform === 'win32' ? '1' : '0',
         };
         options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
       }

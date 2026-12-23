@@ -1616,6 +1616,380 @@ test('non-Linux CJS preserves native require.cache, require.resolve.paths and du
   }
 });
 
+test('non-Linux CJS extension order and directory main match native Node', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDir = path.join(fakeRoot, 'packages/compiler/test');
+  mkdirSync(testDir, { recursive: true });
+  writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"commonjs"}\n');
+
+  // 1. .json before .cjs, and .cjs not auto-tried when extension omitted.
+  const orderMix = path.join(testDir, 'orderMix');
+  mkdirSync(orderMix);
+  writeFileSync(path.join(orderMix, 'dep.json'), '{"tag":"JSON_WINS"}\n');
+  writeFileSync(path.join(orderMix, 'dep.cjs'), 'module.exports = { tag: "CJS_SHOULD_LOSE" };\n');
+  writeFileSync(path.join(orderMix, 'dep.node'), 'dummy-addon-bytes\n');
+
+  const onlyCjs = path.join(testDir, 'onlyCjs');
+  mkdirSync(onlyCjs);
+  writeFileSync(path.join(onlyCjs, 'dep.cjs'), 'module.exports = { tag: "EXPLICIT_ONLY" };\n');
+
+  const nodeOnly = path.join(testDir, 'nodeOnly');
+  mkdirSync(nodeOnly);
+  writeFileSync(path.join(nodeOnly, 'dep.node'), 'dummy-addon-bytes\n');
+
+  // 2. Directory package.json main variants and index fallback.
+  const dirMain = path.join(testDir, 'dirMain');
+  mkdirSync(path.join(dirMain, 'lib'), { recursive: true });
+  writeFileSync(path.join(dirMain, 'package.json'), '{"main":"lib/custom-entry"}\n');
+  writeFileSync(
+    path.join(dirMain, 'lib/custom-entry.js'),
+    'module.exports = { tag: "MAIN_LIB" };\n'
+  );
+
+  const dirMainCjs = path.join(testDir, 'dirMainCjs');
+  mkdirSync(path.join(dirMainCjs, 'impl'), { recursive: true });
+  writeFileSync(path.join(dirMainCjs, 'package.json'), '{"main":"impl/entry.cjs"}\n');
+  writeFileSync(path.join(dirMainCjs, 'impl/entry.cjs'), 'module.exports = { tag: "MAIN_CJS" };\n');
+
+  const dirMainSub = path.join(testDir, 'dirMainSub');
+  mkdirSync(path.join(dirMainSub, 'sub'), { recursive: true });
+  writeFileSync(path.join(dirMainSub, 'package.json'), '{"main":"sub"}\n');
+  writeFileSync(path.join(dirMainSub, 'sub/index.js'), 'module.exports = { tag: "SUB_INDEX" };\n');
+
+  const dirFallback = path.join(testDir, 'dirFallback');
+  mkdirSync(dirFallback, { recursive: true });
+  writeFileSync(path.join(dirFallback, 'package.json'), '{"main":"missing-entry.js"}\n');
+  writeFileSync(
+    path.join(dirFallback, 'index.js'),
+    'module.exports = { tag: "FALLBACK_INDEX" };\n'
+  );
+
+  const plainDir = path.join(testDir, 'plainDir');
+  mkdirSync(plainDir, { recursive: true });
+  writeFileSync(path.join(plainDir, 'index.js'), 'module.exports = { tag: "PLAIN_INDEX" };\n');
+
+  const rel = 'packages/compiler/test/cjs-resolve.cjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    [
+      "const test = require('node:test');",
+      "const fs = require('node:fs');",
+      "const path = require('node:path');",
+      "function safe(fn) { try { return fn(); } catch (e) { return 'ERR:' + (e.code || e.message); } }",
+      "test('cjs resolution rules', (t) => {",
+      '  const out = {',
+      "    mixTag: require('./orderMix/dep').tag,",
+      "    mixResolved: path.basename(require.resolve('./orderMix/dep')),",
+      "    onlyCjsResolve: safe(() => path.basename(require.resolve('./onlyCjs/dep'))),",
+      "    explicitCjs: require('./onlyCjs/dep.cjs').tag,",
+      "    nodeResolve: safe(() => path.basename(require.resolve('./nodeOnly/dep'))),",
+      "    dirMain: require('./dirMain').tag,",
+      "    dirMainResolve: path.basename(require.resolve('./dirMain')),",
+      "    dirMainCjs: require('./dirMainCjs').tag,",
+      "    dirMainSub: require('./dirMainSub').tag,",
+      "    dirFallback: require('./dirFallback').tag,",
+      "    plainDir: require('./plainDir').tag,",
+      '  };',
+      '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));',
+      "  t.assert.equal(out.mixTag, 'JSON_WINS');",
+      '});',
+      '',
+    ].join('\n')
+  );
+
+  const nativeJson = path.join(base, 'native.json');
+  const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+    cwd: fakeRoot,
+    env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+    encoding: 'utf8',
+  });
+  assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+  const nativeText = readFileSync(nativeJson, 'utf8');
+  assert.deepEqual(JSON.parse(nativeText), {
+    mixTag: 'JSON_WINS',
+    mixResolved: 'dep.json',
+    onlyCjsResolve: 'ERR:MODULE_NOT_FOUND',
+    explicitCjs: 'EXPLICIT_ONLY',
+    nodeResolve: 'dep.node',
+    dirMain: 'MAIN_LIB',
+    dirMainResolve: 'custom-entry.js',
+    dirMainCjs: 'MAIN_CJS',
+    dirMainSub: 'SUB_INDEX',
+    dirFallback: 'FALLBACK_INDEX',
+    plainDir: 'PLAIN_INDEX',
+  });
+
+  const runnerJson = path.join(base, 'runner.json');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: path.join(base, 'out'),
+    platform: 'darwin',
+    env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+    log: () => {},
+  });
+  assert.equal(run.exitCode, 0, 'runner must pass: ' + JSON.stringify(run.report.results[0]));
+  assert.equal(existsSync(runnerJson) ? readFileSync(runnerJson, 'utf8') : null, nativeText);
+  assert.equal(run.report.results[0].status, 'passed');
+  assertIsoPair(run.report.results[0]);
+});
+
+test('non-Linux CJS literal percent/query/hash paths and file: require match native Node', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const litDir = path.join(fakeRoot, 'packages/compiler/test/lit');
+  mkdirSync(litDir, { recursive: true });
+  writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"commonjs"}\n');
+
+  writeFileSync(
+    path.join(litDir, 'dep%20file.cjs'),
+    'module.exports = { tag: "LITERAL_PERCENT" };\n'
+  );
+  writeFileSync(path.join(litDir, 'dep file.cjs'), 'module.exports = { tag: "SPACE_DECOY" };\n');
+  writeFileSync(
+    path.join(litDir, 'dep?tag.cjs'),
+    'module.exports = { tag: "LITERAL_QUESTION" };\n'
+  );
+  writeFileSync(path.join(litDir, 'dep'), 'module.exports = { tag: "QUERY_DECOY" };\n');
+  writeFileSync(path.join(litDir, 'hash#tag.cjs'), 'module.exports = { tag: "LITERAL_HASH" };\n');
+  const realTargetAbs = path.join(litDir, 'real-target.cjs');
+  const fileTargetRanMarker = path.join(base, 'file-target-ran.marker');
+  writeFileSync(
+    realTargetAbs,
+    "const fs = require('node:fs');\n" +
+      'fs.writeFileSync(' +
+      JSON.stringify(fileTargetRanMarker) +
+      ", 'ran');\n" +
+      'module.exports = { tag: "FILE_URL_LOADED" };\n'
+  );
+
+  const rel = 'packages/compiler/test/literal-cjs.cjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    [
+      "const test = require('node:test');",
+      "const fs = require('node:fs');",
+      "test('literal CJS paths and file: request', (t) => {",
+      '  const out = {};',
+      "  out.percent = require('./lit/dep%20file.cjs').tag;",
+      "  out.question = require('./lit/dep?tag.cjs').tag;",
+      "  out.hash = require('./lit/hash#tag.cjs').tag;",
+      '  try {',
+      '    const m = require(' + JSON.stringify('file://' + realTargetAbs) + ');',
+      "    out.fileReq = 'LOADED:' + m.tag;",
+      '  } catch (e) {',
+      "    out.fileReq = e.code || 'UNKNOWN_ERR';",
+      '  }',
+      '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));',
+      "  t.assert.equal(out.fileReq, 'MODULE_NOT_FOUND');",
+      '});',
+      '',
+    ].join('\n')
+  );
+
+  const nativeJson = path.join(base, 'native.json');
+  const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+    cwd: fakeRoot,
+    env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+    encoding: 'utf8',
+  });
+  assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+  const nativeText = readFileSync(nativeJson, 'utf8');
+  assert.deepEqual(JSON.parse(nativeText), {
+    percent: 'LITERAL_PERCENT',
+    question: 'LITERAL_QUESTION',
+    hash: 'LITERAL_HASH',
+    fileReq: 'MODULE_NOT_FOUND',
+  });
+  assert.equal(existsSync(fileTargetRanMarker), false);
+
+  const runnerJson = path.join(base, 'runner.json');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: path.join(base, 'out'),
+    platform: 'darwin',
+    env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+    log: () => {},
+  });
+  assert.equal(run.exitCode, 0);
+  assert.equal(existsSync(runnerJson) ? readFileSync(runnerJson, 'utf8') : null, nativeText);
+  assert.equal(
+    existsSync(fileTargetRanMarker),
+    false,
+    'file: target in require must never execute'
+  );
+
+  // Uncaught file: require in CJS also fails with MODULE_NOT_FOUND natively and in runner.
+  const uncaughtRel = 'packages/compiler/test/uncaught-file-req.cjs';
+  writeFileSync(
+    path.join(fakeRoot, uncaughtRel),
+    'require(' + JSON.stringify('file://' + realTargetAbs) + ');\n'
+  );
+  const nativeUncaught = spawnSync(process.execPath, ['--test', path.join(fakeRoot, uncaughtRel)], {
+    cwd: fakeRoot,
+    env: compilerTestChildEnv(),
+    encoding: 'utf8',
+  });
+  assert.notEqual(nativeUncaught.status, 0);
+  assert.match(nativeUncaught.stderr + nativeUncaught.stdout, /MODULE_NOT_FOUND/);
+  rmSync(fileTargetRanMarker, { force: true });
+
+  const runnerUncaught = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [uncaughtRel],
+    outputDir: path.join(base, 'out-uncaught'),
+    platform: 'darwin',
+    log: () => {},
+  });
+  assert.equal(runnerUncaught.exitCode, 1);
+  assert.equal(existsSync(fileTargetRanMarker), false);
+  const urec = runnerUncaught.report.results[0];
+  const uText =
+    readFileSync(path.join(base, 'out-uncaught', urec.stdoutPath), 'utf8') +
+    readFileSync(path.join(base, 'out-uncaught', urec.stderrPath), 'utf8');
+  assert.match(uText, /MODULE_NOT_FOUND/, uText.slice(0, 1000));
+});
+
+test('non-Linux CJS Windows backslash-relative requests resolve snapshot paths', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const winDir = path.join(fakeRoot, 'packages/compiler/test/winrel');
+  mkdirSync(path.join(winDir, 'sub'), { recursive: true });
+  writeFileSync(path.join(winDir, 'dep.cjs'), 'module.exports = { tag: "WIN_DEP_1" };\n');
+  writeFileSync(path.join(winDir, 'dep2.cjs'), 'module.exports = { tag: "WIN_DEP_2" };\n');
+  writeFileSync(path.join(winDir, 'dep3.cjs'), 'module.exports = { tag: "WIN_DEP_3" };\n');
+
+  const req1 = '.\\dep.cjs';
+  const req2 = '.\\sub\\..\\dep2.cjs';
+  const rel = 'packages/compiler/test/winrel/main.cjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    [
+      "const test = require('node:test');",
+      "const fs = require('node:fs');",
+      "test('windows backslash relative require', (t) => {",
+      '  const out = [require(' +
+        JSON.stringify(req1) +
+        ').tag, require(' +
+        JSON.stringify(req2) +
+        ').tag];',
+      '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));',
+      "  t.assert.deepEqual(out, ['WIN_DEP_1', 'WIN_DEP_2']);",
+      '});',
+      '',
+    ].join('\n')
+  );
+
+  const resultJson = path.join(base, 'win-result.json');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: path.join(base, 'out-win'),
+    platform: 'win32',
+    env: { ...compilerTestChildEnv(), RESULT_JSON: resultJson },
+    log: () => {},
+  });
+  assert.equal(run.exitCode, 0, 'Windows backslash relative requires must succeed');
+  assert.equal(
+    existsSync(resultJson) ? readFileSync(resultJson, 'utf8') : null,
+    JSON.stringify(['WIN_DEP_1', 'WIN_DEP_2'])
+  );
+  assert.equal(run.report.results[0].status, 'passed');
+});
+
+test('non-Linux ESM unknown extensions fail with ERR_UNKNOWN_FILE_EXTENSION like native', async (t) => {
+  // Helper import case
+  {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    mkdirSync(testDir, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(path.join(testDir, 'data.unknownext'), 'export const v = 1;\n');
+    const marker = path.join(base, 'marker.txt');
+    const rel = 'packages/compiler/test/esm-unknow-next-helper.mjs'.replace(
+      'unknow-next',
+      'unknown'
+    );
+    writeFileSync(
+      path.join(fakeRoot, rel),
+      "import test from 'node:test';\n" +
+        "import fs from 'node:fs';\n" +
+        "import { v } from './data.unknownext';\n" +
+        "test('must not run', (t) => { fs.writeFileSync(" +
+        JSON.stringify(marker) +
+        ', String(v)); });\n'
+    );
+    const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+      cwd: fakeRoot,
+      env: compilerTestChildEnv(),
+      encoding: 'utf8',
+    });
+    assert.notEqual(nativeRun.status, 0);
+    assert.match(nativeRun.stdout + nativeRun.stderr, /ERR_UNKNOWN_FILE_EXTENSION/);
+    assert.equal(existsSync(marker), false);
+
+    const outDir = path.join(base, 'out');
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [rel],
+      outputDir: outDir,
+      platform: 'darwin',
+      log: () => {},
+    });
+    assert.equal(run.exitCode, 1);
+    assert.equal(existsSync(marker), false);
+    const rec = run.report.results[0];
+    const text =
+      readFileSync(path.join(outDir, rec.stdoutPath), 'utf8') +
+      readFileSync(path.join(outDir, rec.stderrPath), 'utf8');
+    assert.match(text, /ERR_UNKNOWN_FILE_EXTENSION/, text.slice(0, 1500));
+  }
+
+  // Entry unknown extension case
+  {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    mkdirSync(testDir, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    const marker = path.join(base, 'entry-marker.txt');
+    const rel = 'packages/compiler/test/entry.unknownext';
+    writeFileSync(
+      path.join(fakeRoot, rel),
+      "import { writeFileSync } from 'node:fs';\n" +
+        'writeFileSync(' +
+        JSON.stringify(marker) +
+        ", 'ran');\n"
+    );
+    const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+      cwd: fakeRoot,
+      env: compilerTestChildEnv(),
+      encoding: 'utf8',
+    });
+    assert.notEqual(nativeRun.status, 0);
+    assert.match(nativeRun.stdout + nativeRun.stderr, /ERR_UNKNOWN_FILE_EXTENSION/);
+
+    const outDir = path.join(base, 'out');
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [rel],
+      outputDir: outDir,
+      platform: 'darwin',
+      log: () => {},
+    });
+    assert.equal(run.exitCode, 1);
+    assert.equal(existsSync(marker), false);
+    const rec = run.report.results[0];
+    const text =
+      readFileSync(path.join(outDir, rec.stdoutPath), 'utf8') +
+      readFileSync(path.join(outDir, rec.stderrPath), 'utf8');
+    assert.match(text, /ERR_UNKNOWN_FILE_EXTENSION/, text.slice(0, 1500));
+  }
+});
+
 test(
   'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
   { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },
