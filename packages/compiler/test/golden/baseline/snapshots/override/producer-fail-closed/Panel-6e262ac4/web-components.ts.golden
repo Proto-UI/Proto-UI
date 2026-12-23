@@ -68,7 +68,6 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.setAttribute("aria-label", "");
         };
         this.#root = _root;
         this.append(_root);

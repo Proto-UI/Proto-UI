@@ -28,11 +28,7 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {
-                    attrs: {
-                        "aria-label": ""
-                    }
-                }, []),
+                render: (h: CreateElement): VNode => h("div", {}, []),
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
                         immediate: true

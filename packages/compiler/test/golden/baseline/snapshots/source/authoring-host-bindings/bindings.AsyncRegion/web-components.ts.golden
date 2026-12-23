@@ -65,7 +65,11 @@ class AsyncRegion extends HTMLElement {
         const $render = () => {
             const label = this.#in_label as unknown === undefined ? "Results" : readText(this.#in_label, "AsyncRegion.label");
             const loading = this.#in_loading as unknown === undefined ? false : readBool(this.#in_loading, "AsyncRegion.loading");
-            _root.setAttribute("aria-label", label);
+            const $aria = label || undefined;
+            if ($aria === undefined)
+                _root.removeAttribute("aria-label");
+            else
+                _root.setAttribute("aria-label", String($aria));
             _root.setAttribute("aria-busy", loading ? "true" : "false");
             text_2.data = text(loading);
         };
