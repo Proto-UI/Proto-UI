@@ -1777,13 +1777,24 @@ class ModuleProducer {
         if (member) {
           const recv = unwrap(member.expression),
             method = member.name.text;
-          if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains'))
-            return cap(
-              'text',
-              method,
-              expr.arguments.map((a) => lowerExpr(a, 'text').expr),
-              method === 'contains' ? 'bool' : 'text'
-            );
+          if (this.authName(recv) === 'text') {
+            if (method === 'fold' || method === 'contains')
+              return cap(
+                'text',
+                method,
+                expr.arguments.map((a) => lowerExpr(a, 'text').expr),
+                method === 'contains' ? 'bool' : 'text'
+              );
+            if (method === 'fromNumber') {
+              checkArguments(expr, 1);
+              return cap(
+                'text',
+                'fromNumber',
+                [lowerExpr(expr.arguments[0]!, 'number').expr],
+                'text'
+              );
+            }
+          }
           const anat =
             ts.isPropertyAccessExpression(recv) && recv.name.text === 'order'
               ? unwrap(recv.expression)
@@ -3075,6 +3086,11 @@ class ModuleProducer {
       ? v
       : fail('producer/setup', this.run.site ?? this.entryFile, 'Text operations take text.');
   }
+  numberOf(v: unknown) {
+    return typeof v === 'number'
+      ? v
+      : fail('producer/setup', this.run.site ?? this.entryFile, 'text.fromNumber takes a number.');
+  }
   makeLib(): object {
     return this.run.obj({
       definePrototype: this.authFn('definePrototype', (site, decl) =>
@@ -3113,6 +3129,7 @@ class ModuleProducer {
           this.textOf(v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
         ),
         contains: this.run.fn((v: unknown, q: unknown) => this.textOf(v).includes(this.textOf(q))),
+        fromNumber: this.run.fn((v: unknown) => String(this.numberOf(v))),
       }),
       equals: this.run.fn((x: unknown, y: unknown) =>
         equalValues(x, y, (a, b) =>

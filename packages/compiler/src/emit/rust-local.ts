@@ -57,7 +57,7 @@ const CAPABILITIES = new Set([
   'control-label',
   'anatomy',
 ]);
-const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const OPERATIONS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',

@@ -28,6 +28,7 @@ export declare function equals<V>(left: V, right: V): boolean;
 export interface TextOperations {
   fold(value: string): string;
   contains(value: string, query: string): boolean;
+  fromNumber(value: number): string;
 }
 export declare const text: TextOperations;
 

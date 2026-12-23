@@ -34,7 +34,7 @@ const LOCAL_EVENTS = new Set([
   'pointer.leave',
 ]);
 /** Expression capability operations with a native binding. */
-const CAP_OPS = new Set(['text.contains', 'clock.now']);
+const CAP_OPS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',
