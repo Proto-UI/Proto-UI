@@ -81,7 +81,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'cursor-ns-resize',
   'cursor-pointer',
   'dark:border-foreground',
-  'dark:data-[focus-visible]:ring-ring',
   'dark:not-[data-invalid]:border-foreground',
   'dark:text-foreground',
   'data-[active]:bg-destructive',

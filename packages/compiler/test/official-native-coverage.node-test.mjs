@@ -109,7 +109,16 @@ const slotRoots = [
   ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
 ];
-const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
+const web = {
+  rejects: {
+    'host-lowering': [
+      'brutalist/image/root',
+      'liquid-glass/input/root',
+      'liquid-glass/textarea/root',
+      ...slotRoots,
+    ],
+  },
+};
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -120,13 +129,17 @@ const webTargets = {
       'host-lowering': [
         'base/native-file-input/root',
         'brutalist/image/root',
+        'liquid-glass/input/root',
+        'liquid-glass/textarea/root',
         'shadcn/label/root',
         ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
-        'base/input/root',
-        'base/textarea/root',
+        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+          `${library}/input/root`,
+          `${library}/textarea/root`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -142,7 +155,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 134;
+const partCount = 140;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

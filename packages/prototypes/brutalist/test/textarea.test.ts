@@ -13,8 +13,8 @@ type TextareaElement = WebComponentAdapterElement<typeof BrutalistTextareaRoot>;
 AdaptToWebComponent(BrutalistTextareaRoot);
 
 async function flush(): Promise<void> {
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let n = 0; n < 4; n++) await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function physicalTextarea(element: TextareaElement): HTMLTextAreaElement {
@@ -65,10 +65,10 @@ describe('prototypes/brutalist: textarea', () => {
     expect(styleContains(target, 'leading-6')).toBe(false);
     expect(styleContains(target, 'min-h-28')).toBe(false);
     expect(styleContains(target, 'shadow-[3px_3px_0_0_var(--pui-foreground)]')).toBe(false);
-    expect(styleContains(target, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(target, 'data-[focus-visible]:ring-ring')).toBe(true);
-    expect(styleContains(target, 'data-[disabled]:cursor-not-allowed')).toBe(true);
-    expect(styleContains(target, 'data-[disabled]:opacity-50')).toBe(true);
+    expect(styleContains(target, 'ring-2')).toBe(false);
+    expect(styleContains(target, 'ring-ring')).toBe(false);
+    expect(styleContains(target, 'cursor-not-allowed')).toBe(true);
+    expect(styleContains(target, 'opacity-50')).toBe(true);
     const css = renderProtoStyleTokenCss(
       (target.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean)
     );
@@ -78,6 +78,25 @@ describe('prototypes/brutalist: textarea', () => {
     expect(css).toContain('padding-block: 0.5rem;');
     expect(css).toContain('::selection');
     expect(target.children).toHaveLength(0);
+
+    setElementProps(element, {
+      defaultValue: 'Draft',
+      placeholder: 'Message',
+      rows: 5,
+      ariaLabel: 'Message',
+      disabled: false,
+    });
+    await flush();
+    expect(styleContains(target, 'cursor-not-allowed')).toBe(false);
+    expect(styleContains(target, 'opacity-50')).toBe(false);
+    element.getExposes().focusSelf({ reason: 'keyboard' });
+    await flush();
+    expect(styleContains(target, 'ring-2')).toBe(true);
+    expect(styleContains(target, 'ring-ring')).toBe(true);
+    element.getExposes().blurSelf();
+    await flush();
+    expect(styleContains(target, 'ring-2')).toBe(false);
+    expect(styleContains(target, 'ring-ring')).toBe(false);
     element.remove();
   });
 
@@ -114,7 +133,7 @@ describe('prototypes/brutalist: textarea', () => {
     expect(target.hasAttribute('data-disabled')).toBe(true);
     expect(target.hasAttribute('data-read-only')).toBe(true);
     expect(target.hasAttribute('data-pui-root')).toBe(false);
-    expect(styleContains(target, 'data-[disabled]:opacity-50')).toBe(true);
+    expect(styleContains(target, 'opacity-50')).toBe(true);
 
     setElementProps(element, {
       disabled: false,
@@ -127,6 +146,7 @@ describe('prototypes/brutalist: textarea', () => {
     expect(element.hasAttribute('data-read-only')).toBe(false);
     expect(target.hasAttribute('data-disabled')).toBe(false);
     expect(target.hasAttribute('data-read-only')).toBe(false);
+    expect(styleContains(target, 'opacity-50')).toBe(false);
 
     element.remove();
   });
