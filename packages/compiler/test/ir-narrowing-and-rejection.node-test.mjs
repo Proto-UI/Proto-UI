@@ -342,9 +342,13 @@ test('partial match fallthrough, scope exits and text-literal conditionals keep 
   const status = behavior('status', 'data:5', 'pure', [
     returns({ kind: 'cond', test: bool(true), then: text('ready'), else: text('ready') }),
   ]);
-  const widen = behavior('widen', 'text', 'pure', [returns(local('fixed'))], [
-    binding('fixed', 'data:5'),
-  ]);
+  const widen = behavior(
+    'widen',
+    'text',
+    'pure',
+    [returns(local('fixed'))],
+    [binding('fixed', 'data:5')]
+  );
   literalIr.behaviors.push(status, widen);
   assert.doesNotThrow(() => validateComponent(literalIr));
   status.body[0].value.else = text('idle');
@@ -356,6 +360,46 @@ test('partial match fallthrough, scope exits and text-literal conditionals keep 
   rejects(literalIr, 'type-mismatch');
 });
 
+test('a focus call continues to the next statement, so narrowing looks past it', () => {
+  const calls = [
+    { kind: 'focus', op: 'focusSelf' },
+    { kind: 'focusRoving', op: 'focusFirst' },
+  ];
+  /** Sets `count` from the result after a check that treats `err` apart from the rest. */
+  const readAfterCheck = ({ kind, op }, onErr, otherwise) => {
+    const focus = stmt('call', { effect: 'cap', cap: kind, op, args: [] });
+    const statements = { focus, return: returns() };
+    const ir = taggedFixture();
+    ir.capabilities.push({ kind, inputs: [], source });
+    ir.behaviors.push(
+      behavior(
+        'read',
+        'unit',
+        'action',
+        [
+          stmt('if', {
+            test: {
+              kind: 'bin',
+              op: 'eq',
+              left: { kind: 'tag', value: local('result') },
+              right: text('err'),
+            },
+            then: [statements[onErr]],
+            else: [statements[otherwise]],
+          }),
+          stmt('set', { target: 'count', value: field(local('result'), 'code') }),
+        ],
+        [binding('result', 'data:3')]
+      )
+    );
+    return ir;
+  };
+  for (const call of calls) {
+    validateComponent(readAfterCheck(call, 'return', 'focus'));
+    rejects(readAfterCheck(call, 'focus', 'focus'), 'type-mismatch', /narrowed tagged value/);
+  }
+});
+
 test('invalid IR version, malformed type declarations and duplicate binding ids are rejected', () => {
   const emptyRecord = { kind: 'record', fields: [], source };
   const okArm = { tag: 'ok', payload: 'data:0', source };
@@ -365,9 +409,17 @@ test('invalid IR version, malformed type declarations and duplicate binding ids 
     [(ir) => ir.props.push(binding('', 'text')), /Prop binding requires a nonempty id/],
     [(ir) => ir.props.push(binding('count', 'number')), /Duplicate binding count/],
     [(ir) => ir.types.push({ kind: 'tuple', source }), /Unknown data type tuple/],
-    [(ir) => ir.types.push({ kind: 'text-literal', value: '\ud800', source }), /Invalid text literal type/],
     [
-      (ir) => ir.types.push({ kind: 'record', fields: [{ name: '\udfff', type: 'text', source }], source }),
+      (ir) => ir.types.push({ kind: 'text-literal', value: '\ud800', source }),
+      /Invalid text literal type/,
+    ],
+    [
+      (ir) =>
+        ir.types.push({
+          kind: 'record',
+          fields: [{ name: '\udfff', type: 'text', source }],
+          source,
+        }),
       /Invalid record field name/,
     ],
     [
@@ -375,7 +427,13 @@ test('invalid IR version, malformed type declarations and duplicate binding ids 
       /A tagged type requires a discriminant and at least one case/,
     ],
     [
-      (ir) => ir.types.push(emptyRecord, { kind: 'tagged', discriminant: '\ud800', cases: [okArm], source }),
+      (ir) =>
+        ir.types.push(emptyRecord, {
+          kind: 'tagged',
+          discriminant: '\ud800',
+          cases: [okArm],
+          source,
+        }),
       /A tagged type requires a discriminant and at least one case/,
     ],
     [
@@ -389,7 +447,13 @@ test('invalid IR version, malformed type declarations and duplicate binding ids 
       /Invalid tag text/,
     ],
     [
-      (ir) => ir.types.push(emptyRecord, { kind: 'tagged', discriminant: 'kind', cases: [okArm, okArm], source }),
+      (ir) =>
+        ir.types.push(emptyRecord, {
+          kind: 'tagged',
+          discriminant: 'kind',
+          cases: [okArm, okArm],
+          source,
+        }),
       /Duplicate tag ok/,
     ],
     [
@@ -453,8 +517,14 @@ test('intrinsic delay externs validate their full signature and reject malformed
   const invalid = [
     [(ir) => void (ir.externs[0].intrinsic = 'sleep'), /Unknown intrinsic sleep/],
     [(ir) => void (ir.externs[0].params[0].type = 'text'), /Invalid intrinsic delay signature/],
-    [(ir) => ir.externs[0].params.push(binding('extra', 'number')), /Invalid intrinsic delay signature/],
-    [(ir) => void (ir.externs[0].targets = PROTO_TARGETS.slice(0, 1)), /Invalid intrinsic delay signature/],
+    [
+      (ir) => ir.externs[0].params.push(binding('extra', 'number')),
+      /Invalid intrinsic delay signature/,
+    ],
+    [
+      (ir) => void (ir.externs[0].targets = PROTO_TARGETS.slice(0, 1)),
+      /Invalid intrinsic delay signature/,
+    ],
     [(ir) => void (ir.externs[0].binding.type = 'number'), /Invalid intrinsic delay signature/],
     [
       (ir) => void (ir.types[1] = { kind: 'text-literal', value: 'timeout', source }),
@@ -635,7 +705,8 @@ test('malformed tagged, match, expression and statement IR nodes fail closed', (
     ),
     runBody(stmt('fail', { reason: '\ud800' }), 'ir-shape', /Failure reason requires text/),
     [
-      (ir) => ir.behaviors.push(behavior('badPure', 'unit', 'pure', [stmt('fail', { reason: 'nope' })])),
+      (ir) =>
+        ir.behaviors.push(behavior('badPure', 'unit', 'pure', [stmt('fail', { reason: 'nope' })])),
       'illegal-effect',
       /fail is not allowed in pure behavior badPure/,
     ],
@@ -715,7 +786,11 @@ test('root view kind, duplicate slots, leaf SVG and geometry-choice bounds are e
 
   const pathNode = (ir) => ir.view.children[0].cases[0].children[0];
   const invalid = [
-    [(ir) => void (ir.view = { kind: 'text', value: 'label', source }), 'ir-shape', /Invalid root view kind/],
+    [
+      (ir) => void (ir.view = { kind: 'text', value: 'label', source }),
+      'ir-shape',
+      /Invalid root view kind/,
+    ],
     [
       (ir) =>
         void (ir.view = {
@@ -758,7 +833,11 @@ test('root view kind, duplicate slots, leaf SVG and geometry-choice bounds are e
       'type-mismatch',
       /Invalid SVG attr d/,
     ],
-    [(ir) => void (ir.view.children[0].cases = []), 'ir-shape', /Duplicate or empty geometry choice case/],
+    [
+      (ir) => void (ir.view.children[0].cases = []),
+      'ir-shape',
+      /Duplicate or empty geometry choice case/,
+    ],
     [
       (ir) => void (ir.view.children[0].cases[1].key = 'a'),
       'ir-shape',
