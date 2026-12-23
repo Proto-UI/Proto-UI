@@ -18,6 +18,7 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 - A part that hides itself stays in the order. A part below a hidden ancestor leaves it.
 - States follow each commit without a new frame.
 - An observer or created hook that looks up parts runs after the next frame of its view. In a part, one that emits an event waits too, because the listener can look up parts. The hooks authored after it wait with it.
+- A geometry sample that looks up parts comes after the frame has placed them.
 - Subscribers hear of a change after those hooks, so they read what the hooks wrote. The first frame announces one.
 - A failed lookup ends the action as `Failed`, before it publishes anything.
 
@@ -29,6 +30,7 @@ What GPUI cannot show, or does later than the Web:
 
 - GPUI does not show where the cached views are that a frame reused. If a part in that frame is new, moved or out of order, the next frame draws all parts, and the old order stands until then.
 - A part that moves without any drawn part changing its bounds or order keeps its old place until a frame shows it.
+- Subscribers wait until every window that shows parts has drawn them, so a covered window can delay them. Hooks wait only for the window that draws their view.
 - If two inputs change before a frame, a waiting hook runs once, with the last values. While its view is not drawn, it does not run.
 - A child that is not a part can emit from an observer before the frame. A listener that looks up parts then reads the old order.
 

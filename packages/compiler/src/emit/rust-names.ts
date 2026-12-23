@@ -109,8 +109,7 @@ export const rawStem = (ident: string): string => (ident.startsWith('r#') ? iden
 
 export function publicIdent(name: string, id: string, src: SourceSpan): string {
   const valid = rustIdent(name);
-  // Generated items that no caller names begin with `__pui`.
-  if (!valid || /^__pui/i.test(name)) {
+  if (!valid) {
     reject(
       'host-name',
       src,
@@ -246,6 +245,14 @@ export function validateGpuiNames(unit: LoweredUnit): void {
     }
   });
 
+  ir.keys.forEach(({ binding }, k) =>
+    claimType(`__PuiContextKey${k}`, binding.name, binding.id, binding.source)
+  );
+  (ir.families ?? []).forEach((family, f) =>
+    family.roles.forEach((role, r) =>
+      claimType(`__PuiPart${f}_${r}`, role.name, family.id, family.source)
+    )
+  );
   bodies.forEach((body, index) => {
     const name = bodyNames[index]!;
     const stem = rawStem(name);

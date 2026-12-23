@@ -26,6 +26,7 @@ import {
   type Stmt,
   type Type,
 } from '../emit/rust-ast.ts';
+import { looksUpParts } from '../emit/rust-anatomy.ts';
 import {
   rBool,
   rBorrow,
@@ -3871,7 +3872,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(root.tail!);
     if (caps.geometry) {
-      wrapped = rCall('p::view_geometry::view_geometry', [
+      const { callback } = caps.geometry;
+      const wrap =
+        callback && looksUpParts(b.info.behaviors.get(callback)!)
+          ? 'view_geometry_with_parts'
+          : 'view_geometry';
+      wrapped = rCall(`p::view_geometry::${wrap}`, [
         wrapped,
         rMethod(rField(self, 'view_geometry'), 'handle'),
         rPath('__pui_geometry_revision'),
@@ -3901,11 +3907,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
         'render',
         [
           selfRef(true),
-          param(hasSlot(body.view) || hostStmts.length ? 'window' : '_window', {
-            kind: 'ref',
-            mut: true,
-            to: rType('g::Window'),
-          }),
+          param(
+            hasSlot(body.view) || hostStmts.length || anatomy.drawn.length ? 'window' : '_window',
+            {
+              kind: 'ref',
+              mut: true,
+              to: rType('g::Window'),
+            }
+          ),
           param('cx', cxType),
         ],
         { kind: 'impl', bounds: [{ kind: 'path', path: path('g::IntoElement') }] },
@@ -3925,8 +3934,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ...root.stmts,
           ],
           // View geometry binds layout bounds to revisions; view epoch reports window departure;
-          // a part
-          // stays joined, and a root is watched, while its view is drawn.
+          // a part stays joined, and a root is watched, while its view is drawn.
           tail:
             cleanup || hasGeometry || joined
               ? scoped

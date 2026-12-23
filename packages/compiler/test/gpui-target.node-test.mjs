@@ -927,7 +927,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     { flag: 'wx' }
   );
   // A list and its rows, from separate modules that share the family and from one module.
-  const [list, row, rows, motion] = ['List', 'Row', 'default', 'MotionList'].map((name) => {
+  const [list, row, rows, motion, measured, button] = [
+    'List',
+    'Row',
+    'default',
+    'MotionList',
+    'MeasuredList',
+    'ButtonRow',
+  ].map((name) => {
     const produced = authoredParts(name);
     assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
     return produced.component;
@@ -942,6 +949,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       row_part: emitGpui(row, { shared }),
       rows: emitGpui(rows),
       motion: emitGpui(motion),
+      measured: emitGpui(measured, { shared }),
+      button_row: emitGpui(button, { shared }),
     })
       .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
       .join('\n'),
@@ -1120,6 +1129,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_hidden_row_stays_and_a_measured_row_never_joins',
       'every_window_keeps_its_own_places',
       'a_preference_that_arrives_with_a_frame_reads_the_order_of_that_frame',
+      'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
+      'a_part_that_is_a_button_keeps_its_place_when_it_forgets_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
