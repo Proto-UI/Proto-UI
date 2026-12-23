@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt:264-355: GPUI: a root that takes presses or keys, or composes something that does, must be focusable to prevent window-global keys, or it would lose its own."
+  "message": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt:264-355: GPUI: a root that takes presses or keys, or composes something that can, must be focusable to prevent window-global keys, or it would lose its own."
 }

@@ -672,6 +672,24 @@ test('assigning to a member of a composite value is source-invalid', async (t) =
   );
 });
 
+test('a component that composes itself is source-invalid', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    const Inner = definePrototype({ name: 'inner', setup: () => view =>
+      view.el('div', {}, [view.child(Outer, { key: 'outer', props: {} })]) });
+    const Outer = definePrototype({ name: 'outer', setup: () => view =>
+      view.el('div', {}, [view.child(Inner, { key: 'inner', props: {} })]) });
+    export default Outer;`
+  );
+  assert.deepEqual(
+    p.produce().diagnostics.map(({ code, ruleId }) => ({ code, ruleId })),
+    [{ code: 'PUI_RENDER_CYCLE', ruleId: 'proto/view' }]
+  );
+});
+
 test('a setup binding written by a later invocation must be declared state', async (t) => {
   const p = await project(t);
   await p.write(

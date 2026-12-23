@@ -395,6 +395,8 @@ class ModuleProducer {
   readonly families: IR.AnatomyFamilyIR[] = [];
   readonly components: IR.ComponentBody[] = [];
   readonly lowered = new Map<Made, unknown>();
+  /** Prototypes whose lowering has begun. One that is not in `lowered` yet is still open. */
+  readonly begun = new Set<Made>();
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
@@ -4256,6 +4258,7 @@ class ModuleProducer {
   }
 
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
+    this.begun.add(p);
     const call = p.site,
       setup = pick(p.decl, 'setup');
     this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype');
@@ -4650,6 +4653,13 @@ class ModuleProducer {
               this.valueAt(comp, at) ??
               this.sites.get(at);
             const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
+            if (this.begun.has(pm) && !this.lowered.has(pm))
+              rejectSource(
+                DIAGNOSTIC_CODES.renderCycle,
+                'view',
+                expr,
+                'A component cannot compose itself, directly or through another one.'
+              );
             const cid = this.once(pm, this.components, () =>
               this.compilePrototype(
                 pm,
