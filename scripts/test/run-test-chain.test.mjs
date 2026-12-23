@@ -332,3 +332,56 @@ test('shell:false default never interprets shell operators; shell:true runs expl
   assert.equal(r.ok, true);
   assert.equal(r.exitCode, 0);
 });
+
+test('concurrency=2 never double-launches a slower in-flight step when a faster step finishes first', async (t) => {
+  const dir = scratch(t);
+  const c1 = path.join(dir, 's1.count');
+  const c2 = path.join(dir, 's2.count');
+  const c3 = path.join(dir, 's3.count');
+  const countStep = (id, ms, file) =>
+    js(
+      id,
+      `require("fs").appendFileSync(process.env.C,"1\\n");setTimeout(()=>process.exit(0),${ms})`,
+      { env: { C: file } }
+    );
+  const r = await runTestChain({
+    concurrency: 2,
+    steps: [countStep('s1', 300, c1), countStep('s2', 40, c2), countStep('s3', 40, c3)],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.exitCode, 0);
+  assert.deepEqual(
+    r.steps.map((s) => s.status),
+    ['passed', 'passed', 'passed']
+  );
+  assert.equal(readFileSync(c1, 'utf8'), '1\n');
+  assert.equal(readFileSync(c2, 'utf8'), '1\n');
+  assert.equal(readFileSync(c3, 'utf8'), '1\n');
+});
+
+test('concurrency=2 with budgetMs lets in-flight step finish as passed while blocking only unstarted steps', async (t) => {
+  const dir = scratch(t);
+  const s1Done = path.join(dir, 's1.done');
+  const s3Ran = path.join(dir, 's3.ran');
+  const s1Code =
+    'setTimeout(() => { require("fs").writeFileSync(process.env.M, "1"); process.exit(0); }, 320)';
+  const r = await runTestChain({
+    concurrency: 2,
+    budgetMs: 80,
+    steps: [
+      js('s1', s1Code, { env: { M: s1Done } }),
+      js('s2', 'setTimeout(() => process.exit(0), 130)'),
+      mark('s3', s3Ran),
+    ],
+  });
+  assert.deepEqual(
+    r.steps.map((s) => s.status),
+    ['passed', 'passed', 'notRunDueToBudget']
+  );
+  assert.equal(existsSync(s1Done), true);
+  assert.equal(existsSync(s3Ran), false);
+  assert.equal(r.ok, false);
+  assert.equal(r.exitCode, 2);
+  assert.equal(r.summary.passed, 2);
+  assert.equal(r.summary.notRunDueToBudget, 1);
+});

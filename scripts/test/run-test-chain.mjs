@@ -181,22 +181,33 @@ export async function runTestChain(options = {}) {
   const out = skipReasons.map((r, i) => (r ? rec(i, 'skipped', { skipReason: r }) : null));
   const overBudget = () => options.budgetMs != null && Date.now() - startMs >= options.budgetMs;
   const active = new Set();
+  const running = new Set();
   while (!out.every(Boolean)) {
     for (const i of order) {
-      if (out[i]) continue;
+      if (out[i] || running.has(i)) continue;
       const rs = deps[i].map((d) => out[d]);
       if (rs.some((r) => !r)) continue;
       const bad = rs.filter((r) => r.status !== 'passed').map((r) => r.id);
       if (bad.length) out[i] = rec(i, 'notRunDueToDependency', { failedDependencies: bad });
     }
-    if (overBudget()) for (let i = 0; i < n; i++) if (!out[i]) out[i] = rec(i, 'notRunDueToBudget');
-    for (let i = 0; i < n && !overBudget() && active.size < concurrency; i++) {
-      if (out[i] || !deps[i].every((d) => out[d] && out[d].status === 'passed')) continue;
-      const p = execStep(steps[i], i, options.timeoutMs, options.cwd).then((r) => (out[i] = r));
-      active.add(p);
-      p.then(() => active.delete(p));
+    if (overBudget()) {
+      for (let i = 0; i < n; i++) {
+        if (!out[i] && !running.has(i)) out[i] = rec(i, 'notRunDueToBudget');
+      }
     }
-    if (!out.every(Boolean)) await Promise.race(active);
+    for (let i = 0; i < n && !overBudget() && active.size < concurrency; i++) {
+      if (out[i] || running.has(i) || !deps[i].every((d) => out[d] && out[d].status === 'passed'))
+        continue;
+      running.add(i);
+      let p;
+      p = execStep(steps[i], i, options.timeoutMs, options.cwd).then((r) => {
+        out[i] = r;
+        running.delete(i);
+        active.delete(p);
+      });
+      active.add(p);
+    }
+    if (!out.every(Boolean) && active.size) await Promise.race(active);
   }
   out.sort((a, b) => a.index - b.index);
   const summary = { passed: 0, failed: 0, timedOut: 0, skipped: 0, notRunDueToBudget: 0 };
