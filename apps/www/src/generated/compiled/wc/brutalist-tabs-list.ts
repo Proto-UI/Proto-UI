@@ -381,12 +381,16 @@ class BrutalistTabsList extends HTMLElement {
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));
-            _root.setAttribute("aria-label", a11yLabel);
-            const $aria = ((v: string) => v !== "" ? v : undefined)(orientation);
+            const $aria = a11yLabel || undefined;
             if ($aria === undefined)
+                _root.removeAttribute("aria-label");
+            else
+                _root.setAttribute("aria-label", String($aria));
+            const $aria_2 = orientation || undefined;
+            if ($aria_2 === undefined)
                 _root.removeAttribute("aria-orientation");
             else
-                _root.setAttribute("aria-orientation", String($aria));
+                _root.setAttribute("aria-orientation", String($aria_2));
         };
         return this.#view = {
             root: _root,

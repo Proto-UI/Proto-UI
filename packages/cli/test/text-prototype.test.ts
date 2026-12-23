@@ -119,7 +119,7 @@ describe('Text public compiler consumption', () => {
       });
       for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
         const code = renderHostIndex(runtime, [`${family}-text`]);
-        expect(code).toContain(`from '@proto.ui/prototypes-${family}/text'`);
+        expect(code).toContain(`from "@proto.ui/prototypes-${family}/text"`);
         expect(code).toContain(entry.items[0].prototypeImport);
         expect(code).toContain(
           runtime === 'wc' ? entry.items[0].wcExport : entry.items[0].reactExport
@@ -134,7 +134,7 @@ describe('Text public compiler consumption', () => {
       for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
         expect(() => renderHostIndex(runtime, [`${family}-text`])).toThrow(/workspace-source-only/);
         expect(renderHostIndex(runtime, [`${family}-text`], { sourceMode: 'workspace' })).toContain(
-          `from '@proto.ui/prototypes-${family}/text'`
+          `from "@proto.ui/prototypes-${family}/text"`
         );
       }
       const manifest = JSON.parse(

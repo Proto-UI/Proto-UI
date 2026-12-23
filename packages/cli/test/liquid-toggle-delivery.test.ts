@@ -57,11 +57,11 @@ describe('Liquid Toggle standalone source delivery', () => {
       for (const language of ['ts', 'js'] as const) {
         const facade = renderHostIndex(host, [componentId], { sourceMode: 'workspace', language });
         expect(facade).toContain(
-          "import { liquidGlassToggle } from '@proto.ui/prototypes-liquid-glass/toggle';"
+          'import { liquidGlassToggle } from "@proto.ui/prototypes-liquid-glass/toggle";'
         );
         expect(facade).toContain(
           host === 'wc'
-            ? "export const LiquidGlassToggleElement = AdaptToWebComponent(liquidGlassToggle, { registerAs: 'proto-ui-liquid-glass-toggle' });"
+            ? 'export const LiquidGlassToggleElement = AdaptToWebComponent(liquidGlassToggle, { registerAs: "proto-ui-liquid-glass-toggle" });'
             : 'export const LiquidGlassToggle = adapt(liquidGlassToggle);'
         );
         expect(facade).not.toMatch(
