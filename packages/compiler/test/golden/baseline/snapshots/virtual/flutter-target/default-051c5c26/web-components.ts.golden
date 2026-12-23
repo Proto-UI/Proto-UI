@@ -1,4 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostRoot } from "@proto.ui/compiler/support/elements";
 interface BadgeEvents {
     readonly changed: globalThis.CustomEvent<number>;
 }
@@ -34,6 +35,7 @@ type BadgeView = {
 class Badge extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BadgeView | undefined;
     #open(): BadgeView {
         const $host = this;
@@ -50,26 +52,27 @@ class Badge extends HTMLElement {
                 });
             });
         }
-        const _root = this.ownerDocument.createElement("span");
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         const $render = () => {
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 act: act
@@ -85,8 +88,7 @@ class Badge extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -99,7 +101,6 @@ class Badge extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

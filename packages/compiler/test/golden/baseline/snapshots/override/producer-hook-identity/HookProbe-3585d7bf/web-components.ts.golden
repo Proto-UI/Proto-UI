@@ -1,3 +1,4 @@
+import { HostRoot } from "@proto.ui/compiler/support/elements";
 interface HookProbeEvents {
     readonly first: globalThis.CustomEvent<null>;
     readonly second: globalThis.CustomEvent<null>;
@@ -22,12 +23,12 @@ interface HookProbe {
 class HookProbe extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("span");
-        this.#root = _root;
-        this.append(_root);
+        this.#hostRoot.classes("");
+        this.#root = this;
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -37,8 +38,8 @@ class HookProbe extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }

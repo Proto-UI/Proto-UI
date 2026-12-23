@@ -52,7 +52,7 @@ const mountWc = async (tag, childText) => {
   return el;
 };
 
-test('the Web Component Adapter unwraps only a plain root with several children', async () => {
+test('the Web Component Adapter draws every root but a plain one', async () => {
   const plainMulti = coreAuthoring.definePrototype({
     name: 'x-w0a-plain-multi',
     setup() {

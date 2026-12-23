@@ -1,6 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface SameParts {
     readonly root: {};
     readonly member: {};
@@ -21,6 +21,7 @@ type SelectorView = {
 class Selector extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: SelectorView | undefined;
     #open(): SelectorView {
         const $part_fam_0 = new PartParticipant<SameParts, "root">("root", true);
@@ -33,9 +34,9 @@ class Selector extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $part_fam_1.attach(_root_2, $signal, {});
         });
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             bind: $bindView,
             rebindAnatomy: () => {
@@ -53,6 +54,7 @@ class Selector extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_1.bind(undefined);
+                this.#hostRoot.release();
             }
         };
     }
@@ -75,8 +77,7 @@ class Selector extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.rebindAnatomy();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.bind(view.root);
     }
     disconnectedCallback(): void {
@@ -94,7 +95,6 @@ class Selector extends HTMLElement {
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

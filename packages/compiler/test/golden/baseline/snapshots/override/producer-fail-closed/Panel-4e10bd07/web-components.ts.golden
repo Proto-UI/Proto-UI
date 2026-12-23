@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type PanelView = {
     readonly root: HTMLElement;
@@ -12,6 +12,7 @@ type PanelView = {
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
@@ -20,19 +21,20 @@ class Panel extends HTMLElement {
             $geometry.attach(_root_2, $signal, undefined);
             $geometry.publishInputs();
         });
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         const $render = () => {
             const $revision = $geometry.revisionFor();
             $geometry.publishInputs();
             $geometry.commit($revision);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             publishView: () => {
                 if (!this.#root)
@@ -52,8 +54,7 @@ class Panel extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.bind(view.root);
         view.render();
     }
@@ -72,7 +73,6 @@ class Panel extends HTMLElement {
             finally {
                 if (!this.isConnected) {
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

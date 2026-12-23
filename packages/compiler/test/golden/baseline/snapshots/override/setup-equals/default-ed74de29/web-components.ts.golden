@@ -1,4 +1,4 @@
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { missingInput, readBool, readNumber } from "@proto.ui/compiler/support/values";
 class Parity extends HTMLElement {
     constructor() {
@@ -236,20 +236,21 @@ class Parity extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
         const s1: number = 0;
         const s2: number = 0;
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -271,8 +272,7 @@ class Parity extends HTMLElement {
             const opaque_same_true = this.#in_opaque_same_true as unknown === undefined ? missingInput("Parity.opaque_same_true") : readBool(this.#in_opaque_same_true, "Parity.opaque_same_true");
             const opaque_distinct_false = this.#in_opaque_distinct_false as unknown === undefined ? missingInput("Parity.opaque_distinct_false") : readBool(this.#in_opaque_distinct_false, "Parity.opaque_distinct_false");
         };
-        this.#root = _root;
-        this.append(_root);
+        this.#root = this;
         $render();
     }
     disconnectedCallback(): void {
@@ -283,8 +283,8 @@ class Parity extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }

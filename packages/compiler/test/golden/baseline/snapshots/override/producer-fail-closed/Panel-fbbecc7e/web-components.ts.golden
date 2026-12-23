@@ -1,4 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { HostRoot } from "@proto.ui/compiler/support/elements";
 export interface PanelProjection {
 }
 export interface PanelHandle extends PanelProjection {
@@ -13,6 +14,7 @@ type PanelView = {
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
@@ -26,12 +28,13 @@ class Panel extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 read: read
@@ -47,8 +50,7 @@ class Panel extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -60,7 +62,6 @@ class Panel extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

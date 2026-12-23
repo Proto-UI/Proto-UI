@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindContentSlot, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 class Feedback extends HTMLElement {
@@ -400,9 +400,11 @@ export { Dynamic };
 class OnlyContent extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
+        this.#hostRoot.classes("");
         this.#root = this;
     }
     disconnectedCallback(): void {
@@ -413,6 +415,7 @@ class OnlyContent extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch_9 !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
         });
     }

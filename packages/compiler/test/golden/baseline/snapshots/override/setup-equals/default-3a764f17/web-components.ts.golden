@@ -1,4 +1,4 @@
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { missingInput, readBool } from "@proto.ui/compiler/support/values";
 class Parity extends HTMLElement {
     constructor() {
@@ -71,18 +71,19 @@ class Parity extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -93,8 +94,7 @@ class Parity extends HTMLElement {
             const shape2_false = this.#in_shape2_false as unknown === undefined ? missingInput("Parity.shape2_false") : readBool(this.#in_shape2_false, "Parity.shape2_false");
             const shape3_false = this.#in_shape3_false as unknown === undefined ? missingInput("Parity.shape3_false") : readBool(this.#in_shape3_false, "Parity.shape3_false");
         };
-        this.#root = _root;
-        this.append(_root);
+        this.#root = this;
         $render();
     }
     disconnectedCallback(): void {
@@ -105,8 +105,8 @@ class Parity extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }

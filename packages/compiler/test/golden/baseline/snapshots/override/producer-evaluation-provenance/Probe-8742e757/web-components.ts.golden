@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface Evaluation_familyParts {
     readonly root: {};
     readonly member: {
@@ -28,6 +28,7 @@ type ProbeView = {
 class Probe extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ProbeView | undefined;
     #open(): ProbeView {
         const $part_fam_0 = new PartParticipant<Evaluation_familyParts, "root">("root", true);
@@ -59,13 +60,14 @@ class Probe extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        const _root = this.ownerDocument.createElement("span");
+        this.#hostRoot.classes("");
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 exercise: exercise
@@ -91,8 +93,7 @@ class Probe extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.bind(view.root);
     }
     disconnectedCallback(): void {
@@ -106,7 +107,6 @@ class Probe extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

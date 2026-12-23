@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
 type Data0 = {};
 type Data1 = {
@@ -57,6 +57,7 @@ class Probe extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ProbeView | undefined;
     #open(): ProbeView {
         const $owner = new LiveInputs(() => undefined);
@@ -79,31 +80,31 @@ class Probe extends HTMLElement {
                 }
             });
         }
-        const _root = this.ownerDocument.createElement("span");
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Probe.styleProjection")?.(Object.freeze({
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Probe.styleProjection")?.(Object.freeze({
                 count: count
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get count(): number {
@@ -126,8 +127,7 @@ class Probe extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -140,7 +140,6 @@ class Probe extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

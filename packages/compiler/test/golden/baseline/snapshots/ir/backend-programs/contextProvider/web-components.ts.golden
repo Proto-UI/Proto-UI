@@ -1,4 +1,4 @@
-import { ElementProvider, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { missingInput, readText } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<string>("level");
 export { LEVEL };
@@ -30,10 +30,12 @@ class ContextProvider extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     readonly #provider0 = new ElementProvider(this, LEVEL, () => this.#in_value as unknown === undefined ? missingInput("ContextProvider.value") : readText(this.#in_value, "ContextProvider.value"));
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -60,6 +62,7 @@ class ContextProvider extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
         });
     }

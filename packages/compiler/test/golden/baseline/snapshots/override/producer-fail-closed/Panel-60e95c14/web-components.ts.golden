@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -10,6 +10,7 @@ type PanelView = {
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
@@ -25,9 +26,9 @@ class Panel extends HTMLElement {
         }
         const $bindView = bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup)));
         let $created = false;
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             mount: $draw => {
                 if ($created)
@@ -40,6 +41,7 @@ class Panel extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -54,8 +56,7 @@ class Panel extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.bind(view.root);
         view.mount(false);
     }
@@ -74,7 +75,6 @@ class Panel extends HTMLElement {
             finally {
                 if (!this.isConnected) {
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

@@ -1,9 +1,12 @@
+import { HostRoot } from "@proto.ui/compiler/support/elements";
 class Content extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
+        this.#hostRoot.classes("");
         this.#root = this;
     }
     disconnectedCallback(): void {
@@ -14,6 +17,7 @@ class Content extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
+            this.#hostRoot.release();
             this.#root = undefined;
         });
     }
