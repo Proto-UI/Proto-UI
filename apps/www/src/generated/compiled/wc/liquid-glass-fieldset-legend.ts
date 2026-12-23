@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
@@ -40,8 +40,6 @@ type LiquidGlassFieldsetLegendView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -96,6 +94,7 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: LiquidGlassFieldsetLegendView | undefined;
     #open(): LiquidGlassFieldsetLegendView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "legend">("legend", false);
@@ -167,18 +166,14 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
             $partRelations.attach({ family: "fam:0", role: "legend" }, _root_2, $signal);
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -186,14 +181,13 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["font-semibold", "text-foreground"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["text-base"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["text-sm"]) : []), ...(disabled ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassFieldsetLegend.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["font-semibold", "text-foreground"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["text-base"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["text-sm"]) : []), ...(disabled ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -207,13 +201,6 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
                 observeNativeAction(sync());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -229,6 +216,7 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -290,9 +278,7 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -314,10 +300,8 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
             this.#off0 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#sync = undefined;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }
