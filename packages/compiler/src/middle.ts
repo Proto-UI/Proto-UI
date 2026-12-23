@@ -21,7 +21,6 @@ import {
   rootBehaviorIds,
   viewNodes,
   walkStmts,
-  type Behavior,
   type CapabilityKind,
   type CapabilityUse,
   type ChangeObserver,
@@ -339,20 +338,6 @@ function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequi
   return new Map(
     [...needs].map(([id, own]) => [id, [...own].map(([key, source]) => ({ key, source }))])
   );
-}
-
-/** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
-export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
-  if (
-    !fn ||
-    (fn.phase !== 'pure' && fn.phase !== 'init') ||
-    fn.params.length !== 0 ||
-    fn.body.length !== 1
-  )
-    return undefined;
-  const statement = fn.body[0]!;
-  const value = statement.kind === 'return' ? statement.value : undefined;
-  return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {

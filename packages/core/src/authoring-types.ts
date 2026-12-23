@@ -41,6 +41,7 @@ export type StyleTokens = StyleHandle;
 export interface TextOperations {
   fold(value: string): string;
   contains(value: string, query: string): boolean;
+  fromNumber(value: number): string;
 }
 
 export type PreferenceKey = AuthoringPreferenceKey;
@@ -437,7 +438,8 @@ export type TextEditFacts = Readonly<{
     | 'compositionStart'
     | 'compositionUpdate'
     | 'compositionEnd'
-    | 'selectionChange';
+    | 'selectionChange'
+    | 'reset';
   value: string;
   composing: boolean;
   data: Option<string>;

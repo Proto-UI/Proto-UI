@@ -48,16 +48,20 @@ const targets = {
       'base/switch/thumb',
       'base/tabs/indicator',
       'brutalist/async-region/root',
+      'brutalist/checkbox/indicator',
       'brutalist/scroll-area/root',
       'brutalist/scroll-area/scrollbar',
       'duostrap/async-region/root',
+      'duostrap/checkbox/indicator',
       'duostrap/scroll-area/root',
       'duostrap/scroll-area/scrollbar',
       'duostrap/tabs/indicator',
       'liquid-glass/async-region/root',
+      'liquid-glass/checkbox/indicator',
       'liquid-glass/scroll-area/root',
       'liquid-glass/tabs/indicator',
       'shadcn/async-region/root',
+      'shadcn/checkbox/indicator',
       'shadcn/scroll-area/root',
       'shadcn/tabs/indicator',
     ],
@@ -76,6 +80,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
+        `${library}/scroll-area/scrollbar`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
@@ -84,23 +89,31 @@ const targets = {
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
       ),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
-        (library) => `${library}/scroll-area/scrollbar`
-      ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
       ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
       'base/checkbox/indicator',
+      'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
-      'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/root`
+      ),
     ],
   },
 };
-const web = { rejects: { 'host-lowering': ['brutalist/image/root'] } };
+const web = {
+  rejects: {
+    'host-lowering': [
+      'brutalist/image/root',
+      'liquid-glass/input/root',
+      'liquid-glass/textarea/root',
+    ],
+  },
+};
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -108,10 +121,18 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['brutalist/image/root'],
+      'host-lowering': [
+        'brutalist/image/root',
+        'liquid-glass/input/root',
+        'liquid-glass/textarea/root',
+      ],
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
         'base/native-file-input/root',
+        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+          `${library}/input/root`,
+          `${library}/textarea/root`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -127,12 +148,9 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 132;
+const partCount = 149;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = [
-  'base/button/focus-retained-visibility',
-  'liquid-glass/surface/root',
-];
+const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/collapsible/content.proto.ts',

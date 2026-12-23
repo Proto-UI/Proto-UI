@@ -10,9 +10,9 @@ export type CodeExampleFile = Readonly<{
   hint?: string;
 }>;
 
-export type CodeExamplesByHost = Partial<Record<PublicRuntimeId, readonly CodeExampleFile[]>>;
+export type CodeExampleHostId = PublicRuntimeId | 'gpui' | 'flutter';
 
-export type CodeExampleHostId = PublicRuntimeId | 'gpui' | 'qt' | 'flutter';
+export type CodeExamplesByHost = Partial<Record<CodeExampleHostId, readonly CodeExampleFile[]>>;
 
 export type CodeExampleConceptTerm = Readonly<{
   slug: 'prototype' | 'adapter' | 'host';
@@ -141,17 +141,19 @@ export interface CodeExampleProps {
   /** Per-target source-to-target mapping chains shown beside that target's files. */
   mappings?: Partial<Record<CodeExampleHostId, CodeExampleTargetMapping>>;
   /** Commands run in a terminal, never filenames or generated shell scripts. */
-  commands?: Partial<Record<PublicRuntimeId, Readonly<{ label: string; code: string }>>>;
-  /** Explicit non-runnable entries. No command/file is invented for these hosts. */
+  commands?: Partial<
+    Record<CodeExampleHostId, Readonly<{ label: string; code: string; heading?: string }>>
+  >;
+  /** Explicit non-runnable entries when a custom CodeExample opts into WIP targets. */
   pendingHosts?: readonly Readonly<{ id: CodeExampleHostId; label: string; message: string }>[];
   /** Host-specific integration guidance, shown beside that host’s usage. */
-  guidance?: Partial<Record<PublicRuntimeId, string>>;
+  guidance?: Partial<Record<CodeExampleHostId, string>>;
   labels?: Readonly<{
-    install: string;
-    usage: string;
-    copy: string;
-    pending: string;
-    overflow: string;
+    install?: string;
+    compile?: string;
+    usage?: string;
+    copy?: string;
+    pending?: string;
     files?: string;
     mapping?: string;
     sourceLink?: string;

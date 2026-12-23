@@ -149,8 +149,8 @@ for (const proto of prototypes) {
           payload: {
             value: 'fresh',
             composing: false,
-            data: 'h',
-            inputType: 'insertText',
+            data: { kind: 'some', value: 'h' },
+            inputType: { kind: 'some', value: 'insertText' },
           },
         });
       } finally {
@@ -226,7 +226,8 @@ for (const proto of prototypes) {
           if (event.type === 'next' && !f.x.composing.get()) inner = f.reset('newest');
         });
         const count = f.events.length;
-        expect(f.reset('superseded')).toBe(false);
+        // 0.4 atomic reset accepts the outer uncontrolled reset before the composing observer runs the newer reset.
+        expect(f.reset('superseded')).toBe(true);
         expect(inner).toBe(true);
         expect(f.target.value).toBe('newest');
         expect(f.x.value.get()).toBe('newest');
@@ -253,7 +254,8 @@ for (const proto of prototypes) {
           transitions.push(f.session.mount());
         });
         const count = f.events.length;
-        expect(f.reset('retained reset')).toBe(false);
+        // 0.4 atomic reset accepts the outer reset before the composing observer unmounts and remounts.
+        expect(f.reset('retained reset')).toBe(true);
         await Promise.all(transitions);
         expect(transitions).toHaveLength(2);
         expect(f.target.value).toBe('retained reset');
@@ -285,7 +287,18 @@ for (const proto of prototypes) {
         f.target.dispatchEvent(new InputEvent('input', { data: 'e', inputType: 'insertText' }));
         expect(f.target.value).toBe('accepted reset');
         expect(f.x.value.get()).toBe('accepted reset');
-        expect(f.events).toEqual([]);
+        // 0.4 atomic publication commits the initiating input proposal before the value observer resets.
+        expect(f.events).toEqual([
+          {
+            name: 'valueChange',
+            payload: {
+              value: 'superseded candidate',
+              composing: false,
+              data: { kind: 'some', value: 'e' },
+              inputType: { kind: 'some', value: 'insertText' },
+            },
+          },
+        ]);
       } finally {
         stop?.();
         await f.session.dispose();

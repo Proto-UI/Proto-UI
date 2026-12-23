@@ -108,7 +108,12 @@ describe('prototypes/shadcn: input', () => {
       new InputEvent('input', { bubbles: true, data: 'x', inputType: 'insertText' })
     );
     expect(valueChanges).toEqual([
-      { value: 'next', composing: false, data: 'x', inputType: 'insertText' },
+      {
+        value: 'next',
+        composing: false,
+        data: { kind: 'some', value: 'x' },
+        inputType: { kind: 'some', value: 'insertText' },
+      },
     ]);
     el.remove();
   });

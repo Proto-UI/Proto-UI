@@ -43,6 +43,23 @@ export function openDom() {
     queries.add(query);
     return query;
   };
+  // happy-dom 15 keeps the callback of an observer only in a WeakRef, so a garbage collection
+  // silently ends the observer. A browser keeps it while the observed node lives.
+  window.MutationObserver = class extends window.MutationObserver {
+    observe(...args) {
+      const { WeakRef } = globalThis;
+      globalThis.WeakRef = class {
+        constructor(value) {
+          this.deref = () => value;
+        }
+      };
+      try {
+        super.observe(...args);
+      } finally {
+        globalThis.WeakRef = WeakRef;
+      }
+    }
+  };
   for (const name of [
     'document',
     'HTMLElement',

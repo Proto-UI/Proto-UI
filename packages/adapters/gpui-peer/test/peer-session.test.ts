@@ -198,10 +198,11 @@ describe('gpui peer: interaction', () => {
 
     const prevention = host.of('default-action.prevent');
     expect(prevention).toHaveLength(1);
+    // Declarative authoring preventDefault reports <eventType>.prevent-default from the composed as-button hook.
     expect(prevention[0]!.request).toMatchObject({
       sessionId: SESSION,
-      reason: 'button.space-activation',
-      source: 'base-button',
+      reason: 'key.down.prevent-default',
+      source: 'as-button',
     });
     // The request names the sample it belongs to, so the host can bound it.
     const delivered = host.model.snapshot();

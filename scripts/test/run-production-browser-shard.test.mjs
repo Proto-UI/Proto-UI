@@ -17,7 +17,7 @@ const workflow = readFileSync(
   new URL('../../.github/workflows/ci-production-suites.yml', import.meta.url),
   'utf8'
 );
-const representative = 'apps/www/test/docs/finf-representative-features.browser.test.ts';
+const representative = 'apps/www/test/docs/representative-features.browser.test.ts';
 const hover = 'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts';
 const ids = [1, 2, 3, 4, 5, 6];
 

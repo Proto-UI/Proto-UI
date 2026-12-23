@@ -68,12 +68,13 @@ function nativeGeometry(root: HTMLElement, observeRead = () => {}) {
 }
 
 describe('CodeExample real legacy Tabs enhancement', () => {
-  it('uses real underline Tabs, retains source nodes, and restores native owners on cleanup', async () => {
+  it('uses real default Tabs prototype styling, retains source nodes, and restores native owners on cleanup', async () => {
     const { root, list, tabs, panels } = fixture();
     const source = panels.map((panel) => panel.querySelector('pre'));
     const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
     projections.push(projection);
     await Promise.resolve();
+    const projectedList = root.querySelector<HTMLElement>('[data-code-example-tablist="host"]')!;
     const triggers = [...root.querySelectorAll<HTMLElement>('[data-code-example-projected-tab]')];
     for (const trigger of triggers) {
       const panelId = trigger.getAttribute('aria-controls');
@@ -83,9 +84,11 @@ describe('CodeExample real legacy Tabs enhancement', () => {
       expect(content?.getAttribute('aria-labelledby')).toBe(trigger.id);
     }
     expect(root.querySelectorAll('[data-code-example-projected-tab]')).toHaveLength(2);
-    expect(
-      root.querySelector('[data-code-example-projected-tab]')?.getAttribute('data-pui-style')
-    ).toContain('bg-transparent');
+    expect(projectedList.getAttribute('data-pui-style')).toContain('bg-muted');
+    expect(projectedList.style.minHeight).toBe('');
+    expect(triggers[0]!.getAttribute('data-pui-style')).toContain('bg-background');
+    expect(triggers[0]!.style.minHeight).toBe('');
+    expect(triggers[0]!.style.whiteSpace).toBe('nowrap');
     expect(list.parentElement!.hidden).toBe(true);
     expect(panels.map((panel) => panel.querySelector('pre'))).toEqual(source);
     expect(panels.every((panel) => panel.isConnected)).toBe(true);
@@ -263,67 +266,36 @@ it('reveals clipped tabs using only the strip horizontal scroll', () => {
   expect(list.scrollTop).toBe(31);
 });
 
-it('keeps the overflow hint beside the real host list and restores its original position', () => {
+it('keeps the host strip on one scrollable row with native prototype sizing and no overflow hint', () => {
   const clock = frameClock();
   const { root, list, tabs, panels } = fixture();
   list.dataset.codeHostTabs = '';
-  const hint = document.createElement('p');
-  hint.dataset.codeHostOverflow = '';
-  hint.textContent = 'Scroll to see all hosts';
-  list.parentElement!.after(hint);
-  const originalNext = hint.nextSibling;
   const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
   projections.push(projection);
-  const projectedList = root.querySelector('[data-code-example-tablist="host"]')!;
-  expect((projectedList as HTMLElement).style.height).toBe('auto');
-  expect((projectedList as HTMLElement).style.minHeight).toBe('2.75rem');
-  expect((projectedList as HTMLElement).style.overflowX).toBe('auto');
-  expect(projectedList.nextSibling).toBe(hint);
+  const projectedList = root.querySelector<HTMLElement>('[data-code-example-tablist="host"]')!;
+  expect(projectedList.getAttribute('data-pui-style')).toContain('bg-muted');
+  expect(projectedList.style.overflowX).toBe('auto');
+  expect(projectedList.style.flexWrap).toBe('nowrap');
+  expect(projectedList.style.minHeight).toBe('');
+  expect(root.querySelector('[data-code-host-overflow]')).toBeNull();
   clock.frame();
-  expect(hint.hidden).toBe(true); // zero-width unit fixture has no measured overflow
   projection.destroy();
-  expect(hint.parentElement).toBe(root);
-  expect(hint.nextSibling).toBe(originalNext);
-  expect(hint.hidden).toBe(false);
+  expect(root.querySelector('[data-code-example-tablist="host"]')).toBeNull();
 });
 
 describe('CodeExample selection and native layout phases', () => {
-  it('defers initial overflow geometry until the same reveal frame', () => {
+  it('defers initial host reveal geometry until the scheduled animation frame', () => {
     const clock = frameClock();
     const { root, list, tabs, panels } = fixture();
     list.dataset.codeHostTabs = '';
-    const hint = document.createElement('p');
-    hint.dataset.codeHostOverflow = '';
-    list.parentElement!.after(hint);
-    const reads: string[] = [];
-    const oldScrollWidth = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      'scrollWidth'
-    )?.get;
-    const oldClientWidth = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      'clientWidth'
-    )?.get;
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement
-    ) {
-      if (!this.hasAttribute('data-code-example-tablist')) return oldScrollWidth?.call(this) ?? 0;
-      reads.push('scrollWidth');
-      return 300;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement
-    ) {
-      if (!this.hasAttribute('data-code-example-tablist')) return oldClientWidth?.call(this) ?? 0;
-      reads.push('clientWidth');
-      return 100;
-    });
     projections.push(enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} }));
     expect(root.querySelector('[data-code-example-tablist]')?.getAttribute('role')).toBe('tablist');
-    expect(reads).toEqual([]);
+    const { viewportRead, targetReads } = nativeGeometry(root);
+    expect(viewportRead).not.toHaveBeenCalled();
+    for (const read of targetReads) expect(read).not.toHaveBeenCalled();
     clock.frame();
-    expect(reads).toEqual(['scrollWidth', 'clientWidth']);
-    expect(hint.hidden).toBe(false);
+    expect(viewportRead).toHaveBeenCalledOnce();
+    expect(targetReads[0]).toHaveBeenCalledOnce();
   });
 
   it('commits both real owners before reading their reveal geometry', async () => {

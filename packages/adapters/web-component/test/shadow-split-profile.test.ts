@@ -612,7 +612,7 @@ describe('public WC Shadow split profile', () => {
     const change = vi.fn();
     root.addEventListener('checkedChange', change);
     expect(root.getAttribute('role')).toBe('checkbox');
-    expect(indicator.shadowRoot!.querySelector('svg')).toBeNull();
+    expect(indicator.shadowRoot!.querySelector('svg path')).toBeNull();
     root.click();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(root.getAttribute('aria-checked')).toBe('true');

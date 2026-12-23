@@ -1388,7 +1388,7 @@ describe('normalized continuous layout projection', () => {
   });
 });
 
-describe('Finf authored layout utility closure', () => {
+describe('Delivery authored layout utility closure', () => {
   it('realizes the collected component vocabulary in document and Shadow CSS', () => {
     const tokens = [
       'border-dashed',

@@ -22,7 +22,9 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
  * and guarded against regressions, while Web Components host-lowering currently
  * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
- * "hidden" on CollapsibleContent and TabsContent).
+ * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot,
+ * TextareaRoot and NativeFileInput, "inputMode" on InputRoot) or non-element root capabilities
+ * (BrutalistImageRoot, LiquidGlassInputRoot, LiquidGlassTextareaRoot).
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
@@ -31,6 +33,84 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/fieldset/root.proto.ts',
     exportName: 'default',
     componentName: 'BaseFieldsetRoot',
+  },
+  {
+    id: 'shadcn-fieldset-root',
+    source: 'packages/prototypes/shadcn/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnFieldsetRoot',
+  },
+  {
+    id: 'brutalist-fieldset-root',
+    source: 'packages/prototypes/brutalist/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistFieldsetRoot',
+  },
+  {
+    id: 'duostrap-fieldset-root',
+    source: 'packages/prototypes/duostrap/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapFieldsetRoot',
+  },
+  {
+    id: 'liquid-glass-fieldset-root',
+    source: 'packages/prototypes/liquid-glass/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassFieldsetRoot',
+  },
+  {
+    id: 'base-input-root',
+    source: 'packages/prototypes/base/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseInputRoot',
+  },
+  {
+    id: 'brutalist-input-root',
+    source: 'packages/prototypes/brutalist/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistInputRoot',
+  },
+  {
+    id: 'duostrap-input-root',
+    source: 'packages/prototypes/duostrap/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapInputRoot',
+  },
+  {
+    id: 'liquid-glass-input-root',
+    source: 'packages/prototypes/liquid-glass/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassInputRoot',
+  },
+  {
+    id: 'base-textarea-root',
+    source: 'packages/prototypes/base/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTextareaRoot',
+  },
+  {
+    id: 'brutalist-textarea-root',
+    source: 'packages/prototypes/brutalist/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTextareaRoot',
+  },
+  {
+    id: 'duostrap-textarea-root',
+    source: 'packages/prototypes/duostrap/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapTextareaRoot',
+  },
+  {
+    id: 'liquid-glass-textarea-root',
+    source: 'packages/prototypes/liquid-glass/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTextareaRoot',
+  },
+  {
+    id: 'base-native-file-input',
+    source: 'packages/prototypes/base/src/native-file-input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseNativeFileInput',
   },
   {
     id: 'base-switch-root',
@@ -224,7 +304,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'site-command-wc',
   },
 
-  // ── Live: Demo Lucide icons in PrototypePreviewer WC (6) ───────────────────
+  // ── Live: Demo Lucide icons in PrototypePreviewer WC (25 — 100% coverage) ──
   {
     id: 'lucide-bold-icon',
     source: 'packages/prototypes/lucide/src/icons/bold.ts',
@@ -267,6 +347,33 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     componentName: 'LucideMinusIcon',
     surface: 'previewer-wc',
   },
+  ...[
+    ['lucide-archive-icon', 'archive', 'LucideArchiveIcon'],
+    ['lucide-arrow-down-icon', 'arrow-down', 'LucideArrowDownIcon'],
+    ['lucide-arrow-left-icon', 'arrow-left', 'LucideArrowLeftIcon'],
+    ['lucide-arrow-up-icon', 'arrow-up', 'LucideArrowUpIcon'],
+    ['lucide-calendar-icon', 'calendar', 'LucideCalendarIcon'],
+    ['lucide-chart-bar-icon', 'chart-bar', 'LucideChartBarIcon'],
+    ['lucide-chevron-left-icon', 'chevron-left', 'LucideChevronLeftIcon'],
+    ['lucide-chevron-up-icon', 'chevron-up', 'LucideChevronUpIcon'],
+    ['lucide-circle-check-icon', 'circle-check', 'LucideCircleCheckIcon'],
+    ['lucide-circle-dot-icon', 'circle-dot', 'LucideCircleDotIcon'],
+    ['lucide-circle-icon', 'circle', 'LucideCircleIcon'],
+    ['lucide-ellipsis-icon', 'ellipsis', 'LucideEllipsisIcon'],
+    ['lucide-external-link-icon', 'external-link', 'LucideExternalLinkIcon'],
+    ['lucide-layout-grid-icon', 'layout-grid', 'LucideLayoutGridIcon'],
+    ['lucide-pencil-icon', 'pencil', 'LucidePencilIcon'],
+    ['lucide-scissors-icon', 'scissors', 'LucideScissorsIcon'],
+    ['lucide-share-icon', 'share', 'LucideShareIcon'],
+    ['lucide-star-icon', 'star', 'LucideStarIcon'],
+    ['lucide-trash-icon', 'trash', 'LucideTrashIcon'],
+  ].map(([id, iconName, componentName]) => ({
+    id,
+    source: `packages/prototypes/lucide/src/icons/${iconName}.ts`,
+    exportName: 'default',
+    componentName,
+    surface: /** @type {const} */ ('previewer-wc'),
+  })),
 
   // ── Live: Base interactive, passive & media prototypes (7) ─────────────────
   {
@@ -535,6 +642,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
       'liquid-glass/src/separator/root.proto.ts',
       'LiquidGlassSeparatorRoot',
     ],
+    ['shadcn-separator-root', 'shadcn/src/separator/root.proto.ts', 'ShadcnSeparatorRoot'],
     ['shadcn-image-root', 'shadcn/src/image/root.proto.ts', 'ShadcnImageRoot'],
     ['liquid-glass-image-root', 'liquid-glass/src/image/root.proto.ts', 'LiquidGlassImageRoot'],
   ].map(([id, relativeSource, componentName]) => ({
@@ -574,6 +682,46 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'compiled-interactive-ready',
   },
   ...[
+    ['shadcn-fieldset-legend', 'shadcn/src/fieldset/legend.proto.ts', 'ShadcnFieldsetLegend'],
+    [
+      'shadcn-fieldset-description',
+      'shadcn/src/fieldset/description.proto.ts',
+      'ShadcnFieldsetDescription',
+    ],
+    [
+      'brutalist-fieldset-legend',
+      'brutalist/src/fieldset/legend.proto.ts',
+      'BrutalistFieldsetLegend',
+    ],
+    [
+      'brutalist-fieldset-description',
+      'brutalist/src/fieldset/description.proto.ts',
+      'BrutalistFieldsetDescription',
+    ],
+    ['duostrap-fieldset-legend', 'duostrap/src/fieldset/legend.proto.ts', 'DuostrapFieldsetLegend'],
+    [
+      'duostrap-fieldset-description',
+      'duostrap/src/fieldset/description.proto.ts',
+      'DuostrapFieldsetDescription',
+    ],
+    [
+      'liquid-glass-fieldset-legend',
+      'liquid-glass/src/fieldset/legend.proto.ts',
+      'LiquidGlassFieldsetLegend',
+    ],
+    [
+      'liquid-glass-fieldset-description',
+      'liquid-glass/src/fieldset/description.proto.ts',
+      'LiquidGlassFieldsetDescription',
+    ],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: /** @type {const} */ ('compiled-interactive-ready'),
+  })),
+  ...[
     ['brutalist-tabs-list', 'brutalist/src/tabs/list.proto.ts', 'BrutalistTabsList'],
     ['brutalist-tabs-trigger', 'brutalist/src/tabs/trigger.proto.ts', 'BrutalistTabsTrigger'],
     ['duostrap-tabs-list', 'duostrap/src/tabs/list.proto.ts', 'DuostrapTabsList'],
@@ -593,6 +741,34 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
     exportName: 'default',
     componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-checkbox-indicator',
+    source: 'packages/prototypes/brutalist/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-checkbox-indicator',
+    source: 'packages/prototypes/duostrap/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-checkbox-indicator',
+    source: 'packages/prototypes/liquid-glass/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-checkbox-indicator',
+    source: 'packages/prototypes/shadcn/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCheckboxIndicator',
     surface: 'compiled-interactive-ready',
   },
   {
@@ -778,6 +954,27 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/tabs/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-checkbox-root',
+    source: 'packages/prototypes/shadcn/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-checkbox-root',
+    source: 'packages/prototypes/brutalist/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-checkbox-root',
+    source: 'packages/prototypes/duostrap/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCheckboxRoot',
     surface: 'compiled-interactive-ready',
   },
   {

@@ -33,8 +33,11 @@ import { BrutalistCardContent } from '../generated/compiled/wc/brutalist-card-co
 import { BrutalistCardFooter } from '../generated/compiled/wc/brutalist-card-footer';
 import { BrutalistCardHeader } from '../generated/compiled/wc/brutalist-card-header';
 import { BrutalistCardRoot } from '../generated/compiled/wc/brutalist-card-root';
+import { BrutalistCheckboxIndicator } from '../generated/compiled/wc/brutalist-checkbox-indicator';
 import { BrutalistCollapsibleRoot } from '../generated/compiled/wc/brutalist-collapsible-root';
 import { BrutalistCollapsibleTrigger } from '../generated/compiled/wc/brutalist-collapsible-trigger';
+import { BrutalistFieldsetDescription } from '../generated/compiled/wc/brutalist-fieldset-description';
+import { BrutalistFieldsetLegend } from '../generated/compiled/wc/brutalist-fieldset-legend';
 import { BrutalistLabelRoot } from '../generated/compiled/wc/brutalist-label-root';
 import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
 import { BrutalistScrollAreaRoot } from '../generated/compiled/wc/brutalist-scroll-area-root';
@@ -48,8 +51,11 @@ import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root'
 import { BrutalistToggle } from '../generated/compiled/wc/brutalist-toggle';
 import { DuostrapAsyncRegionRoot } from '../generated/compiled/wc/duostrap-async-region-root';
 import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { DuostrapCheckboxIndicator } from '../generated/compiled/wc/duostrap-checkbox-indicator';
 import { DuostrapCollapsibleRoot } from '../generated/compiled/wc/duostrap-collapsible-root';
 import { DuostrapCollapsibleTrigger } from '../generated/compiled/wc/duostrap-collapsible-trigger';
+import { DuostrapFieldsetDescription } from '../generated/compiled/wc/duostrap-fieldset-description';
+import { DuostrapFieldsetLegend } from '../generated/compiled/wc/duostrap-fieldset-legend';
 import { DuostrapLabelRoot } from '../generated/compiled/wc/duostrap-label-root';
 import { DuostrapScrollAreaRoot } from '../generated/compiled/wc/duostrap-scroll-area-root';
 import { DuostrapScrollAreaScrollbar } from '../generated/compiled/wc/duostrap-scroll-area-scrollbar';
@@ -61,8 +67,11 @@ import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
 import { DuostrapToggle } from '../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassAsyncRegionRoot } from '../generated/compiled/wc/liquid-glass-async-region-root';
 import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
+import { LiquidGlassCheckboxIndicator } from '../generated/compiled/wc/liquid-glass-checkbox-indicator';
 import { LiquidGlassCollapsibleRoot } from '../generated/compiled/wc/liquid-glass-collapsible-root';
 import { LiquidGlassCollapsibleTrigger } from '../generated/compiled/wc/liquid-glass-collapsible-trigger';
+import { LiquidGlassFieldsetDescription } from '../generated/compiled/wc/liquid-glass-fieldset-description';
+import { LiquidGlassFieldsetLegend } from '../generated/compiled/wc/liquid-glass-fieldset-legend';
 import { LiquidGlassLabelRoot } from '../generated/compiled/wc/liquid-glass-label-root';
 import { LiquidGlassLiveRegionRoot } from '../generated/compiled/wc/liquid-glass-live-region-root';
 import { LiquidGlassScrollAreaRoot } from '../generated/compiled/wc/liquid-glass-scroll-area-root';
@@ -72,21 +81,44 @@ import { LiquidGlassSwitchThumb } from '../generated/compiled/wc/liquid-glass-sw
 import { LiquidGlassTabsIndicator } from '../generated/compiled/wc/liquid-glass-tabs-indicator';
 import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
 import { LiquidGlassToggle } from '../generated/compiled/wc/liquid-glass-toggle';
+import { LucideArchiveIcon } from '../generated/compiled/wc/lucide-archive-icon';
+import { LucideArrowDownIcon } from '../generated/compiled/wc/lucide-arrow-down-icon';
+import { LucideArrowLeftIcon } from '../generated/compiled/wc/lucide-arrow-left-icon';
+import { LucideArrowUpIcon } from '../generated/compiled/wc/lucide-arrow-up-icon';
 import { LucideBoldIcon } from '../generated/compiled/wc/lucide-bold-icon';
+import { LucideCalendarIcon } from '../generated/compiled/wc/lucide-calendar-icon';
+import { LucideChartBarIcon } from '../generated/compiled/wc/lucide-chart-bar-icon';
 import { LucideChevronDownIcon } from '../generated/compiled/wc/lucide-chevron-down-icon';
+import { LucideChevronLeftIcon } from '../generated/compiled/wc/lucide-chevron-left-icon';
+import { LucideChevronUpIcon } from '../generated/compiled/wc/lucide-chevron-up-icon';
+import { LucideCircleCheckIcon } from '../generated/compiled/wc/lucide-circle-check-icon';
+import { LucideCircleDotIcon } from '../generated/compiled/wc/lucide-circle-dot-icon';
+import { LucideCircleIcon } from '../generated/compiled/wc/lucide-circle-icon';
 import { LucideCopyIcon } from '../generated/compiled/wc/lucide-copy-icon';
+import { LucideEllipsisIcon } from '../generated/compiled/wc/lucide-ellipsis-icon';
+import { LucideExternalLinkIcon } from '../generated/compiled/wc/lucide-external-link-icon';
 import { LucideFileCodeIcon } from '../generated/compiled/wc/lucide-file-code-icon';
 import { LucideFolderIcon } from '../generated/compiled/wc/lucide-folder-icon';
+import { LucideLayoutGridIcon } from '../generated/compiled/wc/lucide-layout-grid-icon';
+import { LucidePencilIcon } from '../generated/compiled/wc/lucide-pencil-icon';
+import { LucideScissorsIcon } from '../generated/compiled/wc/lucide-scissors-icon';
 import { LucideSearchIcon } from '../generated/compiled/wc/lucide-search-icon';
+import { LucideShareIcon } from '../generated/compiled/wc/lucide-share-icon';
+import { LucideStarIcon } from '../generated/compiled/wc/lucide-star-icon';
+import { LucideTrashIcon } from '../generated/compiled/wc/lucide-trash-icon';
 import { ShadcnAsyncRegionRoot } from '../generated/compiled/wc/shadcn-async-region-root';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCheckboxIndicator } from '../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnCollapsibleRoot } from '../generated/compiled/wc/shadcn-collapsible-root';
 import { ShadcnCollapsibleTrigger } from '../generated/compiled/wc/shadcn-collapsible-trigger';
+import { ShadcnFieldsetDescription } from '../generated/compiled/wc/shadcn-fieldset-description';
+import { ShadcnFieldsetLegend } from '../generated/compiled/wc/shadcn-fieldset-legend';
 import { ShadcnScrollAreaRoot } from '../generated/compiled/wc/shadcn-scroll-area-root';
 import { ShadcnScrollAreaThumb } from '../generated/compiled/wc/shadcn-scroll-area-thumb';
+import { ShadcnSeparatorRoot } from '../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTabsIndicator } from '../generated/compiled/wc/shadcn-tabs-indicator';
@@ -117,13 +149,24 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 2B-2 compiled and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(124);
-    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(13);
+  it('tracks Slice 2D compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(162);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(26);
+    expect(
+      COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
+    ).toHaveLength(88);
+    expect(
+      COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
+    ).toHaveLength(74);
     for (const id of [
       'duostrap-image-root',
       'base-live-region-root',
       'base-checkbox-root',
+      'shadcn-separator-root',
+      'brutalist-checkbox-indicator',
+      'duostrap-checkbox-indicator',
+      'liquid-glass-checkbox-indicator',
+      'shadcn-checkbox-indicator',
       'base-fieldset-legend',
       'base-fieldset-description',
       'brutalist-tabs-list',
@@ -131,14 +174,64 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'duostrap-tabs-list',
       'duostrap-tabs-trigger',
       'shadcn-tabs-list',
+      'shadcn-fieldset-legend',
+      'shadcn-fieldset-description',
+      'brutalist-fieldset-legend',
+      'brutalist-fieldset-description',
+      'duostrap-fieldset-legend',
+      'duostrap-fieldset-description',
+      'liquid-glass-fieldset-legend',
+      'liquid-glass-fieldset-description',
+      'lucide-archive-icon',
+      'lucide-arrow-down-icon',
+      'lucide-arrow-left-icon',
+      'lucide-arrow-up-icon',
+      'lucide-calendar-icon',
+      'lucide-chart-bar-icon',
+      'lucide-chevron-left-icon',
+      'lucide-chevron-up-icon',
+      'lucide-circle-check-icon',
+      'lucide-circle-dot-icon',
+      'lucide-circle-icon',
+      'lucide-ellipsis-icon',
+      'lucide-external-link-icon',
+      'lucide-layout-grid-icon',
+      'lucide-pencil-icon',
+      'lucide-scissors-icon',
+      'lucide-share-icon',
+      'lucide-star-icon',
+      'lucide-trash-icon',
     ])
       expect(
         COMPILED_WC_ENTRIES.some((entry) => entry.id === id),
         id
       ).toBe(true);
-    expect(IR_ONLY_PROTOTYPE_ENTRIES.some((entry) => entry.id === 'base-fieldset-root')).toBe(true);
+    for (const id of [
+      'base-fieldset-root',
+      'shadcn-fieldset-root',
+      'brutalist-fieldset-root',
+      'duostrap-fieldset-root',
+      'liquid-glass-fieldset-root',
+      'base-input-root',
+      'brutalist-input-root',
+      'duostrap-input-root',
+      'liquid-glass-input-root',
+      'base-textarea-root',
+      'brutalist-textarea-root',
+      'duostrap-textarea-root',
+      'liquid-glass-textarea-root',
+      'base-native-file-input',
+      'shadcn-checkbox-root',
+      'brutalist-checkbox-root',
+      'duostrap-checkbox-root',
+    ])
+      expect(
+        IR_ONLY_PROTOTYPE_ENTRIES.some((entry) => entry.id === id),
+        id
+      ).toBe(true);
     expect(isCompiledPreviewWc('duostrap-image-root')).toBe(true);
     expect(isCompiledPreviewWc('base-live-region-root')).toBe(true);
+    expect(isCompiledPreviewWc('shadcn-separator-root')).toBe(true);
   });
 
   it('keeps checked-in compiled Web Components byte-for-byte fresh with @proto.ui/compiler', () => {
@@ -1448,6 +1541,218 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       const thumb = document.createElement(tag);
       expect(() => document.body.append(thumb)).toThrow(/switch/i);
       thumb.remove();
+    }
+  });
+
+  it('runs all 19 newly live Slice 2C PrototypePreviewer Lucide icons and stages 8 Styled Fieldset WCs cleanly', async () => {
+    const slice2cLiveIcons = [
+      ['lucide-archive-icon', LucideArchiveIcon],
+      ['lucide-arrow-down-icon', LucideArrowDownIcon],
+      ['lucide-arrow-left-icon', LucideArrowLeftIcon],
+      ['lucide-arrow-up-icon', LucideArrowUpIcon],
+      ['lucide-calendar-icon', LucideCalendarIcon],
+      ['lucide-chart-bar-icon', LucideChartBarIcon],
+      ['lucide-chevron-left-icon', LucideChevronLeftIcon],
+      ['lucide-chevron-up-icon', LucideChevronUpIcon],
+      ['lucide-circle-check-icon', LucideCircleCheckIcon],
+      ['lucide-circle-dot-icon', LucideCircleDotIcon],
+      ['lucide-circle-icon', LucideCircleIcon],
+      ['lucide-ellipsis-icon', LucideEllipsisIcon],
+      ['lucide-external-link-icon', LucideExternalLinkIcon],
+      ['lucide-layout-grid-icon', LucideLayoutGridIcon],
+      ['lucide-pencil-icon', LucidePencilIcon],
+      ['lucide-scissors-icon', LucideScissorsIcon],
+      ['lucide-share-icon', LucideShareIcon],
+      ['lucide-star-icon', LucideStarIcon],
+      ['lucide-trash-icon', LucideTrashIcon],
+    ] as const;
+
+    for (const [id, ctor] of slice2cLiveIcons) {
+      expect(isCompiledPreviewWc(id), id).toBe(true);
+      expect(getCompiledPreviewWcCtor(id), id).toBe(ctor);
+    }
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: slice2cLiveIcons.map(([id]) => ({
+              kind: 'proto' as const,
+              prototypeId: id,
+              ref: id,
+              props: { size: 16 },
+            })),
+          },
+          setup(ctx) {
+            api = ctx.api;
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    for (const [id, ctor] of slice2cLiveIcons) {
+      const el = host.querySelector<HTMLElement>(`[data-demo-ref="${id}"]`)!;
+      expect(el, id).toBeInstanceOf(ctor);
+      expect(el.hasAttribute('data-pui-root'), id).toBe(false);
+      const svg = el.querySelector('svg');
+      expect(svg, id).not.toBeNull();
+      expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
+      expect(svg?.getAttribute('width')).toBe('16');
+    }
+
+    api.setProps('lucide-star-icon', { size: 20, strokeWidth: 1.5 });
+    await settle();
+    const starSvg = host.querySelector('[data-demo-ref="lucide-star-icon"] svg')!;
+    expect(starSvg.getAttribute('width')).toBe('20');
+    expect(starSvg.getAttribute('stroke-width')).toBe('1.5');
+
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+    };
+    const stagedFieldsetParts = [
+      ['shadcn-fieldset-legend', ShadcnFieldsetLegend],
+      ['shadcn-fieldset-description', ShadcnFieldsetDescription],
+      ['brutalist-fieldset-legend', BrutalistFieldsetLegend],
+      ['brutalist-fieldset-description', BrutalistFieldsetDescription],
+      ['duostrap-fieldset-legend', DuostrapFieldsetLegend],
+      ['duostrap-fieldset-description', DuostrapFieldsetDescription],
+      ['liquid-glass-fieldset-legend', LiquidGlassFieldsetLegend],
+      ['liquid-glass-fieldset-description', LiquidGlassFieldsetDescription],
+    ] as const;
+
+    for (const [id, ctor] of stagedFieldsetParts) {
+      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+      const tag = `pui-dogfood-s2c-${id}`;
+      defineOnce(tag, ctor);
+      const part = document.createElement(tag);
+      expect(part).toBeInstanceOf(ctor);
+      expect(() => document.body.append(part)).toThrow(/base-fieldset/i);
+      part.remove();
+    }
+  });
+
+  it('runs compiled ShadcnSeparatorRoot live in PrototypePreviewer WC and stages 4 Styled Checkbox Indicator WCs cleanly', async () => {
+    expect(isCompiledPreviewWc('shadcn-separator-root')).toBe(true);
+    expect(getCompiledPreviewWcCtor('shadcn-separator-root')).toBe(ShadcnSeparatorRoot);
+
+    await loadPrototype('shadcn-style-scope');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'shadcn-separator-root',
+                ref: 'standaloneSep',
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'shadcn-style-scope',
+                ref: 'sepScope',
+                props: { styleProfile: 'rhea' },
+                children: [
+                  {
+                    kind: 'proto',
+                    prototypeId: 'shadcn-separator-root',
+                    ref: 'scopedSep',
+                    props: { orientation: 'vertical', decorative: false },
+                  },
+                ],
+              },
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    // 1. Standalone compiled ShadcnSeparatorRoot: default horizontal -> vertical (new-york-v4) -> vertical (vega) -> horizontal
+    const sep = host.querySelector<HTMLElement>('[data-demo-ref="standaloneSep"]')!;
+    expect(sep).toBeInstanceOf(ShadcnSeparatorRoot);
+    expect(sep.hasAttribute('data-pui-root')).toBe(false);
+    expect(sep.className).toContain('bg-border');
+    expect(sep.className).toContain('h-px');
+    expect(sep.className).toContain('w-full');
+    expect(api.call('standaloneSep', 'orientation.get')).toBe('horizontal');
+
+    api.setProps('standaloneSep', { orientation: 'vertical' });
+    await settle();
+    expect(sep.className).toContain('h-full');
+    expect(sep.className).toContain('w-px');
+    expect(sep.className).not.toContain('self-stretch');
+    expect(api.call('standaloneSep', 'orientation.get')).toBe('vertical');
+
+    api.setProps('standaloneSep', { orientation: 'vertical', styleProfile: 'vega' });
+    await settle();
+    expect(sep.className).toContain('w-px');
+    expect(sep.className).toContain('self-stretch');
+    expect(sep.className).not.toContain('h-full');
+
+    api.setProps('standaloneSep', { orientation: 'horizontal', styleProfile: 'vega' });
+    await settle();
+    expect(sep.className).toContain('h-px');
+    expect(sep.className).toContain('w-full');
+    expect(sep.className).not.toContain('self-stretch');
+
+    // 2. Scoped compiled ShadcnSeparatorRoot receives live SHADCN_STYLE_SCOPE_04 updates via bridge
+    const scopedSep = host.querySelector<HTMLElement>('[data-demo-ref="scopedSep"]')!;
+    expect(scopedSep).toBeInstanceOf(ShadcnSeparatorRoot);
+    expect(scopedSep.getAttribute('aria-orientation')).toBe('vertical');
+    expect(scopedSep.className).toContain('w-px');
+    expect(scopedSep.className).toContain('self-stretch');
+
+    api.setProps('sepScope', { styleProfile: 'new-york-v4' });
+    await settle();
+    expect(scopedSep.className).toContain('h-full');
+    expect(scopedSep.className).toContain('w-px');
+    expect(scopedSep.className).not.toContain('self-stretch');
+
+    // 3. All 4 newly compiled Wave 2H Styled Checkbox Indicator WCs stay staged and fail closed without a Checkbox Root
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+    };
+    const stagedCheckboxIndicators = [
+      ['brutalist-checkbox-indicator', BrutalistCheckboxIndicator],
+      ['duostrap-checkbox-indicator', DuostrapCheckboxIndicator],
+      ['liquid-glass-checkbox-indicator', LiquidGlassCheckboxIndicator],
+      ['shadcn-checkbox-indicator', ShadcnCheckboxIndicator],
+    ] as const;
+
+    for (const [id, ctor] of stagedCheckboxIndicators) {
+      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+      const tag = `pui-dogfood-s2d-${id}`;
+      defineOnce(tag, ctor);
+      const indicator = document.createElement(tag);
+      expect(indicator).toBeInstanceOf(ctor);
+      expect(() => document.body.append(indicator)).toThrow(/base-checkbox/i);
+      indicator.remove();
     }
   });
 });

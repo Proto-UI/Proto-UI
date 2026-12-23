@@ -14,10 +14,10 @@ import {
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
 const PRODUCTION_BASE_SHARDS = 4;
 const ISOLATED_PRODUCTION_SUITES = [
-  'apps/www/test/docs/finf-representative-features.browser.test.ts',
+  'apps/www/test/docs/representative-features.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts',
 ];
-const FINF_TOGGLE_SUITE = 'apps/www/test/docs/finf-shadcn-toggle.browser.test.ts';
+const FINF_TOGGLE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
   if (!Number.isInteger(shardIndex) || !Number.isInteger(shardTotal)) {

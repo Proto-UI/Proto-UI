@@ -391,8 +391,8 @@ describe('source sibling order and immediate owner replacement', () => {
     const example = document.createElement('section');
     example.dataset.codeExample = '';
     const hint = document.createElement('p');
-    hint.dataset.codeHostOverflow = '';
-    const hintSource = document.createTextNode('Scroll to see all hosts');
+    hint.dataset.codeExampleGuidance = '';
+    const hintSource = document.createTextNode('Target entry guidance');
     hint.append(hintSource);
     example.append(hint);
     flow.append(example);
