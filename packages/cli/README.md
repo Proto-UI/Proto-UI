@@ -33,6 +33,14 @@ npx @proto.ui/cli brutalist --styles-dir ./src/styles
 npx @proto.ui/cli tokens --input ./proto-ui/prototypes --out ./src/styles/proto-ui-tokens.generated.css
 ```
 
+## Generated facade emission contract
+
+All TypeScript (`.ts`) and JavaScript (`.js`) source written by `proto-ui add` — per-host facades, their component exports and replaceable-default-part presets, and the root `index` entry — is constructed as TypeScript ASTs and printed through the canonical TypeScript printer under the draft 0.4 emission contract, [C-COMPILER-FOUNDATION-0001](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml), that also governs the 0.4 compiler's generated programs. Style preset CSS and generated style tokens are stylesheet output and are not source-emission targets of this contract.
+
+The npm package name is unchanged: the legacy CLI remains installed as `@proto.ui/cli` (providing the `proto-ui` binary) and follows the release train's exact package version, with no additional package or dependency required. The TypeScript printer uses the CLI's existing `typescript` dependency.
+
+Generated facades are generated source. Do not edit them by hand; regenerate them with `proto-ui add` when components or configuration change. Because their emission is governed by that contract, canonical printer formatting (such as string quoting, indentation, and statement layout produced by the TypeScript printer) can change across contract-governed releases even when the exported bindings and runtime behavior stay the same, so consumers should depend on the exported API rather than exact source formatting.
+
 ## Required package versions
 
 `proto-ui add` installs official Adapter and Prototype packages matching the CLI's exact release version. Before installing or writing facades, it validates existing `@proto.ui/*` declarations (dependencies, devDependencies, peerDependencies, optionalDependencies) and fails without modifying the project on version mismatches or conflicting declarations. Use `--no-install` to generate facades before running your package manager.

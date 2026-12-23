@@ -9,9 +9,6 @@ export interface Adapter {
   aliases: string[];
   packageName: string;
   runtimePackages: RuntimePackage[];
-  createImport: string;
-  runtimeImport: string | null;
-  adapterStatement: string | null;
   rootAliasPrefix: string | null;
 }
 
@@ -22,10 +19,6 @@ export const ADAPTER_REGISTRY: Record<string, Adapter> = {
     aliases: ['react'],
     packageName: '@proto.ui/adapter-react',
     runtimePackages: [{ name: 'react' }, { name: 'react-dom' }],
-    createImport: `import { createReactAdapter } from '@proto.ui/adapter-react';`,
-    runtimeImport: `import * as React from 'react';
-import { createPortal } from 'react-dom';`,
-    adapterStatement: `const adapt = createReactAdapter({ ...React, createPortal });`,
     rootAliasPrefix: 'React',
   },
   vue: {
@@ -34,9 +27,6 @@ import { createPortal } from 'react-dom';`,
     aliases: ['vue'],
     packageName: '@proto.ui/adapter-vue',
     runtimePackages: [{ name: 'vue', versionRange: '>=3.4.0 <4' }],
-    createImport: `import { createVueAdapter } from '@proto.ui/adapter-vue';`,
-    runtimeImport: `import * as Vue from 'vue';`,
-    adapterStatement: `const adapt = createVueAdapter(Vue);`,
     rootAliasPrefix: 'Vue',
   },
   vue2: {
@@ -45,14 +35,6 @@ import { createPortal } from 'react-dom';`,
     aliases: ['vue2', 'vue-2'],
     packageName: '@proto.ui/adapter-vue2',
     runtimePackages: [{ name: 'vue', versionRange: '>=2.6.0 <2.7' }],
-    createImport: `import { createVue2Adapter } from '@proto.ui/adapter-vue2';`,
-    runtimeImport: `import Vue from 'vue';`,
-    adapterStatement: `const adapt = createVue2Adapter({
-  extend: Vue.extend.bind(Vue),
-  nextTick: Vue.nextTick.bind(Vue),
-  set: Vue.set.bind(Vue),
-  delete: Vue.delete.bind(Vue),
-});`,
     rootAliasPrefix: 'Vue2',
   },
   wc: {
@@ -61,9 +43,6 @@ import { createPortal } from 'react-dom';`,
     aliases: ['wc', 'web-component', 'web-components'],
     packageName: '@proto.ui/adapter-web-component',
     runtimePackages: [],
-    createImport: `import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';`,
-    runtimeImport: null,
-    adapterStatement: null,
     rootAliasPrefix: null,
   },
 };
