@@ -144,7 +144,7 @@ export interface RustBodyParts {
   /** Roles this body joins, with the projections that supply its states. */
   readonly joins: readonly {
     role: RustPartRole;
-    states: readonly { field: string; fn: string }[];
+    states: readonly { field: string; type: ValueType; fn: string }[];
   }[];
   readonly watches: readonly { role: RustPartRole; fn: string }[];
 }
@@ -162,8 +162,9 @@ export function rustBodyParts(body: ComponentBody, roles: readonly RustPartRole[
     joins: claims.flatMap((claim) =>
       find(claim.family, claim.role).map((role) => ({
         role,
-        states: role.states.map(({ name, field }) => ({
+        states: role.states.map(({ name, field, type }) => ({
           field,
+          type,
           fn: body.projections.find((projection) => projection.name === name)!.fn,
         })),
       }))
@@ -275,8 +276,8 @@ export function rustLookups(
     // The value is read once, before the parts are compared with it.
     const wanted = x.expr(e.args[2]!, env);
     const inline = e.args[2]!.kind === 'lit';
-    const literal = types.data(wanted.t)?.kind === 'text-literal';
-    const value = inline ? wanted.e : rPath('wanted');
+    const sought = state.type === 'text' ? wanted.e : x.own(wanted, state.type);
+    const value = inline ? sought : rPath('wanted');
     const field = rField(rPath('part'), state.field);
     const same: R =
       state.type === 'text' || state.type === 'bool'
@@ -297,11 +298,7 @@ export function rustLookups(
     const bound: Stmt = {
       kind: 'let',
       pat: rIdent('wanted'),
-      init: literal
-        ? rMethod(wanted.e, 'as_str')
-        : state.type === 'text'
-          ? wanted.e
-          : x.own(wanted),
+      init: sought,
     };
     return {
       e: inline ? result : { kind: 'block', block: { stmts: [bound], tail: result } },

@@ -63,7 +63,9 @@ React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default s
 
 Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
 
-GPUI rejects a slot inside a button that has no authored accessible name, because it takes the name from the button's own text. It also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+The compiler sees only part of what the caller nests in a slot. [The GPUI host](gpui-host.md#names-and-slots) states which names come from it.
+
+### Vector icons
 
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
@@ -73,35 +75,9 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-### GPUI registers only parts that a module looks up
+### Parts on GPUI
 
-On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
-
-Where a role is looked up, the root owns one GPUI entity with that role's parts.
-
-- The order is tree order. A part takes its place when a window draws it, in plain, cached, list or deferred content. Windows follow in the order in which they first drew a part.
-- A part that hides itself stays in the order. A part below a hidden ancestor leaves it.
-- States follow each commit without a new frame.
-- An observer or created hook that looks up parts runs after the next frame of its view. In a part, one that emits an event waits too, because the listener can look up parts. The hooks authored after it wait with it.
-- Subscribers hear of a change after those hooks, so they read what the hooks wrote. The first frame announces one.
-- A failed lookup ends the action as `Failed`, before it publishes anything.
-
-[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
-
-What GPUI cannot show, or does later than the Web:
-
-- GPUI does not show where the cached views are that a frame reused. If a part in that frame is new, moved or out of order, the next frame draws all parts, and the old order stands until then.
-- A part that moves without any drawn part changing its bounds or order keeps its old place until a frame shows it.
-- If two inputs change before a frame, a waiting hook runs once, with the last values. While its view is not drawn, it does not run.
-- A child that is not a part can emit from an observer before the frame. A listener that looks up parts then reads the old order.
-
-A family or Context key is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. The project build passes it. A private family does not see parts of other modules, even when its own lookup compiles. Every module that takes part has to get the same path. GPUI reports `host-lowering` at the source of:
-
-- a lookup in a private family without both the root and the role in its module
-- a lookup outside an action or task
-- a call on another part, or `focusSelf`
-- one record, tagged or literal type that two shared declarations carry, because each module declares its own
-- one `shared` path for two declarations of a component
+GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run and what diagnoses.
 
 ## Native controls and owned timeouts
 
@@ -126,7 +102,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
 
-On GPUI the file is a Rust module, such as `LEVEL_1a2b3c4d.rs`. Declare it beside its users, because they name it `super::LEVEL_1a2b3c4d`. Each file has its own `ContextScope`. `scope.shared()` of an outer view and `with_shared` of an inner one hand over all shared keys and parts in one call, including those that a view between them does not know. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/separate_modules/mod.rs)
+[The GPUI host](gpui-host.md#private-and-shared-declarations) states how a crate declares these files and how views hand on what they share.
 
 **Known gap:** Flutter still prints a private copy of each Context key, so parts there that read each other's Context have to be compiled into one module. It rejects the claim of an anatomy family.
 
@@ -181,13 +157,40 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 [One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
+[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins two known differences:
+
+- Compiled React sets no relation between parts, such as `aria-controls`, `aria-labelledby` or `aria-describedby`. It attaches the relation before the family domain is bound. Vue 2 and Vue 3 set it.
+- A hidden compiled part has the `hidden` class and `aria-hidden`. The Adapter also sets the `hidden` attribute.
+
+Two more differences are known, and the table does not reach them:
+
+- An empty accessible name gives a compiled part `aria-label=""`. The Adapter removes the attribute.
+- A part that is disabled while it has focus reports `focused` again when it is enabled. Its element keeps `tabindex="-1"` and stays focused. The Adapter removes `tabindex`.
+
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
-| `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
-| Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
-| Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| `asTrigger` | As on Flutter, also behind components that are no trigger. A trigger in the slot joins the outer one for pointer presses. | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
+| Focus | `asFocusable` makes the root a tab stop with its own focus handle, unless `tabIndex` is negative. While disabled it is not focusable and gives up the focus it has. | `asFocusable` makes a `Focus` node with the same `disabled` rule. |
+| Keyboard press | GPUI's focused click, which takes Enter and Space without a modifier. | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
+| Global `key.down`, `key.up` | `key.down` in the window that shows the view, before GPUI's key bindings. Reading `code` or `repeat` diagnoses, and so does `key.up`. Prevention is described below. | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| Local key facts | Every fact except `code`, which diagnoses when read. | Every fact |
+| `press.cancel`, `pointer.cancel` | A release outside the root, an inactive window and a GPUI drag cancel a press. A drag also cancels the pointer. A window-global `pointer.cancel` diagnoses. | `Listener.onPointerCancel` and the press recognizer |
+| `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
-[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)
+On GPUI, a prevented global key that goes to the root still runs the app's key bindings, then the root's own listeners and its press. It then stops, so the platform makes no text of it. A binding that handles the key takes the press too, as with any GPUI button.
+
+Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. The compiler cannot see that view. It does see its own components: a root that takes presses or keys, or composes a component that can, has to be focusable to prevent a key. A focusable component with a slot counts too.
+
+Input on GPUI differs from the Web targets in these ways:
+
+- **Nested triggers.** A pointer press on a trigger that the caller puts in a slot reaches both, as on the Web. Enter and Space reach only the inner one, where the Web targets press both.
+- **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a focused root leaves such a Space to the app, unless its `preventDefault` reads a modifier.
+- **Key names.** A chord with Ctrl, Cmd or Fn gives the character on the key cap, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
+- **Focus.** `focused` follows an active window only. `focusVisible` holds after keyboard input, and from the first key that the focused root receives. A view shown in two windows at once is not supported: it reports the focus of the window that drew it last.
+- **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
+- **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
+
+[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [GPUI Button](../../packages/compiler/test/consumers/gpui/tests/official_button/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

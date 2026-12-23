@@ -3,7 +3,9 @@
  * a serialized body runs its entries behind the host's publication queue. Behaviors and data stay
  * plain Rust while the host binds the lowered pieces to its framework. */
 import {
+  capabilityActionIds,
   componentBodies,
+  inputFields,
   lookupDataType,
   viewNodes,
   type Behavior,
@@ -67,6 +69,8 @@ const CAPABILITIES = new Set([
   'boundary',
   'geometry',
   'control-label',
+  'trigger',
+  'preferences',
   'anatomy',
 ]);
 const OPERATIONS = new Set([
@@ -132,10 +136,14 @@ export const NATIVE_POINTER_EVENTS = new Set([
   'pointer.up',
   'pointer.enter',
   'pointer.leave',
+  'pointer.cancel',
 ]);
 
 /** Window-scoped pointer events a native host binds through global pointer boundaries. */
 export const NATIVE_GLOBAL_POINTER_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
+
+/** Press outcomes a native host reports without facts. */
+const NATIVE_PRESS_EVENTS = new Set(['press.commit', 'press.cancel']);
 
 /** Local key events a native host binds through key listeners. */
 export const NATIVE_KEY_EVENTS = new Set(['key.down', 'key.up']);
@@ -149,32 +157,25 @@ function supportsRustConnection(
   const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
   if (connection.scope) {
-    if (connection.scope !== 'global' || !NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event))
+    if (!NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
       return false;
-  } else if (connection.event === 'press.commit') {
+  } else if (NATIVE_PRESS_EVENTS.has(connection.event)) {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  } else if (NATIVE_KEY_EVENTS.has(connection.event)) {
-    if (connection.payload !== undefined || fn.params.length) return false;
-    if (connection.response) {
-      const when = body.behaviors.find(
-        (behavior) => behavior.binding.id === connection.response!.when
-      );
-      if (!when || when.params.length) return false;
-    }
-    return true;
-  } else if (!NATIVE_POINTER_EVENTS.has(connection.event)) {
+  } else if (
+    !NATIVE_POINTER_EVENTS.has(connection.event) &&
+    !NATIVE_KEY_EVENTS.has(connection.event)
+  ) {
     return false;
   }
   if (connection.payload !== undefined) {
     const payload = lookupDataType(ir.types, connection.payload);
+    const facts = inputFields(connection.event) ?? {};
+    const count = Object.keys(facts).length;
     if (
       payload?.kind !== 'record' ||
-      payload.fields.length !== 2 ||
-      new Set(payload.fields.map((field) => field.name)).size !== 2 ||
-      payload.fields.some(
-        (field) =>
-          field.type !== 'text' || (field.name !== 'pointerType' && field.name !== 'pointerButtons')
-      )
+      payload.fields.length !== count ||
+      new Set(payload.fields.map((field) => field.name)).size !== count ||
+      payload.fields.some((field) => field.type !== facts[field.name])
     )
       return false;
     if (
@@ -504,7 +505,7 @@ function lowerBody(
       : { e: t === 'text' ? rMethod(place, 'as_str') : rBorrow(place), t, owned: false };
 
   const requested = new Set<number>();
-  const call = (id: string, args: Expr[], env: RustEnv): Val => {
+  const call = (id: string, args: readonly Val[], env: RustEnv): Val => {
     const fn = beh(id);
     const leaf = args.length ? undefined : trivialPureValue(fn);
     if (leaf) {
@@ -518,7 +519,10 @@ function lowerBody(
         {
           kind: 'call',
           fn: rPath(`Self::__pui_fn_${behIdx.get(id)!}`),
-          args: [...args, ...reads(id).map((r) => x.bor(env.read(r)))],
+          args: [
+            ...args.map((arg, i) => x.pass(arg, fn.params[i]!.type)),
+            ...reads(id).map((r) => x.bor(env.read(r))),
+          ],
         },
         fn.binding.source,
         fn.binding.name
@@ -601,19 +605,11 @@ function lowerBody(
     lastUse,
   });
   const value = (fn: string, at: Receiver, args: readonly Val[] = []) =>
-    call(
-      fn,
-      args.map((arg) => x.bor(arg)),
-      env(at)
-    );
+    x.read(call(fn, args, env(at)));
   const watched = [...new Set(info.observers.observers.flatMap((o) => o.watched))];
   const watchedIdx = new Map(watched.map((id, i) => [id, i]));
-  const observerValue = (id: string, at: Receiver): Expr => {
-    const v = value(id, at);
-    return beh(id).binding.type === 'text' && types.data(v.t)?.kind === 'text-literal'
-      ? rCall('String::from', [rMethod(v.e, 'as_str')])
-      : x.own(v);
-  };
+  const observerValue = (id: string, at: Receiver): Expr =>
+    x.own(value(id, at), beh(id).binding.type);
   const orExprs = (exprs: readonly Expr[]): Expr =>
     exprs.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }));
   // A hook that looks up parts waits for a frame, and so does one of a part that emits, because
@@ -779,6 +775,7 @@ function lowerBody(
         ]),
       ];
     },
+    typeOf: (id) => places.get(id)?.type ?? body.signals.find((signal) => signal.id === id)!.type,
     emit: (signal, v) =>
       host.emit(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
@@ -810,14 +807,25 @@ function lowerBody(
     },
     task: taskHost,
   });
-  const fnInfo = (id: string) => ({ phase: beh(id).phase, type: beh(id).binding.type });
+  const fnInfo = (id: string) => ({
+    phase: beh(id).phase,
+    params: beh(id).params.map((p) => p.type),
+  });
   const lowerFlow = (
     id: string,
     mode: FlowMode,
     observed: ReadonlySet<string>,
     base: RustEnv,
     staged?: ReadonlySet<string>
-  ) => rustFlow(types, x, flowHost(observed, staged), facts(id), fnInfo)(beh(id).body, mode, base);
+  ) =>
+    rustFlow(
+      types,
+      x,
+      flowHost(observed, staged),
+      facts(id),
+      fnInfo,
+      beh(id).binding.type
+    )(beh(id).body, mode, base);
 
   const lowered = new Map<number, RustEntry>();
   const entry = (id: string): RustEntry => {
@@ -871,8 +879,7 @@ function lowerBody(
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
-  for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
-  for (const { fn } of parts.watches) entry(fn);
+  for (const cap of body.capabilities) capabilityActionIds(cap).forEach(entry);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
@@ -913,13 +920,14 @@ function lowerBody(
           awaitedVar
         );
       },
+      externParams: (id) => unit.ir.externs[extIdx.get(id)!]!.params.map((p) => p.type),
       callJoin: (joinMethod, args) => host.taskCallJoin!(joinMethod, args),
       initPending: (fieldIndex) => host.taskInitPending!(fieldIndex),
       addSegment: (seg) => segments.push(seg),
     };
     const entryMethod = `__pui_task_${fnIndex}_entry`;
     const base = env('self', f.lastUse, staged);
-    rustFlow(types, x, flowHost(observed, staged, taskHost), f, fnInfo).taskEntry(
+    rustFlow(types, x, flowHost(observed, staged, taskHost), f, fnInfo, fn.binding.type).taskEntry(
       entryMethod,
       fn.params.map((p) => ({ kind: 'local', id: p.id, type: p.type })),
       fn.body,
@@ -1030,7 +1038,7 @@ function lowerBody(
           {
             kind: 'let',
             pat: rIdent(`field_${i}`),
-            init: x.own(value(f.init, 'new')),
+            init: x.own(value(f.init, 'new'), f.binding.type),
           },
           f.binding.source,
           f.binding.name

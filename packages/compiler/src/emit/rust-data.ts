@@ -98,8 +98,12 @@ export class RustTypes {
   record(t: ValueType): Record {
     return this.data(t) as Record;
   }
+  /** A type with one text as its only value, which Rust spells as a unit struct. */
+  isLiteral(t: ValueType): boolean {
+    return this.data(t)?.kind === 'text-literal';
+  }
   copy(t: ValueType): boolean {
-    return t === 'bool' || t === 'number' || t === 'unit' || this.data(t)?.kind === 'text-literal';
+    return t === 'bool' || t === 'number' || t === 'unit' || this.isLiteral(t);
   }
   type(t: ValueType): Type {
     switch (t) {
@@ -209,16 +213,7 @@ export class RustTypes {
           vis: 'pub',
           attrs: derive('Clone', 'Copy', 'Debug', 'Default', 'PartialEq', 'Eq'),
           name,
-          fields: {
-            kind: 'named',
-            fields: [
-              {
-                ...(this.#exported ? { vis: 'pub' } : {}),
-                name: '_p',
-                type: { kind: 'tuple', items: [] },
-              },
-            ],
-          },
+          fields: { kind: 'unit' },
         });
         out.push({
           kind: 'impl',

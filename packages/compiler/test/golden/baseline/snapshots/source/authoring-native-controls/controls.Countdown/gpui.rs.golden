@@ -28,9 +28,7 @@ mod __pui_generated {
     }
 
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct CountdownData1 {
-        _p: (),
-    }
+    pub struct CountdownData1;
 
     impl CountdownData1 {
         pub const fn as_str(&self) -> &'static str {
@@ -545,7 +543,7 @@ mod __pui_generated {
             let mut pending_2 = p::PendingWrite::new(&self.field_2);
             match &aw_1 {
                 CountdownData3::Case0(arm_1) => {
-                    pending_3.write(arm_1.error);
+                    pending_3.write(String::from(arm_1.error.as_str()));
                     let mut changed = false;
                     if let Some(next) = pending_3.finish() {
                         changed |= self.field_3 != next;

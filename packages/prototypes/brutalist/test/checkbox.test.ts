@@ -170,23 +170,21 @@ describe('prototypes/brutalist: checkbox', () => {
     expect(root.getAttribute('aria-checked')).toBe('false');
     expect(glyphPaths(indicator)).toEqual([]);
 
+    expect(styleContains(root, 'bg-main')).toBe(false);
+    expect(styleContains(root, 'text-main-foreground')).toBe(false);
     setElementProps(root, { checked: true } as any);
     await settle();
-    expect(styleContains(root, 'data-[checked]:not-[data-indeterminate]:bg-main')).toBe(true);
-    expect(
-      styleContains(root, 'data-[checked]:not-[data-indeterminate]:text-main-foreground')
-    ).toBe(true);
-    expect(styleContains(root, 'data-[checked]:not-[data-indeterminate]:border-background')).toBe(
-      false
-    );
+    expect(styleContains(root, 'bg-main')).toBe(true);
+    expect(styleContains(root, 'text-main-foreground')).toBe(true);
+    expect(styleContains(root, 'border-background')).toBe(false);
     expect(root.getAttribute('aria-checked')).toBe('true');
     expect(glyphPaths(indicator)).toEqual([CHECK_PATH]);
 
     setElementProps(root, { checked: true, indeterminate: true } as any);
     await settle();
     expect(root.getAttribute('aria-checked')).toBe('mixed');
-    expect(styleContains(root, 'data-[indeterminate]:bg-main')).toBe(true);
-    expect(styleContains(root, 'data-[indeterminate]:text-main-foreground')).toBe(true);
+    expect(styleContains(root, 'bg-main')).toBe(true);
+    expect(styleContains(root, 'text-main-foreground')).toBe(true);
     expect(styleContains(root, 'border-border')).toBe(true);
     expect(glyphPaths(indicator)).toEqual([DASH_PATH]);
   });
@@ -225,7 +223,7 @@ describe('prototypes/brutalist: checkbox', () => {
     root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
     expect(root.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(root, 'data-[pressed]:shadow-none')).toBe(false);
+    expect(styleContains(root, 'shadow-none')).toBe(false);
 
     root.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -233,7 +231,7 @@ describe('prototypes/brutalist: checkbox', () => {
     root.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await settle();
     expect(root.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(root, 'data-[focus-visible]:ring-2')).toBe(true);
+    expect(styleContains(root, 'ring-2')).toBe(true);
     expect(indicator.hasAttribute('data-focus-visible')).toBe(false);
     matchesSpy.mockRestore();
 
@@ -243,8 +241,8 @@ describe('prototypes/brutalist: checkbox', () => {
     await settle();
     expect(root.getExposes().checked.get()).toBe(false);
     expect(root.getAttribute('aria-disabled')).toBe('true');
-    expect(styleContains(root, 'data-[disabled]:opacity-50')).toBe(true);
-    expect(styleContains(root, 'data-[disabled]:pointer-events-none')).toBe(true);
+    expect(styleContains(root, 'opacity-50')).toBe(true);
+    expect(styleContains(root, 'pointer-events-none')).toBe(true);
     expect(glyphPaths(indicator)).toEqual([DASH_PATH]);
   });
 
@@ -299,7 +297,8 @@ describe('prototypes/brutalist: checkbox', () => {
     expect(styleContains(root, 'h-5')).toBe(true);
     expect(styleContains(root, 'w-5')).toBe(true);
     expect(styleContains(root, 'size-4')).toBe(false);
-    for (const old of ['bg-main', 'outline-2', 'border-main-foreground']) {
+    expect(styleContains(root, 'bg-main')).toBe(true);
+    for (const old of ['outline-2', 'border-main-foreground']) {
       expect(styleContains(root, old), old).toBe(false);
     }
     const svg = indicator.querySelector('svg');

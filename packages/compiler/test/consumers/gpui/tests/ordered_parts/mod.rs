@@ -510,4 +510,25 @@ mod places {
         cx.run_until_parked();
         assert_eq!((order(cx, list), announced(cx, list)), ("abc".into(), 1.));
     }
+
+    #[gpui::test]
+    fn a_preference_that_arrives_with_a_frame_reads_the_order_of_that_frame(
+        cx: &mut TestAppContext,
+    ) {
+        use generated_gpui_consumer::ordered_parts::motion::{
+            ContextScope, MotionList, MotionListProps,
+        };
+        let scope = ContextScope::default();
+        let list = cx.update(|app| MotionList::mount(MotionListProps::new(), &scope, app));
+        let list = list.ok().unwrap();
+        let view = list.clone();
+        cx.add_window(|_, _| Surface(vec![view.into()]));
+        let seen = |cx: &mut TestAppContext| {
+            cx.run_until_parked();
+            list.read_with(cx, |list, _| list.projection().seen().to_owned())
+        };
+        assert_eq!(seen(cx), "no-preference:b ");
+        cx.update(|app| app.set_reduce_motion(true));
+        assert_eq!(seen(cx), "no-preference:b reduce:b ");
+    }
 }

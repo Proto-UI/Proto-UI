@@ -40,17 +40,18 @@ Each language entry owns its source-file form and ownership analysis. `TargetDes
 
 ### TypeScript modules and remaining shells
 
-`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props, then render the captured and current values together. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
+`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props and render both. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
 
 The module compiler uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
 `hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
 
-`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value initializes its local before dependent fields. An accepted replacement publishes ordinary inputs and their local values together. An omitted value keeps the local.
+`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value sets its local before dependent fields. A replacement publishes inputs and locals together. Omission keeps the local.
 
 - Fixed-instance inputs keep their first accepted presence. The shared presence check rejects the complete candidate before publishing new props, appearance or dynamic locals. React validates listener props with that candidate. Vue listeners remain native event channels.
 - React computes a candidate during render and publishes the live local during insertion, before child layout reads.
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
+- Vue renders also read `undrawnInputs`: view inputs that nothing drawn reads.
 - Observers of watched inputs, observed Context and dynamic locals compare each accepted input record with its predecessor in one owner dispatch. `inputPublication.bindings` selects them; no backend derives the set.
 - React compares after the render commits. Vue compares around the cell commit; only its watch samples an observed Context value, so owner reads stay lazy.
 - An action or task commit that wakes a watched value reading inputs samples the owner's accepted record, as `readsInputs` states, never a render capture.
@@ -123,7 +124,7 @@ At a control-flow join the middle end merges the pending effect sites and writte
 
 A successful commit takes each prepared tuple and clears that slot before calling host delivery. A slot already consumed before an `await` cannot be delivered again at a later join. Tasks carry the required fixed slots through their existing native continuation mechanism.
 
-The shared task plan also records the live locals at each suspending branch join. GPUI emits one native join method for the common suffix, passes pending writes without publishing them, and starts a fresh segment only after a real await. Nested and sequential conditional awaits therefore keep linear generated method counts. No dynamically growing effect queue or runtime statement interpreter is introduced.
+The shared task plan also records the live locals at each suspending branch join. GPUI emits one native join method for the common suffix, passes pending writes without publishing them, and starts a fresh segment only after a real await. Nested and sequential conditional awaits therefore keep linear generated method counts.
 
 ### Bounded realization
 
@@ -157,6 +158,8 @@ Ordinary local-use facts are collected by the existing expression walk on every 
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
+A target rejects a missing input fact only when `factsRead` finds it.
+
 ### Observer ordering and atomic host updates
 
 A successful publication reserves affected observer actions in registration order. They execute after all effects of that commit, ahead of actions subsequently requested by those effects. Native effect deferral cannot let later submissions overtake these reserved entries.
@@ -189,7 +192,7 @@ Web action outcomes carry the declared return type through both immediate execut
 | GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
 | Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
-The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter still construct text. Rust and Dart AST integration remains outstanding.
+The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter print Rust and Dart ASTs.
 
 ## Independent reference lowering
 

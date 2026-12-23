@@ -53,7 +53,12 @@ export interface RustExprs {
   narrow(test: Expr, truthy: boolean, env: RustEnv): RustEnv;
   pathOf(e: Expr, env: RustEnv): RustPath | undefined;
   discriminant(e: Expr, env: RustEnv): RustPath | undefined;
-  own(v: Val): R;
+  /** An owned value for a place of type `to`. */
+  own(v: Val, to: ValueType): R;
+  /** An argument for a parameter of type `to`. */
+  pass(v: Val, to: ValueType): R;
+  /** The value of a literal type, read as its text. */
+  read(v: Val): Val;
   bor(v: Val): R;
   str(v: Val): R;
   text(value: string): R;
@@ -92,7 +97,7 @@ export function rNumber(bits: string): R {
 export function rustExprs(
   types: RustTypes,
   source: SourceSpan,
-  call: (fn: string, args: R[], env: RustEnv) => Val,
+  call: (fn: string, args: readonly Val[], env: RustEnv) => Val,
   lookup?: (
     e: Extract<Expr, { kind: 'capOp' }>,
     env: RustEnv,
@@ -112,10 +117,25 @@ export function rustExprs(
     }
     return rStr(value);
   };
-  const own = ({ e, t, owned }: Val): R =>
-    owned || copy(t) ? e : t === 'text' ? rCall('String::from', [e]) : rMethod(e, 'clone');
+  const own = ({ e, t, owned }: Val, to: ValueType): R =>
+    types.isLiteral(to)
+      ? { kind: 'path', path: path(types.names[types.index(to)]!) }
+      : owned || copy(t)
+        ? e
+        : t === 'text'
+          ? rCall('String::from', [e])
+          : rMethod(e, 'clone');
   const bor = ({ e, t, owned }: Val): R =>
     copy(t) || !owned ? e : t === 'text' ? rMethod(e, 'as_str') : rBorrow(e);
+  const pass = (v: Val, to: ValueType): R => (types.isLiteral(to) ? own(v, to) : bor(v));
+  const read = (v: Val): Val =>
+    types.isLiteral(v.t)
+      ? {
+          e: rMethod(v.e.kind === 'unary' && v.e.op === '*' ? v.e.expr : v.e, 'as_str'),
+          t: 'text',
+          owned: false,
+        }
+      : v;
   const str = ({ e, owned }: Val): R => (owned ? rMethod(e, 'as_str') : e);
   /** A member of a place: an owned base moves it out, else it is borrowed. */
   const member = (place: R, t: ValueType, ownedBase = false): Val =>
@@ -287,7 +307,9 @@ export function rustExprs(
     return env;
   };
 
-  const expr = (e: Expr, env: RustEnv, wantOwned = false): Val => {
+  const expr = (e: Expr, env: RustEnv, wantOwned = false): Val => read(stored(e, env, wantOwned));
+  /** The value as its place holds it. */
+  const stored = (e: Expr, env: RustEnv, wantOwned: boolean): Val => {
     switch (e.kind) {
       case 'lit':
         return literal(e.value);
@@ -307,7 +329,7 @@ export function rustExprs(
       case 'call':
         return call(
           e.fn,
-          e.args.map((a) => bor(expr(a, env))),
+          e.args.map((a) => expr(a, env)),
           env
         );
       case 'unary': {
@@ -400,7 +422,9 @@ export function rustExprs(
                 path: path(`${types.names[i]}::Case${j}`),
                 items: [rIdent('p')],
               },
-              body: member(rField(rPath('p'), memberName), ft, v.owned).e,
+              body: ((value) => (v.owned ? own(value, value.t) : value.e))(
+                read(member(rField(rPath('p'), memberName), ft, v.owned))
+              ),
             };
           });
           if (possible.length < dt.cases.length) {
@@ -409,11 +433,8 @@ export function rustExprs(
               body: { kind: 'macro', path: path('unreachable'), args: [] },
             });
           }
-          return {
-            e: { kind: 'match', on: v.e, arms },
-            t: fieldType,
-            owned: copy(fieldType) || v.owned,
-          };
+          const t = types.isLiteral(fieldType) ? 'text' : fieldType;
+          return { e: { kind: 'match', on: v.e, arms }, t, owned: copy(t) || v.owned };
         }
         return v;
       }
@@ -426,15 +447,7 @@ export function rustExprs(
             path: path(types.names[i]!),
             fields: e.fields.map((f) => {
               const field = dt.fields.find((d) => d.name === f.name)!;
-              // A text-literal type has one value, its unit struct; the checked text is that.
-              const value: R =
-                types.data(field.type)?.kind === 'text-literal'
-                  ? {
-                      kind: 'struct',
-                      path: path(types.names[types.index(field.type)]!),
-                      fields: [{ name: '_p', value: { kind: 'tuple', items: [] } }],
-                    }
-                  : own(expr(f.value, env, true));
+              const value = own(expr(f.value, env, true), field.type);
               return { name: types.members[i]![dt.fields.indexOf(field)]!, value };
             }),
           },
@@ -450,15 +463,16 @@ export function rustExprs(
             e:
               e.tag === 'omitted'
                 ? { kind: 'path', path: path('None', [types.type(dt.value)]) }
-                : rCall('Some', [own(expr(e.payload, env, true))]),
+                : rCall('Some', [own(expr(e.payload, env, true), dt.value)]),
             t: e.type,
             owned: true,
           };
-        const j = (dt as Extract<typeof dt, { kind: 'tagged' }>).cases.findIndex(
-          (c) => c.tag === e.tag
-        );
+        const { cases } = dt as Extract<typeof dt, { kind: 'tagged' }>;
+        const j = cases.findIndex((c) => c.tag === e.tag);
         return {
-          e: rCall(`${types.names[i]}::Case${j}`, [own(expr(e.payload, env, true))]),
+          e: rCall(`${types.names[i]}::Case${j}`, [
+            own(expr(e.payload, env, true), cases[j]!.payload),
+          ]),
           t: e.type,
           owned: true,
         };
@@ -469,7 +483,7 @@ export function rustExprs(
             kind: 'macro',
             path: path('vec'),
             brackets: true,
-            args: e.items.map((x) => own(expr(x, env, true))),
+            args: e.items.map((x) => expr(x, env, true)).map((v) => own(v, v.t)),
           },
           t: e.type ?? 'text',
           owned: true,
@@ -478,7 +492,7 @@ export function rustExprs(
         const then = expr(e.then, narrow(e.test, true, env), wantOwned);
         const other = expr(e.else, narrow(e.test, false, env), wantOwned);
         const owned = wantOwned || then.owned || other.owned;
-        const arm = (v: Val) => ({ stmts: [], tail: owned ? own(v) : bor(v) });
+        const arm = (v: Val) => ({ stmts: [], tail: owned ? own(v, v.t) : bor(v) });
         return {
           e: { kind: 'if', cond: expr(e.test, env).e, then: arm(then), else: arm(other) },
           t: then.t,
@@ -549,5 +563,5 @@ export function rustExprs(
       }
     }
   };
-  return { expr, narrow, pathOf, discriminant, own, bor, str, text };
+  return { expr, narrow, pathOf, discriminant, own, pass, read, bor, str, text };
 }

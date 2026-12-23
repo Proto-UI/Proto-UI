@@ -444,26 +444,26 @@ test('Phase 4 (target admission & externs): host-name, backend-missing, and exte
   assert.equal(hostErr.diagnostics[0].location.file, wsHost.file('helper.ts'));
   assert.equal(hostErr.diagnostics[0].location.line, 1);
 
-  // 4b. Backend-missing on GPUI, which never reports a cancelled pointer
-  const wsCancel = tempWorkspace(t, {
-    'cancel.proto.ts': [
+  // 4b. Backend-missing on GPUI, which reports no press start
+  const wsStart = tempWorkspace(t, {
+    'start.proto.ts': [
       "import { definePrototype } from '@proto.ui/core/authoring';",
-      "export default definePrototype({ name: 'c57-cancel', setup(def) {",
-      "  def.event.on('pointer.cancel', def.action('cancel', () => undefined));",
+      "export default definePrototype({ name: 'c57-start', setup(def) {",
+      "  def.event.on('press.start', def.action('start', () => undefined));",
       "  return (view) => view.el('div');",
       '} });',
       '',
     ].join('\n'),
   });
-  const cancelJson = wsCancel.runCli(['compile', 'cancel.proto.ts', '--target', 'gpui', '--json']);
-  assert.equal(cancelJson.status, 2);
-  assert.equal(cancelJson.stdout, '');
-  assertNoStackTrace(cancelJson.stderr, 'phase 4 backend-missing --json');
-  const cancelErr = JSON.parse(cancelJson.stderr);
-  assert.equal(cancelErr.diagnostics[0].code, 'host-lowering');
-  assert.equal(cancelErr.diagnostics[0].category, 'backend-missing');
-  assert.equal(cancelErr.diagnostics[0].location.file, wsCancel.file('cancel.proto.ts'));
-  assert.equal(cancelErr.diagnostics[0].location.line, 3);
+  const startJson = wsStart.runCli(['compile', 'start.proto.ts', '--target', 'gpui', '--json']);
+  assert.equal(startJson.status, 2);
+  assert.equal(startJson.stdout, '');
+  assertNoStackTrace(startJson.stderr, 'phase 4 backend-missing --json');
+  const startErr = JSON.parse(startJson.stderr);
+  assert.equal(startErr.diagnostics[0].code, 'host-lowering');
+  assert.equal(startErr.diagnostics[0].category, 'backend-missing');
+  assert.equal(startErr.diagnostics[0].location.file, wsStart.file('start.proto.ts'));
+  assert.equal(startErr.diagnostics[0].location.line, 3);
 
   // 4c. Unbound extern on React & GPUI
   const wsExt = tempWorkspace(t, {

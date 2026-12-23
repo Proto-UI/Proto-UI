@@ -119,7 +119,7 @@ test('reused IR with a post-emission forward type reference fails like a fresh c
   );
 });
 
-test('GPUI re-emission rejects pointer.cancel after a cached press.commit on the same IR', () => {
+test('GPUI re-emission rejects press.start after a cached press.commit on the same IR', () => {
   const component = localComponent();
   const connection = (event) => ({ event, fn: 'noop', source: component.source });
   component.connections = [connection('press.commit')];
@@ -127,7 +127,7 @@ test('GPUI re-emission rejects pointer.cancel after a cached press.commit on the
   assert.match(emitted, /node\.on_click\(/);
   assert.equal(emitGpui(component), emitted);
 
-  component.connections = [connection('pointer.cancel')];
+  component.connections = [connection('press.start')];
   let reusedError;
   assert.throws(
     () => emitGpui(component),
@@ -135,7 +135,7 @@ test('GPUI re-emission rejects pointer.cancel after a cached press.commit on the
       assert.equal(error.name, 'ComponentIRDiagnostic');
       assert.equal(error.code, 'host-lowering');
       assert.equal(error.category, 'backend-missing');
-      assert.match(error.message, /The native pointer\.cancel lifecycle is not implemented\./);
+      assert.match(error.message, /The native press\.start lifecycle is not implemented\./);
       reusedError = error;
       return true;
     }

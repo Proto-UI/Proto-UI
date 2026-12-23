@@ -116,15 +116,17 @@ test('GPUI keeps ordinary setup lowercase and substring operations distinct from
 
 test('GPUI rejects event realizations it does not implement', () => {
   for (const connection of [
-    { event: 'pointer.cancel' },
     { event: 'press.start' },
+    { event: 'press.end' },
     { event: 'press.commit', scope: 'global' },
-    { event: 'key.down', scope: 'global' },
+    { event: 'press.cancel', scope: 'global' },
+    { event: 'key.up', scope: 'global' },
     { event: 'pointer.leave', scope: 'global' },
+    { event: 'pointer.cancel', scope: 'global' },
   ]) {
     const component = localComponent();
     component.connections = [{ ...connection, fn: 'noop', source: component.source }];
-    assert.throws(() => emitGpui(component), missingHost);
+    assert.throws(() => emitGpui(component), missingHost, JSON.stringify(connection));
   }
   const supported = localComponent();
   supported.connections = [{ event: 'press.commit', fn: 'noop', source: supported.source }];
@@ -132,6 +134,8 @@ test('GPUI rejects event realizations it does not implement', () => {
   for (const [event, listener] of [
     ['key.up', 'on_key_up'],
     ['pointer.down', 'on_any_mouse_down'],
+    ['press.cancel', 'press_interruption'],
+    ['pointer.cancel', 'Interruption::Dragged'],
   ]) {
     supported.connections = [{ event, fn: 'noop', source: supported.source }];
     assert.ok(emitGpui(supported).includes(listener));
@@ -140,6 +144,10 @@ test('GPUI rejects event realizations it does not implement', () => {
     supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
     assert.match(emitGpui(supported), /global_pointer_input/);
   }
+  supported.connections = [
+    { event: 'key.down', scope: 'global', fn: 'noop', source: supported.source },
+  ];
+  assert.match(emitGpui(supported), /input_boundary::global_keys/);
 
   const boundary = localComponent();
   boundary.behaviors.push({
