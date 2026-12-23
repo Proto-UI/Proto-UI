@@ -60,7 +60,7 @@ function project(t, name, compiled, source) {
     .join('\n');
   writeFileSync(
     path.join(env.dir, `test/${name}_test.dart`),
-    `import 'package:flutter/widgets.dart';\nimport 'package:flutter_test/flutter_test.dart';\n${imports}\n${source}`
+    `import 'package:flutter/semantics.dart';\nimport 'package:flutter/services.dart';\nimport 'package:flutter/widgets.dart';\nimport 'package:flutter_test/flutter_test.dart';\n${imports}\n${source}`
   );
   const run = () =>
     env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', `test/${name}_test.dart`]);
@@ -518,4 +518,170 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
   // A relation that replaces drops the one before it.
   assert.deepEqual(files['probe.dart'].match(/controlled\('.'\)/g), ["controlled('b')"]);
   project(t, 'names', files, 'void main() => testWidgets("loads", (_) async {});');
+});
+
+test('the official Tabs share one tab stop and move by arrow keys in the SDK', async (t) => {
+  // Flutter has no counterpart for these two facts, so the list and the content run without them.
+  const part = (id, from) => {
+    const file = official(`base/tabs/${id}`);
+    const text = readFileSync(file, 'utf8');
+    assert.equal(text.split(from).length, 2, `${id} states ${from}`);
+    return [file.replace(id, `__${id}_probe`), text.replace(from, '')];
+  };
+  const list = part('list', "    accessible.state('orientation', orientation);\n");
+  const content = part(
+    'content',
+    `    accessible.relation('labelledBy', {
+      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
+    });
+`
+  );
+  const run = project(
+    t,
+    'tabs',
+    compile(
+      [
+        ['TabsRoot', official('base/tabs/root')],
+        ['TabsList', list[0]],
+        ['TabsTrigger', official('base/tabs/trigger')],
+        ['TabsContent', content[0]],
+      ],
+      { sources: Object.fromEntries([list, content]) }
+    ),
+    `
+void main() {
+  late FocusNode before;
+  late FocusNode inside;
+  setUp(() {
+    before = FocusNode();
+    inside = FocusNode();
+  });
+  tearDown(() {
+    before.dispose();
+    inside.dispose();
+  });
+
+  Widget tabs({bool loop = false, bool button = false}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Column(
+      children: [
+        Focus(focusNode: before, child: const Text('before')),
+        TabsRoot(
+          defaultValue: 'b',
+          child: Column(
+            children: [
+              TabsList(
+                loop: loop,
+                a11yLabel: 'Views',
+                child: Row(
+                  children: [
+                    for (final value in ['a', 'b', 'c', 'd'])
+                      TabsTrigger(
+                        value: value,
+                        disabled: value == 'c',
+                        child: Text('tab $value'),
+                      ),
+                  ],
+                ),
+              ),
+              for (final value in ['a', 'b', 'd'])
+                TabsContent(
+                  value: value,
+                  child: button
+                      ? Focus(focusNode: inside, child: Text('panel $value'))
+                      : Text('panel $value'),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  TabsTriggerHandle tab(WidgetTester tester, String value) => tester
+      .stateList<TabsTriggerState>(find.byType(TabsTrigger))
+      .map((state) => state.handle)
+      .firstWhere((handle) => handle.value == value);
+  Future<void> start(WidgetTester tester, Widget app) async {
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    before.requestFocus();
+    await tester.pump();
+  }
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+  String focused(WidgetTester tester) => ['a', 'b', 'c', 'd']
+      .where((value) => tab(tester, value).focused)
+      .join();
+
+  testWidgets('Tab enters at the active tab and leaves to the panel', (tester) async {
+    await start(tester, tabs());
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(focused(tester), 'b');
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(focused(tester), '');
+    final panel = FocusManager.instance.primaryFocus!.context!;
+    expect(panel.findAncestorWidgetOfExactType<TabsContent>()?.value, 'b');
+  });
+  testWidgets('a panel is no tab stop while it holds one', (tester) async {
+    await start(tester, tabs(button: true));
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(inside.hasPrimaryFocus, isTrue);
+  });
+  testWidgets('arrow keys skip a disabled tab and stop at the ends', (tester) async {
+    await start(tester, tabs());
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focused(tester), 'd');
+    expect(find.text('panel d'), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focused(tester), 'd');
+    await press(tester, LogicalKeyboardKey.home);
+    expect(focused(tester), 'a');
+    await press(tester, LogicalKeyboardKey.end);
+    expect(focused(tester), 'd');
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focused(tester), 'b');
+  });
+  testWidgets('a looping list wraps around', (tester) async {
+    await start(tester, tabs(loop: true));
+    tester.state<TabsListState>(find.byType(TabsList)).handle.focusLast();
+    await tester.pumpAndSettle();
+    expect(focused(tester), 'd');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focused(tester), 'a');
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focused(tester), 'd');
+  });
+  testWidgets('a tab bar holds one named node for each tab', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await start(tester, tabs());
+    final bar = tester.getSemantics(find.bySemanticsLabel('Views'));
+    expect(bar.getSemanticsData().role, SemanticsRole.tabBar);
+    final tabs_ = <SemanticsData>[];
+    bar.visitChildren((node) {
+      tabs_.add(node.getSemanticsData());
+      return true;
+    });
+    expect([for (final data in tabs_) data.label], ['tab a', 'tab b', 'tab c', 'tab d']);
+    expect(tabs_.map((data) => data.role).toSet(), {SemanticsRole.tab});
+    final panel = find.semantics.byPredicate((node) => node.role == SemanticsRole.tabPanel);
+    expect(tabs_[1].controlsNodes, {panel.evaluate().single.identifier});
+    semantics.dispose();
+  });
+}
+`
+  );
+  if (!run) return;
+  assert.deepEqual(run.mutant('_group != null && _group!._stop != this', 'false'), [
+    'Tab enters at the active tab and leaves to the panel',
+    'a panel is no tab stop while it holds one',
+    'arrow keys skip a disabled tab and stop at the ends',
+  ]);
+  assert.deepEqual(run.mutant('!hasPrimaryFocus && traversalDescendants.isNotEmpty', 'false'), [
+    'a panel is no tab stop while it holds one',
+  ]);
+  assert.deepEqual(run.mutant('loop?.call() ?? false', 'false'), ['a looping list wraps around']);
 });
