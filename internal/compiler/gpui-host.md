@@ -1,14 +1,16 @@
-# Anatomy parts on GPUI
+# The GPUI host
 
-How GPUI registers, orders and looks up the parts of an anatomy family.
+What differs in GPUI output, by feature.
 
 ## Scope & Limits
 
-This page covers the GPUI target only. [Library coverage](library-coverage.md) covers the Web targets, Flutter and the official parts.
+This page covers the GPUI target only. [Library coverage](library-coverage.md) covers the Web targets, Flutter, root bindings and the official parts.
+
+## Anatomy parts
 
 On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
-## Order and timing
+### Order and timing
 
 Where a role is looked up, the root owns one GPUI entity with that role's parts.
 
@@ -21,7 +23,7 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
 
-## Limits
+### Limits
 
 What GPUI cannot show, or does later than the Web:
 
@@ -30,7 +32,7 @@ What GPUI cannot show, or does later than the Web:
 - If two inputs change before a frame, a waiting hook runs once, with the last values. While its view is not drawn, it does not run.
 - A child that is not a part can emit from an observer before the frame. A listener that looks up parts then reads the old order.
 
-## Private and shared families
+### Private and shared families
 
 A family is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. A private family does not see parts of other modules, even when its own lookup compiles. Every module that takes part has to get the same path. GPUI reports `host-lowering` at the source of:
 
@@ -39,3 +41,15 @@ A family is private to its module unless `emitGpui` gets a `shared` path to the 
 - a call on another part, or `focusSelf`
 - a structured state in a shared family
 - a `shared` path for a Context key, or one path for two families of a component
+
+## Names and slots
+
+A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A bare string in the slot becomes a `gpui::Text`, which reports itself.
+
+The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses.
+
+GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+
+## Types with one text value
+
+A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)

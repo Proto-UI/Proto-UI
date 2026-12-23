@@ -19,9 +19,7 @@ mod __pui_generated {
     type Sty = g::StyleRefinement;
 
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct PanelData0 {
-        _p: (),
-    }
+    pub struct PanelData0;
 
     impl PanelData0 {
         pub const fn as_str(&self) -> &'static str {
@@ -136,7 +134,7 @@ mod __pui_generated {
         }
 
         fn __pui_fn_4() -> PanelData0 {
-            String::from("Control")
+            PanelData0
         }
     }
 
@@ -155,7 +153,7 @@ mod __pui_generated {
             let mut node = g::div()
                 .id(("Panel", cx.entity_id()))
                 .role(g::Role::Heading);
-            node = node.aria_label(Str::from(Self::__pui_fn_4()));
+            node = node.aria_label(Str::from(Self::__pui_fn_4().as_str()));
             if !false {
                 node = node.track_focus(&self.focus_handle);
             }
@@ -179,7 +177,7 @@ mod __pui_generated {
             }
             self.control_label.target(
                 p::button_availability(node, disabled),
-                !Str::from(Self::__pui_fn_4()).is_empty(),
+                !Str::from(Self::__pui_fn_4().as_str()).is_empty(),
                 Some(std::rc::Rc::new(cx.listener(|view, _: &(), window, cx| {
                     if view.field_2 {
                         return;
