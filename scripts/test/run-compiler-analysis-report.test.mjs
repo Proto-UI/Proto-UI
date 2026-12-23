@@ -667,40 +667,22 @@ test('child target stays bound to the validated inode when swapped right before 
     }
     if (process.platform === 'linux') {
       assert.match(seenArgs[2], new RegExp(`^/proc/${process.pid}/fd/\\d+$`));
-      assert.equal(existsSync(pinnedMarker), false, 'deleted original entry must not be confused');
-      assert.equal(run.exitCode, 1);
-      assert.equal(run.report.status, 'failed');
-      assert.equal(run.report.passed, false);
-      assertIsoPair(run.report);
-      assert.deepEqual(run.report.summary, {
-        selected: 1,
-        pending: 0,
-        running: 0,
-        completed: 1,
-        passed: 0,
-        failed: 1,
-      });
-      const record = run.report.results[0];
-      assert.equal(record.file, targetRel);
-      assert.equal(record.status, 'failed');
-      assert.equal(record.passed, false);
-      assert.ok(Number.isInteger(record.exitCode) && record.exitCode !== 0);
-      assert.equal(record.signal, null);
-      assert.equal(record.error, null);
-      assertIsoPair(record);
     } else {
-      // Non-Linux executes the validated inode from the inherited fd and never
-      // reopens the replaced pathname.
       assert.equal(seenArgs[2], targetAbs);
-      assert.equal(existsSync(pinnedMarker), true, 'validated inode content must execute');
-      assert.equal(run.exitCode, 0);
-      assert.equal(run.report.status, 'passed');
-      assert.equal(run.report.passed, true);
-      const record = run.report.results[0];
-      assert.equal(record.status, 'passed');
-      assert.equal(record.passed, true);
-      assertIsoPair(record);
     }
+    // Both Linux and snapshot transport execute validated inode bytes from fd 3.
+    assert.equal(existsSync(pinnedMarker), true, 'validated inode content must execute from fd 3');
+    assert.equal(run.exitCode, 0);
+    assert.equal(run.report.status, 'passed');
+    assert.equal(run.report.passed, true);
+    const record = run.report.results[0];
+    assert.equal(record.file, targetRel);
+    assert.equal(record.status, 'passed');
+    assert.equal(record.passed, true);
+    assert.equal(record.exitCode, 0);
+    assert.equal(record.signal, null);
+    assert.equal(record.error, null);
+    assertIsoPair(record);
     assert.deepEqual(
       readJson(path.join(outDir, run.report.results[0].resultPath)),
       run.report.results[0]
@@ -711,7 +693,7 @@ test('child target stays bound to the validated inode when swapped right before 
   }
 });
 
-test('non-Linux post-open file swap never reopens the replaced pathname', async (t) => {
+test('cross-platform snapshot transport: post-open file swap never reopens the replaced pathname', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const outsideDir = path.join(base, 'outside-leaf-swap-dir');
@@ -797,7 +779,7 @@ test('non-Linux post-open file swap never reopens the replaced pathname', async 
   assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
 });
 
-test('non-Linux post-open ancestor swap never reopens outside helpers in relative import graph', async (t) => {
+test('cross-platform snapshot transport: post-open ancestor swap never reopens outside helpers in relative import graph', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
@@ -916,7 +898,7 @@ test('non-Linux post-open ancestor swap never reopens outside helpers in relativ
   }
 });
 
-test('non-Linux relative helper directory swapped by a sibling stays bound to pre-launch snapshot', async (t) => {
+test('cross-platform snapshot transport: relative helper directory swapped by a sibling stays bound to pre-launch snapshot', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
@@ -992,7 +974,7 @@ test('non-Linux relative helper directory swapped by a sibling stays bound to pr
   }
 });
 
-test('non-Linux relative graph serves TypeScript helpers from pre-launch snapshot on ancestor swap', async (t) => {
+test('cross-platform snapshot transport: relative graph serves TypeScript helpers from pre-launch snapshot on ancestor swap', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
@@ -1049,7 +1031,7 @@ test('non-Linux relative graph serves TypeScript helpers from pre-launch snapsho
   assertIsoPair(run.report.results[0]);
 });
 
-test('non-Linux relative module absent from pre-launch snapshot fails closed without disk fallback', async (t) => {
+test('cross-platform snapshot transport: relative module absent from pre-launch snapshot fails closed without disk fallback', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
@@ -1096,7 +1078,7 @@ test('non-Linux relative module absent from pre-launch snapshot fails closed wit
   assertIsoPair(record);
 });
 
-test('non-Linux relative import with query suffix stays bound to snapshot under directory swap', async (t) => {
+test('cross-platform snapshot transport: relative import with query suffix stays bound to snapshot under directory swap', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
@@ -1148,7 +1130,7 @@ test('non-Linux relative import with query suffix stays bound to snapshot under 
   assertIsoPair(run.report.results[0]);
 });
 
-test('non-Linux ESM relative imports do not guess extensions or index files', async (t) => {
+test('cross-platform snapshot transport: ESM relative imports do not guess extensions or index files', async (t) => {
   const cases = [
     {
       name: 'extensionless',
@@ -1220,7 +1202,7 @@ test('non-Linux ESM relative imports do not guess extensions or index files', as
   }
 });
 
-test('non-Linux .js/.ts entry format follows package.json type and native syntax detection', async (t) => {
+test('cross-platform snapshot transport: .js/.ts entry format follows package.json type and native syntax detection', async (t) => {
   const cases = [
     {
       name: 'type-commonjs .js CJS entry',
@@ -1358,7 +1340,7 @@ test('non-Linux .js/.ts entry format follows package.json type and native syntax
   }
 });
 
-test('non-Linux typeless entry format matches native Node syntax detection differential', async (t) => {
+test('cross-platform snapshot transport: typeless entry format matches native Node syntax detection differential', async (t) => {
   const templates = [
     {
       name: 'top-level-await',
@@ -1458,7 +1440,7 @@ test('non-Linux typeless entry format matches native Node syntax detection diffe
   }
 });
 
-test('non-Linux CJS preserves native require.cache, require.resolve.paths and dual-package condition', async (t) => {
+test('cross-platform snapshot transport: CJS preserves native require.cache, require.resolve.paths and dual-package condition', async (t) => {
   const variants = [
     { name: 'cjs entry .cjs', entryRel: 'packages/compiler/test/contract.cjs', fromEsm: false },
     {
@@ -1603,7 +1585,11 @@ test('non-Linux CJS preserves native require.cache, require.resolve.paths and du
         log: () => {},
       });
 
-      assert.equal(run.exitCode, 0, 'non-Linux runner must pass CJS contract');
+      assert.equal(
+        run.exitCode,
+        0,
+        'cross-platform snapshot transport: runner must pass CJS contract'
+      );
       assert.equal(
         existsSync(runnerJson) ? readFileSync(runnerJson, 'utf8') : null,
         nativeSummary,
@@ -1617,7 +1603,7 @@ test('non-Linux CJS preserves native require.cache, require.resolve.paths and du
   }
 });
 
-test('non-Linux CJS extension order and directory main match native Node', async (t) => {
+test('cross-platform snapshot transport: CJS extension order and directory main match native Node', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDir = path.join(fakeRoot, 'packages/compiler/test');
@@ -1736,7 +1722,7 @@ test('non-Linux CJS extension order and directory main match native Node', async
   assertIsoPair(run.report.results[0]);
 });
 
-test('non-Linux CJS literal percent/query/hash paths and file: require match native Node', async (t) => {
+test('cross-platform snapshot transport: CJS literal percent/query/hash paths and file: require match native Node', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const litDir = path.join(fakeRoot, 'packages/compiler/test/lit');
@@ -1853,7 +1839,7 @@ test('non-Linux CJS literal percent/query/hash paths and file: require match nat
   assert.match(uText, /MODULE_NOT_FOUND/, uText.slice(0, 1000));
 });
 
-test('non-Linux CJS Windows backslash-relative requests resolve snapshot paths', async (t) => {
+test('cross-platform snapshot transport: CJS Windows backslash-relative requests resolve snapshot paths', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const winDir = path.join(fakeRoot, 'packages/compiler/test/winrel');
@@ -1900,7 +1886,7 @@ test('non-Linux CJS Windows backslash-relative requests resolve snapshot paths',
   assert.equal(run.report.results[0].status, 'passed');
 });
 
-test('non-Linux ESM unknown extensions fail with ERR_UNKNOWN_FILE_EXTENSION like native', async (t) => {
+test('cross-platform snapshot transport: ESM unknown extensions fail with ERR_UNKNOWN_FILE_EXTENSION like native', async (t) => {
   // Helper import case
   {
     const base = makeTempDir(t);
@@ -1996,7 +1982,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
 
-Object.defineProperty(process, 'platform', { value: 'darwin' });
+// Host runtime stays real Linux; platform below selects snapshot transport flavor only.
 
 const base = process.env.BASE_DIR;
 const fakeRoot = path.join(base, 'repo');
@@ -2074,6 +2060,7 @@ try {
     root: fakeRoot,
     only,
     platform: 'darwin',
+    runtimePlatform: process.platform,
     concurrency: 1,
     outputDir: path.join(base, 'report-out'),
     log: () => {},
@@ -2159,7 +2146,7 @@ function runP1SwapScenario(t, mode) {
   return JSON.parse(line.slice('RESULT_JSON:'.length));
 }
 
-test('P1: non-Linux snapshot traversal stays bound to directory descriptors across swaps', (t) => {
+test('P1: snapshot transport traversal stays fd-bound across directory swaps (Linux procfs mechanism test)', (t) => {
   for (const mode of ['snap-lstat', 'snap-open']) {
     const r = runP1SwapScenario(t, mode);
     assert.equal(
@@ -2183,7 +2170,7 @@ test('P1: non-Linux snapshot traversal stays bound to directory descriptors acro
   }
 });
 
-test('P1: non-Linux final open binds fd 3 to validated inode across hardlink and ancestor swaps', (t) => {
+test('P1: snapshot transport final open binds fd 3 to validated inode across hardlink/ancestor swaps (Linux procfs mechanism test)', (t) => {
   for (const mode of ['final-hardlink', 'final-ancestor']) {
     const r = runP1SwapScenario(t, mode);
     assert.equal(
@@ -2708,6 +2695,708 @@ test('package scope with malformed package.json throws ERR_INVALID_PACKAGE_CONFI
   );
 });
 
+const UNSUPPORTED_RUNTIME_CODE = 'ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM';
+
+function fixtureLightningAddonSourcePath() {
+  const pnpmDir = path.join(process.cwd(), 'node_modules/.pnpm');
+  const pl = readdirSync(pnpmDir).find((d) => d.startsWith('lightningcss-linux-x64-gnu@'));
+  assert.ok(pl, 'lightningcss native package must be installed');
+  const pkgDir = path.join(pnpmDir, pl, 'node_modules/lightningcss-linux-x64-gnu');
+  const addonName = readdirSync(pkgDir).find((f) => f.endsWith('.node'));
+  return path.join(pkgDir, addonName);
+}
+
+test('runtime platform support gate fails closed on non-Linux runtime OS without spawn or artifacts', async (t) => {
+  const runnerMod = await import('./run-compiler-analysis-report.mjs');
+  assert.equal(typeof runnerMod.assertRunnerRuntimePlatformSupported, 'function');
+  assert.equal(runnerMod.assertRunnerRuntimePlatformSupported('linux'), true);
+  for (const os of ['darwin', 'win32', 'freebsd']) {
+    assert.throws(
+      () => runnerMod.assertRunnerRuntimePlatformSupported(os),
+      (err) => err && err.code === UNSUPPORTED_RUNTIME_CODE && err.message.includes(os)
+    );
+  }
+
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  mkdirSync(fakeRoot, { recursive: true });
+  writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+  const rel = 'entry.mjs';
+  const marker = path.join(base, 'must-never-run.marker');
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+      "test('never run', () => writeFileSync(" +
+      JSON.stringify(marker) +
+      ", 'ran'));\n"
+  );
+
+  const combinations = [
+    ['darwin', undefined],
+    ['win32', undefined],
+    ['darwin', 'linux'],
+    ['win32', 'linux'],
+    ['darwin', 'darwin'],
+    ['win32', 'win32'],
+  ];
+  for (let i = 0; i < combinations.length; i += 1) {
+    const [runtimePlatform, platformFlavor] = combinations[i];
+    const outDir = path.join(base, 'out-' + i);
+    let spawns = 0;
+    await assert.rejects(
+      runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        outputDir: outDir,
+        runtimePlatform,
+        ...(platformFlavor !== undefined ? { platform: platformFlavor } : {}),
+        spawnFn: (...args) => {
+          spawns += 1;
+          return spawn(...args);
+        },
+        log: () => {},
+      }),
+      (err) =>
+        err &&
+        err.code === UNSUPPORTED_RUNTIME_CODE &&
+        err.message.includes(runtimePlatform) &&
+        /no tests were executed/i.test(err.message)
+    );
+    assert.equal(spawns, 0, 'no child may be spawned on unsupported runtime OS');
+    assert.equal(existsSync(outDir), false, 'no report output directory may be created');
+    assert.equal(existsSync(marker), false, 'fixture marker must never execute');
+  }
+});
+
+test('cross-platform transport refuses missing procfs fd anchor instead of /dev/fd fallback', (t) => {
+  const base = makeTempDir(t);
+  const rel = 'sub/selected.mjs';
+  mkdirSync(path.join(base, 'sub'), { recursive: true });
+  writeFileSync(path.join(base, rel), 'export const ok = 1;\n');
+  const rootReal = realpathSync(base);
+  const baselineFds = readdirSync('/proc/self/fd').length;
+
+  // /dev/fd exists and is usable on Linux: passing a missing procSelfFdDir proves
+  // the walk fails closed rather than falling back to /dev/fd or plain paths.
+  assert.throws(
+    () =>
+      openSelectedTestTarget(base, rootReal, rel, 'Selected compiler test', {
+        platform: 'darwin',
+        procSelfFdDir: path.join(base, 'nonexistent-procfs'),
+      }),
+    (err) => err && err.code === UNSUPPORTED_RUNTIME_CODE
+  );
+  assert.equal(readdirSync('/proc/self/fd').length, baselineFds, 'no descriptors leaked');
+});
+
+test('governed native runtime acceptance follows real process.platform without overrides', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  mkdirSync(path.join(fakeRoot, 'lib'), { recursive: true });
+  writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+  writeFileSync(path.join(fakeRoot, 'lib/helper.mjs'), "export const tag = 'NATIVE_HELPER';\n");
+  const rel = 'entry.node-test.mjs';
+  const outFile = path.join(base, 'native-out.json');
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+      "import { tag } from './lib/helper.mjs';\n" +
+      "test('native acceptance', (t) => { writeFileSync(" +
+      JSON.stringify(outFile) +
+      ", JSON.stringify({ tag })); t.assert.equal(tag, 'NATIVE_HELPER'); });\n"
+  );
+
+  let spawnedArgs = null;
+  const outDir = path.join(base, 'report');
+  const outcome = await (async () => {
+    try {
+      const r = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        outputDir: outDir,
+        spawnFn: (exec, args, opts) => {
+          spawnedArgs = { args, stdio: opts.stdio };
+          return spawn(exec, args, opts);
+        },
+        log: () => {},
+      });
+      return { ok: true, r };
+    } catch (err) {
+      return { ok: false, code: err && err.code, err };
+    }
+  })();
+
+  if (process.platform === 'linux') {
+    assert.equal(outcome.ok, true, outcome.ok ? '' : String(outcome.code));
+    assert.equal(outcome.r.exitCode, 0);
+    assert.deepEqual(JSON.parse(readFileSync(outFile, 'utf8')), { tag: 'NATIVE_HELPER' });
+    assert.ok(spawnedArgs, 'native Linux run must spawn a child');
+    assert.match(spawnedArgs.args[2], /^\/proc\/\d+\/fd\/\d+$/);
+    assert.equal(spawnedArgs.args[2], '/proc/' + process.pid + '/fd/' + spawnedArgs.stdio[3]);
+    assert.ok(Number.isInteger(spawnedArgs.stdio[3]), 'entry descriptor inherited at stdio[3]');
+    assert.ok(Number.isInteger(spawnedArgs.stdio[4]), 'snapshot descriptor inherited at stdio[4]');
+  } else {
+    assert.equal(outcome.ok, false, 'non-Linux real runtime must fail closed');
+    assert.equal(outcome.code, UNSUPPORTED_RUNTIME_CODE);
+    assert.equal(spawnedArgs, null, 'no child spawned on non-Linux real runtime');
+  }
+});
+
+test(
+  'Linux native helper graph stays snapshot-bound across sibling helper swaps',
+  { skip: process.platform !== 'linux' ? 'native Linux regression' : false },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    const outsideDir = path.join(base, 'outside-native-helper');
+    mkdirSync(path.join(testDir, 'lib'), { recursive: true });
+    mkdirSync(path.join(testDir, 'lib2'), { recursive: true });
+    mkdirSync(path.join(outsideDir, 'ext-lib'), { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+
+    writeFileSync(path.join(testDir, 'lib/helper.mjs'), "export const tag = 'ORIG_HELPER_1';\n");
+    writeFileSync(path.join(testDir, 'lib2/helper2.mjs'), "export const tag = 'ORIG_HELPER_2';\n");
+    const outsideMark = path.join(outsideDir, 'outside-helper-executed.marker');
+    writeFileSync(
+      path.join(outsideDir, 'secret.mjs'),
+      "import { writeFileSync } from 'node:fs';\nwriteFileSync(" +
+        JSON.stringify(outsideMark) +
+        ", 'secret1');\nexport const tag = 'OUTSIDE_SECRET_1';\n"
+    );
+    writeFileSync(
+      path.join(outsideDir, 'ext-lib/helper2.mjs'),
+      "import { writeFileSync } from 'node:fs';\nwriteFileSync(" +
+        JSON.stringify(outsideMark) +
+        ", 'secret2');\nexport const tag = 'OUTSIDE_SECRET_2';\n"
+    );
+
+    const helperAbs = path.join(testDir, 'lib/helper.mjs');
+    const lib2Abs = path.join(testDir, 'lib2');
+    const aRel = 'packages/compiler/test/a-swap-helper.node-test.mjs';
+    const bRel = 'packages/compiler/test/b-victim-helper.node-test.mjs';
+    writeFileSync(
+      path.join(fakeRoot, aRel),
+      "import test from 'node:test';\nimport { rmSync, symlinkSync, renameSync } from 'node:fs';\n" +
+        "test('sibling swaps helpers after snapshot capture', () => {\n" +
+        '  rmSync(' +
+        JSON.stringify(helperAbs) +
+        ');\n' +
+        '  symlinkSync(' +
+        JSON.stringify(path.join(outsideDir, 'secret.mjs')) +
+        ', ' +
+        JSON.stringify(helperAbs) +
+        ');\n' +
+        '  renameSync(' +
+        JSON.stringify(lib2Abs) +
+        ', ' +
+        JSON.stringify(lib2Abs + '-moved') +
+        ');\n' +
+        '  symlinkSync(' +
+        JSON.stringify(path.join(outsideDir, 'ext-lib')) +
+        ', ' +
+        JSON.stringify(lib2Abs) +
+        ", 'dir');\n" +
+        '});\n'
+    );
+    writeFileSync(
+      path.join(fakeRoot, bRel),
+      "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+        "import { tag as t1 } from './lib/helper.mjs';\n" +
+        "import { tag as t2 } from './lib2/helper2.mjs';\n" +
+        "test('victim reads original helpers from snapshot', (t) => {\n" +
+        '  writeFileSync(process.env.RESULT_JSON, JSON.stringify({ t1, t2 }));\n' +
+        "  t.assert.equal(t1, 'ORIG_HELPER_1');\n  t.assert.equal(t2, 'ORIG_HELPER_2');\n});\n"
+    );
+
+    const resultJson = path.join(base, 'victim-helpers.json');
+    const outDir = path.join(base, 'report');
+    const spawnedTargets = [];
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [aRel, bRel],
+      concurrency: 1,
+      outputDir: outDir,
+      env: { ...compilerTestChildEnv(), RESULT_JSON: resultJson },
+      spawnFn: (exec, args, opts) => {
+        spawnedTargets.push(args[args.length - 1]);
+        return spawn(exec, args, opts);
+      },
+      log: () => {},
+    });
+
+    assert.equal(
+      lstatSync(helperAbs).isSymbolicLink(),
+      true,
+      'sibling must have swapped helper leaf'
+    );
+    assert.equal(lstatSync(lib2Abs).isSymbolicLink(), true, 'sibling must have swapped helper dir');
+    assert.equal(
+      run.exitCode,
+      0,
+      JSON.stringify(run.report.results.map((r) => [r.file, r.exitCode, r.error]))
+    );
+    assert.equal(existsSync(outsideMark), false, 'outside helper code must never execute');
+    assert.deepEqual(JSON.parse(readFileSync(resultJson, 'utf8')), {
+      t1: 'ORIG_HELPER_1',
+      t2: 'ORIG_HELPER_2',
+    });
+    assert.equal(spawnedTargets.length, 2);
+    for (const target of spawnedTargets) assert.match(target, /^\/proc\/\d+\/fd\/\d+$/);
+
+    // Negative control: native unbound node --test on the swapped graph DOES run outside code.
+    rmSync(outsideMark, { force: true });
+    const control = spawnSync(process.execPath, ['--test', path.join(fakeRoot, bRel)], {
+      cwd: fakeRoot,
+      env: { ...compilerTestChildEnv(), RESULT_JSON: path.join(base, 'native-control.json') },
+      encoding: 'utf8',
+    });
+    assert.equal(control.status, 1, control.stdout + control.stderr);
+    assert.equal(
+      existsSync(outsideMark),
+      true,
+      'native path-based control proves outside helper executes'
+    );
+  }
+);
+
+test(
+  'Linux native pre-spawn helper and ancestor swaps stay bound to snapshot fd4',
+  { skip: process.platform !== 'linux' ? 'native Linux regression' : false },
+  async (t) => {
+    for (const mode of ['leaf-helper', 'ancestor-helper']) {
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      const testDir = path.join(fakeRoot, 'packages/compiler/test');
+      const libDir = path.join(testDir, 'lib');
+      const outsideDir = path.join(base, 'outside-' + mode);
+      mkdirSync(libDir, { recursive: true });
+      mkdirSync(outsideDir, { recursive: true });
+      writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+      writeFileSync(path.join(libDir, 'helper.mjs'), "export const tag = 'ORIGINAL';\n");
+
+      const outsideMark = path.join(base, 'outside-exec.marker');
+      const entryMark = path.join(base, 'entry-val.txt');
+      writeFileSync(
+        path.join(outsideDir, 'helper.mjs'),
+        "import { writeFileSync } from 'node:fs';\nwriteFileSync(" +
+          JSON.stringify(outsideMark) +
+          ", 'outside');\nexport const tag = 'OUTSIDE';\n"
+      );
+      const rel = 'packages/compiler/test/entry-helper.node-test.mjs';
+      writeFileSync(
+        path.join(fakeRoot, rel),
+        "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+          "import { tag } from './lib/helper.mjs';\n" +
+          "test('entry helper', (t) => {\n" +
+          '  const leakedBoundKeys = Object.keys(process.env).filter((k) => k.startsWith("PUI_COMPILER_REPORT_BOUND_"));\n' +
+          '  writeFileSync(' +
+          JSON.stringify(entryMark) +
+          ', tag);\n' +
+          '  writeFileSync(process.env.RESULT_JSON, JSON.stringify({ tag, leakedBoundKeys, nodeOptions: process.env.NODE_OPTIONS || "" }));\n' +
+          '  t.assert.equal(tag, "ORIGINAL");\n  t.assert.deepEqual(leakedBoundKeys, []);\n});\n'
+      );
+
+      const resultJson = path.join(base, 'result.json');
+      let swapped = false;
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        outputDir: path.join(base, 'out'),
+        env: { ...compilerTestChildEnv(), NODE_OPTIONS: '--no-warnings', RESULT_JSON: resultJson },
+        spawnFn: (exec, args, opts) => {
+          if (!swapped) {
+            swapped = true;
+            if (mode === 'leaf-helper') {
+              rmSync(path.join(libDir, 'helper.mjs'));
+              symlinkSync(path.join(outsideDir, 'helper.mjs'), path.join(libDir, 'helper.mjs'));
+            } else {
+              renameSync(libDir, libDir + '-moved');
+              symlinkSync(outsideDir, libDir, 'dir');
+            }
+          }
+          return spawn(exec, args, opts);
+        },
+        log: () => {},
+      });
+      assert.equal(swapped, true);
+      assert.equal(run.exitCode, 0, JSON.stringify(run.report.results[0]));
+      assert.equal(existsSync(outsideMark), false, mode + ': outside helper must never execute');
+      const recorded = JSON.parse(readFileSync(resultJson, 'utf8'));
+      assert.deepEqual(recorded, {
+        tag: 'ORIGINAL',
+        leakedBoundKeys: [],
+        nodeOptions: '--no-warnings',
+      });
+    }
+  }
+);
+
+test('P1: snapshot-bound .node addons never dlopen swapped root path across leaf and ancestor swaps', async (t) => {
+  const addonSrc = fixtureLightningAddonSourcePath();
+  for (const platformFlavor of ['linux', 'darwin']) {
+    for (const mode of ['leaf', 'ancestor']) {
+      for (const kind of ['cjs', 'esm']) {
+        const tag = [platformFlavor, mode, kind].join('-');
+        const base = makeTempDir(t);
+        const fakeRoot = path.join(base, 'repo');
+        const testDir = path.join(fakeRoot, 'packages/compiler/test');
+        const helperDir = path.join(testDir, 'native-helpers');
+        const outsideDir = path.join(base, 'outside-addon');
+        mkdirSync(helperDir, { recursive: true });
+        mkdirSync(outsideDir, { recursive: true });
+        copyFileSync(addonSrc, path.join(helperDir, 'real-addon.node'));
+        writeFileSync(path.join(outsideDir, 'real-addon.node'), 'OUTSIDE_POISON_NOT_ADDON');
+        writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"commonjs"}\n');
+
+        let rel;
+        let entryCode;
+        if (kind === 'cjs') {
+          rel = 'packages/compiler/test/cjs-addon.cjs';
+          entryCode =
+            "const test = require('node:test');\nconst fs = require('node:fs');\nconst path = require('node:path');\n" +
+            "test('cjs snapshot addon', () => {\n" +
+            "  const m1 = require('./native-helpers/real-addon.node');\n" +
+            "  const m2 = require('./native-helpers/real-addon');\n" +
+            "  const rp = require.resolve('./native-helpers/real-addon.node');\n" +
+            '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify({\n' +
+            "    direct: typeof m1.transform === 'function',\n" +
+            "    cand: typeof m2.transform === 'function',\n" +
+            '    basename: path.basename(rp),\n' +
+            "    fromPrivateAddonCopy: rp.startsWith(process.env.ADDON_DIR_HINT) && path.basename(rp) === 'real-addon.node',\n" +
+            '  }));\n' +
+            '});\n';
+        } else {
+          rel = 'packages/compiler/test/esm-addon.mjs';
+          entryCode =
+            "import test from 'node:test';\nimport * as ns from './native-helpers/real-addon.node';\nimport { writeFileSync } from 'node:fs';\n" +
+            "test('esm snapshot addon', () => {\n" +
+            '  const mod = ns.default || ns;\n' +
+            "  writeFileSync(process.env.RESULT_JSON, JSON.stringify({ hasTransform: typeof mod.transform === 'function' }));\n" +
+            '});\n';
+        }
+        writeFileSync(path.join(fakeRoot, rel), entryCode);
+
+        const tmpBefore = new Set(
+          readdirSync(tmpdir()).filter((n) => n.startsWith('pui-bound-addons-'))
+        );
+        const resultJson = path.join(base, 'result.json');
+        let swapped = false;
+        const run = await runCompilerAnalysisReport({
+          root: fakeRoot,
+          only: [rel],
+          platform: platformFlavor,
+          runtimePlatform: process.platform,
+          outputDir: path.join(base, 'out'),
+          env: {
+            ...compilerTestChildEnv(),
+            RESULT_JSON: resultJson,
+            ADDON_DIR_HINT: path.join(tmpdir(), 'pui-bound-addons-'),
+          },
+          spawnFn: (exec, args, opts) => {
+            if (!swapped) {
+              swapped = true;
+              if (mode === 'leaf') {
+                rmSync(path.join(helperDir, 'real-addon.node'));
+                symlinkSync(
+                  path.join(outsideDir, 'real-addon.node'),
+                  path.join(helperDir, 'real-addon.node')
+                );
+              } else {
+                renameSync(helperDir, helperDir + '-moved');
+                symlinkSync(outsideDir, helperDir, 'dir');
+              }
+            }
+            return spawn(exec, args, opts);
+          },
+          log: () => {},
+        });
+
+        assert.equal(swapped, true, tag);
+        assert.equal(
+          run.exitCode,
+          0,
+          tag +
+            ' must load addon from snapshot bytes: ' +
+            readFileSync(path.join(run.outputDir, run.report.results[0].stderrPath), 'utf8').slice(
+              -600
+            )
+        );
+        const recorded = JSON.parse(readFileSync(resultJson, 'utf8'));
+        if (kind === 'cjs') {
+          assert.deepEqual(recorded, {
+            direct: true,
+            cand: true,
+            basename: 'real-addon.node',
+            fromPrivateAddonCopy: true,
+          });
+        } else {
+          assert.deepEqual(recorded, { hasTransform: true });
+        }
+        const tmpAfter = readdirSync(tmpdir()).filter(
+          (n) => n.startsWith('pui-bound-addons-') && !tmpBefore.has(n)
+        );
+        assert.deepEqual(tmpAfter, [], 'private addon copy dirs cleaned up after run');
+
+        // Negative control: native node --test dlopens the swapped mutable path and fails.
+        const control = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+          cwd: fakeRoot,
+          env: { ...compilerTestChildEnv(), RESULT_JSON: path.join(base, 'control.json') },
+          encoding: 'utf8',
+        });
+        assert.notEqual(control.status, 0, tag + ': native control on swapped path must fail');
+      }
+    }
+  }
+});
+
+test('P2: package parser root/name/type and UTF-8 BOM native differential (classification and package main)', async (t) => {
+  await t.test('classification packageTypeForDir native differential', async (t) => {
+    const invalidRaws = [
+      '[]',
+      '[1]',
+      'null',
+      '42',
+      '"str"',
+      'true',
+      '{"name":1,"type":"module"}',
+      '{"name":null,"type":"module"}',
+      '{"name":{}}',
+      '{"type":null}',
+      '{"type":42}',
+      '{"type":true}',
+      '{"type":[]}',
+      '{"type":{}}',
+      '﻿{"type":null}',
+      '﻿[]',
+    ];
+    for (let i = 0; i < invalidRaws.length; i += 1) {
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      const scopeDir = path.join(fakeRoot, 'packages/compiler/test/scope-case');
+      mkdirSync(scopeDir, { recursive: true });
+      writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+      writeFileSync(path.join(scopeDir, 'package.json'), invalidRaws[i]);
+      writeFileSync(path.join(scopeDir, 'mod.js'), 'export const v = 1;\n');
+      const rel = 'packages/compiler/test/entry-ok.mjs';
+      writeFileSync(path.join(fakeRoot, rel), 'export const ok = 1;\n');
+
+      const nativeProbe = spawnSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          'try { await import(' +
+            JSON.stringify('file://' + path.join(scopeDir, 'mod.js')) +
+            '); console.log("CODE:OK"); } catch (e) { console.log("CODE:" + e.code); }',
+        ],
+        { encoding: 'utf8' }
+      );
+      const nativeLine = nativeProbe.stdout
+        .trim()
+        .split('\n')
+        .find((l) => l.startsWith('CODE:'));
+      assert.ok(nativeLine, 'native probe must print CODE line: ' + nativeProbe.stderr);
+      const nativeCode = nativeLine.slice(5);
+      assert.equal(nativeCode, 'ERR_INVALID_PACKAGE_CONFIG', 'case ' + i + ' native code');
+
+      let runnerCode = null;
+      try {
+        await runCompilerAnalysisReport({
+          root: fakeRoot,
+          only: [rel],
+          platform: 'darwin',
+          outputDir: path.join(base, 'out'),
+          log: () => {},
+        });
+      } catch (err) {
+        runnerCode = err && err.code;
+      }
+      assert.equal(
+        runnerCode,
+        nativeCode,
+        'case ' + i + ' runner classification code must match native'
+      );
+    }
+
+    // Valid BOM-prefixed scope package.json loads cleanly and matches native.
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const scopeDir = path.join(fakeRoot, 'packages/compiler/test/scope-bom');
+    mkdirSync(scopeDir, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(path.join(scopeDir, 'package.json'), '﻿{"name":"bom-ok","type":"module"}');
+    writeFileSync(path.join(scopeDir, 'm.js'), 'export const v = 41;\n');
+    const rel = 'packages/compiler/test/entry-bom.mjs';
+    writeFileSync(
+      path.join(fakeRoot, rel),
+      "import test from 'node:test';\nimport { v } from './scope-bom/m.js';\nimport { writeFileSync } from 'node:fs';\n" +
+        "test('bom scope', (t) => { writeFileSync(process.env.RESULT_JSON, JSON.stringify({ v })); t.assert.equal(v, 41); });\n"
+    );
+    const nativeJson = path.join(base, 'native.json');
+    const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+      cwd: fakeRoot,
+      env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+      encoding: 'utf8',
+    });
+    assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+    const runnerJson = path.join(base, 'runner.json');
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [rel],
+      platform: 'darwin',
+      outputDir: path.join(base, 'out'),
+      env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+      log: () => {},
+    });
+    assert.equal(run.exitCode, 0);
+    assert.equal(readFileSync(runnerJson, 'utf8'), readFileSync(nativeJson, 'utf8'));
+  });
+
+  await t.test(
+    'package main readMainField native differential incl BOM and invalid shape',
+    async (t) => {
+      const rawConfigs = [
+        '{"type":null,"main":"./lib.cjs"}',
+        '{"type":42,"main":"./lib.cjs"}',
+        '{"name":1,"main":"./lib.cjs"}',
+        '{"name":null,"main":"./lib.cjs"}',
+        '{"type":true}',
+        '[]',
+        'null',
+        '﻿{"name":"bom-pkg","main":"./lib.cjs"}',
+        '{"name":"","type":"module","main":"./lib.cjs"}',
+        '{"type":"bogus","main":"./lib.cjs"}',
+      ];
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      const testDir = path.join(fakeRoot, 'packages/compiler/test');
+      const pkgRoot = path.join(testDir, 'pkgcases');
+      mkdirSync(pkgRoot, { recursive: true });
+      writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"commonjs"}\n');
+
+      const calls = [];
+      for (let i = 0; i < rawConfigs.length; i += 1) {
+        const d = path.join(pkgRoot, 'c' + i);
+        mkdirSync(d, { recursive: true });
+        writeFileSync(path.join(d, 'package.json'), rawConfigs[i]);
+        writeFileSync(path.join(d, 'lib.cjs'), "module.exports = { tag: 'LOADED_MAIN' };\n");
+        writeFileSync(path.join(d, 'index.json'), '{"tag":"DECOY_INDEX"}\n');
+        calls.push(
+          `  try { out.push('pkg${i}:' + require('./pkgcases/c${i}').tag); } catch (e) { out.push('pkg${i}:' + (e.code || 'NO_CODE')); }`
+        );
+      }
+      const rel = 'packages/compiler/test/main-cases.cjs';
+      writeFileSync(
+        path.join(fakeRoot, rel),
+        "const test = require('node:test');\nconst fs = require('node:fs');\n" +
+          "test('package main configs', () => {\n  const out = [];\n" +
+          calls.join('\n') +
+          '\n  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+      );
+
+      const nativeJson = path.join(base, 'native.json');
+      const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+        cwd: fakeRoot,
+        env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+        encoding: 'utf8',
+      });
+      assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+      const expected = readFileSync(nativeJson, 'utf8');
+      assert.deepEqual(JSON.parse(expected), [
+        'pkg0:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg1:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg2:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg3:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg4:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg5:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg6:ERR_INVALID_PACKAGE_CONFIG',
+        'pkg7:LOADED_MAIN',
+        'pkg8:LOADED_MAIN',
+        'pkg9:LOADED_MAIN',
+      ]);
+
+      const runnerJson = path.join(base, 'runner.json');
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        platform: 'darwin',
+        outputDir: path.join(base, 'out'),
+        env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+        log: () => {},
+      });
+      assert.equal(run.exitCode, 0);
+      assert.equal(readFileSync(runnerJson, 'utf8'), expected);
+    }
+  );
+});
+
+test('ESM exact snapshot directory import throws ERR_UNSUPPORTED_DIR_IMPORT matching native, strict missing/extless stay ERR_MODULE_NOT_FOUND', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDir = path.join(fakeRoot, 'packages/compiler/test');
+  mkdirSync(path.join(testDir, 'dir-mod'), { recursive: true });
+  mkdirSync(path.join(testDir, 'dir-idx'), { recursive: true });
+  mkdirSync(path.join(testDir, 'sub'), { recursive: true });
+  writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+  writeFileSync(path.join(testDir, 'dir-mod/inner.mjs'), 'export const a = 1;\n');
+  writeFileSync(path.join(testDir, 'dir-idx/index.mjs'), 'export const b = 1;\n');
+  writeFileSync(path.join(testDir, 'ext-helper.mjs'), 'export const h = 1;\n');
+
+  const specs = [
+    './dir-mod',
+    './dir-mod/',
+    './dir-idx',
+    './dir-idx/',
+    './sub/..',
+    './missing-dir',
+    './ext-helper',
+  ];
+  const rel = 'packages/compiler/test/esm-dir-codes.mjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+      "test('directory and missing codes', async () => {\n  const out = {};\n" +
+      '  const specs = ' +
+      JSON.stringify(specs) +
+      ';\n' +
+      '  for (const s of specs) { try { await import(s); out[s] = "OK"; } catch (e) { out[s] = e.code || "NO_CODE"; } }\n' +
+      '  writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+  );
+
+  const nativeJson = path.join(base, 'native.json');
+  const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+    cwd: fakeRoot,
+    env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+    encoding: 'utf8',
+  });
+  assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+  const expected = readFileSync(nativeJson, 'utf8');
+  assert.deepEqual(JSON.parse(expected), {
+    './dir-mod': 'ERR_UNSUPPORTED_DIR_IMPORT',
+    './dir-mod/': 'ERR_UNSUPPORTED_DIR_IMPORT',
+    './dir-idx': 'ERR_UNSUPPORTED_DIR_IMPORT',
+    './dir-idx/': 'ERR_UNSUPPORTED_DIR_IMPORT',
+    './sub/..': 'ERR_UNSUPPORTED_DIR_IMPORT',
+    './missing-dir': 'ERR_MODULE_NOT_FOUND',
+    './ext-helper': 'ERR_MODULE_NOT_FOUND',
+  });
+
+  for (const flavor of ['darwin', 'linux']) {
+    const runnerJson = path.join(base, 'runner-' + flavor + '.json');
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [rel],
+      platform: flavor,
+      outputDir: path.join(base, 'out-' + flavor),
+      env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+      log: () => {},
+    });
+    assert.equal(run.exitCode, 0);
+    assert.equal(readFileSync(runnerJson, 'utf8'), expected);
+  }
+});
+
 test(
   'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
   { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },
@@ -2892,12 +3581,13 @@ test('CLI preserves failure status after child output and runs sibling files to 
   assertIsoPair(failed);
 
   const failedStdout = readFileSync(path.join(outDir, failed.stdoutPath), 'utf8');
+  const failedStderr = readFileSync(path.join(outDir, failed.stderrPath), 'utf8');
+  // With --test-isolation=none (required so fd 3 and fd 4 stay bound in-process),
+  // fixture fd 1 and fd 2 writes are retained verbatim in child stdout and stderr
+  // even though process.exit(7) ends the child before a TAP summary is emitted.
   assert.ok(failedStdout.includes('FIXTURE_FAIL_STDOUT_BEFORE_EXIT'));
-  assert.ok(failedStdout.includes('FIXTURE_FAIL_STDERR_BEFORE_EXIT'));
-  const outMarker = failedStdout.indexOf('FIXTURE_FAIL_STDOUT_BEFORE_EXIT');
-  const failureSummary = failedStdout.indexOf('✖');
-  assert.ok(outMarker >= 0 && failureSummary > outMarker, 'child output precedes failure report');
-  assert.equal(typeof readFileSync(path.join(outDir, failed.stderrPath), 'utf8'), 'string');
+  assert.ok(failedStderr.includes('FIXTURE_FAIL_STDERR_BEFORE_EXIT'));
+  assert.equal(failed.exitCode, 7);
   assert.deepEqual(readJson(path.join(outDir, failed.resultPath)), failed);
 
   for (const entry of report.results.filter((item) => item.file !== failFixture)) {

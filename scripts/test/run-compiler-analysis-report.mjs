@@ -12,17 +12,18 @@
 //   child process with cwd at the repository root. A fixed-size worker pool
 //   (default concurrency 2) bounds how many files run concurrently, matching the
 //   file-level parallelism of `--test-concurrency=2`. Right before spawning each
-//   child, the selected file is re-opened with O_NOFOLLOW and its identity
-//   verified. On Linux the child receives `/proc/<runner-pid>/fd/<fd>` (kept open
-//   until child close); on non-Linux the verified descriptor is inherited as child
-//   fd 3 and a pre-launch in-root module snapshot as unlinked read-only fd 4, with
-//   a preloaded sync hook serving the entry from fd 3 and the relative import graph
-//   from snapshot bytes (--test-isolation=none) instead of reopening paths.
-//   Replacing the directory entry, an ancestor, or a relative helper directory
-//   with a symlink after validation/snapshot cannot redirect code execution.
-// - Node's test runner forwards a test file's own stdout and stderr into the child
-//   process's stdout together with its report. This runner retains the child
-//   process's stdout and stderr streams verbatim and separately per file.
+//   child, the selected file is walked and opened via /proc/self/fd directory
+//   descriptors with O_NOFOLLOW and its inode identity verified. The child inherits
+//   that descriptor as fd 3 plus a pre-launch in-root snapshot as unlinked read-only
+//   fd 4, and a preloaded sync hook serves the entry from fd 3 and relative imports
+//   from snapshot bytes (--test-isolation=none) instead of reopening paths. Snapshot
+//   .node addons are materialized from fd 4 into a private directory outside root
+//   before native dlopen. Host runtime support is Linux only; real non-Linux runtime
+//   platforms fail closed with ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM
+//   rather than falling back to path-based reopen (TOCTOU).
+// // - With --test-isolation=none (keeping fd 3 and fd 4 bound in the test process),
+//   this runner retains the child process's own stdout and stderr streams verbatim
+//   and separately per file.
 // - Every selected file runs to completion (no fail-fast skipping of siblings).
 //   Runner exit status is 0 only when all selected files pass; it is 1 when any
 //   child fails (nonzero exit, signal, spawn/log error) or on invalid arguments or
@@ -78,6 +79,7 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -92,6 +94,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const DEFAULT_GLOB = 'packages/compiler/test/*.node-test.mjs';
 export const DEFAULT_CONCURRENCY = 2;
 export const REPORT_KIND = 'compiler-analysis-report';
+export const UNSUPPORTED_PLATFORM_CODE = 'ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM';
 
 const DEFAULT_TEST_DIR = 'packages/compiler/test';
 const DEFAULT_TEST_SUFFIX = '.node-test.mjs';
@@ -109,12 +112,14 @@ export function compilerTestChildEnv(env = process.env) {
   return childEnv;
 }
 
-// Non-Linux descriptor transport: the child inherits the verified open entry file
-// as fd 3 and an unlinked read-only pre-launch module snapshot as fd 4. A data:
-// URL preload registers sync hooks that serve the entry from fd 3 and all relative
-// imports (and in-root file URLs) of bound modules from snapshot bytes via
-// positional pread. /dev/fd/<n> is avoided (on macOS it symlinks to a mutable
-// path), and relative imports never fall back to path-based nextResolve/nextLoad.
+// Descriptor-bound snapshot transport: every child inherits the verified open
+// entry file as fd 3 and an unlinked read-only pre-launch module snapshot as fd 4.
+// A data: URL preload registers sync hooks that serve the entry from fd 3 and all
+// relative imports (and in-root file URLs) of bound modules from snapshot bytes
+// via positional pread. Directory anchoring uses /proc/self/fd only (never
+// /dev/fd), and relative imports never fall back to path-based nextResolve/nextLoad.
+// Real non-Linux runtime OSes are unsupported and fail closed via
+// assertRunnerRuntimePlatformSupported before touching fds or spawning children.
 const NON_LINUX_BOUND_FD = 3;
 const NON_LINUX_SNAPSHOT_FD = 4;
 const BOUND_URL_ENV = 'PUI_COMPILER_REPORT_BOUND_URL';
@@ -123,6 +128,8 @@ const BOUND_KIND_ENV = 'PUI_COMPILER_REPORT_BOUND_KIND';
 const BOUND_ROOT_ENV = 'PUI_COMPILER_REPORT_BOUND_ROOT';
 const BOUND_CALLER_OPTIONS_ENV = 'PUI_COMPILER_REPORT_BOUND_CALLER_OPTIONS';
 const BOUND_WIN32_ENV = 'PUI_COMPILER_REPORT_BOUND_WIN32';
+const BOUND_ADDON_DIR_ENV = 'PUI_COMPILER_REPORT_BOUND_ADDON_DIR';
+const BOUND_ENTRY_REL_ENV = 'PUI_COMPILER_REPORT_BOUND_ENTRY_REL';
 
 // Format kinds shared by the snapshot writer and the child loader hook.
 const KIND_MODULE = 0;
@@ -141,6 +148,7 @@ const { containsModuleSyntax } = process.binding('contextify');
 // code from fds 3 and 4.
 const BOUND_PRELOAD_SOURCE = String.raw`
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -151,9 +159,18 @@ const cfg = {
   snapshotFd: ${NON_LINUX_SNAPSHOT_FD},
   entryKind: Number(process.env.${BOUND_KIND_ENV}),
   root: process.env.${BOUND_ROOT_ENV},
+  addonDir: process.env.${BOUND_ADDON_DIR_ENV},
+  entryRel: process.env.${BOUND_ENTRY_REL_ENV},
   isWindows: process.env.${BOUND_WIN32_ENV} === '1',
 };
 const callerOptions = process.env.${BOUND_CALLER_OPTIONS_ENV} || '';
+cfg.canonicalEntryUrl = pathToFileURL(path.join(cfg.root, ...cfg.entryRel.split('/'))).href;
+const ENTRY_URLS = new Set([
+  cfg.entryUrl,
+  cfg.canonicalEntryUrl,
+  pathToFileURL('/proc/self/fd/' + cfg.entryFd).href,
+  pathToFileURL('/proc/' + process.pid + '/fd/' + cfg.entryFd).href,
+]);
 
 function preadExact(fd, position, length) {
   const out = Buffer.allocUnsafe(length);
@@ -274,6 +291,21 @@ function packageConfigErrorChild(pkgKey) {
   return err;
 }
 
+function parseValidatedPackageJson(text) {
+  const noBom = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const parsed = JSON.parse(noBom);
+  if (
+    parsed === null ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
+    (parsed.name !== undefined && typeof parsed.name !== 'string') ||
+    (parsed.type !== undefined && typeof parsed.type !== 'string')
+  ) {
+    throw new Error('invalid package config shape');
+  }
+  return parsed;
+}
+
 function readMainField(relDir) {
   if (pkgMainCache.has(relDir)) return pkgMainCache.get(relDir);
   const pkgKey = relDir === '' ? 'package.json' : relDir + '/package.json';
@@ -283,11 +315,11 @@ function readMainField(relDir) {
     const text = preadExact(cfg.snapshotFd, entry.offset, entry.length).toString('utf8');
     let parsed;
     try {
-      parsed = JSON.parse(text);
+      parsed = parseValidatedPackageJson(text);
     } catch {
       throw packageConfigErrorChild(pkgKey);
     }
-    if (parsed && typeof parsed === 'object' && typeof parsed.main === 'string') {
+    if (typeof parsed.main === 'string') {
       main = parsed.main;
     }
   }
@@ -396,6 +428,41 @@ function cjsRequestBaseRel(parentRelDir, spec, isAbs) {
   return rel === '' ? '' : rel.split(path.sep).join('/');
 }
 
+const addonCopyCache = new Map();
+function materializeAddonFromSnapshot(relKey) {
+  if (addonCopyCache.has(relKey)) return addonCopyCache.get(relKey);
+  const entry = getIndex().get(relKey);
+  if (entry === undefined) throw new Error('Bound addon missing from snapshot: ' + relKey);
+  const bytes = preadExact(cfg.snapshotFd, entry.offset, entry.length);
+  const hash = createHash('sha256').update(relKey, 'utf8').digest('hex').slice(0, 32);
+  fs.mkdirSync(cfg.addonDir, { recursive: true, mode: 0o700 });
+  const target = path.join(cfg.addonDir, hash, path.basename(relKey));
+  fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(target, bytes, { mode: 0o400 });
+  fs.chmodSync(target, 0o400);
+  addonCopyCache.set(relKey, target);
+  return target;
+}
+
+function snapshotAddonResolution(relKey) {
+  return {
+    url: pathToFileURL(materializeAddonFromSnapshot(relKey)).href,
+    format: 'addon',
+    shortCircuit: true,
+  };
+}
+
+function isSnapshotAddonCopyPath(filePath) {
+  const rel = path.relative(cfg.addonDir, filePath);
+  return (
+    rel !== '' &&
+    rel !== '..' &&
+    !rel.startsWith('..' + path.sep) &&
+    !path.isAbsolute(rel) &&
+    path.posix.extname(rel) === '.node'
+  );
+}
+
 function moduleNotFoundError(spec) {
   const err = new Error("Cannot find module '" + spec + "'");
   err.code = 'MODULE_NOT_FOUND';
@@ -436,7 +503,19 @@ function resolve(specifier, context, nextResolve) {
   const parentRel = fileUrlRelKey(context.parentURL);
   const parentIsBound =
     context.parentURL === cfg.entryUrl ||
+    context.parentURL === cfg.canonicalEntryUrl ||
     (parentRel !== null && getIndex().has(parentRel));
+
+  if (!isRequire) {
+    const entryCandidateUrl = spec.startsWith('file:')
+      ? pathToFileURL(fileURLToPath(new URL(spec))).href
+      : path.isAbsolute(spec)
+        ? pathToFileURL(spec).href
+        : null;
+    if (entryCandidateUrl !== null && ENTRY_URLS.has(entryCandidateUrl)) {
+      return { url: cfg.canonicalEntryUrl, shortCircuit: true };
+    }
+  }
 
   if (isRequire) {
     const relSpec = isRelativeCjs(spec);
@@ -450,11 +529,8 @@ function resolve(specifier, context, nextResolve) {
       if (baseRel === null) throw moduleNotFoundError(spec);
       const found = findCjsInSnapshot(baseRel, spec);
       if (found === null) throw moduleNotFoundError(spec);
-      const foundUrl = pathToFileURL(path.join(cfg.root, ...found.split('/'))).href;
-      if (path.posix.extname(found) === '.node') {
-        return { url: foundUrl, format: 'addon', shortCircuit: true };
-      }
-      return { url: foundUrl, shortCircuit: true };
+      if (path.posix.extname(found) === '.node') return snapshotAddonResolution(found);
+      return { url: pathToFileURL(path.join(cfg.root, ...found.split('/'))).href, shortCircuit: true };
     }
     // Unbound CJS modules, bare packages and file: requests use native CJS resolution
     // (file: specifiers are never bound to snapshot and fail MODULE_NOT_FOUND).
@@ -488,10 +564,16 @@ function resolve(specifier, context, nextResolve) {
       throw new Error('Bound relative import escapes repository root: ' + spec);
     }
     if (!getIndex().has(relKey)) {
+      if (statSnapshotRel(relKey) === 1) {
+        const err = new Error('Directory import "' + spec + '" is not supported.');
+        err.code = 'ERR_UNSUPPORTED_DIR_IMPORT';
+        throw err;
+      }
       const err = new Error('Bound module missing from pre-launch snapshot: ' + spec);
       err.code = 'ERR_MODULE_NOT_FOUND';
       throw err;
     }
+    if (path.posix.extname(relKey) === '.node') return snapshotAddonResolution(relKey);
     return { url: canonicalUrl(relKey) + suffix, shortCircuit: true };
   }
   return nextResolve(spec, context);
@@ -503,12 +585,21 @@ function load(url, context, nextLoad) {
   const isFileUrl = typeof url === 'string' && url.startsWith('file:');
   const urlExt = isFileUrl ? path.posix.extname(fileURLToPath(url).split(path.sep).join('/')) : '';
   if (urlExt === '.node') {
-    // Never pass addon bytes to a JS parser: native translateAddon / CJS .node
-    // loader require source === null and dlopen the addon path themselves.
-    return { format: 'addon', source: null, shortCircuit: true };
+    // Never pass addon bytes to a JS parser and never return source:null for a
+    // mutable repository path. Snapshot addons only ever load from our private
+    // snapshot-materialized copy path (format addon, source null -> native dlopen).
+    const filePath = fileURLToPath(url);
+    if (isSnapshotAddonCopyPath(filePath)) {
+      return { format: 'addon', source: null, shortCircuit: true };
+    }
+    const boundRel = fileUrlRelKey(url);
+    if (boundRel !== null && getIndex().has(boundRel)) {
+      throw new Error('Bound addon not routed through snapshot materialization: ' + boundRel);
+    }
+    return nextLoad(url, context);
   }
 
-  if (url === cfg.entryUrl) {
+  if (url === cfg.entryUrl || url === cfg.canonicalEntryUrl) {
     const size = fs.fstatSync(cfg.entryFd).size;
     const relKey = fileUrlRelKey(url) || '';
     const kind = isRequire ? cjsKindFor(relKey, cfg.entryKind) : cfg.entryKind;
@@ -573,6 +664,7 @@ function moduleKindFor(key, data, packageTypeForDir, rootAbs) {
  * and immediately unlinked (nlink 0), so sibling children cannot open or mutate it.
  */
 function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
+  assertProcSelfFdRoot('/proc/self/fd');
   const collected = [];
   const openDirFds = new Set();
   const queue = [];
@@ -590,8 +682,11 @@ function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
       let dirents;
       try {
         dirents = readdirSync(anchor, { withFileTypes: true });
-      } catch {
-        continue;
+      } catch (err) {
+        throw new Error(
+          'Descriptor-bound snapshot readdir failed on open directory fd for ' + (relPrefix || '.'),
+          { cause: err }
+        );
       }
       for (const ent of dirents) {
         if (
@@ -665,15 +760,15 @@ function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
     while (true) {
       if (pkgRawByDir.has(cur)) {
         if (packageTypeCache.has(cur)) return packageTypeCache.get(cur);
+        const parts = cur === '' ? [] : cur.split('/');
+        const pjsonPath = path.join(rootAbs, ...parts, 'package.json');
         let parsed;
         try {
-          parsed = JSON.parse(pkgRawByDir.get(cur).toString('utf8'));
+          parsed = parseValidatedPackageJson(pkgRawByDir.get(cur).toString('utf8'));
         } catch {
-          const parts = cur === '' ? [] : cur.split('/');
-          throw packageConfigError(path.join(rootAbs, ...parts, 'package.json'));
+          throw packageConfigError(pjsonPath);
         }
-        const type =
-          parsed && (parsed.type === 'module' || parsed.type === 'commonjs') ? parsed.type : null;
+        const type = parsed.type === 'module' || parsed.type === 'commonjs' ? parsed.type : null;
         packageTypeCache.set(cur, type);
         return type;
       }
@@ -745,17 +840,25 @@ logs and per-file JSON results. Independent of PR compiler test classification
 and check:compiler-gates; leaves \`test:compiler-analysis\` unchanged (self-tests
 run through \`test:compiler-analysis:report-tests\`).
 
-Immediately before spawning each child, the selected file is re-opened with
-O_NOFOLLOW and verified to be a regular file whose identity did not change. On
-Linux the child receives /proc/<runner-pid>/fd/<fd> (held open until child close)
-rather than the swappable directory entry. On other platforms the verified
-descriptor is inherited as fd 3 and a pre-launch in-root module snapshot as
-unlinked read-only fd 4; a preloaded sync hook loads the entry from fd 3 and serves
-its relative import graph from snapshot bytes (--test-isolation=none) without
-reopening directory entries. Relative imports outside root or absent from the
-pre-launch snapshot fail closed; bare package specifiers still use Node's package
-resolver. Path or helper-directory symlink replacement after validation/snapshot
-cannot execute swapped-in outside code.
+Immediately before spawning each child, the selected file is walked and opened
+relative to open directory descriptors via /proc/self/fd with O_NOFOLLOW and its
+identity verified. Every child inherits the verified descriptor as fd 3 and an
+unlinked read-only pre-launch snapshot of in-root files as fd 4; a preloaded sync
+hook loads the entry from fd 3 and serves its relative import graph from snapshot
+bytes (--test-isolation=none) without reopening directory paths. Snapshot .node
+addons are materialized from fd 4 bytes into a private runner-owned directory
+outside the repository before native process.dlopen, never dlopened from mutable
+repository pathnames. Relative imports outside root or absent from the snapshot
+fail closed; exact snapshot directory ESM imports fail with ERR_UNSUPPORTED_DIR_IMPORT
+like native; bare package specifiers still use Node's package resolver.
+
+Supported host runtime platform: Linux only (process.platform === 'linux', which
+provides kernel fd-anchored /proc/self/fd traversal). Real non-Linux runtime
+platforms (macOS/Windows) fail closed before any selection, output directory, or
+child spawn with ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM rather than
+falling back to path-based reopen (TOCTOU). Cross-platform snapshot transport and
+win32 path-resolution self-tests run on Linux procfs and do not claim real macOS
+or Windows execution coverage.
 
 Options:
   --only <path>         Run only this test file (repeatable). Must be an existing
@@ -861,9 +964,49 @@ function sameFileIdentity(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
-const HAS_PROC_SELF_FD = existsSync('/proc/self/fd');
-function fdAnchorPath(fd) {
-  return HAS_PROC_SELF_FD ? '/proc/self/fd/' + fd : '/dev/fd/' + fd;
+function assertProcSelfFdRoot(procSelfFdDir) {
+  let ok = false;
+  try {
+    ok = statSync(procSelfFdDir).isDirectory();
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    const err = new Error(
+      'Descriptor-bound directory traversal requires a traversable procfs fd directory (missing: ' +
+        procSelfFdDir +
+        '); refusing /dev/fd and path-based TOCTOU fallbacks.'
+    );
+    err.code = UNSUPPORTED_PLATFORM_CODE;
+    throw err;
+  }
+  return procSelfFdDir;
+}
+
+function fdAnchorPath(fd, procSelfFdDir = '/proc/self/fd') {
+  return assertProcSelfFdRoot(procSelfFdDir) + '/' + fd;
+}
+
+/**
+ * Host runtime support gate. Real non-Linux OS runtimes (macOS/Windows) lack
+ * fd-relative open/directory traversal in Node public APIs; fail closed before
+ * selection, output artifacts or child spawn rather than reopening paths (TOCTOU).
+ */
+export function assertRunnerRuntimePlatformSupported(runtimePlatform = process.platform) {
+  if (runtimePlatform !== 'linux') {
+    const err = new Error(
+      'Unsupported runtime platform "' +
+        runtimePlatform +
+        '" for compiler-analysis-report: descriptor-bound traversal requires Linux /proc/self/fd ' +
+        '(Node fs has no openat on ' +
+        runtimePlatform +
+        ', macOS /dev/fd cannot resolve child paths, Windows has no fd path namespace). ' +
+        'Refusing path-based TOCTOU fallback; no tests were executed.'
+    );
+    err.code = UNSUPPORTED_PLATFORM_CODE;
+    throw err;
+  }
+  return true;
 }
 
 function packageConfigError(pjsonPath) {
@@ -872,21 +1015,42 @@ function packageConfigError(pjsonPath) {
   return err;
 }
 
+// Native Node 24 package parser: strip UTF-8 BOM; root must be a non-null, non-array
+// object; present name and type fields must be strings.
+function parseValidatedPackageJson(text) {
+  const noBom = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const parsed = JSON.parse(noBom);
+  if (
+    parsed === null ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
+    (parsed.name !== undefined && typeof parsed.name !== 'string') ||
+    (parsed.type !== undefined && typeof parsed.type !== 'string')
+  ) {
+    throw new Error('invalid package config shape');
+  }
+  return parsed;
+}
+
 /**
- * Open `file` (a normalized repo-relative path) bound to its validated inode.
- * Returns `{ fd, target }`: the caller owns `fd` and must keep it open until the
- * child has closed and then close it. `target` is passed to `node --test`:
- * `/proc/<this-pid>/fd/<fd>` on Linux (kernel-bound to the open file description
- * across child and grandchild opens), or the absolute path elsewhere (whose entry
- * bytes runCompilerAnalysisReport supplies from inherited `fd`, and whose relative
- * module graph comes from the pre-launch snapshot).
+ * Open `file` (a normalized repo-relative path) bound to its validated inode via
+ * /proc/self/fd directory-descriptor traversal with O_NOFOLLOW. Returns `{ fd, target }`:
+ * caller owns `fd` and must keep it open until the child has closed, then close it.
+ * Child code is always served from inherited fd 3 (with snapshot fd 4 for imports);
+ * `target` is `/proc/<this-pid>/fd/<fd>` on `platform === 'linux'` and the canonical
+ * root-joined path for snapshot transport tests of other resolution flavors.
  */
 export function openSelectedTestTarget(
   rootAbs,
   rootReal,
   file,
   label = 'Selected compiler test',
-  { platform = process.platform, fstatFn = fstatSync, expectedIdentity } = {}
+  {
+    platform = process.platform,
+    fstatFn = fstatSync,
+    expectedIdentity,
+    procSelfFdDir = '/proc/self/fd',
+  } = {}
 ) {
   const segments = file.split('/');
   let dirFd = null;
@@ -904,80 +1068,17 @@ export function openSelectedTestTarget(
     }
   };
   try {
-    if (platform === 'linux') {
-      // Anchor at rootReal so even rootAbs symlink components cannot redirect
-      // intermediate traversal; mirror producer-stat-inventory fd-relative walk.
-      dirFd = openDir(rootReal);
-      if (!fstatFn(dirFd).isDirectory()) {
-        throw new Error(`${label} repository root is not a directory: ${file}`);
-      }
-
-      for (let i = 0; i < segments.length; i += 1) {
-        const isLeaf = i === segments.length - 1;
-        const candidate = `/proc/self/fd/${dirFd}/${segments[i]}`;
-        let stats;
-        try {
-          stats = lstatSync(candidate);
-        } catch {
-          throw new Error(`${label} does not exist or is not a regular file: ${file}`);
-        }
-        if (stats.isSymbolicLink()) {
-          throw new Error(`${label} must not be or traverse a symbolic link: ${file}`);
-        }
-        if (isLeaf ? !stats.isFile() : !stats.isDirectory()) {
-          throw new Error(`${label} does not exist or is not a regular file: ${file}`);
-        }
-
-        if (isLeaf) {
-          try {
-            fileFd = openSync(candidate, FILE_OPEN_FLAGS);
-          } catch (err) {
-            if (err && err.code === 'ELOOP') {
-              throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
-                cause: err,
-              });
-            }
-            throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
-          }
-          const opened = fstatFn(fileFd);
-          if (!opened.isFile() || !sameFileIdentity(stats, opened)) {
-            throw new Error(`${label} changed while opening: ${file}`);
-          }
-          let real;
-          try {
-            real = realpathSync(`/proc/self/fd/${fileFd}`);
-          } catch (err) {
-            throw new Error(`${label} changed while opening: ${file}`, { cause: err });
-          }
-          if (!isInsideRoot(rootReal, path.relative(rootReal, real))) {
-            throw new Error(`${label} resolves outside the repository root: ${file}`);
-          }
-        } else {
-          const nextDirFd = openDir(candidate);
-          // Transfer ownership to dirFd before fstatFn so the outer finally
-          // closes nextDirFd even when fstatFn throws.
-          closeSync(dirFd);
-          dirFd = nextDirFd;
-          const opened = fstatFn(dirFd);
-          if (!opened.isDirectory() || !sameFileIdentity(stats, opened)) {
-            throw new Error(`${label} directory changed while opening: ${file}`);
-          }
-        }
-      }
-      closeSync(dirFd);
-      dirFd = null;
-      return { fd: fileFd, target: `/proc/${process.pid}/fd/${fileFd}` };
-    }
-
-    // Non-Linux descriptor-bound walk anchored at open directory descriptors so
+    assertProcSelfFdRoot(procSelfFdDir);
+    // Anchor every segment at an open directory descriptor via /proc/self/fd so
     // ancestor or leaf swaps after selection cannot redirect fd 3 to outside inodes.
+    // No /dev/fd fallback and no path-based reopen fallback is ever used.
     dirFd = openDir(rootReal);
     if (!fstatFn(dirFd).isDirectory()) {
       throw new Error(`${label} repository root is not a directory: ${file}`);
     }
     for (let i = 0; i < segments.length; i += 1) {
       const isLeaf = i === segments.length - 1;
-      const candidate = `${fdAnchorPath(dirFd)}/${segments[i]}`;
+      const candidate = `${fdAnchorPath(dirFd, procSelfFdDir)}/${segments[i]}`;
       let stats;
       try {
         stats = lstatSync(candidate);
@@ -1015,17 +1116,27 @@ export function openSelectedTestTarget(
         }
         let real;
         try {
-          real = realpathSync(fdAnchorPath(fileFd));
+          real = realpathSync(fdAnchorPath(fileFd, procSelfFdDir));
         } catch (err) {
           throw new Error(`${label} changed while opening: ${file}`, { cause: err });
         }
         if (!isInsideRoot(rootReal, path.relative(rootReal, real))) {
           throw new Error(`${label} resolves outside the repository root: ${file}`);
         }
-        return { fd: fileFd, target: path.join(rootAbs, ...segments) };
+        closeSync(dirFd);
+        dirFd = null;
+        return {
+          fd: fileFd,
+          target:
+            platform === 'linux'
+              ? `/proc/${process.pid}/fd/${fileFd}`
+              : path.join(rootAbs, ...segments),
+        };
       }
 
       const nextDirFd = openDir(candidate);
+      // Transfer ownership to dirFd before fstatFn so the outer finally closes
+      // nextDirFd even when fstatFn throws.
       closeSync(dirFd);
       dirFd = nextDirFd;
       const openedDir = fstatFn(dirFd);
@@ -1187,7 +1298,9 @@ export async function runCompilerAnalysisReport({
   spawnFn = spawn,
   log = (line) => console.log(line),
   platform = process.platform,
+  runtimePlatform = process.platform,
 } = {}) {
+  assertRunnerRuntimePlatformSupported(runtimePlatform);
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
     throw new Error(`concurrency must be a positive integer, got ${String(concurrency)}`);
   }
@@ -1294,20 +1407,25 @@ export async function runCompilerAnalysisReport({
   persistReport();
   for (const record of results) persistRecord(record);
 
-  // Captured once before any selected child runs, so neither a later path/ancestor
-  // swap nor a sibling test can redirect relative imports through mutable paths.
-  const selectionIdentities =
-    platform === 'linux'
-      ? null
-      : new Map(
-          selection.files.map((file) => {
-            const st = lstatSync(path.join(rootReal, ...file.split('/')));
-            return [file, { dev: st.dev, ino: st.ino }];
-          })
-        );
-  const boundSnapshot =
-    platform === 'linux' ? null : createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs);
-  const snapshotFd = boundSnapshot === null ? null : boundSnapshot.fd;
+  // Captured once before any selected child runs so neither a later path/ancestor
+  // swap nor a sibling test can redirect entry or relative imports through disk.
+  const selectionIdentities = new Map(
+    selection.files.map((file) => {
+      const st = lstatSync(path.join(rootReal, ...file.split('/')));
+      return [file, { dev: st.dev, ino: st.ino }];
+    })
+  );
+  let boundSnapshot = null;
+  let addonDir = null;
+  try {
+    boundSnapshot = createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs);
+    addonDir = mkdtempSync(path.join(tmpdir(), 'pui-bound-addons-'));
+  } catch (err) {
+    if (boundSnapshot !== null) closeSync(boundSnapshot.fd);
+    if (addonDir !== null) rmSync(addonDir, { recursive: true, force: true });
+    throw err;
+  }
+  const snapshotFd = boundSnapshot.fd;
 
   const runOne = async (index) => {
     const record = results[index];
@@ -1334,7 +1452,7 @@ export async function runCompilerAnalysisReport({
       // and files queued behind running siblings can change in between.
       bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test', {
         platform,
-        expectedIdentity: selectionIdentities ? selectionIdentities.get(record.file) : undefined,
+        expectedIdentity: selectionIdentities.get(record.file),
       });
     } catch (err) {
       outStream.end();
@@ -1356,45 +1474,43 @@ export async function runCompilerAnalysisReport({
     try {
       const args = [...NODE_TEST_ARGS, bound.target];
       const options = { cwd: rootAbs, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] };
-      if (platform !== 'linux') {
-        // Pass verified entry as child fd 3 and the unlinked read-only snapshot
-        // as child fd 4, with --test-isolation=none so tests run in this process
-        // where fds 3 and 4 are open (default process isolation spawns
-        // grandchildren carrying only fds 0-2). Preserve caller NODE_OPTIONS.
-        // Positional pread leaves fd offset untouched; kind uses snapshot's
-        // nearest package.json scope + native syntax detection rule.
-        const entrySize = fstatSync(bound.fd).size;
-        const entryBytes = Buffer.allocUnsafe(entrySize);
-        let entryRead = 0;
-        while (entryRead < entrySize) {
-          const n = readSync(bound.fd, entryBytes, entryRead, entrySize - entryRead, entryRead);
-          if (n === 0) break;
-          entryRead += n;
-        }
-        const entryKind = moduleKindFor(
-          record.file,
-          entryBytes.subarray(0, entryRead),
-          boundSnapshot.packageTypeForDir,
-          rootAbs
-        );
-        options.env = {
-          ...childEnv,
-          NODE_OPTIONS: [
-            childEnv.NODE_OPTIONS,
-            `--import=${BOUND_PRELOAD_URL}`,
-            '--test-isolation=none',
-          ]
-            .filter(Boolean)
-            .join(' '),
-          [BOUND_URL_ENV]: pathToFileURL(bound.target).href,
-          [BOUND_FD_ENV]: String(NON_LINUX_BOUND_FD),
-          [BOUND_KIND_ENV]: String(entryKind),
-          [BOUND_ROOT_ENV]: rootAbs,
-          [BOUND_CALLER_OPTIONS_ENV]: childEnv.NODE_OPTIONS || '',
-          [BOUND_WIN32_ENV]: platform === 'win32' ? '1' : '0',
-        };
-        options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
+      // Pass verified entry as child fd 3 and the unlinked read-only snapshot as
+      // child fd 4, with --test-isolation=none so tests run in this process where
+      // fds 3 and 4 are open. Preload restores caller NODE_OPTIONS and strips all
+      // PUI_COMPILER_REPORT_BOUND_* keys for nested child processes.
+      const entrySize = fstatSync(bound.fd).size;
+      const entryBytes = Buffer.allocUnsafe(entrySize);
+      let entryRead = 0;
+      while (entryRead < entrySize) {
+        const n = readSync(bound.fd, entryBytes, entryRead, entrySize - entryRead, entryRead);
+        if (n === 0) break;
+        entryRead += n;
       }
+      const entryKind = moduleKindFor(
+        record.file,
+        entryBytes.subarray(0, entryRead),
+        boundSnapshot.packageTypeForDir,
+        rootAbs
+      );
+      options.env = {
+        ...childEnv,
+        NODE_OPTIONS: [
+          childEnv.NODE_OPTIONS,
+          '--import=' + BOUND_PRELOAD_URL,
+          '--test-isolation=none',
+        ]
+          .filter(Boolean)
+          .join(' '),
+        [BOUND_URL_ENV]: pathToFileURL(bound.target).href,
+        [BOUND_FD_ENV]: String(NON_LINUX_BOUND_FD),
+        [BOUND_KIND_ENV]: String(entryKind),
+        [BOUND_ROOT_ENV]: rootAbs,
+        [BOUND_CALLER_OPTIONS_ENV]: childEnv.NODE_OPTIONS || '',
+        [BOUND_WIN32_ENV]: platform === 'win32' ? '1' : '0',
+        [BOUND_ADDON_DIR_ENV]: addonDir,
+        [BOUND_ENTRY_REL_ENV]: record.file,
+      };
+      options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
       child = spawnFn(execPath, args, options);
     } catch (err) {
       closeSync(bound.fd);
@@ -1465,7 +1581,8 @@ export async function runCompilerAnalysisReport({
       })
     );
   } finally {
-    if (snapshotFd !== null) closeSync(snapshotFd);
+    closeSync(snapshotFd);
+    rmSync(addonDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 
   report.finishedAt = new Date().toISOString();
