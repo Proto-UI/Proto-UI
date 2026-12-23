@@ -16,7 +16,7 @@ import { PROTO_TARGETS } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
+import { emitGpui, emitGpuiDeclaration } from '../src/targets/gpui.ts';
 import { emitReact, emitReactDeclaration } from '../src/targets/react.ts';
 import { emitVue2, emitVue2Declaration } from '../src/targets/vue2.ts';
 import { emitVue3, emitVue3Declaration } from '../src/targets/vue3.ts';
@@ -86,7 +86,7 @@ function directEmit(target, component, { bindings, minimumReact, trustedHostType
         trustedHostTypes,
       });
     case 'gpui':
-      return emitGpui(component, { bindings: bindings.gpui });
+      return emitGpui(component, { bindings: bindings.gpui, shared });
     case 'flutter':
       return emitFlutter(component, { bindings: bindings.flutter });
     default:
@@ -104,6 +104,8 @@ function directDeclaration(target, component, id) {
       return emitVue2Declaration(component, id);
     case 'web-components':
       return emitWebComponentsDeclaration(component, id);
+    case 'gpui':
+      return emitGpuiDeclaration(component, id);
     default:
       throw new Error(`Unexpected declaration target ${target}`);
   }
@@ -145,10 +147,12 @@ test('target-dispatch package subpath resolves to the source module without a sh
     packageModule.loadTargetDeclarationEmitter,
     sourceModule.loadTargetDeclarationEmitter
   );
+  assert.equal(packageModule.targetDeclarationModule, sourceModule.targetDeclarationModule);
   assert.equal(packageModule.targetErrorDescriptor, sourceModule.targetErrorDescriptor);
   assert.deepEqual(Object.keys(packageModule).sort(), [
     'emitTargetComponent',
     'loadTargetDeclarationEmitter',
+    'targetDeclarationModule',
     'targetErrorDescriptor',
   ]);
 });
@@ -273,11 +277,12 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
 
 test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
   const root = makeWorkspace(t);
+  const everyTarget = tabsSource.replace('targets: [', "targets: ['gpui', ");
   const {
     source,
     component: tabs,
     declarations,
-  } = produceIn(root, 'tabs.proto.ts', tabsSource, {
+  } = produceIn(root, 'tabs.proto.ts', everyTarget, {
     exportName: 'AsyncTabPanel',
   });
   const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
@@ -286,7 +291,7 @@ test('shared declarations and shared import specifiers dispatch by target throug
 
   for (const target of PROTO_TARGETS) {
     const loadDeclaration = await loadTargetDeclarationEmitter(target);
-    if (target === 'gpui' || target === 'flutter') {
+    if (target === 'flutter') {
       assert.equal(loadDeclaration, undefined, `${target} has no declaration module emitter`);
       assert.equal(
         await emitTargetComponent(target, badge, {
@@ -308,7 +313,12 @@ test('shared declarations and shared import specifiers dispatch by target throug
     }
 
     const bindings = bindingsFor(target, tabs);
-    const probeSpecifiers = new Map(ids.map((id, index) => [id, `./probe-shared-${index}`]));
+    const probeSpecifiers = new Map(
+      ids.map((id, index) => [
+        id,
+        target === 'gpui' ? `super::probe_${index}` : `./probe-shared-${index}`,
+      ])
+    );
     const forwarded = await emitTargetComponent(target, tabs, {
       bindings,
       minimumReact: '19.2',
@@ -341,7 +351,12 @@ test('shared declarations and shared import specifiers dispatch by target throug
     for (const [index, id] of ids.entries()) {
       assert.equal(unit.shared[index].text, directDeclaration(target, tabs, id));
     }
-    const emittedSpecifiers = new Map(ids.map((id, index) => [id, `./${unit.shared[index].name}`]));
+    const emittedSpecifiers = new Map(
+      ids.map((id, index) => {
+        const { name } = unit.shared[index];
+        return [id, target === 'gpui' ? `super::${name}` : `./${name}`];
+      })
+    );
     assert.equal(
       unit.text,
       directEmit(target, tabs, {
