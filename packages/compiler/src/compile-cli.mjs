@@ -13,6 +13,68 @@ import { TARGET_DESCRIPTIONS } from './target-description.ts';
 import { emitTargetSync, emitTargetWithSourceMap, hasTargetSourceMap } from './target-dispatch.ts';
 
 const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F] [--sourcemap] [--json]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
+const CATEGORY_POLICY = Object.freeze({
+  'source-invalid': Object.freeze({ severity: 'error', exitCode: 1 }),
+  'invalid-ir': Object.freeze({ severity: 'error', exitCode: 1 }),
+  'configuration': Object.freeze({ severity: 'error', exitCode: 64 }),
+  'compiler-missing': Object.freeze({ severity: 'info', exitCode: 2 }),
+  'backend-missing': Object.freeze({ severity: 'info', exitCode: 2 }),
+  'extern-unbound': Object.freeze({ severity: 'info', exitCode: 2 }),
+  'host-unavailable': Object.freeze({ severity: 'info', exitCode: 2 }),
+  'internal': Object.freeze({ severity: 'error', exitCode: 1 }),
+});
+
+const TARGET_DIAGNOSTIC_CRITERION = Object.freeze([
+  'C-COMPILER-FOUNDATION-0001-LANGUAGE',
+  'C-COMPILER-FOUNDATION-0001-DIAGNOSTICS',
+]);
+
+export function diagnosticPolicyFor(category) {
+  return CATEGORY_POLICY[category] ?? CATEGORY_POLICY.internal;
+}
+
+function exitCodeForCategories(categories) {
+  const codes = categories.map((category) => diagnosticPolicyFor(category).exitCode);
+  if (codes.includes(64)) return 64;
+  if (codes.includes(1)) return 1;
+  return 2;
+}
+
+export function componentIRDiagnosticReport(err, { target, program, cwd = process.cwd() }) {
+  const span = err.source;
+  const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
+  const located =
+    span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
+  const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+  const message =
+    located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
+  const policy = diagnosticPolicyFor(err.category);
+  const missingCapability =
+    err.category === 'compiler-missing' || err.category === 'backend-missing';
+  return {
+    diagnostic: {
+      code: err.code,
+      ruleId: 'proto/target-lowering',
+      criterion: err.criterion ? [...err.criterion] : [...TARGET_DIAGNOSTIC_CRITERION],
+      category: err.category,
+      severity: policy.severity,
+      message,
+      ...(located ? { location: located } : {}),
+      ...(span ? { span } : {}),
+      ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
+      ...(missingCapability || err.capabilityKey !== undefined
+        ? {
+            capabilityKey: err.capabilityKey ?? `target/${target}/${err.code}`,
+            trackingRef: err.trackingRef ?? null,
+          }
+        : {}),
+    },
+    exitCode: policy.exitCode,
+    located,
+    message,
+  };
+}
+
 const VALUE_FLAGS = new Set([
   '--target',
   '--project',
@@ -162,14 +224,15 @@ export async function runCompileCli(args, io = process) {
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    const policy = diagnosticPolicyFor('configuration');
     if (options.json) {
       io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.cliUsage, category: 'source-invalid', severity: 'error', message }] }, null, 2)}\n`
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.cliUsage, category: 'configuration', severity: policy.severity, message }] }, null, 2)}\n`
       );
     } else {
       io.stderr.write(`${message}\n${USAGE}`);
     }
-    return 64;
+    return policy.exitCode;
   }
 
   let program;
@@ -185,12 +248,14 @@ export async function runCompileCli(args, io = process) {
       publicName: options.name,
     });
     if (result.status === 'unavailable') {
+      const diagnostics = result.diagnostics.map((diag) => ({
+        ...diag,
+        severity: diagnosticPolicyFor(diag.category).severity,
+      }));
       if (options.json) {
-        io.stderr.write(
-          `${JSON.stringify({ status: 'error', diagnostics: result.diagnostics }, null, 2)}\n`
-        );
+        io.stderr.write(`${JSON.stringify({ status: 'error', diagnostics }, null, 2)}\n`);
       } else {
-        for (const diag of result.diagnostics) {
+        for (const diag of diagnostics) {
           const loc = diag.location
             ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
             : '';
@@ -198,7 +263,7 @@ export async function runCompileCli(args, io = process) {
           io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
         }
       }
-      return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
+      return exitCodeForCategories(diagnostics.map((diag) => diag.category));
     }
 
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
@@ -288,46 +353,25 @@ export async function runCompileCli(args, io = process) {
     return 0;
   } catch (err) {
     if (err instanceof ProtoProjectError) {
+      const policy = diagnosticPolicyFor('configuration');
       if (options.json) {
         io.stderr.write(
-          `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.projectError, category: 'source-invalid', severity: 'error', message: err.message }] }, null, 2)}\n`
+          `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.projectError, category: 'configuration', severity: policy.severity, message: err.message }] }, null, 2)}\n`
         );
       } else {
         io.stderr.write(`${err.message}\n${USAGE}`);
       }
-      return 64;
+      return policy.exitCode;
     }
     if (err instanceof ComponentIRDiagnostic) {
-      const span = err.source;
-      const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
-      const located =
-        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
-      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
-      const message =
-        located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
+      const { diagnostic, exitCode, located, message } = componentIRDiagnosticReport(err, {
+        target: options.target,
+        program,
+        cwd,
+      });
       if (options.json) {
         io.stderr.write(
-          `${JSON.stringify(
-            {
-              status: 'error',
-              diagnostics: [
-                {
-                  code: err.code,
-                  category: err.category,
-                  severity:
-                    err.category === 'source-invalid' || err.category === 'invalid-ir'
-                      ? 'error'
-                      : 'info',
-                  message,
-                  ...(located ? { location: located } : {}),
-                  ...(span ? { span } : {}),
-                  ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
-                },
-              ],
-            },
-            null,
-            2
-          )}\n`
+          `${JSON.stringify({ status: 'error', diagnostics: [diagnostic] }, null, 2)}\n`
         );
       } else {
         const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
@@ -336,24 +380,18 @@ export async function runCompileCli(args, io = process) {
           io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
         }
       }
-      if (
-        err.category === 'extern-unbound' ||
-        err.category === 'backend-missing' ||
-        err.category === 'compiler-missing'
-      ) {
-        return 2;
-      }
-      return 1;
+      return exitCode;
     }
     const message = err instanceof Error ? err.message : String(err);
+    const policy = diagnosticPolicyFor('internal');
     if (options.json) {
       io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.compileError, category: 'compiler-missing', severity: 'error', message }] }, null, 2)}\n`
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.compileError, category: 'internal', severity: policy.severity, message }] }, null, 2)}\n`
       );
     } else {
       io.stderr.write(`${message}\n`);
     }
-    return 1;
+    return policy.exitCode;
   }
 }
 

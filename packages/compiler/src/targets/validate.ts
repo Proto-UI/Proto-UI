@@ -1,6 +1,7 @@
 import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
+import type { ProtoDiagnosticCategory } from '../diagnostic-catalog.ts';
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import {
   AUTHORING_ACCESSIBLE_ROLES,
@@ -44,12 +45,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 
-export type DiagnosticCategory =
-  | 'extern-unbound'
-  | 'invalid-ir'
-  | 'source-invalid'
-  | 'backend-missing'
-  | 'compiler-missing';
+export type DiagnosticCategory = ProtoDiagnosticCategory | 'invalid-ir';
 export type DiagnosticCode = string;
 export interface ValidateOptions {
   /** Lexical scope/exit nodes are introduced by action-helper expansion. */
@@ -73,18 +69,28 @@ const DIAGNOSTIC_CATEGORIES: Readonly<Record<string, DiagnosticCategory>> = {
   'child-parent-topology': 'backend-missing',
 };
 
+export interface ComponentIRDiagnosticIdentity {
+  readonly criterion?: readonly string[];
+  readonly capabilityKey?: string;
+  readonly trackingRef?: string | null;
+}
+
 export class ComponentIRDiagnostic extends Error {
   readonly code: DiagnosticCode;
   readonly category: DiagnosticCategory;
   readonly source?: SourceSpan;
   readonly bindings: readonly string[];
+  readonly criterion?: readonly string[];
+  readonly capabilityKey?: string;
+  readonly trackingRef?: string | null;
 
   constructor(
     code: DiagnosticCode,
     source: SourceSpan | undefined,
     detail: string,
     bindings: readonly string[] = [],
-    category: DiagnosticCategory = DIAGNOSTIC_CATEGORIES[code] ?? 'invalid-ir'
+    category: DiagnosticCategory = DIAGNOSTIC_CATEGORIES[code] ?? 'invalid-ir',
+    identity: ComponentIRDiagnosticIdentity = {}
   ) {
     super(source ? `${source.file}:${source.start}-${source.end}: ${detail}` : detail);
     this.name = 'ComponentIRDiagnostic';
@@ -92,6 +98,9 @@ export class ComponentIRDiagnostic extends Error {
     this.category = category;
     this.source = source;
     this.bindings = bindings;
+    if (identity.criterion !== undefined) this.criterion = [...identity.criterion];
+    if (identity.capabilityKey !== undefined) this.capabilityKey = identity.capabilityKey;
+    if (identity.trackingRef !== undefined) this.trackingRef = identity.trackingRef;
   }
 }
 
