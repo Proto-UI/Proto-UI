@@ -25,7 +25,8 @@ const decodes = [];
 window.HTMLImageElement.prototype.decode = () =>
   new Promise((resolve, reject) => decodes.push({ resolve, reject }));
 
-// Steps. `on` is the root element of the part that acts.
+// Steps. `on` is the root element of the part that acts. `assign` sets the props of a Web
+// Component as properties of its element.
 const hover = { act: (on) => dispatchPointer(on, 'pointerenter') };
 const down = { act: (on) => dispatchPointer(on, 'pointerdown') };
 const press = { act: dispatchPressCommit };
@@ -59,6 +60,7 @@ const liveRegion = [
   { is: { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', tabindex: null } },
   {
     props: { politeness: 'assertive', atomic: false },
+    assign: true,
     is: { role: 'alert', 'aria-live': 'assertive', 'aria-atomic': 'false' },
   },
   { props: { politeness: 'polite', atomic: true }, is: { role: 'status' } },
@@ -84,10 +86,15 @@ const separator = (horizontal, vertical) => [
   { props: { decorative: false, orientation: 'horizontal' }, has: [horizontal] },
   { props: { decorative: true, orientation: 'horizontal' }, is: { role: null } },
 ];
-const scrollbar = (vertical, horizontal, corner = {}) =>
+const scrollbar = (vertical, horizontal, { has = [], ...corner } = {}) =>
   text({
     steps: [
-      { props: { orientation: 'vertical' }, has: vertical, lacks: horizontal, is: corner.vertical },
+      {
+        props: { orientation: 'vertical' },
+        has: [...has, ...vertical],
+        lacks: horizontal,
+        is: corner.vertical,
+      },
       {
         props: { orientation: 'horizontal' },
         has: horizontal,
@@ -273,7 +280,15 @@ const parts = {
   'brutalist/button/button': text({
     events: ['click'],
     steps: [
-      { has: ['bg-main', 'h-10', 'shadow-[4px_4px_0_0_#000]', 'transition-none'] },
+      {
+        has: [
+          'group/brutalist-button',
+          'bg-main',
+          'h-10',
+          'shadow-[4px_4px_0_0_#000]',
+          'transition-none',
+        ],
+      },
       { ...preferring(noPreference), has: ['transition-all'] },
       { ...hover, has: ['translate-x-1', 'shadow-none', 'hit-envelope-translate-1'] },
       { ...press, events: 1 },
@@ -402,7 +417,9 @@ const parts = {
   }),
   'brutalist/scroll-area/thumb': { steps: [{}] },
   'duostrap/scroll-area/root': text({ steps: [{}] }),
-  'duostrap/scroll-area/scrollbar': scrollbar(['w-[12px]'], ['h-[12px]', 'flex-col']),
+  'duostrap/scroll-area/scrollbar': scrollbar(['w-[12px]'], ['h-[12px]', 'flex-col'], {
+    has: ['bg-[#eee]'],
+  }),
   'duostrap/scroll-area/thumb': { steps: [{}] },
   'liquid-glass/scroll-area/root': text({ steps: [{}] }),
   'liquid-glass/scroll-area/scrollbar': scrollbar(['w-2.5'], ['h-2.5']),
@@ -591,6 +608,7 @@ const parts = {
         { has: ['flex', 'flex-col'], is: { role: 'group' } },
         {
           props: { orientation: 'vertical' },
+          assign: true,
           has: library === 'shadcn' ? [] : ['flex-row', 'items-start'],
           lacks: ['flex-col'],
         },
@@ -814,6 +832,12 @@ function readStates(handle, target, names) {
   );
 }
 
+/** Elements inside a part with no content, no style and no meaning. */
+const strays = (root) =>
+  [...root.querySelectorAll('*')]
+    .filter((el) => !el.childNodes.length && !el.closest('svg') && !el.attributes.length)
+    .map((el) => el.tagName);
+
 /** What a user of the part can observe on its root element. */
 function snapshot(root, nameOfId) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
@@ -831,7 +855,6 @@ function snapshot(root, nameOfId) {
     ),
     fit: root.style?.objectFit ?? '',
     text: root.textContent,
-    isEmpty: root.childNodes.length === 0,
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [
       el.tagName.toLowerCase(),
@@ -879,13 +902,17 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
     const seen = [];
     for (const [index, step] of steps.entries()) {
       const name = step.at ?? tree.name;
-      if (step.props && (index || step.at)) await mounted.setProps(step.props, name);
+      if (step.assign && target === 'web-components')
+        await mounted.run(() => Object.assign(mounted.handle(name), step.props));
+      else if (step.props && (index || step.at)) await mounted.setProps(step.props, name);
       if (step.act) await mounted.run(() => step.act(roots.get(name).root));
       const nodes = {};
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
       for (const [name, { root, slot }] of roots) {
+        // Only the Adapter adds plain elements of its own.
+        if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = { ...snapshot(root, nameOfId), states, ...(slot && { tag: 'host' }) };
       }
@@ -988,16 +1015,12 @@ async function compare({ targets = all, ...spec }, uses, ir) {
     const module = loadCompiled(target, ir);
     for (const name of Object.keys(uses)) components[name][target] = module[name];
     const actual = await trace(target, spec, components, states);
-    for (const [index, seen] of actual.entries()) {
-      for (const [name, node] of Object.entries(seen.nodes))
-        // The Adapter adds a plain child to some roots. A root that it leaves empty stays empty.
-        if (!expected[index].nodes[name].isEmpty) node.isEmpty = false;
+    for (const [index, seen] of actual.entries())
       assert.deepEqual(
         seen,
         withoutKnownDifferences(expected[index], target),
         `${target}, step ${index}`
       );
-    }
   }
 }
 
