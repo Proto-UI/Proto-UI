@@ -6,6 +6,8 @@ description: '支持显式层级、展开折叠、RTL 方向适配与完整键�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Tree 用于展示可展开、可单选的层级结构数据，遵循 Brutalist 的 5px 圆角、2px 黑色边框、零模糊硬阴影与 DM Sans 排版规范，并提供完整的方向键、首字符跳转与双向文字方向（LTR / RTL）导航。
 
@@ -27,23 +29,16 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ## 用法
 
-```tsx
-<BrutalistTreeRoot defaultValue="button" defaultExpandedKeys={['src', 'components']}>
-  <div className="flex items-center gap-2">
-    <BrutalistTreeToggle nodeKey="src" size="icon">
-      ▾
-    </BrutalistTreeToggle>
-    <BrutalistTreeItem nodeKey="src" textValue="src" className="flex-1">
-      src/
-    </BrutalistTreeItem>
-  </div>
-  <BrutalistTreeGroup nodeKey="src">
-    <BrutalistTreeItem nodeKey="button" parentKey="src" textValue="button.tsx">
-      button.tsx
-    </BrutalistTreeItem>
-  </BrutalistTreeGroup>
-</BrutalistTreeRoot>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree 原型与目标代码映射"
+/>
 
 ### 结构、键盘导航与 Brutalist 视觉层次
 

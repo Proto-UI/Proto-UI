@@ -7,7 +7,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEf
 export interface PanelProps {
     readonly onEarly?: (value: void) => void;
     readonly "on "?: (value: void) => void;
-    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface PanelProjection {
@@ -76,7 +76,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         }
     }), [$owner], createElement("span", {
         ref: $bindView,
-        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count,
             left: left
         })),

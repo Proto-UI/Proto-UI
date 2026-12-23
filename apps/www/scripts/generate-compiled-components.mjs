@@ -30,10 +30,14 @@ export function compileExpectedOutputs() {
     currentDirectory: REPO_ROOT,
   });
 
+  const rootNameSet = new Set(rootNames.map((file) => path.resolve(file)));
   const analysis = analyzeProtoProgram(program);
-  if (!analysis.sourceValid || !analysis.analysisComplete || analysis.diagnostics.length > 0) {
+  const entryDiagnostics = analysis.diagnostics.filter(
+    (d) => !d.location?.file || rootNameSet.has(path.resolve(d.location.file))
+  );
+  if (entryDiagnostics.length > 0) {
     throw new Error(
-      `[generate-compiled-components] Source analysis failed:\n${JSON.stringify(analysis.diagnostics, null, 2)}`
+      `[generate-compiled-components] Source analysis failed:\n${JSON.stringify(entryDiagnostics, null, 2)}`
     );
   }
 

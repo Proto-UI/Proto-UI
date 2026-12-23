@@ -62,7 +62,7 @@ const Group = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: true
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: GroupProjection) => CSSProperties>,
             default: undefined
         }
@@ -200,7 +200,7 @@ const Group = defineComponent({
             const $renderInputs_2 = $owner_2.read();
             return h("section", {
                 ref: $bindView,
-                style: readCallback(props.appearance, "Group.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
                     active: stateCell.value["st_active:1"],
                     orderChanges: stateCell.value["st_orderChanges:3"]
                 }))
@@ -233,7 +233,7 @@ const Choice = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: false
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ChoiceProjection) => CSSProperties>,
             default: undefined
         }
@@ -382,7 +382,7 @@ const Choice = defineComponent({
             return h("button", {
                 ref: $bindView_2,
                 type: "button",
-                style: readCallback(publishedProps.value!.appearance, "Choice.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.styleProjection, "Choice.styleProjection")?.(Object.freeze({
                     marks: marks.value,
                     index: index.value,
                     label: $renderInputs_3.label,

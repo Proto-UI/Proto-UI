@@ -60,7 +60,7 @@ export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
 const NestedTaggedProbe = defineComponent({
     name: "NestedTaggedProbe",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NestedTaggedProbeProjection) => CSSProperties>,
             default: undefined
         }
@@ -100,7 +100,7 @@ const NestedTaggedProbe = defineComponent({
             apply: apply
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
                 value: value(outcome.value),
                 error: error(outcome.value),
                 aliasedValue: aliasedValue(outcome.value),

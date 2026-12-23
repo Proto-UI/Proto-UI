@@ -54,7 +54,7 @@ type HTMLButtonElementView = {
 class HTMLButtonElement extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_active: boolean | undefined;
@@ -75,19 +75,19 @@ class HTMLButtonElement extends HTMLElement {
         this.#in_disabled = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        appearance: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
             this.active = $nextProps["active"] as boolean | undefined;
@@ -107,10 +107,10 @@ class HTMLButtonElement extends HTMLElement {
             this.#in_disabled = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: HTMLButtonElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -123,7 +123,7 @@ class HTMLButtonElement extends HTMLElement {
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "HTMLButtonElement.active")),
             defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "HTMLButtonElement.defaultActive"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "HTMLButtonElement.disabled"),
-            appearance: readCallback(this.#in_appearance, "HTMLButtonElement.appearance")
+            styleProjection: readCallback(this.#in_styleProjection, "HTMLButtonElement.styleProjection")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
@@ -177,7 +177,7 @@ class HTMLButtonElement extends HTMLElement {
             const $renderInputs = $owner.read();
             _root.className = "authoring-toggle";
             _root.removeAttribute("style");
-            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+            Object.assign(_root.style, $renderInputs.styleProjection?.(Object.freeze({
                 active: active($renderInputs.active, localActive),
                 disabled: $renderInputs.disabled
             })));

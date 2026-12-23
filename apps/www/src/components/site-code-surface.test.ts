@@ -111,13 +111,13 @@ describe('actual passive CodeSurface projection', () => {
     await handle.ready;
     expect(observedOwner).toBe(handle);
 
-    const paint = root.querySelector<HTMLElement>('[data-pui-style]')!;
+    const paint = root.querySelector<HTMLElement>('.site-code-surface-paint')!;
     expect(paint.style.getPropertyValue('--pui-background')).toBe(BRUTALIST_THEME.light.background);
     document.documentElement.dataset.theme = 'dark';
     await vi.waitFor(() =>
       expect(paint.style.getPropertyValue('--pui-background')).toBe(BRUTALIST_THEME.dark.background)
     );
-    expect(root.querySelector('[data-pui-style]')).toBe(paint);
+    expect(root.querySelector('.site-code-surface-paint')).toBe(paint);
   });
 
   it.each(['wc', 'react', 'vue', 'vue2'])(
@@ -141,12 +141,11 @@ describe('actual passive CodeSurface projection', () => {
       await handle.ready;
       expect(note.dataset.noteSurfaceRuntime).toBe(runtime);
       expect(note.dataset.noteSurfaceFamily).toBe('shadcn');
-      expect(note.querySelector('[data-pui-style]')?.getAttribute('data-pui-style')).toContain(
-        'rounded-lg'
-      );
-      expect(note.querySelector('[data-pui-style]')?.getAttribute('data-pui-style')).toContain(
-        'bg-background'
-      );
+      const readTokens = (el: Element | null) =>
+        el?.getAttribute('data-pui-style') || el?.className || '';
+      const initialNotePaint = note.querySelector('.site-note-surface-paint');
+      expect(readTokens(initialNotePaint)).toContain('rounded-lg');
+      expect(readTokens(initialNotePaint)).toContain('bg-background');
       expect(title.dataset.siteTypography).toBe('label');
       expect(note.textContent).toBe(source);
       expect(note.firstElementChild).toBe(title);
@@ -155,8 +154,8 @@ describe('actual passive CodeSurface projection', () => {
       expect(document.activeElement).toBe(link);
       document.documentElement.dataset.siteLibraryFamily = 'brutalist';
       await vi.waitFor(() => expect(note.dataset.noteSurfaceFamily).toBe('brutalist'));
-      const paint = note.querySelector<HTMLElement>('[data-pui-style]')!;
-      expect(paint.getAttribute('data-pui-style')).toContain('border-2');
+      const paint = note.querySelector<HTMLElement>('.site-note-surface-paint')!;
+      expect(readTokens(paint)).toContain('border-2');
       expect(paint.hasAttribute('role')).toBe(false);
       expect(paint.hasAttribute('tabindex')).toBe(false);
       document.documentElement.dataset.theme = 'dark';
@@ -189,8 +188,8 @@ describe('actual passive CodeSurface projection', () => {
       handles.push(handle);
       await handle.ready;
       expect(root.dataset.codeSurfaceRuntime).toBe(runtime);
-      const paint = root.querySelector('[data-pui-style]')!;
-      expect(paint.getAttribute('data-pui-style')).toContain('bg-muted');
+      const paint = root.querySelector('.site-code-surface-paint')!;
+      expect(paint.getAttribute('data-pui-style') || paint.className).toContain('bg-muted');
       expect(paint.hasAttribute('role')).toBe(false);
       expect(paint.hasAttribute('tabindex')).toBe(false);
       expect(root.querySelector('pre')).toBe(pre);
@@ -199,17 +198,17 @@ describe('actual passive CodeSurface projection', () => {
       expect(document.getSelection()!.toString()).toContain('const source');
       document.documentElement.dataset.siteLibraryFamily = 'brutalist';
       await vi.waitFor(() => expect(root.dataset.codeSurfaceFamily).toBe('brutalist'));
-      expect(root.querySelector('[data-pui-style]')).not.toBe(paint);
+      expect(root.querySelector('.site-code-surface-paint')).not.toBe(paint);
       expect(root.querySelector('code')).toBe(code);
       expect(document.activeElement).toBe(button);
-      const brutalistPaint = root.querySelector<HTMLElement>('[data-pui-style]')!;
+      const brutalistPaint = root.querySelector<HTMLElement>('.site-code-surface-paint')!;
       document.documentElement.dataset.theme = 'dark';
       await vi.waitFor(() =>
         expect(brutalistPaint.style.getPropertyValue('--pui-background')).toBe(
           BRUTALIST_THEME.dark.background
         )
       );
-      expect(root.querySelector('[data-pui-style]')).toBe(brutalistPaint);
+      expect(root.querySelector('.site-code-surface-paint')).toBe(brutalistPaint);
       expect(root.querySelector('code')).toBe(code);
       button.click();
       expect(click).toHaveBeenCalledTimes(1);

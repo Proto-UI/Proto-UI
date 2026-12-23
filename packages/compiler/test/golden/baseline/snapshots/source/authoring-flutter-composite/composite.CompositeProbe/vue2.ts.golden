@@ -224,7 +224,7 @@ const CompositeProbe = Vue.extend({
             type: null as unknown as PropType<boolean>,
             default: true
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -240,7 +240,7 @@ const CompositeProbe = Vue.extend({
             optA: $vm.optA,
             optB: $vm.optB,
             ok: $vm.ok,
-            appearance: $vm.appearance
+            styleProjection: $vm.styleProjection
         });
         const publishedProps = Vue.observable({
             value: $readProps()
@@ -254,7 +254,7 @@ const CompositeProbe = Vue.extend({
             optA: publishedProps.value.optA as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value.optA, "CompositeProbe.optA")),
             optB: publishedProps.value.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value.optB, "CompositeProbe.optB")),
             ok: publishedProps.value.ok as unknown === undefined ? true : readBool(publishedProps.value.ok, "CompositeProbe.ok"),
-            appearance: readCallback(publishedProps.value.appearance, "CompositeProbe.appearance")
+            styleProjection: readCallback(publishedProps.value.styleProjection, "CompositeProbe.styleProjection")
         }), ($before, $after) => {
             if ($before.gate.kind !== $after.gate.kind)
                 throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
@@ -308,7 +308,7 @@ const CompositeProbe = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: $renderInputs.appearance?.(Object.freeze({
+                        style: $renderInputs.styleProjection?.(Object.freeze({
                             summary: summary($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
                             banner: banner($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"]),
                             sameChip: sameChip($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),

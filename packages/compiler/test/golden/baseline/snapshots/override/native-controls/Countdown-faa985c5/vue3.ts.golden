@@ -22,7 +22,7 @@ export interface CountdownHandle extends CountdownProjection {
 const Countdown = defineComponent({
     name: "Countdown",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CountdownProjection) => CSSProperties>,
             default: undefined
         }
@@ -151,7 +151,7 @@ const Countdown = defineComponent({
             stop: stop
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "Countdown.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
                 remaining: stateCell.value["st_remaining:1"],
                 fired: stateCell.value["st_fired:5"],
                 status: stateCell.value["st_status:7"]

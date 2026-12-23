@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,24 +28,16 @@ Liquid Glass Checkbox is currently available from workspace source. Import `chec
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassCheckboxIndicator,
-  LiquidGlassCheckboxRoot,
-  LiquidGlassLabelRoot,
-} from '@proto.ui/prototypes-liquid-glass';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <div className="flex items-center gap-3">
-      <LiquidGlassCheckboxRoot defaultChecked>
-        <LiquidGlassCheckboxIndicator />
-      </LiquidGlassCheckboxRoot>
-      <LiquidGlassLabelRoot>Subscribe to release notes</LiquidGlassLabelRoot>
-    </div>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/checkbox')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Checkbox prototype-to-target code mapping"
+/>
 
 ### Material hierarchy and accessibility
 

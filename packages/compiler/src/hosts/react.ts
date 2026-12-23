@@ -2,6 +2,7 @@
 import ts from 'typescript';
 import type {
   LocalHost,
+  DeclarationBinding,
   LocalHostContext,
   NativeContextRead,
   NativeContextProvider,
@@ -53,10 +54,63 @@ export function reactInputState(
   );
 }
 
+export const reactDeclarations: DeclarationBinding = ({ names, imports, declarations }) => ({
+  contextKey(key, value, imported) {
+    const local = imported ?? names.take(key.binding.name);
+    if (!imported) {
+      const identity = names.take(`${local}Id`),
+        native = id(imports.add('@proto.ui/compiler/support/react', 'createNativeContext'));
+      declarations.push(
+        variable(identity, f.createCallExpression(id('Symbol'), undefined, [])),
+        variable(
+          local,
+          f.createCallExpression(
+            native,
+            [value.type(), f.createTypeQueryNode(id(identity))],
+            [id(identity), f.createStringLiteral(key.debugName), value.check(), value.same()]
+          )
+        )
+      );
+    }
+    if (key.exportName)
+      declarations.push(
+        f.createExportDeclaration(
+          undefined,
+          false,
+          f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
+        )
+      );
+    return id(local);
+  },
+  family(table, channel, imported) {
+    if (imported) return id(channel);
+    const domain = id(
+      imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+    );
+    declarations.push(
+      variable(
+        channel,
+        f.createCallExpression(
+          id(imports.add('react', 'createContext')),
+          [
+            f.createUnionTypeNode([
+              f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+              f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+            ]),
+          ],
+          [id('undefined')]
+        )
+      )
+    );
+    return id(channel);
+  },
+});
+
 export function reactLocalBinding(
   {
     names,
     imports,
+    declarations,
     localName,
     propsName,
     props,
@@ -95,7 +149,7 @@ export function reactLocalBinding(
         : id(imports.add('@proto.ui/compiler/support/values', 'readCallback'))
     );
   }
-  const contextDeclarations: ts.Statement[] = [];
+  const declare = reactDeclarations({ names, imports, declarations });
   return {
     inputAbsence: 'own-property',
     hasOwnInput(name) {
@@ -114,31 +168,7 @@ export function reactLocalBinding(
         f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
       );
     },
-    contextKey(key, type, check, same) {
-      const local = names.take(key.binding.name),
-        identity = names.take(`${local}Id`),
-        native = id(imports.add('@proto.ui/compiler/support/react', 'createNativeContext'));
-      contextDeclarations.push(
-        variable(identity, f.createCallExpression(id('Symbol'), undefined, [])),
-        variable(
-          local,
-          f.createCallExpression(
-            native,
-            [type, f.createTypeQueryNode(id(identity))],
-            [id(identity), f.createStringLiteral(key.debugName), check, same]
-          )
-        )
-      );
-      if (key.exportName)
-        contextDeclarations.push(
-          f.createExportDeclaration(
-            undefined,
-            false,
-            f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
-          )
-        );
-      return id(local);
-    },
+    contextKey: declare.contextKey,
     contextRead(key, _type, _debugName, origin, optional): NativeContextRead {
       const snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
       if (optional) {
@@ -172,9 +202,9 @@ export function reactLocalBinding(
         },
       };
     },
-    appearance(type, origin) {
+    styleProjection(type, origin) {
       return callback(
-        'appearance',
+        'styleProjection',
         origin,
         [param('projection', type)],
         f.createTypeReferenceNode(react('CSSProperties', true))
@@ -414,27 +444,7 @@ export function reactLocalBinding(
       ]);
     },
     anatomy: {
-      family(table, channel) {
-        const domain = id(
-          imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
-        );
-        contextDeclarations.push(
-          variable(
-            channel,
-            f.createCallExpression(
-              react('createContext'),
-              [
-                f.createUnionTypeNode([
-                  f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
-                  f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
-                ]),
-              ],
-              [id('undefined')]
-            )
-          )
-        );
-        return id(channel);
-      },
+      family: declare.family,
       bind(channel, participant, hint) {
         const injected = names.take(hint);
         return [
@@ -490,7 +500,6 @@ export function reactLocalBinding(
     },
     declarations() {
       return [
-        ...contextDeclarations,
         f.createInterfaceDeclaration(
           [f.createModifier(ts.SyntaxKind.ExportKeyword)],
           propsName,

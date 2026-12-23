@@ -4,13 +4,38 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import type { Prototype } from '@proto.ui/core';
 import { getPreviewWcName } from './wc-name';
 import { BaseAsyncRegionRoot } from '../../generated/compiled/wc/base-async-region-root';
+import { BaseImageRoot } from '../../generated/compiled/wc/base-image-root';
+import { BaseLabelRoot } from '../../generated/compiled/wc/base-label-root';
+import { BaseSeparatorRoot } from '../../generated/compiled/wc/base-separator-root';
 import { BaseSurfaceRoot } from '../../generated/compiled/wc/base-surface-root';
+import { BaseTextRoot } from '../../generated/compiled/wc/base-text-root';
 import { BaseToggle } from '../../generated/compiled/wc/base-toggle';
+import { BrutalistAsyncRegionRoot } from '../../generated/compiled/wc/brutalist-async-region-root';
+import { BrutalistBadgeRoot } from '../../generated/compiled/wc/brutalist-badge-root';
+import { BrutalistCardContent } from '../../generated/compiled/wc/brutalist-card-content';
+import { BrutalistCardFooter } from '../../generated/compiled/wc/brutalist-card-footer';
+import { BrutalistCardHeader } from '../../generated/compiled/wc/brutalist-card-header';
+import { BrutalistCardRoot } from '../../generated/compiled/wc/brutalist-card-root';
+import { BrutalistLabelRoot } from '../../generated/compiled/wc/brutalist-label-root';
 import { BrutalistLiveRegionRoot } from '../../generated/compiled/wc/brutalist-live-region-root';
+import { BrutalistSkeletonRoot } from '../../generated/compiled/wc/brutalist-skeleton-root';
+import { BrutalistSpinnerRoot } from '../../generated/compiled/wc/brutalist-spinner-root';
+import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
 import { BrutalistToggle } from '../../generated/compiled/wc/brutalist-toggle';
+import { DuostrapAsyncRegionRoot } from '../../generated/compiled/wc/duostrap-async-region-root';
 import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
+import { DuostrapSurfaceRoot } from '../../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapToggle } from '../../generated/compiled/wc/duostrap-toggle';
+import { LiquidGlassAsyncRegionRoot } from '../../generated/compiled/wc/liquid-glass-async-region-root';
 import { LiquidGlassLabelRoot } from '../../generated/compiled/wc/liquid-glass-label-root';
 import { LiquidGlassLiveRegionRoot } from '../../generated/compiled/wc/liquid-glass-live-region-root';
+import { ShadcnAsyncRegionRoot } from '../../generated/compiled/wc/shadcn-async-region-root';
+import { ShadcnCardContent } from '../../generated/compiled/wc/shadcn-card-content';
+import { ShadcnCardFooter } from '../../generated/compiled/wc/shadcn-card-footer';
+import { ShadcnCardHeader } from '../../generated/compiled/wc/shadcn-card-header';
+import { ShadcnSurfaceRoot } from '../../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnToggle } from '../../generated/compiled/wc/shadcn-toggle';
 import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
 import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
 import { LucideCheckIcon } from '../../generated/compiled/wc/lucide-check-icon';
@@ -44,9 +69,50 @@ const BASE_SURFACE_PROP_KEYS = [
   'current',
 ] as const;
 const BRUTALIST_TOGGLE_PROP_KEYS = [...BASE_TOGGLE_PROP_KEYS, 'variant', 'size'] as const;
+const DUOSTRAP_TOGGLE_PROP_KEYS = [...BASE_TOGGLE_PROP_KEYS, 'variant', 'size'] as const;
+const SHADCN_TOGGLE_PROP_KEYS = [
+  ...BASE_TOGGLE_PROP_KEYS,
+  'variant',
+  'size',
+  'styleProfile',
+] as const;
+const SHADCN_SURFACE_PROP_KEYS = [...BASE_SURFACE_PROP_KEYS, 'actionProfile'] as const;
+const DUOSTRAP_SURFACE_PROP_KEYS = [
+  ...BASE_SURFACE_PROP_KEYS,
+  'actionProfile',
+  'colorContext',
+] as const;
+const TEXT_PROP_KEYS = [
+  'size',
+  'tone',
+  'weight',
+  'font',
+  'leading',
+  'tracking',
+  'emphasis',
+  'decoration',
+] as const;
 const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
 const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
+const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
+const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
+const BADGE_PROP_KEYS = ['tone'] as const;
+const CARD_ROOT_PROP_KEYS = ['size'] as const;
+const CARD_DIVIDER_PROP_KEYS = ['divider'] as const;
+const SHADCN_CARD_DIVIDER_PROP_KEYS = ['divider', 'styleProfile'] as const;
+const SHADCN_CARD_CONTENT_PROP_KEYS = ['styleProfile'] as const;
+const SPINNER_PROP_KEYS = ['size'] as const;
+const EMPTY_PROP_KEYS = [] as const;
+const TOGGLE_EXPOSE_READ_KEYS = [
+  'active',
+  'disabled',
+  'hovered',
+  'focused',
+  'focusVisible',
+  'pressed',
+] as const;
+const TOGGLE_EXPOSE_METHODS = ['focusSelf'] as const;
 
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
@@ -69,13 +135,13 @@ const iconEntry = (ctor: CustomElementConstructor): CompiledWcRegistration => ({
  * instead of executing through @proto.ui/adapter-web-component + @proto.ui/runtime.
  */
 const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
-  // Interactive stateful & passive Base prototypes (Slice 1b)
+  // Interactive stateful, passive & media Base prototypes (Slice 1b & 2A)
   'base-toggle': {
     ctor: BaseToggle,
     propKeys: BASE_TOGGLE_PROP_KEYS,
     defaultDisplay: 'inline-block',
-    exposeReadKeys: ['active', 'disabled', 'hovered', 'focused', 'focusVisible', 'pressed'],
-    exposeMethods: ['focusSelf'],
+    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
+    exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
   'base-async-region-root': {
     ctor: BaseAsyncRegionRoot,
@@ -89,17 +155,100 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     propKeys: BASE_SURFACE_PROP_KEYS,
     defaultDisplay: 'block',
   },
+  'base-text-root': {
+    ctor: BaseTextRoot,
+    propKeys: TEXT_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'base-label-root': {
+    ctor: BaseLabelRoot,
+    propKeys: BASE_LABEL_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    supportsAssociations: true,
+  },
+  'base-separator-root': {
+    ctor: BaseSeparatorRoot,
+    propKeys: SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'base-image-root': {
+    ctor: BaseImageRoot,
+    propKeys: IMAGE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['source', 'loadingStatus', 'fit'],
+  },
 
-  // Live styled interactive control (Slice 1c)
+  // Live styled toggles across all 4 families (Slice 1c & 2A)
+  'shadcn-toggle': {
+    ctor: ShadcnToggle,
+    propKeys: SHADCN_TOGGLE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
+    exposeMethods: TOGGLE_EXPOSE_METHODS,
+  },
   'brutalist-toggle': {
     ctor: BrutalistToggle,
     propKeys: BRUTALIST_TOGGLE_PROP_KEYS,
     defaultDisplay: 'inline-block',
-    exposeReadKeys: ['active', 'disabled', 'hovered', 'focused', 'focusVisible', 'pressed'],
-    exposeMethods: ['focusSelf'],
+    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
+    exposeMethods: TOGGLE_EXPOSE_METHODS,
+  },
+  'duostrap-toggle': {
+    ctor: DuostrapToggle,
+    propKeys: DUOSTRAP_TOGGLE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
+    exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
 
-  // Live styled live-region roots (Slice 1d)
+  // Live styled surfaces & async-region roots (Slice 2A)
+  'shadcn-surface-root': {
+    ctor: ShadcnSurfaceRoot,
+    propKeys: SHADCN_SURFACE_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-surface-root': {
+    ctor: BrutalistSurfaceRoot,
+    propKeys: BASE_SURFACE_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'duostrap-surface-root': {
+    ctor: DuostrapSurfaceRoot,
+    propKeys: DUOSTRAP_SURFACE_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'shadcn-async-region-root': {
+    ctor: ShadcnAsyncRegionRoot,
+    propKeys: BASE_ASYNC_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['busy'],
+  },
+  'brutalist-async-region-root': {
+    ctor: BrutalistAsyncRegionRoot,
+    propKeys: BASE_ASYNC_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['busy'],
+  },
+  'duostrap-async-region-root': {
+    ctor: DuostrapAsyncRegionRoot,
+    propKeys: BASE_ASYNC_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['busy'],
+  },
+  'liquid-glass-async-region-root': {
+    ctor: LiquidGlassAsyncRegionRoot,
+    propKeys: BASE_ASYNC_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['busy'],
+  },
+
+  // Live styled text, live-region & control label roots (Slice 1d & 2A)
+  'brutalist-text-root': {
+    ctor: BrutalistTextRoot,
+    propKeys: TEXT_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
   'brutalist-live-region-root': {
     ctor: BrutalistLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
@@ -110,8 +259,12 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     propKeys: LIVE_REGION_PROP_KEYS,
     defaultDisplay: 'block',
   },
-
-  // Live styled control labels with native instanceAssociations interop (Slice 1d)
+  'brutalist-label-root': {
+    ctor: BrutalistLabelRoot,
+    propKeys: BASE_LABEL_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    supportsAssociations: true,
+  },
   'duostrap-label-root': {
     ctor: DuostrapLabelRoot,
     propKeys: BASE_LABEL_PROP_KEYS,
@@ -123,6 +276,58 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     propKeys: LIQUID_GLASS_LABEL_PROP_KEYS,
     defaultDisplay: 'inline-block',
     supportsAssociations: true,
+  },
+
+  // Live Brutalist Badge, Card (4/4), Skeleton, Spinner & Shadcn Card parts (Slice 2A)
+  'brutalist-badge-root': {
+    ctor: BrutalistBadgeRoot,
+    propKeys: BADGE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'brutalist-card-root': {
+    ctor: BrutalistCardRoot,
+    propKeys: CARD_ROOT_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-card-header': {
+    ctor: BrutalistCardHeader,
+    propKeys: CARD_DIVIDER_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-card-content': {
+    ctor: BrutalistCardContent,
+    propKeys: EMPTY_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-card-footer': {
+    ctor: BrutalistCardFooter,
+    propKeys: CARD_DIVIDER_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-skeleton-root': {
+    ctor: BrutalistSkeletonRoot,
+    propKeys: EMPTY_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'brutalist-spinner-root': {
+    ctor: BrutalistSpinnerRoot,
+    propKeys: SPINNER_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'shadcn-card-header': {
+    ctor: ShadcnCardHeader,
+    propKeys: SHADCN_CARD_DIVIDER_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'shadcn-card-content': {
+    ctor: ShadcnCardContent,
+    propKeys: SHADCN_CARD_CONTENT_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'shadcn-card-footer': {
+    ctor: ShadcnCardFooter,
+    propKeys: SHADCN_CARD_DIVIDER_PROP_KEYS,
+    defaultDisplay: 'block',
   },
 
   // Site-wide chrome command icons (Slice 1)
@@ -282,7 +487,7 @@ export function applyCompiledPreviewWcProps(
       const base = token.includes(':') ? token.slice(token.lastIndexOf(':') + 1) : token;
       return FLEX_OR_GRID_CLASS_RE.test(base);
     });
-    target.appearance = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
+    target.styleProjection = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
   }
 
   const nextStyleEntries: Record<string, string> = {};
@@ -324,7 +529,7 @@ export function getCompiledPreviewWcExposes(
   prototypeId: string
 ): Record<string, unknown> | undefined {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
-  if (!entry || (!entry.exposeReadKeys?.length && !entry.exposeMethods?.length)) return undefined;
+  if (!entry) return undefined;
   const target = element as unknown as Record<string, unknown>;
   const exposes: Record<string, unknown> = {};
   for (const key of entry.exposeReadKeys ?? []) {

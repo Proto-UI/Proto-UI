@@ -222,7 +222,7 @@ export function literalNode(value: LiteralValue): ts.Expression {
   if (value.kind === 'unit') return identifier('undefined');
   if (value.kind === 'bool') return value.value ? f.createTrue() : f.createFalse();
   if (value.kind === 'text') return f.createStringLiteral(value.value);
-  if (value.kind === 'tokens')
+  if (value.kind === 'tokens' || value.kind === 'texts')
     return freeze(
       f.createArrayLiteralExpression(value.values.map((v) => f.createStringLiteral(v)))
     );

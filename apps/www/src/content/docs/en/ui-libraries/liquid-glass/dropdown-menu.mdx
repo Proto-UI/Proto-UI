@@ -6,6 +6,8 @@ description: 'A Liquid Glass action menu with concentric geometry, trigger promi
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Dropdown Menu projects grouped command menus onto a floating translucent surface with concentric corner geometry, `regular` and `prominent` trigger hierarchy, `material="opaque"` opt-out, and Base keyboard navigation.
 
@@ -23,36 +25,16 @@ Currently available from workspace source. Import all parts directly from `@prot
 
 ## Usage
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/liquid-glass/dropdown-menu';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Dropdown Menu prototype-to-target code mapping"
+/>
 
 - **Concentric geometry & layering**: The floating menu panel pairs a `rounded-2xl` outer container and `p-2` padding with `rounded-lg` items for concentric corner radii; menu items remain non-glass surfaces so glass is never stacked on glass.
 - **Optical material & fallback**: `Trigger` and `Content` request `liquid-glass` optical material when an in-app backdrop source is available and fall back automatically to readable opaque surfaces when portaled outside the canvas or when accessibility preferences restrict transparency. Use `material="opaque"` to opt out explicitly.

@@ -24,7 +24,7 @@ const Created = defineComponent({
             type: String as unknown as PropType<string>,
             default: "unconfigured"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CreatedProjection) => CSSProperties>,
             default: undefined
         }
@@ -88,7 +88,7 @@ const Created = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("div", {
-                style: readCallback(props.appearance, "Created.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
                     phase: phase.value
                 }))
             }, [phase.value]);

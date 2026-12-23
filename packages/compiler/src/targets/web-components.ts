@@ -5,13 +5,14 @@ import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
   validateWebComponentsSurface,
   webComponentsBlocker,
+  webComponentsDeclarations,
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
@@ -38,17 +39,31 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     publicName,
     localName: names.take(publicName),
     bindings: options.bindings,
+    shared: options.shared,
     trustedHostTypes: options.trustedHostTypes,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
 }
 
-/** Emit a typed Custom Elements module directly from Structured HIR v6. */
+/** Emit a typed Custom Elements module directly from Structured HIR (IR_VERSION). */
 export function emitWebComponents(
   authored: ComponentIR,
   options: WebComponentsEmitOptions = {}
 ): string {
   return printFile(lowerWebComponentsFile(authored, options));
+}
+
+/** Emit the module that declares one Context key or anatomy family of `authored`. */
+export function emitWebComponentsDeclaration(authored: ComponentIR, declaration: string): string {
+  return printFile(
+    lowerSharedModule(
+      authored,
+      declaration,
+      webComponentsDeclarations,
+      '.ts',
+      WEB_COMPONENT_GLOBALS
+    )
+  );
 }
 
 /** Emit a Custom Elements module alongside its Source Map v3 and authored origin table. */

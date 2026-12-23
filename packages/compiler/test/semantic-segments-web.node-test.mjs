@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -10,6 +9,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { passiveSelection } from './fixtures/backend-programs.ts';
 import { ReferenceFailure } from './reference/execute.mjs';
 import { lowerReference } from './reference/lower.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'semantic-segments.proto.ts', start: 0, end: 1 };
@@ -262,23 +262,8 @@ const emitters = {
 };
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-function load(sourceText, dependencies = {}, performance = globalThis.performance) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'performance', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports,
-    performance
-  );
-  return module.exports;
-}
+const load = (text, dependencies, performance = globalThis.performance) =>
+  loadGenerated(text, dependencies, { performance });
 
 test('converging action calls keep one emitted body per branch depth', (t) => {
   const options = {

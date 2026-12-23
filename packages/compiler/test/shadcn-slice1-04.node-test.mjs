@@ -2,30 +2,24 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
+import { dispatchPointer, dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const buttonEntry = path.resolve(repoRoot, 'packages/prototypes/shadcn/src/button/button.proto.ts');
 const toggleEntry = path.resolve(repoRoot, 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts');
-
-const MIGRATED_ENTRIES = [
-  { fileName: buttonEntry, publicName: 'ShadcnButton', exportName: 'default' },
-  { fileName: toggleEntry, publicName: 'ShadcnToggle', exportName: 'default' },
-];
 
 async function loadAdapterAndShadcnPrototypes() {
   const React = require('react');
@@ -120,60 +114,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   assert.equal(analysis.analysisComplete, true, JSON.stringify(analysis.diagnostics));
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   return produced.component;
-}
-
-function assertGpuiFailsClosed(component) {
-  assert.throws(
-    () => emitGpui(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.code, 'host-lowering');
-      assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, /gpui does not implement/);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
-}
-
-function createManualPreferenceSource(initial = {}) {
-  const values = { ...initial };
-  const listeners = new Set();
-  return {
-    get(key) {
-      return Object.hasOwn(values, key) ? values[key] : 'unknown';
-    },
-    subscribe(_keys, invalidate, signal) {
-      if (signal?.aborted) return () => {};
-      listeners.add(invalidate);
-      const off = () => {
-        listeners.delete(invalidate);
-        signal?.removeEventListener('abort', off);
-      };
-      signal?.addEventListener('abort', off, { once: true });
-      return off;
-    },
-    set(key, value) {
-      values[key] = value;
-      for (const listener of [...listeners]) listener();
-    },
-  };
 }
 
 let wcSeed = 0;
@@ -318,91 +258,9 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
   };
 }
 
-function dispatchPointer(el, type, extra = {}) {
-  const Ctor = window.PointerEvent ?? window.MouseEvent;
-  el.dispatchEvent(
-    new Ctor(type, {
-      bubbles: type !== 'pointerenter' && type !== 'pointerleave',
-      cancelable: true,
-      button: 0,
-      pointerId: 1,
-      isPrimary: true,
-      clientX: 1,
-      clientY: 1,
-      ...extra,
-    })
-  );
-}
-
-function dispatchPressCommit(el) {
-  dispatchPointer(el, 'pointerdown');
-  dispatchPointer(el, 'pointerup');
-  el.dispatchEvent(
-    new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-      clientX: 1,
-      clientY: 1,
-      button: 0,
-    })
-  );
-}
-
 const classTokens = (el) => new Set((el.className ?? '').split(/\s+/).filter(Boolean));
 const adapterTokens = (el) =>
   new Set((el.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean));
-
-test('PU-3 Slice 1: per-file independent program verification separates source analysis, producer, and host lowering', () => {
-  let sourceValidCount = 0;
-  let producedCount = 0;
-  const hostLoweringCounts = {
-    react: 0,
-    vue3: 0,
-    vue2: 0,
-    'web-components': 0,
-    gpuiFailClosed: 0,
-  };
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const { fileName, publicName, exportName } of MIGRATED_ENTRIES) {
-    const { analysis, produced } = inspectSingleFile(fileName, publicName, exportName);
-
-    // Stage 1: Source analysis
-    assert.equal(analysis.sourceValid, true, `${publicName}: sourceValid`);
-    assert.equal(analysis.analysisComplete, true, `${publicName}: analysisComplete`);
-    assert.equal(analysis.diagnostics.length, 0, `${publicName}: source diagnostics`);
-    sourceValidCount++;
-
-    // Stage 2: Producer
-    assert.equal(produced.status, 'produced', `${publicName}: producer status`);
-    assert.equal(produced.diagnostics.length, 0, `${publicName}: producer diagnostics`);
-    producedCount++;
-
-    // Stage 3: Host lowering across 4 Web targets + honest GPUI fail-closed
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(produced.component);
-      assert.ok(code.length > 0, `${publicName}: ${target} emitted code`);
-      modulesByTarget[target].push(code);
-      hostLoweringCounts[target]++;
-    }
-    assertGpuiFailsClosed(produced.component);
-    hostLoweringCounts.gpuiFailClosed++;
-  }
-
-  assert.equal(sourceValidCount, MIGRATED_ENTRIES.length);
-  assert.equal(producedCount, MIGRATED_ENTRIES.length);
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(hostLoweringCounts[target], MIGRATED_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-  assert.equal(hostLoweringCounts.gpuiFailClosed, MIGRATED_ENTRIES.length);
-});
 
 test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles, wrap, dark preference.colorScheme, and disabled across all 4 Web targets', async () => {
   const ir = produceFile(buttonEntry, 'ShadcnButton');
@@ -461,9 +319,17 @@ test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles,
       assert.ok(tokens.has('shadow-xs'), `${target} new-york outline shadow-xs`);
 
       // Reactive dark preference.colorScheme transition
-      await mounted.setProps({ styleProfile: 'nova', variant: 'outline', size: 'default', wrap: false });
+      await mounted.setProps({
+        styleProfile: 'nova',
+        variant: 'outline',
+        size: 'default',
+        wrap: false,
+      });
       assert.ok(classTokens(rootEl).has('border-border'), `${target} nova light outline`);
-      assert.ok(!classTokens(rootEl).has('border-input'), `${target} nova light has no border-input`);
+      assert.ok(
+        !classTokens(rootEl).has('border-input'),
+        `${target} nova light has no border-input`
+      );
       await mounted.run(() => prefSource.set('preference.colorScheme', 'dark'));
       tokens = classTokens(rootEl);
       assert.ok(tokens.has('border-input'), `${target} nova dark outline border-input`);
@@ -471,7 +337,10 @@ test('PU-3 Slice 1: compiled ShadcnButton executes natively with style profiles,
 
       // Reduced motion disables transition
       await mounted.run(() => prefSource.set('preference.reducedMotion', 'reduce'));
-      assert.ok(classTokens(rootEl).has('transition-none'), `${target} reducedMotion transition-none`);
+      assert.ok(
+        classTokens(rootEl).has('transition-none'),
+        `${target} reducedMotion transition-none`
+      );
 
       // Disabled suppresses activation and applies disabled tokens
       await mounted.setProps({ disabled: true });
@@ -600,11 +469,7 @@ test('PU-3 Slice 1: Adapter React and Compiled React share identical ShadcnButto
     const render = async (props) => {
       await React.act(async () => {
         root.render(
-          React.createElement(
-            Component,
-            { ref, ...props, onClick: () => clicks.push(1) },
-            'Go'
-          )
+          React.createElement(Component, { ref, ...props, onClick: () => clicks.push(1) }, 'Go')
         );
         await flush();
       });

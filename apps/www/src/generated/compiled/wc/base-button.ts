@@ -63,7 +63,7 @@ type BaseButtonView = {
 class BaseButton extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["disabled", "puiTriggerParent", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["disabled", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -81,12 +81,12 @@ class BaseButton extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -100,7 +100,7 @@ class BaseButton extends HTMLElement {
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
@@ -116,10 +116,10 @@ class BaseButton extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -388,7 +388,7 @@ class BaseButton extends HTMLElement {
             this.#sync?.();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseButton.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,

@@ -6,6 +6,8 @@ description: 'A floating preview card that opens with configurable hover/focus d
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Hover Card displays supplementary preview content after a configurable hover or focus delay. Composed of `Root`, `Trigger`, and `Content`, it provides portal rendering, anchor positioning with collision handling, and unmount-after-transition lifecycle management.
 
@@ -25,6 +27,15 @@ Base Hover Card displays supplementary preview content after a configurable hove
 Available in `0.3.0` and later releases. The CLI target is `base-hover-card`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/hover-card')}
+  layout="browser"
+  initialHost="wc"
+  label="Hover Card prototype-to-target code mapping"
+/>
 
 ### Anatomy and interaction
 

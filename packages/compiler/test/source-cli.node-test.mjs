@@ -350,10 +350,7 @@ test('Web Components keep declared event names independent of input properties',
   }
   const vue2 = compile('vue2');
   assert.equal(vue2.status, 2, vue2.stderr);
-  assert.match(
-    vue2.stderr,
-    /\[host-name\].*vue2 cannot expose "ready".*Two signals claim "ready"/
-  );
+  assert.match(vue2.stderr, /\[host-name\].*vue2 cannot expose "ready".*Two signals claim "ready"/);
 });
 
 test('compile emits the selected disk source and preserves published output on unavailable paths', (t) => {
@@ -558,7 +555,7 @@ test('Web Components keep native globals visible with same-named public exports 
     [
       ...imports,
       `export const components: (typeof HTMLElement)[] = [${bindings.join(', ')}];`,
-      `new ${bindings[names.indexOf('CSSStyleDeclaration')]}().appearance = () => ({ color: 'red' });`,
+      `new ${bindings[names.indexOf('CSSStyleDeclaration')]}().styleProjection = () => ({ color: 'red' });`,
     ].join('\n')
   );
   const nativeSources = fileURLToPath(new URL('../src/*', import.meta.url));

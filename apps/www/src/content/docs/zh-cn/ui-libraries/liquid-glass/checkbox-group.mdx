@@ -6,6 +6,8 @@ description: '管理多选字符串数组、全选/半选状态与表单校验�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Checkbox Group 由 `Root`、`Item` 与 `All` 组成，采用紧凑的内容层 20×20 圆角复选框与清晰的非颜色勾选/横线状态指示，避免在表单与卡片内容中叠加玻璃材质，确保高对比度与可读回退。
 
@@ -23,23 +25,16 @@ Liquid Glass Checkbox Group 由 `Root`、`Item` 与 `All` 组成，采用紧凑�
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassCheckboxGroupRoot,
-  LiquidGlassCheckboxGroupAll,
-  LiquidGlassCheckboxGroupItem,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <LiquidGlassCheckboxGroupRoot defaultValue={['email']} ariaLabel="Notification channels">
-      <LiquidGlassCheckboxGroupAll>All notifications</LiquidGlassCheckboxGroupAll>
-      <LiquidGlassCheckboxGroupItem value="email">Email updates</LiquidGlassCheckboxGroupItem>
-      <LiquidGlassCheckboxGroupItem value="sms">SMS alerts</LiquidGlassCheckboxGroupItem>
-    </LiquidGlassCheckboxGroupRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/checkbox-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox Group 原型与目标代码映射"
+/>
 
 ### 部件结构与材质分层
 

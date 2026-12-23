@@ -46,6 +46,7 @@ import {
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
 import {
+  contextProvider,
   contextReader,
   dynamicSelection,
   latchedVersion,
@@ -495,18 +496,6 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
       return true;
     }
   );
-
-  const unsupportedView = readonlyBadge();
-  unsupportedView.view.children.push({ kind: 'slot', source: src });
-  assert.throws(
-    () => emitGpui(unsupportedView),
-    (error) => {
-      assert.equal(error.code, 'host-lowering');
-      assert.deepEqual(error.source, src);
-      assert.deepEqual(error.bindings, [unsupportedView.id]);
-      return true;
-    }
-  );
 });
 
 test('GPUI refuses to turn a non-button into a button for a pressed state', () => {
@@ -538,6 +527,49 @@ test('GPUI refuses to turn a non-button into a button for a pressed state', () =
 
 // Node 24: node --test packages/compiler/test/gpui-target.node-test.mjs
 // Set PROTO_UI_GPUI_CONSUMER_DIR to retain the generated crate after success.
+/** A reader whose style rule holds while the provided level is `raised`. */
+function styledContextReader() {
+  const ir = contextReader();
+  const [visible] = ir.behaviors;
+  const level = ir.consumes[0].binding.id;
+  const lit = (kind, value) => ({
+    kind: 'lit',
+    value: { kind, [Array.isArray(value) ? 'values' : 'value']: value },
+  });
+  const pure = (id, type, value, dependencies) => ({
+    ...visible,
+    binding: { ...visible.binding, id, name: id, type },
+    dependencies,
+    body: [{ ...visible.body[0], value }],
+  });
+  const raised = {
+    kind: 'bin',
+    op: 'eq',
+    operandType: 'text',
+    left: { kind: 'context', id: level },
+    right: lit('text', 'raised'),
+  };
+  const { source } = ir;
+  return {
+    ...ir,
+    behaviors: [
+      visible,
+      pure('isRaised', 'bool', raised, [level]),
+      pure('raisedStyle', 'tokens', lit('tokens', ['raised-style']), []),
+    ],
+    capabilities: [
+      {
+        kind: 'style-rule',
+        inputs: [
+          { name: 'when', fn: 'isRaised', source },
+          { name: 'style', fn: 'raisedStyle', source },
+        ],
+        source,
+      },
+    ],
+  };
+}
+
 test('external Rust consumer renders and interacts with generated views in headless GPUI TestAppContext', async (t) => {
   const retainedRoot = process.env.PROTO_UI_GPUI_CONSUMER_DIR;
   const scratch = resolve(retainedRoot || tmpdir());
@@ -776,6 +808,16 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['scoped_effects', scopedEffects.component],
     ['context_reader', contextReader()],
     ['context_relay', contextRelay()],
+    ['context_provider', contextProvider()],
+    ['styled_context_reader', styledContextReader()],
+    [
+      'slot_wrapper',
+      authoredSource(
+        new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url),
+        'Wrapper',
+        'Wrapper'
+      ).component,
+    ],
     ['lifecycle_counter', lifecycleCounter()],
     [
       'conditional_task_flow',
@@ -977,8 +1019,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
     /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
+    /^test scoped_mount::a_style_rule_follows_the_context_it_reads \.\.\. ok\r?$/m,
     /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
     /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
+    /^test slot_content::content_keeps_its_element_state_through_an_input_change_and_a_style_rule \.\.\. ok\r?$/m,
+    /^test slot_content::a_root_slot_draws_the_current_content_and_releases_what_it_replaced \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,

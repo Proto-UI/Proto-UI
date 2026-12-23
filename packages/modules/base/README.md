@@ -12,8 +12,14 @@ Module foundation package used to implement adapter-facing modules in a consiste
 
 ## Install
 
+<!-- proto-ui-release-status:start -->
+
+> **Unpublished release preparation:** `0.4.0-alpha.0` has not been published. The command below is an example for use after publication; it is not currently an installable version.
+
+<!-- proto-ui-release-status:end -->
+
 ```bash
-npm install @proto.ui/module-base@0.3.0
+npm install @proto.ui/module-base@0.4.0-alpha.0
 ```
 
 ## Internal Structure
@@ -21,18 +27,10 @@ npm install @proto.ui/module-base@0.3.0
 - `src/caps-vault/`
 - `src/create-module.ts`
 - `src/index.ts`
+- `src/json-value.ts`
 - `src/module-base.ts`
 - `src/system-caps.ts`
-- `src/web/actions.ts`
-- `src/web/tasks.ts`
-
-## Native Web execution support
-
-The `web/actions` entry supplies input lifetime checks, ordered action reentry and post-commit delivery. Generated components publish their own statically selected state fields; this module does not interpret component declarations or transaction write sets.
-
-`ActionDispatch<T>` distinguishes immediate outcomes from queued calls with a typed completion promise. Successful non-unit actions carry their captured return value. Post-commit delivery failures retain that value and the delivery errors; business failure and owner disposal do not fabricate a result. Unit actions reuse the shared committed outcome.
-
-The `web/tasks` entry owns task policy, cancellation and resumption. The host supplies each fresh segment's publication callback.
+- `src/web/`
 
 ## Related Internal Packages
 

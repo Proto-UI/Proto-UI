@@ -6,6 +6,8 @@ description: 'A modal confirmation dialog with focus trapping, safe cancel focus
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist AlertDialog interrupts the user for critical or destructive confirmations. It traps focus inside a bold Brutalist panel, prevents outside-click dismissal, and focuses `Cancel` first by default.
 
@@ -23,41 +25,16 @@ Available in `0.3.0` and later releases (`@proto.ui/prototypes-brutalist`).
 
 ## Usage
 
-```tsx
-import {
-  BrutalistAlertDialogRoot,
-  BrutalistAlertDialogTrigger,
-  BrutalistAlertDialogMask,
-  BrutalistAlertDialogContent,
-  BrutalistAlertDialogHeader,
-  BrutalistAlertDialogTitle,
-  BrutalistAlertDialogDescription,
-  BrutalistAlertDialogFooter,
-  BrutalistAlertDialogCancel,
-  BrutalistAlertDialogAction,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <BrutalistAlertDialogRoot>
-      <BrutalistAlertDialogTrigger>Open</BrutalistAlertDialogTrigger>
-      <BrutalistAlertDialogMask />
-      <BrutalistAlertDialogContent>
-        <BrutalistAlertDialogHeader>
-          <BrutalistAlertDialogTitle>Are you absolutely sure?</BrutalistAlertDialogTitle>
-          <BrutalistAlertDialogDescription>
-            This action cannot be undone. This will permanently delete your account.
-          </BrutalistAlertDialogDescription>
-        </BrutalistAlertDialogHeader>
-        <BrutalistAlertDialogFooter>
-          <BrutalistAlertDialogCancel>Cancel</BrutalistAlertDialogCancel>
-          <BrutalistAlertDialogAction>Continue</BrutalistAlertDialogAction>
-        </BrutalistAlertDialogFooter>
-      </BrutalistAlertDialogContent>
-    </BrutalistAlertDialogRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/alert-dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="AlertDialog prototype-to-target code mapping"
+/>
 
 ### Parts
 

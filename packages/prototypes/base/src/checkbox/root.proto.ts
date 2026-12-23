@@ -70,7 +70,11 @@ export function setupCheckboxRoot(
   accessible.state('readOnly', readOnly);
   accessible.state('required', required);
   accessible.action('activate', { event: 'checkedChange' });
-  def.context.provide(CHECKBOX_CONTEXT, { checked: false, indeterminate: false, disabled: false });
+  const initialCheckboxContext = { checked: false, indeterminate: false, disabled: false };
+  def.context.provide(CHECKBOX_CONTEXT, {
+    ...initialCheckboxContext,
+    value: initialCheckboxContext,
+  } as never);
 
   let currentRun: RunHandle<CheckboxRootProps> | null = null;
   let mounted = false,
@@ -105,11 +109,15 @@ export function setupCheckboxRoot(
       'reason: checkbox canonical checked'
     );
     if (!isCurrent(run, view, operation)) return false;
-    run.context.update(CHECKBOX_CONTEXT, {
+    const nextCheckboxContext = {
       checked: checked.get(),
       indeterminate: indeterminate.get(),
       disabled: disabled.get(),
-    });
+    };
+    run.context.update(CHECKBOX_CONTEXT, {
+      ...nextCheckboxContext,
+      value: nextCheckboxContext,
+    } as never);
     return isCurrent(run, view, operation);
   };
   const syncPolicy = (run: RunHandle<CheckboxRootProps>) => {

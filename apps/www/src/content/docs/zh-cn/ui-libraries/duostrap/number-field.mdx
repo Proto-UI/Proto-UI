@@ -6,6 +6,8 @@ description: '支持步进增减、本地化数字格式、可空值与标签拖
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Number Field 将经典 `forms.less` 输入框与 `buttons.less` 渐变立体按钮外观投影到 Base Number Field 协议上，提供加减步进、键盘调值、本地化格式化、可空值与标签拖拽调值，并可直接接入 `Field` 与 `Form`。
 
@@ -34,20 +36,16 @@ import {
 
 ## 用法
 
-```tsx
-<DuostrapNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <DuostrapNumberFieldLabel>Quantity</DuostrapNumberFieldLabel>
-  <DuostrapNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </DuostrapNumberFieldDecrement>
-  <DuostrapNumberFieldInput />
-  <DuostrapNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </DuostrapNumberFieldIncrement>
-</DuostrapNumberFieldRoot>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Number Field 原型与目标代码映射"
+/>
 
 - **编辑与步进**：输入过程中允许保留未完成的草稿文本，失焦或按 `Enter` 时提交合法数值或恢复上次有效值。步进按钮具备经典 Duostrap 悬停与按压渐变内影反馈；方向键按 `step` 步进，按住 `Shift` 为 10 倍步进，`Home` / `End` 跳至 `min` / `max`。IME 组合输入期间暂停解析与步进。
 - **本地化格式**：传入 `locale` 与 `formatOptions` 支持十进制、货币与百分比展示及解析，展示舍入不改变底层数值精度。

@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -30,20 +32,16 @@ import { liveRegionRoot } from '@proto.ui/prototypes-duostrap/live-region';
 
 ## 用法
 
-```tsx
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { liveRegionRoot } from '@proto.ui/prototypes-duostrap/live-region';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const BootstrapLiveRegionRoot = AdaptToReact(liveRegionRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function StatusBanner({ message }: { message: string }) {
-  return (
-    <BootstrapLiveRegionRoot politeness="polite" atomic>
-      {message}
-    </BootstrapLiveRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/live-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Live Region 原型与目标代码映射"
+/>
 
 - **播报优先级**：`politeness="polite"`（默认）投射 `role="status"` 与 `aria-live="polite"`；`politeness="assertive"` 投射 `role="alert"` 与 `aria-live="assertive"`。
 - **原子播报**：`atomic={true}`（默认）投射 `aria-atomic="true"`；设为 `false` 时仅播报实际变更的子节点。

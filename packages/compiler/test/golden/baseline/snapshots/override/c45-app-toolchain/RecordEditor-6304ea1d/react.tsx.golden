@@ -11,7 +11,7 @@ const WORKSPACE_CTX = createNativeContext<Data0, typeof WORKSPACE_CTXId>(WORKSPA
 export { WORKSPACE_CTX as WORKSPACE_CTX };
 export interface RecordEditorProps {
     readonly recordId?: string;
-    readonly appearance?: (projection: RecordEditorProjection) => CSSProperties;
+    readonly styleProjection?: (projection: RecordEditorProjection) => CSSProperties;
     readonly ref?: Ref<RecordEditorHandle>;
 }
 type Data0 = {
@@ -505,7 +505,7 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
         submitSave: submitSave,
         cancelPending: cancelPending
     }), [$owner], createElement("section", {
-        style: readCallback(props.appearance, "RecordEditor.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "RecordEditor.styleProjection")?.(Object.freeze({
             mode: mode,
             committed: committed,
             draftTitle: draftTitle,

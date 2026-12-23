@@ -90,8 +90,7 @@ function lineAndColOf(text, needle) {
 function findGeneratedLine(code, matcher) {
   const lines = code.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const idx =
-      typeof matcher === 'string' ? lines[i].indexOf(matcher) : lines[i].search(matcher);
+    const idx = typeof matcher === 'string' ? lines[i].indexOf(matcher) : lines[i].search(matcher);
     if (idx !== -1) return { line: i + 1, column: idx + 1, text: lines[i] };
   }
   return undefined;
@@ -445,25 +444,26 @@ test('Phase 4 (target admission & externs): host-name, backend-missing, and exte
   assert.equal(hostErr.diagnostics[0].location.file, wsHost.file('helper.ts'));
   assert.equal(hostErr.diagnostics[0].location.line, 1);
 
-  // 4b. Backend-missing on GPUI (slot view node)
-  const wsSlot = tempWorkspace(t, {
-    'slot.proto.ts': [
+  // 4b. Backend-missing on GPUI, which never reports a cancelled pointer
+  const wsCancel = tempWorkspace(t, {
+    'cancel.proto.ts': [
       "import { definePrototype } from '@proto.ui/core/authoring';",
-      "export default definePrototype({ name: 'c57-slot', setup() {",
-      "  return (view) => view.el('div', {}, [view.slot()]);",
+      "export default definePrototype({ name: 'c57-cancel', setup(def) {",
+      "  def.event.on('pointer.cancel', def.action('cancel', () => undefined));",
+      "  return (view) => view.el('div');",
       '} });',
       '',
     ].join('\n'),
   });
-  const slotJson = wsSlot.runCli(['compile', 'slot.proto.ts', '--target', 'gpui', '--json']);
-  assert.equal(slotJson.status, 2);
-  assert.equal(slotJson.stdout, '');
-  assertNoStackTrace(slotJson.stderr, 'phase 4 backend-missing --json');
-  const slotErr = JSON.parse(slotJson.stderr);
-  assert.equal(slotErr.diagnostics[0].code, 'host-lowering');
-  assert.equal(slotErr.diagnostics[0].category, 'backend-missing');
-  assert.equal(slotErr.diagnostics[0].location.file, wsSlot.file('slot.proto.ts'));
-  assert.equal(slotErr.diagnostics[0].location.line, 3);
+  const cancelJson = wsCancel.runCli(['compile', 'cancel.proto.ts', '--target', 'gpui', '--json']);
+  assert.equal(cancelJson.status, 2);
+  assert.equal(cancelJson.stdout, '');
+  assertNoStackTrace(cancelJson.stderr, 'phase 4 backend-missing --json');
+  const cancelErr = JSON.parse(cancelJson.stderr);
+  assert.equal(cancelErr.diagnostics[0].code, 'host-lowering');
+  assert.equal(cancelErr.diagnostics[0].category, 'backend-missing');
+  assert.equal(cancelErr.diagnostics[0].location.file, wsCancel.file('cancel.proto.ts'));
+  assert.equal(cancelErr.diagnostics[0].location.line, 3);
 
   // 4c. Unbound extern on React & GPUI
   const wsExt = tempWorkspace(t, {
@@ -1168,9 +1168,7 @@ test('Real TypeScript SDK (tsc) compile diagnostics resolve through emitted Sour
     assert.ok(
       resolvedLocations.some(
         (loc) =>
-          loc.file === expected.file &&
-          loc.line === expected.line &&
-          loc.column === expected.column
+          loc.file === expected.file && loc.line === expected.line && loc.column === expected.column
       ),
       `expected resolved TS2322 at ${expected.file}:${expected.line}:${expected.column}, got ${JSON.stringify(resolvedLocations)}`
     );
@@ -1325,7 +1323,10 @@ test('Real Node/V8 runtime exception stack frames resolve through emitted Source
   assert.ok(hookError instanceof RangeError, `expected RangeError, got ${hookError}`);
   assert.match(hookError.message, /C57Runtime\.count/);
   const hookFrames = parseStackFramesForFile(hookError.stack, wcPath);
-  assert.ok(hookFrames.length > 0, `expected V8 stack frame in C57Runtime.mts:\n${hookError.stack}`);
+  assert.ok(
+    hookFrames.length > 0,
+    `expected V8 stack frame in C57Runtime.mts:\n${hookError.stack}`
+  );
   const hookResolved = resolveSourceMapPosition(
     wcLoadedMap,
     hookFrames[0].line,
@@ -1479,21 +1480,15 @@ test('Real Rust SDK (rustc) compile diagnostics and compiled binary runtime pani
     sources: fx.sources,
   });
   assert.ok(
-    gpuiArtifact.origins.some(
-      (o) => o.file === 'helpers.ts' && o.line === expectedDoubled.line
-    ),
+    gpuiArtifact.origins.some((o) => o.file === 'helpers.ts' && o.line === expectedDoubled.line),
     'expected helpers.ts origin in GPUI output'
   );
   assert.ok(
-    gpuiArtifact.origins.some(
-      (o) => o.file === 'counter-hook.ts' && o.line === expectedSet.line
-    ),
+    gpuiArtifact.origins.some((o) => o.file === 'counter-hook.ts' && o.line === expectedSet.line),
     'expected counter-hook.ts origin in GPUI output'
   );
   assert.ok(
-    gpuiArtifact.origins.some(
-      (o) => o.file === 'counter.proto.ts' && o.line === expectedEmit.line
-    ),
+    gpuiArtifact.origins.some((o) => o.file === 'counter.proto.ts' && o.line === expectedEmit.line),
     'expected counter.proto.ts origin in GPUI output'
   );
 
@@ -1850,11 +1845,9 @@ test('Real Rust SDK (rustc) compile diagnostics and compiled binary runtime pani
   writeFileSync(panicMapPath, JSON.stringify(panicArtifact.sourceMap));
   const loadedPanicMap = JSON.parse(readFileSync(panicMapPath, 'utf8'));
 
-  const builtPanic = spawnSync(
-    tools.rustc,
-    ['--edition=2021', panicRsPath, '-o', panicBinPath],
-    { encoding: 'utf8' }
-  );
+  const builtPanic = spawnSync(tools.rustc, ['--edition=2021', panicRsPath, '-o', panicBinPath], {
+    encoding: 'utf8',
+  });
   assert.equal(builtPanic.status, 0, builtPanic.stderr);
 
   const panicLocRe = /c57_runtime_panic\.rs:(\d+):(\d+)/;

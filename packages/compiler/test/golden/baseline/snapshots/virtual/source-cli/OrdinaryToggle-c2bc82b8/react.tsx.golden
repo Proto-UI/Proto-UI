@@ -8,7 +8,7 @@ export interface OrdinaryToggleProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: OrdinaryToggleProjection) => CSSProperties;
+    readonly styleProjection?: (projection: OrdinaryToggleProjection) => CSSProperties;
     readonly ref?: Ref<OrdinaryToggleHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((pr
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "OrdinaryToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "OrdinaryToggle.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "OrdinaryToggle.onActiveChange"),
-        appearance: readCallback(props.appearance, "OrdinaryToggle.appearance")
+        styleProjection: readCallback(props.styleProjection, "OrdinaryToggle.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "OrdinaryToggle.active");
@@ -82,7 +82,7 @@ const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((pr
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

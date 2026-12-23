@@ -8,6 +8,7 @@
 import {
   capabilityOf,
   componentBodies,
+  hasSlot,
   lookupDataType,
   viewNodes,
   walkStmts,
@@ -76,12 +77,24 @@ export function gpuiRole(
   return accessible?.inputs.length ? 'Group' : undefined;
 }
 
+/** Whether the element's own text is its accessible name, because the author gave no other. */
+const namedByContent = (
+  view: ViewNode,
+  accessible: CapabilityUse<'accessible'> | undefined,
+  connections?: readonly EventConnection[]
+) =>
+  !accessible?.inputs.some((input) => input.name === 'name') &&
+  (gpuiRole(view, accessible, connections) === 'Button' ||
+    accessible?.meta?.nameFromContent === true);
+
 function connectionReason({ scope, event, payload, response }: EventConnection) {
   if (scope && !GPUI_GLOBAL_EVENTS.has(event))
     return `Window-global ${event} routing is not implemented.`;
   if (!LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
   if (payload && event.startsWith('key.'))
     return 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
+  if (payload && event === 'press.commit')
+    return 'GPUI does not expose portable press.commit key and modifier facts.';
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
@@ -131,6 +144,14 @@ export function admitGpui(unit: LoweredUnit): void {
         [body.id, pressed.fn]
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
+    for (const claim of body.capabilities)
+      if (claim.kind === 'anatomy' && claim.meta?.subscriptions?.length)
+        reject(
+          'host-lowering',
+          claim.source,
+          'GPUI: anatomy subscriptions need an ordered role membership binding.',
+          [body.id]
+        );
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
@@ -171,12 +192,36 @@ export function admitGpui(unit: LoweredUnit): void {
           );
       }
     }
+    // An anatomy claim is about the component, not about an element it draws.
+    const [attached] = [
+      ...body.capabilities.filter((cap) => cap.kind !== 'anatomy'),
+      ...(body.connections ?? []),
+    ];
+    if (body.view.kind === 'slot' && attached)
+      reject(
+        'host-lowering',
+        attached.source,
+        'GPUI: a root slot draws no element for this to attach to.',
+        [body.id]
+      );
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'slot' || (node.kind === 'element' && node.tag === 'native-control'))
+      if (node.kind === 'element' && node.tag === 'native-control')
         reject(
           'host-lowering',
           node.source,
-          `GPUI does not yet support native lowering for ${node.kind === 'element' ? node.tag : node.kind} view nodes.`,
+          'GPUI does not yet support native lowering for native-control view nodes.',
+          [body.id]
+        );
+      const root = node === body.view;
+      if (
+        node.kind === 'element' &&
+        hasSlot(node) &&
+        namedByContent(node, root ? accessible : undefined, root ? body.connections : undefined)
+      )
+        reject(
+          'host-lowering',
+          [...viewNodes(node)].find((inner) => inner.kind === 'slot')!.source,
+          'GPUI: a slot supplies text that the name of its button cannot read. Give the button an accessible name.',
           [body.id]
         );
       if (node.kind === 'svg') {

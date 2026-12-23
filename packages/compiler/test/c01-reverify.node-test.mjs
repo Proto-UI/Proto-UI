@@ -32,6 +32,7 @@ import {
   taggedSwitch,
 } from './fixtures/switch-programs.mjs';
 import { EDGE_ROWS, referenceText } from './fixtures/c01-edge-rows.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const window = new Window({ url: 'http://localhost/' });
@@ -90,23 +91,8 @@ function emit(target, component, bindings) {
   }
 }
 
-function load(text, dependencies, clock) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'performance', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports,
-    clock
-  );
-  return module.exports;
-}
+const load = (text, dependencies, performance) =>
+  loadGenerated(text, dependencies, { performance });
 
 let tagSeed = 0;
 async function mount(target, text, { props = {}, clock = performance, modules = {} } = {}) {

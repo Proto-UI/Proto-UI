@@ -6,6 +6,8 @@ description: 'A Brutalist-styled toolbar with roving keyboard focus, variants, s
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Toolbar groups related action buttons inside a `rounded-base` 2px-bordered container with a crisp 3px foreground offset shadow, single-Tab roving focus, and instant-snap press feedback.
 
@@ -31,26 +33,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  BrutalistToolbarRoot,
-  BrutalistToolbarButton,
-  BrutalistToolbarSeparator,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function EditorToolbar() {
-  return (
-    <BrutalistToolbarRoot a11yLabel="Document actions">
-      <BrutalistToolbarButton value="undo">Undo</BrutalistToolbarButton>
-      <BrutalistToolbarButton value="redo">Redo</BrutalistToolbarButton>
-      <BrutalistToolbarSeparator />
-      <BrutalistToolbarButton value="save" variant="solid">
-        Save
-      </BrutalistToolbarButton>
-    </BrutalistToolbarRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/toolbar')}
+  layout="browser"
+  initialHost="wc"
+  label="Toolbar prototype-to-target code mapping"
+/>
 
 Toolbar consists of `Root`, `Button`, and `Separator`:
 

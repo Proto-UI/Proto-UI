@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumber, ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_switchParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -30,9 +30,6 @@ type Data0 = {
     readonly dragging: boolean;
     readonly percentage: number;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ checked: readBool(ownMember(o, "checked", $o), $o + ".checked"), direction: readText(ownMember(o, "direction", $o), $o + ".direction"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), draggable: readBool(ownMember(o, "draggable", $o), $o + ".draggable"), dragging: readBool(ownMember(o, "dragging", $o), $o + ".dragging"), percentage: readNumber(ownMember(o, "percentage", $o), $o + ".percentage") }))(readObject($v, $o));
-}
 function sameData0(a: Data0, b: Data0): boolean {
     return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage);
 }
@@ -62,24 +59,24 @@ type BaseSwitchThumbView = {
 class BaseSwitchThumb extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -186,7 +183,7 @@ class BaseSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseSwitchThumb.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
                 checked: checked,
                 percentage: percentage,
                 dragging: dragging

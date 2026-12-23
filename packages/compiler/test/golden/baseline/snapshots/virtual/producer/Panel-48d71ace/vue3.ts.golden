@@ -14,7 +14,7 @@ export interface PanelHandle extends PanelProjection {
 const Panel = defineComponent({
     name: "Panel",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
             default: undefined
         }
@@ -83,7 +83,7 @@ const Panel = defineComponent({
         });
         return () => h("span", {
             ref: $bindView,
-            style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 count: count.value,
                 left: left
             })),

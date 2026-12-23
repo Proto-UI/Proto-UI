@@ -11,6 +11,7 @@ import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated as load } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'react-element-activate.proto.ts', start: 0, end: 1 };
@@ -372,23 +373,6 @@ function assertSyntheticTree(file) {
   };
   visit(file);
   assert.ok(statements > 5, 'expected synthetic statements for the lowered React module');
-}
-
-function load(sourceText, dependencies = {}) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 function setupDom(t) {

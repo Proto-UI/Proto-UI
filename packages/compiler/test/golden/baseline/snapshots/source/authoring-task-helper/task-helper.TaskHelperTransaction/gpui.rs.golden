@@ -76,7 +76,7 @@ mod __pui_generated {
 
     pub struct TaskHelperTransaction {
         props: TaskHelperTransactionProps,
-        appearance: Option<Box<dyn Fn(&TaskHelperTransactionProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&TaskHelperTransactionProjection, &mut Sty)>>,
         field_0: String,
         field_1: String,
         publication: p::PublicationQueue<TaskHelperTransactionCommand>,
@@ -136,7 +136,7 @@ mod __pui_generated {
             self.publication.retire(app);
             self.owned_task_0.retire(app);
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -163,7 +163,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     field_1,
                     publication: p::PublicationQueue::new(),
@@ -194,7 +194,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&TaskHelperTransactionProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -203,7 +203,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -442,7 +442,7 @@ mod __pui_generated {
             let text_2 = Str::from(" / ");
             let text_3 = Str::from(self.field_1.as_str());
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

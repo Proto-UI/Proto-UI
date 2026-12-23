@@ -8,7 +8,7 @@ export interface HTMLButtonElementProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: HTMLButtonElementProjection) => CSSProperties;
+    readonly styleProjection?: (projection: HTMLButtonElementProjection) => CSSProperties;
     readonly ref?: Ref<HTMLButtonElementHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),
-        appearance: readCallback(props.appearance, "HTMLButtonElement.appearance")
+        styleProjection: readCallback(props.styleProjection, "HTMLButtonElement.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "HTMLButtonElement.active");
@@ -82,7 +82,7 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

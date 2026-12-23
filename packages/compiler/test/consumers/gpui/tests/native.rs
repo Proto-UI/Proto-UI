@@ -22,6 +22,7 @@ mod public_action_values;
 mod pair_source;
 mod resumed_failure;
 mod scoped_mount;
+mod slot_content;
 mod staged_failure;
 mod support;
 mod structured_flow;
@@ -69,7 +70,7 @@ fn badge_focus_follows_pointer_and_survives_repaint() {
     );
     let plain = cx.add_window(|_, _| {
         DeliveryBadge::new(DeliveryBadgeProps { connected: false, caption: "pending".into() })
-            .with_appearance(|_, style| style_host_box(style, FILL_A))
+            .with_style_projection(|_, style| style_host_box(style, FILL_A))
     });
     let center = gpui::point(px(WIDTH / 2.), px(HEIGHT / 2.));
     let click = |ui: &mut VisualTestContext, fill| {
@@ -90,7 +91,7 @@ fn badge_focus_follows_pointer_and_survives_repaint() {
         focused::DeliveryBadge::new(
             focused::DeliveryBadgeProps { connected: false, caption: "pending".into() }, cx,
         )
-        .with_appearance(|projection, style| {
+        .with_style_projection(|projection, style| {
             style_host_box(style, if projection.available() { FILL_C } else { FILL_A });
         })
     });
@@ -122,7 +123,7 @@ fn mounted_text_uses_current_props_and_each_instances_original_capture() {
             connected: false,
             caption: "pending".into(),
         })
-        .with_appearance(|projection, style| {
+        .with_style_projection(|projection, style| {
             style_host_box(style, if projection.available() { FILL_C } else { FILL_A });
         })
     });
@@ -259,7 +260,7 @@ type Requests = Rc<RefCell<Vec<(String, String, f64)>>>;
 fn mount(cx: &mut TestAppContext, props: SelectionControlProps) -> Mounted {
     let bounds = Rc::new(Cell::new(None));
     let window = cx.add_window(|_, cx| Host {
-        control: cx.new(|_| SelectionControl::new(props).with_appearance(host_appearance)),
+        control: cx.new(|_| SelectionControl::new(props).with_style_projection(host_appearance)),
         bounds: bounds.clone(),
     });
     let host = window.root(cx).expect("mounted host");
@@ -499,7 +500,7 @@ fn removing_the_native_child_releases_its_owner_and_rejects_a_retained_dispatch(
     }));
 
     let replacement = control.host.update(&mut control.ui, |host, cx| {
-        let new = cx.new(|_| SelectionControl::new(props(false)).with_appearance(host_appearance));
+        let new = cx.new(|_| SelectionControl::new(props(false)).with_style_projection(host_appearance));
         host.control = new.clone();
         cx.notify();
         new

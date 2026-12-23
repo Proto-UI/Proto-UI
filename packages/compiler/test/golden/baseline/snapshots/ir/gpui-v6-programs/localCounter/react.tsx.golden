@@ -4,7 +4,7 @@ import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface LocalCounterProps {
     readonly initial?: number;
-    readonly appearance?: (projection: LocalCounterProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LocalCounterProjection) => CSSProperties;
     readonly ref?: Ref<LocalCounterHandle>;
 }
 export interface LocalCounterProjection {
@@ -39,7 +39,7 @@ const LocalCounter = forwardRef<LocalCounterHandle, LocalCounterProps>((props, r
         },
         increment: increment
     }), [$owner], createElement("span", {
-        style: readCallback(props.appearance, "LocalCounter.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

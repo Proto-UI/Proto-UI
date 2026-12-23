@@ -4,7 +4,7 @@
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { readEnum, readText } from "@proto.ui/compiler/support/values";
+import { readEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
 type Data0 = {};

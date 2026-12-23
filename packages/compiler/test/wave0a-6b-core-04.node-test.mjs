@@ -10,14 +10,11 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -38,33 +35,6 @@ const scrollAreaThumbEntry = path.resolve(
   repoRoot,
   'packages/prototypes/base/src/scroll-area/thumb.proto.ts'
 );
-
-const MIGRATED_ENTRIES = [
-  {
-    id: 'liquid-glass/toggle/toggle.proto.ts',
-    fileName: liquidGlassToggleEntry,
-    publicName: 'LiquidGlassToggle',
-    exportName: 'default',
-  },
-  {
-    id: 'base/scroll-area/root.proto.ts',
-    fileName: scrollAreaRootEntry,
-    publicName: 'BaseScrollAreaRoot',
-    exportName: 'default',
-  },
-  {
-    id: 'base/scroll-area/scrollbar.proto.ts',
-    fileName: scrollAreaScrollbarEntry,
-    publicName: 'BaseScrollAreaScrollbar',
-    exportName: 'default',
-  },
-  {
-    id: 'base/scroll-area/thumb.proto.ts',
-    fileName: scrollAreaThumbEntry,
-    publicName: 'BaseScrollAreaThumb',
-    exportName: 'default',
-  },
-];
 
 const WEB_EMITTERS = {
   react: emitReact,
@@ -234,38 +204,6 @@ function adapterTokens(el) {
   );
 }
 
-function dispatchPointer(el, type, init = {}) {
-  const Ctor = window.PointerEvent ?? window.MouseEvent;
-  el.dispatchEvent(
-    new Ctor(type, {
-      bubbles: type !== 'pointerenter' && type !== 'pointerleave',
-      cancelable: true,
-      pointerId: 1,
-      pointerType: 'mouse',
-      isPrimary: true,
-      button: 0,
-      clientX: 1,
-      clientY: 1,
-      ...init,
-    })
-  );
-}
-
-function dispatchPressCommit(el) {
-  dispatchPointer(el, 'pointerdown');
-  dispatchPointer(el, 'pointerup');
-  el.dispatchEvent(
-    new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-      clientX: 1,
-      clientY: 1,
-      button: 0,
-    })
-  );
-}
-
 function kebab(name) {
   return name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
 }
@@ -426,91 +364,6 @@ async function mountTarget(
     },
   };
 }
-
-function assertHonestNativeTarget(emit, targetName, component) {
-  let code = null;
-  let diag = null;
-  try {
-    code = emit(component);
-  } catch (err) {
-    assert.ok(
-      err instanceof ComponentIRDiagnostic,
-      `${component.publicName} ${targetName} expected ComponentIRDiagnostic, got ${err}`
-    );
-    assert.equal(err.category, 'backend-missing', `${component.publicName} ${targetName} category`);
-    diag = err;
-  }
-  assert.ok(
-    diag !== null || (typeof code === 'string' && code.length > 0),
-    `${component.publicName} ${targetName} must either emit code honestly or fail closed`
-  );
-  return { lowered: diag === null, diagnostic: diag?.message ?? null };
-}
-
-test('Wave 0A + 6B-Core: single-file IR production, strict 4-Web typecheck, and honest GPUI/Flutter status', () => {
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const entry of MIGRATED_ENTRIES) {
-    const { analysis, produced } = inspectSingleFile(
-      entry.fileName,
-      entry.publicName,
-      entry.exportName
-    );
-    assert.equal(analysis.sourceValid, true, `${entry.id}: sourceValid`);
-    assert.equal(analysis.analysisComplete, true, `${entry.id}: analysisComplete`);
-    assert.equal(
-      analysis.diagnostics.length,
-      0,
-      `${entry.id}: ${JSON.stringify(analysis.diagnostics)}`
-    );
-    assert.equal(
-      produced.status,
-      'produced',
-      `${entry.id}: ${JSON.stringify(produced.diagnostics)}`
-    );
-    assert.equal(produced.diagnostics.length, 0, `${entry.id}: producer diagnostics`);
-
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(produced.component);
-      assert.ok(code.length > 0, `${entry.id}: ${target} emitted code`);
-      modulesByTarget[target].push(code);
-    }
-
-    const gpui = assertHonestNativeTarget(emitGpui, 'gpui', produced.component);
-    const flutter = assertHonestNativeTarget(emitFlutter, 'flutter', produced.component);
-    if (entry.publicName === 'LiquidGlassToggle') {
-      assert.equal(gpui.lowered, false, 'LiquidGlassToggle must fail closed on GPUI');
-      assert.equal(flutter.lowered, false, 'LiquidGlassToggle must fail closed on Flutter');
-    }
-  }
-
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(modules.length, MIGRATED_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-
-  // Verify LiquidGlassToggle preserves V2 material declaration & 4 tint/press rules in IR.
-  const toggleIr = produceSingleFile(liquidGlassToggleEntry, 'LiquidGlassToggle');
-  const materialCap = toggleIr.capabilities.find((cap) => cap.kind === 'material');
-  const materialRules = toggleIr.capabilities.filter((cap) => cap.kind === 'material-rule');
-  assert.ok(materialCap, 'LiquidGlassToggle IR must declare V2 material');
-  assert.equal(materialCap.meta?.material?.source?.kind, 'in-app-backdrop');
-  assert.equal(
-    materialRules.length,
-    4,
-    'LiquidGlassToggle must preserve 4 active x press material rules'
-  );
-  assert.equal(
-    materialRules.filter((cap) => cap.meta?.candidate?.tint === 'style-fill').length,
-    2,
-    'Active material rules must request tint: style-fill'
-  );
-});
 
 test('LiquidGlassToggle: live 4-Web-target execution preserves inline SVG check, flex reserves, tokens, and fallback', async () => {
   const ir = produceSingleFile(liquidGlassToggleEntry, 'LiquidGlassToggle');

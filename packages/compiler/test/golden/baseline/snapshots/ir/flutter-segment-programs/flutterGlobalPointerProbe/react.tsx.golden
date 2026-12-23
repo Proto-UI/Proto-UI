@@ -5,7 +5,7 @@ import { ownMember, readCallback, readObject, readText } from "@proto.ui/compile
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface FlutterGlobalPointerProbeProps {
     readonly onSeen?: (value: string) => void;
-    readonly appearance?: (projection: FlutterGlobalPointerProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: FlutterGlobalPointerProbeProjection) => CSSProperties;
     readonly ref?: Ref<FlutterGlobalPointerProbeHandle>;
 }
 type Data0 = {
@@ -117,7 +117,7 @@ const FlutterGlobalPointerProbe = forwardRef<FlutterGlobalPointerProbeHandle, Fl
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
-        style: readCallback(_props.appearance, "FlutterGlobalPointerProbe.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

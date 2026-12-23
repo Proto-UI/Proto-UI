@@ -2,7 +2,6 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ElementProvider, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-import { readNumber } from "@proto.ui/compiler/support/values";
 interface ProviderPartsParts {
     readonly root: {};
     readonly item: {};

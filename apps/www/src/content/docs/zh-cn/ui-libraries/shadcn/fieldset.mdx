@@ -6,6 +6,8 @@ description: '用于逻辑分组相关表单字段、向下传递禁用策略并
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 将相关表单字段组织为同一语义分组，统一向下传递禁用状态，并自动关联分组标题与辅助描述。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,23 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import { FieldsetRoot, FieldsetLegend, FieldsetDescription } from '@/components/shadcn/fieldset';
-import { FieldRoot, FieldLabel, FieldControl } from '@/components/shadcn/field';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <FieldsetRoot>
-      <FieldsetLegend>Address Information</FieldsetLegend>
-      <FieldsetDescription>We need your address to deliver your order.</FieldsetDescription>
-      <FieldRoot required>
-        <FieldLabel>Street Address</FieldLabel>
-        <FieldControl placeholder="123 Main St" />
-      </FieldRoot>
-    </FieldsetRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/fieldset')}
+  layout="browser"
+  initialHost="wc"
+  label="Fieldset 原型与目标代码映射"
+/>
 
 ### 部件结构
 

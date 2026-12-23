@@ -15,12 +15,12 @@ export interface SyncTreeProps {
 }
 export interface SyncLeafProps {
     readonly id?: string;
-    readonly appearance?: (projection: SyncLeafProjection) => CSSProperties;
+    readonly styleProjection?: (projection: SyncLeafProjection) => CSSProperties;
     readonly ref?: Ref<SyncLeafHandle>;
 }
 export interface SyncBranchProps {
     readonly id?: string;
-    readonly appearance?: (projection: SyncBranchProjection) => CSSProperties;
+    readonly styleProjection?: (projection: SyncBranchProjection) => CSSProperties;
     readonly ref?: Ref<SyncBranchHandle>;
 }
 function SyncTree(props: SyncTreeProps) {
@@ -63,7 +63,7 @@ const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
         }
     }), [$owner_2], createElement("span", {
         className: "sync-leaf",
-        style: readCallback(props_2.appearance, "SyncLeaf.appearance")?.(Object.freeze({
+        style: readCallback(props_2.styleProjection, "SyncLeaf.styleProjection")?.(Object.freeze({
             id: id,
             tone: context_toneValue,
             choice: context_branch_choiceValue
@@ -117,7 +117,7 @@ const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2
     }), [$owner_3], createElement(BRANCH_CHOICE.Provider, {
         value: contextValue
     }, createElement("div", {
-        style: readCallback(props_3.appearance, "SyncBranch.appearance")?.(Object.freeze({
+        style: readCallback(props_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
             id: id_2,
             tone: context_tone_2Value,
             choice: choice

@@ -592,7 +592,7 @@ function renderGroup(name: string, rows: string[]) {
       key={name}
       ref={name === 'outer' ? outerRef : null}
       wrap={state.wrap}
-      appearance={groupStyle}
+      styleProjection={groupStyle}
     >
       <div id={name + '-rows'}>
         {rows.map((label) => (
@@ -601,7 +601,7 @@ function renderGroup(name: string, rows: string[]) {
             ref={name === 'outer' && label === 'A' ? choiceARef : null}
             label={label}
             disabled={state.disabled.includes(label)}
-            appearance={choiceStyle}
+            styleProjection={choiceStyle}
           />
         ))}
       </div>
@@ -611,7 +611,7 @@ function renderGroup(name: string, rows: string[]) {
       {name === 'outer' &&
         state.portal &&
         createPortal(
-          <Choice key="Z" label="Z" appearance={choiceStyle} />,
+          <Choice key="Z" label="Z" styleProjection={choiceStyle} />,
           document.getElementById('portal')!
         )}
       {name === 'outer' && state.nested && renderGroup('inner', ['X', 'Y'])}

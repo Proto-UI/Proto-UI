@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { ElementProvider, bindContentSlot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
 function when_2(size_2: string): boolean {
     return size_2 === "default";

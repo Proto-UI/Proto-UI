@@ -15,7 +15,7 @@ export interface ChangedProps {
     readonly onRequest?: (value: boolean) => void;
     readonly onEntry?: (value: string) => void;
     readonly onSample?: (value: Data2) => void;
-    readonly appearance?: (projection: ChangedProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ChangedProjection) => CSSProperties;
     readonly ref?: Ref<ChangedHandle>;
 }
 type Data0 = {
@@ -86,7 +86,7 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
         $signal_request: readCallback(props.onRequest, "Changed.onRequest"),
         $signal_entry: readCallback(props.onEntry, "Changed.onEntry"),
         $signal_sample: readCallback(props.onSample, "Changed.onSample"),
-        appearance: readCallback(props.appearance, "Changed.appearance")
+        styleProjection: readCallback(props.styleProjection, "Changed.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "Changed.active");
@@ -281,7 +281,7 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,
             left: left,

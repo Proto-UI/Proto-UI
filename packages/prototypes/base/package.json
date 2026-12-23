@@ -1,6 +1,6 @@
 {
   "name": "@proto.ui/prototypes-base",
-  "version": "0.3.0",
+  "version": "0.4.0-alpha.0",
   "private": false,
   "type": "module",
   "sideEffects": false,
@@ -74,6 +74,12 @@
       "types": "./dist/checkbox/index.d.ts",
       "import": "./dist/checkbox/index.js",
       "default": "./dist/checkbox/index.js"
+    },
+    "./checkbox/indicator/proto": {
+      "proto": "./src/checkbox/indicator.proto.ts",
+      "types": "./dist/checkbox/indicator.proto.d.ts",
+      "import": "./dist/checkbox/indicator.proto.js",
+      "default": "./dist/checkbox/indicator.proto.js"
     },
     "./dialog": {
       "proto": "./src/dialog/index.ts",
@@ -404,6 +410,24 @@
       "types": "./dist/fieldset/index.d.ts",
       "import": "./dist/fieldset/index.js",
       "default": "./dist/fieldset/index.js"
+    },
+    "./fieldset/root/proto": {
+      "proto": "./src/fieldset/root.proto.ts",
+      "types": "./dist/fieldset/root.proto.d.ts",
+      "import": "./dist/fieldset/root.proto.js",
+      "default": "./dist/fieldset/root.proto.js"
+    },
+    "./fieldset/legend/proto": {
+      "proto": "./src/fieldset/legend.proto.ts",
+      "types": "./dist/fieldset/legend.proto.d.ts",
+      "import": "./dist/fieldset/legend.proto.js",
+      "default": "./dist/fieldset/legend.proto.js"
+    },
+    "./fieldset/description/proto": {
+      "proto": "./src/fieldset/description.proto.ts",
+      "types": "./dist/fieldset/description.proto.d.ts",
+      "import": "./dist/fieldset/description.proto.js",
+      "default": "./dist/fieldset/description.proto.js"
     },
     "./form": {
       "proto": "./src/form/index.ts",

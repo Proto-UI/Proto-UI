@@ -8,7 +8,7 @@ const A = createNativeContext<number, typeof AId>(AId, "a", $contextValue => rea
 const BId = Symbol();
 const B = createNativeContext<number, typeof BId>(BId, "b", $contextValue => readNumber($contextValue, "Context \"b\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
 export interface InputProps {
-    readonly appearance?: (projection: InputProjection) => CSSProperties;
+    readonly styleProjection?: (projection: InputProjection) => CSSProperties;
     readonly ref?: Ref<InputHandle>;
 }
 function dbl(x: number): number {
@@ -88,7 +88,7 @@ const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
         runDrop: runDrop,
         runDiff: runDiff
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             out: out
         }))
     }));

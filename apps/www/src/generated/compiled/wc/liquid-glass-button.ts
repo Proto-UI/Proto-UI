@@ -123,7 +123,7 @@ type LiquidGlassButtonView = {
 class LiquidGlassButton extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["disabled", "variant", "size", "wrap", "material", "puiTriggerParent", "preferenceSource", "materialProvider", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["disabled", "variant", "size", "wrap", "material", "puiTriggerParent", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -201,12 +201,12 @@ class LiquidGlassButton extends HTMLElement {
         this.#in_materialProvider = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -226,7 +226,7 @@ class LiquidGlassButton extends HTMLElement {
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
-        appearance: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
@@ -286,10 +286,10 @@ class LiquidGlassButton extends HTMLElement {
             this.#in_materialProvider = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -644,7 +644,7 @@ class LiquidGlassButton extends HTMLElement {
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "border", "border-border", "font-medium", "select-none", "cursor-pointer", "shadow-sm"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-shadow", "duration-150"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-3.5", "py-1.5", "text-xs", "gap-1.5"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-5", "py-2", "text-sm", "gap-2"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-6", "py-2.5", "text-base", "gap-2"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["size-9", "p-0"]) : []), ...(when_9($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...(when_10($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_13($renderInputs.variant) ? Object.freeze(["bg-destructive", "text-destructive-foreground"]) : []), ...(when_14(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_21(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
-            const $style = readCallback(this.#in_appearance, "LiquidGlassButton.appearance")?.(Object.freeze({
+            const $style = readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,

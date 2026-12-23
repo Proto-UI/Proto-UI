@@ -4,7 +4,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
-import { ownMember, readEnum, readObject } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -19,12 +18,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function readData1($v: unknown, $o: string): Data1 {
-    return (o => Object.freeze({ family: readEnum(ownMember(o, "family", $o), ["base-scroll-area"], $o + ".family") }))(readObject($v, $o));
-}
-function sameData1(a: Data1, b: Data1): boolean {
-    return a.family === b.family;
-}
 function provide_base_scroll_area(): Data1 {
     return Object.freeze({ family: "base-scroll-area" });
 }

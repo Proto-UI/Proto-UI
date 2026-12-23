@@ -5,7 +5,7 @@ import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface InputProps {
     readonly disabled?: boolean;
-    readonly appearance?: (projection: InputProjection) => CSSProperties;
+    readonly styleProjection?: (projection: InputProjection) => CSSProperties;
     readonly ref?: Ref<InputHandle>;
 }
 export interface InputProjection {
@@ -49,7 +49,7 @@ const Input = forwardRef<InputHandle, InputProps>((props, ref) => {
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(props.appearance, "Input.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Input.styleProjection")?.(Object.freeze({
             count: count
         })),
         role: "button",

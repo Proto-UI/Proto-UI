@@ -36,8 +36,19 @@
 .site-code-copy-overlay {
   position: absolute;
   top: 0.375rem;
-  right: 0.375rem;
   z-index: 2;
+}
+.site-ec-copy {
+  right: 0.375rem;
+}
+/* CodePanel mounts a dogfood ScrollArea with its vertical scrollbar track at
+ * inline-end: 0 (w-2.5 = 0.625rem). Offset the floating Copy overlay by the
+ * track width plus a real gutter so Copy never overlaps or touches the track
+ * or thumb. Static (non-collapsible / pressure-width) placements ignore right. */
+.site-code-copy-overlay {
+  right: calc(
+    var(--docs-code-scroll-track-size, 0.625rem) + var(--docs-code-scrollbar-gap, 0.5rem)
+  );
 }
 [data-code-toolbar] > .site-ec-copy {
   position: relative;

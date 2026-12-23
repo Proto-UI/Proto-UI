@@ -6,6 +6,8 @@ description: 'A Liquid Glass modal dialog featuring layered translucent glass ma
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Dialog builds on [Base Dialog](../../base/dialog/) with a floating `liquid-glass` sheet surface, subtle inset rim highlight, concentric pill actions, fluid presence transitions, and automatic opaque fallbacks for reduced-transparency and high-contrast environments.
 
@@ -26,39 +28,16 @@ Use `@proto.ui/prototypes-liquid-glass/dialog` and your host adapter from the sa
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import * as proto from '@proto.ui/prototypes-liquid-glass/dialog';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const adapt = createReactAdapter(React);
-const LiquidGlassDialogClose = adapt(proto.dialogClose);
-const LiquidGlassDialogContent = adapt(proto.dialogContent);
-const LiquidGlassDialogDescription = adapt(proto.dialogDescription);
-const LiquidGlassDialogMask = adapt(proto.dialogMask);
-const LiquidGlassDialogRoot = adapt(proto.dialogRoot);
-const LiquidGlassDialogTitle = adapt(proto.dialogTitle);
-const LiquidGlassDialogTrigger = adapt(proto.dialogTrigger);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function LiquidGlassDialogExample() {
-  return (
-    <LiquidGlassDialogRoot a11yLabel="Edit profile">
-      <LiquidGlassDialogTrigger>Open Dialog</LiquidGlassDialogTrigger>
-      <LiquidGlassDialogMask />
-      <LiquidGlassDialogContent>
-        <LiquidGlassDialogTitle>Edit profile</LiquidGlassDialogTitle>
-        <LiquidGlassDialogDescription>
-          Make changes to your profile here. Click save when you&apos;re done.
-        </LiquidGlassDialogDescription>
-        <div className="flex justify-end gap-2">
-          <LiquidGlassDialogClose prominence="regular">Cancel</LiquidGlassDialogClose>
-          <LiquidGlassDialogClose prominence="prominent">Save changes</LiquidGlassDialogClose>
-        </div>
-      </LiquidGlassDialogContent>
-    </LiquidGlassDialogRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Dialog prototype-to-target code mapping"
+/>
 
 ### Composition
 

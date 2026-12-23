@@ -32,6 +32,7 @@ verifies:
 sources:
   - path: packages/core/src/axis-input.ts
   - path: packages/modules/axis-input/src/create.ts
+  - path: packages/modules/axis-input/src/web/geometry.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
 openQuestions:
   - id: C-AXIS-INPUT-CONTACT-BASIS-0001-Q-ADMISSION

@@ -509,7 +509,7 @@ mod __pui_generated {
 
     pub struct RecordEditor {
         props: RecordEditorProps,
-        appearance: Option<Box<dyn Fn(&RecordEditorProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&RecordEditorProjection, &mut Sty)>>,
         field_0: String,
         field_1: RecordEditorData4,
         field_2: String,
@@ -631,7 +631,7 @@ mod __pui_generated {
             self.owned_task_1.retire(app);
             self.context_0.retire();
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -671,7 +671,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     field_1,
                     field_2,
@@ -705,7 +705,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&RecordEditorProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -714,7 +714,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -1510,7 +1510,7 @@ mod __pui_generated {
             let mut node = g::div()
                 .id(("RecordEditor", cx.entity_id()))
                 .role(g::Role::Section);
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

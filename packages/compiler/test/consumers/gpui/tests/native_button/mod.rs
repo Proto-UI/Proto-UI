@@ -15,7 +15,7 @@ fn press_commits_run_the_value_entry_until_the_button_disables_itself() {
     let text = Arc::new(ObservedText::default());
     let mut cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, text);
     let window = cx.add_window(|_, _| {
-        NativeLocal::new(NativeLocalProps::new()).with_appearance(|_, style| {
+        NativeLocal::new(NativeLocalProps::new()).with_style_projection(|_, style| {
             style.size.width = Some(px(160.).into());
             style.size.height = Some(px(40.).into());
         })

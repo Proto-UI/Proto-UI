@@ -18,6 +18,7 @@ import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { validateReactProps } from '../src/targets/host-props.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated as load } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -206,19 +207,6 @@ function assertSyntheticTree(file) {
   };
   visit(file);
   assert.ok(statements > 5, 'expected synthetic statements for the lowered React module');
-}
-
-function load(sourceText) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(require, module, module.exports);
-  return module.exports;
 }
 
 function setupDom(t) {
