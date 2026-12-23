@@ -24,7 +24,8 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
  * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot
  * and TextareaRoot, "inputMode" on InputRoot) or non-element root capabilities
- * (CheckboxRoot, NativeFileInput, BrutalistImageRoot, ShadcnLabelRoot).
+ * (CheckboxRoot, NativeFileInput, BrutalistImageRoot, ShadcnLabelRoot,
+ * LiquidGlassInputRoot, LiquidGlassTextareaRoot).
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
@@ -65,10 +66,46 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     componentName: 'BaseInputRoot',
   },
   {
+    id: 'brutalist-input-root',
+    source: 'packages/prototypes/brutalist/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistInputRoot',
+  },
+  {
+    id: 'duostrap-input-root',
+    source: 'packages/prototypes/duostrap/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapInputRoot',
+  },
+  {
+    id: 'liquid-glass-input-root',
+    source: 'packages/prototypes/liquid-glass/src/input/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassInputRoot',
+  },
+  {
     id: 'base-textarea-root',
     source: 'packages/prototypes/base/src/textarea/root.proto.ts',
     exportName: 'default',
     componentName: 'BaseTextareaRoot',
+  },
+  {
+    id: 'brutalist-textarea-root',
+    source: 'packages/prototypes/brutalist/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTextareaRoot',
+  },
+  {
+    id: 'duostrap-textarea-root',
+    source: 'packages/prototypes/duostrap/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapTextareaRoot',
+  },
+  {
+    id: 'liquid-glass-textarea-root',
+    source: 'packages/prototypes/liquid-glass/src/textarea/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTextareaRoot',
   },
   {
     id: 'base-native-file-input',
@@ -630,6 +667,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
       'liquid-glass/src/separator/root.proto.ts',
       'LiquidGlassSeparatorRoot',
     ],
+    ['shadcn-separator-root', 'shadcn/src/separator/root.proto.ts', 'ShadcnSeparatorRoot'],
     ['shadcn-image-root', 'shadcn/src/image/root.proto.ts', 'ShadcnImageRoot'],
     ['liquid-glass-image-root', 'liquid-glass/src/image/root.proto.ts', 'LiquidGlassImageRoot'],
   ].map(([id, relativeSource, componentName]) => ({
@@ -728,6 +766,34 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
     exportName: 'default',
     componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-checkbox-indicator',
+    source: 'packages/prototypes/brutalist/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-checkbox-indicator',
+    source: 'packages/prototypes/duostrap/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-checkbox-indicator',
+    source: 'packages/prototypes/liquid-glass/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-checkbox-indicator',
+    source: 'packages/prototypes/shadcn/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCheckboxIndicator',
     surface: 'compiled-interactive-ready',
   },
   {

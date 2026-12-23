@@ -48,6 +48,7 @@ import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
 import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
 import { ShadcnInputShellRoot } from '../../generated/compiled/wc/shadcn-input-shell-root';
 import { ShadcnImageRoot } from '../../generated/compiled/wc/shadcn-image-root';
+import { ShadcnSeparatorRoot } from '../../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnToggle } from '../../generated/compiled/wc/shadcn-toggle';
 import { LucideArchiveIcon } from '../../generated/compiled/wc/lucide-archive-icon';
 import { LucideArrowDownIcon } from '../../generated/compiled/wc/lucide-arrow-down-icon';
@@ -129,6 +130,7 @@ const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
 const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
+const SHADCN_SEPARATOR_PROP_KEYS = [...SEPARATOR_PROP_KEYS, 'styleProfile'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
 const DUOSTRAP_IMAGE_PROP_KEYS = ['appearance', ...IMAGE_PROP_KEYS] as const;
 const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
@@ -354,6 +356,12 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'liquid-glass-separator-root': {
     ctor: LiquidGlassSeparatorRoot,
     propKeys: SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'shadcn-separator-root': {
+    ctor: ShadcnSeparatorRoot,
+    propKeys: SHADCN_SEPARATOR_PROP_KEYS,
     defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },

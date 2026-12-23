@@ -33,6 +33,7 @@ import { BrutalistCardContent } from '../generated/compiled/wc/brutalist-card-co
 import { BrutalistCardFooter } from '../generated/compiled/wc/brutalist-card-footer';
 import { BrutalistCardHeader } from '../generated/compiled/wc/brutalist-card-header';
 import { BrutalistCardRoot } from '../generated/compiled/wc/brutalist-card-root';
+import { BrutalistCheckboxIndicator } from '../generated/compiled/wc/brutalist-checkbox-indicator';
 import { BrutalistCollapsibleRoot } from '../generated/compiled/wc/brutalist-collapsible-root';
 import { BrutalistCollapsibleTrigger } from '../generated/compiled/wc/brutalist-collapsible-trigger';
 import { BrutalistFieldsetDescription } from '../generated/compiled/wc/brutalist-fieldset-description';
@@ -50,6 +51,7 @@ import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root'
 import { BrutalistToggle } from '../generated/compiled/wc/brutalist-toggle';
 import { DuostrapAsyncRegionRoot } from '../generated/compiled/wc/duostrap-async-region-root';
 import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { DuostrapCheckboxIndicator } from '../generated/compiled/wc/duostrap-checkbox-indicator';
 import { DuostrapCollapsibleRoot } from '../generated/compiled/wc/duostrap-collapsible-root';
 import { DuostrapCollapsibleTrigger } from '../generated/compiled/wc/duostrap-collapsible-trigger';
 import { DuostrapFieldsetDescription } from '../generated/compiled/wc/duostrap-fieldset-description';
@@ -65,6 +67,7 @@ import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
 import { DuostrapToggle } from '../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassAsyncRegionRoot } from '../generated/compiled/wc/liquid-glass-async-region-root';
 import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
+import { LiquidGlassCheckboxIndicator } from '../generated/compiled/wc/liquid-glass-checkbox-indicator';
 import { LiquidGlassCollapsibleRoot } from '../generated/compiled/wc/liquid-glass-collapsible-root';
 import { LiquidGlassCollapsibleTrigger } from '../generated/compiled/wc/liquid-glass-collapsible-trigger';
 import { LiquidGlassFieldsetDescription } from '../generated/compiled/wc/liquid-glass-fieldset-description';
@@ -108,12 +111,14 @@ import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCheckboxIndicator } from '../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnCollapsibleRoot } from '../generated/compiled/wc/shadcn-collapsible-root';
 import { ShadcnCollapsibleTrigger } from '../generated/compiled/wc/shadcn-collapsible-trigger';
 import { ShadcnFieldsetDescription } from '../generated/compiled/wc/shadcn-fieldset-description';
 import { ShadcnFieldsetLegend } from '../generated/compiled/wc/shadcn-fieldset-legend';
 import { ShadcnScrollAreaRoot } from '../generated/compiled/wc/shadcn-scroll-area-root';
 import { ShadcnScrollAreaThumb } from '../generated/compiled/wc/shadcn-scroll-area-thumb';
+import { ShadcnSeparatorRoot } from '../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 import { ShadcnTabsIndicator } from '../generated/compiled/wc/shadcn-tabs-indicator';
@@ -144,15 +149,24 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 2C compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(150);
-    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(24);
-    expect(COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')).toHaveLength(87);
-    expect(COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')).toHaveLength(63);
+  it('tracks Slice 2D compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(155);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(30);
+    expect(
+      COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
+    ).toHaveLength(88);
+    expect(
+      COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
+    ).toHaveLength(67);
     for (const id of [
       'duostrap-image-root',
       'base-live-region-root',
       'base-checkbox-root',
+      'shadcn-separator-root',
+      'brutalist-checkbox-indicator',
+      'duostrap-checkbox-indicator',
+      'liquid-glass-checkbox-indicator',
+      'shadcn-checkbox-indicator',
       'base-fieldset-legend',
       'base-fieldset-description',
       'brutalist-tabs-list',
@@ -199,7 +213,13 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'duostrap-fieldset-root',
       'liquid-glass-fieldset-root',
       'base-input-root',
+      'brutalist-input-root',
+      'duostrap-input-root',
+      'liquid-glass-input-root',
       'base-textarea-root',
+      'brutalist-textarea-root',
+      'duostrap-textarea-root',
+      'liquid-glass-textarea-root',
       'base-native-file-input',
       'shadcn-checkbox-root',
       'brutalist-checkbox-root',
@@ -211,6 +231,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       ).toBe(true);
     expect(isCompiledPreviewWc('duostrap-image-root')).toBe(true);
     expect(isCompiledPreviewWc('base-live-region-root')).toBe(true);
+    expect(isCompiledPreviewWc('shadcn-separator-root')).toBe(true);
   });
 
   it('keeps checked-in compiled Web Components byte-for-byte fresh with @proto.ui/compiler', () => {
@@ -1640,6 +1661,121 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       expect(part).toBeInstanceOf(ctor);
       expect(() => document.body.append(part)).toThrow(/base-fieldset/i);
       part.remove();
+    }
+  });
+
+  it('runs compiled ShadcnSeparatorRoot live in PrototypePreviewer WC and stages 4 Styled Checkbox Indicator WCs cleanly', async () => {
+    expect(isCompiledPreviewWc('shadcn-separator-root')).toBe(true);
+    expect(getCompiledPreviewWcCtor('shadcn-separator-root')).toBe(ShadcnSeparatorRoot);
+
+    await loadPrototype('shadcn-style-scope');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const lease = claimHostMount(host);
+    let api!: DemoRuntimeApi;
+
+    const result = await renderDemoWc(
+      {
+        host,
+        runtime: 'wc',
+        demo: {
+          type: 'demo',
+          root: {
+            kind: 'box',
+            children: [
+              {
+                kind: 'proto',
+                prototypeId: 'shadcn-separator-root',
+                ref: 'standaloneSep',
+              },
+              {
+                kind: 'proto',
+                prototypeId: 'shadcn-style-scope',
+                ref: 'sepScope',
+                props: { styleProfile: 'rhea' },
+                children: [
+                  {
+                    kind: 'proto',
+                    prototypeId: 'shadcn-separator-root',
+                    ref: 'scopedSep',
+                    props: { orientation: 'vertical', decorative: false },
+                  },
+                ],
+              },
+            ],
+          },
+          setup(ctx) {
+            api = ctx.api;
+          },
+        },
+      },
+      lease
+    );
+    cleanups.push(() => result.destroy());
+    await settle();
+
+    // 1. Standalone compiled ShadcnSeparatorRoot: default horizontal -> vertical (new-york-v4) -> vertical (vega) -> horizontal
+    const sep = host.querySelector<HTMLElement>('[data-demo-ref="standaloneSep"]')!;
+    expect(sep).toBeInstanceOf(ShadcnSeparatorRoot);
+    expect(sep.hasAttribute('data-pui-root')).toBe(false);
+    const sepInner = sep.firstElementChild as HTMLElement;
+    expect(sepInner.className).toContain('bg-border');
+    expect(sepInner.className).toContain('h-px');
+    expect(sepInner.className).toContain('w-full');
+    expect(api.call('standaloneSep', 'orientation.get')).toBe('horizontal');
+
+    api.setProps('standaloneSep', { orientation: 'vertical' });
+    await settle();
+    expect(sepInner.className).toContain('h-full');
+    expect(sepInner.className).toContain('w-px');
+    expect(sepInner.className).not.toContain('self-stretch');
+    expect(api.call('standaloneSep', 'orientation.get')).toBe('vertical');
+
+    api.setProps('standaloneSep', { orientation: 'vertical', styleProfile: 'vega' });
+    await settle();
+    expect(sepInner.className).toContain('w-px');
+    expect(sepInner.className).toContain('self-stretch');
+    expect(sepInner.className).not.toContain('h-full');
+
+    api.setProps('standaloneSep', { orientation: 'horizontal', styleProfile: 'vega' });
+    await settle();
+    expect(sepInner.className).toContain('h-px');
+    expect(sepInner.className).toContain('w-full');
+    expect(sepInner.className).not.toContain('self-stretch');
+
+    // 2. Scoped compiled ShadcnSeparatorRoot receives live SHADCN_STYLE_SCOPE_04 updates via bridge
+    const scopedSep = host.querySelector<HTMLElement>('[data-demo-ref="scopedSep"]')!;
+    expect(scopedSep).toBeInstanceOf(ShadcnSeparatorRoot);
+    const scopedInner = scopedSep.querySelector<HTMLElement>('[role="separator"]')!;
+    expect(scopedInner.getAttribute('aria-orientation')).toBe('vertical');
+    expect(scopedInner.className).toContain('w-px');
+    expect(scopedInner.className).toContain('self-stretch');
+
+    api.setProps('sepScope', { styleProfile: 'new-york-v4' });
+    await settle();
+    expect(scopedInner.className).toContain('h-full');
+    expect(scopedInner.className).toContain('w-px');
+    expect(scopedInner.className).not.toContain('self-stretch');
+
+    // 3. All 4 newly compiled Wave 2H Styled Checkbox Indicator WCs stay staged and fail closed without a Checkbox Root
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+    };
+    const stagedCheckboxIndicators = [
+      ['brutalist-checkbox-indicator', BrutalistCheckboxIndicator],
+      ['duostrap-checkbox-indicator', DuostrapCheckboxIndicator],
+      ['liquid-glass-checkbox-indicator', LiquidGlassCheckboxIndicator],
+      ['shadcn-checkbox-indicator', ShadcnCheckboxIndicator],
+    ] as const;
+
+    for (const [id, ctor] of stagedCheckboxIndicators) {
+      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+      const tag = `pui-dogfood-s2d-${id}`;
+      defineOnce(tag, ctor);
+      const indicator = document.createElement(tag);
+      expect(indicator).toBeInstanceOf(ctor);
+      expect(() => document.body.append(indicator)).toThrow(/base-checkbox/i);
+      indicator.remove();
     }
   });
 });
