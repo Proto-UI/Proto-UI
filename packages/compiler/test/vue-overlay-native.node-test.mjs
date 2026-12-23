@@ -303,7 +303,7 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2', () => {
       );
       assert.match(code, /\$overlay\.attach\(/, `${target} ${ir.name}`);
       assert.match(code, /\$overlay\.project\(\);/, `${target} ${ir.name}`);
-      assert.match(code, /\$geometry\.commit\(/, `${target} ${ir.name}`);
+      assert.match(code, /\$geometry\.commitRender\(/, `${target} ${ir.name}`);
       if (target === 'vue3') {
         assert.match(code, /\bTeleport\b/, ir.name);
         assert.match(code, /\$overlay\.target\(\$portalOwner\.value\)/, ir.name);
@@ -431,14 +431,14 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
       // Case A: prop-driven open, container, inline fallback, slot gating, and teardown.
       await t.test('prop-driven open, portal target, inline switch, and teardown', async (t) => {
         const { ViewGeometry } = require('@proto.ui/module-positioning/web');
-        const originalCommit = ViewGeometry.prototype.commit;
+        const originalCommit = ViewGeometry.prototype.commitRender;
         let mountedCommits = 0;
-        ViewGeometry.prototype.commit = function (...args) {
+        ViewGeometry.prototype.commitRender = function (...args) {
           mountedCommits++;
           return originalCommit.apply(this, args);
         };
         t.after(() => {
-          ViewGeometry.prototype.commit = originalCommit;
+          ViewGeometry.prototype.commitRender = originalCommit;
         });
         const { OverlayProbe } = loadModule(emit(propIr), Vue);
         const host = win.document.createElement('main');
@@ -570,14 +570,14 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
       // Case B: state-driven actions across KeepAlive deactivate/reactivate epochs.
       await t.test('state-driven overlay across KeepAlive epochs', async (t) => {
         const { ViewGeometry } = require('@proto.ui/module-positioning/web');
-        const originalCommit = ViewGeometry.prototype.commit;
+        const originalCommit = ViewGeometry.prototype.commitRender;
         let commits = 0;
-        ViewGeometry.prototype.commit = function (...args) {
+        ViewGeometry.prototype.commitRender = function (...args) {
           commits++;
           return originalCommit.apply(this, args);
         };
         t.after(() => {
-          ViewGeometry.prototype.commit = originalCommit;
+          ViewGeometry.prototype.commitRender = originalCommit;
         });
         const { StateOverlay } = loadModule(emit(stateIr), Vue);
         const host = win.document.createElement('main');

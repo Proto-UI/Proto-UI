@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -442,4 +443,341 @@ test('the compiler declarations are clean on their own under every target and mo
   const text = readFileSync(AUTHORING_DECLARATIONS, 'utf8');
   const broken = `${text}\nexport declare const broken: MissingType;\n`;
   assert.notDeepEqual(dirty({}, { [AUTHORING_DECLARATIONS]: broken }), [], 'control');
+});
+
+// --- Program setup cache equivalence & invalidation tests ---
+
+const multiLeafName = 'helper-leaf.ts';
+const multiMidName = 'helper-mid.ts';
+const multiEntryName = 'entry.proto.ts';
+
+function multiLeafText(marker) {
+  return `export function leafTag(value: string): string { return value + ${JSON.stringify(marker)}; }\n`;
+}
+function multiMidText() {
+  return `import { leafTag } from './helper-leaf';\nexport function midTag(value: string): string { return leafTag(value); }\n`;
+}
+function multiEntryText() {
+  return badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { midTag } from './helper-mid';`)
+    .replace(badgeRead, 'midTag(renderer.get(props.label))');
+}
+
+function multiFixture(t) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'proto-setup-cache-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const write = (name, contents) => writeFileSync(path.join(directory, name), contents);
+  write(multiEntryName, multiEntryText());
+  write(multiMidName, multiMidText());
+  write(multiLeafName, multiLeafText('leaf-marker-one'));
+  write('tsconfig.json', JSON.stringify({ files: [multiEntryName] }, null, 2));
+  return { directory, write };
+}
+
+function runMultiProgram(directory, extra = {}) {
+  const entry = path.join(directory, multiEntryName);
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: directory,
+    project: path.join(directory, 'tsconfig.json'),
+    ...extra,
+  });
+  const analysis = analyzeProtoProgram(program, { target: 'react' });
+  const produced = produceComponentIR(program, {
+    fileName: entry,
+    exportName: 'default',
+    publicName: 'AuthoringBadge',
+  });
+  return {
+    closure: analysis.sourceClosure,
+    diagnostics: analysis.diagnostics,
+    sourceValid: analysis.sourceValid,
+    producedStatus: produced.status,
+    componentJson: produced.status === 'produced' ? JSON.stringify(produced.component) : null,
+    output: produced.status === 'produced' ? emitReact(produced.component) : undefined,
+  };
+}
+
+function churnOtherPrograms(t) {
+  // Unrelated programs with varying targets and path maps exercise shared caches between calls.
+  const directory = mkdtempSync(path.join(tmpdir(), 'proto-setup-churn-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const entry = path.join(directory, 'other.proto.ts');
+  writeFileSync(entry, badgeSource);
+  writeFileSync(
+    path.join(directory, 'tsconfig.json'),
+    JSON.stringify({ files: ['other.proto.ts'] })
+  );
+  for (const target of [ts.ScriptTarget.ES2020, ts.ScriptTarget.ES2021, ts.ScriptTarget.ESNext]) {
+    createProtoProgram({
+      rootNames: [entry],
+      currentDirectory: directory,
+      compilerOptions: {
+        target,
+        paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] },
+        pathsBasePath: directory,
+      },
+    });
+  }
+}
+
+test('repeated program setup keeps full closure, probes, resolutions and diagnostics deep-equal', (t) => {
+  const { directory } = multiFixture(t);
+  const first = runMultiProgram(directory);
+  assert.equal(first.producedStatus, 'produced');
+  assert.equal(first.closure.complete, true);
+  assert.deepEqual(first.closure.missing, []);
+  assert.ok(first.closure.resolutionProbes.length > 0);
+  assert.ok(first.closure.resolutions.length > 0);
+  for (const name of [multiEntryName, multiMidName, multiLeafName]) {
+    assert.ok(
+      first.closure.files.some((file) => file.path === path.join(directory, name)),
+      name
+    );
+  }
+
+  for (let round = 0; round < 5; round++) {
+    churnOtherPrograms(t);
+    const next = runMultiProgram(directory);
+    assert.deepEqual(next.closure, first.closure, `closure mismatch on round ${round}`);
+    assert.deepEqual(next.diagnostics, first.diagnostics, `diagnostics mismatch on round ${round}`);
+    assert.equal(next.sourceValid, first.sourceValid);
+    assert.equal(next.producedStatus, first.producedStatus);
+    assert.equal(next.componentJson, first.componentJson);
+    assert.equal(next.output, first.output);
+  }
+});
+
+test('editing a transitive helper or overriding it updates closure hashes and never leaks stale data', (t) => {
+  const { directory, write } = multiFixture(t);
+  const leafPath = path.join(directory, multiLeafName);
+  const leafEntry = (closure) => closure.files.find((file) => file.path === leafPath);
+  const sha256Hex = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+  const initial = runMultiProgram(directory);
+  assert.equal(initial.closure.complete, true);
+  assert.equal(leafEntry(initial.closure).sha256, sha256Hex(multiLeafText('leaf-marker-one')));
+
+  const editedText = multiLeafText('leaf-marker-two-longer');
+  write(multiLeafName, editedText);
+  const edited = runMultiProgram(directory);
+  assert.equal(edited.producedStatus, 'produced');
+  assert.equal(leafEntry(edited.closure).sha256, sha256Hex(editedText));
+  assert.equal(leafEntry(edited.closure).byteLength, Buffer.byteLength(editedText));
+  assert.equal(leafEntry(edited.closure).sourceKind, 'disk');
+  assert.notEqual(leafEntry(edited.closure).byteLength, leafEntry(initial.closure).byteLength);
+  assert.notEqual(edited.closure.digest, initial.closure.digest);
+
+  const overrideText = multiLeafText('override-marker-distinct');
+  const overridden = runMultiProgram(directory, {
+    sourceOverrides: { [leafPath]: overrideText },
+  });
+  assert.equal(leafEntry(overridden.closure).sha256, sha256Hex(overrideText));
+  assert.equal(leafEntry(overridden.closure).byteLength, Buffer.byteLength(overrideText));
+  assert.equal(leafEntry(overridden.closure).sourceKind, 'override');
+  assert.notEqual(overridden.closure.digest, edited.closure.digest);
+
+  const restored = runMultiProgram(directory);
+  assert.equal(leafEntry(restored.closure).sourceKind, 'disk');
+  assert.equal(leafEntry(restored.closure).sha256, sha256Hex(editedText));
+  assert.deepEqual(restored.closure, edited.closure);
+  assert.equal(restored.output, edited.output);
+});
+
+test('different paths mappings for @proto.ui/core/authoring never cross-contaminate programs', (t) => {
+  const dirA = multiFixture(t);
+  const dirB = multiFixture(t);
+  const brokenDeclaration = 'export declare const tw: (value: string) => string;\n';
+  writeFileSync(path.join(dirA.directory, 'broken-authoring.d.ts'), brokenDeclaration);
+  writeFileSync(path.join(dirB.directory, 'broken-authoring.d.ts'), brokenDeclaration);
+
+  const optionsFor = (directory, mode) =>
+    mode === 'clean'
+      ? {
+          paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] },
+          pathsBasePath: directory,
+        }
+      : {
+          paths: { '@proto.ui/core/authoring': ['./broken-authoring.d.ts'] },
+          pathsBasePath: directory,
+        };
+
+  const runMode = (directory, mode) => {
+    const result = runMultiProgram(directory, { compilerOptions: optionsFor(directory, mode) });
+    if (mode === 'clean') {
+      assert.equal(result.closure.complete, true);
+      assert.equal(result.sourceValid, true, JSON.stringify(result.diagnostics));
+      assert.equal(result.producedStatus, 'produced');
+      assert.ok(result.output.length > 0);
+      assert.ok(
+        result.closure.files.some(
+          (file) => path.resolve(file.path) === path.resolve(AUTHORING_DECLARATIONS)
+        )
+      );
+      assert.ok(!result.closure.files.some((file) => file.path.endsWith('broken-authoring.d.ts')));
+    } else {
+      assert.equal(result.closure.complete, true, JSON.stringify(result.closure.missing));
+      assert.equal(result.sourceValid, false, JSON.stringify(result.diagnostics));
+      assert.equal(result.producedStatus, 'unavailable');
+      assert.ok(
+        result.diagnostics.some(
+          (d) => d.category === 'source-invalid' && d.message.includes('definePrototype')
+        ),
+        JSON.stringify(result.diagnostics)
+      );
+      assert.ok(
+        result.closure.files.some((file) => file.path.endsWith(`${path.sep}broken-authoring.d.ts`))
+      );
+      assert.ok(
+        !result.closure.files.some(
+          (file) => path.resolve(file.path) === path.resolve(AUTHORING_DECLARATIONS)
+        )
+      );
+    }
+    return result;
+  };
+
+  const sequenceA = ['clean', 'broken', 'clean', 'broken'].map((mode) => ({
+    mode,
+    result: runMode(dirA.directory, mode),
+  }));
+  const sequenceB = ['broken', 'clean', 'broken', 'clean'].map((mode) => ({
+    mode,
+    result: runMode(dirB.directory, mode),
+  }));
+
+  const normalize = (value, directory) =>
+    JSON.parse(JSON.stringify(value).split(directory).join('<FIXTURE>'));
+
+  for (const mode of ['clean', 'broken']) {
+    const fromA = sequenceA.filter((item) => item.mode === mode).map((item) => item.result);
+    const fromB = sequenceB.filter((item) => item.mode === mode).map((item) => item.result);
+    // Normalize directory-specific paths and pathsBasePath before comparing across checkouts.
+    const refA = fromA[0];
+    const refClosureA = normalize(refA.closure, dirA.directory);
+    const refDiagA = normalize(refA.diagnostics, dirA.directory);
+    for (const result of fromA) {
+      assert.deepEqual(normalize(result.closure, dirA.directory), refClosureA);
+      assert.deepEqual(normalize(result.diagnostics, dirA.directory), refDiagA);
+      assert.equal(result.output, refA.output);
+    }
+    for (const result of fromB) {
+      const closureB = normalize(result.closure, dirB.directory);
+      // Hashes bind configuration (which embeds currentDirectory/pathsBasePath); compare fields directly.
+      assert.deepEqual(
+        {
+          algorithm: closureB.algorithm,
+          complete: closureB.complete,
+          rootNames: closureB.rootNames,
+          projectFile: closureB.projectFile,
+          files: closureB.files,
+          resolutionFiles: closureB.resolutionFiles,
+          resolutions: closureB.resolutions,
+          resolutionProbes: closureB.resolutionProbes,
+          missing: closureB.missing,
+        },
+        {
+          algorithm: refClosureA.algorithm,
+          complete: refClosureA.complete,
+          rootNames: refClosureA.rootNames,
+          projectFile: refClosureA.projectFile,
+          files: refClosureA.files,
+          resolutionFiles: refClosureA.resolutionFiles,
+          resolutions: refClosureA.resolutions,
+          resolutionProbes: refClosureA.resolutionProbes,
+          missing: refClosureA.missing,
+        }
+      );
+      assert.deepEqual(normalize(result.diagnostics, dirB.directory), refDiagA);
+      assert.equal(result.output, refA.output);
+    }
+  }
+});
+
+test('five program setups on a multi-module component emit byte-identical output to single-pass emission', (t) => {
+  const { directory } = multiFixture(t);
+  const direct = runMultiProgram(directory);
+  assert.equal(direct.producedStatus, 'produced');
+  for (let iteration = 0; iteration < 5; iteration++) {
+    churnOtherPrograms(t);
+    const current = runMultiProgram(directory);
+    assert.equal(current.producedStatus, 'produced');
+    assert.equal(current.output, direct.output, `iteration ${iteration} emitted bytes differ`);
+    assert.equal(current.componentJson, direct.componentJson);
+    assert.equal(current.closure.digest, direct.closure.digest);
+    assert.deepEqual(current.diagnostics, direct.diagnostics);
+  }
+});
+
+test('missing relative import reports identical missing entries, probes and diagnostics repeatedly', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'proto-missing-probe-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const entry = path.join(directory, 'entry.proto.ts');
+  writeFileSync(
+    entry,
+    badgeSource.replace(
+      authoringImport,
+      `${authoringImport}\nimport { absent } from './does-not-exist';\nvoid absent;`
+    )
+  );
+  writeFileSync(
+    path.join(directory, 'tsconfig.json'),
+    JSON.stringify({ files: ['entry.proto.ts'] })
+  );
+
+  const runOnce = () => {
+    const program = createProtoProgram({
+      rootNames: [entry],
+      currentDirectory: directory,
+      project: path.join(directory, 'tsconfig.json'),
+    });
+    const analysis = analyzeProtoProgram(program, { target: 'react' });
+    const produced = produceComponentIR(program, {
+      fileName: entry,
+      exportName: 'default',
+      publicName: 'AuthoringBadge',
+    });
+    return {
+      closure: analysis.sourceClosure,
+      diagnostics: analysis.diagnostics,
+      producedStatus: produced.status,
+    };
+  };
+
+  const first = runOnce();
+  assert.equal(first.closure.complete, false);
+  assert.ok(
+    first.closure.missing.some(
+      (item) => item.specifier === './does-not-exist' && item.reason === 'Unresolved module.'
+    ),
+    JSON.stringify(first.closure.missing)
+  );
+  assert.ok(
+    first.closure.resolutions.some(
+      (edge) =>
+        edge.specifier === './does-not-exist' &&
+        edge.resolvedPath === null &&
+        edge.resolutionMode === 'import'
+    )
+  );
+  assert.ok(
+    first.closure.resolutionProbes.some(
+      (probe) => probe.exists === false && path.basename(probe.path).startsWith('does-not-exist')
+    ),
+    JSON.stringify(first.closure.resolutionProbes)
+  );
+  assert.ok(
+    first.diagnostics.some(
+      (d) => d.category === 'compiler-missing' && d.message.includes('does-not-exist')
+    ),
+    JSON.stringify(first.diagnostics)
+  );
+
+  for (let round = 0; round < 3; round++) {
+    churnOtherPrograms(t);
+    const next = runOnce();
+    assert.deepEqual(next.closure, first.closure);
+    assert.deepEqual(next.diagnostics, first.diagnostics);
+    assert.equal(next.producedStatus, first.producedStatus);
+  }
 });

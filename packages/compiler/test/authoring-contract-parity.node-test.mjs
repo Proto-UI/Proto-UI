@@ -348,7 +348,12 @@ export const ParitySurface = definePrototype({
     const optConsumed = def.context.consumeOptional(ctxKey);
     const same = def.derive('same', (read) => {
       const opt = read.get(optConsumed);
-      return equals(read.get(consumed), 'ok') && (opt.kind === 'some' ? opt.value === 'ok' : true);
+      const formatted = text.fromNumber(read.get(numProps.meter));
+      return (
+        equals(read.get(consumed), 'ok') &&
+        formatted !== '' &&
+        (opt.kind === 'some' ? opt.value === 'ok' : true)
+      );
     });
 
     const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async (task) => {
@@ -660,6 +665,16 @@ const NEGATIVE_TYPE_CASES = [
       export default definePrototype({ name: 'bad-empty-optional', setup(def) {
         def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } });
         return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects non-number argument to text.fromNumber',
+    source: `
+      import { definePrototype, text } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-from-number', setup(def) {
+        const label = def.derive('label', () => text.fromNumber('50'));
+        return (r) => r.el('span', {}, [r.get(label)]);
       } });
     `,
   },

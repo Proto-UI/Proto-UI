@@ -26,6 +26,7 @@
           "dragging": false
         },
         "methods": [
+          "reset",
           "focusSelf"
         ],
         "signals": [
@@ -96,6 +97,7 @@
           "dragging": false
         },
         "methods": [
+          "reset",
           "focusSelf"
         ],
         "signals": [
@@ -132,8 +134,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -172,37 +180,37 @@
               {
                 "leaseId": "switch-root:lease:6",
                 "scope": "root",
-                "type": "pointer.enter"
+                "type": "press.commit"
               },
               {
                 "leaseId": "switch-root:lease:7",
                 "scope": "root",
-                "type": "pointer.leave"
+                "type": "pointer.enter"
               },
               {
                 "leaseId": "switch-root:lease:8",
                 "scope": "root",
-                "type": "pointer.cancel"
+                "type": "pointer.leave"
               },
               {
                 "leaseId": "switch-root:lease:9",
                 "scope": "root",
-                "type": "press.cancel"
+                "type": "pointer.cancel"
               },
               {
                 "leaseId": "switch-root:lease:10",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "switch-root:lease:11",
                 "scope": "root",
-                "type": "pointer.up"
+                "type": "pointer.down"
               },
               {
                 "leaseId": "switch-root:lease:12",
                 "scope": "root",
-                "type": "press.commit"
+                "type": "pointer.up"
               }
             ],
             "trigger": {
@@ -226,7 +234,7 @@
               "kind": "content"
             },
             "states": {
-              "checked": false,
+              "checked": "false",
               "disabled": false
             },
             "actions": {
@@ -360,8 +368,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -421,6 +435,7 @@
           "dragging": false
         },
         "methods": [
+          "reset",
           "focusSelf"
         ],
         "signals": [
@@ -505,6 +520,7 @@
           "dragging": false
         },
         "methods": [
+          "reset",
           "focusSelf"
         ],
         "signals": [
@@ -541,8 +557,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -581,37 +603,37 @@
               {
                 "leaseId": "switch-checked:lease:6",
                 "scope": "root",
-                "type": "pointer.enter"
+                "type": "press.commit"
               },
               {
                 "leaseId": "switch-checked:lease:7",
                 "scope": "root",
-                "type": "pointer.leave"
+                "type": "pointer.enter"
               },
               {
                 "leaseId": "switch-checked:lease:8",
                 "scope": "root",
-                "type": "pointer.cancel"
+                "type": "pointer.leave"
               },
               {
                 "leaseId": "switch-checked:lease:9",
                 "scope": "root",
-                "type": "press.cancel"
+                "type": "pointer.cancel"
               },
               {
                 "leaseId": "switch-checked:lease:10",
                 "scope": "root",
-                "type": "pointer.down"
+                "type": "press.cancel"
               },
               {
                 "leaseId": "switch-checked:lease:11",
                 "scope": "root",
-                "type": "pointer.up"
+                "type": "pointer.down"
               },
               {
                 "leaseId": "switch-checked:lease:12",
                 "scope": "root",
-                "type": "press.commit"
+                "type": "pointer.up"
               }
             ],
             "trigger": {
@@ -635,7 +657,7 @@
               "kind": "content"
             },
             "states": {
-              "checked": true,
+              "checked": "true",
               "disabled": false
             },
             "actions": {
@@ -686,6 +708,20 @@
         }
       },
       {
+        "kind": "expose.state",
+        "sessionId": "switch-checked-thumb",
+        "revision": 1,
+        "name": "checked",
+        "value": true
+      },
+      {
+        "kind": "expose.state",
+        "sessionId": "switch-checked-thumb",
+        "revision": 1,
+        "name": "percentage",
+        "value": 100
+      },
+      {
         "kind": "lifecycle",
         "sessionId": "switch-checked-thumb",
         "event": {
@@ -730,8 +766,8 @@
         "sessionId": "switch-checked-thumb",
         "revision": 2,
         "states": {
-          "checked": false,
-          "percentage": 0,
+          "checked": true,
+          "percentage": 100,
           "dragging": false
         },
         "methods": [
@@ -758,20 +794,6 @@
         }
       },
       {
-        "kind": "expose.state",
-        "sessionId": "switch-checked-thumb",
-        "revision": 2,
-        "name": "checked",
-        "value": true
-      },
-      {
-        "kind": "expose.state",
-        "sessionId": "switch-checked-thumb",
-        "revision": 2,
-        "name": "percentage",
-        "value": 100
-      },
-      {
         "kind": "projection.install",
         "transaction": {
           "protocolVersion": 0,
@@ -783,8 +805,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },

@@ -144,11 +144,10 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        const $pubView = (): number => {
+        const $pubView = () => {
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_2($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_2($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
+            return $geometry.rendered(when_2($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
         };
         function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
             if (!$owner.active())
@@ -213,9 +212,9 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered = $pubView();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow"]) : []), ...(when_3(preference_reducedTransparency, preference_forcedColors) ? Object.freeze(["ring-1", "ring-inset", "ring-foreground/10"]) : []), ...(when_4(preference_contrast) ? Object.freeze(["bg-foreground", "border-border"]) : []), ...(when_5(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : []), ...(when_6(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" ");
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

@@ -156,9 +156,9 @@ test('a single root overlay lowers natively on React through the target realizat
     generated,
     /\$overlay\.attach\(\$geometry, _root, \$overlay\.owner as HTMLElement, \$signal, \(\) => \{/
   );
-  assert.match(generated, /\$geometry\.publishInputs\(/);
+  assert.match(generated, /useInsertionEffect\(\(\) => \{\s+\$geometry\.land\(\$rendered\);/);
   assert.match(generated, /\$overlay\.project\(\);/);
-  assert.match(generated, /\$geometry\.commit\(\$revision\);/);
+  assert.match(generated, /\$geometry\.commitRender\(\$rendered\);/);
   assert.match(generated, /createElement\(Fragment, null, createElement\("span", \{/);
   assert.match(generated, /\$overlay\.target\(\$portalOwner\)/);
   assert.match(generated, /open:\s*([A-Za-z0-9_$]+),\s*shown:\s*\1/);
@@ -231,7 +231,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   assert.match(generated, /observeNativeAction\(dismiss\(\$sample\)\)/);
   assert.match(generated, /observeNativeAction\(measure\(\$sample\)\)/);
   assert.match(generated, /\$overlay\.project\(\);/);
-  assert.match(generated, /\$geometry\.commit\(\$revision\);/);
+  assert.match(generated, /\$geometry\.commitRender\(\$rendered\);/);
   typecheckNativeModule(generated, 'react');
 
   const dialog = authoredSource(

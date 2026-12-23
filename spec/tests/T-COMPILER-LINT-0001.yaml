@@ -68,6 +68,13 @@ cases:
       A pure derivation reading state and calculating a value is accepted. A transitive helper that writes another state cell produces proto/pure-derivation with the derivation-to-write call chain and PHASES criterion. The same valid state write performed in an action is not rejected by the pure-derivation rule. A renamed helper preserves the analysis result.
 
 
+  - id: T-COMPILER-LINT-0001-CASE-INPUT-RESPONSE
+    title: Require synchronous pure preventDefault input responses
+    covers: [C-COMPILER-LINT-0001-RULE-INPUT-RESPONSE, C-COMPILER-LINT-0001-DIAGNOSTIC-IDENTITY]
+    expectation: >-
+      A preventDefault predicate reading facts.key through a pure helper isSpace and committed state through read.get, returning a constant boolean, or calling text.contains is produced with no proto/input-response finding. An async predicate containing await, a callback calling read.set and a helper reaching an ambient hostCommand produce proto/input-response with code PUI_INPUT_RESPONSE_EFFECT, category source-invalid, severity error and criterion C-COMPILER-FOUNDATION-0001-EFFECTS; analyzeProtoProgram reports sourceValid=false and produceComponentIR returns unavailable. A typed alias to an overloaded function follows its concrete implementation body, admitting key === 'Enter' and rejecting run.now() there with PUI_INPUT_RESPONSE_EFFECT at the implementation line and a side-effects message.
+
+
   - id: T-COMPILER-LINT-0001-CASE-CAPABILITY
     title: Preserve real capability origin and reject fabricated authority
     covers: [C-COMPILER-LINT-0001-RULE-CAPABILITY, C-COMPILER-LINT-0001-LANGUAGE-AUTHORITY]
@@ -136,6 +143,7 @@ implementations:
       - T-COMPILER-LINT-0001-CASE-COERCION
       - T-COMPILER-LINT-0001-CASE-TEXT
       - T-COMPILER-LINT-0001-CASE-PURITY
+      - T-COMPILER-LINT-0001-CASE-INPUT-RESPONSE
       - T-COMPILER-LINT-0001-CASE-CAPABILITY
       - T-COMPILER-LINT-0001-CASE-PERSISTENT-CAPTURE
       - T-COMPILER-LINT-0001-CASE-COMPOSITE-VALUE
@@ -157,6 +165,17 @@ implementations:
       - A task body's local kept across awaits, same-segment helpers, and operator equality on numbers, text and two handles produce no finding.
       - Record operator equality and member mutation are source-invalid. equals on records, Presence and Result matches the runtime equals in compiled React and in generated GPUI Rust (packages/compiler/test/gpui-target.node-test.mjs).
       - This entry covers these two rules only; it does not mark the shared-analysis route passing.
+  - id: input-response-rule
+    kind: module-test
+    status: active
+    path: packages/compiler/test/input-response.node-test.mjs
+    required: false
+    consumesCases: [T-COMPILER-LINT-0001-CASE-INPUT-RESPONSE]
+    notes:
+      - A preventDefault predicate using pure helper isSpace with read.get(enabled), returning () => true or calling text.contains on facts.key is produced; async/await, read.set writes and a helper calling an ambient hostCommand return unavailable with PUI_INPUT_RESPONSE_EFFECT and source-invalid.
+      - Typed alias selection resolves to the concrete overload implementation; key comparison is admitted and run.now() there emits PUI_INPUT_RESPONSE_EFFECT at that implementation line with a side-effects message. Generated input responses also stay pure across targets in middle-end analysis.
+      - packages/compiler/test/diagnostic-catalog.node-test.mjs additionally asserts severity error and criterion C-COMPILER-FOUNDATION-0001-EFFECTS for emitted proto/input-response diagnostics.
+      - This entry covers the proto/input-response rule only; it does not mark the shared-analysis route passing.
   - id: editor-cli-parity
     kind: workspace-check
     status: missing
@@ -196,4 +215,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Add the input-response case for proto/input-response with its bounded module-test mapping while keeping the shared-analysis route missing.
 tags: [compiler, lint, diagnostics, migration, conformance]

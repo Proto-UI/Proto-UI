@@ -204,7 +204,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
         assert.match(generated, /\$material\.attach\(\$geometry, _root, \$signal/, target.id);
         assert.match(generated, /\$geometry\.attach\(_root, \$signal, undefined\)/, target.id);
         assert.match(generated, /\$geometry\.publishInputs\(/, target.id);
-        assert.match(generated, /\$geometry\.commit\(/, target.id);
+        assert.match(generated, /\$geometry\.commitRender\(/, target.id);
         assert.match(generated, /intent:\s*"adaptive-blur"/, target.id);
         assert.match(generated, /tone:\s*"light"/, target.id);
         assert.doesNotMatch(generated, /\bbindInputView\b/, target.id);

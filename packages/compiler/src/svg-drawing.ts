@@ -4,8 +4,13 @@
  * code carries no path data to parse. Only root size, colors and stroke width may stay dynamic;
  * they keep the id of the behavior that computes them.
  */
-import { bitsToNumber, type ComponentBody, type SourceSpan, type SvgView } from './ir.ts';
-import { trivialPureValue } from './middle.ts';
+import {
+  bitsToNumber,
+  trivialPureValue,
+  type ComponentBody,
+  type SourceSpan,
+  type SvgView,
+} from './ir.ts';
 
 export type SvgPoint = readonly [x: number, y: number];
 /** Path data in absolute coordinates, with shorthands expanded and degenerate arcs removed. */

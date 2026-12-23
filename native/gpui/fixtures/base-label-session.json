@@ -106,8 +106,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "span",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -267,8 +273,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "span",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },

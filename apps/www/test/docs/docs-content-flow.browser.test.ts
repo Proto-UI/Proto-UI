@@ -217,17 +217,15 @@ async function readQuickStartFacts(page: Page): Promise<QuickStartFacts> {
       : null;
     const exampleNext = codeExample ? renderedSibling(codeExample, 'nextElementSibling') : null;
     const hostList = codeExample?.querySelector<HTMLElement>('[data-code-example-tablist="host"]');
-    const hint = codeExample?.querySelector<HTMLElement>('[data-code-host-overflow]');
-    const exampleStrip =
-      hint && !hint.hidden && hint.getBoundingClientRect().height > 0 ? hint : hostList;
+    const exampleStrip = hostList;
     const examplePanel = codeExample?.querySelector<HTMLElement>(
       '[data-code-host-panel]:not([hidden])'
     );
 
     const command = examplePanel?.querySelector<HTMLElement>('[data-code-example-command]');
-    const source = examplePanel?.querySelector<HTMLElement>(
-      '[data-code-example-steps] [data-code-shell]'
-    );
+    const source =
+      examplePanel?.querySelector<HTMLElement>('[data-code-example-steps] [data-code-shell]') ??
+      examplePanel?.querySelector<HTMLElement>('[data-code-file-browser] [data-code-shell]');
 
     if (
       !command ||

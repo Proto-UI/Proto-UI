@@ -131,4 +131,4 @@ corepack pnpm@10.32.1 check:types
 
 偏好只保存在本次挂载的示例内。文本编辑会更新真实预览；Tabs 通过已支持的 `keepMounted` 保留未激活面板内的受控草稿。Dialog、Dropdown 与 HoverCard 拥有自己的交互和焦点语义。全局切换成功后重置示例状态，替换失败时保留原可用 generation；没有服务器或持久存储承诺。
 
-源码：[homepage-showcase.ts](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/components/Homepage/homepage-showcase.ts) 与 [homepage-gallery-parts.ts](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/components/Homepage/homepage-gallery-parts.ts)。Flutter、Qt 和 GPUI 浏览器/WASM runner 仍是研究方向，不代表可用 Adapter 或一致性支持。
+源码：[homepage-showcase.ts](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/components/Homepage/homepage-showcase.ts) 与 [homepage-gallery-parts.ts](https://github.com/Proto-UI/Proto-UI/blob/main/apps/www/src/components/Homepage/homepage-gallery-parts.ts)。GPUI 与 Flutter 通过 `@proto.ui/compiler` 直接静态编译为原生源码，浏览器内 WASM 运行时并非首页展示目标。

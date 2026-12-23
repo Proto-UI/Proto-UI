@@ -366,11 +366,10 @@ class LiquidGlassButton extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        const $pubView = (): number => {
+        const $pubView = () => {
             const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_15($inputs.variant, $inputs.material, disabled, pressed), when_16($inputs.variant, $inputs.material, disabled, pressed), when_17($inputs.variant, $inputs.material, disabled, pressed), when_18($inputs.variant, $inputs.material, disabled, pressed), when_19($inputs.variant, $inputs.material, disabled, pressed), when_20($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_15($inputs.variant, $inputs.material, disabled, pressed), when_16($inputs.variant, $inputs.material, disabled, pressed), when_17($inputs.variant, $inputs.material, disabled, pressed), when_18($inputs.variant, $inputs.material, disabled, pressed), when_19($inputs.variant, $inputs.material, disabled, pressed), when_20($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
+            return $geometry.rendered(when_15($inputs.variant, $inputs.material, disabled, pressed), when_16($inputs.variant, $inputs.material, disabled, pressed), when_17($inputs.variant, $inputs.material, disabled, pressed), when_18($inputs.variant, $inputs.material, disabled, pressed), when_19($inputs.variant, $inputs.material, disabled, pressed), when_20($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
         };
         function clearTransientInteraction($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
@@ -640,7 +639,7 @@ class LiquidGlassButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered = $pubView();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "border", "border-border", "font-medium", "select-none", "cursor-pointer", "shadow-sm"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-shadow", "duration-150"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-3.5", "py-1.5", "text-xs", "gap-1.5"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-5", "py-2", "text-sm", "gap-2"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-6", "py-2.5", "text-base", "gap-2"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["size-9", "p-0"]) : []), ...(when_9($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...(when_10($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_13($renderInputs.variant) ? Object.freeze(["bg-destructive", "text-destructive-foreground"]) : []), ...(when_14(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_21(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -655,7 +654,7 @@ class LiquidGlassButton extends HTMLElement {
             Object.assign(_root.style, $style);
             _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
             _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,
