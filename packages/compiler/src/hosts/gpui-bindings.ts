@@ -276,6 +276,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleOrientation: capInput(accessible, 'orientation'),
     accessibleLive: capInput(accessible, 'live'),
     accessibleAtomic: capInput(accessible, 'atomic'),
+    // A part has one of the two. Validation refuses both.
     accessibleHidden: capInput(accessible, 'treeHidden') ?? capInput(accessible, 'hidden'),
     styleRules,
     positioning: positioning

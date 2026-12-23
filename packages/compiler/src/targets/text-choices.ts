@@ -9,8 +9,20 @@ export function textChoices(
   const fns = new Map(body.behaviors.map((b) => [b.binding.id, b]));
   const props = new Map(body.props.map((p) => [p.id, p]));
   const dtOf = (t?: ValueType) => (t ? lookupDataType(types, t) : undefined);
+  // A behavior without parameters has one range: validation rejects every cycle through it.
+  const ranges = new Map<string, ReadonlySet<string> | undefined>();
   return (id) => {
     function keysOfBehavior(
+      fnId: string,
+      params: ReadonlyMap<string, ReadonlySet<string>>,
+      active: ReadonlySet<string>
+    ): ReadonlySet<string> | undefined {
+      if (fns.get(fnId)?.params.length) return readRange(fnId, params, active);
+      if (!ranges.has(fnId)) ranges.set(fnId, readRange(fnId, params, active));
+      return ranges.get(fnId);
+    }
+
+    function readRange(
       fnId: string,
       params: ReadonlyMap<string, ReadonlySet<string>>,
       active: ReadonlySet<string>
@@ -39,9 +51,14 @@ export function textChoices(
           else if (stmt.kind === 'if' || stmt.kind === 'match') {
             const arms =
               stmt.kind === 'if' ? [stmt.then, stmt.else] : stmt.cases.map((arm) => arm.body);
-            const ends = arms.map((arm) => keysOfStmts(arm, current));
-            if (!ends.length || ends.includes(undefined)) return undefined;
-            if (!ends.includes(true)) return false;
+            if (!arms.length) return undefined;
+            let completes = false;
+            for (const arm of arms) {
+              const armCompletes = keysOfStmts(arm, current);
+              if (armCompletes === undefined) return undefined;
+              completes ||= armCompletes;
+            }
+            if (!completes) return false;
           } else return undefined;
         }
         return true;
