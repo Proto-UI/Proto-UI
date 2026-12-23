@@ -341,3 +341,116 @@ export default definePrototype({ name: 'status-panel', setup(def) {
       assert.equal(report.diagnostics.length, 0, target);
     }
   }));
+
+test('CLI target admission differs between react and gpui when only gpui lowering is missing', () =>
+  fixture((cwd, run) => {
+    const file = 'pointer-cancel.proto.ts';
+    writeFileSync(
+      path.join(cwd, file),
+      `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'pointer-cancel', setup(def) {
+  const onCancel = def.action('onCancel', () => {});
+  def.event.on('pointer.cancel', onCancel);
+  return view => view.el('div');
+} });
+`
+    );
+    const rejected = run([file, '--target', 'gpui', '--json']);
+    assert.equal(rejected.status, 2, rejected.stderr);
+    assert.equal(rejected.stderr, '');
+    const report = JSON.parse(rejected.stdout);
+    assert.equal(report.sourceValid, true);
+    assert.equal(report.analysisComplete, true);
+    assert.equal(report.selectedTarget, 'gpui');
+    assert.deepEqual(report.targets.gpui, { compilable: false, reason: 'backend-missing' });
+    assert.equal(report.targets.react.compilable, true);
+    assert.ok(!report.diagnostics.some((item) => item.category === 'source-invalid'));
+    assert.ok(
+      report.diagnostics.some(
+        (item) =>
+          item.code === 'host-lowering' &&
+          item.category === 'backend-missing' &&
+          item.severity === 'info'
+      )
+    );
+    assert.equal(existsSync(path.join(cwd, 'generated')), false);
+
+    const compileGpui = spawnSync(
+      process.execPath,
+      [cli, 'compile', file, '--target', 'gpui', '--json'],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(compileGpui.status, 2, compileGpui.stderr);
+    assert.ok(
+      JSON.parse(compileGpui.stderr).diagnostics.some((item) => item.code === 'host-lowering')
+    );
+
+    const supported = run([file, '--target', 'react', '--json']);
+    assert.equal(supported.status, 0, supported.stderr);
+    const supportedReport = JSON.parse(supported.stdout);
+    assert.equal(supportedReport.sourceValid, true);
+    assert.equal(supportedReport.analysisComplete, true);
+    assert.equal(supportedReport.selectedTarget, 'react');
+    assert.equal(supportedReport.targets.react.compilable, true);
+    assert.equal(supportedReport.diagnostics.length, 0);
+
+    const compileReact = spawnSync(
+      process.execPath,
+      [cli, 'compile', file, '--target', 'react', '--json'],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(compileReact.status, 0, compileReact.stderr);
+  }));
+
+test('CLI target admission keeps an unbound target extern extern-unbound without claiming source-invalid', () =>
+  fixture((cwd, run) => {
+    const file = 'extern-target.proto.ts';
+    writeFileSync(
+      path.join(cwd, file),
+      `import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
+const readLabel = declareExtern<[key: string], string>({
+  name: 'labels.browser', effect: 'after-state-commit', lifetime: 'task', async: true, targets: ['react', 'flutter'],
+});
+export default definePrototype({ name: 'extern-target', setup(def) {
+  const label = def.state.define<string>('label', { initialize: () => '' });
+  const load = def.task('load', { policy: 'latest' }, async task => {
+    const value = await task.await(readLabel, 'main');
+    task.set(label, value);
+  });
+  const refresh = def.action('refresh', run => { run.start(load); });
+  def.lifecycle.onCreated(refresh);
+  return view => view.el('span', {}, [view.get(label)]);
+} });
+`
+    );
+    const rejected = run([file, '--target', 'gpui', '--json']);
+    assert.equal(rejected.status, 2, rejected.stderr);
+    assert.equal(rejected.stderr, '');
+    const report = JSON.parse(rejected.stdout);
+    assert.equal(report.sourceValid, true);
+    assert.equal(report.analysisComplete, true);
+    assert.equal(report.selectedTarget, 'gpui');
+    assert.deepEqual(report.targets.gpui, { compilable: false, reason: 'backend-missing' });
+    assert.ok(!report.diagnostics.some((item) => item.category === 'source-invalid'));
+    assert.ok(
+      report.diagnostics.some(
+        (item) =>
+          item.code === 'extern-unbound' &&
+          item.category === 'extern-unbound' &&
+          item.severity === 'info'
+      )
+    );
+    assert.equal(existsSync(path.join(cwd, 'generated')), false);
+
+    const compileGpui = spawnSync(
+      process.execPath,
+      [cli, 'compile', file, '--target', 'gpui', '--json'],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(compileGpui.status, 2, compileGpui.stderr);
+    assert.ok(
+      JSON.parse(compileGpui.stderr).diagnostics.some(
+        (item) => item.code === 'extern-unbound' && item.category === 'extern-unbound'
+      )
+    );
+  }));
