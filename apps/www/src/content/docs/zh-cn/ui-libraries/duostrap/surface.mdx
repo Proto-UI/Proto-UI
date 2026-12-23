@@ -6,6 +6,8 @@ description: '由调用方传入语义与交互状态的 Duostrap 被动视觉�
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Surface 是纯视觉展示表面组件，基于 [Base Surface](/zh-cn/ui-libraries/base/surface/) 提供 Duostrap 风格的 4px 圆角、缩略图边框、经典渐变按钮外观与蓝色导航栏上下文适配，所有交互与语义状态均由外层控件负责。
 
@@ -23,21 +25,16 @@ Surface 是纯视觉展示表面组件，基于 [Base Surface](/zh-cn/ui-librari
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const Surface = createReactAdapter(React)(surfaceRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function Summary() {
-  return (
-    <Surface variant="outline" elevation="raised">
-      <div className="p-4">Saved locally</div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface 原型与目标代码映射"
+/>
 
 ### 外观属性与组合原则
 

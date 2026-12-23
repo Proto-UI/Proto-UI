@@ -6,6 +6,8 @@ description: '支持定时自动关闭、悬停或聚焦暂停以及操作按钮
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Toast 以经典 Duostrap `.alert` 视觉样式呈现简短的非阻塞通知，支持自动倒计时关闭、鼠标悬停或焦点进入时暂停计时，以及经典的右上角 `×` 关闭与链接操作按钮。
 
@@ -33,6 +35,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/toast')}
+  layout="browser"
+  initialHost="wc"
+  label="Toast 原型与目标代码映射"
+/>
 
 沿用 Duostrap `.alert` 标记约定，将 `Close`（`×`）放在 `Root` 内的第一位，以对齐右侧浮动偏移：
 

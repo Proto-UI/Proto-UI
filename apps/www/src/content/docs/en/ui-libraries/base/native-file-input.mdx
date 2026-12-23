@@ -6,6 +6,8 @@ description: 'A native file picker with shared availability, naming, required, a
 import NativeFileInputPreview from '@/components/NativeFileInputPreview.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Applies shared availability, required state, accessible naming, and focus policy to a native `<input type="file">`, while leaving file selection and the system picker to the browser.
 
@@ -26,6 +28,17 @@ import { nativeFileInput, asNativeFileInput } from '@proto.ui/prototypes-base/na
 This subpath also exports the default prototype, `NativeFileInputProps`, `NativeFileInputExposes`, and `NativeFileInputAsHookContract`, while the package root re-exports the named entries. The prototype and hook share the same setup.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('base/native-file-input')}
+  layout="browser"
+  initialHost="wc"
+  label="Native File Input prototype-to-target code mapping"
+/>
 
 ### Binding to a physical file input
 

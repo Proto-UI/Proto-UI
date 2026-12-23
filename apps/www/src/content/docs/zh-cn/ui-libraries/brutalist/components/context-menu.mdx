@@ -6,6 +6,8 @@ description: '支持右键、触摸长按与键盘快捷键唤起的 Brutalist �
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Context Menu 在鼠标右键、触摸/手写笔长按（600 ms）或按下 `ContextMenu` / `Shift+F10` 时弹出带有 2px 黑色边框与 3px 硬阴影的上下文菜单，内置键盘导航、首字跳转与焦点恢复。
 
@@ -23,31 +25,16 @@ Brutalist Context Menu 在鼠标右键、触摸/手写笔长按（600 ms）或�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistContextMenuContent,
-  BrutalistContextMenuItem,
-  BrutalistContextMenuRoot,
-  BrutalistContextMenuTrigger,
-} from '@/components/proto-ui';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistContextMenuRoot>
-      <BrutalistContextMenuTrigger className="flex h-36 w-72 items-center justify-center rounded-base border-2 border-dashed border-black bg-secondary-background text-sm font-sans font-medium">
-        Right click here
-      </BrutalistContextMenuTrigger>
-      <BrutalistContextMenuContent>
-        <BrutalistContextMenuItem value="back">Back</BrutalistContextMenuItem>
-        <BrutalistContextMenuItem value="forward" disabled>
-          Forward
-        </BrutalistContextMenuItem>
-        <BrutalistContextMenuItem value="reload">Reload</BrutalistContextMenuItem>
-      </BrutalistContextMenuContent>
-    </BrutalistContextMenuRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/context-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Context Menu 原型与目标代码映射"
+/>
 
 ### 部件结构
 

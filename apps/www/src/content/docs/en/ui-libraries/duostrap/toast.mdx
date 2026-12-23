@@ -6,6 +6,8 @@ description: 'A Duostrap timed notification with hover/focus pause, keyboard acc
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Toast displays brief, non-blocking notifications styled with Duostrap `.alert` surfaces, supporting auto-dismiss timers, hover or focus pause, a top-right `×` close control, and link actions.
 
@@ -33,6 +35,15 @@ import {
 ```
 
 ## Usage
+
+This component is provided from workspace source and is not supported by the published CLI `add` command, so the mapping below shows workspace-generated facades and package entries without a published `add` command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/toast')}
+  layout="browser"
+  initialHost="wc"
+  label="Toast prototype-to-target code mapping"
+/>
 
 Follow Duostrap's `.alert` markup convention by placing `Close` (`×`) first inside `Root` so its float offsets align with the top-right corner:
 

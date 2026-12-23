@@ -1,46 +1,59 @@
-import { defineAsHook, definePrototype, type DefHandle, type RendererHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
+import {
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import { FIELDSET_CONTEXT, FIELDSET_FAMILY } from './shared';
-import type { FieldsetRootProps, FieldsetRootExposes, FieldsetAsHookContract } from './types';
-function setup(def: DefHandle<FieldsetRootProps, FieldsetRootExposes>) {
-  def.anatomy.claim(FIELDSET_FAMILY, { role: 'root' });
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({ disabled: false, ariaLabel: '' });
-  const disabled = def.state.bool('disabled', false),
-    label = def.state.string('label', '');
-  def.expose.state('disabled', disabled);
-  const a = asAccessible();
-  a.role('group');
-  a.name(label);
-  a.state('disabled', disabled);
-  a.relation('labelledBy', {
-    target: { kind: 'part', family: FIELDSET_FAMILY, role: 'legend', key: 'legend' },
-  });
-  a.relation('describedBy', {
-    target: { kind: 'part', family: FIELDSET_FAMILY, role: 'description', key: 'description' },
-  });
-  def.context.provide(FIELDSET_CONTEXT, { disabled: false });
-  const sync = (run: import('@proto.ui/core').RunHandle<FieldsetRootProps>) => {
-    disabled.set(
-      !!run.props.get().disabled || !!run.context.tryReadAncestor(FIELDSET_CONTEXT)?.disabled,
-      'reason: fieldset local or ancestor disabled'
-    );
-    label.set(run.props.get().ariaLabel ?? '', 'reason: fieldset name');
-    run.context.update(FIELDSET_CONTEXT, { disabled: disabled.get() });
-  };
-  def.context.trySubscribeAncestor(FIELDSET_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.props.watchAll(sync);
-  return (r: RendererHandle<any>) => r.slot();
+
+export interface FieldsetHookResult {
+  readonly disabled: StateHandle<boolean>;
 }
-export const asFieldsetRoot = defineAsHook<
-  FieldsetRootProps,
-  FieldsetRootExposes,
-  FieldsetAsHookContract
->({ name: 'as-fieldset-root', setup });
-export default definePrototype({ name: 'base-fieldset-root', setup });
+
+export const asFieldsetRoot: AsHook<FieldsetHookResult> = defineAsHook<FieldsetHookResult>({
+  name: 'as-fieldset-root',
+  setup(def) {
+    def.anatomy.claim(FIELDSET_FAMILY, { role: 'root' });
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      ariaLabel: { type: 'string', default: '', empty: 'fallback' },
+    });
+    const ancestor = def.context.consumeOptional(FIELDSET_CONTEXT);
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => {
+        const a = read.get(ancestor);
+        return read.get(props.disabled) || (a.kind === 'some' && a.value.disabled);
+      },
+    });
+    const sync = def.action('sync', (run) => {
+      const a = run.get(ancestor);
+      run.set(disabled, run.get(props.disabled) || (a.kind === 'some' && a.value.disabled));
+    });
+    def.observe([props.disabled, ancestor], sync);
+    def.lifecycle.onCreated(sync);
+    def.context.provide(FIELDSET_CONTEXT, (read) => ({ disabled: read.get(disabled) }));
+    const accessible = asAccessible();
+    accessible.role('group');
+    accessible.name(props.ariaLabel);
+    accessible.state('disabled', disabled);
+    accessible.relation('labelledBy', {
+      target: { kind: 'part', family: FIELDSET_FAMILY, role: 'legend', key: 'legend' },
+    });
+    accessible.relation('describedBy', {
+      target: { kind: 'part', family: FIELDSET_FAMILY, role: 'description', key: 'description' },
+    });
+    def.expose.state('disabled', disabled);
+    return { disabled };
+  },
+});
+
+const fieldsetRoot = definePrototype({
+  name: 'base-fieldset-root',
+  setup() {
+    asFieldsetRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default fieldsetRoot;

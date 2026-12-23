@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -28,25 +30,14 @@ Available in `0.3.0` and later releases. `Image` is not registered as a `proto-u
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { BrutalistImageRoot } from '@proto.ui/prototypes-brutalist/image';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const BrutalistImage = createReactAdapter(React)(BrutalistImageRoot);
-
-export function FramedPhoto() {
-  return (
-    <BrutalistImage
-      source="/images/base-image/landscape.svg"
-      a11yMode="informative"
-      alternativeText="Mountain ridge bathed in daylight"
-      fit="cover"
-      surfaceStyle={{ width: '100%', height: '200px' }}
-    />
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image prototype-to-target code mapping"
+/>
 
 - **Frame and sizing**: Applies `block max-w-full h-auto`, 5px `rounded-base` corners, a `2px` border, and a static `4px 4px` offset shadow (with no hover lift or press displacement). Dimensions remain consumer-owned.
 - **Fit and accessibility**: Switch between `'contain'` (default), `'cover'`, and `'fill'` via `fit`. Keep `a11yMode="informative"` with descriptive `alternativeText` for meaningful images, or set `a11yMode="decorative"` when surrounding text carries the meaning.

@@ -6,6 +6,8 @@ description: '支持经典渐变按钮变体、尺寸、交叉轴分隔线与键
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Toolbar 保留经典渐变按钮、像素级边框与按压内阴影反馈，将一组命令按钮与分隔线组织在单一 `Tab` 入口的键盘漫游容器中。
 
@@ -31,26 +33,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  BootstrapToolbarRoot,
-  BootstrapToolbarButton,
-  BootstrapToolbarSeparator,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function EditorToolbar() {
-  return (
-    <BootstrapToolbarRoot a11yLabel="Document actions">
-      <BootstrapToolbarButton value="undo">Undo</BootstrapToolbarButton>
-      <BootstrapToolbarButton value="redo">Redo</BootstrapToolbarButton>
-      <BootstrapToolbarSeparator />
-      <BootstrapToolbarButton value="save" variant="primary">
-        Save
-      </BootstrapToolbarButton>
-    </BootstrapToolbarRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/toolbar')}
+  layout="browser"
+  initialHost="wc"
+  label="Toolbar 原型与目标代码映射"
+/>
 
 Toolbar 由 `Root`、`Button` 和 `Separator` 三个部件组成：
 

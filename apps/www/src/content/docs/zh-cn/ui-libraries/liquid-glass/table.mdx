@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -38,43 +40,16 @@ import {
 
 ## 用法
 
-```html
-<div class="w-full overflow-x-auto">
-  <liquid-glass-table-root>
-    <liquid-glass-table-caption>A list of your recent invoices.</liquid-glass-table-caption>
-    <liquid-glass-table-row section="header" last-in-section>
-      <liquid-glass-table-header-cell
-        header-key="invoice"
-        header-kind="column"
-        style="width: 100px"
-      >
-        Invoice
-      </liquid-glass-table-header-cell>
-      <liquid-glass-table-header-cell header-key="status" header-kind="column"
-        >Status</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-header-cell header-key="method" header-kind="column"
-        >Method</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-header-cell
-        header-key="amount"
-        header-kind="column"
-        style="text-align: end"
-      >
-        Amount
-      </liquid-glass-table-header-cell>
-    </liquid-glass-table-row>
-    <liquid-glass-table-row section="body" last-in-section>
-      <liquid-glass-table-header-cell header-key="inv001" header-kind="row"
-        >INV001</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-cell>Paid</liquid-glass-table-cell>
-      <liquid-glass-table-cell>Credit Card</liquid-glass-table-cell>
-      <liquid-glass-table-cell style="text-align: end">$250.00</liquid-glass-table-cell>
-    </liquid-glass-table-row>
-  </liquid-glass-table-root>
-</div>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table 原型与目标代码映射"
+/>
 
 ### 内容层与材质分层
 

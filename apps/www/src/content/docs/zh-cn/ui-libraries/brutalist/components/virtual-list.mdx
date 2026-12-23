@@ -6,6 +6,8 @@ description: '仅渲染可见区间、支持可变高度测量并遵循 Brutalis
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Virtual List 将完整的逻辑项标识序列（`itemKeys`）与实际挂载的 DOM 节点分离，只为可见视口及缓冲区创建行内容。Brutalist 版本采用 5px 圆角（`rounded-base`）、2px 黑色边框、圆角溢出裁切与 DM Sans 排版，无模糊投影。
 
@@ -25,46 +27,12 @@ Virtual List 将完整的逻辑项标识序列（`itemKeys`）与实际挂载的
 
 Virtual List 由 `Root`、`Viewport` 与 `Content` 组成。`Root` 管理有序 `itemKeys` 与圆角裁切容器，`Viewport` 承担滚动与内嵌键盘焦点环，`Content` 承载动态挂载的行节点。
 
-```ts
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  virtualListRoot,
-  virtualListViewport,
-  virtualListContent,
-} from '@proto.ui/prototypes-brutalist/virtual-list';
-import { attachWebVirtualList } from '@proto.ui/prototypes-base/virtual-list/web';
-
-AdaptToWebComponent(virtualListRoot);
-AdaptToWebComponent(virtualListViewport);
-AdaptToWebComponent(virtualListContent);
-
-const list = document.querySelector('brutalist-virtual-list-root')!;
-const viewport = document.querySelector('brutalist-virtual-list-viewport')!;
-const content = document.querySelector('brutalist-virtual-list-content')!;
-
-setElementProps(list, {
-  itemKeys: Array.from({ length: 1000 }, (_, i) => `event-${i + 1}`),
-  overscanItems: 3,
-  maxMaterializedItems: 60,
-});
-
-const host = attachWebVirtualList({
-  viewport,
-  content,
-  collection: list.getExposes().getCollection(),
-  estimateSize: 68,
-  renderItem(key) {
-    const row = document.createElement('div');
-    row.className = 'border-b-2 border-black px-4 py-3 text-sm';
-    row.textContent = key;
-    return row;
-  },
-});
-
-// 按需滚动到目标键，卸载时释放监听与行节点
-host.ensureVisible('event-250', 'center');
-// host.dispose();
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/virtual-list')}
+  layout="browser"
+  initialHost="wc"
+  label="Virtual List 原型与目标代码映射"
+/>
 
 ### 结构与无障碍
 

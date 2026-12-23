@@ -275,6 +275,9 @@ it('keeps the overflow hint beside the real host list and restores its original 
   const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
   projections.push(projection);
   const projectedList = root.querySelector('[data-code-example-tablist="host"]')!;
+  expect((projectedList as HTMLElement).style.height).toBe('auto');
+  expect((projectedList as HTMLElement).style.minHeight).toBe('2.75rem');
+  expect((projectedList as HTMLElement).style.overflowX).toBe('auto');
   expect(projectedList.nextSibling).toBe(hint);
   clock.frame();
   expect(hint.hidden).toBe(true); // zero-width unit fixture has no measured overflow

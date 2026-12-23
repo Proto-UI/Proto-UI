@@ -8,6 +8,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -38,6 +40,15 @@ Brutalist `Label` inherits the Base Label protocol with passive Brutalist typogr
 Replace `wc` with `react`, `vue`, or `vue2` to generate the local facade for your framework, or import `labelRoot` directly from `@proto.ui/prototypes-brutalist/label`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/label')}
+  layout="browser"
+  initialHost="wc"
+  label="Label prototype-to-target code mapping"
+/>
 
 Create one stable reference per pair with `createControlLabelRef()` from `@proto.ui/core` and pass it through the adapter association channel:
 

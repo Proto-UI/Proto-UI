@@ -326,7 +326,39 @@ export function enhanceCodeExampleTree(options: {
     select(index) {
       if (destroyed || index < 0 || index >= tabs.length) return;
       value = index;
+      const targetKey = path(index);
+      const missingFolders: string[] = [];
+      let parentKey = nodes.find((node) => node.fileIndex === index)?.parentKey ?? '';
+      while (parentKey) {
+        if (!expanded.includes(parentKey) && !missingFolders.includes(parentKey)) {
+          missingFolders.push(parentKey);
+        }
+        parentKey = nodes.find((node) => node.key === parentKey)?.parentKey ?? '';
+      }
+      if (missingFolders.length > 0) expanded = [...expanded, ...missingFolders];
       publish();
+      // Reveal after publish()'s microtask has applied expanded/hidden layout,
+      // scrolling only the tree viewport and never the document.
+      queueMicrotask(() => {
+        if (destroyed) return;
+        const item = items.get(targetKey);
+        if (!item || !item.isConnected) return;
+        const scrollport =
+          item.closest<HTMLElement>('[data-code-scroll-viewport]') ??
+          item.closest<HTMLElement>('[data-code-tree-scroll]');
+        if (!scrollport) return;
+        const bounds = scrollport.getBoundingClientRect();
+        const target = item.getBoundingClientRect();
+        if (!bounds.width || !bounds.height || !target.width || !target.height) return;
+        const left = bounds.left + scrollport.clientLeft;
+        const top = bounds.top + scrollport.clientTop;
+        if (target.top < top) scrollport.scrollTop += target.top - top;
+        else if (target.bottom > top + scrollport.clientHeight)
+          scrollport.scrollTop += target.bottom - (top + scrollport.clientHeight);
+        if (target.left < left) scrollport.scrollLeft += target.left - left;
+        else if (target.right > left + scrollport.clientWidth)
+          scrollport.scrollLeft += target.right - (left + scrollport.clientWidth);
+      });
     },
     destroy,
   };

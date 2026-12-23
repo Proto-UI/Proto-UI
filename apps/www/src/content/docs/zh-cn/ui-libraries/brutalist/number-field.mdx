@@ -6,6 +6,8 @@ description: '支持步进控制、本地化数字格式化、空值与标签拖
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Number Field 遵循 Brutalist 设计契约（DM Sans 字体、`5px` `rounded-base` 圆角、`2px` 边框、无影编辑框搭配 `2px` 边框色阴影步进按钮），完整继承 Base Number Field 的步进、本地化格式化、空值与标签拖拽调值能力。
 
@@ -34,20 +36,16 @@ import {
 
 ## 用法
 
-```tsx
-<BrutalistNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <BrutalistNumberFieldLabel>Quantity</BrutalistNumberFieldLabel>
-  <BrutalistNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </BrutalistNumberFieldDecrement>
-  <BrutalistNumberFieldInput />
-  <BrutalistNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </BrutalistNumberFieldIncrement>
-</BrutalistNumberFieldRoot>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Number Field 原型与目标代码映射"
+/>
 
 - **部件组成**：`Root` 管理数值与格式化配置，`Input` 承载独立编辑（在 `Field` 或 `FormField` 内替换为 `Control` 以联动 `FieldLabel`、校验错误边框与表单重置），`Label` 命名控件并在 `scrub` 模式下支持水平拖拽，`Increment` / `Decrement` 与键盘方向键共享步进规则。
 - **键盘与输入法**：`ArrowUp` / `ArrowDown` 按 `step` 增减，按住 `Shift` 以 10 倍步长调整，`Home` / `End` 跳至 `min` / `max` 边界。IME 合成期间自动暂停解析、提交、步进与拖拽。

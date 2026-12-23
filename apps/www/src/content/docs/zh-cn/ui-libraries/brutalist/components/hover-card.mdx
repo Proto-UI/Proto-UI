@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,24 +33,14 @@ Brutalist Hover Card 在悬停或聚焦触发器时以可配置的延迟展开�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistHoverCardRoot,
-  BrutalistHoverCardTrigger,
-  BrutalistHoverCardContent,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistHoverCardRoot openDelay={150} closeDelay={200}>
-      <BrutalistHoverCardTrigger>@proto-ui</BrutalistHoverCardTrigger>
-      <BrutalistHoverCardContent side="bottom" align="center">
-        Host-neutral interaction protocols with bold Neo-Brutalist borders.
-      </BrutalistHoverCardContent>
-    </BrutalistHoverCardRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/hover-card')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Hover Card 原型与目标代码映射"
+/>
 
 ### 结构组成
 

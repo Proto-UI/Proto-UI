@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,16 +33,14 @@ Switch 用于在开启与关闭两种状态之间切换。Brutalist 风格采用
 
 ## 用法
 
-```tsx
-import { switchRoot, switchThumb } from '@proto.ui/prototypes-brutalist/switch';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<proto-ui-brutalist-switch-root>
-  <proto-ui-brutalist-switch-thumb></proto-ui-brutalist-switch-thumb>
-  <span class="sr-only">Airplane Mode</span>
-</proto-ui-brutalist-switch-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Switch 原型与目标代码映射"
+/>
 
 - **几何与配色**：默认尺寸轨道为 `24×48px`（`16px` 白色圆形滑块，位移 `20px`）；`size="sm"` 轨道为 `20×36px`（`12px` 滑块，位移 `12px`）。关闭时轨道为中性底色，开启时切换为主色蓝。
 - **状态与动效**：滑块与轨道过渡时长为 `150ms`，开启 `prefers-reduced-motion: reduce` 后自动取消过渡动画；按下时轨道不位移、不增加阴影；键盘聚焦时显示外偏移焦点环。

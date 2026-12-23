@@ -6,6 +6,8 @@ description: '支持动作分组、同心圆角几何、触发器层级、材质
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Dropdown Menu 将下拉命令列表投影到浮动光学表面之上，支持同心圆角几何、`regular` / `prominent` 触发层级、`material="opaque"` 显式回退，以及基于 Base 协议的完整键盘导航。
 
@@ -23,36 +25,16 @@ Liquid Glass Dropdown Menu 将下拉命令列表投影到浮动光学表面之�
 
 ## 用法
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/liquid-glass/dropdown-menu';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Dropdown Menu 原型与目标代码映射"
+/>
 
 - **同心几何与材质层次**：菜单容器使用外层 `rounded-2xl` 配合 `p-2` 内边距与 `rounded-lg` 菜单项保持同心圆角关系；菜单项本身不重复叠加玻璃层，避免玻璃叠玻璃。
 - **材质自动回退与显式控制**：`Trigger` 与 `Content` 默认在可用画布背景上请求 `liquid-glass` 光学材质，并在无画布源、浮层传送至画布外或对比度偏好要求不透明时自动保持高对比度不透明表面；也可通过 `material="opaque"` 主动关闭玻璃材质。

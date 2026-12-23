@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,16 +28,16 @@ Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状
 
 ## 用法
 
-```tsx
-import { switchRoot, switchThumb } from '@proto.ui/prototypes-liquid-glass/switch';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<proto-ui-liquid-glass-switch-root default-checked>
-  <proto-ui-liquid-glass-switch-thumb></proto-ui-liquid-glass-switch-thumb>
-  <span class="sr-only">Enable notifications</span>
-</proto-ui-liquid-glass-switch-root>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Switch 原型与目标代码映射"
+/>
 
 - **材质与层级**：默认 `material="auto"` 在宿主提供可见背景源时请求 `liquid-glass` 材质；位于玻璃浮层容器内或密集表单中时，建议显式设置 `material="opaque"` 以避免玻璃叠玻璃并保持清晰对比度。
 - **无障碍与回退**：开启系统减弱动态效果（`prefers-reduced-motion: reduce`）后自动关闭轨道颜色与滑块位移动画；开启减少透明度、增强对比度或处于禁用状态时，自动回退至可读的不透明表面且不降低对比度。

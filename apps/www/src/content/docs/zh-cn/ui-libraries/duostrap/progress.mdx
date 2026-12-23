@@ -6,6 +6,8 @@ description: '支持经典语义配色、确定进度与不确定加载态展示
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Progress 保留了经典 20px 高度、4px 圆角、内阴影轨道、纵向渐变填充与 600ms 宽度平滑过渡，同时完整复用 Base Progress 的确定进度与不确定态语义。
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/progress')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Progress 原型与目标代码映射"
+/>
 
 由 `Root`、`Label`、`Track`、`Indicator` 与 `Value` 组成；将 `Label` 和 `Value` 放在 `Track` 之前可在轨道上方水平对齐显示：
 

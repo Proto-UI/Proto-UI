@@ -6,6 +6,8 @@ description: '支持单值与多值范围拖动、步长吸附、键盘微调与
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Slider 沿用经典 20px 内凹渐变轨道、蓝色渐变进度条与凸起按钮滑块风格，支持单值与多值范围选择，并可无缝接入 `Field` 与 `Form`。
 
@@ -23,25 +25,16 @@ Duostrap Slider 沿用经典 20px 内凹渐变轨道、蓝色渐变进度条与�
 
 ## 用法
 
-```tsx
-import {
-  DuostrapSliderRoot,
-  DuostrapSliderTrack,
-  DuostrapSliderIndicator,
-  DuostrapSliderThumb,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <DuostrapSliderRoot defaultValue={33} min={0} max={100} step={1}>
-      <DuostrapSliderTrack>
-        <DuostrapSliderIndicator />
-        <DuostrapSliderThumb />
-      </DuostrapSliderTrack>
-    </DuostrapSliderRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/slider')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Slider 原型与目标代码映射"
+/>
 
 - **部件组成**：单值滑块由 `Root`、`Label`、`Track`、`Indicator`、`Thumb`（表单内替换为 `FieldThumb`）和 `Value` 组成；多值范围使用 `sliderValues*` 入口。
 - **拖动与键盘**：在 `Track` 上支持鼠标与触摸拖动；聚焦 `Thumb` 后支持方向键、`Shift`（10 倍步长）、`PageUp` / `PageDown` 与 `Home` / `End`（水平 RTL 自动反转）。

@@ -6,6 +6,8 @@ description: 'A Brutalist-styled chat scroll container with automatic end-follow
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Message Scroller pairs Scroll Surface end-follow behavior with Brutalist 2px borders, `rounded-base` framing, and hard 4px offset shadows. New messages auto-scroll while the reader is at the bottom, pause when scrolling up into history, and snap back via the floating Jump control.
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## Usage
+
+This component is provided from workspace source and is not supported by the published CLI `add` command, so the mapping below shows workspace-generated facades and package entries without a published `add` command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller prototype-to-target code mapping"
+/>
 
 Place `Root` inside a height-constrained container. `Root` owns the rounded outer frame and 4px shadow, `Viewport` handles square-cornered vertical scrolling, and `Jump` floats above the bottom-right corner with a crisp `+4px, +4px` press snap:
 

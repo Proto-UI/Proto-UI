@@ -6,6 +6,8 @@ description: 'An unstyled single-line text input wrapping a native text editor w
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Input (`base-input-root`) renders a single native `<input type="text">` on the Web, providing controlled/uncontrolled value handling, IME composition events, focus methods, and accessibility props without built-in styling.
 
@@ -22,6 +24,17 @@ Base Input (`base-input-root`) renders a single native `<input type="text">` on 
 Available in `0.3.0` and later releases. Import the default Root, `inputRoot`, or `asInputRoot` from `@proto.ui/prototypes-base/input`. For a styled version, see [Shadcn Input](../../shadcn/input/).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('base/input')}
+  layout="browser"
+  initialHost="wc"
+  label="Input prototype-to-target code mapping"
+/>
 
 ### Value ownership and events
 

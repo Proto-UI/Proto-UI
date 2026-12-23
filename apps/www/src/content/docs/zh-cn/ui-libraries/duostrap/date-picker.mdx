@@ -6,6 +6,8 @@ description: '组合 Popover 与 Calendar 的 Duostrap 日期选择器，支持�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Date Picker 将经典 `.btn` 渐变触发器、`.popover` 浮层边框阴影与 `Calendar` 网格组合为完整的日期选择器，支持单选、范围与多选模式，并各自保持独立的受控/非受控状态。
 
@@ -23,55 +25,16 @@ Duostrap Date Picker 将经典 `.btn` 渐变触发器、`.popover` 浮层边框�
 
 ## 用法
 
-```tsx
-import {
-  DuostrapDatePickerRoot,
-  DuostrapDatePickerTrigger,
-  DuostrapDatePickerValue,
-  DuostrapDatePickerContent,
-  DuostrapDatePickerDay,
-  DuostrapCalendarCaption,
-  DuostrapCalendarPrevious,
-  DuostrapCalendarHeading,
-  DuostrapCalendarNext,
-  DuostrapCalendarGrid,
-  DuostrapCalendarWeekdays,
-  DuostrapCalendarWeekday,
-  DuostrapCalendarRow,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BootstrapDatePickerExample() {
-  return (
-    <DuostrapDatePickerRoot defaultMonth="2026-10">
-      <DuostrapDatePickerTrigger className="w-56">
-        <DuostrapDatePickerValue placeholder="Pick a date" />
-        <span aria-hidden="true">▾</span>
-      </DuostrapDatePickerTrigger>
-      <DuostrapDatePickerContent side="bottom" align="start" sideOffset={10}>
-        <DuostrapCalendarCaption>
-          <DuostrapCalendarPrevious a11yLabel="Previous month">‹</DuostrapCalendarPrevious>
-          <DuostrapCalendarHeading />
-          <DuostrapCalendarNext a11yLabel="Next month">›</DuostrapCalendarNext>
-        </DuostrapCalendarCaption>
-        <DuostrapCalendarGrid>
-          <DuostrapCalendarWeekdays>
-            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
-              <DuostrapCalendarWeekday key={offset} offset={offset} />
-            ))}
-          </DuostrapCalendarWeekdays>
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <DuostrapCalendarRow key={row} index={row}>
-              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                <DuostrapDatePickerDay key={col} offset={row * 7 + col} />
-              ))}
-            </DuostrapCalendarRow>
-          ))}
-        </DuostrapCalendarGrid>
-      </DuostrapDatePickerContent>
-    </DuostrapDatePickerRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker 原型与目标代码映射"
+/>
 
 - **弹层与经典样式**：触发器沿用 Duostrap `.btn` 线性渐变、内高光与按压凹陷阴影；浮层面板沿用 `.popover` 的 `6px` 圆角、`14px / 9px` 内边距与 `150ms` 淡入淡出过渡；选中日期复用 `.btn-primary` 经典蓝色渐变。
 - **范围与多选**：传入 `mode="range"` 与 `range` / `defaultRange` 开启范围选择；传入 `mode="multiple"` 与 `values` / `defaultValues` 开启多选。日期限制、数量与天数间隔规则与 [Calendar](/zh-cn/ui-libraries/duostrap/calendar/) 完全一致。

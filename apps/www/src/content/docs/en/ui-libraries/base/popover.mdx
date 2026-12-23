@@ -6,6 +6,8 @@ description: 'An anchored non-modal floating layer for compact interactive conte
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A non-modal floating panel anchored to a trigger element, suited for compact forms, filters, or contextual actions.
 
@@ -23,6 +25,17 @@ A non-modal floating panel anchored to a trigger element, suited for compact for
 Available in `0.3.0` and later releases.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/popover')}
+  layout="browser"
+  initialHost="wc"
+  label="Popover prototype-to-target code mapping"
+/>
 
 Compose `Root`, `Trigger`, `Content`, `Title`, `Description`, and `Close`:
 

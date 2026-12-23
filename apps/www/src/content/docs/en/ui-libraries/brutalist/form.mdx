@@ -6,6 +6,8 @@ description: 'Coordinate field validation, async submission, and form reset acro
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Form orchestrates explicitly registered `FormField` entries, validates all enabled fields, and emits form values keyed by field name on `submit`, with built-in support for async validation and reset.
 
@@ -27,33 +29,16 @@ proto-ui add <react|vue|vue2|wc> brutalist-form
 
 ## Usage
 
-```tsx
-import {
-  BrutalistFormRoot,
-  BrutalistFormField,
-  BrutalistFormSubmit,
-  BrutalistFormReset,
-  BrutalistFieldLabel,
-  BrutalistFieldControl,
-  BrutalistFieldError,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function ExampleBrutalistForm() {
-  return (
-    <BrutalistFormRoot ariaLabel="Profile form" onSubmit={({ values }) => console.log(values)}>
-      <BrutalistFormField name="username" required>
-        <BrutalistFieldLabel>Username</BrutalistFieldLabel>
-        <BrutalistFieldControl placeholder="ada_lovelace" />
-        <BrutalistFieldError />
-      </BrutalistFormField>
-      <div className="flex items-center gap-2">
-        <BrutalistFormSubmit>Submit</BrutalistFormSubmit>
-        <BrutalistFormReset>Reset</BrutalistFormReset>
-      </div>
-    </BrutalistFormRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/form')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Form prototype-to-target code mapping"
+/>
 
 ### Anatomy & Behavior
 
