@@ -246,11 +246,15 @@ export const Item = definePrototype({
     def.expose.action('locate', def.action('locate', (run) => {
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
     }));
+    const order = def.state.define<string>('order', { initialize: () => '' });
+    def.expose.state('order', order);
     def.observe([props.change], def.action('sync', (run) => {
+      run.set(order, run.get(order) + '1');
       run.set(seen, run.get(props.change));
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
+    def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
@@ -353,6 +357,11 @@ void main() {
     // The root hears of the order after the parts took that frame's change; x is new, so it has none.
     expect(changes, [1, 0, 3]);
   });
+  testWidgets('observers of one input keep their order when only the first needs parts', (tester) async {
+    await tester.pumpWidget(picker(['a'], change: 1));
+    await tester.pumpWidget(picker(['a'], change: 2));
+    expect(item(tester, 'a').order, '12');
+  });
   testWidgets('a preference and a reorder arrive in one frame', (tester) async {
     Widget app(Brightness scheme, List<String> labels) => MediaQuery(
       data: MediaQueryData(platformBrightness: scheme),
@@ -442,6 +451,7 @@ void main() {
   assert.notEqual(now, files['item.dart']);
   assert.deepEqual(run.failing({ 'item.dart': now }), [
     'one frame moves parts and changes what they watch',
+    'observers of one input keep their order when only the first needs parts',
     'a call from a watched input repaints the root the part is in now',
   ]);
   assert.deepEqual(run.mutant('role(parts).leave(part);', '{}'), [
@@ -474,7 +484,18 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       family(`{ root: {}, item: { states: { other: 'boolean', ${states} } } }`)
     ),
   ];
+  const tab = (more) => part(`const a = asAccessible(); a.role('tab'); ${more}`);
   for (const [source, message, at] of [
+    [
+      tab("def.event.on('press.commit', def.action('go', () => {}));"),
+      /needs a selected state/,
+      'asAccessible()',
+    ],
+    [
+      tab("a.state('selected', def.state.define('on', { initialize: () => true }));"),
+      /needs an activation/,
+      'asAccessible()',
+    ],
     [part(relation), /claims none here/, 'asAccessible()'],
     // Only a tab list and a tab panel do without these facts.
     [
@@ -579,6 +600,25 @@ export const Listener = definePrototype({ name: 'listener', setup(def) {
   def.view.presence({ present: shown, mode: 'immediate', duration: wait });
   return (view) => view.el('div', {}, [view.slot()]);
 } });
+// A part call is the only effect of these.
+export const PressCaller = definePrototype({ name: 'press-caller', setup(def) {
+  ${claim('root')}
+  def.event.on('press.commit', def.action('press', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const CreatedCaller = definePrototype({ name: 'created-caller', setup(def) {
+  ${claim('root')}
+  def.lifecycle.onCreated(def.action('created', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const PartsCaller = definePrototype({ name: 'parts-caller', setup(def) {
+  ${claim('root')}
+  def.anatomy.subscribeParts(FAM, '2nd-item', (_run, items) => {
+    if (items.length > 0) items.at(0).call('mark', items.length); });
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
 export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def) {
   ${claim('root')} ${claim('root', 'LEAF_FAMILY')}
   return (view) => view.el('div', {}, [view.slot()]);
@@ -586,7 +626,11 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
   const parts = [
     ['Probe', file, 'Probe'],
     ['ProbeWithALongerName', file, 'ProbeWithALongerName'],
-    ['Listener', file, 'Listener'],
+    ...['Listener', 'PressCaller', 'CreatedCaller', 'PartsCaller'].map((name) => [
+      name,
+      file,
+      name,
+    ]),
   ];
   const files = compile(parts, { sources: { [file]: source } });
   assert.match(files['probe.dart'], /shared_\d\.n3dTabs/i);
@@ -597,6 +641,42 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
 
 test('the official Tabs share one tab stop and move by arrow keys in the SDK', async (t) => {
   const warnings = [];
+  const probe = path.join(import.meta.dirname, '__flutter_roving_probe.proto.ts');
+  const group =
+    "const roving = def.view.focusRoving({ navigation: 'arrow', orientation: 'horizontal' });";
+  const slot = "return (view) => view.el('div', {}, [view.slot()]);";
+  const roving = `
+import { asAccessible, asFocusable, definePrototype } from '@proto.ui/core/authoring';
+export const Bar = definePrototype({ name: 'bar', setup(def) {
+  const props = def.props.define({ last: { type: 'boolean', default: false } });
+  ${group}
+  def.observe([props.last], def.action('move', () => roving.focusLast()));
+  ${slot}
+} });
+export const Opening = definePrototype({ name: 'opening', setup(def) {
+  ${group}
+  def.lifecycle.onCreated(def.action('open', () => roving.focusFirst()));
+  ${slot}
+} });
+export const Pressing = definePrototype({ name: 'pressing', setup(def) {
+  ${group}
+  def.event.on('press.commit', def.action('press', () => roving.focusLast()));
+  ${slot}
+} });
+export const Entry = definePrototype({ name: 'entry', setup(def) {
+  const props = def.props.define({ label: { type: 'string', default: '' }, selected: { type: 'boolean', default: false } });
+  const focus = asFocusable();
+  focus.roving({ selected: props.selected });
+  def.expose.state('label', props.label);
+  def.expose.state('focused', focus.focused);
+  ${slot}
+} });
+export const Region = definePrototype({ name: 'region', setup(def) {
+  asAccessible().role('tabpanel');
+  def.view.focusEntry({ strategy: 'descendant-first', fallback: 'self' });
+  ${slot}
+} });
+`;
   const run = project(
     t,
     'tabs',
@@ -606,8 +686,9 @@ test('the official Tabs share one tab stop and move by arrow keys in the SDK', a
         ['TabsList', official('base/tabs/list')],
         ['TabsTrigger', official('base/tabs/trigger')],
         ['TabsContent', official('base/tabs/content')],
+        ...['Bar', 'Opening', 'Pressing', 'Entry', 'Region'].map((name) => [name, probe, name]),
       ],
-      { onWarning: (warning) => warnings.push(warning) }
+      { sources: { [probe]: roving }, onWarning: (warning) => warnings.push(warning) }
     ),
     `
 void main() {
@@ -622,10 +703,12 @@ void main() {
     inside.dispose();
   });
 
+  Widget same(Widget child) => child;
   Widget tabs({
     bool loop = false,
     bool button = false,
     String orientation = 'horizontal',
+    Widget Function(Widget)? around,
   }) => WidgetsApp(
     color: const Color(0xFF000000),
     builder: (_, __) => Column(
@@ -636,7 +719,7 @@ void main() {
           orientation: orientation,
           child: Column(
             children: [
-              TabsList(
+              (around ?? same)(TabsList(
                 loop: loop,
                 a11yLabel: 'Views',
                 child: Row(
@@ -649,7 +732,7 @@ void main() {
                       ),
                   ],
                 ),
-              ),
+              )),
               for (final value in ['a', 'b', 'd'])
                 TabsContent(
                   value: value,
@@ -729,6 +812,65 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowLeft);
     expect(focused(tester), 'd');
   });
+  testWidgets('an excluded list has no tab stop', (tester) async {
+    await start(tester, tabs(around: (list) => ExcludeFocusTraversal(child: list)));
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<TabsContent>(), isNotNull);
+  });
+  testWidgets('an arrow key scrolls the tab into view', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await start(tester, tabs(around: (list) => SizedBox(
+      width: 150,
+      child: SingleChildScrollView(controller: scroll, scrollDirection: Axis.horizontal, child: list),
+    )));
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.end);
+    expect(scroll.offset, scroll.position.maxScrollExtent);
+    await press(tester, LogicalKeyboardKey.home);
+    expect(scroll.offset, 0);
+  });
+  Widget entries(Widget Function(Widget) group) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Column(
+      children: [
+        Focus(focusNode: before, child: const Text('before')),
+        group(Row(children: [for (final label in ['a', 'b', 'c']) Entry(label: label, child: Text(label))])),
+      ],
+    ),
+  );
+  String entered(WidgetTester tester) => tester
+      .stateList<EntryState>(find.byType(Entry))
+      .where((state) => state.handle.focused)
+      .map((state) => state.handle.label)
+      .join();
+  testWidgets('a group returns to the item it was left at', (tester) async {
+    await start(tester, entries((child) => Bar(child: child)));
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(entered(tester), 'a');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    before.requestFocus();
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(entered(tester), 'b');
+  });
+  testWidgets('an observer and a created hook move the focus', (tester) async {
+    await tester.pumpWidget(entries((child) => Opening(child: child)));
+    await tester.pumpAndSettle();
+    expect(entered(tester), 'a');
+    await tester.pumpWidget(entries((child) => Bar(child: child)));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(entries((child) => Bar(last: true, child: child)));
+    await tester.pumpAndSettle();
+    expect(entered(tester), 'c');
+  });
+  testWidgets('a focus entry shares the node of its role', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await start(tester, entries((child) => const Region(child: Text('panel'))));
+    final panel = find.semantics.byPredicate((node) => node.role == SemanticsRole.tabPanel);
+    expect(panel.evaluate().single.getSemanticsData().hasAction(SemanticsAction.focus), isTrue);
+    semantics.dispose();
+  });
   testWidgets('a tab bar holds one named node for each tab', (tester) async {
     final semantics = tester.ensureSemantics();
     await start(tester, tabs());
@@ -773,6 +915,7 @@ void main() {
     'a panel is no tab stop while it holds one',
     'arrow keys skip a disabled tab and stop at the ends',
     'arrow keys follow the orientation of the root',
+    'a group returns to the item it was left at',
   ]);
   assert.deepEqual(run.mutant("orientation?.call() ?? 'both'", "'horizontal'"), [
     'arrow keys follow the orientation of the root',
@@ -780,5 +923,17 @@ void main() {
   assert.deepEqual(run.mutant('!hasPrimaryFocus && traversalDescendants.isNotEmpty', 'false'), [
     'a panel is no tab stop while it holds one',
   ]);
+  for (const from of [
+    'if (_last != null) return _last;',
+    'if (hasFocus && canRequestFocus) _group?._last = this;',
+  ])
+    assert.deepEqual(run.mutant(from, ''), ['a group returns to the item it was left at']);
+  assert.deepEqual(run.mutant('super.skipTraversal || skipped', 'skipped'), [
+    'an excluded list has no tab stop',
+  ]);
+  assert.deepEqual(
+    run.mutant('Scrollable.ensureVisible(item.context!, alignmentPolicy: edge);', ''),
+    ['an arrow key scrolls the tab into view']
+  );
   assert.deepEqual(run.mutant('loop?.call() ?? false', 'false'), ['a looping list wraps around']);
 });

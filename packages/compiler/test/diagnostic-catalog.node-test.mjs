@@ -2,7 +2,7 @@
 // Runs real frontend, producer and compiler CLI diagnostic paths and checks emitted
 // public code bytes against both literal contract strings and DIAGNOSTIC_CODES.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -528,13 +528,7 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
     entry,
     "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'cli-probe', setup() {\n  return v => v.el('div');\n} });\n"
   );
-  const roDir = path.join(dir, 'readonly');
-  mkdirSync(roDir);
-  chmodSync(roDir, 0o555);
-  t.after(() => {
-    chmodSync(roDir, 0o755);
-    rmSync(dir, { recursive: true, force: true });
-  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
 
   {
     const { exitCode, body } = await invoke([
@@ -562,7 +556,8 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
       '--target',
       'react',
       '--out',
-      path.join(roDir, 'out.tsx'),
+      // A file has no children, so this write fails for every user, root included.
+      path.join(entry, 'out.tsx'),
       '--json',
     ]);
     assert.equal(exitCode, 1);

@@ -248,13 +248,13 @@ export function lowerFlutterLibrary(
       info.observers.observers.length > 0 ||
       hasViewEpoch ||
       reachedTasks.length > 0;
+    // A committed effect needs the dispatcher. So does an entry that a host callback can re-enter.
     const hasDispatcher =
       reachedTasks.length > 0 ||
+      info.commitsEffects ||
       (info.serialized &&
         (body.actions.length > 0 ||
-          info.emittedSignals.size > 0 ||
           featureDispatcher ||
-          hasViewEpoch ||
           Boolean(focusPublish) ||
           Boolean(prefPublish)));
     const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
@@ -1108,7 +1108,13 @@ export function lowerFlutterLibrary(
         named('child', tree),
       ]);
     }
-    for (const cap of body.capabilities) {
+    // The accessible node holds the node of a focus entry, whichever was declared first.
+    const wrappers = [...body.capabilities];
+    const accessibleAt = wrappers.findIndex((cap) => cap.kind === 'accessible');
+    const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
+    if (accessibleAt >= 0 && entryAt > accessibleAt)
+      wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+    for (const cap of wrappers) {
       switch (cap.kind) {
         case 'scroll':
           tree = call(name(fw('SingleChildScrollView')), [

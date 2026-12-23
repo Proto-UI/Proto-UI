@@ -1,0 +1,44 @@
+# Flutter host
+
+What the Flutter output does differently from the Web outputs, and what it does not compile yet. [Library coverage](library-coverage.md) has the comparison with GPUI and the list of official parts.
+
+## Anatomy parts
+
+- A role prints as an interface, and a family as one class with a registry for each role.
+- A part joins its root through an inherited scope. The element tree gives the order of a role.
+- A keyed reorder tells no widget, so a root that subscribes compares the order after each frame. Other roots pay nothing.
+- The handle of a part throws after disposal.
+
+[SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
+
+### When actions run
+
+Inputs change during a build, while parts still move. An action that reads or calls parts and is asked for then runs at the end of the frame, whoever asks.
+
+- Later entries of the same component wait behind it.
+- The result shows one frame later. A chain adds one frame for each component.
+- Subscriptions run last, so they see parts after their own updates.
+- The order of `onCreated` between different components is not defined.
+
+### Names and focus
+
+- `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
+- A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
+
+## Roving focus and tabs
+
+- The group finds its items in the focus tree. One traversal computes the tab stop once.
+- Arrow keys, Home and End scroll the item into view. Arrow keys across the axis keep Flutter's own directional traversal.
+- `ExcludeFocusTraversal` around the items removes the tab stop.
+- An observer that moves the focus runs at the end of the frame, like an action that reads parts.
+- A `tablist` may hold only tabs. Put a scroll view around the list, not inside it.
+
+## What diagnoses
+
+- `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell`.
+- The axis region. The Switch root waits for it.
+- A `tab` without a selected state or without an activation, because Flutter asserts both.
+- A call to another part from `onUnmounted`.
+- A second `accessible.part`, because `Semantics` has one identifier.
+- A relation to a family in which the component claims no role.
+- Two shared declarations with the same record type in one component, because each library declares its own class for it.
