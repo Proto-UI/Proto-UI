@@ -2,14 +2,14 @@ id: C-COMPILER-AUTHORING-0001
 type: contract
 title: Explicit 0.4 prototype authoring surface
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    本合同保留 definePrototype/setup/def 结构。私有编译器已在四种 Web 宿主、GPUI 及实验性 Flutter 路径验证部分作者声明，包括已实现的原生输入与有归属任务。公开的 0.4 作者入口及其与 Adapter 的共同执行仍在迁移范围内，因此保留 draft。
+    本合同保留 definePrototype/setup/def 结构。私有编译器已在四种 Web 宿主、GPUI 及实验性 Flutter 路径验证部分作者声明，包括已实现的原生输入与有归属任务。公开的 0.4 作者入口及其与 Adapter 的共同执行仍在迁移范围内，因此保留 draft。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    The private compiler verifies a subset of the definePrototype/setup/def surface on four Web hosts, GPUI and an experimental Flutter path, including implemented native input and owned-task slices. The public 0.4 authoring export and shared execution with the Adapter still require migration, so the contract remains draft.
+    The private compiler verifies a subset of the definePrototype/setup/def surface on four Web hosts, GPUI and an experimental Flutter path, including implemented native input and owned-task slices. The public 0.4 authoring export and shared execution with the Adapter still require migration, so the contract remains draft. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Map explicit declarations, instance initialization, pure reads, actions, Context and owned tasks onto the accepted foundation without changing its semantics.
@@ -218,4 +218,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Distinguish publication-time observer queue reservation from execution after commit effects and order subsequent effect-triggered reentry behind those observers.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, authoring, language, migration, controlled, context, async]
