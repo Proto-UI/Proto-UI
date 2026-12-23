@@ -25,7 +25,7 @@ describe('draft Shadcn Card public consumption', () => {
     });
     for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
       const code = renderHostIndex(runtime, ['shadcn-card']);
-      expect(code).toContain("from '@proto.ui/prototypes-shadcn/card'");
+      expect(code).toContain('from "@proto.ui/prototypes-shadcn/card"');
       for (const item of entry.items) expect(code).toContain(item.prototypeImport);
     }
   });

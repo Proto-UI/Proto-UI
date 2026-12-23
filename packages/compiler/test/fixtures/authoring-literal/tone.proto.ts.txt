@@ -1,0 +1,34 @@
+import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+
+type Tone = 'warm';
+type Paint = { kind: 'flat'; tone: Tone } | { kind: 'none' };
+
+export const TONE = createContextKey<Tone>('tone');
+
+/** Every place that can hold a type with one text as its only value. */
+export default definePrototype({
+  name: 'tone-picker',
+  setup(def) {
+    const tone = def.state.define<Tone>('tone', { initialize: () => 'warm' });
+    const paint = def.state.define<Paint>('paint', { initialize: () => ({ kind: 'none' }) });
+    const label = def.state.define<string>('label', { initialize: (read) => read.get(tone) });
+    const warm = def.derive('warm', (read) => read.get(tone) === 'warm');
+    const fixed = def.derive<Tone>('fixed', () => 'warm');
+    const picked = def.expose.event<Tone>('picked');
+    const pick = def.action('pick', (run, next: Tone) => {
+      run.set(tone, next);
+      run.set(paint, { kind: 'flat', tone: next });
+      run.set(label, 'very ' + next);
+      run.emit(picked, next);
+      return next;
+    });
+    def.context.provide(TONE, (read) => read.get(tone));
+    def.expose.action('pick', pick);
+    def.expose.state('tone', tone);
+    def.expose.state('paint', paint);
+    def.expose.state('label', label);
+    def.expose.state('warm', warm);
+    def.expose.state('fixed', fixed);
+    return (view) => view.el('div', {}, [view.get(tone), view.slot()]);
+  },
+});
