@@ -262,6 +262,11 @@
       "file": "packages/compiler/test/analysis-cache.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for F01 analysis cache admission: cache reuse and target scoping, stale-cache invalidation, array/non-JSON key collisions, prototype-visible fields, and BigInt/cyclic located diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/ir-version-contract.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the shared Structured HIR IR_VERSION contract across ComponentIR, producer construction, and fail-closed validator/target version admission."
     }
   ],
   "prGates": [
