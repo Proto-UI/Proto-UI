@@ -11,7 +11,12 @@
 // - Each selected file runs as `node --test --test-concurrency=2 <file>` in its own
 //   child process with cwd at the repository root. A fixed-size worker pool
 //   (default concurrency 2) bounds how many files run concurrently, matching the
-//   file-level parallelism of `--test-concurrency=2`.
+//   file-level parallelism of `--test-concurrency=2`. Right before spawning each
+//   child, the selected file is re-opened with O_NOFOLLOW from an anchored
+//   directory-fd walk and its identity verified; on Linux the child receives
+//   `/proc/<runner-pid>/fd/<fd>` (kept open until child close), so replacing the
+//   directory entry or an ancestor with a symlink after validation cannot make
+//   the child or its test workers open outside-root code.
 // - Node's test runner forwards a test file's own stdout and stderr into the child
 //   process's stdout together with its report. This runner retains the child
 //   process's stdout and stderr streams verbatim and separately per file.
@@ -55,11 +60,15 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  constants,
+  closeSync,
   createWriteStream,
   existsSync,
+  fstatSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   realpathSync,
   renameSync,
@@ -99,7 +108,16 @@ export const USAGE = `Usage: node scripts/test/run-compiler-analysis-report.mjs 
 Runs compiler test files through \`node --test --test-concurrency=2 <file>\` in a
 bounded worker pool and writes an atomic JSON report plus per-file stdout/stderr
 logs and per-file JSON results. Independent of PR compiler test classification
-and check:compiler-gates; does not change \`test\` or \`test:compiler-analysis\`.
+and check:compiler-gates; leaves \`test:compiler-analysis\` unchanged (self-tests
+run through \`test:compiler-analysis:report-tests\`).
+
+Immediately before spawning each child, the selected file is opened with
+O_NOFOLLOW via an anchored directory-fd walk and verified to be a regular file
+whose identity did not change. On Linux the child receives
+/proc/<runner-pid>/fd/<fd> (held open until child close) rather than the
+swappable directory entry, so a symlink replacement after selection validation
+cannot execute code outside the repository root; affected records fail closed
+with normal report/log artifacts and runner exit status 1.
 
 Options:
   --only <path>         Run only this test file (repeatable). Must be an existing
@@ -193,6 +211,130 @@ function assertRealFileSelection(rootAbs, rootReal, file, label) {
   }
   if (!isRealPathInsideRoot(rootReal, current)) {
     throw new Error(`${label} resolves outside the repository root: ${file}`);
+  }
+}
+
+const DIRECTORY_OPEN_FLAGS =
+  constants.O_RDONLY | (constants.O_DIRECTORY ?? 0) | (constants.O_NOFOLLOW ?? 0);
+const FILE_OPEN_FLAGS =
+  constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+
+function sameFileIdentity(left, right) {
+  return left.dev === right.dev && left.ino === right.ino;
+}
+
+/**
+ * Open `file` (a normalized repo-relative path) bound to its validated inode.
+ * Returns `{ fd, target }`: the caller owns `fd` and must keep it open until the
+ * child has closed and then close it. `target` is passed to `node --test`:
+ * `/proc/<this-pid>/fd/<fd>` on Linux (kernel-bound to the open file description
+ * across child and grandchild opens), or the absolute path elsewhere.
+ */
+export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selected compiler test') {
+  const segments = file.split('/');
+  let dirFd = null;
+  let fileFd = null;
+  const openDir = (dirPath) => {
+    try {
+      return openSync(dirPath, DIRECTORY_OPEN_FLAGS);
+    } catch (err) {
+      if (err && err.code === 'ELOOP') {
+        throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
+          cause: err,
+        });
+      }
+      throw new Error(`${label} directory cannot be opened safely: ${file}`, { cause: err });
+    }
+  };
+  try {
+    if (process.platform === 'linux') {
+      // Anchor at rootReal so even rootAbs symlink components cannot redirect
+      // intermediate traversal; mirror producer-stat-inventory fd-relative walk.
+      dirFd = openDir(rootReal);
+      if (!fstatSync(dirFd).isDirectory()) {
+        throw new Error(`${label} repository root is not a directory: ${file}`);
+      }
+
+      for (let i = 0; i < segments.length; i += 1) {
+        const isLeaf = i === segments.length - 1;
+        const candidate = `/proc/self/fd/${dirFd}/${segments[i]}`;
+        let stats;
+        try {
+          stats = lstatSync(candidate);
+        } catch {
+          throw new Error(`${label} does not exist or is not a regular file: ${file}`);
+        }
+        if (stats.isSymbolicLink()) {
+          throw new Error(`${label} must not be or traverse a symbolic link: ${file}`);
+        }
+        if (isLeaf ? !stats.isFile() : !stats.isDirectory()) {
+          throw new Error(`${label} does not exist or is not a regular file: ${file}`);
+        }
+
+        if (isLeaf) {
+          try {
+            fileFd = openSync(candidate, FILE_OPEN_FLAGS);
+          } catch (err) {
+            if (err && err.code === 'ELOOP') {
+              throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
+                cause: err,
+              });
+            }
+            throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
+          }
+          const opened = fstatSync(fileFd);
+          if (!opened.isFile() || !sameFileIdentity(stats, opened)) {
+            throw new Error(`${label} changed while opening: ${file}`);
+          }
+          let real;
+          try {
+            real = realpathSync(`/proc/self/fd/${fileFd}`);
+          } catch (err) {
+            throw new Error(`${label} changed while opening: ${file}`, { cause: err });
+          }
+          if (!isInsideRoot(rootReal, path.relative(rootReal, real))) {
+            throw new Error(`${label} resolves outside the repository root: ${file}`);
+          }
+        } else {
+          const nextDirFd = openDir(candidate);
+          const opened = fstatSync(nextDirFd);
+          if (!opened.isDirectory() || !sameFileIdentity(stats, opened)) {
+            closeSync(nextDirFd);
+            throw new Error(`${label} directory changed while opening: ${file}`);
+          }
+          closeSync(dirFd);
+          dirFd = nextDirFd;
+        }
+      }
+      closeSync(dirFd);
+      dirFd = null;
+      return { fd: fileFd, target: `/proc/${process.pid}/fd/${fileFd}` };
+    }
+
+    // Non-Linux fallback: full segment lstat check + O_NOFOLLOW open identity check.
+    assertRealFileSelection(rootAbs, rootReal, file, label);
+    const absFile = path.join(rootAbs, ...segments);
+    const before = lstatSync(absFile);
+    try {
+      fileFd = openSync(absFile, FILE_OPEN_FLAGS);
+    } catch (err) {
+      if (err && err.code === 'ELOOP') {
+        throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
+          cause: err,
+        });
+      }
+      throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
+    }
+    const opened = fstatSync(fileFd);
+    if (!opened.isFile() || !sameFileIdentity(before, opened)) {
+      throw new Error(`${label} changed while opening: ${file}`);
+    }
+    return { fd: fileFd, target: absFile };
+  } catch (err) {
+    if (fileFd !== null) closeSync(fileFd);
+    throw err;
+  } finally {
+    if (dirFd !== null) closeSync(dirFd);
   }
 }
 
@@ -346,6 +488,7 @@ export async function runCompilerAnalysisReport({
   }
 
   const rootAbs = path.resolve(root);
+  const rootReal = realpathSync(rootAbs);
   const childEnv = compilerTestChildEnv(env);
   // Validate selection before creating the output directory so invalid or empty
   // selections fail cleanly without leaving partial report artifacts behind.
@@ -465,14 +608,36 @@ export async function runCompilerAnalysisReport({
     persistReport();
     persistRecord(record);
 
+    let bound;
+    try {
+      // Re-open and bind at child launch: resolveSelection validated earlier,
+      // and files queued behind running siblings can change in between.
+      bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test');
+    } catch (err) {
+      outStream.end();
+      errStream.end();
+      const [outErr, errErr] = await Promise.all([outDone, errDone]);
+      finishRecord(record, startHr, {
+        code: null,
+        signal: null,
+        errors: [
+          err instanceof Error ? err.message : String(err),
+          ...(outErr ? [outErr.message] : []),
+          ...(errErr ? [errErr.message] : []),
+        ],
+      });
+      return;
+    }
+
     let child;
     try {
-      child = spawnFn(execPath, [...NODE_TEST_ARGS, record.file], {
+      child = spawnFn(execPath, [...NODE_TEST_ARGS, bound.target], {
         cwd: rootAbs,
         env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
     } catch (err) {
+      closeSync(bound.fd);
       outStream.end();
       errStream.end();
       const [outErr, errErr] = await Promise.all([outDone, errDone]);
@@ -488,39 +653,43 @@ export async function runCompilerAnalysisReport({
       return;
     }
 
-    let spawnError = null;
-    if (typeof child.on === 'function') {
-      child.on('error', (err) => {
-        spawnError = err instanceof Error ? err.message : String(err);
+    try {
+      let spawnError = null;
+      if (typeof child.on === 'function') {
+        child.on('error', (err) => {
+          spawnError = err instanceof Error ? err.message : String(err);
+        });
+      }
+
+      if (child.stdout) child.stdout.pipe(outStream);
+      else outStream.end();
+      if (child.stderr) child.stderr.pipe(errStream);
+      else errStream.end();
+
+      const { code, signal } = await new Promise((resolve) => {
+        child.once('close', (exitCode, exitSignal) =>
+          resolve({ code: exitCode, signal: exitSignal })
+        );
       });
+
+      // Node's ChildProcess contract closes stdio before 'close'. End any stream a
+      // broken/spawn-failed child left open so report persistence never hangs.
+      if (!outStream.writableEnded) outStream.end();
+      if (!errStream.writableEnded) errStream.end();
+
+      const [outErr, errErr] = await Promise.all([outDone, errDone]);
+      finishRecord(record, startHr, {
+        code,
+        signal,
+        errors: [
+          ...(spawnError ? [spawnError] : []),
+          ...(outErr ? [outErr.message] : []),
+          ...(errErr ? [errErr.message] : []),
+        ],
+      });
+    } finally {
+      closeSync(bound.fd);
     }
-
-    if (child.stdout) child.stdout.pipe(outStream);
-    else outStream.end();
-    if (child.stderr) child.stderr.pipe(errStream);
-    else errStream.end();
-
-    const { code, signal } = await new Promise((resolve) => {
-      child.once('close', (exitCode, exitSignal) =>
-        resolve({ code: exitCode, signal: exitSignal })
-      );
-    });
-
-    // Node's ChildProcess contract closes stdio before 'close'. End any stream a
-    // broken/spawn-failed child left open so report persistence never hangs.
-    if (!outStream.writableEnded) outStream.end();
-    if (!errStream.writableEnded) errStream.end();
-
-    const [outErr, errErr] = await Promise.all([outDone, errDone]);
-    finishRecord(record, startHr, {
-      code,
-      signal,
-      errors: [
-        ...(spawnError ? [spawnError] : []),
-        ...(outErr ? [outErr.message] : []),
-        ...(errErr ? [errErr.message] : []),
-      ],
-    });
   };
 
   let nextIndex = 0;

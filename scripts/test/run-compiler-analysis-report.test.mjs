@@ -3,14 +3,16 @@
 // Those fixtures belong only to this runner's test layer (not compiler product
 // tests, PR compiler classification, generated artifacts or evidence outputs).
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -31,6 +33,8 @@ import {
   resolveSelection,
   runCompilerAnalysisReport,
 } from './run-compiler-analysis-report.mjs';
+import { assertGeneralCheckEvidence, generalJobPlan } from './general-check-plan.mjs';
+import { corepackInvocation } from './runtime-test-plan.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const runnerPath = fileURLToPath(new URL('./run-compiler-analysis-report.mjs', import.meta.url));
@@ -38,6 +42,7 @@ const passFixture = 'scripts/test/fixtures/compiler-analysis-report/pass.fixture
 const failFixture = 'scripts/test/fixtures/compiler-analysis-report/fail-after-output.fixture.mjs';
 const realCompilerA = 'packages/compiler/test/reference-turn.node-test.mjs';
 const realCompilerB = 'packages/compiler/test/canonical-order-property.node-test.mjs';
+const SELF_TEST_NESTED_ENV = 'PUI_COMPILER_REPORT_SELF_TEST_NESTED';
 
 function makeTempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'pui-analysis-report-test-'));
@@ -77,7 +82,6 @@ test('default selection equals the exact test:compiler-analysis shell glob', () 
   );
   const rootChain = manifest.scripts.test.split(' && ');
   assert.ok(rootChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis'));
-  assert.ok(!rootChain.some((part) => part.includes('test:compiler-analysis:report')));
 
   const shellGlob = execFileSync('sh', ['-c', `printf '%s\\n' ${DEFAULT_GLOB}`], {
     cwd: repoRoot,
@@ -96,6 +100,94 @@ test('default selection equals the exact test:compiler-analysis shell glob', () 
   );
   assert.ok(!selection.files.some((file) => file.startsWith('packages/compiler/test/consumers/')));
 });
+
+test(
+  'report runner self-tests run in the governed compiler analysis plan and CI',
+  { skip: Boolean(process.env[SELF_TEST_NESTED_ENV]) },
+  () => {
+    const manifest = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+    const specBase = '0'.repeat(40);
+
+    const governance = generalJobPlan(manifest, 'governance', specBase);
+    const compilerIndex = governance.findIndex((step) => step.id === 'test:compiler-analysis');
+    assert.ok(compilerIndex >= 0, 'governance plan must retain test:compiler-analysis');
+    const selfStep = governance[compilerIndex + 1];
+    assert.deepEqual(selfStep, {
+      id: 'test:compiler-analysis:report-tests',
+      args: ['pnpm@10.32.1', '-s', 'test:compiler-analysis:report-tests'],
+    });
+    assert.ok(
+      !generalJobPlan(manifest, 'general').some((step) => step.id === selfStep.id),
+      'runtime general shards must not duplicate governance self-tests'
+    );
+
+    const makeResult = (step) => ({
+      ...step,
+      passed: true,
+      exitCode: 0,
+      signal: null,
+      startedAt: '2026-01-01T00:00:00.000Z',
+      finishedAt: '2026-01-01T00:00:01.000Z',
+      logFile: `${step.id.replaceAll(':', '-')}.log`,
+    });
+    const results = governance.map(makeResult);
+    const receipt = {
+      job: 'governance',
+      specBase,
+      steps: governance,
+      sourceStable: true,
+      passed: true,
+      results,
+    };
+    assert.doesNotThrow(() =>
+      assertGeneralCheckEvidence(receipt, 'governance', manifest, specBase)
+    );
+    assert.throws(
+      () =>
+        assertGeneralCheckEvidence(
+          { ...receipt, results: results.filter((item) => item.id !== selfStep.id) },
+          'governance',
+          manifest,
+          specBase
+        ),
+      /Every governed command must execute exactly once in its original order/
+    );
+    assert.throws(
+      () =>
+        assertGeneralCheckEvidence(
+          {
+            ...receipt,
+            results: results.map((item) =>
+              item.id === selfStep.id ? { ...item, passed: false, exitCode: 1 } : item
+            ),
+          },
+          'governance',
+          manifest,
+          specBase
+        ),
+      new RegExp(`General check failed: ${selfStep.id}`)
+    );
+
+    // Execute the actual governed plan step the same way general-ci.mjs spawns it.
+    // Only this self-spawning case is skipped in the child to avoid recursion;
+    // every sibling runner test really executes inside the governed command.
+    const invocation = corepackInvocation();
+    const nested = spawnSync(invocation.executable, selfStep.args, {
+      cwd: repoRoot,
+      env: { ...compilerTestChildEnv(), [SELF_TEST_NESTED_ENV]: '1' },
+      shell: invocation.shell,
+      encoding: 'utf8',
+    });
+    assert.equal(nested.status, 0, `${nested.stdout}\n${nested.stderr}`);
+    const combined = nested.stdout + nested.stderr;
+    assert.ok(combined.includes('worker pool bounds concurrency'), combined);
+    assert.ok(combined.includes('parseArgs and resolveSelection'), combined);
+    assert.match(combined, /ℹ fail 0\b/, combined);
+    const passMatch = /ℹ pass (\d+)/.exec(combined);
+    assert.ok(passMatch && Number(passMatch[1]) >= 10, combined);
+    assert.ok(!combined.includes('✖ failing tests'), combined);
+  }
+);
 
 test('parseArgs and resolveSelection handle selectors and reject invalid or empty input', async () => {
   assert.deepEqual(parseArgs([]), {
@@ -403,6 +495,199 @@ test('CLI rejects an in-repo symlink --only target and never spawns the outside 
   }
 });
 
+test('file replaced by an outside symlink between validation and child launch fails closed', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const outsideDir = path.join(base, 'outside-private-race-dir');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  mkdirSync(testDirAbs, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+
+  const outsideMarker = path.join(outsideDir, 'outside-race-executed.marker');
+  const outsideTarget = path.join(outsideDir, 'outside-secret-target.mjs');
+  writeFileSync(
+    outsideTarget,
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+      `console.log('OUTSIDE_RACE_TARGET_EXECUTED');\n`
+  );
+
+  const aRel = 'packages/compiler/test/a-swapper.node-test.mjs';
+  const bRel = 'packages/compiler/test/b-victim.node-test.mjs';
+  const bAbs = path.join(fakeRoot, bRel);
+  // Both files are real regular files when resolveSelection validates selection.
+  writeFileSync(bAbs, `import test from 'node:test';\ntest('original b', () => {});\n`);
+  // Under concurrency 1, a runs after validation and swaps b before b's runOne.
+  writeFileSync(
+    path.join(fakeRoot, aRel),
+    `import test from 'node:test';\n` +
+      `import { symlinkSync, unlinkSync } from 'node:fs';\n` +
+      `test('swap b after selection validation', () => {\n` +
+      `  unlinkSync(${JSON.stringify(bAbs)});\n` +
+      `  symlinkSync(${JSON.stringify(outsideTarget)}, ${JSON.stringify(bAbs)});\n` +
+      `});\n`
+  );
+
+  let spawnCalls = 0;
+  const spawnedTargets = [];
+  const outDir = path.join(base, 'race-out');
+  const result = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [aRel, bRel],
+    concurrency: 1,
+    outputDir: outDir,
+    spawnFn: (exec, args, opts) => {
+      spawnCalls += 1;
+      spawnedTargets.push(args[args.length - 1]);
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.equal(
+    lstatSync(bAbs).isSymbolicLink(),
+    true,
+    'fixture a must have replaced b with a symlink'
+  );
+  assert.equal(existsSync(outsideMarker), false, 'outside symlink target must never execute');
+  assert.equal(spawnCalls, 1, 'swapped sibling must be rejected before spawning a child');
+  if (process.platform === 'linux') {
+    assert.match(spawnedTargets[0], new RegExp(`^/proc/${process.pid}/fd/\\d+$`));
+  }
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.report.status, 'failed');
+  assert.equal(result.report.passed, false);
+  assertIsoPair(result.report);
+  assert.deepEqual(result.report.summary, {
+    selected: 2,
+    pending: 0,
+    running: 0,
+    completed: 2,
+    passed: 1,
+    failed: 1,
+  });
+
+  const byFile = new Map(result.report.results.map((entry) => [entry.file, entry]));
+  const aRecord = byFile.get(aRel);
+  const bRecord = byFile.get(bRel);
+  assert.equal(aRecord.status, 'passed');
+  assert.equal(aRecord.exitCode, 0);
+  assertIsoPair(aRecord);
+  assert.equal(bRecord.status, 'failed');
+  assert.equal(bRecord.passed, false);
+  assert.equal(bRecord.exitCode, null);
+  assert.equal(bRecord.signal, null);
+  assertIsoPair(bRecord);
+  assert.match(bRecord.error, /symbolic link/);
+  assert.ok(bRecord.error.includes(bRel), bRecord.error);
+  assert.ok(!bRecord.error.includes(outsideDir), bRecord.error);
+  assert.ok(!bRecord.error.includes('outside-secret-target'), bRecord.error);
+  for (const key of ['stdoutPath', 'stderrPath']) {
+    const text = readFileSync(path.join(outDir, bRecord[key]), 'utf8');
+    assert.ok(!text.includes('OUTSIDE_RACE_TARGET_EXECUTED'), text);
+  }
+  assert.deepEqual(readJson(path.join(outDir, bRecord.resultPath)), bRecord);
+  assert.deepEqual(readJson(path.join(outDir, 'report.json')), result.report);
+
+  // Live negative control: spawning the swapped relative path directly DOES run
+  // the outside target, proving the pre-spawn check prevented real execution.
+  const control = spawnSync(process.execPath, ['--test', '--test-concurrency=2', bRel], {
+    cwd: fakeRoot,
+    encoding: 'utf8',
+    env: compilerTestChildEnv(),
+  });
+  assert.equal(control.status, 0, `${control.stdout}\n${control.stderr}`);
+  assert.equal(existsSync(outsideMarker), true);
+});
+
+test(
+  'child target stays bound to the validated inode when swapped right before spawn',
+  { skip: process.platform !== 'linux' ? 'Linux /proc/<pid>/fd binding required' : false },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const outsideDir = path.join(base, 'outside-spawn-swap-dir');
+    const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+    mkdirSync(testDirAbs, { recursive: true });
+    mkdirSync(outsideDir, { recursive: true });
+
+    const outsideMarker = path.join(outsideDir, 'outside-spawn-swap.marker');
+    const outsideTarget = path.join(outsideDir, 'outside-spawn-target.mjs');
+    writeFileSync(
+      outsideTarget,
+      `import { writeFileSync } from 'node:fs';\n` +
+        `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+        `console.log('OUTSIDE_SPAWN_SWAP_EXECUTED');\n`
+    );
+
+    const targetRel = 'packages/compiler/test/bound-target.node-test.mjs';
+    const targetAbs = path.join(fakeRoot, targetRel);
+    const pinnedMarker = path.join(base, 'pinned-target-ran.marker');
+    const pinnedSource =
+      `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
+      `test('pinned target case', () => {});\n`;
+
+    const openFdBaseline = readdirSync('/proc/self/fd').length;
+    for (let i = 0; i < 3; i += 1) {
+      rmSync(targetAbs, { force: true });
+      writeFileSync(targetAbs, pinnedSource);
+
+      let seenArgs = null;
+      const outDir = path.join(base, `spawn-swap-out-${i}`);
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [targetRel],
+        outputDir: outDir,
+        spawnFn: (exec, args, opts) => {
+          seenArgs = args;
+          // Swap happens AFTER openSelectedTestTarget opened and verified the fd,
+          // immediately before the real child process is spawned.
+          assert.equal(lstatSync(targetAbs).isFile(), true);
+          assert.equal(lstatSync(targetAbs).isSymbolicLink(), false);
+          rmSync(targetAbs);
+          symlinkSync(outsideTarget, targetAbs);
+          return spawn(exec, args, opts);
+        },
+        log: () => {},
+      });
+
+      assert.ok(seenArgs, 'child spawn must be attempted on the bound fd target');
+      assert.deepEqual(seenArgs.slice(0, 2), ['--test', '--test-concurrency=2']);
+      assert.match(seenArgs[2], new RegExp(`^/proc/${process.pid}/fd/\\d+$`));
+      assert.equal(existsSync(outsideMarker), false, 'swapped-in outside file must never execute');
+      assert.equal(existsSync(pinnedMarker), false, 'deleted original entry must not be confused');
+      assert.equal(run.exitCode, 1);
+      assert.equal(run.report.status, 'failed');
+      assert.equal(run.report.passed, false);
+      assertIsoPair(run.report);
+      assert.deepEqual(run.report.summary, {
+        selected: 1,
+        pending: 0,
+        running: 0,
+        completed: 1,
+        passed: 0,
+        failed: 1,
+      });
+      const record = run.report.results[0];
+      assert.equal(record.file, targetRel);
+      assert.equal(record.status, 'failed');
+      assert.equal(record.passed, false);
+      assert.ok(Number.isInteger(record.exitCode) && record.exitCode !== 0);
+      assert.equal(record.signal, null);
+      assert.equal(record.error, null);
+      assertIsoPair(record);
+      for (const key of ['stdoutPath', 'stderrPath']) {
+        const text = readFileSync(path.join(outDir, record[key]), 'utf8');
+        assert.ok(!text.includes('OUTSIDE_SPAWN_SWAP_EXECUTED'), text);
+      }
+      assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
+    }
+    assert.equal(readdirSync('/proc/self/fd').length, openFdBaseline, 'runner must not leak fds');
+  }
+);
+
 test('CLI runs a filtered selection and retains logs, artifacts and exact report shape', (t) => {
   const outDir = path.join(makeTempDir(t), 'pass-report');
   const run = spawnSync(
@@ -566,6 +851,7 @@ test('worker pool bounds concurrency, exposes atomic partial progress, and prese
   const stats = { active: 0, maxActive: 0 };
   const fakeSpawn = (_exec, args, opts) => {
     assert.equal(opts.env.NODE_TEST_CONTEXT, undefined);
+    assert.equal(opts.cwd, tempRoot);
     seenArgs.push(args);
     const child = new EventEmitter();
     child.stdout = new PassThrough();
@@ -578,7 +864,15 @@ test('worker pool bounds concurrency, exposes atomic partial progress, and prese
       child.stderr.end();
       child.emit('close', code, signal);
     };
-    controls.push({ file: args[args.length - 1], child, finish });
+    const target = args[args.length - 1];
+    const file = path
+      .relative(
+        tempRoot,
+        process.platform === 'linux' ? realpathSync(target) : path.resolve(tempRoot, target)
+      )
+      .split(path.sep)
+      .join('/');
+    controls.push({ file, child, finish });
     return child;
   };
 
