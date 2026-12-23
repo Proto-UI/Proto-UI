@@ -6,13 +6,16 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
+  closeSync,
   existsSync,
+  fstatSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -29,6 +32,7 @@ import {
   USAGE,
   compilerTestChildEnv,
   discoverDefaultCompilerTests,
+  openSelectedTestTarget,
   parseArgs,
   resolveSelection,
   runCompilerAnalysisReport,
@@ -600,63 +604,68 @@ test('file replaced by an outside symlink between validation and child launch fa
   assert.equal(existsSync(outsideMarker), true);
 });
 
-test(
-  'child target stays bound to the validated inode when swapped right before spawn',
-  { skip: process.platform !== 'linux' ? 'Linux /proc/<pid>/fd binding required' : false },
-  async (t) => {
-    const base = makeTempDir(t);
-    const fakeRoot = path.join(base, 'repo');
-    const outsideDir = path.join(base, 'outside-spawn-swap-dir');
-    const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
-    mkdirSync(testDirAbs, { recursive: true });
-    mkdirSync(outsideDir, { recursive: true });
+test('child target stays bound to the validated inode when swapped right before spawn', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const outsideDir = path.join(base, 'outside-spawn-swap-dir');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  mkdirSync(testDirAbs, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
 
-    const outsideMarker = path.join(outsideDir, 'outside-spawn-swap.marker');
-    const outsideTarget = path.join(outsideDir, 'outside-spawn-target.mjs');
-    writeFileSync(
-      outsideTarget,
-      `import { writeFileSync } from 'node:fs';\n` +
-        `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
-        `console.log('OUTSIDE_SPAWN_SWAP_EXECUTED');\n`
-    );
+  const outsideMarker = path.join(outsideDir, 'outside-spawn-swap.marker');
+  const outsideTarget = path.join(outsideDir, 'outside-spawn-target.mjs');
+  writeFileSync(
+    outsideTarget,
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+      `console.log('OUTSIDE_SPAWN_SWAP_EXECUTED');\n`
+  );
 
-    const targetRel = 'packages/compiler/test/bound-target.node-test.mjs';
-    const targetAbs = path.join(fakeRoot, targetRel);
-    const pinnedMarker = path.join(base, 'pinned-target-ran.marker');
-    const pinnedSource =
-      `import test from 'node:test';\n` +
-      `import { writeFileSync } from 'node:fs';\n` +
-      `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
-      `test('pinned target case', () => {});\n`;
+  const targetRel = 'packages/compiler/test/bound-target.node-test.mjs';
+  const targetAbs = path.join(fakeRoot, targetRel);
+  const pinnedMarker = path.join(base, 'pinned-target-ran.marker');
+  const pinnedSource =
+    `import test from 'node:test';\n` +
+    `import { writeFileSync } from 'node:fs';\n` +
+    `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
+    `test('pinned target case', () => {});\n`;
 
-    const openFdBaseline = readdirSync('/proc/self/fd').length;
-    for (let i = 0; i < 3; i += 1) {
-      rmSync(targetAbs, { force: true });
-      writeFileSync(targetAbs, pinnedSource);
+  const openFdBaseline = process.platform === 'linux' ? readdirSync('/proc/self/fd').length : 0;
+  for (let i = 0; i < 3; i += 1) {
+    rmSync(targetAbs, { force: true });
+    rmSync(pinnedMarker, { force: true });
+    writeFileSync(targetAbs, pinnedSource);
 
-      let seenArgs = null;
-      const outDir = path.join(base, `spawn-swap-out-${i}`);
-      const run = await runCompilerAnalysisReport({
-        root: fakeRoot,
-        only: [targetRel],
-        outputDir: outDir,
-        spawnFn: (exec, args, opts) => {
-          seenArgs = args;
-          // Swap happens AFTER openSelectedTestTarget opened and verified the fd,
-          // immediately before the real child process is spawned.
-          assert.equal(lstatSync(targetAbs).isFile(), true);
-          assert.equal(lstatSync(targetAbs).isSymbolicLink(), false);
-          rmSync(targetAbs);
-          symlinkSync(outsideTarget, targetAbs);
-          return spawn(exec, args, opts);
-        },
-        log: () => {},
-      });
+    let seenArgs = null;
+    const outDir = path.join(base, `spawn-swap-out-${i}`);
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [targetRel],
+      outputDir: outDir,
+      platform: process.platform,
+      spawnFn: (exec, args, opts) => {
+        seenArgs = args;
+        // Swap happens AFTER openSelectedTestTarget opened and verified the fd,
+        // immediately before the real child process is spawned.
+        assert.equal(lstatSync(targetAbs).isFile(), true);
+        assert.equal(lstatSync(targetAbs).isSymbolicLink(), false);
+        rmSync(targetAbs);
+        symlinkSync(outsideTarget, targetAbs);
+        return spawn(exec, args, opts);
+      },
+      log: () => {},
+    });
 
-      assert.ok(seenArgs, 'child spawn must be attempted on the bound fd target');
-      assert.deepEqual(seenArgs.slice(0, 2), ['--test', '--test-concurrency=2']);
+    assert.ok(seenArgs, 'child spawn must be attempted on the bound fd target');
+    assert.deepEqual(seenArgs.slice(0, 2), ['--test', '--test-concurrency=2']);
+    assert.equal(existsSync(outsideMarker), false, 'swapped-in outside file must never execute');
+    for (const key of ['stdoutPath', 'stderrPath']) {
+      const record = run.report.results[0];
+      const text = readFileSync(path.join(outDir, record[key]), 'utf8');
+      assert.ok(!text.includes('OUTSIDE_SPAWN_SWAP_EXECUTED'), text);
+    }
+    if (process.platform === 'linux') {
       assert.match(seenArgs[2], new RegExp(`^/proc/${process.pid}/fd/\\d+$`));
-      assert.equal(existsSync(outsideMarker), false, 'swapped-in outside file must never execute');
       assert.equal(existsSync(pinnedMarker), false, 'deleted original entry must not be confused');
       assert.equal(run.exitCode, 1);
       assert.equal(run.report.status, 'failed');
@@ -678,13 +687,228 @@ test(
       assert.equal(record.signal, null);
       assert.equal(record.error, null);
       assertIsoPair(record);
-      for (const key of ['stdoutPath', 'stderrPath']) {
-        const text = readFileSync(path.join(outDir, record[key]), 'utf8');
-        assert.ok(!text.includes('OUTSIDE_SPAWN_SWAP_EXECUTED'), text);
-      }
-      assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
+    } else {
+      // Non-Linux executes the validated inode from the inherited fd and never
+      // reopens the replaced pathname.
+      assert.equal(seenArgs[2], targetAbs);
+      assert.equal(existsSync(pinnedMarker), true, 'validated inode content must execute');
+      assert.equal(run.exitCode, 0);
+      assert.equal(run.report.status, 'passed');
+      assert.equal(run.report.passed, true);
+      const record = run.report.results[0];
+      assert.equal(record.status, 'passed');
+      assert.equal(record.passed, true);
+      assertIsoPair(record);
     }
+    assert.deepEqual(
+      readJson(path.join(outDir, run.report.results[0].resultPath)),
+      run.report.results[0]
+    );
+  }
+  if (process.platform === 'linux') {
     assert.equal(readdirSync('/proc/self/fd').length, openFdBaseline, 'runner must not leak fds');
+  }
+});
+
+test('non-Linux post-open file swap never reopens the replaced pathname', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const outsideDir = path.join(base, 'outside-leaf-swap-dir');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  mkdirSync(testDirAbs, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+
+  const outsideMarker = path.join(outsideDir, 'outside-leaf-swap.marker');
+  const outsideTarget = path.join(outsideDir, 'outside-leaf-target.mjs');
+  writeFileSync(
+    outsideTarget,
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+      `console.log('OUTSIDE_LEAF_SWAP_EXECUTED');\n`
+  );
+
+  const targetRel = 'packages/compiler/test/non-linux-leaf.node-test.mjs';
+  const targetAbs = path.join(fakeRoot, targetRel);
+  const pinnedMarker = path.join(base, 'non-linux-leaf-pinned.marker');
+  writeFileSync(
+    targetAbs,
+    `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
+      `test('pinned non-Linux leaf', () => {});\n`
+  );
+
+  let seenArgs = null;
+  let seenOpts = null;
+  const outDir = path.join(base, 'non-linux-leaf-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [targetRel],
+    outputDir: outDir,
+    platform: 'darwin',
+    spawnFn: (exec, args, opts) => {
+      seenArgs = args;
+      seenOpts = opts;
+      // Runs after openSelectedTestTarget opened and verified fd, before spawn.
+      assert.equal(lstatSync(targetAbs).isSymbolicLink(), false);
+      rmSync(targetAbs);
+      symlinkSync(outsideTarget, targetAbs);
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.ok(seenArgs && seenOpts, 'child spawn must be attempted');
+  assert.deepEqual(seenArgs.slice(0, 2), ['--test', '--test-concurrency=2']);
+  assert.equal(seenArgs[2], targetAbs);
+  assert.ok(
+    Array.isArray(seenOpts.stdio) && Number.isInteger(seenOpts.stdio[3]) && seenOpts.stdio[3] >= 0
+  );
+  assert.equal(
+    existsSync(outsideMarker),
+    false,
+    'outside file swapped in after open must never run'
+  );
+  assert.equal(existsSync(pinnedMarker), true, 'held validated inode must be the code executed');
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.report.status, 'passed');
+  assert.equal(run.report.passed, true);
+  assertIsoPair(run.report);
+  assert.deepEqual(run.report.summary, {
+    selected: 1,
+    pending: 0,
+    running: 0,
+    completed: 1,
+    passed: 1,
+    failed: 0,
+  });
+  const record = run.report.results[0];
+  assert.equal(record.status, 'passed');
+  assert.equal(record.passed, true);
+  assert.equal(record.exitCode, 0);
+  assert.equal(record.signal, null);
+  assert.equal(record.error, null);
+  assertIsoPair(record);
+  for (const key of ['stdoutPath', 'stderrPath']) {
+    const text = readFileSync(path.join(outDir, record[key]), 'utf8');
+    assert.ok(!text.includes('OUTSIDE_LEAF_SWAP_EXECUTED'), text);
+  }
+  assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
+});
+
+test('non-Linux post-open ancestor swap never reopens an outside directory', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  const movedTestDir = path.join(fakeRoot, 'packages/compiler/test-moved');
+  const outsideDir = path.join(base, 'outside-ancestor-swap-dir');
+  mkdirSync(testDirAbs, { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+
+  const targetRel = 'packages/compiler/test/non-linux-ancestor.node-test.mjs';
+  const basename = path.basename(targetRel);
+  const outsideMarker = path.join(outsideDir, 'outside-ancestor-executed.marker');
+  const pinnedMarker = path.join(base, 'non-linux-ancestor-pinned.marker');
+  writeFileSync(
+    path.join(outsideDir, basename),
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+      `console.log('OUTSIDE_ANCESTOR_SWAP_EXECUTED');\n`
+  );
+  writeFileSync(
+    path.join(testDirAbs, basename),
+    `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
+      `test('pinned non-Linux ancestor', () => {});\n`
+  );
+
+  let seenTarget = null;
+  const outDir = path.join(base, 'non-linux-ancestor-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [targetRel],
+    outputDir: outDir,
+    platform: 'darwin',
+    spawnFn: (exec, args, opts) => {
+      seenTarget = args[args.length - 1];
+      // Replace an ancestor directory with a symlink into outsideDir after open.
+      renameSync(testDirAbs, movedTestDir);
+      symlinkSync(outsideDir, testDirAbs, 'dir');
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.equal(seenTarget, path.join(fakeRoot, targetRel));
+  assert.equal(lstatSync(testDirAbs).isSymbolicLink(), true);
+  assert.equal(
+    existsSync(outsideMarker),
+    false,
+    'outside file via swapped ancestor must never run'
+  );
+  assert.equal(existsSync(pinnedMarker), true, 'held validated inode must execute');
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.report.passed, true);
+  assertIsoPair(run.report);
+  const record = run.report.results[0];
+  assert.equal(record.status, 'passed');
+  assert.equal(record.passed, true);
+  assert.equal(record.exitCode, 0);
+  assertIsoPair(record);
+  for (const key of ['stdoutPath', 'stderrPath']) {
+    const text = readFileSync(path.join(outDir, record[key]), 'utf8');
+    assert.ok(!text.includes('OUTSIDE_ANCESTOR_SWAP_EXECUTED'), text);
+  }
+});
+
+test(
+  'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
+  { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },
+  (t) => {
+    const base = makeTempDir(t);
+    const fileRel = 'sub/deep/selected.node-test.mjs';
+    mkdirSync(path.join(base, 'sub/deep'), { recursive: true });
+    writeFileSync(path.join(base, fileRel), 'export {};\n');
+    const rootReal = realpathSync(base);
+    const fdCount = () => readdirSync('/proc/self/fd').length;
+    const baseline = fdCount();
+
+    const healthy = openSelectedTestTarget(base, rootReal, fileRel, 'Selected compiler test', {
+      fstatFn: fstatSync,
+    });
+    closeSync(healthy.fd);
+    assert.equal(fdCount(), baseline);
+
+    for (let i = 0; i < 10; i += 1) {
+      let rootDirFd = null;
+      let nextDirFd = null;
+      const injected = new Error('injected fstatSync failure on nextDirFd');
+      const fstatFn = (fd, ...rest) => {
+        if (rootDirFd === null) {
+          rootDirFd = fd;
+          return fstatSync(fd, ...rest);
+        }
+        if (fd !== rootDirFd && nextDirFd === null) {
+          nextDirFd = fd;
+          throw injected;
+        }
+        return fstatSync(fd, ...rest);
+      };
+
+      assert.throws(
+        () =>
+          openSelectedTestTarget(base, rootReal, fileRel, 'Selected compiler test', { fstatFn }),
+        (err) => err === injected
+      );
+      assert.ok(Number.isInteger(nextDirFd), 'nextDirFd must be opened before fstatSync');
+      assert.equal(
+        existsSync(`/proc/self/fd/${nextDirFd}`),
+        false,
+        `nextDirFd ${nextDirFd} must be closed after fstatSync failure`
+      );
+      assert.equal(fdCount(), baseline, 'repeated fstatSync failures must not leak descriptors');
+    }
   }
 );
 

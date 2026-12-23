@@ -12,11 +12,13 @@
 //   child process with cwd at the repository root. A fixed-size worker pool
 //   (default concurrency 2) bounds how many files run concurrently, matching the
 //   file-level parallelism of `--test-concurrency=2`. Right before spawning each
-//   child, the selected file is re-opened with O_NOFOLLOW from an anchored
-//   directory-fd walk and its identity verified; on Linux the child receives
-//   `/proc/<runner-pid>/fd/<fd>` (kept open until child close), so replacing the
-//   directory entry or an ancestor with a symlink after validation cannot make
-//   the child or its test workers open outside-root code.
+//   child, the selected file is re-opened with O_NOFOLLOW and its identity
+//   verified. On Linux the child receives `/proc/<runner-pid>/fd/<fd>` (kept open
+//   until child close); on non-Linux the verified descriptor is inherited as child
+//   fd 3 and a preloaded ESM hook reads the entry module from that descriptor with
+//   --test-isolation=none instead of reopening the pathname. Replacing the
+//   directory entry or an ancestor with a symlink after validation therefore
+//   cannot make the child execute swapped-in outside code.
 // - Node's test runner forwards a test file's own stdout and stderr into the child
 //   process's stdout together with its report. This runner retains the child
 //   process's stdout and stderr streams verbatim and separately per file.
@@ -80,7 +82,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
 import { finished } from 'node:stream/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DEFAULT_GLOB = 'packages/compiler/test/*.node-test.mjs';
 export const DEFAULT_CONCURRENCY = 2;
@@ -102,6 +104,49 @@ export function compilerTestChildEnv(env = process.env) {
   return childEnv;
 }
 
+// Non-Linux descriptor transport: the child inherits the verified open file as
+// descriptor 3 and a data: URL preload registers ESM hooks that read the entry
+// module's bytes from that descriptor using positional reads (offset stays 0).
+// /dev/fd/<n> is avoided because on some platforms (e.g. macOS) it resolves via a
+// symlink to the file path rather than binding to the open file description.
+const NON_LINUX_BOUND_FD = 3;
+const BOUND_URL_ENV = 'PUI_COMPILER_REPORT_BOUND_URL';
+const BOUND_FD_ENV = 'PUI_COMPILER_REPORT_BOUND_FD';
+const BOUND_FORMAT_ENV = 'PUI_COMPILER_REPORT_BOUND_FORMAT';
+const BOUND_HOOKS_SOURCE = `
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier === process.env.${BOUND_URL_ENV}) {
+    return { url: specifier, format: process.env.${BOUND_FORMAT_ENV}, shortCircuit: true };
+  }
+  return nextResolve(specifier, context);
+}
+export async function load(url, context, nextLoad) {
+  if (url === process.env.${BOUND_URL_ENV}) {
+    const fs = await import('node:fs');
+    const fd = Number(process.env.${BOUND_FD_ENV});
+    const size = fs.fstatSync(fd).size;
+    const buf = Buffer.alloc(size);
+    let offset = 0;
+    while (offset < size) {
+      const n = fs.readSync(fd, buf, offset, size - offset, offset);
+      if (n === 0) break;
+      offset += n;
+    }
+    return {
+      format: process.env.${BOUND_FORMAT_ENV},
+      source: buf.subarray(0, offset).toString('utf8'),
+      shortCircuit: true,
+    };
+  }
+  return nextLoad(url, context);
+}
+`;
+const toDataModuleUrl = (source) =>
+  `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
+const BOUND_PRELOAD_URL = toDataModuleUrl(
+  `import { register } from 'node:module';\nregister(${JSON.stringify(toDataModuleUrl(BOUND_HOOKS_SOURCE))});\n`
+);
+
 export const USAGE = `Usage: node scripts/test/run-compiler-analysis-report.mjs [options]
    or: corepack pnpm@10.32.1 test:compiler-analysis:report -- [options]
 
@@ -111,13 +156,13 @@ logs and per-file JSON results. Independent of PR compiler test classification
 and check:compiler-gates; leaves \`test:compiler-analysis\` unchanged (self-tests
 run through \`test:compiler-analysis:report-tests\`).
 
-Immediately before spawning each child, the selected file is opened with
-O_NOFOLLOW via an anchored directory-fd walk and verified to be a regular file
-whose identity did not change. On Linux the child receives
-/proc/<runner-pid>/fd/<fd> (held open until child close) rather than the
-swappable directory entry, so a symlink replacement after selection validation
-cannot execute code outside the repository root; affected records fail closed
-with normal report/log artifacts and runner exit status 1.
+Immediately before spawning each child, the selected file is re-opened with
+O_NOFOLLOW and verified to be a regular file whose identity did not change. On
+Linux the child receives /proc/<runner-pid>/fd/<fd> (held open until child close)
+rather than the swappable directory entry. On other platforms the verified
+descriptor is inherited as fd 3 and a preloaded ESM hook loads the test entry from
+that descriptor (--test-isolation=none), never reopening the directory entry. A
+symlink replacement after validation cannot execute swapped-in outside code.
 
 Options:
   --only <path>         Run only this test file (repeatable). Must be an existing
@@ -228,9 +273,16 @@ function sameFileIdentity(left, right) {
  * Returns `{ fd, target }`: the caller owns `fd` and must keep it open until the
  * child has closed and then close it. `target` is passed to `node --test`:
  * `/proc/<this-pid>/fd/<fd>` on Linux (kernel-bound to the open file description
- * across child and grandchild opens), or the absolute path elsewhere.
+ * across child and grandchild opens), or the absolute path elsewhere (whose bytes
+ * runCompilerAnalysisReport supplies from inherited `fd` via its loader hook).
  */
-export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selected compiler test') {
+export function openSelectedTestTarget(
+  rootAbs,
+  rootReal,
+  file,
+  label = 'Selected compiler test',
+  { platform = process.platform, fstatFn = fstatSync } = {}
+) {
   const segments = file.split('/');
   let dirFd = null;
   let fileFd = null;
@@ -247,11 +299,11 @@ export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selecte
     }
   };
   try {
-    if (process.platform === 'linux') {
+    if (platform === 'linux') {
       // Anchor at rootReal so even rootAbs symlink components cannot redirect
       // intermediate traversal; mirror producer-stat-inventory fd-relative walk.
       dirFd = openDir(rootReal);
-      if (!fstatSync(dirFd).isDirectory()) {
+      if (!fstatFn(dirFd).isDirectory()) {
         throw new Error(`${label} repository root is not a directory: ${file}`);
       }
 
@@ -282,7 +334,7 @@ export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selecte
             }
             throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
           }
-          const opened = fstatSync(fileFd);
+          const opened = fstatFn(fileFd);
           if (!opened.isFile() || !sameFileIdentity(stats, opened)) {
             throw new Error(`${label} changed while opening: ${file}`);
           }
@@ -297,13 +349,14 @@ export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selecte
           }
         } else {
           const nextDirFd = openDir(candidate);
-          const opened = fstatSync(nextDirFd);
-          if (!opened.isDirectory() || !sameFileIdentity(stats, opened)) {
-            closeSync(nextDirFd);
-            throw new Error(`${label} directory changed while opening: ${file}`);
-          }
+          // Transfer ownership to dirFd before fstatFn so the outer finally
+          // closes nextDirFd even when fstatFn throws.
           closeSync(dirFd);
           dirFd = nextDirFd;
+          const opened = fstatFn(dirFd);
+          if (!opened.isDirectory() || !sameFileIdentity(stats, opened)) {
+            throw new Error(`${label} directory changed while opening: ${file}`);
+          }
         }
       }
       closeSync(dirFd);
@@ -311,7 +364,9 @@ export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selecte
       return { fd: fileFd, target: `/proc/${process.pid}/fd/${fileFd}` };
     }
 
-    // Non-Linux fallback: full segment lstat check + O_NOFOLLOW open identity check.
+    // Non-Linux fallback: full segment lstat check + O_NOFOLLOW open identity
+    // check. runCompilerAnalysisReport passes fileFd to the child and binds child
+    // input to it; fileFd is kept open by the caller until child close.
     assertRealFileSelection(rootAbs, rootReal, file, label);
     const absFile = path.join(rootAbs, ...segments);
     const before = lstatSync(absFile);
@@ -325,7 +380,7 @@ export function openSelectedTestTarget(rootAbs, rootReal, file, label = 'Selecte
       }
       throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
     }
-    const opened = fstatSync(fileFd);
+    const opened = fstatFn(fileFd);
     if (!opened.isFile() || !sameFileIdentity(before, opened)) {
       throw new Error(`${label} changed while opening: ${file}`);
     }
@@ -482,6 +537,7 @@ export async function runCompilerAnalysisReport({
   execPath = process.execPath,
   spawnFn = spawn,
   log = (line) => console.log(line),
+  platform = process.platform,
 } = {}) {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
     throw new Error(`concurrency must be a positive integer, got ${String(concurrency)}`);
@@ -612,7 +668,9 @@ export async function runCompilerAnalysisReport({
     try {
       // Re-open and bind at child launch: resolveSelection validated earlier,
       // and files queued behind running siblings can change in between.
-      bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test');
+      bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test', {
+        platform,
+      });
     } catch (err) {
       outStream.end();
       errStream.end();
@@ -631,11 +689,31 @@ export async function runCompilerAnalysisReport({
 
     let child;
     try {
-      child = spawnFn(execPath, [...NODE_TEST_ARGS, bound.target], {
-        cwd: rootAbs,
-        env: childEnv,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      const args = [...NODE_TEST_ARGS, bound.target];
+      const options = { cwd: rootAbs, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] };
+      if (platform !== 'linux') {
+        // Pass the verified descriptor as child fd 3 and load its bytes through
+        // an in-memory ESM hook with --test-isolation=none (tests run in this
+        // process where fd 3 is open; default process isolation would spawn
+        // grandchildren carrying only fds 0-2). The child never reopens
+        // bound.target for source bytes. Preserve caller NODE_OPTIONS.
+        const format = bound.target.endsWith('.cjs') ? 'commonjs' : 'module';
+        options.env = {
+          ...childEnv,
+          NODE_OPTIONS: [
+            childEnv.NODE_OPTIONS,
+            `--import=${BOUND_PRELOAD_URL}`,
+            '--test-isolation=none',
+          ]
+            .filter(Boolean)
+            .join(' '),
+          [BOUND_URL_ENV]: pathToFileURL(bound.target).href,
+          [BOUND_FD_ENV]: String(NON_LINUX_BOUND_FD),
+          [BOUND_FORMAT_ENV]: format,
+        };
+        options.stdio = ['ignore', 'pipe', 'pipe', bound.fd];
+      }
+      child = spawnFn(execPath, args, options);
     } catch (err) {
       closeSync(bound.fd);
       outStream.end();
