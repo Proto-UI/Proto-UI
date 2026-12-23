@@ -125,7 +125,9 @@ class RelationSlot {
       target = owner;
     }
     if (target && !target.element.id) target.element.id = target.generatedId;
-    return target?.element.id;
+    const id = target?.element.id;
+    // White space separates the ids of a relation, so such an id names no element.
+    return id && !/\s/.test(id) ? id : undefined;
   }
   #retire(): void {
     if (!this.#owners.size && !this.#followers.size) this.#index.slots.delete(this.#name);
@@ -271,7 +273,12 @@ export function createAccessiblePartRelations() {
     if (names.join(' ') === observed) return;
     observed = names.join(' ');
     const Observer = target.element.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+    let corrections = 0;
     observer ??= new Observer(() => {
+      // A script that always changes the attribute back wins. Without a limit, it and this
+      // observer would run microtasks forever.
+      if (corrections === 10) return;
+      if (!corrections++) setTimeout(() => (corrections = 0));
       published?.refresh();
       update();
     });
