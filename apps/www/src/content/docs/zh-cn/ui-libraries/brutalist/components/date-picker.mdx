@@ -6,6 +6,8 @@ description: '结合 Popover 与 Calendar 的 Brutalist 日期选择器，支持
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Date Picker 将 `Popover` 浮层与 `Calendar` 日历组合为完整的日期选择控件，遵循 5px 圆角、2px 黑色粗边、抬起式 4px 硬阴影触发器与 3px 硬阴影浮层面板规范，支持单日、多日与范围选择。
 
@@ -23,55 +25,16 @@ Brutalist Date Picker 将 `Popover` 浮层与 `Calendar` 日历组合为完整�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistDatePickerRoot,
-  BrutalistDatePickerTrigger,
-  BrutalistDatePickerValue,
-  BrutalistDatePickerContent,
-  BrutalistDatePickerDay,
-  BrutalistCalendarCaption,
-  BrutalistCalendarPrevious,
-  BrutalistCalendarHeading,
-  BrutalistCalendarNext,
-  BrutalistCalendarGrid,
-  BrutalistCalendarWeekdays,
-  BrutalistCalendarWeekday,
-  BrutalistCalendarRow,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BrutalistDatePickerExample() {
-  return (
-    <BrutalistDatePickerRoot defaultMonth="2026-10">
-      <BrutalistDatePickerTrigger className="w-56">
-        <BrutalistDatePickerValue placeholder="Pick a date" />
-        <span aria-hidden="true">▾</span>
-      </BrutalistDatePickerTrigger>
-      <BrutalistDatePickerContent side="bottom" align="start" sideOffset={6}>
-        <BrutalistCalendarCaption>
-          <BrutalistCalendarPrevious a11yLabel="Previous month">‹</BrutalistCalendarPrevious>
-          <BrutalistCalendarHeading />
-          <BrutalistCalendarNext a11yLabel="Next month">›</BrutalistCalendarNext>
-        </BrutalistCalendarCaption>
-        <BrutalistCalendarGrid>
-          <BrutalistCalendarWeekdays>
-            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
-              <BrutalistCalendarWeekday key={offset} offset={offset} />
-            ))}
-          </BrutalistCalendarWeekdays>
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <BrutalistCalendarRow key={row} index={row}>
-              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                <BrutalistDatePickerDay key={col} offset={row * 7 + col} />
-              ))}
-            </BrutalistCalendarRow>
-          ))}
-        </BrutalistCalendarGrid>
-      </BrutalistDatePickerContent>
-    </BrutalistDatePickerRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker 原型与目标代码映射"
+/>
 
 - **层级与反馈**：触发器保持 `4px 4px` 黑色硬影并在按压时落入阴影；浮层面板采用 `3px 3px` 前景硬影且保持静止；日期网格单元格为扁平交互项，仅切换高亮配色，不叠加位移。
 - **选择模式与关闭时机**：通过 `mode="single"`（默认）、`mode="range"` 或 `mode="multiple"` 切换模式。单选与完成范围选择后自动请求关闭弹层，多选模式保持展开以便连续切换。

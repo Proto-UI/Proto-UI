@@ -6,6 +6,8 @@ description: '用于展示任务完成进度或不确定加载状态的 Brutalis
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Progress 用于展示任务的确定完成进度或不确定加载状态，采用 5px `rounded-base` 圆角、2px 黑色描边轨道与带分隔边的主色填充条呈现。
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/progress')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Progress 原型与目标代码映射"
+/>
 
 将 `Label` 与 `Value` 置于 `Track` 之前即可在轨道上方自动形成左右对齐的标题行；标签默认采用 DM Sans `font-sans font-medium` 并保留原始大小写：
 

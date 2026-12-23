@@ -6,6 +6,8 @@ description: '支持单选、多选与日期范围的 Liquid Glass 公历选择�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Calendar 是支持 `single`（默认）、`multiple` 与 `range` 三种选择模式的公历组件。容器采用同心圆角、内描边高光与半透明层次（在降低透明度或高对比模式下自动回退为不透明表面），且不叠加嵌套玻璃材质，可安全嵌入 `Date Picker` 浮层中使用。
 
@@ -23,46 +25,16 @@ Liquid Glass Calendar 是支持 `single`（默认）、`multiple` 与 `range` �
 
 ## 用法
 
-```tsx
-import {
-  CalendarRoot,
-  CalendarCaption,
-  CalendarPrevious,
-  CalendarHeading,
-  CalendarNext,
-  CalendarGrid,
-  CalendarWeekdays,
-  CalendarWeekday,
-  CalendarRow,
-  CalendarDay,
-} from '@proto.ui/prototypes-liquid-glass/calendar';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function LiquidGlassCalendarExample() {
-  return (
-    <CalendarRoot mode="single" defaultMonth="2026-10" defaultValue="2026-10-12" today="2026-10-08">
-      <CalendarCaption>
-        <CalendarPrevious a11yLabel="Previous month" />
-        <CalendarHeading />
-        <CalendarNext a11yLabel="Next month" />
-      </CalendarCaption>
-      <CalendarGrid>
-        <CalendarWeekdays>
-          {Array.from({ length: 7 }, (_, offset) => (
-            <CalendarWeekday key={offset} offset={offset} />
-          ))}
-        </CalendarWeekdays>
-        {Array.from({ length: 6 }, (_, row) => (
-          <CalendarRow key={row} index={row}>
-            {Array.from({ length: 7 }, (_, col) => (
-              <CalendarDay key={col} offset={row * 7 + col} />
-            ))}
-          </CalendarRow>
-        ))}
-      </CalendarGrid>
-    </CalendarRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/calendar')}
+  layout="browser"
+  initialHost="wc"
+  label="Calendar 原型与目标代码映射"
+/>
 
 ### 表面层次、结构与年月组合
 

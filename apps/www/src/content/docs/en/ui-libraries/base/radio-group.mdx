@@ -6,6 +6,8 @@ description: 'An accessible single-selection radio group with roving keyboard fo
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled single-selection radio group with roving focus management and built-in `radiogroup` / `radio` accessibility semantics.
 
@@ -22,6 +24,15 @@ An unstyled single-selection radio group with roving focus management and built-
 Available in `0.3.0` and later releases (CLI target: `base-radio-group`).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Radio Group prototype-to-target code mapping"
+/>
 
 ### Parts
 

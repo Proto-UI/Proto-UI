@@ -6,6 +6,8 @@ description: '由五个组件组成的折叠面板，支持单选与多选展开
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Accordion 提供无样式的折叠面板交互与无障碍语义，由 `Root`、`Item`、`Heading`、`Trigger` 和 `Content` 五个部分组成，支持单选与多选展开模式。
 
@@ -23,6 +25,15 @@ Base Accordion 提供无样式的折叠面板交互与无障碍语义，由 `Roo
 已在 `0.3.0` 及后续版本中提供。可通过 `proto-ui add react base-accordion`（也支持 `vue`、`vue2`、`wc`）生成对应宿主包装，或直接从 `@proto.ui/prototypes-base/accordion` 导入 `accordionRoot`、`accordionItem`、`accordionHeading`、`accordionTrigger`、`accordionContent` 以及对应的 `asAccordion*` 组合钩子。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Base Accordion 原型与目标代码映射"
+/>
 
 ### 组合结构
 

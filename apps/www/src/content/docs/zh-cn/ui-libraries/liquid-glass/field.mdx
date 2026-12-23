@@ -6,6 +6,8 @@ description: '提供标签关联、值上报与内置/异步校验的 Liquid Gla
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Field 将标签、编辑控件、次级说明与错误提示组合为清晰的字段单元，采用 2xl 圆角、静置编辑材质与不透明回退表面，并遵循次级层次（`text-muted-foreground`）与语义化错误色（`text-destructive`）规范。
 
@@ -37,26 +39,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  FieldRoot,
-  FieldLabel,
-  FieldControl,
-  FieldDescription,
-  FieldError,
-} from '@proto.ui/prototypes-liquid-glass/field';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ProfileField() {
-  return (
-    <FieldRoot required minLength={3}>
-      <FieldLabel>Username</FieldLabel>
-      <FieldControl placeholder="Max Leiter" />
-      <FieldDescription>Choose a unique username for your account.</FieldDescription>
-      <FieldError />
-    </FieldRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/field')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Field 原型与目标代码映射"
+/>
 
 ### 材质与层次说明
 

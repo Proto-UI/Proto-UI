@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,39 +28,16 @@ Liquid Glass Radio Group is currently provided from workspace source. Import `ra
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassLabelRoot,
-  LiquidGlassRadioGroupIndicator,
-  LiquidGlassRadioGroupItem,
-  LiquidGlassRadioGroupRoot,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function RadioGroupUsage() {
-  return (
-    <LiquidGlassRadioGroupRoot defaultValue="comfortable" a11yLabel="Display density">
-      <div className="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="default">
-          <LiquidGlassRadioGroupIndicator />
-        </LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Default</LiquidGlassLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="comfortable">
-          <LiquidGlassRadioGroupIndicator />
-        </LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Comfortable</LiquidGlassLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="compact">
-          <LiquidGlassRadioGroupIndicator />
-        </LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Compact</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Radio Group prototype-to-target code mapping"
+/>
 
 ### Material Hierarchy & Accessibility
 

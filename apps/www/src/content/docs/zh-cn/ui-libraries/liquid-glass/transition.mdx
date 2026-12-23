@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -32,33 +34,16 @@ import { transition } from '@proto.ui/prototypes-liquid-glass/transition';
 
 ## 用法
 
-```tsx
-import { useState } from 'react';
-import { LiquidGlassButton, LiquidGlassTransition } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function FloatingGlassPanel() {
-  const [open, setOpen] = useState(true);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-5">
-      <LiquidGlassTransition
-        open={open}
-        appear
-        className="block transition-opacity duration-300 ease-out motion-reduce:transition-none"
-      >
-        <div className="rounded-2xl border border-white/55 bg-white/70 p-4 shadow-lg backdrop-blur-xl">
-          Floating Liquid Glass overlay
-        </div>
-      </LiquidGlassTransition>
-      <div className="mt-4">
-        <LiquidGlassButton variant="prominent" onClick={() => setOpen((value) => !value)}>
-          Toggle Panel
-        </LiquidGlassButton>
-      </div>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Transition 原型与目标代码映射"
+/>
 
 ## 示例
 

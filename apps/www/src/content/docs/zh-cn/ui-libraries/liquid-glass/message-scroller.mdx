@@ -6,6 +6,8 @@ description: '采用同心圆角中性内容层与浮动跳转胶囊的 Liquid G
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Message Scroller 遵循内容层与浮控层分离原则：消息列表所在的 `Root` 与 `Viewport` 保持清晰的中性内容表面与同心圆角（`rounded-2xl` 外框内嵌 4px 内边距与 `rounded-xl` 视口），`Jump` 作为浮动胶囊控件悬浮在消息流上方，支持 `regular` 与 `prominent` 层级切换。
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller 原型与目标代码映射"
+/>
 
 为外层容器设置明确高度，让消息内容在中性视口内纵向滚动并从浮动胶囊按钮下方平滑穿过：
 

@@ -1,5 +1,5 @@
 /**
- * Direct TypeScript AST -> Structured HIR (version 6) producer.
+ * Direct TypeScript AST -> Structured HIR (IR_VERSION) producer.
  * Shares frontend analysis, authoring-symbol resolution, and capability metadata.
  */
 import path from 'node:path';
@@ -32,6 +32,11 @@ import {
   PREFERENCE_KEYS,
 } from './capabilities.ts';
 import {
+  DIAGNOSTIC_CODES,
+  type ProtoDiagnosticCategory,
+  type ProtoDiagnosticCode,
+} from './diagnostic-catalog.ts';
+import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
   isCanonicalTsPath,
@@ -52,6 +57,7 @@ import {
 import {
   INPUT_EVENTS,
   inputFields,
+  IR_VERSION,
   isHtmlTag,
   lookupDataType,
   numberBits,
@@ -90,13 +96,13 @@ const FND = 'C-COMPILER-FOUNDATION-0001-';
 const TRACKING = 'proto-compiler/slim-90';
 
 class ProducerIssue extends Error {
-  readonly code: string;
-  readonly category: ProtoDiagnostic['category'];
+  readonly code: ProtoDiagnosticCode;
+  readonly category: ProtoDiagnosticCategory;
   readonly capabilityKey: string;
   readonly node: ts.Node;
   constructor(
-    code: string,
-    category: ProtoDiagnostic['category'],
+    code: ProtoDiagnosticCode,
+    category: ProtoDiagnosticCategory,
     capabilityKey: string,
     node: ts.Node,
     message: string
@@ -110,9 +116,20 @@ class ProducerIssue extends Error {
 }
 
 function fail(capabilityKey: string, node: ts.Node, message: string): never {
-  throw new ProducerIssue('PUI_COMPILER_MISSING', 'compiler-missing', capabilityKey, node, message);
+  throw new ProducerIssue(
+    DIAGNOSTIC_CODES.compilerMissing,
+    'compiler-missing',
+    capabilityKey,
+    node,
+    message
+  );
 }
-function rejectSource(code: string, capabilityKey: string, node: ts.Node, message: string): never {
+function rejectSource(
+  code: ProtoDiagnosticCode,
+  capabilityKey: string,
+  node: ts.Node,
+  message: string
+): never {
   throw new ProducerIssue(code, 'source-invalid', capabilityKey, node, message);
 }
 
@@ -242,7 +259,7 @@ function calledMember(call: ts.CallExpression) {
 function checkArguments(call: ts.CallExpression, min: number, max = min): void {
   if (call.arguments.length < min || call.arguments.length > max)
     rejectSource(
-      'PUI_OPERATION_ARGUMENTS',
+      DIAGNOSTIC_CODES.operationArguments,
       'arguments',
       call.arguments[max] ?? call,
       `${call.expression.getText()} expects ${min === max ? min : `${min} to ${max}`} arguments.`
@@ -514,7 +531,7 @@ class ModuleProducer {
     for (const [key, value] of this.entries(o)) {
       if (!keys.includes(key))
         rejectSource(
-          'PUI_UNKNOWN_OPTION',
+          DIAGNOSTIC_CODES.unknownOption,
           'options',
           value.at ?? nodeOf(value),
           `${what} has no option ${key}.`
@@ -530,11 +547,16 @@ class ModuleProducer {
   ): [string, unknown][] {
     if (o === undefined && optional) return [];
     if (o === null || typeof o !== 'object' || Array.isArray(o) || !this.isData(o))
-      rejectSource('PUI_OPTIONS', 'options', at, `${what} requires a plain options record.`);
+      rejectSource(
+        DIAGNOSTIC_CODES.options,
+        'options',
+        at,
+        `${what} requires a plain options record.`
+      );
     for (const key of Reflect.ownKeys(o)) {
       if (typeof key !== 'string' || !keys.includes(key))
         rejectSource(
-          'PUI_UNKNOWN_OPTION',
+          DIAGNOSTIC_CODES.unknownOption,
           'options',
           typeof key === 'string' ? this.at(o, key, at) : at,
           `${what} has no option ${String(key)}.`
@@ -719,7 +741,12 @@ class ModuleProducer {
           else return { kind: 'expr', node: inner, env };
         }
         if (active.has(sig))
-          rejectSource('PUI_RENDER_CYCLE', 'view', inner, 'Recursive helper call is unsupported.');
+          rejectSource(
+            DIAGNOSTIC_CODES.renderCycle,
+            'view',
+            inner,
+            'Recursive helper call is unsupported.'
+          );
         active.add(sig);
         try {
           const sub = new Map(baseEnv),
@@ -1127,7 +1154,7 @@ class ModuleProducer {
         const max = pick(raw, 'max');
         if (typeof min !== 'number' || (typeof max !== 'number' && max !== '*')) {
           rejectSource(
-            'PUI_ANATOMY_CARDINALITY',
+            DIAGNOSTIC_CODES.anatomyCardinality,
             'anatomy',
             roleAt,
             `Anatomy role ${role} cardinality requires numeric min and numeric or '*' max.`
@@ -1139,7 +1166,7 @@ class ModuleProducer {
           (typeof max === 'number' && (!Number.isInteger(max) || max < min))
         ) {
           rejectSource(
-            'PUI_ANATOMY_CARDINALITY',
+            DIAGNOSTIC_CODES.anatomyCardinality,
             'anatomy',
             roleAt,
             `Anatomy role ${role} cardinality must satisfy integer 0 <= min <= max.`
@@ -1155,7 +1182,7 @@ class ModuleProducer {
             const child = pick(relation, 'child');
             if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string') {
               rejectSource(
-                'PUI_ANATOMY_RELATION',
+                DIAGNOSTIC_CODES.anatomyRelation,
                 'anatomy',
                 relationAt,
                 'Anatomy relations require kind "contains" and string parent/child roles.'
@@ -1171,7 +1198,7 @@ class ModuleProducer {
                 (!Object.hasOwn(roleTable, parent) || !Object.hasOwn(roleTable, child))
               ) {
                 rejectSource(
-                  'PUI_ANATOMY_RELATION',
+                  DIAGNOSTIC_CODES.anatomyRelation,
                   'anatomy',
                   relationAt,
                   'Anatomy relation endpoints must reference declared roles.'
@@ -1401,7 +1428,7 @@ class ModuleProducer {
     };
     const cancel = (at: ts.Node) =>
       rejectSource(
-        'PUI_ANATOMY_CANCEL',
+        DIAGNOSTIC_CODES.anatomyCancel,
         'anatomy',
         at,
         'Cannot cancel anatomy subscription outside setup.'
@@ -1754,7 +1781,7 @@ class ModuleProducer {
               method !== 'tableCell'
             ) {
               rejectSource(
-                'PUI_ANATOMY_METHOD',
+                DIAGNOSTIC_CODES.anatomyMethod,
                 'anatomy',
                 expr,
                 `Unsupported anatomy order method ${method}.`
@@ -1774,7 +1801,7 @@ class ModuleProducer {
               )
             ) {
               rejectSource(
-                'PUI_ANATOMY_SCOPE',
+                DIAGNOSTIC_CODES.anatomyScope,
                 'anatomy',
                 expr,
                 `Component must claim ${fam.debugName} before accessing anatomy order.`
@@ -1788,7 +1815,12 @@ class ModuleProducer {
                 'Anatomy role must be known at compile time.'
               );
               if (!fam.roles.some((item) => item.name === role))
-                rejectSource('PUI_ANATOMY_ROLE', 'anatomy', expr, `Unknown anatomy role ${role}.`);
+                rejectSource(
+                  DIAGNOSTIC_CODES.anatomyRole,
+                  'anatomy',
+                  expr,
+                  `Unknown anatomy role ${role}.`
+                );
               return cap(
                 'anatomy',
                 'partsOf',
@@ -1820,7 +1852,7 @@ class ModuleProducer {
               for (const prop of optNode.properties) {
                 if (!ts.isPropertyAssignment(prop))
                   rejectSource(
-                    'PUI_ANATOMY_TABLE',
+                    DIAGNOSTIC_CODES.anatomyTable,
                     'anatomy',
                     prop,
                     'tableCell options must be static key-value properties.'
@@ -1828,7 +1860,7 @@ class ModuleProducer {
                 const key = staticPropertyName(prop.name);
                 if (!key || !allowedTableOptions.has(key))
                   rejectSource(
-                    'PUI_ANATOMY_TABLE',
+                    DIAGNOSTIC_CODES.anatomyTable,
                     'anatomy',
                     prop,
                     `Unknown tableCell option ${key ?? ''}.`
@@ -1844,7 +1876,7 @@ class ModuleProducer {
               const staticObj = this.valueAt(comp, optNode, bound);
               if (!staticObj || typeof staticObj !== 'object' || Array.isArray(staticObj))
                 rejectSource(
-                  'PUI_ANATOMY_TABLE',
+                  DIAGNOSTIC_CODES.anatomyTable,
                   'anatomy',
                   optNode,
                   'tableCell options must be known at compile time.'
@@ -1852,7 +1884,7 @@ class ModuleProducer {
               for (const [key, val] of Object.entries(staticObj as Record<string, unknown>)) {
                 if (!allowedTableOptions.has(key))
                   rejectSource(
-                    'PUI_ANATOMY_TABLE',
+                    DIAGNOSTIC_CODES.anatomyTable,
                     'anatomy',
                     optNode,
                     `Unknown tableCell option ${key}.`
@@ -1860,7 +1892,7 @@ class ModuleProducer {
                 if (val === undefined) continue;
                 if (typeof val !== 'string')
                   rejectSource(
-                    'PUI_ANATOMY_TABLE',
+                    DIAGNOSTIC_CODES.anatomyTable,
                     'anatomy',
                     optNode,
                     `tableCell.${key} must be a static string.`
@@ -1871,17 +1903,22 @@ class ModuleProducer {
             const { rowRole, cellRole, rowIdState, rowSpanState, columnSpanState } = tableOpts;
             if (!rowRole || !cellRole || !rowIdState)
               rejectSource(
-                'PUI_ANATOMY_TABLE',
+                DIAGNOSTIC_CODES.anatomyTable,
                 'anatomy',
                 optNode,
                 'tableCell requires rowRole, cellRole, and rowIdState.'
               );
             if (!fam.roles.some((item) => item.name === rowRole))
-              rejectSource('PUI_ANATOMY_ROLE', 'anatomy', expr, `Unknown anatomy role ${rowRole}.`);
+              rejectSource(
+                DIAGNOSTIC_CODES.anatomyRole,
+                'anatomy',
+                expr,
+                `Unknown anatomy role ${rowRole}.`
+              );
             const cellSpec = fam.roles.find((item) => item.name === cellRole);
             if (!cellSpec)
               rejectSource(
-                'PUI_ANATOMY_ROLE',
+                DIAGNOSTIC_CODES.anatomyRole,
                 'anatomy',
                 expr,
                 `Unknown anatomy role ${cellRole}.`
@@ -1889,7 +1926,7 @@ class ModuleProducer {
             const rowIdSpec = cellSpec.states.find((s) => s.name === rowIdState);
             if (!rowIdSpec || rowIdSpec.type !== 'text')
               rejectSource(
-                'PUI_ANATOMY_STATE',
+                DIAGNOSTIC_CODES.anatomyState,
                 'anatomy',
                 expr,
                 `tableCell rowIdState ${rowIdState} must be a string state on ${cellRole}.`
@@ -1898,7 +1935,7 @@ class ModuleProducer {
               const spec = cellSpec.states.find((s) => s.name === rowSpanState);
               if (!spec || spec.type !== 'number')
                 rejectSource(
-                  'PUI_ANATOMY_STATE',
+                  DIAGNOSTIC_CODES.anatomyState,
                   'anatomy',
                   expr,
                   `tableCell rowSpanState ${rowSpanState} must be a number state on ${cellRole}.`
@@ -1908,7 +1945,7 @@ class ModuleProducer {
               const spec = cellSpec.states.find((s) => s.name === columnSpanState);
               if (!spec || spec.type !== 'number')
                 rejectSource(
-                  'PUI_ANATOMY_STATE',
+                  DIAGNOSTIC_CODES.anatomyState,
                   'anatomy',
                   expr,
                   `tableCell columnSpanState ${columnSpanState} must be a number state on ${cellRole}.`
@@ -1976,7 +2013,7 @@ class ModuleProducer {
                 const stType = rSpec?.states.find((s) => s.name === stName)?.type;
                 if (!stType)
                   rejectSource(
-                    'PUI_ANATOMY_STATE',
+                    DIAGNOSTIC_CODES.anatomyState,
                     'anatomy',
                     expr,
                     `Unknown anatomy state ${stName}.`
@@ -2044,7 +2081,7 @@ class ModuleProducer {
                 const stType = rSpec?.states.find((s) => s.name === stName)?.type;
                 if (!stType || stType !== 'text')
                   rejectSource(
-                    'PUI_ANATOMY_STATE',
+                    DIAGNOSTIC_CODES.anatomyState,
                     'anatomy',
                     expr,
                     `OrderedParts.matchPrefix requires a string state, got ${stName}.`
@@ -2076,7 +2113,7 @@ class ModuleProducer {
               const stType =
                 roleOf(dt)?.states.find((s) => s.name === stName)?.type ??
                 rejectSource(
-                  'PUI_ANATOMY_STATE',
+                  DIAGNOSTIC_CODES.anatomyState,
                   'anatomy',
                   expr,
                   `Unknown anatomy state ${stName}.`
@@ -2225,7 +2262,12 @@ class ModuleProducer {
       )
         fail('producer/await', aw, 'Expected task.await on an actual Context binding.');
       if (!inner.arguments.length)
-        rejectSource('PUI_OPERATION_ARGUMENTS', 'arguments', inner, 'task.await needs a command.');
+        rejectSource(
+          DIAGNOSTIC_CODES.operationArguments,
+          'arguments',
+          inner,
+          'task.await needs a command.'
+        );
       const ext = this.externOf(
         this.valueAt(comp, inner.arguments[0]!, bound),
         unwrap(inner.arguments[0]!)
@@ -2302,7 +2344,7 @@ class ModuleProducer {
             const focusCap = comp.capabilities.find((c) => c.kind === 'focus');
             if (!focusCap)
               rejectSource(
-                'PUI_FOCUS_REQUIRED',
+                DIAGNOSTIC_CODES.focusRequired,
                 'focus',
                 stmtNode,
                 'ActionContext.focusSelf requires asFocusable().'
@@ -2384,14 +2426,14 @@ class ModuleProducer {
             const aSpec = roleOf(dt)?.actions.find((a) => a.name === actName);
             if (!aSpec)
               rejectSource(
-                'PUI_ANATOMY_CALL',
+                DIAGNOSTIC_CODES.anatomyCall,
                 'anatomy',
                 stmtNode,
                 `Unknown action ${actName} on role ${dt.role}.`
               );
             if (callExpr.arguments.length - 1 !== aSpec.params.length) {
               rejectSource(
-                'PUI_ANATOMY_CALL',
+                DIAGNOSTIC_CODES.anatomyCall,
                 'anatomy',
                 stmtNode,
                 `Action ${actName} expects ${aSpec.params.length} args.`
@@ -2783,7 +2825,7 @@ class ModuleProducer {
       if (spec.modes && name === modeKey) {
         if (typeof v !== 'string' || !spec.modes.includes(v))
           rejectSource(
-            'PUI_CAPABILITY_MODE',
+            DIAGNOSTIC_CODES.capabilityMode,
             'capability-mode',
             at,
             `Unknown ${kind} mode ${String(v)}.`
@@ -2800,7 +2842,7 @@ class ModuleProducer {
         } else {
           if (typeof v !== 'string' || !spec.policies[name]!.includes(v))
             rejectSource(
-              'PUI_CAPABILITY_POLICY',
+              DIAGNOSTIC_CODES.capabilityPolicy,
               'capability-policy',
               at,
               `Unknown ${kind} ${name} policy ${String(v)}.`
@@ -2811,7 +2853,7 @@ class ModuleProducer {
         const handle = this.asHandle(v);
         if (handle.kind !== 'action')
           rejectSource(
-            'PUI_CAPABILITY_CALLBACK',
+            DIAGNOSTIC_CODES.capabilityCallback,
             'capability-callback',
             at,
             `${kind}.${name} requires an action handle.`
@@ -2837,7 +2879,8 @@ class ModuleProducer {
       }
     }
     const inputIssue = capabilityInputIssue(kind, new Set(inputs.map((input) => input.name)));
-    if (inputIssue) rejectSource('PUI_CAPABILITY_INPUT', 'capability-input', callNode, inputIssue);
+    if (inputIssue)
+      rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'capability-input', callNode, inputIssue);
     // The casts only restate `kind`: TypeScript cannot relate the per-kind union to a generic key.
     const use = {
       kind,
@@ -3219,7 +3262,7 @@ class ModuleProducer {
       this.authFn(n, (s, ...x) => {
         if (x.length !== count)
           rejectSource(
-            'PUI_TRAIT_ARGUMENT',
+            DIAGNOSTIC_CODES.traitArgument,
             'trait-argument',
             s,
             `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`
@@ -3242,7 +3285,7 @@ class ModuleProducer {
           typeof h.value === (expected === 'bool' ? 'boolean' : 'string');
       if (!valid)
         rejectSource(
-          'PUI_TRAIT_ARGUMENT',
+          DIAGNOSTIC_CODES.traitArgument,
           'trait-argument',
           at,
           `${what} requires a ${expected === 'bool' ? 'boolean' : 'text'} ${handleOnly ? 'read handle' : 'value or read handle'}.`
@@ -3254,7 +3297,7 @@ class ModuleProducer {
       const fn = h.kind === 'action' && comp.behaviors.find((fn) => fn.binding.id === h.id);
       if (!fn || fn.params.length !== 0 || fn.binding.type !== 'unit')
         rejectSource(
-          'PUI_CAPABILITY_CALLBACK',
+          DIAGNOSTIC_CODES.capabilityCallback,
           'capability-callback',
           at,
           `${name} requires an action handle with no arguments and a unit result.`
@@ -3315,7 +3358,7 @@ class ModuleProducer {
           }
           if (!declared)
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s.arguments[0] ?? s,
               'focus.roving requires selected or active.'
@@ -3330,7 +3373,7 @@ class ModuleProducer {
           const at = s.arguments[0] ?? s;
           if (cap.meta?.role !== undefined || ins.some((entry) => entry.name === 'role'))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               at,
               'Duplicate accessible.role declaration.'
@@ -3338,7 +3381,7 @@ class ModuleProducer {
           if (typeof r === 'string') {
             if (!(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(r))
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`
@@ -3349,7 +3392,7 @@ class ModuleProducer {
           const h = this.asHandle(r);
           if (!reads(h))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               at,
               'accessible.role requires a valid WAI-ARIA role or bounded role read handle.'
@@ -3367,7 +3410,7 @@ class ModuleProducer {
             )
           )
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               at,
               'accessible.role requires a bounded WAI-ARIA role read handle.'
@@ -3399,7 +3442,7 @@ class ModuleProducer {
           const role = sourceClaim?.meta?.role;
           if (!role)
             rejectSource(
-              'PUI_A11Y_PART',
+              DIAGNOSTIC_CODES.a11yPart,
               'a11y-part',
               s.arguments[0] ?? s,
               'accessible.part requires an anatomy claim in the same family.'
@@ -3418,7 +3461,7 @@ class ModuleProducer {
         relation: m('relation', 2, (s, relationKey, spec) => {
           if (typeof relationKey !== 'string')
             rejectSource(
-              'PUI_A11Y_RELATION',
+              DIAGNOSTIC_CODES.a11yRelation,
               'a11y-relation',
               s.arguments[0] ?? s,
               'accessible.relation requires a string relation key.'
@@ -3426,7 +3469,7 @@ class ModuleProducer {
           const mode = pick(spec, 'mode');
           if (mode !== undefined && mode !== 'replace' && mode !== 'append')
             rejectSource(
-              'PUI_A11Y_RELATION',
+              DIAGNOSTIC_CODES.a11yRelation,
               'a11y-relation',
               this.at(spec, 'mode', s),
               'accessible.relation mode must be replace or append.'
@@ -3441,7 +3484,7 @@ class ModuleProducer {
             const role = pick(target, 'role');
             if (typeof role !== 'string' || !family.roles.some((item) => item.name === role))
               rejectSource(
-                'PUI_A11Y_RELATION',
+                DIAGNOSTIC_CODES.a11yRelation,
                 'a11y-relation',
                 this.at(target, 'role', s),
                 'accessible.relation part target requires a declared anatomy role.'
@@ -3479,7 +3522,7 @@ class ModuleProducer {
         state: m('state', 2, (s, k, x) => {
           if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s.arguments[0] ?? s,
               `accessible.state requires one of: ${AUTHORING_ACCESSIBLE_STATE_KEYS.join(', ')}.`
@@ -3487,7 +3530,7 @@ class ModuleProducer {
           const stateKey = k as AuthoringAccessibleStateKey;
           if (ins.some((entry) => entry.name === stateKey))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s.arguments[0] ?? s,
               `Duplicate accessible.state(${stateKey}) declaration.`
@@ -3497,7 +3540,7 @@ class ModuleProducer {
           const h = this.asHandle(x);
           if (!reads(h))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               at,
               `accessible.state(${stateKey}) requires a read handle.`
@@ -3512,7 +3555,7 @@ class ModuleProducer {
               textLiterals.some((val) => (!allowEmpty || val !== '') && !allowed.includes(val))
             ) {
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires values in ${allowed.join(' | ')}.`
@@ -3523,7 +3566,7 @@ class ModuleProducer {
           if (spec.kind === 'boolean') {
             if (h.type !== 'bool')
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires a boolean read handle.`
@@ -3536,7 +3579,7 @@ class ModuleProducer {
           ) {
             if (h.type !== 'number')
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires a numeric read handle.`
@@ -3545,7 +3588,7 @@ class ModuleProducer {
           } else if (spec.kind === 'text') {
             if (!isTextHandle)
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires a string read handle.`
@@ -3554,7 +3597,7 @@ class ModuleProducer {
           } else if (spec.kind === 'enum') {
             if (!isTextHandle)
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires a ${spec.values.join(' | ')} read handle.`
@@ -3569,7 +3612,7 @@ class ModuleProducer {
               expected = 'text';
             } else {
               rejectSource(
-                'PUI_TRAIT_ARGUMENT',
+                DIAGNOSTIC_CODES.traitArgument,
                 'trait-argument',
                 at,
                 `accessible.state(${stateKey}) requires a boolean or ${spec.values.join(' | ')} read handle.`
@@ -3586,7 +3629,7 @@ class ModuleProducer {
           this.setupOptions(spec, ['hidden'], s.arguments[0] ?? s, 'accessible.tree', false);
           if (ins.some((entry) => entry.name === 'treeHidden'))
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s.arguments[0] ?? s,
               'Duplicate accessible.tree declaration.'
@@ -3602,7 +3645,7 @@ class ModuleProducer {
         action: m('action', 2, (s, key, x) => {
           if (key !== 'activate')
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s.arguments[0] ?? s,
               'accessible.action requires the activate key.'
@@ -3628,7 +3671,7 @@ class ModuleProducer {
           );
           if (cap.meta?.kind === 'label')
             rejectSource(
-              'PUI_TRAIT_ARGUMENT',
+              DIAGNOSTIC_CODES.traitArgument,
               'trait-argument',
               s,
               'Duplicate control-label.label declaration.'
@@ -3804,7 +3847,7 @@ class ModuleProducer {
         wid = comp.nextId('rule_when');
       if (style !== undefined && mv !== undefined)
         rejectSource(
-          'PUI_RULE_TARGET',
+          DIAGNOSTIC_CODES.ruleTarget,
           'rule',
           rAt,
           'A rule must declare either style or material.'
@@ -3813,17 +3856,18 @@ class ModuleProducer {
       if (mv !== undefined) {
         if (!comp.capabilities.some((c) => c.kind === 'material'))
           rejectSource(
-            'PUI_MATERIAL_SLOT',
+            DIAGNOSTIC_CODES.materialSlot,
             'material-slot',
             site,
             'Material rules require def.view.material().'
           );
         candidate = this.dataOf(mv, 'Material candidate', mAt) as IR.MaterialCandidate;
         const why = materialError('candidate', candidate);
-        if (why) rejectSource('PUI_MATERIAL_CANDIDATE', 'material-candidate', mAt, `${why}.`);
+        if (why)
+          rejectSource(DIAGNOSTIC_CODES.materialCandidate, 'material-candidate', mAt, `${why}.`);
       } else if (style === undefined)
         rejectSource(
-          'PUI_MATERIAL_CANDIDATE',
+          DIAGNOSTIC_CODES.materialCandidate,
           'material-candidate',
           rAt,
           'A rule needs a style or a material candidate.'
@@ -3876,7 +3920,7 @@ class ModuleProducer {
         const isNumList = lookupDataType(this.types, vt)?.kind === 'number-list';
         if (!isNum && !isNumList) {
           rejectSource(
-            'PUI_STATE_CONSTRAINT',
+            DIAGNOSTIC_CODES.stateConstraint,
             'state',
             cAt,
             `State ${name} constraints require a number or number-list state.`
@@ -3885,7 +3929,7 @@ class ModuleProducer {
         const data = this.dataOf(rawConstraints, `State ${name}.constraints`, cAt);
         if (data === undefined) {
           rejectSource(
-            'PUI_STATE_CONSTRAINT',
+            DIAGNOSTIC_CODES.stateConstraint,
             'state',
             cAt,
             `State ${name}.constraints must be a static declarative constraint object without functions.`
@@ -3896,7 +3940,7 @@ class ModuleProducer {
             ? validateNumberConstraintsSpec(data, `State ${name}.constraints`)
             : validateNumberListConstraintsSpec(data, `State ${name}.constraints`);
         } catch (error) {
-          rejectSource('PUI_STATE_CONSTRAINT', 'state', cAt, (error as Error).message);
+          rejectSource(DIAGNOSTIC_CODES.stateConstraint, 'state', cAt, (error as Error).message);
         }
       }
       this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt);
@@ -3921,7 +3965,7 @@ class ModuleProducer {
       const spec = a[0];
       if (spec === null || typeof spec !== 'object' || Array.isArray(spec) || !this.isData(spec))
         rejectSource(
-          'PUI_PROP_SCHEMA',
+          DIAGNOSTIC_CODES.propSchema,
           'props',
           site.arguments[0] ?? site,
           'props.define requires a plain property record.'
@@ -3957,21 +4001,21 @@ class ModuleProducer {
         };
         if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
           rejectSource(
-            'PUI_PROP_TYPE',
+            DIAGNOSTIC_CODES.propType,
             'props',
             this.at(pv, 'type', at),
             `Unknown prop type ${String(pt)} for ${name}.`
           );
         if (optional !== undefined && typeof optional !== 'boolean')
           rejectSource(
-            'PUI_PROP_SCHEMA',
+            DIAGNOSTIC_CODES.propSchema,
             'props',
             this.at(pv, 'optional', at),
             `Prop ${name}.optional must be boolean.`
           );
         if (cm !== undefined && (optional !== true || !['fixed-instance', 'dynamic'].includes(cm)))
           rejectSource(
-            'PUI_PROP_SCHEMA',
+            DIAGNOSTIC_CODES.propSchema,
             'props',
             this.at(pv, 'controlMode', at),
             `Prop ${name}.controlMode requires an optional prop and a declared policy.`
@@ -3982,14 +4026,14 @@ class ModuleProducer {
             : o !== undefined
         )
           rejectSource(
-            'PUI_PROP_SCHEMA',
+            DIAGNOSTIC_CODES.propSchema,
             'props',
             this.at(pv, 'options', at),
             `Prop ${name} requires enum options only for the enum type.`
           );
         if (optional && (pt === 'enum' || d !== undefined))
           rejectSource(
-            'PUI_PROP_SCHEMA',
+            DIAGNOSTIC_CODES.propSchema,
             'props',
             at,
             `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
@@ -3999,7 +4043,7 @@ class ModuleProducer {
           const cAt = this.at(pv, 'constraints', at);
           if (pt !== 'number' && pt !== 'number-list') {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               cAt,
               `Prop ${name}.constraints requires a number or number-list prop.`
@@ -4011,7 +4055,7 @@ class ModuleProducer {
                 ? validateNumberConstraintsSpec(rawConstraints, `Prop ${name}.constraints`)
                 : validateNumberListConstraintsSpec(rawConstraints, `Prop ${name}.constraints`);
           } catch (error) {
-            rejectSource('PUI_PROP_SCHEMA', 'props', cAt, (error as Error).message);
+            rejectSource(DIAGNOSTIC_CODES.propSchema, 'props', cAt, (error as Error).message);
           }
         }
         if (constraints !== undefined && d !== undefined) {
@@ -4021,7 +4065,7 @@ class ModuleProducer {
               : numberListConstraintViolation(d, constraints);
           if (err) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               this.at(pv, 'default', at),
               `Prop ${name} default violates constraints: ${err}.`
@@ -4036,7 +4080,7 @@ class ModuleProducer {
             !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawEmpty)
           ) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               eAt,
               `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
@@ -4044,7 +4088,7 @@ class ModuleProducer {
           }
           if (optional === true) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               eAt,
               `Prop ${name}.empty cannot be combined with optional.`
@@ -4052,7 +4096,7 @@ class ModuleProducer {
           }
           if (d === undefined) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               eAt,
               `Prop ${name} with empty: 'fallback' requires a default.`
@@ -4064,7 +4108,7 @@ class ModuleProducer {
               d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
           ) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               this.at(pv, 'default', at),
               `Prop ${name} with empty: 'fallback' requires a string list default.`
@@ -4072,7 +4116,7 @@ class ModuleProducer {
           }
           if (pt === 'number' && (typeof d !== 'number' || !Number.isFinite(d))) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               this.at(pv, 'default', at),
               `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
@@ -4084,7 +4128,7 @@ class ModuleProducer {
               d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
           ) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               this.at(pv, 'default', at),
               `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
@@ -4092,7 +4136,7 @@ class ModuleProducer {
           }
           if (pt === 'enum' && (typeof d !== 'string' || !o!.includes(d))) {
             rejectSource(
-              'PUI_PROP_SCHEMA',
+              DIAGNOSTIC_CODES.propSchema,
               'props',
               this.at(pv, 'default', at),
               `Prop ${name} default must be one of its declared enum options.`
@@ -4120,7 +4164,7 @@ class ModuleProducer {
             d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
         ) {
           rejectSource(
-            'PUI_PROP_SCHEMA',
+            DIAGNOSTIC_CODES.propSchema,
             'props',
             this.at(pv, 'default', at),
             `Prop ${name} default must be a string list.`
@@ -4160,7 +4204,12 @@ class ModuleProducer {
     }
     if (ns === 'expose') {
       if (!['controlled', 'state', 'event', 'action', 'method'].includes(method))
-        rejectSource('PUI_EXPOSE_METHOD', 'expose', site, `Unknown expose operation ${method}.`);
+        rejectSource(
+          DIAGNOSTIC_CODES.exposeMethod,
+          'expose',
+          site,
+          `Unknown expose operation ${method}.`
+        );
       if (method === 'controlled') {
         const pr = h(0),
           sg = h(1),
@@ -4197,7 +4246,7 @@ class ModuleProducer {
         x = h(1);
       if (typeof name !== 'string' || !name || comp.exposed.has(name))
         rejectSource(
-          'PUI_EXPOSE_KEY',
+          DIAGNOSTIC_CODES.exposeKey,
           'expose',
           site.arguments[0] ?? site,
           comp.exposed.has(name)
@@ -4237,7 +4286,12 @@ class ModuleProducer {
           fail('producer/expose', site, 'One command exposed under two names.');
         m[k] = name;
       } else
-        rejectSource('PUI_EXPOSE_HANDLE', 'expose', site, `Invalid handle for expose.${method}.`);
+        rejectSource(
+          DIAGNOSTIC_CODES.exposeHandle,
+          'expose',
+          site,
+          `Invalid handle for expose.${method}.`
+        );
       return;
     }
     if (ns === 'event' && (method === 'on' || method === 'onGlobal')) {
@@ -4280,7 +4334,7 @@ class ModuleProducer {
     if (ns === 'lifecycle') {
       if (method !== 'onCreated' && method !== 'onUnmounted')
         rejectSource(
-          'PUI_LIFECYCLE_METHOD',
+          DIAGNOSTIC_CODES.lifecycleMethod,
           'lifecycle',
           site,
           `Unknown lifecycle operation ${method}.`
@@ -4288,7 +4342,7 @@ class ModuleProducer {
       const action = h(0);
       if (action.kind !== 'action')
         rejectSource(
-          'PUI_LIFECYCLE_ACTION',
+          DIAGNOSTIC_CODES.lifecycleAction,
           'lifecycle',
           site,
           `${method} requires an action handle.`
@@ -4298,7 +4352,12 @@ class ModuleProducer {
     }
     if (ns === 'context') {
       if (method !== 'consume' && method !== 'consumeOptional' && method !== 'provide')
-        rejectSource('PUI_CONTEXT_METHOD', 'context', site, `Unknown context operation ${method}.`);
+        rejectSource(
+          DIAGNOSTIC_CODES.contextMethod,
+          'context',
+          site,
+          `Unknown context operation ${method}.`
+        );
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
       if (method === 'consume') {
         const id = comp.nextId(`ctx_${key.debugName}`);
@@ -4361,7 +4420,7 @@ class ModuleProducer {
         !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number])
       )
         rejectSource(
-          'PUI_PREFERENCE_KEY',
+          DIAGNOSTIC_CODES.preferenceKey,
           'preference-key',
           site,
           `Unsupported preference key ${typeof pk === 'string' ? pk : ''}.`
@@ -4462,7 +4521,7 @@ class ModuleProducer {
           why = materialError('slot', material);
         if (why)
           rejectSource(
-            'PUI_MATERIAL_SLOT',
+            DIAGNOSTIC_CODES.materialSlot,
             'material-slot',
             this.at(o, pick(o, 'source') !== undefined ? 'source' : 'paintReservation', site),
             `${why}.`
@@ -4474,7 +4533,7 @@ class ModuleProducer {
         if (typeof modeVal === 'string') {
           if (!(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(modeVal))
             rejectSource(
-              'PUI_HIT_PARTICIPATION_MODE',
+              DIAGNOSTIC_CODES.hitParticipationMode,
               'hit-participation',
               modeAt,
               `hitParticipation.mode must be one of: ${AUTHORING_HIT_PARTICIPATION_MODES.join(', ')}.`
@@ -4495,7 +4554,7 @@ class ModuleProducer {
               )
             ) {
               rejectSource(
-                'PUI_HIT_PARTICIPATION_MODE',
+                DIAGNOSTIC_CODES.hitParticipationMode,
                 'hit-participation',
                 modeAt,
                 `hitParticipation.mode requires values in ${AUTHORING_HIT_PARTICIPATION_MODES.join(' | ')}.`
@@ -4515,7 +4574,7 @@ class ModuleProducer {
         cap.inputs.some((inp) => inp.name === 'rows' || inp.name === 'cols' || inp.name === 'wrap')
       ) {
         rejectSource(
-          'PUI_TEXT_CONTROL_OPTIONS',
+          DIAGNOSTIC_CODES.textControlOptions,
           'native',
           site,
           'native.textControl rows, cols, and wrap require lineMode "multiline".'
@@ -4538,14 +4597,14 @@ class ModuleProducer {
         const role = pick(a[1], 'role');
         if (meta.role !== undefined)
           rejectSource(
-            'PUI_ANATOMY_CLAIM',
+            DIAGNOSTIC_CODES.anatomyClaim,
             'anatomy',
             site,
             `Duplicate claim for family ${fam.debugName}.`
           );
         if (typeof role !== 'string' || !fam.roles.some((r) => r.name === role))
           rejectSource(
-            'PUI_ANATOMY_ROLE',
+            DIAGNOSTIC_CODES.anatomyRole,
             'anatomy',
             site,
             `Unknown role ${typeof role === 'string' ? role : ''}.`
@@ -4574,7 +4633,7 @@ class ModuleProducer {
       }
       if (!fnId)
         rejectSource(
-          'PUI_ANATOMY_SUBSCRIPTION',
+          DIAGNOSTIC_CODES.anatomySubscription,
           'anatomy',
           site,
           'subscribeParts requires a callback or action handle.'
@@ -4596,7 +4655,12 @@ class ModuleProducer {
   declName(v: unknown, at: ts.Node, what: string): string {
     return typeof v === 'string' && v
       ? v
-      : rejectSource('PUI_STATIC_NAME', 'name', at, `${what} name must be a non-empty string.`);
+      : rejectSource(
+          DIAGNOSTIC_CODES.staticName,
+          'name',
+          at,
+          `${what} name must be a non-empty string.`
+        );
   }
 
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
@@ -4670,14 +4734,14 @@ class ModuleProducer {
         const roleSpec = fam?.roles.find((r) => r.name === roleName);
         if (!fam || !roleSpec)
           rejectSource(
-            'PUI_ANATOMY_ROLE',
+            DIAGNOSTIC_CODES.anatomyRole,
             'anatomy',
             capNode,
             'Anatomy usage requires a valid role claim.'
           );
         const missing = (what: string) =>
           rejectSource(
-            'PUI_ANATOMY_CONTRACT',
+            DIAGNOSTIC_CODES.anatomyContract,
             'anatomy',
             capNode,
             `Role ${roleSpec.name} requires exposed ${what}.`
@@ -4918,7 +4982,12 @@ class ModuleProducer {
       ): IR.Geometry => {
         const tag = (rawTag === 'root' ? 'svg' : rawTag) as IR.SvgTag;
         if (nested && tag === 'svg')
-          rejectSource('PUI_SVG_NESTED', 'svg', expr, 'Nested svg.root is not allowed inside SVG.');
+          rejectSource(
+            DIAGNOSTIC_CODES.svgNested,
+            'svg',
+            expr,
+            'Nested svg.root is not allowed inside SVG.'
+          );
         if (!isSvgTag(tag)) fail('producer/svg', expr, `Unknown svg ${tag}.`);
         checkArguments(expr, tag === 'g' ? 0 : 1, tag === 'svg' || tag === 'g' ? 2 : 1);
         const childArg = expr.arguments[1] && unwrap(expr.arguments[1]);
@@ -4953,10 +5022,15 @@ class ModuleProducer {
           }
           if (method === 'slot') {
             if (expr.arguments.length)
-              rejectSource('PUI_VIEW_ARGUMENTS', 'view', expr, 'slot takes no arguments.');
+              rejectSource(
+                DIAGNOSTIC_CODES.viewArguments,
+                'view',
+                expr,
+                'slot takes no arguments.'
+              );
             if (++slotCount > 1)
               rejectSource(
-                'PUI_SLOT_DUPLICATE',
+                DIAGNOSTIC_CODES.slotDuplicate,
                 'slot-duplicate',
                 expr,
                 'Component allows at most one view.slot().'
@@ -4965,7 +5039,12 @@ class ModuleProducer {
           }
           if (method === 'nativeControl') {
             if (expr.arguments.length)
-              rejectSource('PUI_VIEW_ARGUMENTS', 'view', expr, 'nativeControl takes no arguments.');
+              rejectSource(
+                DIAGNOSTIC_CODES.viewArguments,
+                'view',
+                expr,
+                'nativeControl takes no arguments.'
+              );
             return {
               kind: 'element',
               tag: 'native-control',
@@ -4976,7 +5055,7 @@ class ModuleProducer {
           if (method === 'child') {
             if (expr.arguments.length !== 2)
               rejectSource(
-                'PUI_VIEW_ARGUMENTS',
+                DIAGNOSTIC_CODES.viewArguments,
                 'view',
                 expr,
                 'child requires a prototype and options.'
@@ -5018,7 +5097,7 @@ class ModuleProducer {
           if (method === 'el') {
             if (expr.arguments.length < 1 || expr.arguments.length > 3)
               rejectSource(
-                'PUI_VIEW_ARGUMENTS',
+                DIAGNOSTIC_CODES.viewArguments,
                 'view',
                 expr,
                 'el requires a tag and accepts options and children.'
@@ -5099,7 +5178,8 @@ class ModuleProducer {
             } satisfies IR.HtmlView)
           : (lowerView(rootExpr, topRenderEnv) as IR.RootView);
       const controlIssue = nativeControlIssue(comp.capabilities, rootView);
-      if (controlIssue) rejectSource('PUI_NATIVE_ROOT', 'native-control', rootExpr, controlIssue);
+      if (controlIssue)
+        rejectSource(DIAGNOSTIC_CODES.nativeRoot, 'native-control', rootExpr, controlIssue);
       if (comp.capabilities.some((c) => c.kind === 'trigger')) {
         let directTriggers = 0;
         const walkView = (n: IR.ViewNode) => {
@@ -5107,7 +5187,7 @@ class ModuleProducer {
             const target = this.components.find((c) => c.id === n.component);
             if (target?.capabilities.some((c) => c.kind === 'trigger') && ++directTriggers > 1) {
               rejectSource(
-                'trigger-branch',
+                DIAGNOSTIC_CODES.triggerBranch,
                 'trigger-branch',
                 childExprs.get(n) ?? rootExpr!,
                 'Trigger cannot directly contain multiple trigger children.'
@@ -5223,7 +5303,7 @@ export function produceComponentIR(
       sourceClosure,
       diagnostics: [
         {
-          code: 'PUI_MISSING_ENTRY',
+          code: DIAGNOSTIC_CODES.missingEntry,
           ruleId: 'proto/entry',
           criterion: [`${FND}LANGUAGE`],
           category: 'compiler-missing',
@@ -5281,7 +5361,7 @@ export function produceComponentIR(
     const rootName =
       entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
     const component: IR.ComponentIR = {
-      version: 6,
+      version: IR_VERSION,
       ...prod.compilePrototype(pm, rootName),
       ...(prod.families.length ? { families: prod.families } : {}),
       types: prod.types,

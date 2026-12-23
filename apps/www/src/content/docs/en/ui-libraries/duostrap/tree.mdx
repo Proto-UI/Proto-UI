@@ -6,6 +6,8 @@ description: 'A Duostrap hierarchical tree view with single selection, node expa
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Tree renders nested hierarchies with classic Duostrap `.well` / `.nav-list` navigation styling and `.btn-mini` disclosure toggles, supporting single selection, expandable branches, RTL mirroring, and full tree-view keyboard navigation.
 
@@ -27,21 +29,16 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ## Usage
 
-```tsx
-<DuostrapTreeRoot defaultValue="button" defaultExpandedKeys={['src', 'components']}>
-  <div className="flex items-center gap-1.5">
-    <DuostrapTreeToggle nodeKey="src">▾</DuostrapTreeToggle>
-    <DuostrapTreeItem nodeKey="src" textValue="src" className="flex-1">
-      src/
-    </DuostrapTreeItem>
-  </div>
-  <DuostrapTreeGroup nodeKey="src">
-    <DuostrapTreeItem nodeKey="button" parentKey="src" textValue="button.tsx">
-      button.tsx
-    </DuostrapTreeItem>
-  </DuostrapTreeGroup>
-</DuostrapTreeRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree prototype-to-target code mapping"
+/>
 
 ### Structure & Semantics
 

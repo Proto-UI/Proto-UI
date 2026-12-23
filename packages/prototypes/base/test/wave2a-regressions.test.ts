@@ -26,7 +26,7 @@ import {
   CHECKBOX_GROUP_CONTEXT,
 } from '../src/checkbox-group';
 import { checkboxRoot, checkboxIndicator } from '../src/checkbox';
-import { fieldRoot, fieldSwitch, fieldControl, FIELD_CONTEXT } from '../src/field';
+import { fieldRoot, fieldSwitch, fieldControl, fieldCheckbox, FIELD_CONTEXT } from '../src/field';
 import { tabsRoot, tabsList, tabsTrigger, tabsContent } from '../src/tabs';
 import { switchRoot, switchThumb } from '../src/switch';
 import {
@@ -617,7 +617,7 @@ describe('Base prototypes Wave-2A regressions', () => {
 
   it('retires CheckboxRoot before clearing pressed state on unmount so subscribers cannot emit stale checkedChange via resetValue()', async () => {
     const h = createRuntimeHarness();
-    const cb = await h.mount(checkboxRoot, null, { checked: true });
+    const cb = await h.mount(fieldCheckbox, null, { checked: true });
 
     let resetResult: boolean | null = null;
     const unsub = cb.exposes.pressed.subscribe((ev: any) => {
@@ -633,6 +633,24 @@ describe('Base prototypes Wave-2A regressions', () => {
     unsub();
 
     expect(resetResult).toBe(false);
+    expect(cb.events.filter((e) => e.key === 'checkedChange')).toEqual([]);
+    await h.dispose();
+  });
+
+  it('base-checkbox-root (0.4 atomic contract) clears transient hover/press on unmount and emits no stale checkedChange after dispose', async () => {
+    const h = createRuntimeHarness();
+    const cb = await h.mount(checkboxRoot, null, { checked: true });
+    cb.emit('pointer.enter');
+    cb.emit('pointer.down');
+    expect(cb.exposes.hovered.get()).toBe(true);
+    expect(cb.exposes.pressed.get()).toBe(true);
+    const resetValue = cb.exposes.resetValue;
+    expect(typeof resetValue).toBe('function');
+    await cb.session.unmount();
+    expect(cb.exposes.hovered.get()).toBe(false);
+    expect(cb.exposes.pressed.get()).toBe(false);
+    await cb.session.dispose();
+    expect(resetValue()).toEqual({ status: 'disposed' });
     expect(cb.events.filter((e) => e.key === 'checkedChange')).toEqual([]);
     await h.dispose();
   });

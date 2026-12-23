@@ -6,6 +6,8 @@ description: 'A responsive structured table component with header semantics, log
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Table presents structured tabular data over the [Base Table](/en/ui-libraries/base/table/) protocol, adding Shadcn collapsed borders, cell padding, row hover and selected highlights, and muted footer styling. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -33,35 +35,16 @@ import {
 
 ## Usage
 
-```html
-<div class="w-full overflow-x-auto">
-  <shadcn-table-root style-profile="rhea">
-    <shadcn-table-caption>A list of your recent invoices.</shadcn-table-caption>
-    <shadcn-table-row section="header" last-in-section>
-      <shadcn-table-header-cell header-key="invoice" header-kind="column" style="width: 100px">
-        Invoice
-      </shadcn-table-header-cell>
-      <shadcn-table-header-cell header-key="status" header-kind="column"
-        >Status</shadcn-table-header-cell
-      >
-      <shadcn-table-header-cell header-key="method" header-kind="column"
-        >Method</shadcn-table-header-cell
-      >
-      <shadcn-table-header-cell header-key="amount" header-kind="column" style="text-align: end">
-        Amount
-      </shadcn-table-header-cell>
-    </shadcn-table-row>
-    <shadcn-table-row section="body" last-in-section>
-      <shadcn-table-header-cell header-key="inv001" header-kind="row"
-        >INV001</shadcn-table-header-cell
-      >
-      <shadcn-table-cell>Paid</shadcn-table-cell>
-      <shadcn-table-cell>Credit Card</shadcn-table-cell>
-      <shadcn-table-cell style="text-align: end">$250.00</shadcn-table-cell>
-    </shadcn-table-row>
-  </shadcn-table-root>
-</div>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table prototype-to-target code mapping"
+/>
 
 ### Composition
 

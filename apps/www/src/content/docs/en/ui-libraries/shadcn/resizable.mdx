@@ -6,6 +6,8 @@ description: 'Accessible resizable panel groups and layouts with collapsible sto
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Accessible percentage-sized resizable panel groups with keyboard controls, collapsible stops, and nested orientations. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -31,27 +33,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  ShadcnResizableRoot,
-  ShadcnResizablePanel,
-  ShadcnResizableHandle,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnResizableRoot
-      orientation="horizontal"
-      defaultSizes={[50, 50]}
-      className="h-56 max-w-md rounded-lg border border-border overflow-hidden"
-    >
-      <ShadcnResizablePanel index={0}>One</ShadcnResizablePanel>
-      <ShadcnResizableHandle index={0} withHandle />
-      <ShadcnResizablePanel index={1}>Two</ShadcnResizablePanel>
-    </ShadcnResizableRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/resizable')}
+  layout="browser"
+  initialHost="wc"
+  label="Resizable prototype-to-target code mapping"
+/>
 
 ### Composition
 

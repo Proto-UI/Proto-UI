@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -33,25 +35,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate framework wrappers, or i
 
 ## Usage
 
-```ts
-import {
-  BrutalistScrollAreaRoot,
-  BrutalistScrollAreaViewport,
-  BrutalistScrollAreaScrollbar,
-  BrutalistScrollAreaThumb,
-} from '@proto.ui/prototypes-brutalist/scroll-area';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<brutalist-scroll-area-root class="h-48 w-full max-w-80">
-  <brutalist-scroll-area-viewport>
-    <div class="p-4">Your scrollable content here.</div>
-  </brutalist-scroll-area-viewport>
-  <brutalist-scroll-area-scrollbar orientation="vertical">
-    <brutalist-scroll-area-thumb></brutalist-scroll-area-thumb>
-  </brutalist-scroll-area-scrollbar>
-</brutalist-scroll-area-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Scroll Area prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

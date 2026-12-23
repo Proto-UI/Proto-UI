@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import TransitionDemoStyles from '@/components/PrototypePreviewer/TransitionDemoStyles.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <TransitionDemoStyles />
 
@@ -49,6 +51,15 @@ import TransitionDemoStyles from '@/components/PrototypePreviewer/TransitionDemo
 已在 `0.3.0` 及后续版本中提供（CLI 目标为 `base-transition`）。
 
 ## 用法
+
+下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件，GPUI、Qt、Flutter 页签标明当前支持状态。
+
+<CodeExample
+  usage={getPrototypeUsage('base/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Transition 原型与目标代码映射"
+/>
 
 ### 状态机与挂载生命周期
 
