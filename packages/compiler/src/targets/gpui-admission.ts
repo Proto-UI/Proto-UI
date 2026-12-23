@@ -24,7 +24,7 @@ import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
-export const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
+const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
 const LOCAL_EVENTS = new Set([
   'press.commit',
   'key.down',
