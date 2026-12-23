@@ -1239,13 +1239,22 @@ function checkComposedRootInput(
           .map((id) => byId.get(id)!)
           .find(hasTrigger)
       : undefined;
+  /** A trigger anywhere below, also behind components that are none. */
+  const innerTrigger = (body: ComponentBody): ComponentBody | undefined => {
+    for (const id of children.get(body.id)!) {
+      const child = byId.get(id)!;
+      const found = hasTrigger(child) ? child : innerTrigger(child);
+      if (found) return found;
+    }
+    return undefined;
+  };
   const hasInput = (cap: CapabilityUse | undefined, name: string) =>
     cap?.inputs.some((input) => input.name === name) ?? false;
   for (const body of bodies) {
     if (!children.get(body.id)!.length) continue;
     // The native targets have separate, more restrictive input bindings today.
     if (routing === 'native') {
-      const inner = nextTrigger(body);
+      const inner = hasTrigger(body) && innerTrigger(body);
       if (inner)
         reject(
           'host-lowering',

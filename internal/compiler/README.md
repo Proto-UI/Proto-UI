@@ -28,7 +28,7 @@ The frontend reuses TypeScript parsing, symbols, module resolution and types. Th
 
 The validator rejects unknown references, invalid phases, missing types and malformed declaration edges. A checked pass manager validates prerequisites and each domain, occurrence, action-expansion, controlled-input, segment and host-selection boundary. Successful action paths and task suspension/return boundaries contain explicit commit fields and ordered effects before reaching a target.
 
-Shared Web expressions and imports use TypeScript factory nodes and its official printer. The scalar local React realization constructs a complete synthetic source file, without parsing a generated source unit. General host shells still use `CodeWriter` and bridge their host expression leaves. Rust and Dart AST migration remains outstanding; GPUI still returns Rust text directly.
+Shared Web expressions and imports use TypeScript factory nodes and its official printer. The scalar local React realization constructs a complete synthetic source file, without parsing a generated source unit. General host shells still use `CodeWriter` and bridge their host expression leaves. GPUI and Flutter print Rust and Dart syntax trees.
 
 ### Shared decisions and native paths
 

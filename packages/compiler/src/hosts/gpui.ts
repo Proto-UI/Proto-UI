@@ -49,7 +49,7 @@ import {
   type RustModule,
 } from '../emit/rust-local.ts';
 import { svgAttributeName } from '../capabilities.ts';
-import { rustName } from '../emit/rust-names.ts';
+import { hasGpuiActions, rustName } from '../emit/rust-names.ts';
 import {
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
@@ -73,6 +73,9 @@ import {
   gpuiReportFailure as report,
   gpuiStorage,
   resolveGpuiCapabilities,
+  gpuiPortal,
+  gpuiForgetPress,
+  gpuiSlotNames,
   wrapGpuiElement,
   type HostCapture,
 } from './gpui-bindings.ts';
@@ -102,6 +105,15 @@ const fn = (
   extra: Partial<Extract<Item, { kind: 'fn' }>> = {}
 ): Item => ({ kind: 'fn', name, params, ret, body, ...extra });
 const pubFn: typeof fn = (...args) => ({ ...fn(...args), vis: 'pub' });
+/** A closure over the view and its context, for a caller that does not fix the view's type. */
+const typedClosure = (view: string, body: Expr): Expr => ({
+  kind: 'closure',
+  params: [
+    { pat: rIdent(view), type: { kind: 'ref', mut: true, to: rType('Self') } },
+    { pat: rIdent('cx') },
+  ],
+  body,
+});
 const derive = (...names: string[]) => [
   { meta: { path: path('derive'), args: names.map((n) => ({ path: path(n) })) } },
 ];
@@ -387,6 +399,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const captures = gpuiCaptures(body, appearance.bounds);
   const caps = resolveGpuiCapabilities(body, b.info);
   const focus = caps.focus;
+  const slotNames = gpuiSlotNames(body, caps);
+  const slotDoc = (name: string) =>
+    name === 'content' && slotNames
+      ? { doc: 'The text inside is the accessible name. Nested text must be a `gpui::Text`.' }
+      : {};
   const hasGeometry = Boolean(caps.geometry);
   const storage = scoped ? undefined : gpuiEntityStorage(b, captures, caps);
   const self = rPath('self');
@@ -460,7 +477,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ),
             notify,
           ],
-        }
+        },
+        slotDoc(name)
       );
     });
   const inactive = (on: Expr = self): Expr =>
@@ -750,7 +768,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     );
   }
   const methods: Item[] = [];
-  const facade = b.actions.length > 0 || caps.focusCommand !== undefined;
+  const facade = hasGpuiActions(body);
   if (facade) {
     const owner = rField(self, 'owner'),
       ctx = rField(self, 'cx');
@@ -1627,7 +1645,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                               stmt(
                                 rMethod(rPath('o'), 'update', [
                                   rPath('a'),
-                                  closure(['o', 'cx'], {
+                                  typedClosure('o', {
                                     kind: 'block',
                                     block: {
                                       stmts: b.created.map((e) => {
@@ -2621,7 +2639,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     ),
                   ],
                   tail: self,
-                }
+                },
+                slotDoc(name)
               )
             ),
           ]),
@@ -3255,6 +3274,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const globalPointers = rootConnections.filter(
       (c) => Boolean(c.scope) && NATIVE_GLOBAL_POINTER_EVENTS.has(c.event)
     );
+    // The support crate receives these in an element around the root and finds it by its id.
+    const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
+    const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
+    const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
+    const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
+    const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
+    const wrapped = cancels.length > 0 || globalKeys.length > 0;
     const button = gpuiActivationSurface(el, root, presses, caps);
     const role = gpuiElementRole(el, root, presses, caps);
     const namedByContent = gpuiNamedByContent(el, root, role, caps);
@@ -3309,7 +3335,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
-    if (gpuiNeedsStatefulId(el, root, presses, caps) || (root && pointerConnections.length > 0)) {
+    if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
@@ -3449,6 +3475,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
               then: { stmts: inputs },
+              else: gpuiForgetPress(clicks),
             })
           );
       } else lines.push(...inputs);
@@ -3489,7 +3516,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (association) lines.push(...association.stmts);
     for (const child of children)
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
-    let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
+    const plain = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
+    let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
       const unavailable: Expr[] = [
@@ -3527,8 +3555,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
         },
       ]);
     };
-    const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
-    const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
     if (enters.length || leaves.length)
       tail = rCall('p::input_boundary::pointer_boundary', [
         tail,
@@ -3566,9 +3592,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ],
         }),
       ]);
-    // A drag cancels the pointer and its press. A release outside cancels the press alone.
-    const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
-    const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
+    // A drag cancels the pointer and its press. Every other interruption cancels the press alone.
     if (cancels.length || pointerCancels.length)
       tail = rCall('p::input_boundary::press_interruption', [
         tail,
@@ -3590,21 +3614,22 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ...eventStatements('press.cancel', cancels),
         ]),
       ]);
-    const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
     if (globalKeys.length)
       tail = rCall('p::input_boundary::global_keys', [
         tail,
         focus ? rCall('Some', [rMethod(rField(self, 'focus_handle'), 'clone')]) : rPath('None'),
+        rBool(clicks.length > 0),
         windowListener(
           'ev',
           rType('p::input_boundary::GlobalKeyEvent'),
           eventStatements('key.down', globalKeys, undefined, true)
         ),
       ]);
-    return {
-      stmts: lines,
-      tail,
-    };
+    if (tail !== plain && caps.overlay?.portal) {
+      lines.push({ kind: 'let', pat: rIdent('shown'), init: tail });
+      tail = rPath('shown');
+    }
+    return { stmts: lines, tail: gpuiPortal(b, root, caps, tail) };
   };
   // One delivered commit: the entry runs now, or after the delivery in progress.
   const dispatchEntry = (
@@ -3766,8 +3791,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
       : []),
   ];
   if (caps.controlLabel) methods.push(...controlLabelMethods(!scoped && !rooted));
+  const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(self, 'content'), 'as_ref'), 'map', [
-    closure(['content'], rCall('content', [rPath('window'), cx])),
+    closure(['content'], slotNames ? rCall('p::slot_text', [slotCall]) : slotCall),
   ]);
   const root: Block =
     body.view.kind === 'slot'

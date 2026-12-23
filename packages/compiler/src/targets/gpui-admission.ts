@@ -120,12 +120,31 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
   }
   if (payload && event.startsWith('press.'))
     return `GPUI does not expose portable ${event} key and modifier facts.`;
+  if (response && event.startsWith('press.')) return `A ${event} has no default to prevent.`;
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
 
 export function admitGpui(unit: LoweredUnit): void {
   const bodies = componentBodies(unit.ir);
+  const byId = new Map(bodies.map((body) => [body.id, body]));
+  /** Every component below this one. */
+  const composedBodies = (body: ComponentBody, found = new Set<ComponentBody>()) => {
+    for (const view of viewNodes(body.view)) {
+      const child = view.kind === 'child' ? byId.get(view.component) : undefined;
+      if (child && !found.has(child)) composedBodies(child, found.add(child));
+    }
+    return found;
+  };
+  /** Whether an element of this component can have the focus and act on a key. */
+  const takesKeys = (body: ComponentBody): boolean =>
+    Boolean(capabilityOf(body.capabilities, 'focus')) ||
+    Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('key.'))) ||
+    [...viewNodes(body.view)].some((view) =>
+      view === body.view
+        ? isActivationSurface(view, capabilityOf(body.capabilities, 'accessible'), body.connections)
+        : isActivationSurface(view, undefined)
+    );
   for (const body of bodies) {
     for (const connection of body.connections ?? []) {
       const reason = connectionReason(body, connection);
@@ -145,15 +164,11 @@ export function admitGpui(unit: LoweredUnit): void {
     // Without its own handle, a view cannot tell its own key from one that goes elsewhere.
     const keys =
       !focus && body.connections?.find((c) => c.scope && c.response && c.event === 'key.down');
-    if (
-      keys &&
-      (isActivationSurface(body.view, accessible, body.connections) ||
-        body.connections!.some((c) => !c.scope && c.event.startsWith('key.')))
-    )
+    if (keys && (takesKeys(body) || [...composedBodies(body)].some((child) => takesKeys(child))))
       reject(
         'host-lowering',
         keys.source,
-        'GPUI: a root that takes presses or keys must be focusable to prevent window-global keys, or it would lose its own.',
+        'GPUI: a root that takes presses or keys, or composes something that does, must be focusable to prevent window-global keys, or it would lose its own.',
         [body.id, keys.fn]
       );
     const memberStatus = focus?.inputs.find(

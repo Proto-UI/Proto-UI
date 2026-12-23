@@ -32,8 +32,16 @@ pub fn portable_key(stroke: &Keystroke) -> String {
                 return format!("F{number}");
             }
             // GPUI names the key cap, which need not be the character that the layout gives.
-            // Without a typed character the W3C value is `Unidentified`.
-            stroke.key_char.as_deref().filter(|c| !c.is_empty()).unwrap_or("Unidentified")
+            if let Some(typed) = stroke.key_char.as_deref().filter(|c| !c.is_empty()) {
+                return typed.into();
+            }
+            // A chord types nothing, and there the cap is all that GPUI tells.
+            let held = stroke.modifiers;
+            let chord = held.control || held.platform || held.function;
+            if chord && key.chars().count() == 1 {
+                return if held.shift { key.to_uppercase() } else { key.into() };
+            }
+            "Unidentified"
         }
     };
     named.into()
