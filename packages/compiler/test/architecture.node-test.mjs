@@ -107,3 +107,30 @@ test('every architecture rule is written down in the review rules', () => {
       `${rule.id} is missing from internal/compiler/review-rules.md`
     );
 });
+
+test('host and svg layering boundaries hold', () => {
+  for (const f of hosts.filter((f) => f.endsWith('.ts')))
+    assert.doesNotMatch(read(f), /lowerLocalModule/, `${f} must not reference lowerLocalModule`);
+  const wcHost = read('src/hosts/web-components.ts');
+  assert.doesNotMatch(
+    wcHost,
+    /\bexport\s+function\s+nativeButtonModule\b/,
+    'hosts must not export nativeButtonModule'
+  );
+  assert.doesNotMatch(
+    wcHost,
+    /\bexport\s+function\s+checkWebComponentsName\b/,
+    'checkWebComponentsName must not be exported'
+  );
+  assert.doesNotMatch(
+    read('src/svg-drawing.ts'),
+    /from\s+['"]\.\/middle\.ts['"]/,
+    'svg-drawing.ts must not import from middle.ts'
+  );
+  assert.doesNotMatch(
+    read('src/middle.ts'),
+    /function\s+trivialPureValue\b/,
+    'middle.ts must not define trivialPureValue'
+  );
+  assert.match(read('src/ir.ts'), /export\s+function\s+trivialPureValue\b/);
+});

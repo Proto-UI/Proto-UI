@@ -9,7 +9,7 @@ import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts
 import { reject } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
-  nativeButtonModule,
+  nativeButtonLocalBinding,
   validateWebComponentsSurface,
   webComponentsBlocker,
   webComponentsDeclarations,
@@ -21,7 +21,13 @@ export type WebComponentsSourceMapOptions = WebComponentsEmitOptions & SourceMap
 
 function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmitOptions) {
   const unit = analyzeComponent(authored, 'web-components');
-  const localButton = nativeButtonModule(unit, options.componentName);
+  const spec = nativeButtonLocalBinding(unit);
+  const localButton = spec
+    ? lowerLocalModule(unit, spec.bind, {
+        ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
+        localName: spec.localName,
+      })
+    : undefined;
   if (localButton) return localButton;
   const blocker = webComponentsBlocker(unit);
   if (blocker)

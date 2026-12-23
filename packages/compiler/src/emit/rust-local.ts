@@ -7,6 +7,7 @@ import {
   componentBodies,
   inputFields,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type CapabilityUse,
@@ -20,7 +21,6 @@ import {
 } from '../ir.ts';
 import {
   affectedObservers,
-  trivialPureValue,
   type BodyAnalysis,
   type ContextRequirement,
   type LoweredUnit,
@@ -73,6 +73,7 @@ const CAPABILITIES = new Set([
 ]);
 const OPERATIONS = new Set([
   'text.contains',
+  'text.fromNumber',
   'clock.now',
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);

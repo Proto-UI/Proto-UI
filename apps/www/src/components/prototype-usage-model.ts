@@ -43,9 +43,16 @@ export interface BuiltPrototypeUsage {
   guidance: NonNullable<CodeExampleProps['guidance']>;
   pendingHosts: NonNullable<CodeExampleProps['pendingHosts']>;
   layout: 'browser';
-  labels: NonNullable<CodeExampleProps['labels']>;
+  labels: Required<NonNullable<CodeExampleProps['labels']>>;
 }
 
+function snakeCase(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .replace(/-/g, '_')
+    .toLowerCase();
+}
 function kebab(name: string): string {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
@@ -626,51 +633,51 @@ function appFileHint(
       const tagPhrase = h.elementTag ? `（如 \`<${h.elementTag}>\`）` : '';
       const tagPhraseEn = h.elementTag ? ` (such as \`<${h.elementTag}>\`)` : '';
       return zh
-        ? `应用入口：导入样式表后通过 \`AdaptToWebComponent\` 注册来自 \`${packageImport}\` 的自定义元素${tagPhrase}，并用 \`setElementProps\` 传入原型 props。`
-        : `Application entry: imports the stylesheet, registers custom elements from \`${packageImport}\` with \`AdaptToWebComponent\`${tagPhraseEn}, and passes prototype props with \`setElementProps\`.`;
+        ? `引入样式表，通过 \`AdaptToWebComponent\` 注册来自 \`${packageImport}\` 的自定义元素${tagPhrase}。`
+        : `Import the stylesheet and register custom elements from \`${packageImport}\` with \`AdaptToWebComponent\`${tagPhraseEn}.`;
     }
     return zh
-      ? `应用入口：导入一次生成的样式表并加载本地封装 \`${h.facadeImport}\`，注册该组件所需的自定义元素标签。`
-      : `Application entry: imports the generated stylesheet once and loads \`${h.facadeImport}\`, registering the custom element tags used by this component.`;
+      ? `引入样式表与 \`${h.facadeImport}\`，注册组件对应的自定义元素。`
+      : `Import the stylesheet and \`${h.facadeImport}\` to register the custom elements.`;
   }
   if (file.lang === 'html') {
     return zh
-      ? `页面标记：使用自定义元素标签组合原型部件，模块脚本 \`/src/main.ts\` 负责注册元素并设置对应 props。`
-      : `Page markup: composes custom-element tags for the prototype parts while the module entry \`/src/main.ts\` registers elements and applies their props.`;
+      ? `在页面中使用自定义元素，并加载入口脚本 \`/src/main.ts\`。`
+      : `Render the custom elements in HTML and load \`/src/main.ts\`.`;
   }
   if (file.lang === 'css') {
     return zh
-      ? `应用自有样式：用普通 CSS 类补充示例布局与组件外观。`
-      : `Application-owned CSS: plain classes style the example layout and component appearance.`;
+      ? `\`${file.name}\` 提供组件示例所需的页面样式。`
+      : `\`${file.name}\` defines the styles used by this example.`;
   }
   if (mode === 'package') {
     if (h.host === 'react') {
       return zh
-        ? `React 应用代码：从 \`${packageImport}\` 导入原型并用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 适配为 React 组件后渲染。`
-        : `React app code: imports prototypes from \`${packageImport}\`, adapts them into React components with \`${h.adapterFactory}\` from \`${h.adapterPackage}\`, and renders them.`;
+        ? `从 \`${packageImport}\` 导入原型，并用 \`${h.adapterFactory}\` 适配为 React 组件。`
+        : `Import prototypes from \`${packageImport}\` and adapt them for React with \`${h.adapterFactory}\`.`;
     }
     if (h.host === 'vue') {
       return zh
-        ? `Vue 3 应用代码：在 \`<script setup>\` 中用 \`${h.adapterFactory}\` 适配 \`${packageImport}\` 的原型导出，并在模板中绑定 props 与事件。`
-        : `Vue 3 app code: adapts prototype exports from \`${packageImport}\` with \`${h.adapterFactory}\` in \`<script setup>\` and binds props and events in the template.`;
+        ? `在 \`<script setup>\` 中用 \`${h.adapterFactory}\` 适配 \`${packageImport}\` 的原型。`
+        : `Adapt prototypes from \`${packageImport}\` with \`${h.adapterFactory}\` in \`<script setup>\`.`;
     }
     return zh
-      ? `Vue 2.6 应用代码：用 \`${h.adapterFactory}\` 适配 \`${packageImport}\` 的原型导出并通过组件选项注册，在模板中绑定属性与事件。`
-      : `Vue 2.6 app code: adapts prototype exports from \`${packageImport}\` with \`${h.adapterFactory}\`, registers them in component options, and binds attributes and events in the template.`;
+      ? `用 \`${h.adapterFactory}\` 适配 \`${packageImport}\` 并在 Vue 2.6 的 \`components\` 选项中注册。`
+      : `Adapt \`${packageImport}\` with \`${h.adapterFactory}\` and register in Vue 2.6 \`components\`.`;
   }
   if (h.host === 'react') {
     return zh
-      ? `React 应用代码：从本地封装 \`${h.facadeImport}\` 导入组件，以 JSX 属性传入原型 props，并使用 React 事件监听。`
-      : `React app code: imports components from the local facade \`${h.facadeImport}\`, passes prototype props as JSX attributes, and handles React events.`;
+      ? `从 \`${h.facadeImport}\` 导入 React 组件并传入 props。`
+      : `Import React components from \`${h.facadeImport}\` and render with JSX props.`;
   }
   if (h.host === 'vue') {
     return zh
-      ? `Vue 3 应用代码：从本地封装 \`${h.facadeImport}\` 导入组件，在模板中绑定 props 与事件。`
-      : `Vue 3 app code: imports components from the local facade \`${h.facadeImport}\` and binds props and events in the template.`;
+      ? `从 \`${h.facadeImport}\` 导入 Vue 3 组件并在模板中使用。`
+      : `Import Vue 3 components from \`${h.facadeImport}\` and bind them in the template.`;
   }
   return zh
-    ? `Vue 2.6 应用代码：从本地封装 \`${h.facadeImport}\` 导入并注册组件，在模板中绑定属性与事件。`
-    : `Vue 2.6 app code: imports and registers components from the local facade \`${h.facadeImport}\` and binds attributes and events in the template.`;
+    ? `从 \`${h.facadeImport}\` 导入并在 Vue 2.6 组件选项中注册。`
+    : `Import from \`${h.facadeImport}\` and register in Vue 2.6 component options.`;
 }
 
 function hostGuidance(
@@ -686,51 +693,51 @@ function hostGuidance(
   if (mode === 'package') {
     if (h.host === 'wc') {
       base = zh
-        ? `适用于带打包器的 Web 应用：在入口模块加载样式并用 \`${h.adapterFactory}\` 注册标签后，在 HTML 中使用自定义元素，并用 \`setElementProps\`（来自 \`${h.adapterPackage}\`）传入复杂属性。`
-        : `For bundled web apps: load the stylesheet in your entry module, register tags with \`${h.adapterFactory}\`, render the custom elements in HTML, and pass complex props with \`setElementProps\` from \`${h.adapterPackage}\`.`;
+        ? `在打包入口加载样式并用 \`${h.adapterFactory}\` 注册标签；非字符串 props 可用 \`setElementProps\`（来自 \`${h.adapterPackage}\`）传入。`
+        : `Load the stylesheet and register tags with \`${h.adapterFactory}\` in your entry module; pass non-string props via \`setElementProps\` from \`${h.adapterPackage}\`.`;
     } else if (h.host === 'react') {
       base = zh
-        ? `在应用模块中从 \`${packageImport}\` 导入原型并调用一次 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`）即可复用适配后的组件；props、事件与 \`ref\` 按 React 惯例传入。`
-        : `Import prototypes from \`${packageImport}\` in an application module and call \`${h.adapterFactory}\` from \`${h.adapterPackage}\` once to reuse the adapted components. Props, events, and \`ref\` follow React conventions.`;
+        ? `从 \`${packageImport}\` 导入原型并调用 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`），props、事件与 \`ref\` 按常规 React 用法传入。`
+        : `Import from \`${packageImport}\` and adapt once with \`${h.adapterFactory}\` from \`${h.adapterPackage}\`; props, events, and \`ref\` follow React conventions.`;
     } else if (h.host === 'vue') {
       base = zh
-        ? `在 Vue 3 SFC（\`<script setup>\`）中导入原型并用 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`）适配后，即可在模板中直接以组件标签使用。`
-        : `In a Vue 3 SFC (\`<script setup>\`), import prototypes and adapt them with \`${h.adapterFactory}\` from \`${h.adapterPackage}\`, then use them directly as component tags in the template.`;
+        ? `在 Vue 3 \`<script setup>\` 中用 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`）适配后直接作为组件使用。`
+        : `Adapt with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` in Vue 3 \`<script setup>\` and use directly in the template.`;
     } else {
       base = zh
-        ? `需要 Vue \`>=2.6.0 <2.7\`。用 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`）适配原型后，在组件选项 \`components\` 中注册使用（非 \`<script setup>\`）。`
-        : `Requires Vue \`>=2.6.0 <2.7\`. Adapt prototypes with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` and register them in the \`components\` option (not \`<script setup>\`).`;
+        ? `需要 Vue \`>=2.6.0 <2.7\`；用 \`${h.adapterFactory}\`（来自 \`${h.adapterPackage}\`）适配后在 \`components\` 选项中注册。`
+        : `Requires Vue \`>=2.6.0 <2.7\`; adapt with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` and register in \`components\`.`;
     }
     return base;
   }
 
   if (h.host === 'wc') {
     base = zh
-      ? `适用于带打包器的 Web 应用：在 \`src/main.ts\` 中加载一次 \`./styles/proto-ui-style.css\` 与 \`${h.facadeImport}\`，再在 HTML 中使用对应自定义元素；布尔、数字或对象 props 可通过 \`@proto.ui/adapter-web-component\` 的 \`setElementProps\` 传入。`
-      : `For bundled web apps: load \`./styles/proto-ui-style.css\` and \`${h.facadeImport}\` once in \`src/main.ts\`, then render the custom elements in HTML. Pass booleans, numbers, or rich object props with \`setElementProps\` from \`@proto.ui/adapter-web-component\`.`;
+      ? `在 \`src/main.ts\` 中引入 \`./styles/proto-ui-style.css\` 与 \`${h.facadeImport}\`；布尔、数字或对象 props 通过 \`@proto.ui/adapter-web-component\` 的 \`setElementProps\` 设置。`
+      : `Import \`./styles/proto-ui-style.css\` and \`${h.facadeImport}\` in \`src/main.ts\`; pass booleans, numbers, or objects with \`setElementProps\` from \`@proto.ui/adapter-web-component\`.`;
   } else if (h.host === 'react') {
     base = zh
-      ? `导入路径 \`${h.facadeImport}\` 相对于 \`src/\` 目录指向 \`${h.facadePath}\`；props、事件与 \`ref\` 按 React 组件惯例传入。`
-      : `\`${h.facadeImport}\` resolves from \`src/\` to \`${h.facadePath}\`. Props, events, and \`ref\` follow normal React conventions.`;
+      ? `\`${h.facadeImport}\` 指向 \`${h.facadePath}\`，props、事件与 \`ref\` 按常规 React 组件方式使用。`
+      : `\`${h.facadeImport}\` resolves to \`${h.facadePath}\`; props, events, and \`ref\` follow standard React conventions.`;
   } else if (h.host === 'vue') {
     base = zh
-      ? `导入路径 \`${h.facadeImport}\` 相对于 \`src/\` 目录指向 \`${h.facadePath}\`；使用 Vue 3 SFC（\`<script setup>\`）与模板事件语法。`
-      : `\`${h.facadeImport}\` resolves from \`src/\` to \`${h.facadePath}\`. Use a Vue 3 SFC (\`<script setup>\`) with template bindings.`;
+      ? `\`${h.facadeImport}\` 指向 \`${h.facadePath}\`，可在 Vue 3 \`<script setup>\` 中直接使用。`
+      : `\`${h.facadeImport}\` resolves to \`${h.facadePath}\` for direct use in Vue 3 \`<script setup>\`.`;
   } else {
     base = zh
-      ? `需要 Vue \`>=2.6.0 <2.7\`。导入路径 \`${h.facadeImport}\` 相对于 \`src/\` 目录指向 \`${h.facadePath}\`；使用组件选项注册（非 \`<script setup>\`）。`
-      : `Requires Vue \`>=2.6.0 <2.7\`. \`${h.facadeImport}\` resolves from \`src/\` to \`${h.facadePath}\`. Register with component options (not \`<script setup>\`).`;
+      ? `需要 Vue \`>=2.6.0 <2.7\`；\`${h.facadeImport}\` 指向 \`${h.facadePath}\`，在 \`components\` 选项中注册使用。`
+      : `Requires Vue \`>=2.6.0 <2.7\`; \`${h.facadeImport}\` resolves to \`${h.facadePath}\` for registration in \`components\`.`;
   }
 
   if (preset === 'brutalist') {
     base += zh
-      ? ` Brutalist 组件要求 \`proto-ui/config.json\` 的样式预设为 \`brutalist\`（初始化时用 \`npx @proto.ui/cli@${version} init --prototypes brutalist\`，或关闭预设后自行提供完整 token）。`
-      : ` Brutalist components require the \`brutalist\` preset in \`proto-ui/config.json\` (initialize with \`npx @proto.ui/cli@${version} init --prototypes brutalist\`, or disable presets and supply the full token set).`;
+      ? ` Brutalist 组件需要 \`brutalist\` 样式预设（\`npx @proto.ui/cli@${version} init --prototypes brutalist\`）。`
+      : ` Brutalist components require the \`brutalist\` preset (\`npx @proto.ui/cli@${version} init --prototypes brutalist\`).`;
   }
   if (mode === 'workspace-source') {
     base += zh
-      ? ` 该组件由工作区源码提供（\`${packageImport}\`），下方本地封装对应工作区生成结果；请在同一源码工作区构建原型包与适配器后使用。`
-      : ` This component is provided from workspace source (\`${packageImport}\`), and the local facade below matches workspace generation; build the prototype package and adapter from the same source checkout before use.`;
+      ? ` 该包当前位于工作区内（\`${packageImport}\`），需在同工作区构建后引入。`
+      : ` This package lives in the workspace (\`${packageImport}\`); build the workspace packages before importing.`;
   }
   return base;
 }
@@ -743,36 +750,20 @@ function buildTargetMapping(
   mode: PrototypeUsageMode
 ): CodeExampleTargetMapping {
   const zh = locale === 'zh-cn';
-  const chainRole =
-    mode === 'package'
-      ? zh
-        ? `${h.host === 'wc' ? `注册自定义元素标签 \`<${h.elementTag}>\`` : `封装为本地组件 \`${h.targetExport}\``}`
-        : `${h.host === 'wc' ? `registers custom element \`<${h.elementTag}>\`` : `produces local component \`${h.targetExport}\``}`
-      : h.elementTag
-        ? zh
-          ? `导出自定义元素注册项 \`${h.targetExport}\`（标签 \`<${h.elementTag}>\`）等部件入口`
-          : `exports \`${h.targetExport}\` (registering \`<${h.elementTag}>\`) and sibling part entries`
-        : zh
-          ? `导出组件 \`${h.targetExport}\` 等目标入口`
-          : `exports \`${h.targetExport}\` and sibling target entries`;
-
-  const sourceClause = zh
-    ? `\`${def.packageImport}\` 以 \`${def.prototypeExport}\` 导出原型定义（下方展示 \`${def.prototypeFileName}\` 的真实源码）`
-    : `\`${def.packageImport}\` exports the prototype definition as \`${def.prototypeExport}\` (its real source in \`${def.prototypeFileName}\` is shown below)`;
 
   let summary: string;
   if (mode === 'cli') {
     summary = zh
-      ? `${sourceClause}。运行 \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` 后，\`@proto.ui/cli\` 安装原型包与 \`${h.adapterPackage}\` 并生成 \`${h.facadePath}\`（下方封装文件由工作区 \`renderHostIndex\` 实时生成，遵循 0.4 源码发射契约），其中用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。\`.proto.ts\` 也可由 \`@proto.ui/compiler\` 静态降低为目标代码；当前页面展示已发布的 0.3.0 CLI 本地封装接入路径，浏览器内在线重编译尚未在文档页开放。点击文件步骤或适配步骤即可逐项对照。`
-      : `${sourceClause}. Running \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` installs the prototype package and \`${h.adapterPackage}\` and writes \`${h.facadePath}\` (the file below is rendered live by workspace \`renderHostIndex\` under the 0.4 source emission contract), which calls \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} (${chainRole}). The \`.proto.ts\` prototype can also be statically lowered by \`@proto.ui/compiler\`; this page shows the published 0.3.0 CLI local-facade path, and in-browser online recompilation is not yet enabled on these docs pages. Select any file step or the adapter step above to compare them one by one.`;
+      ? `运行 \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` 安装 \`${def.packageImport}\`（\`${def.prototypeExport}\`）与 \`${h.adapterPackage}\`，生成 \`${h.facadePath}\` 并通过 \`${h.adapterFactory}\` 导出 \`${h.targetExport}\`。`
+      : `Run \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` to install \`${def.packageImport}\` (\`${def.prototypeExport}\`) and \`${h.adapterPackage}\`, generating \`${h.facadePath}\` with \`${h.targetExport}\` via \`${h.adapterFactory}\`.`;
   } else if (mode === 'workspace-source') {
     summary = zh
-      ? `${sourceClause}。该组件属于 workspace-source-only 包，安装版 \`@proto.ui/cli@${version} add\` 不支持此组件，因此这里不展示 \`add\` 命令；下方 \`${h.facadePath}\` 来自 \`@proto.ui/cli\` \`renderHostIndex\` 的 workspace 模式真实生成结果，用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。\`.proto.ts\` 也可由 \`@proto.ui/compiler\` 静态降低为目标代码；点击源码、封装或应用文件步骤可在下方文件树中直接对照。`
-      : `${sourceClause}. This component is workspace-source-only, so the installed \`@proto.ui/cli@${version} add\` command does not support it and no add command is shown; \`${h.facadePath}\` below is the real output of \`@proto.ui/cli\` \`renderHostIndex\` in workspace mode, calling \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} (${chainRole}). The \`.proto.ts\` prototype can also be statically lowered by \`@proto.ui/compiler\`; select the source, facade, or app file steps to compare them in the file tree below.`;
+      ? `在工作区中由 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 绑定 \`${def.packageImport}\`（\`${def.prototypeExport}\`），生成 ${h.targetLabel} 入口 \`${h.facadePath}\`（导出 \`${h.targetExport}\`）。`
+      : `In the workspace, \`${h.adapterFactory}\` from \`${h.adapterPackage}\` binds \`${def.prototypeExport}\` from \`${def.packageImport}\` into the ${h.targetLabel} entry \`${h.facadePath}\` (\`${h.targetExport}\`).`;
   } else {
     summary = zh
-      ? `${sourceClause}。此原型直接从包入口导入，不经过独立 CLI \`add\` 目标；应用代码用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 将它适配为 ${h.targetLabel} 代码（${chainRole}）。这种包导入加 Adapter 运行时适配与 \`@proto.ui/compiler\` 对 \`.proto.ts\` 的静态降低是两条目标生成路径；点击源码、应用文件步骤或部件源码标签即可在文件树中对照查看。`
-      : `${sourceClause}. This prototype is imported directly from its package entry rather than a dedicated CLI add target; the app code adapts it for ${h.targetLabel} with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` (${chainRole}). This package-plus-Adapter runtime binding and static lowering of \`.proto.ts\` by \`@proto.ui/compiler\` are two distinct target paths; select the source, app file steps, or part source labels to compare them in the file tree.`;
+      ? `从 \`${def.packageImport}\` 导入 \`${def.prototypeExport}\`，通过 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 适配为 ${h.targetLabel} 入口 \`${h.targetExport}\`。`
+      : `Import \`${def.prototypeExport}\` from \`${def.packageImport}\` and adapt it into ${h.targetLabel} (\`${h.targetExport}\`) using \`${h.adapterFactory}\` from \`${h.adapterPackage}\`.`;
   }
 
   const steps: {
@@ -806,17 +797,17 @@ function buildTargetMapping(
       label:
         mode === 'workspace-source'
           ? zh
-            ? '工作区封装'
-            : 'Workspace facade'
+            ? '工作区入口'
+            : 'Workspace entry'
           : zh
-            ? '本地封装'
-            : 'Local facade',
+            ? '生成入口'
+            : 'Generated entry',
       value: h.facadePath,
       fileName: h.facadePath,
     });
   }
   steps.push({
-    label: zh ? '应用文件' : 'App file',
+    label: zh ? '应用代码' : 'App',
     value: h.appFiles[0]!.name,
     fileName: h.appFiles[0]!.name,
   });
@@ -834,27 +825,103 @@ function buildTargetMapping(
     concepts: [
       {
         slug: 'prototype',
-        label: zh ? 'Prototype（原型）' : 'Prototype',
+        label: zh ? 'Prototype' : 'Prototype',
         summary: zh
-          ? `\`${def.prototypeFileName}\` 中的原型定义（导出 \`${def.prototypeExport}\`）只声明一次结构、props 与交互，在 ${h.targetLabel} 页签中对应 \`${h.targetExport}\` 等目标入口。`
-          : `The prototype defined in \`${def.prototypeFileName}\` (exporting \`${def.prototypeExport}\`) declares structure, props, and interactions once and maps to target entries such as \`${h.targetExport}\` in ${h.targetLabel}.`,
+          ? `\`${def.prototypeFileName}\` 中的 \`${def.prototypeExport}\` 声明状态、交互与样式规则，在 ${h.targetLabel} 中映射为 \`${h.targetExport}\`。`
+          : `\`${def.prototypeExport}\` in \`${def.prototypeFileName}\` declares state, behavior, and style rules, mapped to \`${h.targetExport}\` in ${h.targetLabel}.`,
       },
       {
         slug: 'adapter',
-        label: zh ? 'Adapter（适配器）' : 'Adapter',
+        label: zh ? 'Adapter' : 'Adapter',
         summary: zh
-          ? `\`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 负责把原型协议翻译成 ${h.targetLabel} 的 props、事件与挂载方式；切换上方目标页签可比较不同 Adapter 的生成结果。`
-          : `\`${h.adapterFactory}\` from \`${h.adapterPackage}\` translates prototype contracts into ${h.targetLabel} props, events, and mounting; switch target tabs above to compare adapters.`,
+          ? `\`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 将原型协议接入 ${h.targetLabel} 的 props、事件与生命周期。`
+          : `\`${h.adapterFactory}\` from \`${h.adapterPackage}\` bridges prototype contracts to ${h.targetLabel} props, events, and lifecycle.`,
       },
       {
         slug: 'host',
-        label: zh ? 'Host（宿主）' : 'Host',
+        label: zh ? 'Host' : 'Host',
         summary: zh
-          ? `当前目标宿主为 ${h.targetLabel}：应用代码使用 \`${h.targetExport}\` 等入口${h.elementTag ? `，对应自定义元素标签 \`<${h.elementTag}>\`` : ''}。`
-          : `The selected target host is ${h.targetLabel}: application code consumes \`${h.targetExport}\` and its sibling entries${h.elementTag ? `, rendered through custom element tags such as \`<${h.elementTag}>\`` : ''}.`,
+          ? `当前宿主为 ${h.targetLabel}，应用直接通过 \`${h.targetExport}\`${h.elementTag ? `（\`<${h.elementTag}>\`）` : ''}渲染并接入属性与事件。`
+          : `Target host is ${h.targetLabel}; your app renders \`${h.targetExport}\`${h.elementTag ? ` (\`<${h.elementTag}>\`)` : ''} with native props and events.`,
       },
     ],
     sourceHref: def.prototypeSourceHref,
+  };
+}
+
+function buildCompiledTarget(
+  def: PrototypeUsageDefinition,
+  target: 'gpui' | 'flutter',
+  componentName: string,
+  sourceFile: CodeExampleFile,
+  extraSources: readonly CodeExampleFile[],
+  locale: Locale
+): {
+  files: CodeExampleFile[];
+  command: Readonly<{ label: string; code: string; heading: string }>;
+  mapping: CodeExampleTargetMapping;
+  guidance: string;
+} {
+  const zh = locale === 'zh-cn';
+  const isGpui = target === 'gpui';
+  const ext = isGpui ? 'rs' : 'dart';
+  const outFile = `${snakeCase(componentName)}.${ext}`;
+  const targetLabel = isGpui ? 'GPUI (Rust)' : 'Flutter (Dart)';
+  const sourceFiles = (def.prototypeSources ?? []).map((s) => ({
+    label: s.fileName,
+    fileName: s.fileName,
+  }));
+
+  return {
+    files: [sourceFile, ...extraSources],
+    command: {
+      label: zh ? '终端' : 'Terminal',
+      heading: zh ? '编译命令' : 'Compile',
+      code: `node packages/compiler/src/cli-entry.mjs compile ${def.prototypeSourcePath} --target ${target} --name ${componentName} --out ${outFile}`,
+    },
+    mapping: {
+      title: `${def.prototypeFileName} → ${targetLabel}`,
+      summary: zh
+        ? `使用 \`@proto.ui/compiler\` 将 \`${def.packageImport}\` 的 \`${def.prototypeExport}\` 直接编译为 ${targetLabel} 源码 \`${outFile}\`。`
+        : `Compile \`${def.prototypeExport}\` from \`${def.packageImport}\` directly to ${targetLabel} source \`${outFile}\` with \`@proto.ui/compiler\`.`,
+      steps: [
+        {
+          label: zh ? '原型源码' : 'Proto source',
+          value: def.prototypeFileName,
+          fileName: def.prototypeFileName,
+        },
+        {
+          label: zh ? '编译器' : 'Compiler',
+          value: `@proto.ui/compiler (--target ${target})`,
+          commandAnchor: true,
+        },
+        {
+          label: zh ? '编译产物' : 'Output',
+          value: outFile,
+        },
+      ],
+      ...(sourceFiles.length > 0 ? { sourceFiles } : {}),
+      concepts: [
+        {
+          slug: 'prototype',
+          label: 'Prototype',
+          summary: zh
+            ? `\`${def.prototypeFileName}\` 中的 \`${def.prototypeExport}\` 作为编译输入，由编译器直接降低为 ${targetLabel} 目标源码。`
+            : `\`${def.prototypeExport}\` in \`${def.prototypeFileName}\` compiles directly into ${targetLabel} target code.`,
+        },
+        {
+          slug: 'host',
+          label: 'Host',
+          summary: zh
+            ? `当前编译目标为 ${targetLabel}，生成的 \`${outFile}\` 可直接编入宿主工程，不依赖 JavaScript 运行时。`
+            : `Target host is ${targetLabel}; output \`${outFile}\` runs natively without a JavaScript runtime.`,
+        },
+      ],
+      sourceHref: def.prototypeSourceHref,
+    },
+    guidance: zh
+      ? `需要 Node 24+ 在工作区根目录执行上述命令生成 \`${outFile}\`；如需接入应用外部能力，可通过 \`--bindings <file>\` 指定绑定配置。`
+      : `Run the command above from the repository root with Node 24+ to generate \`${outFile}\`; pass \`--bindings <file>\` for app extern bindings.`,
   };
 }
 
@@ -887,31 +954,30 @@ export function buildPrototypeUsage(
     seenSourceNames.add(extra.fileName);
   }
 
+  const sourceFile: CodeExampleFile = {
+    name: def.prototypeFileName,
+    lang: 'typescript',
+    code: def.prototypeCode,
+    ...(defineLine ? { highlightLines: defineLine } : {}),
+    hint: primaryIsProtoFile
+      ? zh
+        ? `共享原型源码（\`${def.prototypeSourcePath}\`），定义 props、状态、交互与样式规则。`
+        : `Shared prototype source (\`${def.prototypeSourcePath}\`) defining props, state, interaction, and style rules.`
+      : zh
+        ? `原型入口文件（\`${def.prototypeSourcePath}\`），导出该组件的原型定义。`
+        : `Prototype entry file (\`${def.prototypeSourcePath}\`) exporting this component's prototype definition.`,
+  };
+  const extraSources: CodeExampleFile[] = (def.prototypeSources ?? []).map((s) => ({
+    name: s.fileName,
+    lang: 'typescript',
+    code: s.code,
+    hint: zh ? `部件源码（\`${s.sourcePath}\`）。` : `Part prototype source (\`${s.sourcePath}\`).`,
+  }));
+
   for (const h of def.hosts) {
     const appFiles = h.appFiles.map((file) => ({
       ...file,
       hint: appFileHint(h, file, locale, mode, def.packageImport),
-    }));
-    const sourceFile: CodeExampleFile = {
-      name: def.prototypeFileName,
-      lang: 'typescript',
-      code: def.prototypeCode,
-      ...(defineLine ? { highlightLines: defineLine } : {}),
-      hint: primaryIsProtoFile
-        ? zh
-          ? `共享原型源码（仓库路径 \`${def.prototypeSourcePath}\`）：声明 props、状态、事件、组合与样式规则，与目标框架无关；各目标页签中这份源码完全相同。`
-          : `Shared prototype source (repo path \`${def.prototypeSourcePath}\`): declares props, state, events, composition, and style rules independently of any framework. Identical across all target tabs.`
-        : zh
-          ? `原型源码入口（仓库路径 \`${def.prototypeSourcePath}\`）：绑定并导出该组件的原型定义，与对应工厂源码一起构成完整定义；各目标页签展示同一份真实文件。`
-          : `Prototype source entry (repo path \`${def.prototypeSourcePath}\`): binds and exports this component's prototype definitions together with its factory source below. The same real file appears in every target tab.`,
-    };
-    const extraSources: CodeExampleFile[] = (def.prototypeSources ?? []).map((s) => ({
-      name: s.fileName,
-      lang: 'typescript',
-      code: s.code,
-      hint: zh
-        ? `关联原型源码（仓库路径 \`${s.sourcePath}\`）：部件原型定义或共享工厂实现，与主原型文件共同解释上方应用的部件组合。`
-        : `Related prototype source (repo path \`${s.sourcePath}\`): part prototype definition or shared factory implementation behind the composition used by the app files above.`,
     }));
     const facadeFile: CodeExampleFile | undefined =
       h.facadePath && h.facadeCode !== undefined
@@ -922,11 +988,11 @@ export function buildPrototypeUsage(
             hint:
               mode === 'workspace-source'
                 ? zh
-                  ? `CLI workspace 模式生成的本地封装：调用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 绑定 \`${def.packageImport}\` 中的原型导出，产出 \`${h.targetExport}\` 等组件入口。`
-                  : `Local facade from CLI workspace-mode generation: calls \`${h.adapterFactory}\` from \`${h.adapterPackage}\` to bind prototype exports from \`${def.packageImport}\` into \`${h.targetExport}\` and sibling entries.`
+                  ? `工作区生成的 ${h.targetLabel} 适配入口，由 \`${h.adapterFactory}\` 导出 \`${h.targetExport}\`。`
+                  : `Workspace-generated ${h.targetLabel} entry exporting \`${h.targetExport}\` via \`${h.adapterFactory}\`.`
                 : zh
-                  ? `CLI 生成的本地封装（请勿手改）：调用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 绑定原型导出，产出 \`${h.targetExport}\` 等入口。切换上方目标页签可对比不同 Adapter 的生成结果。`
-                  : `Generated by the CLI (do not edit): calls \`${h.adapterFactory}\` from \`${h.adapterPackage}\` to bind prototype exports into \`${h.targetExport}\` and sibling entries. Switch target tabs above to compare adapters.`,
+                  ? `CLI 生成的 ${h.targetLabel} 适配入口，由 \`${h.adapterFactory}\` 导出 \`${h.targetExport}\`。`
+                  : `CLI-generated ${h.targetLabel} entry exporting \`${h.targetExport}\` via \`${h.adapterFactory}\`.`,
           }
         : undefined;
 
@@ -957,47 +1023,42 @@ export function buildPrototypeUsage(
     guidance[h.host] = hostGuidance(h, version, def.stylePreset, locale, mode, def.packageImport);
   }
 
-  const pendingHosts: NonNullable<CodeExampleProps['pendingHosts']> = [
-    {
-      id: 'gpui',
-      label: 'GPUI',
-      message: zh
-        ? '编译器已支持 GPUI 目标，但 GPUI 尚不是已发布的官方 Adapter 包，也没有稳定的 CLI add 目标，因此这里只标注 WIP 状态而不编造本地封装文件。'
-        : 'WIP. The compiler supports the GPUI target, but GPUI is not a published official Adapter package and has no stable CLI add target, so only its status is shown without invented local facade files.',
-    },
-    {
-      id: 'qt',
-      label: 'Qt',
-      message: zh
-        ? 'Qt 尚未列入当前编译器支持的目标，也没有官方 Adapter 包或 CLI add 目标；此处仅说明支持状态，不提供虚构代码或命令。'
-        : 'WIP. Qt is not among the compiler’s current targets and has no official Adapter package or CLI add target; only its status is stated here, without invented code or commands.',
-    },
-    {
-      id: 'flutter',
-      label: 'Flutter',
-      message: zh
-        ? '编译器已支持 Flutter 目标，但尚没有已发布的 Flutter Adapter 包或 CLI add 目标来生成应用内本地封装，因此这里只标注 WIP 状态而不编造封装或安装命令。'
-        : 'WIP. The compiler supports the Flutter target, but there is no published Flutter Adapter package or CLI add target generating local app facades yet, so no facade files or install commands are invented.',
-    },
-  ];
+  const reactTarget = def.hosts.find((h) => h.host === 'react')?.targetExport;
+  const rawName = reactTarget ?? def.prototypeExport;
+  const componentName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+
+  for (const target of ['gpui', 'flutter'] as const) {
+    const builtTarget = buildCompiledTarget(
+      def,
+      target,
+      componentName,
+      sourceFile,
+      extraSources,
+      locale
+    );
+    files[target] = builtTarget.files;
+    commands[target] = builtTarget.command;
+    mappings[target] = builtTarget.mapping;
+    guidance[target] = builtTarget.guidance;
+  }
 
   return {
     files,
     commands,
     mappings,
     guidance,
-    pendingHosts,
+    pendingHosts: [],
     layout: 'browser',
     labels: {
-      install: zh ? '安装命令' : 'Install command',
-      usage: zh ? '用法文件' : 'Usage files',
+      install: zh ? '安装命令' : 'Install',
+      compile: zh ? '编译命令' : 'Compile',
+      usage: zh ? '示例代码' : 'Example',
       copy: zh ? '复制' : 'Copy',
       pending: zh ? '开发中' : 'WIP',
-      overflow: zh ? '横向滚动查看所有目标 →' : 'Scroll to see all targets →',
-      files: zh ? '相关文件' : 'Files',
-      mapping: zh ? '原型到目标映射' : 'Source-to-target mapping',
-      sourceLink: zh ? '在 GitHub 查看原型源码 ↗' : 'View prototype source on GitHub ↗',
-      partSources: zh ? '部件与关联源码' : 'Part and related sources',
+      files: zh ? '文件' : 'Files',
+      mapping: zh ? '文件映射' : 'File mapping',
+      sourceLink: zh ? 'GitHub 源码 ↗' : 'Source on GitHub ↗',
+      partSources: zh ? '部件源码' : 'Part sources',
     },
   };
 }

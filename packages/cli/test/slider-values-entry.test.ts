@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../src/registry/finf-components';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from '../src/registry/workspace-delivery-entries';
 import { renderHostIndex } from '../src/services/codegen';
 import { listComponentChoices } from '../src/registry/components';
 for (const family of ['base', 'shadcn', 'brutalist'] as const)
@@ -20,8 +20,8 @@ for (const family of ['base', 'shadcn', 'brutalist'] as const)
     });
 it('Values metadata is additive and not an installed-release choice', () => {
   for (const family of ['base', 'shadcn', 'brutalist']) {
-    expect(FINF_WORKSPACE_COMPONENT_ENTRIES[`${family}-slider-values`].items).toHaveLength(6);
-    expect(FINF_WORKSPACE_COMPONENT_ENTRIES[`${family}-slider`].items).toHaveLength(7);
+    expect(WORKSPACE_DELIVERY_COMPONENT_ENTRIES[`${family}-slider-values`].items).toHaveLength(6);
+    expect(WORKSPACE_DELIVERY_COMPONENT_ENTRIES[`${family}-slider`].items).toHaveLength(7);
     expect(listComponentChoices().some((x) => x.value === `${family}-slider-values`)).toBe(false);
   }
 });

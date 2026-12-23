@@ -6,6 +6,7 @@ import type {
   FocusRequestOptions,
   State,
 } from '@proto.ui/core';
+import type { Option } from '@proto.ui/core/authoring';
 
 export interface TextareaRootProps {
   value?: string;
@@ -28,8 +29,8 @@ export interface TextareaRootProps {
 export type TextareaValueChangeDetail = Readonly<{
   value: string;
   composing: boolean;
-  data: string | null;
-  inputType: string | null;
+  data: Option<string>;
+  inputType: Option<string>;
 }>;
 
 export type TextareaChangeDetail = Readonly<{
@@ -38,7 +39,7 @@ export type TextareaChangeDetail = Readonly<{
 
 export type TextareaCompositionDetail = Readonly<{
   value: string;
-  data: string | null;
+  data: Option<string>;
 }>;
 
 export type TextareaRootExposes = {

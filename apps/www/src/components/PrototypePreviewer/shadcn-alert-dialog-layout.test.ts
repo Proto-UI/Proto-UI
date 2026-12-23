@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DemoChild } from './demo-types';
 import demo from '../../content/docs/demo-shadcn-alert-dialog.demo';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../../../../../packages/cli/src/registry/finf-components';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from '../../../../../packages/cli/src/registry/workspace-delivery-entries';
 
 function prototypeChildren(node: DemoChild | undefined) {
   if (!node || typeof node === 'string' || node.kind !== 'proto' || !node.children) {
@@ -17,7 +17,7 @@ function prototypeChildren(node: DemoChild | undefined) {
 
 describe('Shadcn AlertDialog preview composition', () => {
   it('exposes both reusable groups from workspace source facades', () => {
-    const items = FINF_WORKSPACE_COMPONENT_ENTRIES['shadcn-alert-dialog'].items;
+    const items = WORKSPACE_DELIVERY_COMPONENT_ENTRIES['shadcn-alert-dialog'].items;
     for (const role of ['Header', 'Footer'])
       expect(items).toContainEqual(
         expect.objectContaining({

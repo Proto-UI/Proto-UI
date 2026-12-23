@@ -1,6 +1,6 @@
 ---
 title: '快速开始'
-description: '初始化 Proto UI 稳定版并添加第一个组件'
+description: '初始化 Proto UI 0.4.0-alpha.0 并添加第一个组件'
 ---
 
 import StaticCodeBlock from '@/components/StaticCodeBlock.astro';
@@ -77,10 +77,10 @@ import '../proto-ui/components/wc';`,
 });
 
 export const buttonHostCommands = /** @type {const} */ ({
-  react: { label: '终端', code: 'npx @proto.ui/cli@latest add react shadcn-button' },
-  vue: { label: '终端', code: 'npx @proto.ui/cli@latest add vue shadcn-button' },
-  vue2: { label: '终端', code: 'npx @proto.ui/cli@latest add vue2 shadcn-button' },
-  wc: { label: '终端', code: 'npx @proto.ui/cli@latest add wc shadcn-button' },
+  react: { label: '终端', code: 'npx @proto.ui/cli@0.3.0 add react shadcn-button' },
+  vue: { label: '终端', code: 'npx @proto.ui/cli@0.3.0 add vue shadcn-button' },
+  vue2: { label: '终端', code: 'npx @proto.ui/cli@0.3.0 add vue2 shadcn-button' },
+  wc: { label: '终端', code: 'npx @proto.ui/cli@0.3.0 add wc shadcn-button' },
 });
 
 export const quickStartBaseUsage = getPrototypeUsage('shadcn/button');
@@ -93,7 +93,10 @@ export const quickStartUsage = {
   })),
 };
 
-<DocStageNotice title="从稳定版开始" body="以下命令使用 npm @latest，当前版本为 Proto UI 0.3.0。" />
+<DocStageNotice
+  title="当前版本：0.4.0-alpha.0"
+  body="文档与编译器示例遵循 0.4.0-alpha.0 工作区预发布线；下方可执行 npm CLI 命令暂使用已发布的 0.3.0 包。"
+/>
 
 本页带你在已有应用中添加一个 Shadcn Button，并完成首次渲染。你可以直接从这里开始，无需先读白皮书。
 
@@ -111,14 +114,14 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 <StaticCodeBlock
   id="quick-start-cli-help"
-  code={'npx @proto.ui/cli@latest --help'}
+  code={'npx @proto.ui/cli@0.3.0 --help'}
   title="终端"
   icon="terminal"
   lang="bash"
   copyLabel="复制 CLI 帮助命令"
 />
 
-要复现当前稳定版，请将每条 CLI 命令中的 `@latest` 换成 `@0.3.0`。
+从 npm 安装时，同一项目中的所有 `@proto.ui/*` 包需要对齐到 `0.3.0`（仓库工作区预发布线为 `0.4.0-alpha.0`）。
 
 </Step>
 
@@ -128,7 +131,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 <StaticCodeBlock
   id="quick-start-init-command"
-  code="npx @proto.ui/cli@latest init"
+  code="npx @proto.ui/cli@0.3.0 init"
   title="终端"
   icon="terminal"
   lang="bash"
@@ -182,7 +185,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 <Step title="添加并导入组件" id="add-component">
 
-选择应用使用的 host，在项目根目录运行安装命令，再将示例加入对应的应用文件。下方映射链把 `button.proto.ts` 原型源码、目标 Adapter 与 CLI 命令、生成的本地封装以及应用代码串在一起：点击步骤可在文件树中直接对照，切换目标页签可比较不同宿主，点击或悬停概念标签可查看原型、Adapter 与宿主说明。
+选择目标框架并在项目根目录执行对应命令。Web 框架通过 CLI 安装原型包与对应 Adapter 并生成本地入口；GPUI 与 Flutter 则通过 `@proto.ui/compiler` 直接将 `.proto.ts` 编译为原生源码。
 
 <CodeExample
   usage={quickStartUsage}
@@ -191,19 +194,18 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
   labels={{
     files: '文件',
     install: '安装组件',
+    compile: '编译命令',
     usage: '在应用中使用',
     copy: '复制',
-    pending: '开发中',
-    overflow: '横向滑动查看全部 host →',
   }}
   guidance={{
     wc: '适用于已有 TypeScript 打包应用（如 Vite），不是独立 file:// 页面。将元素加入现有 HTML，将注册导入加入模块入口；保留原有内容，不要重复加载入口，并按需调整路径。',
   }}
   initialHost="react"
-  label="Shadcn Button 原型到目标映射与各 host 接入示例"
+  label="Shadcn Button 各目标接入示例"
 />
 
-命令会安装匹配的 Adapter 与 `@proto.ui/prototypes-shadcn`，并在 `proto-ui/components/` 下生成 host 入口（支持 `wc`、`react`、`vue` 以及面向 Vue 2.6 的 `vue2`）。生成的 facade 会保留 Prototype 声明的 props、事件 listener 与 ref/expose surface。上方封装文件展示当前工作区 `@proto.ui/cli` `renderHostIndex` 的真实生成结果；GPUI、Qt、Flutter 原生目标的接入边界见对应 WIP 页签说明。
+Web 目标命令会安装对应的 Adapter 与 `@proto.ui/prototypes-shadcn`，并在 `proto-ui/components/` 下生成入口（支持 `wc`、`react`、`vue` 与面向 Vue 2.6 的 `vue2`），保留原型声明的 props、事件监听与 expose 接口。GPUI 与 Flutter 页签提供对应的编译器命令。
 
 </Step>
 
@@ -217,7 +219,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 <StaticCodeBlock
   code={
-    'npx @proto.ui/cli@latest add react shadcn-toggle\nnpx @proto.ui/cli@latest add react shadcn-dialog'
+    'npx @proto.ui/cli@0.3.0 add react shadcn-toggle\nnpx @proto.ui/cli@0.3.0 add react shadcn-dialog'
   }
   title="终端"
   icon="terminal"
@@ -246,16 +248,16 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 ## 当前边界
 
-- Proto UI 仍处于 v0 阶段，API 与生成文件可能随版本演进。
-- Spec entity lifecycle 仍然有效：`active` entity 是当前保证；即使相关可执行 package 已发布，`draft` entity 仍属于推进中的工作。
-- CLI 会安装官方 Prototype package 并生成本地 component facade；它不会把 styled Prototype 源码复制到应用中供直接编辑。
-- 当前 Adapter 架构仍包含 runtime；Compiler 输出与零运行时交付属于未来方向。
-- Shadcn 兼容是明确目标，但尚不完整；当前模型不提供 Radix 风格的 `asChild`。
-- 用于生产环境前，请按实际场景核对组件与 Adapter 覆盖，并在应用中验证 accessibility、SSR 与 bundle 表现。
+- Proto UI 仍处于 v0（`0.4.0-alpha.0`），API、编译器目标与生成文件仍在演进。
+- Spec 实体生命周期（`active` / `draft`）仍然决定单项语义保证。
+- Web 目标通过 CLI 安装原型包并生成本地适配入口；`@proto.ui/compiler` 已支持将 0.4 authoring 原型直接编译到 Web Components、React、Vue 3、Vue 2.6、GPUI 与 Flutter。
+- Shadcn 风格组件不提供 Radix 风格的 `asChild`。
+- 用于生产环境前，请按实际场景核对目标覆盖、无障碍、SSR 与产物体积。
 
-## Release
+## 版本
 
-- [Proto UI 0.3.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
+- [Proto UI 0.4.0-alpha.0 版本实体](https://github.com/Proto-UI/Proto-UI/blob/main/spec/versions/V-PROTO-UI-0016.yaml)
+- 历史稳定版：[Proto UI 0.3.0 Release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
 
 ## 下一步
 

@@ -7,7 +7,6 @@ import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
-  lowerLocalModule,
   type LocalHost,
   type LocalHostBinding,
   type DeclarationBinding,
@@ -66,7 +65,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 }
 
 /** A public name may not reuse a built-in member, a callback or a reserved host property. */
-export function checkWebComponentsName(
+function checkWebComponentsName(
   name: string,
   reserved: readonly string[],
   source: ComponentBody['source'],
@@ -345,7 +344,7 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
   };
 };
 
-export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
+export function nativeButtonLocalBinding(unit: LoweredUnit) {
   const { ir } = unit,
     view = ir.view;
   if (
@@ -365,10 +364,7 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
     ir.families?.length
   )
     return;
-  return lowerLocalModule(unit, bindNativeButton, {
-    ...(publicName === undefined ? {} : { publicName }),
-    localName: '$Element',
-  });
+  return { bind: bindNativeButton, localName: '$Element' };
 }
 
 /** Inputs are element properties and handle members are element members. A view without an
