@@ -26,8 +26,6 @@ interface TargetEmitBinding {
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
   /** Loads the target's declaration-module printer, when the target prints declaration modules. */
   readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
-  /** Descriptor for an external generator executable missing at launch (`ENOENT`). */
-  readonly missingGenerator?: TargetErrorDescriptor;
 }
 
 // Static imports cannot be used here: per-target lazy-load timing is a preserved contract.
@@ -50,12 +48,6 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
       }),
-    missingGenerator: Object.freeze({
-      code: 'generator',
-      category: 'host-unavailable',
-      message:
-        'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.',
-    }),
   },
   vue2: {
     emit: async (component, { bindings, shared, trustedHostTypes }) =>
@@ -112,13 +104,7 @@ export async function loadTargetDeclarationEmitter(
 }
 
 /** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */
-export function targetErrorDescriptor(target: ProtoTarget, error: unknown): TargetErrorDescriptor {
-  const missingGenerator = TARGET_EMIT_BINDINGS[target].missingGenerator;
-  const enoent =
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
-  if (missingGenerator && enoent) {
-    return { ...missingGenerator };
-  }
+export function targetErrorDescriptor(_target: ProtoTarget, error: unknown): TargetErrorDescriptor {
   return {
     code: 'internal',
     category: 'internal',

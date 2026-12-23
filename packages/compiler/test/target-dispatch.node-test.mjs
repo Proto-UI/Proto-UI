@@ -35,8 +35,6 @@ const tabsSource = readFileSync(
   'utf8'
 );
 
-const GENERATOR_MISSING_MESSAGE =
-  'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.';
 const execFileAsync = promisify(execFile);
 
 function makeWorkspace(t) {
@@ -363,23 +361,14 @@ test('shared declarations and shared import specifiers dispatch by target throug
   }
 });
 
-test('targetErrorDescriptor classifies generator-missing and generic errors by target', () => {
+test('targetErrorDescriptor maps errors to generic internal descriptors for every target', () => {
   const enoent = Object.assign(new Error('spawn cargo ENOENT'), { code: 'ENOENT' });
   for (const target of PROTO_TARGETS) {
-    const descriptor = targetErrorDescriptor(target, enoent);
-    if (target === 'gpui') {
-      assert.deepEqual(descriptor, {
-        code: 'generator',
-        category: 'host-unavailable',
-        message: GENERATOR_MISSING_MESSAGE,
-      });
-    } else {
-      assert.deepEqual(descriptor, {
-        code: 'internal',
-        category: 'internal',
-        message: 'spawn cargo ENOENT',
-      });
-    }
+    assert.deepEqual(targetErrorDescriptor(target, enoent), {
+      code: 'internal',
+      category: 'internal',
+      message: 'spawn cargo ENOENT',
+    });
     assert.deepEqual(
       targetErrorDescriptor(target, Object.assign(new Error('denied'), { code: 'EACCES' })),
       { code: 'internal', category: 'internal', message: 'denied' }
@@ -527,7 +516,7 @@ export default definePrototype({ name: 'panel', setup(def) {
   assert.equal(configFailure.diagnostics[0].category, 'configuration');
 });
 
-test('compileUnit lazy-loads only the requested target and keeps ENOENT classification end-to-end', async (t) => {
+test('compileUnit lazy-loads only the requested target and maps ENOENT to generic compile failure', async (t) => {
   const root = makeWorkspace(t);
   const { component: badge } = produceIn(root, 'src/badge.proto.ts', badgeSource);
   const source = path.join(root, 'src/badge.proto.ts');
@@ -664,21 +653,9 @@ fs.writeFileSync(process.env.RESULT_PATH, JSON.stringify(summary));
       INJECT_MESSAGE: 'spawn cargo ENOENT',
     }),
   ]);
+  assert.deepEqual(gpuiEnoent.loadedAtImport, []);
   assert.deepEqual(gpuiEnoent.loadedDuringCompile, ['targets/gpui.ts']);
-  assert.deepEqual(gpuiEnoent.result, {
-    ok: false,
-    failure: 'unavailable',
-    diagnostics: [
-      {
-        code: 'generator',
-        category: 'host-unavailable',
-        message: GENERATOR_MISSING_MESSAGE,
-      },
-    ],
-    exitStatus: 2,
-  });
-
-  for (const enoent of [reactEnoent, flutterEnoent]) {
+  for (const enoent of [gpuiEnoent, reactEnoent, flutterEnoent]) {
     assert.deepEqual(enoent.result, {
       ok: false,
       failure: 'compile',

@@ -287,12 +287,11 @@ export async function compileUnit(
         ],
       };
     }
-    const diagnostic = targetErrorDescriptor(unit.target, error);
     return {
       ...paths,
       ok: false,
-      failure: diagnostic.category === 'host-unavailable' ? 'unavailable' : 'compile',
-      diagnostics: [diagnostic],
+      failure: 'compile',
+      diagnostics: [targetErrorDescriptor(unit.target, error)],
     };
   }
 }
