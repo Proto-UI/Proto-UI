@@ -139,19 +139,19 @@
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
     },
     {
-      "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
+      "file": "packages/compiler/test/adapter-as-hook-bridge.node-test.mjs",
       "required": true,
-      "reason": "Base Button and Toggle run on the four Web targets and match the React Adapter."
+      "reason": "Adapter behavior that compiled parts rely on, and asHooks inside 0.3 prototypes."
     },
     {
-      "file": "packages/compiler/test/base-slice3-04.node-test.mjs",
+      "file": "packages/compiler/test/authoring-web-live.node-test.mjs",
       "required": true,
-      "reason": "Base AsyncRegion and Surface run on the four Web targets and match the React Adapter."
+      "reason": "Focus retention, focus and blur commands run on the Web targets and native targets reject them."
     },
     {
-      "file": "packages/compiler/test/base-wave4a-04.node-test.mjs",
+      "file": "packages/compiler/test/official-parts-live.node-test.mjs",
       "required": true,
-      "reason": "Base Text, LiveRegion and Label run on the four Web targets and match the React Adapter."
+      "reason": "Every official part with its own behavior runs on the Web targets and matches the React Adapter."
     },
     {
       "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
@@ -159,69 +159,9 @@
       "reason": "Fixed PR core guard for #2519 Stage 5 (C47-C51): deterministic seeded AST program generation, multi-target differential execution (independent model, Reference, React Adapter, React, Vue 3, Vue 2, Web Components, GPUI/Flutter audit), metamorphic transforms, multi-axis counterexample minimization, and AST generated-code mutation testing."
     },
     {
-      "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
-      "required": true,
-      "reason": "Shadcn Button and Toggle run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-families-slice1-04.node-test.mjs",
-      "required": true,
-      "reason": "Brutalist, Duostrap and Liquid Glass Button and Toggle run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-slice2a-collapsible-tabs-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled Collapsible run on the four Web targets and match the React Adapter. Styled Tabs parts match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-slice2c-tabs-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled Tabs roots run as Web Components. Brutalist Tabs content matches the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-wave3a-04.node-test.mjs",
-      "required": true,
-      "reason": "Brutalist Badge and Card run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-wave4a-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled Text, LiveRegion and Label run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-wave4b-primitives-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled bare-slot roots run as Web Components without a wrapper element."
-    },
-    {
-      "file": "packages/compiler/test/wave0a-6b-core-04.node-test.mjs",
-      "required": true,
-      "reason": "Liquid Glass Toggle and Base ScrollArea run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-slice2b-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled ScrollArea and Switch run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/wave0c-display-media-04.node-test.mjs",
-      "required": true,
-      "reason": "Base Separator and Image, Brutalist Skeleton and Spinner, and focus commands run on the four Web targets and match the React Adapter."
-    },
-    {
       "file": "packages/compiler/test/style-projection-appearance-unreserved.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for Wave 0D: verifies authored appearance prop with expose.state projections lowers, strict-typechecks, and executes live alongside styleProjection across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter, and that styleProjection is reserved only when projections exist."
-    },
-    {
-      "file": "packages/compiler/test/wave4c-sep-img-skel-file-04.node-test.mjs",
-      "required": true,
-      "reason": "Styled Separator and Image run on the four Web targets and match the React Adapter."
-    },
-    {
-      "file": "packages/compiler/test/styled-wave2d2-04.node-test.mjs",
-      "required": true,
-      "reason": "Focused PR guard for Wave 2D-2 styled tabs authoring migration."
     },
     {
       "file": "packages/compiler/test/wave0c2-form-controls-04.node-test.mjs",
