@@ -594,8 +594,8 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                     }] }, () => {
                 return !disabled;
             });
-            $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), expanded: () => expanded, disabled: () => disabled, focused: () => focused }, undefined, () => $triggerRoute.surface);
-            $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
+            $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), expanded: () => expanded, disabled: () => disabled, focused: () => focused }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
+            $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs(when($inputs.variant, $inputs.material, disabled, pressed), when_2($inputs.variant, $inputs.material, disabled, pressed), when_3($inputs.variant, $inputs.material, disabled, pressed), when_4($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
