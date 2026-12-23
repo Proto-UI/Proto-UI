@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/surface/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -89,6 +89,8 @@ type BrutalistSurfaceRootView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BrutalistSurfaceRoot extends HTMLElement {
@@ -298,7 +300,6 @@ class BrutalistSurfaceRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
     #view: BrutalistSurfaceRootView | undefined;
     #open(): BrutalistSurfaceRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -351,14 +352,18 @@ class BrutalistSurfaceRoot extends HTMLElement {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
             }, $owner.read().preferenceSource);
         });
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
@@ -366,16 +371,22 @@ class BrutalistSurfaceRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(when($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-all"]) : []), ...(when_2($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["bg-black/80"]) : []), ...(when_4($renderInputs.fade) ? Object.freeze(["surface-fade"]) : []), ...(when_5($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-0"]) : []), ...(when_6($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-100"]) : []), ...(when_7($renderInputs.radius) ? Object.freeze(["rounded-base"]) : []), ...(when_8($renderInputs.radius) ? Object.freeze(["rounded-none"]) : []), ...(when_9($renderInputs.radius) ? Object.freeze(["rounded-sm"]) : []), ...(when_10($renderInputs.radius) ? Object.freeze(["rounded-md"]) : []), ...(when_11($renderInputs.radius) ? Object.freeze(["rounded-lg"]) : []), ...(when_12($renderInputs.radius) ? Object.freeze(["rounded-xl"]) : []), ...(when_13($renderInputs.radius) ? Object.freeze(["rounded-full"]) : []), ...(when_14($renderInputs.border) ? Object.freeze(["border-2", "border-border"]) : []), ...(when_15($renderInputs.border) ? Object.freeze(["border-b-2", "border-border"]) : []), ...(when_16($renderInputs.border) ? Object.freeze(["border-0"]) : []), ...(when_17($renderInputs.variant) ? Object.freeze(["bg-transparent", "text-foreground"]) : []), ...(when_18($renderInputs.variant) ? Object.freeze(["bg-background", "text-foreground"]) : []), ...(when_19($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_20($renderInputs.variant) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_21($renderInputs.variant) ? Object.freeze(["bg-canary", "text-canary-foreground"]) : []), ...(when_22($renderInputs.variant) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_23($renderInputs.elevation) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_24($renderInputs.focusVisible) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_25($renderInputs.elevation, $renderInputs.hovered, $renderInputs.pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none"]) : []), ...(when_26($renderInputs.variant, $renderInputs.hovered, $renderInputs.current) ? Object.freeze(["bg-muted", "text-foreground"]) : [])]).tokens.join(" "));
+            _root.className = mergeTwTokensV0([...(when($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-all"]) : []), ...(when_2($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["bg-black/80"]) : []), ...(when_4($renderInputs.fade) ? Object.freeze(["surface-fade"]) : []), ...(when_5($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-0"]) : []), ...(when_6($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-100"]) : []), ...(when_7($renderInputs.radius) ? Object.freeze(["rounded-base"]) : []), ...(when_8($renderInputs.radius) ? Object.freeze(["rounded-none"]) : []), ...(when_9($renderInputs.radius) ? Object.freeze(["rounded-sm"]) : []), ...(when_10($renderInputs.radius) ? Object.freeze(["rounded-md"]) : []), ...(when_11($renderInputs.radius) ? Object.freeze(["rounded-lg"]) : []), ...(when_12($renderInputs.radius) ? Object.freeze(["rounded-xl"]) : []), ...(when_13($renderInputs.radius) ? Object.freeze(["rounded-full"]) : []), ...(when_14($renderInputs.border) ? Object.freeze(["border-2", "border-border"]) : []), ...(when_15($renderInputs.border) ? Object.freeze(["border-b-2", "border-border"]) : []), ...(when_16($renderInputs.border) ? Object.freeze(["border-0"]) : []), ...(when_17($renderInputs.variant) ? Object.freeze(["bg-transparent", "text-foreground"]) : []), ...(when_18($renderInputs.variant) ? Object.freeze(["bg-background", "text-foreground"]) : []), ...(when_19($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_20($renderInputs.variant) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_21($renderInputs.variant) ? Object.freeze(["bg-canary", "text-canary-foreground"]) : []), ...(when_22($renderInputs.variant) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_23($renderInputs.elevation) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_24($renderInputs.focusVisible) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_25($renderInputs.elevation, $renderInputs.hovered, $renderInputs.pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none"]) : []), ...(when_26($renderInputs.variant, $renderInputs.hovered, $renderInputs.current) ? Object.freeze(["bg-muted", "text-foreground"]) : [])]).tokens.join(" ");
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
             }
         };
     }
@@ -389,7 +400,9 @@ class BrutalistSurfaceRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
     }
@@ -407,8 +420,10 @@ class BrutalistSurfaceRoot extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
+                    _root.remove();
                     view.retire();
                 }
             }

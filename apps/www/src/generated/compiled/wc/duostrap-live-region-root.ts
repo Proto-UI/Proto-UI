@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/live-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(politeness_2: string): string {
     return politeness_2 === "assertive" ? "alert" : "status";
@@ -14,6 +14,8 @@ type DuostrapLiveRegionRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class DuostrapLiveRegionRoot extends HTMLElement {
@@ -70,14 +72,18 @@ class DuostrapLiveRegionRoot extends HTMLElement {
             atomic: readFallbackBool(this.#has_atomic, this.#in_atomic, prevProp($prev, "atomic"), true)
         })));
         const $initialInputs = $owner.read();
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
@@ -86,21 +92,25 @@ class DuostrapLiveRegionRoot extends HTMLElement {
             const $renderInputs = $owner.read();
             const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
             if ($aria === undefined)
-                this.removeAttribute("role");
+                _root.removeAttribute("role");
             else
-                this.setAttribute("role", String($aria));
-            this.setAttribute("aria-live", $renderInputs.politeness);
-            this.setAttribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
+                _root.setAttribute("role", String($aria));
+            _root.setAttribute("aria-live", $renderInputs.politeness);
+            _root.setAttribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
-                this.removeAttribute("role");
-                this.removeAttribute("aria-live");
-                this.removeAttribute("aria-atomic");
             }
         };
     }
@@ -110,7 +120,9 @@ class DuostrapLiveRegionRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
@@ -122,7 +134,9 @@ class DuostrapLiveRegionRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

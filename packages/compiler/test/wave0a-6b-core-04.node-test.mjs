@@ -689,8 +689,28 @@ test('Wave 0A & non-boolean expose.state regressions: Adapter root unwrapping, W
       return (r) => r.el('div', {}, [r.slot()]);
     },
   });
+  const plainSpan = coreAuthoring.definePrototype({
+    name: 'x-w0a-plain-span',
+    setup() {
+      return (r) => r.el('span', {}, [r.el('i')]);
+    },
+  });
+  const plainEmpty = coreAuthoring.definePrototype({
+    name: 'x-w0a-plain-empty',
+    setup() {
+      return (r) => r.el('div');
+    },
+  });
 
-  for (const proto of [plainMulti, styledMulti, tabIndexMulti, sectionMulti, singleSlot]) {
+  for (const proto of [
+    plainMulti,
+    styledMulti,
+    tabIndexMulti,
+    sectionMulti,
+    singleSlot,
+    plainSpan,
+    plainEmpty,
+  ]) {
     AdaptToWebComponent(proto);
   }
 
@@ -707,6 +727,8 @@ test('Wave 0A & non-boolean expose.state regressions: Adapter root unwrapping, W
   const elTab = await mountWc('x-w0a-tabindex-multi');
   const elSection = await mountWc('x-w0a-section-multi');
   const elSingle = await mountWc('x-w0a-single-slot', 'Solo');
+  const elSpan = await mountWc('x-w0a-plain-span');
+  const elEmpty = await mountWc('x-w0a-plain-empty');
   try {
     assert.equal(elPlain.firstElementChild?.tagName, 'SPAN');
     assert.equal(elPlain.lastElementChild?.tagName, 'SPAN');
@@ -717,10 +739,13 @@ test('Wave 0A & non-boolean expose.state regressions: Adapter root unwrapping, W
     assert.equal(elTab.firstElementChild?.tagName, 'DIV');
     assert.equal(elTab.firstElementChild?.getAttribute('tabindex'), '0');
     assert.equal(elSection.firstElementChild?.tagName, 'SECTION');
-    assert.equal(elSingle.firstElementChild?.tagName, 'DIV');
+    // A plain root stands for the host root the Adapter draws, whatever it contains.
+    assert.equal(elSingle.childElementCount, 0);
     assert.equal(elSingle.textContent, 'Solo');
+    assert.equal(elSpan.innerHTML, '<i></i>');
+    assert.equal(elEmpty.childNodes.length, 0);
   } finally {
-    for (const el of [elPlain, elStyled, elTab, elSection, elSingle]) el.remove();
+    for (const el of [elPlain, elStyled, elTab, elSection, elSingle, elSpan, elEmpty]) el.remove();
   }
 
   const multiTypeExpose = coreAuthoring.definePrototype({

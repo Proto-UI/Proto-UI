@@ -7,7 +7,7 @@ export const asyncRegionRoot = definePrototype({
   name: 'duostrap-async-region-root',
   setup() {
     asAsyncRegionRoot();
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 

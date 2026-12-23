@@ -81,7 +81,7 @@ export const ShadcnCardRoot = definePrototype({
       when: (read) => read.get(style) === 'luma' && read.get(props.size) === 'sm',
       style: tw('gap-4 py-4'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

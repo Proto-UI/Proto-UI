@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/async-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
 export interface BrutalistAsyncRegionRootProjection {
@@ -14,6 +14,8 @@ type BrutalistAsyncRegionRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: BrutalistAsyncRegionRootHandle;
@@ -61,7 +63,6 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
     #view: BrutalistAsyncRegionRootView | undefined;
     #open(): BrutalistAsyncRegionRootView {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
@@ -93,32 +94,44 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
                 return;
             });
         }
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            readCallback(this.#in_styleProjection, "BrutalistAsyncRegionRoot.styleProjection");
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "font-sans", "text-foreground"]) : [])]).tokens.join(" "));
-            this.setAttribute("aria-busy", busy ? "true" : "false");
+            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "font-sans", "text-foreground"]) : [])]).tokens.join(" ");
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({
+                busy: busy
+            })));
+            _root.setAttribute("aria-busy", busy ? "true" : "false");
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
-                this.removeAttribute("aria-busy");
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -138,7 +151,9 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
         view.render();
     }
     disconnectedCallback(): void {
@@ -150,7 +165,9 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

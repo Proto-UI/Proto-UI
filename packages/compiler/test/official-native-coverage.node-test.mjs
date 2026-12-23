@@ -27,7 +27,13 @@ const both = [
   'brutalist/card/header',
   'brutalist/card/root',
   'brutalist/text/root',
+  'duostrap/text/root',
+  'liquid-glass/text/root',
+  'shadcn/card/content',
+  'shadcn/card/footer',
+  'shadcn/card/header',
   'shadcn/style-scope/scope04',
+  'shadcn/text/root',
 ];
 const targets = {
   gpui: {
@@ -41,13 +47,17 @@ const targets = {
       'base/scroll-area/thumb',
       'base/switch/thumb',
       'base/tabs/indicator',
+      'brutalist/async-region/root',
       'brutalist/scroll-area/root',
       'brutalist/scroll-area/scrollbar',
+      'duostrap/async-region/root',
       'duostrap/scroll-area/root',
       'duostrap/scroll-area/scrollbar',
       'duostrap/tabs/indicator',
+      'liquid-glass/async-region/root',
       'liquid-glass/scroll-area/root',
       'liquid-glass/tabs/indicator',
+      'shadcn/async-region/root',
       'shadcn/scroll-area/root',
       'shadcn/tabs/indicator',
     ],
@@ -60,29 +70,13 @@ const targets = {
         `${library}/button/button`,
         `${library}/toggle/toggle`,
       ]),
+      ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
+      'shadcn/card/root',
+      'shadcn/input-shell/root',
     ],
   },
 };
-/** React and Vue have no element for a rule or a role on a bare-slot root. */
-const slotRoots = [
-  'brutalist/surface/root',
-  'duostrap/live-region/root',
-  'duostrap/surface/root',
-  'shadcn/card/content',
-  'shadcn/card/footer',
-  'shadcn/card/header',
-  'shadcn/card/root',
-  'shadcn/input-shell/root',
-  'shadcn/label/root',
-  'shadcn/live-region/root',
-  'shadcn/surface/root',
-  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-    `${library}/async-region/root`,
-    `${library}/tabs/root`,
-  ]),
-  ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
-];
-const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
+const web = { rejects: { 'host-lowering': ['brutalist/image/root'] } };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -90,7 +84,7 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['brutalist/image/root', 'shadcn/label/root'],
+      'host-lowering': ['brutalist/image/root'],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(

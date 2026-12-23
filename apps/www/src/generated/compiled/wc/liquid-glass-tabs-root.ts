@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
@@ -125,6 +125,8 @@ type LiquidGlassTabsRootView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: LiquidGlassTabsRootHandle;
@@ -220,7 +222,6 @@ class LiquidGlassTabsRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
     #view: LiquidGlassTabsRootView | undefined;
     #open(): LiquidGlassTabsRootView {
         const $host = this;
@@ -478,26 +479,36 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
         });
         let $created = false;
-        this.setAttribute("role", "group");
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("role", "group");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            readCallback(this.#in_styleProjection, "LiquidGlassTabsRoot.styleProjection");
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["flex", "min-w-0", "gap-3", "text-foreground"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["flex-row", "items-start"]) : [])]).tokens.join(" "));
+            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["flex", "min-w-0", "gap-3", "text-foreground"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["flex-row", "items-start"]) : [])]).tokens.join(" ");
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassTabsRoot.styleProjection")?.(Object.freeze({
+                value: value,
+                activeValue: activeValue,
+                orientation: $renderInputs.orientation,
+                activationMode: $renderInputs.activationMode
+            })));
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -511,10 +522,15 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 observeNativeAction(syncProps());
             },
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
-                this.removeAttribute("role");
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -590,7 +606,9 @@ class LiquidGlassTabsRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -605,7 +623,9 @@ class LiquidGlassTabsRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
+            view.unslot();
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

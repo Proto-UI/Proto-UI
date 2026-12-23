@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/card/content.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
@@ -77,7 +77,7 @@ class ShadcnCardContent extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #unslot: (() => void) | undefined;
     #context0: () => ContextOption<string> = absentContext;
     #off0: (() => void) | undefined;
     #context1: () => ContextOption<string> = absentContext;
@@ -144,27 +144,32 @@ class ShadcnCardContent extends HTMLElement {
         const context_shadcn_card_density_04 = () => {
             return this.#context1();
         };
+        const _root = this.ownerDocument.createElement("div");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const styleProfile = this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCardContent.styleProfile");
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(when(styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" "));
+            _root.className = mergeTwTokensV0([...(when(styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" ");
         };
         this.#rerender = () => {
             if (!$stale)
                 $render();
         };
-        this.#root = this;
+        this.#root = _root;
+        this.append(_root);
+        this.#unslot = bindContentSlot(this, _root, slotStart, slotEnd);
         $render();
     }
     disconnectedCallback(): void {
@@ -183,8 +188,10 @@ class ShadcnCardContent extends HTMLElement {
             this.#off1?.();
             this.#off1 = undefined;
             this.#rerender = undefined;
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
+            this.#unslot?.();
+            this.#unslot = undefined;
             this.#root = undefined;
+            _root.remove();
         });
     }
 }
