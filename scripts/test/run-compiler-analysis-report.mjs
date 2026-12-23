@@ -15,10 +15,11 @@
 //   child, the selected file is re-opened with O_NOFOLLOW and its identity
 //   verified. On Linux the child receives `/proc/<runner-pid>/fd/<fd>` (kept open
 //   until child close); on non-Linux the verified descriptor is inherited as child
-//   fd 3 and a preloaded ESM hook reads the entry module from that descriptor with
-//   --test-isolation=none instead of reopening the pathname. Replacing the
-//   directory entry or an ancestor with a symlink after validation therefore
-//   cannot make the child execute swapped-in outside code.
+//   fd 3 and a pre-launch in-root module snapshot as unlinked read-only fd 4, with
+//   a preloaded ESM hook serving the entry from fd 3 and the relative import graph
+//   from snapshot bytes (--test-isolation=none) instead of reopening paths.
+//   Replacing the directory entry, an ancestor, or a relative helper directory
+//   with a symlink after validation/snapshot cannot redirect code execution.
 // - Node's test runner forwards a test file's own stdout and stderr into the child
 //   process's stdout together with its report. This runner retains the child
 //   process's stdout and stderr streams verbatim and separately per file.
@@ -72,9 +73,11 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -104,48 +107,342 @@ export function compilerTestChildEnv(env = process.env) {
   return childEnv;
 }
 
-// Non-Linux descriptor transport: the child inherits the verified open file as
-// descriptor 3 and a data: URL preload registers ESM hooks that read the entry
-// module's bytes from that descriptor using positional reads (offset stays 0).
-// /dev/fd/<n> is avoided because on some platforms (e.g. macOS) it resolves via a
-// symlink to the file path rather than binding to the open file description.
+// Non-Linux descriptor transport: the child inherits the verified open entry file
+// as fd 3 and an unlinked read-only pre-launch module snapshot as fd 4. A data:
+// URL preload registers ESM hooks that serve the entry from fd 3 and all relative
+// imports (and in-root file URLs) of bound modules from snapshot bytes via
+// positional pread. /dev/fd/<n> is avoided (on macOS it symlinks to a mutable
+// path), and relative imports never fall back to path-based nextResolve/nextLoad.
 const NON_LINUX_BOUND_FD = 3;
+const NON_LINUX_SNAPSHOT_FD = 4;
 const BOUND_URL_ENV = 'PUI_COMPILER_REPORT_BOUND_URL';
 const BOUND_FD_ENV = 'PUI_COMPILER_REPORT_BOUND_FD';
-const BOUND_FORMAT_ENV = 'PUI_COMPILER_REPORT_BOUND_FORMAT';
+const BOUND_KIND_ENV = 'PUI_COMPILER_REPORT_BOUND_KIND';
+const BOUND_ROOT_ENV = 'PUI_COMPILER_REPORT_BOUND_ROOT';
+const BOUND_CALLER_OPTIONS_ENV = 'PUI_COMPILER_REPORT_BOUND_CALLER_OPTIONS';
+
+// Format kinds shared by the snapshot writer and the child loader hook.
+const KIND_MODULE = 0;
+const KIND_COMMONJS = 1;
+const KIND_JSON = 2;
+const KIND_TS_MODULE = 3;
+const KIND_TS_COMMONJS = 4;
+
 const BOUND_HOOKS_SOURCE = `
-export async function resolve(specifier, context, nextResolve) {
-  if (specifier === process.env.${BOUND_URL_ENV}) {
-    return { url: specifier, format: process.env.${BOUND_FORMAT_ENV}, shortCircuit: true };
-  }
-  return nextResolve(specifier, context);
+import fs from 'node:fs';
+import path from 'node:path';
+import { stripTypeScriptTypes } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+let cfg = null;
+
+export function initialize(data) {
+  cfg = data;
 }
-export async function load(url, context, nextLoad) {
-  if (url === process.env.${BOUND_URL_ENV}) {
-    const fs = await import('node:fs');
-    const fd = Number(process.env.${BOUND_FD_ENV});
-    const size = fs.fstatSync(fd).size;
-    const buf = Buffer.alloc(size);
-    let offset = 0;
-    while (offset < size) {
-      const n = fs.readSync(fd, buf, offset, size - offset, offset);
-      if (n === 0) break;
-      offset += n;
+
+function preadExact(fd, position, length) {
+  const out = Buffer.allocUnsafe(length);
+  let done = 0;
+  while (done < length) {
+    const n = fs.readSync(fd, out, done, length - done, position + done);
+    if (n === 0) throw new Error('bound module snapshot read reached unexpected EOF');
+    done += n;
+  }
+  return out;
+}
+
+function moduleResult(bytes, kind) {
+  let source = bytes.toString('utf8');
+  if (kind === 3 || kind === 4) {
+    source = stripTypeScriptTypes(source, { mode: 'strip' });
+    return { format: kind === 3 ? 'module' : 'commonjs', source, shortCircuit: true };
+  }
+  if (kind === 2) return { format: 'json', source, shortCircuit: true };
+  return { format: kind === 1 ? 'commonjs' : 'module', source, shortCircuit: true };
+}
+
+let indexMap = null;
+function getIndex() {
+  if (indexMap !== null) return indexMap;
+  const head = preadExact(cfg.snapshotFd, 0, 8);
+  const count = head.readUInt32LE(0);
+  const tableLen = head.readUInt32LE(4);
+  const table = preadExact(cfg.snapshotFd, 8, tableLen);
+  const map = new Map();
+  let pos = 0;
+  for (let i = 0; i < count; i += 1) {
+    const keyLen = table.readUInt32LE(pos);
+    const key = table.toString('utf8', pos + 4, pos + 4 + keyLen);
+    const offset = table.readUInt32LE(pos + 4 + keyLen);
+    const length = table.readUInt32LE(pos + 8 + keyLen);
+    const kind = table.readUInt32LE(pos + 12 + keyLen);
+    pos += 16 + keyLen;
+    map.set(key, { offset, length, kind });
+  }
+  indexMap = map;
+  return map;
+}
+
+function insideRelKey(absPath) {
+  const rel = path.relative(cfg.root, absPath);
+  if (rel === '' || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
+    return null;
+  }
+  return rel.split(path.sep).join('/');
+}
+
+function fileUrlRelKey(url) {
+  if (typeof url !== 'string' || !url.startsWith('file:')) return null;
+  try {
+    return insideRelKey(fileURLToPath(url));
+  } catch {
+    return null;
+  }
+}
+
+function canonicalUrl(relKey) {
+  return pathToFileURL(path.join(cfg.root, ...relKey.split('/'))).href;
+}
+
+function findSnapshotKey(relKey) {
+  const map = getIndex();
+  if (map.has(relKey)) return relKey;
+  const candidates = [
+    relKey + '.mjs', relKey + '.js', relKey + '.cjs', relKey + '.ts', relKey + '.json',
+    relKey + '/index.mjs', relKey + '/index.js', relKey + '/index.cjs', relKey + '/index.ts',
+  ];
+  for (const candidate of candidates) {
+    if (map.has(candidate)) return candidate;
+  }
+  return null;
+}
+
+export async function resolve(specifier, context, nextResolve) {
+  const spec = typeof specifier === 'string' ? specifier : String(specifier);
+  const parentRel = fileUrlRelKey(context.parentURL);
+  const parentIsBound =
+    context.parentURL === cfg.entryUrl ||
+    (parentRel !== null && getIndex().has(parentRel));
+
+  const isRelative =
+    spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..';
+  let relKey = null;
+  let suffix = '';
+  let mustBind = false;
+
+  if (isRelative && parentIsBound) {
+    // WHATWG URL resolution is pure lexical URL math (no filesystem or realpath);
+    // preserve ?query/#hash so cache-busting imports keep distinct identities.
+    const resolved = new URL(spec, context.parentURL);
+    relKey = insideRelKey(fileURLToPath(resolved));
+    suffix = resolved.search + resolved.hash;
+    mustBind = true;
+  } else if (spec.startsWith('file:')) {
+    const resolved = new URL(spec);
+    relKey = fileUrlRelKey(spec);
+    suffix = resolved.search + resolved.hash;
+    mustBind = relKey !== null;
+  } else if (path.isAbsolute(spec) && parentIsBound) {
+    relKey = insideRelKey(path.resolve(spec));
+    mustBind = true;
+  }
+
+  if (mustBind) {
+    if (relKey === null) {
+      throw new Error('Bound relative import escapes repository root: ' + spec);
     }
-    return {
-      format: process.env.${BOUND_FORMAT_ENV},
-      source: buf.subarray(0, offset).toString('utf8'),
-      shortCircuit: true,
-    };
+    const found = findSnapshotKey(relKey);
+    if (found === null) {
+      const err = new Error('Bound module missing from pre-launch snapshot: ' + spec);
+      err.code = 'ERR_MODULE_NOT_FOUND';
+      throw err;
+    }
+    return { url: canonicalUrl(found) + suffix, shortCircuit: true };
+  }
+  return nextResolve(spec, context);
+}
+
+export async function load(url, context, nextLoad) {
+  if (url === cfg.entryUrl) {
+    const size = fs.fstatSync(cfg.entryFd).size;
+    return moduleResult(preadExact(cfg.entryFd, 0, size), cfg.entryKind);
+  }
+  const relKey = fileUrlRelKey(url);
+  if (relKey !== null) {
+    const entry = getIndex().get(relKey);
+    if (entry !== undefined) {
+      return moduleResult(preadExact(cfg.snapshotFd, entry.offset, entry.length), entry.kind);
+    }
   }
   return nextLoad(url, context);
 }
 `;
 const toDataModuleUrl = (source) =>
   `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
+// Preload runs in the immediate child main thread, hands config to hooks via
+// register data, then removes our --import, --test-isolation and BOUND_* env vars
+// from process.env before any test code runs. The immediate child keeps its
+// already-parsed startup options, while nested node processes spawned by tests
+// inherit only the caller's original environment and never touch fds 3/4.
 const BOUND_PRELOAD_URL = toDataModuleUrl(
-  `import { register } from 'node:module';\nregister(${JSON.stringify(toDataModuleUrl(BOUND_HOOKS_SOURCE))});\n`
+  [
+    "import { register } from 'node:module';",
+    'const cfg = {',
+    '  entryUrl: process.env.' + BOUND_URL_ENV + ',',
+    '  entryFd: Number(process.env.' + BOUND_FD_ENV + '),',
+    '  snapshotFd: ' + NON_LINUX_SNAPSHOT_FD + ',',
+    '  entryKind: Number(process.env.' + BOUND_KIND_ENV + '),',
+    '  root: process.env.' + BOUND_ROOT_ENV + ',',
+    '};',
+    'const callerOptions = process.env.' + BOUND_CALLER_OPTIONS_ENV + ' || ' + "'';",
+    'register(' + JSON.stringify(toDataModuleUrl(BOUND_HOOKS_SOURCE)) + ', { data: cfg });',
+    'for (const key of Object.keys(process.env)) {',
+    "  if (key.startsWith('PUI_COMPILER_REPORT_BOUND_')) delete process.env[key];",
+    '}',
+    'if (callerOptions) process.env.NODE_OPTIONS = callerOptions; else delete process.env.NODE_OPTIONS;',
+  ].join('\n')
 );
+
+let boundSnapshotCounter = 0;
+
+function moduleKindFor(key, data, packageTypeForDir) {
+  const ext = path.posix.extname(key);
+  const dir = path.posix.dirname(key);
+  if (ext === '.mjs') return KIND_MODULE;
+  if (ext === '.cjs') return KIND_COMMONJS;
+  if (ext === '.json') return KIND_JSON;
+  if (ext === '.mts') return KIND_TS_MODULE;
+  if (ext === '.cts') return KIND_TS_COMMONJS;
+  const pkgType = packageTypeForDir(dir);
+  if (ext === '.ts') return pkgType === 'commonjs' ? KIND_TS_COMMONJS : KIND_TS_MODULE;
+  if (pkgType === 'module') return KIND_MODULE;
+  if (pkgType === 'commonjs') return KIND_COMMONJS;
+  return /(^|\n)\s*(?:import|export)\b/.test(data.toString('utf8', 0, 65536))
+    ? KIND_MODULE
+    : KIND_COMMONJS;
+}
+
+/**
+ * Build an unlinked, read-only snapshot descriptor containing every non-symlink
+ * regular file inside rootAbs (excluding node_modules and .git), captured before
+ * any child runs. The child inherits it as fd 4 and never reopens disk paths for
+ * bound modules. The returned fd is O_RDONLY and already unlinked (nlink 0), so
+ * sibling children cannot open or mutate it by name.
+ */
+function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
+  const collected = [];
+  const stack = [''];
+  while (stack.length > 0) {
+    const relDir = stack.pop();
+    const dirAbs = relDir === '' ? rootAbs : path.join(rootAbs, ...relDir.split('/'));
+    const dirents = readdirSync(dirAbs, { withFileTypes: true });
+    for (const ent of dirents) {
+      if (
+        ent.name === 'node_modules' ||
+        ent.name === '.git' ||
+        ent.name.startsWith('.bound-modules-')
+      ) {
+        continue;
+      }
+      const key = relDir === '' ? ent.name : relDir + '/' + ent.name;
+      const absPath = path.join(dirAbs, ent.name);
+      const before = lstatSync(absPath);
+      if (before.isSymbolicLink()) continue;
+      if (before.isDirectory()) {
+        stack.push(key);
+        continue;
+      }
+      if (!before.isFile()) continue;
+      let fd = null;
+      try {
+        fd = openSync(absPath, FILE_OPEN_FLAGS);
+        const opened = fstatSync(fd);
+        if (!opened.isFile() || !sameFileIdentity(before, opened)) continue;
+        collected.push({ key, data: readFileSync(fd) });
+      } catch {
+        // Unopenable or concurrently swapped files stay out of the snapshot; any
+        // import of them fails closed rather than reading from mutable paths.
+      } finally {
+        if (fd !== null) closeSync(fd);
+      }
+    }
+  }
+
+  collected.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const pkgTypes = new Map();
+  for (const item of collected) {
+    if (item.key === 'package.json' || item.key.endsWith('/package.json')) {
+      try {
+        const parsed = JSON.parse(item.data.toString('utf8'));
+        const type =
+          parsed && (parsed.type === 'module' || parsed.type === 'commonjs') ? parsed.type : null;
+        pkgTypes.set(path.posix.dirname(item.key), type);
+      } catch {
+        pkgTypes.set(path.posix.dirname(item.key), null);
+      }
+    }
+  }
+  const packageTypeForDir = (dir) => {
+    let cur = dir === '.' ? '' : dir;
+    while (true) {
+      if (pkgTypes.has(cur)) return pkgTypes.get(cur);
+      if (cur === '') return null;
+      cur = path.posix.dirname(cur);
+      if (cur === '.') cur = '';
+    }
+  };
+
+  const keyBuffers = collected.map((item) => Buffer.from(item.key, 'utf8'));
+  let tableLen = 0;
+  let dataTotal = 0;
+  for (let i = 0; i < collected.length; i += 1) {
+    tableLen += 16 + keyBuffers[i].length;
+    dataTotal += collected[i].data.length;
+  }
+  const dataStart = 8 + tableLen;
+  const image = Buffer.allocUnsafe(dataStart + dataTotal);
+  image.writeUInt32LE(collected.length, 0);
+  image.writeUInt32LE(tableLen, 4);
+  let tablePos = 8;
+  let dataOffset = dataStart;
+  for (let i = 0; i < collected.length; i += 1) {
+    const keyLen = keyBuffers[i].length;
+    const { data } = collected[i];
+    image.writeUInt32LE(keyLen, tablePos);
+    keyBuffers[i].copy(image, tablePos + 4);
+    image.writeUInt32LE(dataOffset, tablePos + 4 + keyLen);
+    image.writeUInt32LE(data.length, tablePos + 8 + keyLen);
+    image.writeUInt32LE(
+      moduleKindFor(collected[i].key, data, packageTypeForDir),
+      tablePos + 12 + keyLen
+    );
+    data.copy(image, dataOffset);
+    tablePos += 16 + keyLen;
+    dataOffset += data.length;
+  }
+
+  boundSnapshotCounter += 1;
+  const tmpPath = path.join(
+    outputDirAbs,
+    `.bound-modules-${process.pid}-${boundSnapshotCounter}.bin`
+  );
+  let writeFd = null;
+  let readFd = null;
+  try {
+    writeFd = openSync(tmpPath, 'w', 0o600);
+    writeFileSync(writeFd, image);
+    closeSync(writeFd);
+    writeFd = null;
+    readFd = openSync(tmpPath, constants.O_RDONLY);
+    unlinkSync(tmpPath);
+    return readFd;
+  } catch (err) {
+    if (writeFd !== null) closeSync(writeFd);
+    if (readFd !== null) closeSync(readFd);
+    rmSync(tmpPath, { force: true });
+    throw err;
+  }
+}
 
 export const USAGE = `Usage: node scripts/test/run-compiler-analysis-report.mjs [options]
    or: corepack pnpm@10.32.1 test:compiler-analysis:report -- [options]
@@ -160,9 +457,13 @@ Immediately before spawning each child, the selected file is re-opened with
 O_NOFOLLOW and verified to be a regular file whose identity did not change. On
 Linux the child receives /proc/<runner-pid>/fd/<fd> (held open until child close)
 rather than the swappable directory entry. On other platforms the verified
-descriptor is inherited as fd 3 and a preloaded ESM hook loads the test entry from
-that descriptor (--test-isolation=none), never reopening the directory entry. A
-symlink replacement after validation cannot execute swapped-in outside code.
+descriptor is inherited as fd 3 and a pre-launch in-root module snapshot as
+unlinked read-only fd 4; a preloaded ESM hook loads the entry from fd 3 and serves
+its relative import graph from snapshot bytes (--test-isolation=none) without
+reopening directory entries. Relative imports outside root or absent from the
+pre-launch snapshot fail closed; bare package specifiers still use Node's package
+resolver. Path or helper-directory symlink replacement after validation/snapshot
+cannot execute swapped-in outside code.
 
 Options:
   --only <path>         Run only this test file (repeatable). Must be an existing
@@ -273,8 +574,9 @@ function sameFileIdentity(left, right) {
  * Returns `{ fd, target }`: the caller owns `fd` and must keep it open until the
  * child has closed and then close it. `target` is passed to `node --test`:
  * `/proc/<this-pid>/fd/<fd>` on Linux (kernel-bound to the open file description
- * across child and grandchild opens), or the absolute path elsewhere (whose bytes
- * runCompilerAnalysisReport supplies from inherited `fd` via its loader hook).
+ * across child and grandchild opens), or the absolute path elsewhere (whose entry
+ * bytes runCompilerAnalysisReport supplies from inherited `fd`, and whose relative
+ * module graph comes from the pre-launch snapshot).
  */
 export function openSelectedTestTarget(
   rootAbs,
@@ -645,6 +947,11 @@ export async function runCompilerAnalysisReport({
   persistReport();
   for (const record of results) persistRecord(record);
 
+  // Captured once before any selected child runs, so neither a later path/ancestor
+  // swap nor a sibling test can redirect relative imports through mutable paths.
+  const snapshotFd =
+    platform === 'linux' ? null : createBoundModuleSnapshotFd(rootAbs, outputDirAbs);
+
   const runOne = async (index) => {
     const record = results[index];
     const outStream = createWriteStream(path.join(outputDirAbs, record.stdoutPath));
@@ -692,12 +999,23 @@ export async function runCompilerAnalysisReport({
       const args = [...NODE_TEST_ARGS, bound.target];
       const options = { cwd: rootAbs, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] };
       if (platform !== 'linux') {
-        // Pass the verified descriptor as child fd 3 and load its bytes through
-        // an in-memory ESM hook with --test-isolation=none (tests run in this
-        // process where fd 3 is open; default process isolation would spawn
-        // grandchildren carrying only fds 0-2). The child never reopens
-        // bound.target for source bytes. Preserve caller NODE_OPTIONS.
-        const format = bound.target.endsWith('.cjs') ? 'commonjs' : 'module';
+        // Pass verified entry as child fd 3 and the unlinked read-only snapshot
+        // as child fd 4, with --test-isolation=none so tests run in this process
+        // where fds 3 and 4 are open (default process isolation spawns
+        // grandchildren carrying only fds 0-2). Preserve caller NODE_OPTIONS.
+        const entryExt = path.posix.extname(bound.target);
+        const entryKind =
+          entryExt === '.cjs'
+            ? KIND_COMMONJS
+            : entryExt === '.json'
+              ? KIND_JSON
+              : entryExt === '.mts'
+                ? KIND_TS_MODULE
+                : entryExt === '.cts'
+                  ? KIND_TS_COMMONJS
+                  : entryExt === '.ts'
+                    ? KIND_TS_MODULE
+                    : KIND_MODULE;
         options.env = {
           ...childEnv,
           NODE_OPTIONS: [
@@ -709,9 +1027,11 @@ export async function runCompilerAnalysisReport({
             .join(' '),
           [BOUND_URL_ENV]: pathToFileURL(bound.target).href,
           [BOUND_FD_ENV]: String(NON_LINUX_BOUND_FD),
-          [BOUND_FORMAT_ENV]: format,
+          [BOUND_KIND_ENV]: String(entryKind),
+          [BOUND_ROOT_ENV]: rootAbs,
+          [BOUND_CALLER_OPTIONS_ENV]: childEnv.NODE_OPTIONS || '',
         };
-        options.stdio = ['ignore', 'pipe', 'pipe', bound.fd];
+        options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
       }
       child = spawnFn(execPath, args, options);
     } catch (err) {
@@ -772,15 +1092,19 @@ export async function runCompilerAnalysisReport({
 
   let nextIndex = 0;
   const workerCount = Math.min(concurrency, results.length);
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      while (nextIndex < results.length) {
-        const index = nextIndex;
-        nextIndex += 1;
-        await runOne(index);
-      }
-    })
-  );
+  try {
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (nextIndex < results.length) {
+          const index = nextIndex;
+          nextIndex += 1;
+          await runOne(index);
+        }
+      })
+    );
+  } finally {
+    if (snapshotFd !== null) closeSync(snapshotFd);
+  }
 
   report.finishedAt = new Date().toISOString();
   report.durationMs = Math.max(0, Math.round(performance.now() - totalStartHr));

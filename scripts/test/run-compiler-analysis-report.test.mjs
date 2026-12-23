@@ -796,19 +796,24 @@ test('non-Linux post-open file swap never reopens the replaced pathname', async 
   assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
 });
 
-test('non-Linux post-open ancestor swap never reopens an outside directory', async (t) => {
+test('non-Linux post-open ancestor swap never reopens outside helpers in relative import graph', async (t) => {
   const base = makeTempDir(t);
   const fakeRoot = path.join(base, 'repo');
   const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
   const movedTestDir = path.join(fakeRoot, 'packages/compiler/test-moved');
   const outsideDir = path.join(base, 'outside-ancestor-swap-dir');
-  mkdirSync(testDirAbs, { recursive: true });
-  mkdirSync(outsideDir, { recursive: true });
+  mkdirSync(path.join(testDirAbs, 'reference/inner'), { recursive: true });
+  mkdirSync(path.join(outsideDir, 'reference/inner'), { recursive: true });
 
-  const targetRel = 'packages/compiler/test/non-linux-ancestor.node-test.mjs';
-  const basename = path.basename(targetRel);
+  const basename = 'non-linux-ancestor.node-test.mjs';
+  const targetRel = `packages/compiler/test/${basename}`;
   const outsideMarker = path.join(outsideDir, 'outside-ancestor-executed.marker');
+  const helperOutsideMarker = path.join(outsideDir, 'outside-helper-executed.marker');
+  const innerOutsideMarker = path.join(outsideDir, 'outside-inner-executed.marker');
   const pinnedMarker = path.join(base, 'non-linux-ancestor-pinned.marker');
+
+  // Outside tree mirrors both the entry and its relative helper chain so a
+  // path-based nextResolve through the swapped ancestor would run them.
   writeFileSync(
     path.join(outsideDir, basename),
     `import { writeFileSync } from 'node:fs';\n` +
@@ -816,14 +821,37 @@ test('non-Linux post-open ancestor swap never reopens an outside directory', asy
       `console.log('OUTSIDE_ANCESTOR_SWAP_EXECUTED');\n`
   );
   writeFileSync(
+    path.join(outsideDir, 'reference/execute.mjs'),
+    `import './inner/value.mjs';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(helperOutsideMarker)}, 'ran');\n` +
+      `console.log('OUTSIDE_HELPER_EXECUTED');\n` +
+      `export const compute = () => 'OUTSIDE_VALUE';\n`
+  );
+  writeFileSync(
+    path.join(outsideDir, 'reference/inner/value.mjs'),
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(innerOutsideMarker)}, 'ran');\n` +
+      `export const base = -1;\n`
+  );
+
+  writeFileSync(path.join(testDirAbs, 'reference/inner/value.mjs'), 'export const base = 42;\n');
+  writeFileSync(
+    path.join(testDirAbs, 'reference/execute.mjs'),
+    `import { base } from './inner/value.mjs';\n` +
+      `export const compute = () => 'pinned:' + base;\n`
+  );
+  writeFileSync(
     path.join(testDirAbs, basename),
     `import test from 'node:test';\n` +
       `import { writeFileSync } from 'node:fs';\n` +
-      `writeFileSync(${JSON.stringify(pinnedMarker)}, 'pinned');\n` +
-      `test('pinned non-Linux ancestor', () => {});\n`
+      `import { compute } from './reference/execute.mjs';\n` +
+      `writeFileSync(${JSON.stringify(pinnedMarker)}, compute());\n` +
+      `test('pinned non-Linux ancestor graph', (t) => { t.assert.equal(compute(), 'pinned:42'); });\n`
   );
 
-  let seenTarget = null;
+  const fdBaseline = process.platform === 'linux' ? readdirSync('/proc/self/fd').length : 0;
+  let seenOpts = null;
   const outDir = path.join(base, 'non-linux-ancestor-out');
   const run = await runCompilerAnalysisReport({
     root: fakeRoot,
@@ -831,8 +859,9 @@ test('non-Linux post-open ancestor swap never reopens an outside directory', asy
     outputDir: outDir,
     platform: 'darwin',
     spawnFn: (exec, args, opts) => {
-      seenTarget = args[args.length - 1];
-      // Replace an ancestor directory with a symlink into outsideDir after open.
+      seenOpts = opts;
+      // Replace an ancestor directory with a symlink into outsideDir after
+      // entry open and snapshot capture, immediately before spawn.
       renameSync(testDirAbs, movedTestDir);
       symlinkSync(outsideDir, testDirAbs, 'dir');
       return spawn(exec, args, opts);
@@ -840,14 +869,27 @@ test('non-Linux post-open ancestor swap never reopens an outside directory', asy
     log: () => {},
   });
 
-  assert.equal(seenTarget, path.join(fakeRoot, targetRel));
   assert.equal(lstatSync(testDirAbs).isSymbolicLink(), true);
   assert.equal(
     existsSync(outsideMarker),
     false,
-    'outside file via swapped ancestor must never run'
+    'outside entry via swapped ancestor must never run'
   );
-  assert.equal(existsSync(pinnedMarker), true, 'held validated inode must execute');
+  assert.equal(
+    existsSync(helperOutsideMarker),
+    false,
+    'relative helper resolved through swapped ancestor must never run outside code'
+  );
+  assert.equal(
+    existsSync(innerOutsideMarker),
+    false,
+    'transitive relative helper must never resolve through swapped ancestor'
+  );
+  assert.equal(
+    existsSync(pinnedMarker) ? readFileSync(pinnedMarker, 'utf8') : null,
+    'pinned:42',
+    'entry must execute pinned relative helper graph'
+  );
   assert.equal(run.exitCode, 0);
   assert.equal(run.report.passed, true);
   assertIsoPair(run.report);
@@ -859,7 +901,250 @@ test('non-Linux post-open ancestor swap never reopens an outside directory', asy
   for (const key of ['stdoutPath', 'stderrPath']) {
     const text = readFileSync(path.join(outDir, record[key]), 'utf8');
     assert.ok(!text.includes('OUTSIDE_ANCESTOR_SWAP_EXECUTED'), text);
+    assert.ok(!text.includes('OUTSIDE_HELPER_EXECUTED'), text);
   }
+  assert.deepEqual(readJson(path.join(outDir, record.resultPath)), record);
+  assert.ok(Array.isArray(seenOpts.stdio) && Number.isInteger(seenOpts.stdio[3]));
+  assert.ok(Number.isInteger(seenOpts.stdio[4]), 'snapshot descriptor passed as stdio[4]');
+  if (process.platform === 'linux') {
+    assert.equal(
+      readdirSync('/proc/self/fd').length,
+      fdBaseline,
+      'runner must not leak snapshot fd'
+    );
+  }
+});
+
+test('non-Linux relative helper directory swapped by a sibling stays bound to pre-launch snapshot', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  const refDirAbs = path.join(testDirAbs, 'reference');
+  const outsideRefDir = path.join(base, 'outside-sibling-ref-dir');
+  mkdirSync(refDirAbs, { recursive: true });
+  mkdirSync(outsideRefDir, { recursive: true });
+
+  const outsideHelperMarker = path.join(base, 'sibling-outside-helper.marker');
+  const bResultMarker = path.join(base, 'b-helper-value.txt');
+  writeFileSync(
+    path.join(outsideRefDir, 'execute.mjs'),
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideHelperMarker)}, 'ran');\n` +
+      `export const value = 'SIBLING_OUTSIDE_HELPER';\n`
+  );
+  writeFileSync(path.join(refDirAbs, 'execute.mjs'), `export const value = 'ORIGINAL_HELPER';\n`);
+
+  const aRel = 'packages/compiler/test/a-helper-swapper.node-test.mjs';
+  const bRel = 'packages/compiler/test/b-helper-victim.node-test.mjs';
+  writeFileSync(
+    path.join(fakeRoot, aRel),
+    `import test from 'node:test';\n` +
+      `import { renameSync, symlinkSync } from 'node:fs';\n` +
+      `test('swap reference helper dir', () => {\n` +
+      `  renameSync(${JSON.stringify(refDirAbs)}, ${JSON.stringify(testDirAbs + '/reference-moved')});\n` +
+      `  symlinkSync(${JSON.stringify(outsideRefDir)}, ${JSON.stringify(refDirAbs)}, 'dir');\n` +
+      `});\n`
+  );
+  writeFileSync(
+    path.join(fakeRoot, bRel),
+    `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `import { value } from './reference/execute.mjs';\n` +
+      `writeFileSync(${JSON.stringify(bResultMarker)}, value);\n` +
+      `test('b uses pinned helper', (t) => { t.assert.equal(value, 'ORIGINAL_HELPER'); });\n`
+  );
+
+  const outDir = path.join(base, 'sibling-swap-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [aRel, bRel],
+    concurrency: 1,
+    outputDir: outDir,
+    platform: 'darwin',
+    log: () => {},
+  });
+
+  assert.equal(lstatSync(refDirAbs).isSymbolicLink(), true);
+  assert.equal(
+    existsSync(outsideHelperMarker),
+    false,
+    'helper swapped by sibling after report start must never execute'
+  );
+  assert.equal(
+    existsSync(bResultMarker) ? readFileSync(bResultMarker, 'utf8') : null,
+    'ORIGINAL_HELPER',
+    'victim must run the pre-launch helper bytes'
+  );
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.report.passed, true);
+  assert.deepEqual(run.report.summary, {
+    selected: 2,
+    pending: 0,
+    running: 0,
+    completed: 2,
+    passed: 2,
+    failed: 0,
+  });
+  for (const record of run.report.results) {
+    assert.equal(record.status, 'passed', record.file);
+    assertIsoPair(record);
+  }
+});
+
+test('non-Linux relative graph serves TypeScript helpers from pre-launch snapshot on ancestor swap', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  const graphDir = path.join(testDirAbs, 'typed-helpers');
+  const movedGraphDir = path.join(testDirAbs, 'typed-helpers-moved');
+  const outsideGraphDir = path.join(base, 'outside-typed-helpers');
+  mkdirSync(graphDir, { recursive: true });
+  mkdirSync(outsideGraphDir, { recursive: true });
+
+  const outsideTsMarker = path.join(base, 'outside-ts-executed.marker');
+  const tsResultMarker = path.join(base, 'ts-graph-result.txt');
+  writeFileSync(
+    path.join(outsideGraphDir, 'typed.ts'),
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideTsMarker)}, 'ran');\n` +
+      `export function compute(): number { return -1; }\n`
+  );
+  writeFileSync(path.join(graphDir, 'base.mjs'), 'export const offset = 2;\n');
+  writeFileSync(
+    path.join(graphDir, 'typed.ts'),
+    `import { offset } from './base.mjs';\n` +
+      `export interface Box { value: number }\n` +
+      `export function compute(): number { const b: Box = { value: 40 }; return b.value + offset; }\n`
+  );
+
+  const rel = 'packages/compiler/test/ts-graph.node-test.mjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `import { compute } from './typed-helpers/typed.ts';\n` +
+      `writeFileSync(${JSON.stringify(tsResultMarker)}, String(compute()));\n` +
+      `test('ts graph pinned', (t) => { t.assert.equal(compute(), 42); });\n`
+  );
+
+  const outDir = path.join(base, 'ts-graph-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: outDir,
+    platform: 'darwin',
+    spawnFn: (exec, args, opts) => {
+      renameSync(graphDir, movedGraphDir);
+      symlinkSync(outsideGraphDir, graphDir, 'dir');
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.equal(existsSync(outsideTsMarker), false, 'outside swapped .ts helper must never execute');
+  assert.equal(existsSync(tsResultMarker) ? readFileSync(tsResultMarker, 'utf8') : null, '42');
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.report.results[0].status, 'passed');
+  assertIsoPair(run.report.results[0]);
+});
+
+test('non-Linux relative module absent from pre-launch snapshot fails closed without disk fallback', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  const lateDir = path.join(testDirAbs, 'late-helpers');
+  mkdirSync(lateDir, { recursive: true });
+
+  const lateMarker = path.join(base, 'late-created-helper.marker');
+  const rel = 'packages/compiler/test/late-import.node-test.mjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    `import test from 'node:test';\n` +
+      `import { runLate } from './late-helpers/new-helper.mjs';\n` +
+      `test('should never load late helper from disk', () => { runLate(); });\n`
+  );
+
+  let seen = false;
+  const outDir = path.join(base, 'late-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: outDir,
+    platform: 'darwin',
+    spawnFn: (exec, args, opts) => {
+      seen = true;
+      // A new regular file appears inside root AFTER snapshot capture. The
+      // runner must fail closed rather than resolve/load it from disk.
+      writeFileSync(
+        path.join(lateDir, 'new-helper.mjs'),
+        `import { writeFileSync } from 'node:fs';\n` +
+          `export function runLate() { writeFileSync(${JSON.stringify(lateMarker)}, 'ran'); }\n`
+      );
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.equal(seen, true);
+  assert.equal(existsSync(lateMarker), false, 'post-snapshot helper must never execute from disk');
+  assert.equal(run.exitCode, 1);
+  assert.equal(run.report.passed, false);
+  const record = run.report.results[0];
+  assert.equal(record.status, 'failed');
+  assert.equal(record.passed, false);
+  assertIsoPair(record);
+});
+
+test('non-Linux relative import with query suffix stays bound to snapshot under directory swap', async (t) => {
+  const base = makeTempDir(t);
+  const fakeRoot = path.join(base, 'repo');
+  const testDirAbs = path.join(fakeRoot, 'packages/compiler/test');
+  const dynDir = path.join(testDirAbs, 'dyn');
+  const movedDynDir = path.join(testDirAbs, 'dyn-moved');
+  const outsideDynDir = path.join(base, 'outside-dyn');
+  mkdirSync(dynDir, { recursive: true });
+  mkdirSync(outsideDynDir, { recursive: true });
+
+  const outsideMarker = path.join(base, 'query-outside.marker');
+  const resultMarker = path.join(base, 'query-result.txt');
+  writeFileSync(path.join(dynDir, 'helper.mjs'), `export const tag = 'SNAP';\n`);
+  writeFileSync(
+    path.join(outsideDynDir, 'helper.mjs'),
+    `import { writeFileSync } from 'node:fs';\n` +
+      `writeFileSync(${JSON.stringify(outsideMarker)}, 'ran');\n` +
+      `export const tag = 'OUTSIDE';\n`
+  );
+
+  const rel = 'packages/compiler/test/query-graph.node-test.mjs';
+  writeFileSync(
+    path.join(fakeRoot, rel),
+    `import test from 'node:test';\n` +
+      `import { writeFileSync } from 'node:fs';\n` +
+      `const a = (await import('./dyn/helper.mjs?r=1')).tag;\n` +
+      `const b = (await import('./dyn/helper.mjs?r=2')).tag;\n` +
+      `writeFileSync(${JSON.stringify(resultMarker)}, a + ':' + b);\n` +
+      `test('query import bound', (t) => { t.assert.equal(a + ':' + b, 'SNAP:SNAP'); });\n`
+  );
+
+  const outDir = path.join(base, 'query-out');
+  const run = await runCompilerAnalysisReport({
+    root: fakeRoot,
+    only: [rel],
+    outputDir: outDir,
+    platform: 'darwin',
+    spawnFn: (exec, args, opts) => {
+      renameSync(dynDir, movedDynDir);
+      symlinkSync(outsideDynDir, dynDir, 'dir');
+      return spawn(exec, args, opts);
+    },
+    log: () => {},
+  });
+
+  assert.equal(existsSync(outsideMarker), false);
+  assert.equal(existsSync(resultMarker) ? readFileSync(resultMarker, 'utf8') : null, 'SNAP:SNAP');
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.report.results[0].status, 'passed');
+  assertIsoPair(run.report.results[0]);
 });
 
 test(
