@@ -21,7 +21,7 @@ for (const family of ['duostrap', 'liquid-glass']) {
       for (const host of ['wc', 'react', 'vue', 'vue2']) {
         expect(() => renderHostIndex(host, [`${family}-select`])).toThrow(/workspace-source-only/);
         const output = renderHostIndex(host, [`${family}-select`], { sourceMode: 'workspace' });
-        expect(output).toContain(`from '@proto.ui/prototypes-${family}/select'`);
+        expect(output).toContain(`from "@proto.ui/prototypes-${family}/select"`);
         for (const part of ['Root', 'Trigger', 'Value', 'Content', 'Item'])
           expect(output).toContain(`select${part}`);
       }

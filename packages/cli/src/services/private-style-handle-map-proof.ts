@@ -1,7 +1,11 @@
 import ts from 'typescript';
 
 import { unwrap } from './ast-utils.js';
-import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
+import {
+  createHookSourceModuleContext,
+  isCoreSpecifier,
+  type HookSourceModule,
+} from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 import type { HookSourceSummaryContext } from './hook-source-summary.js';
 
@@ -106,7 +110,7 @@ export function createPrivateStyleHandleMapProof(
           safe = false;
           return;
         }
-        if (specifier.text === '@proto.ui/core') return;
+        if (isCoreSpecifier(specifier.text)) return;
         const target = modules.resolveModule(module.file, specifier.text);
         if (!target) {
           safe = false;

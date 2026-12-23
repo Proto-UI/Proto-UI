@@ -176,7 +176,6 @@ const flutter = {
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
-    modes: ['transition'],
     callback: 'none',
   },
   material: missing('There is no optical paint reservation binding.'),
@@ -203,11 +202,12 @@ const flutter = {
       'expanded',
       'selected',
       'valueText',
+      'hidden',
       'treeHidden',
     ],
     hostLimits: { busy: 'Flutter Semantics has no busy property.' },
-    metadata: ['role', 'nameFromContent'],
-    metadataValues: { role: ['button'] },
+    metadata: ['role', 'nameFromContent', 'parts', 'relations'],
+    metadataValues: { role: ['button', 'group'] },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {
@@ -215,7 +215,7 @@ const flutter = {
     reservedProps: ['instanceAssociations'],
   },
   preferences: translated('Translate ambient platform preferences to portable values.'),
-  anatomy: missing('There is no ordered role membership binding.'),
+  anatomy: translated('Join an inherited family scope and order its parts by the element tree.'),
   'style-rule': {
     ...translated('Resolve active token contributions into widget styles.'),
     roots: ['element'],

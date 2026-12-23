@@ -1,0 +1,88 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+abstract interface class _EvaluationFamilyRootPart {}
+
+abstract interface class _EvaluationFamilyMemberPart {
+  String get label;
+  void activate();
+}
+
+final class _EvaluationFamilyParts {
+  final root = ProtoParts<_EvaluationFamilyRootPart>();
+  final member = ProtoParts<_EvaluationFamilyMemberPart>();
+}
+
+class Probe extends StatefulWidget {
+  const Probe({super.key});
+
+  @override
+  State<Probe> createState() => ProbeState();
+}
+
+class ProbeState extends State<Probe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final ProbeHandle handle = ProbeHandle._(this);
+  final _evaluationFamily = _EvaluationFamilyParts();
+
+  @override
+  void initState() {
+    super.initState();
+    _evaluationFamily.root.join(context, handle);
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  String _name(double value) {
+    return 'member';
+  }
+
+  ProtoActionDispatch<double> _exercise() {
+    return _actions.runWithParts<double>(() {
+      (_EvaluationFamilyMemberPart,)? pendingEffect;
+      _name(protoNow());
+      final parts = _evaluationFamily.member.ordered;
+      parts.where((part_2) => sameValue(part_2.label, 'x')).toList();
+      parts.indexWhere((part_2) => sameValue(part_2.label, 'x')).toDouble();
+      if (parts.length > 0) {
+        parts.first.label;
+        pendingEffect = (parts.first,);
+      }
+      final operand = protoNow();
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          prepared.activate();
+        });
+      }
+      return operand;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPartScope(
+      parts: _evaluationFamily,
+      child: const SizedBox.shrink(),
+    );
+  }
+}
+
+class ProbeHandle implements _EvaluationFamilyRootPart {
+  ProbeHandle._(this._state);
+
+  final ProbeState _state;
+
+  ProtoActionDispatch<double> exercise() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._exercise();
+  }
+}

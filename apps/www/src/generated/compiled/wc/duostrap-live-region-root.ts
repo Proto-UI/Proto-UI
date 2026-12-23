@@ -84,7 +84,7 @@ class DuostrapLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
+            const $aria = acc_role($renderInputs.politeness) || undefined;
             if ($aria === undefined)
                 this.removeAttribute("role");
             else

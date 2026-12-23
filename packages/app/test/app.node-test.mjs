@@ -340,13 +340,23 @@ export default definePrototype({ name: '${name}', setup(def) { ${body} } });
     'level-owner',
     `def.context.provide(LEVEL, () => ({ label: 'one' })); return view => view.el('div', {}, [view.slot()]);`
   );
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+  const sources = {
     'src/level.ts': `import { createContextKey } from '@proto.ui/core/authoring';
 export const LEVEL = createContextKey<{ label: string }>('level');
 `,
     'src/owner.proto.ts': owner,
     'src/reader.proto.ts': reader,
-  });
+  };
+  const dart = createProject(t, `{ target: 'flutter' }`, sources);
+  assert.ok((await build(await loadProject(dart.root))).ok);
+  const library = sharedFile(dart.root, 'LEVEL');
+  for (const output of ['Owner.dart', 'Reader.dart'])
+    assert.ok(
+      dart.read(`src/generated/${output}`).includes(`import '${library}' as shared;`),
+      output
+    );
+
+  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, sources);
   const project = await loadProject(root);
   const first = await build(project);
   assert.ok(first.ok, JSON.stringify(first.units));

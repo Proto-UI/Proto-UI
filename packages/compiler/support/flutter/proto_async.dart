@@ -4,7 +4,8 @@ library;
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 
 final class ProtoActionFailure implements Exception {
   const ProtoActionFailure(this.reason);
@@ -74,12 +75,42 @@ void _report(Object error, StackTrace stack) => FlutterError.reportError(
   FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'),
 );
 
+typedef _Entry = ({void Function() run, void Function() end});
+
+/// Whether widgets build, or mount for the first time before any frame.
+bool get _building =>
+    SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks ||
+    !WidgetsBinding.instance.isRootWidgetAttached;
+
+final Queue<void Function()> _frameWork = Queue();
+
+/// Runs [work] at the end of the frame, in the order it was asked for.
+void protoAfterFrame(void Function() work) {
+  _frameWork.add(work);
+  WidgetsBinding.instance.addPostFrameCallback((_) => protoFinishFrame());
+}
+
+/// Runs what [protoAfterFrame] still holds. A check that compares parts calls this first, so it sees
+/// them after their own updates.
+void protoFinishFrame() {
+  while (_frameWork.isNotEmpty) {
+    try {
+      _frameWork.removeFirst()();
+    } catch (error, stack) {
+      _report(error, stack);
+    }
+  }
+}
+
 /// Serialize host reentry while the current segment finishes its ordered effects.
 final class ProtoActionDispatcher {
   ProtoActionDispatcher(this.isAlive);
   final bool Function() isAlive;
-  final Queue<({void Function() run, void Function() end})> _queue = Queue();
+  final Queue<_Entry> _queue = Queue();
   bool _running = false;
+  bool _inPlace = false;
+  int _waiting = 0;
   bool _disposed = false;
   List<Object>? _effectErrors;
 
@@ -90,9 +121,56 @@ final class ProtoActionDispatcher {
     bool reportQueuedErrors = true,
   }) {
     if (!alive) return ProtoActionDispatch<T>.ended();
+    if (_waiting > 0 && !_inPlace && _building) {
+      return _afterFrame(body, reportQueuedErrors);
+    }
     if (_running) {
-      final completion = Completer<ProtoActionOutcome<T>>();
-      _queue.add((
+      final (dispatch, entry) = _entry(body, reportQueuedErrors);
+      _queue.add(entry);
+      return dispatch;
+    }
+    _running = true;
+    try {
+      return ProtoActionDispatch<T>.completed(_execute(body));
+    } finally {
+      _drain();
+    }
+  }
+
+  /// [run] for a body that reads or calls other parts. While Flutter builds, they still move and
+  /// none may repaint, so the body waits for the end of the frame. Entries that come after it in
+  /// the same build wait behind it.
+  ProtoActionDispatch<T> runWithParts<T>(T Function() body) =>
+      alive && !_inPlace && _building ? _afterFrame(body, true) : run(body);
+
+  /// Runs [last] now although a frame is in progress: its owner is gone after it.
+  void inPlace(void Function() last) {
+    _inPlace = true;
+    try {
+      last();
+    } finally {
+      _inPlace = false;
+    }
+  }
+
+  ProtoActionDispatch<T> _afterFrame<T>(T Function() body, bool report) {
+    final (dispatch, entry) = _entry(body, report);
+    _waiting++;
+    protoAfterFrame(() {
+      _waiting--;
+      _queue.add(entry);
+      if (_running) return;
+      _running = true;
+      _drain();
+    });
+    return dispatch;
+  }
+
+  (ProtoActionDispatch<T>, _Entry) _entry<T>(T Function() body, bool report) {
+    final completion = Completer<ProtoActionOutcome<T>>();
+    return (
+      ProtoActionDispatch<T>.queued(completion.future),
+      (
         run: () {
           try {
             completion.complete(
@@ -103,31 +181,28 @@ final class ProtoActionDispatcher {
             );
           } catch (error, stack) {
             completion.complete(_actionFailure<T>(error, stack));
-            if (reportQueuedErrors) _report(error, stack);
+            if (report) _report(error, stack);
           }
         },
         end: () => completion.complete(
           const ProtoActionOutcome(ProtoActionStatus.ownerEnded),
         ),
-      ));
-      return ProtoActionDispatch<T>.queued(completion.future);
-    }
-    _running = true;
+      ),
+    );
+  }
+
+  void _drain() {
     try {
-      return ProtoActionDispatch<T>.completed(_execute(body));
-    } finally {
-      try {
-        while (_queue.isNotEmpty) {
-          final next = _queue.removeFirst();
-          if (alive) {
-            next.run();
-          } else {
-            next.end();
-          }
+      while (_queue.isNotEmpty) {
+        final next = _queue.removeFirst();
+        if (alive) {
+          next.run();
+        } else {
+          next.end();
         }
-      } finally {
-        _running = false;
       }
+    } finally {
+      _running = false;
     }
   }
 

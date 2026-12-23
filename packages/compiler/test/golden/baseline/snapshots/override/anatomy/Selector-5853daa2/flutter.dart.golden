@@ -1,0 +1,15 @@
+import 'package:flutter/widgets.dart';
+
+class Selector extends StatefulWidget {
+  const Selector({super.key});
+
+  @override
+  State<Selector> createState() => SelectorState();
+}
+
+class SelectorState extends State<Selector> {
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}

@@ -94,7 +94,7 @@ describe('Accordion facade and complete source-token closure', () => {
           [`${family}-accordion`],
           privateSource ? { sourceMode: 'workspace' } : {}
         );
-        expect(code).toContain(`from '@proto.ui/prototypes-${family}/accordion'`);
+        expect(code).toContain(`from "@proto.ui/prototypes-${family}/accordion"`);
         for (const role of ['Root', 'Item', 'Heading', 'Trigger', 'Content'])
           expect(code).toContain(`accordion${role}`);
       }

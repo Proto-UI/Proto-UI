@@ -1432,6 +1432,53 @@ function createAuthoringOwner(
     }
     return writes;
   }
+  function reportInputRejection(error: unknown): boolean {
+    if (!(error instanceof InputRejection) || !host?.onInputRejection) return false;
+    host.onInputRejection(error);
+    return true;
+  }
+  function initialInputChanges(
+    raw: Readonly<Record<string, unknown>>,
+    resolved?: Readonly<Record<string, unknown>>
+  ): Changes {
+    // Mount recovery may only commit spec-valid typed cells (C-COMPILER-AUTHORING-0001-PROPS):
+    // null and undefined are never values in this surface. Decode omitted raw keys against
+    // the host-resolved snapshot first so valid host values survive, and retry without
+    // resolved when strict inputValue rejects that snapshot (constraint violation or lone
+    // surrogate) so declared defaults or omitted Presence apply. A non-optional field with
+    // no valid fallback throws InputRejection here; onCreated then fails mount strictly
+    // rather than reporting recovery or publishing unrepresentable cells.
+    const writes: Changes = new Map();
+    for (const [name, input] of inputs) {
+      const spec = input.spec;
+      let next: unknown;
+      try {
+        next = inputValue(name, spec, {}, undefined, resolved);
+      } catch (error) {
+        if (!(error instanceof InputRejection)) throw error;
+      }
+      if (next === null || next === undefined) {
+        next = inputValue(name, spec, {}, undefined);
+      }
+      if (next === null || next === undefined) {
+        throw new InputRejection(name, `expected ${spec.type}`);
+      }
+      const nextKind =
+        typeof next === 'object' && next !== null && 'kind' in next ? next.kind : undefined;
+      if (
+        'optional' in spec &&
+        spec.optional &&
+        spec.controlMode === 'fixed-instance' &&
+        nextKind !== (Object.hasOwn(raw, name) ? 'present' : 'omitted')
+      ) {
+        // fixed-instance mode is selected by raw presence at instance creation; an omitted
+        // fallback for a present-at-creation key would silently switch control mode.
+        throw new InputRejection(name, 'mount fallback changes fixed-instance control mode');
+      }
+      writes.set(input.key, next);
+    }
+    return writes;
+  }
   function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
     const next = run.context.tryReadAncestor(key);
     if (!next || !Object.hasOwn(next, 'value'))
@@ -2937,8 +2984,7 @@ function createAuthoringOwner(
       try {
         next = inputChanges(raw, run?.props?.get?.());
       } catch (error) {
-        if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
-        host.onInputRejection(error);
+        if (!reportInputRejection(error)) throw error;
         return;
       }
       observeDelivery(dispatch(() => publish(next, [])));
@@ -2946,7 +2992,25 @@ function createAuthoringOwner(
     def.lifecycle.onCreated((run) => {
       declaring = false;
       runtime = run;
-      const writes = inputChanges(run.props.getRaw(), run.props.get?.());
+      const raw = run.props.getRaw();
+      const resolved = run.props.get?.();
+      let writes: Changes;
+      try {
+        writes = inputChanges(raw, resolved);
+      } catch (error) {
+        if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
+        let fallback: Changes;
+        try {
+          fallback = initialInputChanges(raw, resolved);
+        } catch (fallbackError) {
+          if (fallbackError instanceof InputRejection) throw error;
+          throw fallbackError;
+        }
+        // Report mount delegation only once every prop has a spec-valid typed fallback.
+        // Callback errors and later onCreated phase errors propagate unchanged.
+        reportInputRejection(error);
+        writes = fallback;
+      }
       for (const [field, entry] of consumed)
         writes.set(
           field,

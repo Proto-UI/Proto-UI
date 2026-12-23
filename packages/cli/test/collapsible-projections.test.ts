@@ -12,7 +12,7 @@ describe('Collapsible compiler consumption boundaries', () => {
     (family) => {
       for (const host of ['wc', 'react', 'vue', 'vue2'])
         expect(renderHostIndex(host, [`${family}-collapsible`])).toContain(
-          `from '@proto.ui/prototypes-${family}/collapsible'`
+          `from "@proto.ui/prototypes-${family}/collapsible"`
         );
     }
   );
@@ -25,7 +25,7 @@ describe('Collapsible compiler consumption boundaries', () => {
         );
         expect(
           renderHostIndex(host, [`${family}-collapsible`], { sourceMode: 'workspace' })
-        ).toContain(`from '@proto.ui/prototypes-${family}/collapsible'`);
+        ).toContain(`from "@proto.ui/prototypes-${family}/collapsible"`);
       }
       expect(listComponentChoices().some((item) => item.value === `${family}-collapsible`)).toBe(
         false
