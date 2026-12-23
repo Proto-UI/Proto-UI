@@ -36,6 +36,7 @@ The lint contract defines boundaries, positive/negative examples and criterion r
 - `proto/no-implicit-coercion`
 - `proto/text-api`
 - `proto/pure-derivation`
+- `proto/input-response`
 - `proto/no-capability-assertion`
 - `proto/persistent-capture-state`
 - `proto/composite-value-semantics`
@@ -50,7 +51,7 @@ Upstream still owns completing and verifying every required official and registe
 
 Version the language, rules and compiler separately. A published rule-set change that narrows accepted source is breaking and carries migration notes. Implementing an already legal capability improves coverage without redefining the source language. Correcting detection of an existing violation retains that distinction and records newly surfaced diagnostics.
 
-The current rule set is `0.4.0-draft.3` (compiler `0.4.0-frontend.3`). Each draft below narrowed the language. Migrate as follows:
+The current compiler reports rule set `0.4.0` and compiler version `0.4.0`. The `proto/input-response` rule reports the EFFECTS criterion `C-COMPILER-FOUNDATION-0001-EFFECTS` for input-deadline responses. The table below preserves the historical `draft.2` and `draft.3` migration notes recording when each narrowing was introduced:
 
 | Rule set | Rule | Before | After |
 | --- | --- | --- | --- |
