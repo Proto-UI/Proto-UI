@@ -1204,8 +1204,20 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       return undefined;
     };
     // Geometry selectors and child enum inputs need a finite range for every returned value.
+    // A behavior without parameters has one range: every cycle through it was rejected above.
+    const ranges = new Map<string, ReadonlySet<string> | undefined>();
     const choiceKeys = (id: string): ReadonlySet<string> | undefined => {
       function keysOfBehavior(
+        fnId: string,
+        params: ReadonlyMap<string, ReadonlySet<string>>,
+        active: ReadonlySet<string>
+      ): ReadonlySet<string> | undefined {
+        if (fns.get(fnId)?.params.length) return readRange(fnId, params, active);
+        if (!ranges.has(fnId)) ranges.set(fnId, readRange(fnId, params, active));
+        return ranges.get(fnId);
+      }
+
+      function readRange(
         fnId: string,
         params: ReadonlyMap<string, ReadonlySet<string>>,
         active: ReadonlySet<string>
@@ -1234,9 +1246,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             else if (stmt.kind === 'if' || stmt.kind === 'match') {
               const arms =
                 stmt.kind === 'if' ? [stmt.then, stmt.else] : stmt.cases.map((arm) => arm.body);
-              const ends = arms.map((arm) => keysOfStmts(arm, current));
-              if (!ends.length || ends.includes(undefined)) return undefined;
-              if (!ends.includes(true)) return false;
+              if (!arms.length) return undefined;
+              let completes = false;
+              for (const arm of arms) {
+                const armCompletes = keysOfStmts(arm, current);
+                if (armCompletes === undefined) return undefined;
+                completes ||= armCompletes;
+              }
+              if (!completes) return false;
             } else return undefined;
           }
           return true;
