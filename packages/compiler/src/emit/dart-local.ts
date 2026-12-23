@@ -14,6 +14,7 @@ import {
   componentBodies,
   type CommitEffect,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type ComponentBody,
@@ -27,7 +28,6 @@ import {
 import {
   affectedObservers,
   liveStorage,
-  trivialPureValue,
   type BehaviorFacts,
   type BodyAnalysis,
   type LoweredUnit,

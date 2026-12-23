@@ -10,6 +10,7 @@ import { canonicalSpanFileName, sourceTextsFromProgram } from './sourcemap.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
+import { emitTargetSync, emitTargetWithSourceMap, hasTargetSourceMap } from './target-dispatch.ts';
 
 const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F] [--sourcemap] [--json]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
 const VALUE_FLAGS = new Set([
@@ -21,21 +22,6 @@ const VALUE_FLAGS = new Set([
   '--name',
   '--out',
 ]);
-const EMITTERS = {
-  react: 'emitReact',
-  gpui: 'emitGpui',
-  vue2: 'emitVue2',
-  vue3: 'emitVue3',
-  'web-components': 'emitWebComponents',
-  flutter: 'emitFlutter',
-};
-const SOURCEMAP_EMITTERS = {
-  react: 'emitReactWithSourceMap',
-  gpui: 'emitGpuiWithSourceMap',
-  vue2: 'emitVue2WithSourceMap',
-  vue3: 'emitVue3WithSourceMap',
-  'web-components': 'emitWebComponentsWithSourceMap',
-};
 
 async function writeAtomicOutputs(outputs) {
   const token = randomUUID();
@@ -159,7 +145,7 @@ export async function runCompileCli(args, io = process) {
       throw new Error('--trusted-host-types requires a TS target.');
     if (options['minimum-react'] !== undefined && options.target !== 'react')
       throw new Error('--minimum-react requires the react target.');
-    if (options.sourcemap && !Object.hasOwn(SOURCEMAP_EMITTERS, options.target))
+    if (options.sourcemap && !hasTargetSourceMap(options.target))
       throw new Error(`--sourcemap is not supported for target ${options.target}.`);
     if (options.bindings !== undefined) {
       let doc;
@@ -215,12 +201,11 @@ export async function runCompileCli(args, io = process) {
       return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
     }
 
-    const targetMod = await import(`./targets/${options.target}.ts`);
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
     let code;
     let artifact;
     if (options.sourcemap) {
-      artifact = targetMod[SOURCEMAP_EMITTERS[options.target]](result.component, {
+      artifact = emitTargetWithSourceMap(options.target, result.component, {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
@@ -229,7 +214,7 @@ export async function runCompileCli(args, io = process) {
       });
       code = artifact.code;
     } else {
-      code = targetMod[EMITTERS[options.target]](result.component, {
+      code = emitTargetSync(options.target, result.component, {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],

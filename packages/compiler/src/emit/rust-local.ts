@@ -5,6 +5,7 @@
 import {
   componentBodies,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type CapabilityUse,
@@ -18,7 +19,6 @@ import {
 } from '../ir.ts';
 import {
   affectedObservers,
-  trivialPureValue,
   type BodyAnalysis,
   type ContextRequirement,
   type LoweredUnit,

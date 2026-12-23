@@ -1,7 +1,11 @@
 /** Compiler-owned target emission dispatch and generic target error descriptors. */
+import { createRequire } from 'node:module';
 import type { ComponentIR, ProtoTarget } from './ir.ts';
+import type { EmittedArtifact } from './sourcemap.ts';
 import type { ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
+
+const require = createRequire(import.meta.url);
 
 /** Per-target inputs needed to print one checked component. */
 export interface TargetEmitOptions {
@@ -22,7 +26,14 @@ export interface TargetErrorDescriptor {
   readonly message: string;
 }
 
+interface TargetModuleExports {
+  readonly [exportName: string]: (component: ComponentIR, options?: unknown) => unknown;
+}
+
 interface TargetEmitBinding {
+  readonly emitName: string;
+  readonly sourceMapEmitName?: string;
+  readonly loadSync: () => TargetModuleExports;
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
   /** Loads the target's declaration-module printer, when the target prints declaration modules. */
   readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
@@ -31,9 +42,13 @@ interface TargetEmitBinding {
 // Static imports cannot be used here: per-target lazy-load timing is a preserved contract.
 // Loading this module (or the app compile path) must load zero target printers, and emitting
 // one target must load only that target's printer. The runtime-selected key indexes this
-// single target binding table rather than component or prototype names.
+// single target binding table rather than component or prototype names. Every specifier
+// below is a literal per-target closure so module graphs stay statically enumerable.
 const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
   react: {
+    emitName: 'emitReact',
+    sourceMapEmitName: 'emitReactWithSourceMap',
+    loadSync: () => require('./targets/react.ts'),
     emit: async (component, { bindings, minimumReact, shared, trustedHostTypes }) =>
       (await import('./targets/react.ts')).emitReact(component, {
         bindings: bindings.react,
@@ -44,12 +59,18 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
   },
   gpui: {
+    emitName: 'emitGpui',
+    sourceMapEmitName: 'emitGpuiWithSourceMap',
+    loadSync: () => require('./targets/gpui.ts'),
     emit: async (component, { bindings }) =>
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
       }),
   },
   vue2: {
+    emitName: 'emitVue2',
+    sourceMapEmitName: 'emitVue2WithSourceMap',
+    loadSync: () => require('./targets/vue2.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/vue2.ts')).emitVue2(component, {
         bindings: bindings.vue2,
@@ -59,6 +80,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
   },
   vue3: {
+    emitName: 'emitVue3',
+    sourceMapEmitName: 'emitVue3WithSourceMap',
+    loadSync: () => require('./targets/vue3.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/vue3.ts')).emitVue3(component, {
         bindings: bindings.vue3,
@@ -68,6 +92,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
   },
   'web-components': {
+    emitName: 'emitWebComponents',
+    sourceMapEmitName: 'emitWebComponentsWithSourceMap',
+    loadSync: () => require('./targets/web-components.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/web-components.ts')).emitWebComponents(component, {
         bindings: bindings['web-components'],
@@ -78,6 +105,8 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
   },
   flutter: {
+    emitName: 'emitFlutter',
+    loadSync: () => require('./targets/flutter.ts'),
     emit: async (component, { bindings, shared }) =>
       (await import('./targets/flutter.ts')).emitFlutter(component, {
         bindings: bindings.flutter,
@@ -101,6 +130,34 @@ export async function loadTargetDeclarationEmitter(
   target: ProtoTarget
 ): Promise<((component: ComponentIR, id: string) => string) | undefined> {
   return TARGET_EMIT_BINDINGS[target].loadDeclaration?.();
+}
+
+/** Emit one checked component synchronously through `target`'s own code emitter. */
+export function emitTargetSync(
+  target: ProtoTarget,
+  component: ComponentIR,
+  options: Readonly<Record<string, unknown>>
+): string {
+  const entry = TARGET_EMIT_BINDINGS[target];
+  return entry.loadSync()[entry.emitName](component, options) as string;
+}
+
+/** Return true when `target` provides a sourcemap emitter. */
+export function hasTargetSourceMap(target: ProtoTarget): boolean {
+  return TARGET_EMIT_BINDINGS[target].sourceMapEmitName !== undefined;
+}
+
+/** Emit one checked component with Source Map v3 and origin metadata synchronously. */
+export function emitTargetWithSourceMap(
+  target: ProtoTarget,
+  component: ComponentIR,
+  options: Readonly<Record<string, unknown>>
+): EmittedArtifact {
+  const entry = TARGET_EMIT_BINDINGS[target];
+  if (!entry.sourceMapEmitName) {
+    throw new Error(`--sourcemap is not supported for target ${target}.`);
+  }
+  return entry.loadSync()[entry.sourceMapEmitName](component, options) as EmittedArtifact;
 }
 
 /** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */

@@ -3,10 +3,7 @@ import rootProto, {
   asTextareaRoot as asTextareaRootProto,
   type TextareaRootHookResult,
 } from './root.proto';
-import {
-  setupTextareaRoot,
-  type TextareaRootSetupOptions,
-} from '../field/textarea-legacy.proto';
+import { setupTextareaRoot, type TextareaRootSetupOptions } from '../field/textarea-setup';
 import type {
   TextareaChangeDetail,
   TextareaCompositionDetail,

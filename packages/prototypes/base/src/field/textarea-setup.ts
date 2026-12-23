@@ -1,15 +1,11 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
+import type { DefHandle, PrototypeModuleDeclaration, RunHandle } from '@proto.ui/core';
 import { createControlledEditReport } from '../field/controlled-edit-report';
 import { asAccessible, asFocusable, asTextControl, asControlLabel } from '@proto.ui/hooks';
 import { asOptionalFieldControl } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
 import type { FieldControlReport } from '../field/types';
 import { declareTextControl } from '@proto.ui/module-text-control';
-import type {
-  TextareaRootAsHookContract,
-  TextareaRootExposes,
-  TextareaRootProps,
-} from '../textarea/types';
+import type { TextareaRootExposes, TextareaRootProps } from '../textarea/types';
 
 type LegacyTextareaValueChangeDetail = Readonly<{
   value: string;
@@ -358,26 +354,11 @@ export function setupTextareaRoot(
   return () => null;
 }
 
-export const asTextareaRoot = defineAsHook<
-  TextareaRootProps,
-  TextareaRootExposes,
-  TextareaRootAsHookContract
->({
-  name: 'as-textarea-root',
-  modules: [
-    declareTextControl({
-      content: 'plain-text',
-      lineMode: 'multiline',
-      engine: 'host',
-    }),
-  ],
-  setup: setupTextareaRoot,
-});
-
-const textareaRoot = definePrototype({
-  name: 'base-textarea-root',
-  modules: asTextareaRoot.modules,
-  setup: setupTextareaRoot,
-});
-
-export default textareaRoot;
+/** Multiline text-control module declarations shared by Field composition. */
+export const textareaRootModules: readonly PrototypeModuleDeclaration[] = Object.freeze([
+  declareTextControl({
+    content: 'plain-text',
+    lineMode: 'multiline',
+    engine: 'host',
+  }),
+]);

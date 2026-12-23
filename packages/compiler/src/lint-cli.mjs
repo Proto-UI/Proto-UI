@@ -10,6 +10,7 @@ import {
   PROTO_TARGETS,
 } from './frontend.ts';
 import { canonicalSpanFileName } from './sourcemap.ts';
+import { emitTargetSync } from './target-dispatch.ts';
 
 const require = createRequire(import.meta.url);
 
@@ -21,14 +22,6 @@ function loadTargetLowering() {
     targetLowering = {
       produceComponentIR: require('./producer.ts').produceComponentIR,
       ComponentIRDiagnostic: require('./targets/validate.ts').ComponentIRDiagnostic,
-      emitters: {
-        react: require('./targets/react.ts').emitReact,
-        gpui: require('./targets/gpui.ts').emitGpui,
-        vue2: require('./targets/vue2.ts').emitVue2,
-        vue3: require('./targets/vue3.ts').emitVue3,
-        'web-components': require('./targets/web-components.ts').emitWebComponents,
-        flutter: require('./targets/flutter.ts').emitFlutter,
-      },
     };
   }
   return targetLowering;
@@ -133,7 +126,7 @@ function analyzeTargetAdmission(program, base, target, rootNames) {
   const entries = prototypeEntries(program, rootNames);
   if (entries.length === 0) return base;
 
-  const { produceComponentIR, ComponentIRDiagnostic, emitters } = loadTargetLowering();
+  const { produceComponentIR, ComponentIRDiagnostic } = loadTargetLowering();
   const cwd = program.getCurrentDirectory();
   const targetCompilable = new Map(PROTO_TARGETS.map((t) => [t, true]));
   const targetDiagnostics = new Map(PROTO_TARGETS.map((t) => [t, []]));
@@ -172,7 +165,7 @@ function analyzeTargetAdmission(program, base, target, rootNames) {
     }
     for (const t of PROTO_TARGETS) {
       try {
-        emitters[t](produced.component, {});
+        emitTargetSync(t, produced.component, {});
       } catch (error) {
         targetCompilable.set(t, false);
         targetDiagnostics

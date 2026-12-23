@@ -15,7 +15,7 @@ import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
-import { nativeButtonModule } from '../src/hosts/web-components.ts';
+import { nativeButtonLocalBinding } from '../src/hosts/web-components.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 
@@ -333,12 +333,22 @@ test('the shared local-only proof emits framework-native state with numeric and 
   }
 });
 
+function lowerNativeButton(unit, publicName) {
+  const spec = nativeButtonLocalBinding(unit);
+  return spec
+    ? lowerLocalModule(unit, spec.bind, {
+        ...(publicName === undefined ? {} : { publicName }),
+        localName: spec.localName,
+      })
+    : undefined;
+}
+
 test('a checked local button cannot fall back to the custom element text emitter', () => {
   const ir = localCounter();
   for (const name of [ir.name, 'RenamedButton', 'queueMicrotask']) {
     const renamed = { ...ir, name, source: { ...ir.source, file: 'other-entry.ts' } };
     const unit = analyzeComponent(renamed, 'web-components');
-    const file = nativeButtonModule(unit);
+    const file = lowerNativeButton(unit);
     assert.ok(file);
     const visit = (node) => {
       assert.equal(node.pos, -1);
@@ -350,7 +360,7 @@ test('a checked local button cannot fall back to the custom element text emitter
     assert.equal(generated, printFile(file));
     assert.doesNotMatch(generated, /@proto\.ui\/compiler\/support/);
   }
-  assert.equal(nativeButtonModule(analyzeComponent(readonlyInputs(), 'web-components')), undefined);
+  assert.equal(lowerNativeButton(analyzeComponent(readonlyInputs(), 'web-components')), undefined);
 });
 
 test('a single native module compiler accepts interchangeable React and Vue host bindings', () => {
