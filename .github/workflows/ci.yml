@@ -201,6 +201,14 @@ jobs:
         id: proposal
         run: node scripts/ci/check-pr-base-and-reverts.mjs --verify-merge
 
+      - name: Test protected ledger auto-close guard
+        run: node --test scripts/ci/test/ledger-closing-guard.test.mjs
+
+      - name: Reject protected ledger closing keywords in PR text and commits
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ledger-closing-guard.mjs --pr-event
+
       - name: Check internal docs debt baseline monotonicity
         env:
           PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
