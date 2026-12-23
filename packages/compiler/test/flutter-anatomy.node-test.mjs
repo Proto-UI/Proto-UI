@@ -489,7 +489,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
         "asAccessible().role('group'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
       ),
       /does not implement accessible input orientation/,
-      'def.state.define',
+      'asAccessible()',
     ],
     // Without a handler, a warning stops the compile.
     [
@@ -497,7 +497,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
         "asAccessible().role('tablist'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
       ),
       /flutter compiles this part without its accessible orientation/,
-      'def.state.define',
+      'asAccessible()',
     ],
     [...role("__other: 'string'"), /Duplicate role member/, '__other'],
     [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
