@@ -52,6 +52,7 @@ export interface RustFlowTaskHost {
   fnIndex: number;
   writtenFields: readonly { index: number; type: ValueType }[];
   nextSegId(): number;
+  externParams(externId: string): readonly ValueType[];
   complete(value?: Expr): Expr;
   fail(failure: Expr): Expr;
   awaiting(
@@ -81,6 +82,8 @@ export interface RustFlowContext extends RustEnv {
 }
 
 export interface RustFlowHost {
+  /** Declared type of a field, a signal's payload. */
+  typeOf(id: string): ValueType;
   /** Storage write of a field, to native storage or to its staged value. */
   write(field: string, value: Expr): Expr;
   /** Publication of a successful commit of these fields, then its delivered effects. */
@@ -210,12 +213,19 @@ export function finishBlock(stmts: Stmt[], tail?: Expr): Block {
   return { stmts, tail };
 }
 
+export interface RustFnInfo {
+  phase: string;
+  params: readonly ValueType[];
+}
+
 export function rustFlow(
   types: RustTypes,
   x: RustExprs,
   host: RustFlowHost,
   facts: BehaviorFacts,
-  fn: (id: string) => { phase: string; type: ValueType }
+  fn: (id: string) => RustFnInfo,
+  /** Result type of the behavior. */
+  result: ValueType
 ) {
   const outcome = (mode: FlowMode, value: Expr | undefined, failed = false): Expr => {
     if (mode === 'pure') return value ?? { kind: 'tuple', items: [] };
@@ -307,15 +317,18 @@ export function rustFlow(
   /** One committed effect, after its publication; a guarded one only when its slot was filled. */
   const effect = (e: CommitEffect, ctx: RustFlowContext): Stmt[] => {
     const deliver = (effectCtx: RustFlowContext): Stmt[] => {
-      if (e.kind === 'emit') return [host.emit(e.target, x.own(x.expr(e.value, effectCtx, true)))];
+      if (e.kind === 'emit')
+        return [
+          host.emit(e.target, x.own(x.expr(e.value, effectCtx, true), host.typeOf(e.target))),
+        ];
       if (e.effect === 'start' && host.startTask) {
         const argStmts: Stmt[] = [];
-        const argPaths: Expr[] = e.args.map((arg) => {
+        const argPaths: Expr[] = e.args.map((arg, i) => {
           const name = `start_arg_${++ctx.seq.n}`;
           argStmts.push({
             kind: 'let',
             pat: rIdent(name),
-            init: x.own(x.expr(arg, effectCtx, true)),
+            init: x.own(x.expr(arg, effectCtx, true), fn(e.fn).params[i]!),
           });
           return rPath(name);
         });
@@ -459,11 +472,7 @@ export function rustFlow(
           const name = `local_${++ctx.seq.n}`;
           const disc = x.discriminant(s.value, ctx);
           const v = x.expr(s.value, ctx, true);
-          // A text-literal value read as text is its text.
-          const init =
-            s.binding.type === 'text' && types.data(v.t)?.kind === 'text-literal'
-              ? rCall('String::from', [{ kind: 'method', on: v.e, name: 'as_str', args: [] }])
-              : x.own(v);
+          const init = x.own(v, s.binding.type);
           ctx.out.push({ kind: 'let', pat: rIdent(name), type: types.type(s.binding.type), init });
           locals.set(s.binding.id, { e: rPath(name), t: s.binding.type, owned: true });
           const discs = ctx.discriminants as Map<string, RustPath>;
@@ -484,7 +493,8 @@ export function rustFlow(
             init: rPath('None'),
           });
         } else if (s.kind === 'prepare') {
-          const values = s.values.map((v) => x.own(x.expr(v, ctx, true)));
+          const { operands } = ctx.slots.get(s.slot)!;
+          const values = s.values.map((v, i) => x.own(x.expr(v, ctx, true), operands[i]!));
           ctx.out.push(
             exprStmt({
               kind: 'binary',
@@ -497,7 +507,7 @@ export function rustFlow(
           scopeExits.get(s.label)?.push(fork(ctx, []));
           ctx.out.push(exprStmt({ kind: 'break', label: ctx.labels.get(s.label)! }));
         } else if (s.kind === 'set') {
-          const val = x.own(x.expr(s.value, ctx, true));
+          const val = x.own(x.expr(s.value, ctx, true), host.typeOf(s.target));
           const constrained = host.fieldConstraints?.(s.target);
           if (constrained) {
             const tmp = `__pui_checked_${++ctx.seq.n}`;
@@ -539,7 +549,7 @@ export function rustFlow(
         } else if (s.kind === 'fail') {
           ctx.out.push(returnStmt(outcome(ctx.mode, host.failure(s.reason, s.source), true)));
         } else if (s.kind === 'return') {
-          const value = s.value ? x.own(x.expr(s.value, ctx, true)) : undefined;
+          const value = s.value ? x.own(x.expr(s.value, ctx, true), result) : undefined;
           ctx.out.push(returnStmt(outcome(ctx.mode, value)));
         } else {
           throw new Error(`${s.kind} statements are not admitted to Rust lowering`);
@@ -734,7 +744,7 @@ export function rustFlow(
                   ctx.out.push({
                     kind: 'let',
                     pat: rIdent(name),
-                    init: x.own(x.expr(a, ctx, true)),
+                    init: x.own(x.expr(a, ctx, true), task.externParams(s.extern)[k]!),
                   });
                   return rPath(name);
                 });
@@ -752,7 +762,7 @@ export function rustFlow(
                         cap: { kind: 'local', id, type: local.t },
                         varName: `carry_${++ctx.seq.n}`,
                         borrowed: !local.owned,
-                        init: x.own(local),
+                        init: x.own(local, local.t),
                       },
                     ];
                   }
@@ -827,13 +837,13 @@ export function rustFlow(
                 const resolved = join.captures.map((cap): Expr => {
                   if (cap.kind === 'slot') return rPath(ctx.slots.get(cap.id)!.name);
                   const local = ctx.locals.get(cap.id)!;
-                  if (local.owned) return x.own(local);
+                  if (local.owned) return x.own(local, local.t);
                   const name = `join_arg_${++ctx.seq.n}`;
                   ctx.out.push({
                     kind: 'let',
                     pat: rIdent(name),
                     type: captureType(cap),
-                    init: x.own(local),
+                    init: x.own(local, local.t),
                   });
                   return rPath(name);
                 });

@@ -28,9 +28,7 @@ mod __pui_generated {
     }
 
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct TaskBranchesData1 {
-        _p: (),
-    }
+    pub struct TaskBranchesData1;
 
     impl TaskBranchesData1 {
         pub const fn as_str(&self) -> &'static str {
@@ -561,7 +559,7 @@ mod __pui_generated {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             match &aw_3 {
                 TaskBranchesData3::Case0(arm_1) => {
-                    pending_0.write(arm_1.error);
+                    pending_0.write(String::from(arm_1.error.as_str()));
                     let local_2: f64 = cap_0;
                     let mut changed = false;
                     if let Some(next) = pending_0.finish() {
