@@ -474,6 +474,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/focus-entry-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
