@@ -546,12 +546,18 @@ mod places {
         let scope = list.read_with(cx, |list, _| list.child_scope());
         let scope = row_part::ContextScope::default().with_anatomy(scope.anatomy());
         let rows = ["a", "b", "c"].map(|label| {
-            let props = row_part::RowProps { label: label.into() };
-            cx.update(|app| row_part::Row::mount(props, &scope, app)).ok().unwrap()
+            let props = row_part::RowProps {
+                label: label.into(),
+            };
+            cx.update(|app| row_part::Row::mount(props, &scope, app))
+                .ok()
+                .unwrap()
         });
         let (shown, view) = (Shown::default(), list.clone());
         let content = shown.clone();
-        list.update(cx, |list, cx| list.set_content(move |_, _| content.draw(), cx));
+        list.update(cx, |list, cx| {
+            list.set_content(move |_, _| content.draw(), cx)
+        });
         shown.set(&[&rows[0], &rows[1]]);
         cx.add_window(|_, _| Surface(vec![view.into()]));
         cx.run_until_parked();
@@ -576,7 +582,9 @@ mod places {
     }
 
     #[gpui::test]
-    fn a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press(cx: &mut TestAppContext) {
+    fn a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press(
+        cx: &mut TestAppContext,
+    ) {
         use generated_gpui_consumer::ordered_parts::button_row::{
             ButtonRow, ButtonRowProps, ContextScope as ButtonScope,
         };
@@ -585,8 +593,14 @@ mod places {
         let scope = list.read_with(cx, |list, _| list.child_scope());
         let a = new_row(cx, "a", &within(&scope));
         let scope = ButtonScope::default().with_anatomy(scope.anatomy());
-        let props = |disabled| ButtonRowProps { label: "b".into(), disabled };
-        let b = cx.update(|app| ButtonRow::mount(props(false), &scope, app)).ok().unwrap();
+        let props = |disabled| ButtonRowProps {
+            label: "b".into(),
+            disabled,
+        };
+        let b = cx
+            .update(|app| ButtonRow::mount(props(false), &scope, app))
+            .ok()
+            .unwrap();
         let rows = (a.clone(), b.clone());
         shown.show(move || {
             let button = div().size(px(40.)).child(plain(&rows.1));
@@ -602,10 +616,16 @@ mod places {
         let presses = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().presses());
 
         let noticed = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().noticed());
+        ui.update(|window, _| window.activate_window());
+        ui.run_until_parked();
         assert_eq!(noticed(ui), -1.);
         ui.update(|window, app| window.focus_next(app));
         ui.run_until_parked();
-        assert_eq!(noticed(ui), 0., "focus alone draws the frame that the observer waits for");
+        assert_eq!(
+            noticed(ui),
+            0.,
+            "focus alone draws the frame that the observer waits for"
+        );
 
         ui.simulate_mouse_down(at, MouseButton::Left, Modifiers::default());
         set(ui, true);
