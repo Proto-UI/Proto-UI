@@ -2,14 +2,14 @@ id: T-COMPILER-FOUNDATION-0001
 type: test
 title: Independent conformance cases for the new Proto compiler
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线尚未执行各自的完整用例清单，保持 missing； active 路线只记录其 notes 指明的子集。保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。
+    这些期望来自新合同，不来自旧实现或 Adapter 快照。所列必需实现路线尚未执行各自的完整用例清单，保持 missing； active 路线只记录其 notes 指明的子集。保留独立 case 和 missing 记录以指导实现，不把文档或历史通过当作运行成功。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below stay missing because none has executed its full case list; an active route records only the subset its notes name. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success.
+    Expectations derive from the new contract rather than old implementation or Adapter snapshots. The required implementation routes below stay missing because none has executed its full case list; an active route records only the subset its notes name. Addressable cases and missing records guide implementation without treating documentation or historical passes as execution success. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Source-defined cases for language, lowering, transaction traces, owned async, Context and five native-source targets.
@@ -830,4 +830,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Add real Web consumers for public listener exceptions, verifying native error channels alongside preserved commit, return values, remaining delivery and queued reentry.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, language, foundation, conformance, transaction, async, context]
