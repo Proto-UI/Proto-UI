@@ -36,7 +36,9 @@ type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Assert<T extends true> = T;
 type Surface<T> = {
-  [K in keyof T as T[K] extends Prototype<any, any> ? K : never]: readonly [ExposeOf<T[K]>];
+  -readonly [K in keyof T as T[K] extends Prototype<any, any> ? K : never]: readonly [
+    ExposeOf<T[K]>,
+  ];
 };
 type f0fieldsetSurface = Assert<Equal<Surface<typeof f0fieldset>, Surface<typeof basefieldset>>>;
 // @ts-expect-error canonical Base prop domain is retained

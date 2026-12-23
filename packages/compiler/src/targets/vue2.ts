@@ -11,7 +11,7 @@ import { vue2LocalBinding } from '../hosts/vue.ts';
 
 export type { EmitVueOptions, EmitVueSourceMapOptions };
 
-/** Emit an ordinary TypeScript module of Vue 2.6 Options API components from Structured HIR v6. */
+/** Emit an ordinary TypeScript module of Vue 2.6 Options API components from Structured HIR (IR_VERSION). */
 export function emitVue2(authored: ComponentIR, options: EmitVueOptions = {}): string {
   return emitVue(authored, vue2LocalBinding, options);
 }

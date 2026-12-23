@@ -1,5 +1,5 @@
 /**
- * Direct TypeScript AST -> Structured HIR (version 6) producer.
+ * Direct TypeScript AST -> Structured HIR (IR_VERSION) producer.
  * Shares frontend analysis, authoring-symbol resolution, and capability metadata.
  */
 import path from 'node:path';
@@ -57,6 +57,7 @@ import {
 import {
   INPUT_EVENTS,
   inputFields,
+  IR_VERSION,
   isHtmlTag,
   lookupDataType,
   numberBits,
@@ -5360,7 +5361,7 @@ export function produceComponentIR(
     const rootName =
       entry.publicName ?? (exportName === 'default' ? defaultComponentName(filePath) : exportName);
     const component: IR.ComponentIR = {
-      version: 6,
+      version: IR_VERSION,
       ...prod.compilePrototype(pm, rootName),
       ...(prod.families.length ? { families: prod.families } : {}),
       types: prod.types,

@@ -100,6 +100,7 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
+        'base/fieldset/root',
       ],
     },
   },
