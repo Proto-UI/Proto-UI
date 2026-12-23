@@ -2,9 +2,10 @@
 import type { ComponentIR, ProtoTarget } from './ir.ts';
 import type { ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
+import type { EmitWarningOptions } from './targets/validate.ts';
 
 /** Per-target inputs needed to print one checked component. */
-export interface TargetEmitOptions {
+export interface TargetEmitOptions extends EmitWarningOptions {
   /** Validated per-target extern binding tables. */
   readonly bindings: ExternBindingDocument;
   /** Minimum React release floor, forwarded only to the React target when present. */
@@ -36,9 +37,10 @@ interface TargetEmitBinding {
 // single target binding table rather than component or prototype names.
 const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
   react: {
-    emit: async (component, { bindings, minimumReact, shared, trustedHostTypes }) =>
+    emit: async (component, { bindings, minimumReact, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/react.ts')).emitReact(component, {
         bindings: bindings.react,
+        onWarning,
         shared,
         trustedHostTypes,
         ...(minimumReact === undefined ? {} : { minimumReact }),
@@ -46,9 +48,10 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
   },
   gpui: {
-    emit: async (component, { bindings }) =>
+    emit: async (component, { bindings, onWarning }) =>
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
+        onWarning,
       }),
     missingGenerator: Object.freeze({
       code: 'generator',
@@ -58,27 +61,30 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     }),
   },
   vue2: {
-    emit: async (component, { bindings, shared, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue2.ts')).emitVue2(component, {
         bindings: bindings.vue2,
+        onWarning,
         shared,
         trustedHostTypes,
       }),
     loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
   },
   vue3: {
-    emit: async (component, { bindings, shared, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue3.ts')).emitVue3(component, {
         bindings: bindings.vue3,
+        onWarning,
         shared,
         trustedHostTypes,
       }),
     loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
   },
   'web-components': {
-    emit: async (component, { bindings, shared, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/web-components.ts')).emitWebComponents(component, {
         bindings: bindings['web-components'],
+        onWarning,
         shared,
         trustedHostTypes,
       }),
@@ -86,9 +92,10 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
   },
   flutter: {
-    emit: async (component, { bindings, shared }) =>
+    emit: async (component, { bindings, shared, onWarning }) =>
       (await import('./targets/flutter.ts')).emitFlutter(component, {
         bindings: bindings.flutter,
+        onWarning,
         shared,
       }),
     loadDeclaration: async () => (await import('./targets/flutter.ts')).emitFlutterDeclaration,

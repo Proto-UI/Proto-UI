@@ -14,7 +14,7 @@ const official = (id) =>
   path.join(root, 'packages/prototypes', `${id.replace('/', '/src/')}.proto.ts`);
 
 /** Libraries of `[name, file, exportName]` parts and of the declarations they share. */
-function compile(parts, { sources = {}, share = true } = {}) {
+function compile(parts, { sources = {}, share = true, onWarning } = {}) {
   const program = createProtoProgram({
     rootNames: [...new Set(parts.map(([, file]) => file))],
     project: path.join(root, 'tsconfig.json'),
@@ -33,7 +33,10 @@ function compile(parts, { sources = {}, share = true } = {}) {
       files[file] = text;
       shared.set(id, file);
     }
-    files[`${publicName.toLowerCase()}.dart`] = emitFlutter(result.component, { shared });
+    files[`${publicName.toLowerCase()}.dart`] = emitFlutter(result.component, {
+      shared,
+      onWarning,
+    });
   }
   return files;
 }
@@ -473,6 +476,29 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
   ];
   for (const [source, message, at] of [
     [part(relation), /claims none here/, 'asAccessible()'],
+    // Only a tab list and a tab panel do without these facts.
+    [
+      part(
+        "asAccessible().role('group'); asAccessible().relation('labelledBy', { target: 'title' });"
+      ),
+      /has no labelledBy relation/,
+      'asAccessible()',
+    ],
+    [
+      part(
+        "asAccessible().role('group'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
+      ),
+      /does not implement accessible input orientation/,
+      'def.state.define',
+    ],
+    // Without a handler, a warning stops the compile.
+    [
+      part(
+        "asAccessible().role('tablist'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
+      ),
+      /flutter compiles this part without its accessible orientation/,
+      'def.state.define',
+    ],
     [...role("__other: 'string'"), /Duplicate role member/, '__other'],
     [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
     [
@@ -570,32 +596,18 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
 });
 
 test('the official Tabs share one tab stop and move by arrow keys in the SDK', async (t) => {
-  // Flutter has no counterpart for these two facts, so the list and the content run without them.
-  const part = (id, from) => {
-    const file = official(`base/tabs/${id}`);
-    const text = readFileSync(file, 'utf8');
-    assert.equal(text.split(from).length, 2, `${id} states ${from}`);
-    return [file.replace(id, `__${id}_probe`), text.replace(from, '')];
-  };
-  const list = part('list', "    accessible.state('orientation', orientation);\n");
-  const content = part(
-    'content',
-    `    accessible.relation('labelledBy', {
-      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
-    });
-`
-  );
+  const warnings = [];
   const run = project(
     t,
     'tabs',
     compile(
       [
         ['TabsRoot', official('base/tabs/root')],
-        ['TabsList', list[0]],
+        ['TabsList', official('base/tabs/list')],
         ['TabsTrigger', official('base/tabs/trigger')],
-        ['TabsContent', content[0]],
+        ['TabsContent', official('base/tabs/content')],
       ],
-      { sources: Object.fromEntries([list, content]) }
+      { onWarning: (warning) => warnings.push(warning) }
     ),
     `
 void main() {
@@ -610,13 +622,18 @@ void main() {
     inside.dispose();
   });
 
-  Widget tabs({bool loop = false, bool button = false}) => WidgetsApp(
+  Widget tabs({
+    bool loop = false,
+    bool button = false,
+    String orientation = 'horizontal',
+  }) => WidgetsApp(
     color: const Color(0xFF000000),
     builder: (_, __) => Column(
       children: [
         Focus(focusNode: before, child: const Text('before')),
         TabsRoot(
           defaultValue: 'b',
+          orientation: orientation,
           child: Column(
             children: [
               TabsList(
@@ -694,6 +711,14 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowLeft);
     expect(focused(tester), 'b');
   });
+  testWidgets('arrow keys follow the orientation of the root', (tester) async {
+    await start(tester, tabs(orientation: 'vertical'));
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focused(tester), 'd');
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focused(tester), 'b');
+  });
   testWidgets('a looping list wraps around', (tester) async {
     await start(tester, tabs(loop: true));
     tester.state<TabsListState>(find.byType(TabsList)).handle.focusLast();
@@ -722,6 +747,25 @@ void main() {
   });
 }
 `
+  );
+  assert.deepEqual(
+    warnings.map(({ code, category, severity, source, message }) => [
+      code,
+      category,
+      severity,
+      path.basename(source.file),
+      message.replace(/^\S+ /, ''),
+    ]),
+    [
+      ['list', 'orientation', 'property'],
+      ['content', 'labelledBy', 'relation'],
+    ].map(([part, fact, kind]) => [
+      'host-unexpressed',
+      'host-limit',
+      'warning',
+      `${part}.proto.ts`,
+      `flutter compiles this part without its accessible ${fact}. Flutter Semantics has no ${fact} ${kind}.`,
+    ])
   );
   if (!run) return;
   assert.deepEqual(run.mutant('_group != null && _group!._stop != this', 'false'), [

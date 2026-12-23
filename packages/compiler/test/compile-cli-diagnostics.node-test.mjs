@@ -65,3 +65,52 @@ test('compile CLI reports a target diagnostic at the UTF-16 position in its impo
 test('compile CLI resolves target diagnostic spans in a uniquely named external helper', (t) => {
   assertEmitterDiagnosticLocation(fixture(t, '../shared/helper.ts'));
 });
+
+test('compile reports a fact that Flutter cannot express as a located warning', (t) => {
+  const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-cli-warning-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(
+    path.join(cwd, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  const entry = path.join(cwd, 'views.proto.ts');
+  writeFileSync(
+    entry,
+    `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'views', setup(def) {
+  const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
+  const accessible = asAccessible();
+  accessible.role('tablist');
+  accessible.state('orientation', orientation);
+  return view => view.el('div', {}, [view.slot()]);
+}});
+`
+  );
+  const run = (command, ...args) =>
+    spawnSync(process.execPath, [cli, command, entry, ...args], { cwd, encoding: 'utf8' });
+  const text = run('compile', '--target', 'flutter');
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /^class Views /m);
+  assert.equal(
+    text.stderr,
+    `${entry}:6:3: warning [host-unexpressed] (host-limit) flutter compiles this part without its accessible orientation. Flutter Semantics has no orientation property.\n`
+  );
+  const { diagnostics } = JSON.parse(run('compile', '--target', 'flutter', '--json').stdout);
+  assert.deepEqual(
+    diagnostics.map(({ code, severity, location }) => [code, severity, location.line]),
+    [['host-unexpressed', 'warning', 6]]
+  );
+  assert.equal(run('compile', '--target', 'react').stderr, '');
+
+  const lint = JSON.parse(run('lint', '--target', 'flutter', '--json').stdout);
+  assert.equal(lint.targets.flutter.compilable, true);
+  assert.deepEqual(
+    lint.diagnostics.map(({ code, category, severity, location }) => [
+      code,
+      category,
+      severity,
+      location.line,
+    ]),
+    [['host-unexpressed', 'host-limit', 'warning', 6]]
+  );
+});

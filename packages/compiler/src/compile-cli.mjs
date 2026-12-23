@@ -217,6 +217,8 @@ export async function runCompileCli(args, io = process) {
 
     const targetMod = await import(`./targets/${options.target}.ts`);
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
+    const warnings = [];
+    const onWarning = (warning) => warnings.push(targetDiagnostic(warning, program, cwd));
     let code;
     let artifact;
     if (options.sourcemap) {
@@ -224,6 +226,7 @@ export async function runCompileCli(args, io = process) {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
+        onWarning,
         file: options.out ? path.basename(options.out) : undefined,
         sources: sourceTextsFromProgram(program, cwd),
       });
@@ -233,8 +236,12 @@ export async function runCompileCli(args, io = process) {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
+        onWarning,
       });
     }
+
+    const reported = warnings.length ? { diagnostics: warnings } : {};
+    if (!options.json) for (const warning of warnings) io.stderr.write(diagnosticLine(warning));
 
     if (!options.out) {
       if (options.json) {
@@ -244,6 +251,7 @@ export async function runCompileCli(args, io = process) {
               status: 'ok',
               target: options.target,
               code,
+              ...reported,
               ...(artifact ? { sourceMap: artifact.sourceMap, origins: artifact.origins } : {}),
             },
             null,
@@ -293,6 +301,7 @@ export async function runCompileCli(args, io = process) {
             status: 'ok',
             target: options.target,
             out: dest,
+            ...reported,
             ...(mapDest ? { mapOut: mapDest, originsCount: artifact.origins.length } : {}),
           },
           null,
@@ -313,40 +322,13 @@ export async function runCompileCli(args, io = process) {
       return 64;
     }
     if (err instanceof ComponentIRDiagnostic) {
-      const span = err.source;
-      const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
-      const located =
-        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
-      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
-      const message =
-        located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
+      const diagnostic = targetDiagnostic(err, program, cwd);
       if (options.json) {
         io.stderr.write(
-          `${JSON.stringify(
-            {
-              status: 'error',
-              diagnostics: [
-                {
-                  code: err.code,
-                  category: err.category,
-                  severity:
-                    err.category === 'source-invalid' || err.category === 'invalid-ir'
-                      ? 'error'
-                      : 'info',
-                  message,
-                  ...(located ? { location: located } : {}),
-                  ...(span ? { span } : {}),
-                  ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
-                },
-              ],
-            },
-            null,
-            2
-          )}\n`
+          `${JSON.stringify({ status: 'error', diagnostics: [diagnostic] }, null, 2)}\n`
         );
       } else {
-        const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
-        io.stderr.write(`${at}[${err.code}] (${err.category}) ${message}\n`);
+        io.stderr.write(diagnosticLine(diagnostic));
         if (err.category === 'extern-unbound' && err.bindings.length) {
           io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
         }
@@ -370,6 +352,34 @@ export async function runCompileCli(args, io = process) {
     }
     return 1;
   }
+}
+
+function targetDiagnostic(err, program, cwd) {
+  const span = err.source;
+  const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
+  const located =
+    span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
+  const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+  return {
+    code: err.code,
+    category: err.category,
+    severity:
+      err.severity === 'warning'
+        ? 'warning'
+        : err.category === 'source-invalid' || err.category === 'invalid-ir'
+          ? 'error'
+          : 'info',
+    message:
+      located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message,
+    ...(located ? { location: located } : {}),
+    ...(span ? { span } : {}),
+    ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
+  };
+}
+
+function diagnosticLine({ code, category, severity, message, location: at }) {
+  const where = at ? `${at.file}:${at.line}:${at.column}: ` : '';
+  return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
 }
 
 /**

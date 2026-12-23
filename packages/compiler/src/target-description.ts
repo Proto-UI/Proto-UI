@@ -198,6 +198,18 @@ const flutter = {
       busy: 'Flutter Semantics has no busy property.',
       orientation: 'Flutter Semantics has no orientation property.',
     },
+    unexpressed: [
+      {
+        role: 'tablist',
+        input: 'orientation',
+        reason: 'Flutter Semantics has no orientation property.',
+      },
+      {
+        role: 'tabpanel',
+        relation: 'labelledBy',
+        reason: 'Flutter Semantics has no labelledBy relation.',
+      },
+    ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: { role: ['button', 'group', 'tab', 'tablist', 'tabpanel'] },
   },

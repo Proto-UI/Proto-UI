@@ -6,7 +6,7 @@ import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
-import { reject } from './validate.ts';
+import { reject, type EmitWarningOptions } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
@@ -16,11 +16,11 @@ import {
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
-export type WebComponentsEmitOptions = TsEmitOptions;
+export type WebComponentsEmitOptions = TsEmitOptions & EmitWarningOptions;
 export type WebComponentsSourceMapOptions = WebComponentsEmitOptions & SourceMapEmitOptions;
 
 function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmitOptions) {
-  const unit = analyzeComponent(authored, 'web-components');
+  const unit = analyzeComponent(authored, 'web-components', options.onWarning);
   const localButton = nativeButtonModule(unit, options.componentName);
   if (localButton) return localButton;
   const blocker = webComponentsBlocker(unit);

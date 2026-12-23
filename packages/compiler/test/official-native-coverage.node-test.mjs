@@ -53,7 +53,7 @@ const targets = {
     ],
   },
   flutter: {
-    emit: emitFlutter,
+    emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...both,
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
@@ -82,6 +82,19 @@ const targets = {
       'base/fieldset/description',
       'base/fieldset/legend',
       'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/tabs/trigger`),
+    ],
+    warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content labelledBy`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+        (library) => `${library}/tabs/list orientation`
+      ),
     ],
   },
 };
@@ -162,13 +175,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
   assert.ok(
     tabs.relations.some((r) => r.kind === 'contains' && r.parent === 'root' && r.child === 'list')
   );
-  for (const [target, { emit, compiles, rejects }] of Object.entries({ ...targets, ...webTargets }))
+  for (const [target, { emit, compiles, warns, rejects }] of Object.entries({
+    ...targets,
+    ...webTargets,
+  }))
     await t.test(target, (t) => {
       const modules = new Map();
       const rejected = {};
+      const warned = [];
       for (const [id, component] of components) {
         try {
-          const code = emit(component);
+          const code = emit(component, ({ message }) =>
+            warned.push(`${id} ${message.match(/accessible (\w+)/)[1]}`)
+          );
           assert.ok(code.length > 0, id);
           modules.set(id, code);
         } catch (error) {
@@ -181,6 +200,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       t.diagnostic(`${modules.size} of ${components.size} parts`);
       if (compiles) {
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
+        assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         return;
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();

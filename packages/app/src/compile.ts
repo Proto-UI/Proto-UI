@@ -35,6 +35,8 @@ export function exitStatus(kinds: Iterable<FailureKind | undefined>): 0 | 1 | 2 
 export interface UnitDiagnostic {
   code: string;
   category: string;
+  /** Set on a diagnostic that does not stop the unit. */
+  severity?: 'warning';
   message: string;
   /** One-based position in an absolute source file. */
   location?: { file: string; line: number; column: number };
@@ -65,6 +67,8 @@ export type Compilation = {
       name: string;
       text: string;
       boundExterns?: string[];
+      /** What the target accepts but cannot express. */
+      warnings?: UnitDiagnostic[];
       /** Modules this one imports for its Context keys and anatomy families. */
       shared?: SharedModule[];
     }
@@ -126,6 +130,48 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
     ...(at ? { location: { file: at.file, line: at.line, column: at.column } } : {}),
     ...(diagnostic.callChain?.length ? { callChain: [...diagnostic.callChain] } : {}),
     ...(diagnostic.capabilityKey ? { capabilityKey: diagnostic.capabilityKey } : {}),
+  };
+}
+
+/** Locate a target's diagnostic in the project's sources. */
+function fromTarget(
+  project: Project,
+  program: ReturnType<typeof createProtoProgram> | undefined,
+  error: ComponentIRDiagnostic
+): UnitDiagnostic {
+  const span = error.source;
+  const spanFile = span?.file;
+  const files =
+    spanFile && program
+      ? program.getSourceFiles().filter((file) => {
+          const relative = path.relative(project.root, file.fileName);
+          const recorded =
+            relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+              ? relative.split(path.sep).join('/')
+              : path.basename(file.fileName);
+          return recorded === spanFile;
+        })
+      : [];
+  const [sourceFile, ...other] = files;
+  const located =
+    span && sourceFile && other.length === 0
+      ? locationOf(sourceFile, span.start, span.end - span.start)
+      : undefined;
+  // The class prefixes its message with the span in offsets. Replace it only when the
+  // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
+  const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+  return {
+    code: error.code,
+    category: error.category,
+    ...(error.severity === 'warning' ? { severity: error.severity } : {}),
+    message:
+      located && error.message.startsWith(prefix)
+        ? error.message.slice(prefix.length)
+        : error.message,
+    ...(located
+      ? { location: { file: located.file, line: located.line, column: located.column } }
+      : {}),
+    ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
   };
 }
 
@@ -196,10 +242,12 @@ export async function compileUnit(
     }
     const component = result.component;
     const shared = await sharedModules(project, unit.target, component, result.declarations);
+    const warnings: UnitDiagnostic[] = [];
     const text = await emitTargetComponent(unit.target, component, {
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
+      onWarning: (warning) => warnings.push(fromTarget(project, program, warning)),
       shared: new Map(
         [...shared].map(([id, { name }]) => [
           id,
@@ -223,6 +271,7 @@ export async function compileUnit(
       name: component.name,
       text,
       boundExterns,
+      warnings,
       shared: [...shared.values()],
     };
   } catch (error) {
@@ -242,27 +291,6 @@ export async function compileUnit(
       };
     }
     if (error instanceof ComponentIRDiagnostic) {
-      const span = error.source;
-      const spanFile = span?.file;
-      const files =
-        spanFile && program
-          ? program.getSourceFiles().filter((file) => {
-              const relative = path.relative(project.root, file.fileName);
-              const recorded =
-                relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-                  ? relative.split(path.sep).join('/')
-                  : path.basename(file.fileName);
-              return recorded === spanFile;
-            })
-          : [];
-      const [sourceFile, ...other] = files;
-      const located =
-        span && sourceFile && other.length === 0
-          ? locationOf(sourceFile, span.start, span.end - span.start)
-          : undefined;
-      // The class prefixes its message with the span in offsets. Replace it only when the
-      // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
-      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const unavailable =
         error.category === 'compiler-missing' ||
         error.category === 'extern-unbound' ||
@@ -271,20 +299,7 @@ export async function compileUnit(
         ...paths,
         ok: false,
         failure: unavailable ? 'unavailable' : 'compile',
-        diagnostics: [
-          {
-            code: error.code,
-            category: error.category,
-            message:
-              located && error.message.startsWith(prefix)
-                ? error.message.slice(prefix.length)
-                : error.message,
-            ...(located
-              ? { location: { file: located.file, line: located.line, column: located.column } }
-              : {}),
-            ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
-          },
-        ],
+        diagnostics: [fromTarget(project, program, error)],
       };
     }
     const diagnostic = targetErrorDescriptor(unit.target, error);

@@ -1,6 +1,7 @@
 import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
+import { HOST_UNEXPRESSED } from '../diagnostic-catalog.ts';
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import {
   AUTHORING_ACCESSIBLE_ROLES,
@@ -49,6 +50,7 @@ export type DiagnosticCategory =
   | 'invalid-ir'
   | 'source-invalid'
   | 'backend-missing'
+  | 'host-limit'
   | 'compiler-missing';
 export type DiagnosticCode = string;
 export interface ValidateOptions {
@@ -71,6 +73,7 @@ const DIAGNOSTIC_CATEGORIES: Readonly<Record<string, DiagnosticCategory>> = {
   'host-name': 'backend-missing',
   'host-lowering': 'backend-missing',
   'child-parent-topology': 'backend-missing',
+  [HOST_UNEXPRESSED.code]: HOST_UNEXPRESSED.category,
 };
 
 export class ComponentIRDiagnostic extends Error {
@@ -78,6 +81,7 @@ export class ComponentIRDiagnostic extends Error {
   readonly category: DiagnosticCategory;
   readonly source?: SourceSpan;
   readonly bindings: readonly string[];
+  readonly severity: 'error' | 'warning';
 
   constructor(
     code: DiagnosticCode,
@@ -92,7 +96,16 @@ export class ComponentIRDiagnostic extends Error {
     this.category = category;
     this.source = source;
     this.bindings = bindings;
+    this.severity = code === HOST_UNEXPRESSED.code ? HOST_UNEXPRESSED.severity : 'error';
   }
+}
+
+export interface EmitWarningOptions {
+  /**
+   * Receives a warning about each fact that the target accepts but cannot express. Without a
+   * handler the first warning is thrown, so a caller that cannot show it gets no output.
+   */
+  readonly onWarning?: ((warning: ComponentIRDiagnostic) => void) | undefined;
 }
 
 export function reject(...args: ConstructorParameters<typeof ComponentIRDiagnostic>): never {

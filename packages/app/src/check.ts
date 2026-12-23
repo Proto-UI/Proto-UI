@@ -63,7 +63,10 @@ export async function check(project: Project, options: CheckOptions = {}): Promi
         trustedHostTypes: unit.trustedHostTypes,
         output: output ?? (previous ? path.join(project.outDir, previous.file) : null),
         status: failure?.reason ?? failure?.failure ?? 'fresh',
-        diagnostics: [...(failure?.diagnostics ?? [])],
+        diagnostics: [
+          ...(failure?.diagnostics ?? []),
+          ...(result.ok ? (result.warnings ?? []) : []),
+        ],
       };
       if (result.ok && options.audit) {
         const { auditUnit } = await import('./audit.ts');
