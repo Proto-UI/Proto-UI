@@ -58,6 +58,7 @@ const AXIS = `
 const PRESENCE = `
   const shown = def.state.define<boolean>('shown', { initialize: () => true });
   def.expose.action('hide', def.action('hide', run => run.set(shown, false)));
+  def.expose.action('show', def.action('show', run => run.set(shown, true)));
   def.view.presence({ mode: 'transition', present: shown, duration: count,
     onSample: def.action<[PresenceSample], void>('phase', (run, s) => run.emit(log, s.phase)) });`;
 
@@ -147,6 +148,53 @@ test('a view input that nothing draws still commits after its state changes', as
         assert.deepEqual(await inputTraces(browser, target, ['Panel'], { [name]: module }, trace), {
           [name]: expected,
         });
+      });
+});
+
+/** Writes a value and undoes it in one batch. React then renders nothing new and does not commit. */
+async function undo({ name }) {
+  const { createElement, createRoot, flushSync, StrictMode, Panel } = window.consumer;
+  const host = document.body.appendChild(document.createElement('main'));
+  const steps = [];
+  let panel;
+  const ref = (value) => (panel = value ?? panel);
+  const view = createElement(Panel, { ref, onLogged: (text) => steps.push(text) });
+  const strict = name.endsWith('strict');
+  flushSync(() => createRoot(host).render(strict ? createElement(StrictMode, null, view) : view));
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  await wait(100);
+  steps.length = 0;
+  const batch = (...actions) => flushSync(() => actions.forEach((action) => panel[action]()));
+  const root = host.querySelector('div');
+  if (name.startsWith('axis')) {
+    batch('lock', 'unlock');
+    Object.assign(root.style, { width: '100px', height: '20px' });
+    root.setPointerCapture = root.releasePointerCapture = () => {};
+    const at = { clientX: 10, clientY: 10, pointerId: 1, isPrimary: true, bubbles: true };
+    for (const type of ['pointerdown', 'pointerup']) root.dispatchEvent(new PointerEvent(type, at));
+  } else {
+    batch('hide');
+    if (name.startsWith('undone')) batch('show', 'hide');
+  }
+  await wait(150);
+  return [...steps, root.textContent];
+}
+
+test('a React view does not wait for a commit after a write that is undone', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const cases = {
+    exit: [PRESENCE, ['unmounting', 'absent', '']],
+    'undone exit': [PRESENCE, ['unmounting', 'absent', '']],
+    'axis drag': [AXIS, ['start', 'end', 'content']],
+  };
+  for (const [kind, [body, expected]] of Object.entries(cases))
+    for (const mode of ['plain', 'strict'])
+      await t.test(`${kind} ${mode}`, async () => {
+        const name = `${kind} ${mode}`;
+        const modules = { [name]: emitters.react(panel(body)) };
+        const seen = await inputTraces(browser, 'react', ['Panel'], modules, undo);
+        assert.deepEqual(seen[name], expected);
       });
 });
 
