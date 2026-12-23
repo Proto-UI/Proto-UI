@@ -213,7 +213,7 @@ class LevelReader extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         styleProjection: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_2, "styleProjection"))

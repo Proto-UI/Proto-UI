@@ -45,7 +45,10 @@ test('PR merge verification binds direct and stacked checkouts to the event and 
   const guard = fileURLToPath(new URL('../check-pr-base-and-reverts.mjs', import.meta.url));
   const event = join(r.root, '.git', 'event.json');
   const output = join(r.root, '.git', 'output');
-  function check(commit, { tip = head, stack, labels = [], sha = commit, target = { sha: base } } = {}) {
+  function check(
+    commit,
+    { tip = head, stack, labels = [], sha = commit, target = { sha: base } } = {}
+  ) {
     r.git('switch', '--detach', '-q', commit);
     writeFileSync(output, '');
     writeFileSync(
@@ -55,8 +58,12 @@ test('PR merge verification binds direct and stacked checkouts to the event and 
     return spawnSync(process.execPath, [guard, '--verify-merge'], {
       cwd: r.root,
       env: {
-        ...process.env, GITHUB_EVENT_PATH: event, GITHUB_SHA: sha, PR_GUARD_CWD: r.root,
-        GITHUB_REPOSITORY: 'owner/project', GITHUB_OUTPUT: output,
+        ...process.env,
+        GITHUB_EVENT_PATH: event,
+        GITHUB_SHA: sha,
+        PR_GUARD_CWD: r.root,
+        GITHUB_REPOSITORY: 'owner/project',
+        GITHUB_OUTPUT: output,
       },
       encoding: 'utf8',
     });
@@ -97,19 +104,55 @@ test('PR merge verification binds direct and stacked checkouts to the event and 
   const target = { sha: base, ref: 'feature/parent', repo: { full_name: 'owner/project' } };
   const branch = `refs/remotes/origin/${target.ref}`;
   const proposal = merge(root, advanced);
-  const combine = (tip) => r.git('commit-tree', r.git('merge-tree', '--write-tree', proposal, tip),
-    '-p', proposal, '-p', tip, '-m', 'updated proposal');
+  const combine = (tip) =>
+    r.git(
+      'commit-tree',
+      r.git('merge-tree', '--write-tree', proposal, tip),
+      '-p',
+      proposal,
+      '-p',
+      tip,
+      '-m',
+      'updated proposal'
+    );
   const updated = combine(head);
   assert.equal(check(updated, { stack, target, labels }).status, 2);
   r.git('update-ref', branch, advanced);
   assert.equal(check(updated, { stack, target }).status, 0);
   assert.equal(readFileSync(output, 'utf8'), `target_sha=${advanced}\n`);
   assert.equal(check(updated, { stack, target: { ...target, sha: otherRoot } }).status, 2);
-  assert.equal(check(updated, { stack, target: { ...target, repo: { full_name: 'other/project' } } }).status, 2);
+  assert.equal(
+    check(updated, { stack, target: { ...target, repo: { full_name: 'other/project' } } }).status,
+    2
+  );
   assert.equal(check(combine(revert), { stack, target, tip: revert }).status, 1);
   assert.equal(readFileSync(output, 'utf8'), '');
   r.git('update-ref', branch, head);
   assert.equal(check(updated, { stack, target, labels }).status, 2);
+
+  // The target moved while GitHub built the merge, and may have moved again since.
+  const main = { ...target, ref: 'main' };
+  const onAdvanced = (tip) =>
+    r.git(
+      'commit-tree',
+      r.git('merge-tree', '--write-tree', advanced, tip),
+      '-p',
+      advanced,
+      '-p',
+      tip,
+      '-m',
+      'direct proposal'
+    );
+  const later = r.git('commit-tree', `${advanced}^{tree}`, '-p', advanced, '-m', 'later target');
+  for (const fetched of [advanced, later]) {
+    r.git('update-ref', 'refs/remotes/origin/main', fetched);
+    assert.equal(check(onAdvanced(head), { target: main }).status, 0);
+    assert.equal(readFileSync(output, 'utf8'), `target_sha=${advanced}\n`);
+  }
+  assert.equal(check(onAdvanced(revert), { target: main, tip: revert }).status, 1);
+  assert.equal(check(onAdvanced(head), { target: { ...main, sha: later } }).status, 2);
+  r.git('update-ref', 'refs/remotes/origin/main', base);
+  assert.equal(check(onAdvanced(head), { target: main }).status, 2);
 });
 
 test('a child keeps independent parent changes and flags a restored target blob', (t) => {

@@ -4,6 +4,7 @@ import {
   createHookSourceModuleContext,
   type HookSourceModule as Module,
   type HookSourceSymbol as SymbolRef,
+  isCoreSpecifier,
 } from './hook-source-module.js';
 import { createHookSourceMetadataCreationGuard } from './hook-source-metadata-creation.js';
 
@@ -1280,8 +1281,7 @@ function createHookSourceSummaryContextInternal(
         if (element.name.text !== name) continue;
         const imported = (element.propertyName ?? element.name).text;
         if (
-          (statement.moduleSpecifier.text === '@proto.ui/core' ||
-            statement.moduleSpecifier.text === '@proto.ui/core/authoring') &&
+          isCoreSpecifier(statement.moduleSpecifier.text) &&
           (imported === 'tw' || imported === 'defineAsHook')
         )
           continue;
@@ -1589,8 +1589,7 @@ function createHookSourceSummaryContextInternal(
       clause.isTypeOnly ||
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteralLike(statement.moduleSpecifier) ||
-      (statement.moduleSpecifier.text !== '@proto.ui/core' &&
-        statement.moduleSpecifier.text !== '@proto.ui/core/authoring') ||
+      !isCoreSpecifier(statement.moduleSpecifier.text) ||
       (imported.propertyName ?? imported.name).text !== factoryName
     )
       return false;
@@ -3548,8 +3547,7 @@ function createHookSourceSummaryContextInternal(
         if (!ts.isStringLiteralLike(specifier)) return false;
         // The trusted factories and Rule DSL are Core's public ABI. Other
         // runtime imports must expose their actual creation-time source.
-        if (specifier.text === '@proto.ui/core' || specifier.text === '@proto.ui/core/authoring')
-          return true;
+        if (isCoreSpecifier(specifier.text)) return true;
         const resolved = moduleContext.resolveModule(candidate.file, specifier.text);
         return resolved !== null && moduleCreationClosed(resolved);
       };
@@ -3634,10 +3632,7 @@ function createHookSourceSummaryContextInternal(
         statement = declaration.parent;
       }
       const specifier = statement?.moduleSpecifier;
-      return specifier &&
-        ts.isStringLiteralLike(specifier) &&
-        specifier.text !== '@proto.ui/core' &&
-        specifier.text !== '@proto.ui/core/authoring'
+      return specifier && ts.isStringLiteralLike(specifier) && !isCoreSpecifier(specifier.text)
         ? moduleContext.resolveModule(symbol.module.file, specifier.text)
         : null;
     };
@@ -4304,8 +4299,7 @@ function createHookSourceSummaryContextInternal(
           clause.isTypeOnly ||
           !ts.isImportDeclaration(statement) ||
           !ts.isStringLiteralLike(statement.moduleSpecifier) ||
-          (statement.moduleSpecifier.text !== '@proto.ui/core' &&
-            statement.moduleSpecifier.text !== '@proto.ui/core/authoring')
+          !isCoreSpecifier(statement.moduleSpecifier.text)
         )
           return false;
         return token.arguments.every(

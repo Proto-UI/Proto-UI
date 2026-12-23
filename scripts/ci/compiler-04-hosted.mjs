@@ -36,6 +36,7 @@ const requiredConsumers = [
   'gpui-segments',
   'flutter-target',
   'flutter-segments',
+  'flutter-anatomy',
   'host-values',
   'host-state-vue2',
   'host-state-vue3',

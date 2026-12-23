@@ -210,7 +210,7 @@ class Tally extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         label: string | undefined;
         styleProjection: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {

@@ -22,6 +22,7 @@ The catalog owns semantics. The foundation and authoring contracts remain draft 
 | [The GPUI host](gpui-host.md) | Names from slots, and input |
 | [Review rules](review-rules.md) | Required reading for compiler changes: what must not drift, how a change is checked against the runtime, and the debt that may only fall |
 | [Setup execution](setup-execution.md) | The decision to execute `setup` with a recording `def`, and the slices that replace the static setup walker |
+| [Flutter host](flutter-host.md) | Anatomy parts, when their actions run, and what Flutter does not compile |
 
 ## Current pipeline
 

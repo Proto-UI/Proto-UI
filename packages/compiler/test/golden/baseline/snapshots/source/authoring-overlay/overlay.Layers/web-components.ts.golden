@@ -270,7 +270,7 @@ class Group extends HTMLElement {
         this.#invalidate?.();
         this.#provider1.publish();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         label: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_2, "label"))
@@ -563,7 +563,7 @@ class Panel extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
-    setProps_3($nextProps_3: Partial<{
+    setProps($nextProps_3: Partial<{
         destination: string | undefined;
         exitMs: number | undefined;
     }>): void {
@@ -876,7 +876,7 @@ class Dialog extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
-    setProps_4($nextProps_4: Partial<{
+    setProps($nextProps_4: Partial<{
         destination: string | undefined;
         exitMs: number | undefined;
         focusDismiss: boolean | undefined;
@@ -1162,7 +1162,7 @@ class Search extends HTMLElement {
         this.#in_query = value;
         this.#invalidate?.();
     }
-    setProps_5($nextProps_5: Partial<{
+    setProps($nextProps_5: Partial<{
         item: string | undefined;
         query: string | undefined;
     }>): void {
