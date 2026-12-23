@@ -6,6 +6,8 @@ description: 'An unstyled tabs component with roving focus, automatic or manual 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled tabs component for switching between related content panels, with built-in `tablist` / `tab` / `tabpanel` accessibility, orientation-aware roving focus, and panel lifecycle control.
 
@@ -23,6 +25,15 @@ An unstyled tabs component for switching between related content panels, with bu
 The `0.3.0` package exports all five parts from `@proto.ui/prototypes-base/tabs`, and the CLI target `base-tabs` generates `Root`, `List`, `Trigger`, and `Content` (`Indicator` can be imported directly from the package). For styled versions, see [Shadcn Tabs](/en/ui-libraries/shadcn/tabs/) or [Brutalist Tabs](/en/ui-libraries/brutalist/components/tabs/).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/tabs')}
+  layout="browser"
+  initialHost="wc"
+  label="Tabs prototype-to-target code mapping"
+/>
 
 ### Parts
 

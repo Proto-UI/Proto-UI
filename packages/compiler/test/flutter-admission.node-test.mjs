@@ -216,7 +216,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
     ],
     [splitParents, undefined, 'child-parent-topology', /spans distinct parent elements/],
     [reservedTop, undefined, 'host-name', /Reserved Dart name/],
-    [duplicateHandle, undefined, 'host-name', /Reserved Dart member/],
+    [duplicateHandle, undefined, 'host-name', /Reserved Object member/],
     [
       capturedPair(),
       { 'fixture.capture-step': { import: 'bad.dart', name: 'class' } },

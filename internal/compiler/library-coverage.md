@@ -75,10 +75,9 @@ The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a 
 
 Flutter joins each part to its root through an inherited scope and orders a role by the element tree. A keyed reorder tells no widget, so a root that subscribes compares the order after each frame. The handle of a part throws after disposal.
 
-Inputs change during a build, while parts still move, so an `observe` action that reads or calls parts runs after the frame. The actions observed after it in the same component wait with it, to keep their order. Its result shows one frame later. [SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
+Inputs change during a build, while parts still move. An action that reads or calls parts and is asked for then runs at the end of the frame, whoever asks. Later entries of the same component wait behind it. The result shows one frame later, and a chain adds one frame for each component. Subscriptions run last, so they see parts after their own updates. [SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
 - `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell` diagnose, as do roving focus, focus entry and the axis region. Tabs list, trigger and content and the Switch root wait for those.
-- The compiler does not follow an event to the component that listens. If an `observe` action emits one and the listener reads parts, the listener still runs inside the build. A debug build throws there. A release build can return the old order.
 - `onUnmounted` cannot call another part, a second `accessible.part` has no identifier left, and a relation needs a claim in its family. Each diagnoses.
 - `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
 - A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.

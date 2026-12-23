@@ -178,7 +178,7 @@ export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
   roles: {
     root: { actions: { pick: ['string'] } },
     item: {
-      states: { label: 'string', disabled: 'boolean' },
+      states: { label: 'string', disabled: 'boolean', seen: 'number' },
       actions: { mark: ['number'] },
       focusSelf: true,
     },
@@ -190,7 +190,9 @@ export const Picker = definePrototype({
     def.anatomy.claim(PICKER_FAMILY, { role: 'root' });
     const order = def.expose.event<string>('order');
     const found = def.expose.event<number>('found');
+    const first = def.expose.event<number>('first');
     def.anatomy.subscribeParts(PICKER_FAMILY, 'item', (run, items) => {
+      if (items.length > 0) run.emit(first, items.at(0).get('seen'));
       run.emit(order, items.length === 0 ? '' : items.at(items.length - 1).get('label'));
     });
     def.expose.action('last', def.action('last', (run) => {
@@ -228,11 +230,21 @@ export const Item = definePrototype({
     def.expose.state('disabled', props.disabled);
     def.expose.state('marks', marks);
     def.expose.state('index', index);
+    const seen = def.state.define<number>('seen', { initialize: () => 0 });
+    def.expose.state('seen', seen);
+    const scheme = def.meta.preference('preference.colorScheme');
+    const themed = def.state.define<string>('themed', { initialize: () => '' });
+    def.expose.state('themed', themed);
+    def.observe([scheme], def.action('theme', (run) => {
+      run.set(themed, run.get(scheme));
+      run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
+    }));
     def.expose.action('mark', def.action('mark', (run, by: number) => run.set(marks, by)));
     def.expose.action('locate', def.action('locate', (run) => {
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
     }));
     def.observe([props.change], def.action('sync', (run) => {
+      run.set(seen, run.get(props.change));
       run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
@@ -259,7 +271,11 @@ test('Flutter orders parts by the tree and reaches them across libraries in the 
     `
 void main() {
   late List<String> log;
-  setUp(() => log = []);
+  late List<double> changes;
+  setUp(() {
+    log = [];
+    changes = [];
+  });
 
   Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed}) =>
       Directionality(
@@ -267,6 +283,7 @@ void main() {
         child: Picker(
           onOrder: (last) => log.add('order $last'),
           onFound: (index) => log.add('found $index'),
+          onFirst: (seen) => changes.add(seen),
           child: Column(
             children: [
               for (final label in labels)
@@ -330,6 +347,21 @@ void main() {
     expect(indexes('cab'), [1, 2, 3]);
     await tester.pumpWidget(picker(['b'], change: 3));
     expect(item(tester, 'b').index, 0);
+    // The root hears of the order after the parts took that frame's change; x is new, so it has none.
+    expect(changes, [1, 0, 3]);
+  });
+  testWidgets('a preference and a reorder arrive in one frame', (tester) async {
+    Widget app(Brightness scheme, List<String> labels) => MediaQuery(
+      data: MediaQueryData(platformBrightness: scheme),
+      child: picker(labels),
+    );
+    List<Object> themes() => [
+      for (final l in ['a', 'b']) (item(tester, l).themed, item(tester, l).index),
+    ];
+    await tester.pumpWidget(app(Brightness.light, ['a', 'b']));
+    expect(themes(), [('light', 0), ('light', 1)]);
+    await tester.pumpWidget(app(Brightness.dark, ['b', 'a']));
+    expect(themes(), [('dark', 1), ('dark', 0)]);
   });
   testWidgets('a call from a watched input repaints the root the part is in now', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -366,18 +398,17 @@ void main() {
     expect(await controls(['b', '']), {id('b')});
     semantics.dispose();
   });
-  testWidgets('parts read by a callback that runs in a build are refused', (tester) async {
+  testWidgets('a callback inside a build reaches the parts after the frame', (tester) async {
     await tester.pumpWidget(picker(['a', 'b']));
     final handle = root(tester);
-    var refused = false;
     await tester.pumpWidget(
       picker(['b', 'a'], nested: Builder(builder: (_) {
-        expect(handle.last, throwsAssertionError);
-        refused = true;
+        handle.last();
         return const SizedBox.shrink();
       })),
     );
-    expect(refused, isTrue);
+    expect(tester.takeException(), isNull);
+    expect([item(tester, 'a').marks, item(tester, 'b').marks], [2, 0]);
   });
   testWidgets('a part that left refuses calls', (tester) async {
     await tester.pumpWidget(picker(['a']));
@@ -395,15 +426,16 @@ void main() {
     'a keyed reorder keeps parts and follows the tree',
     'a root hears of each new order once',
     'one frame moves parts and changes what they watch',
+    'a callback inside a build reaches the parts after the frame',
   ]);
-  assert.deepEqual(run.mutant('key).length == 1', 'key).isNotEmpty'), [
+  assert.deepEqual(run.mutant('    protoFinishFrame();\n', ''), [
+    'one frame moves parts and changes what they watch',
+  ]);
+  assert.deepEqual(run.mutant('_shown[key] == 1', '_shown[key] != null'), [
     'a root names each controlled part while exactly one shows',
   ]);
-  // Without the wait, a watched input finds the tree half built.
-  const now = files['item.dart'].replace(
-    /WidgetsBinding\.instance\.addPostFrameCallback\(\(_\) \{(\s+if \(mounted\) \{\s+_sync\(\);\s+\})\s+\}\);/,
-    '$1'
-  );
+  // Without the wait, an action in a build finds the tree half built.
+  const now = files['item.dart'].replace(/(_sync\(\) \{\s+return _actions\.)runWithParts/, '$1run');
   assert.notEqual(now, files['item.dart']);
   assert.deepEqual(run.failing({ 'item.dart': now }), [
     'one frame moves parts and changes what they watch',
@@ -417,7 +449,7 @@ void main() {
   ]);
 });
 
-const AUTHORING = `import { asAccessible, createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';`;
+const AUTHORING = `import { asAccessible, asFocusable, createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';`;
 const family = (roles, name = 'fam') =>
   `export const FAM = createAnatomyFamily('${name}', { roles: ${roles} });`;
 const ITEM = "{ root: {}, item: { states: { open: 'boolean' }, actions: { mark: ['number'] } } }";
@@ -442,7 +474,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
   for (const [source, message, at] of [
     [part(relation), /claims none here/, 'asAccessible()'],
     [...role("__other: 'string'"), /Duplicate role member/, '__other'],
-    [...role("bool: 'boolean'"), /Reserved Dart member/, 'bool'],
+    [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
     [
       part(
         `${claim('root')} ${claim('root', 'OTHER')} const a = asAccessible();
@@ -470,7 +502,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
           .join('\n')
       ),
       /Two shared declarations carry this data type/,
-      '',
+      "createContextKey<{ readonly on: boolean }>('A')",
     ],
   ]) {
     const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
@@ -501,8 +533,24 @@ export const Probe = definePrototype({ name: 'probe', setup(def) {
   def.expose.state('shared', def.state.define('shared', { initialize: () => '' }));
   const on = def.state.define<{ readonly on: boolean }>('on', { initialize: () => ({ on: true }) });
   def.expose.state('on', on);
+  // A field, a focus method and a type name are members too, and none may hide a name of the library.
+  const tagged = def.state.define<{ readonly shared: string; readonly by: { readonly on: boolean } }>(
+    'tagged', { initialize: () => ({ shared: '', by: { on: true } }) });
+  def.expose.state('tagged', tagged);
+  def.expose.method('shared_2', asFocusable().focusSelf);
+  def.expose.state('Type', def.state.define('named', { initialize: () => '' }));
   def.expose.action('go', def.action('go', (run) => {
     run.anatomy.order.partsOf(FAM, '2nd-item').where('off', false).at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const Listener = definePrototype({ name: 'listener', setup(def) {
+  ${claim('root')}
+  const seen = def.expose.event<number>('seen');
+  const wait = def.state.define<number>('wait', { initialize: () => 300 });
+  def.anatomy.subscribeParts(FAM, '2nd-item', (run, items) => run.emit(seen, items.length));
+  const shown = def.state.define<boolean>('shown', { initialize: () => true });
+  def.expose.state('shown', shown);
+  def.view.presence({ present: shown, mode: 'immediate', duration: wait });
   return (view) => view.el('div', {}, [view.slot()]);
 } });
 export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def) {
@@ -512,6 +560,7 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
   const parts = [
     ['Probe', file, 'Probe'],
     ['ProbeWithALongerName', file, 'ProbeWithALongerName'],
+    ['Listener', file, 'Listener'],
   ];
   const files = compile(parts, { sources: { [file]: source } });
   assert.match(files['probe.dart'], /shared_\d\.n3dTabs/i);

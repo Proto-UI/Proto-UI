@@ -3,8 +3,14 @@
  * interface per role. Dart types are nominal, so a library either imports them from the module that
  * declares them or keeps a private copy, and names the data types they carry the same way.
  */
-import { componentBodies } from '../ir.ts';
-import type { AnatomyFamilyIR, AnatomyRole, ComponentIR, ContextKeyIR, ValueType } from '../ir.ts';
+import type {
+  AnatomyFamilyIR,
+  AnatomyRole,
+  ComponentIR,
+  ContextKeyIR,
+  SourceSpan,
+  ValueType,
+} from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { Decl, Expr, Library, Member, Param, Type } from '../emit/dart-ast.ts';
@@ -13,7 +19,6 @@ import { createDartData } from '../emit/dart-local.ts';
 import {
   checkDartName,
   CLASS_RESERVED,
-  DATA_MEMBERS,
   dartMemberName,
   KEYWORDS,
   LOCAL_RESERVED,
@@ -21,7 +26,6 @@ import {
 } from '../emit/dart-names.ts';
 import { NameAllocator } from '../emit/names.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { eventPropName } from '../targets/host-props.ts';
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
 const call = (fn: Expr, args: Expr[] = []): Expr => ({ kind: 'call', fn, args });
@@ -77,6 +81,28 @@ export interface DartFamily {
   readonly roles: ReadonlyMap<string, { readonly type: string; readonly member: string }>;
 }
 
+/** Reject a member that takes the name of a type its own class body spells. */
+export function checkHiddenTypes(
+  members: readonly (Member | undefined)[],
+  authored: ReadonlyMap<string, { source: SourceSpan; bindings: string[] }>
+): void {
+  const spelled = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) node.forEach(visit);
+    else if (node && typeof node === 'object') {
+      const { kind, name } = node as { kind?: string; name?: unknown };
+      const isType = kind === undefined && !('type' in node) && !('value' in node);
+      if (typeof name === 'string' && (isType || (kind === 'name' && /^[A-Z]/.test(name))))
+        spelled.add(name.split('.')[0]!);
+      Object.values(node).forEach(visit);
+    }
+  };
+  visit(members);
+  for (const [name, { source, bindings }] of authored)
+    if (spelled.has(name))
+      unsupportedHostName('Flutter', name, source, 'It hides a type of its class.', bindings);
+}
+
 function nameFamily(ir: AnatomyFamilyIR, take: (hint: string) => string): DartFamily {
   const title = pascalCase(ir.debugName);
   for (const role of ir.roles) {
@@ -84,7 +110,7 @@ function nameFamily(ir: AnatomyFamilyIR, take: (hint: string) => string): DartFa
     for (const member of [...role.states, ...role.actions]) {
       const spelled = dartMemberName(member.name);
       const at = [ir.id, role.name, member.name];
-      checkDartName(spelled, DATA_MEMBERS, 'Reserved Dart member.', member.source, at);
+      checkDartName(spelled, OBJECT_MEMBERS, 'Reserved Object member.', member.source, at);
       if (seen.has(spelled))
         unsupportedHostName('Flutter', spelled, member.source, 'Duplicate role member.', at);
       seen.add(spelled);
@@ -132,6 +158,15 @@ function familyDecls(
         name: 'focusSelf',
         namedParams: [{ name: 'preventScroll', type: { name: 'bool' } }],
       });
+    checkHiddenTypes(
+      members,
+      new Map(
+        [...spec.states, ...spec.actions].map(({ name, source }) => [
+          dartMemberName(name),
+          { source, bindings: [family.ir.id, spec.name, name] },
+        ])
+      )
+    );
     return {
       kind: 'class',
       mods: 'abstract interface',
@@ -175,6 +210,8 @@ function declare(ir: ComponentIR, id: string, support: (name: string) => string)
     ? [key.marker, key.name]
     : [family!.type, ...[...family!.roles.values()].map((role) => role.type)];
   const data = createDartData({ types: shared.types, name: root }, taken, support);
+  // Every user of the family stops at a name that its library cannot print.
+  if (family) familyDecls(family, (t) => data.type(t), support);
   return { shared, key, family, data };
 }
 
@@ -226,17 +263,19 @@ export function flutterDeclarations(
     from.used = true;
     return `${from.as}.${local}`;
   };
-  // Inside a class, a member of the same name would hide the prefix of an import.
-  const members = new Set(
-    componentBodies(ir).flatMap((body) => [
-      ...body.props.map((prop) => prop.name),
-      ...body.signals.map((signal) => eventPropName(signal.name)),
-      ...[...body.projections, ...body.actions].map((item) => dartMemberName(item.name)),
-    ])
-  );
+  // Any authored name can become a member, which hides the prefix inside its class. So the prefix
+  // is one that the component does not spell at all.
+  const spelled = new Set<string>();
+  const collect = (node: unknown): void => {
+    if (typeof node === 'string') spelled.add(dartMemberName(node));
+    else if (Array.isArray(node)) node.forEach(collect);
+    else if (node && typeof node === 'object')
+      for (const [key, value] of Object.entries(node)) if (key !== 'source') collect(value);
+  };
+  if (shared.size) collect(ir);
   const prefix = () => {
     let as = topNames.take('shared');
-    while (members.has(as)) as = topNames.take('shared');
+    while (spelled.has(as)) as = topNames.take('shared');
     return as;
   };
   for (const [id, uri] of shared) {

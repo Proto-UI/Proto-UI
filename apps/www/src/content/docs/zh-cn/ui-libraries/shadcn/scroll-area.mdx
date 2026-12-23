@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Scroll Area 在保留宿主原生滚轮、触摸、惯性和回弹体验的同时，提供风格统一的自定义滚动条外观。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -28,25 +30,14 @@ Scroll Area 在保留宿主原生滚轮、触摸、惯性和回弹体验的同�
 
 ## 用法
 
-```ts
-import {
-  ShadcnScrollAreaRoot,
-  ShadcnScrollAreaViewport,
-  ShadcnScrollAreaScrollbar,
-  ShadcnScrollAreaThumb,
-} from '@proto.ui/prototypes-shadcn/scroll-area';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<proto-ui-shadcn-scroll-area-root class="h-72 w-48 rounded-md border bg-background">
-  <proto-ui-shadcn-scroll-area-viewport>
-    <div class="p-4">Your scrollable content here.</div>
-  </proto-ui-shadcn-scroll-area-viewport>
-  <proto-ui-shadcn-scroll-area-scrollbar orientation="vertical">
-    <proto-ui-shadcn-scroll-area-thumb></proto-ui-shadcn-scroll-area-thumb>
-  </proto-ui-shadcn-scroll-area-scrollbar>
-</proto-ui-shadcn-scroll-area-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Scroll Area 原型与目标代码映射"
+/>
 
 ### 组件结构
 

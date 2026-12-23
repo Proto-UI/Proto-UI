@@ -1630,7 +1630,7 @@ export function lowerDartBody(
     // A serialized entry runs now, or after the publication in progress when it re-enters.
     const run: Expr = {
       kind: 'call',
-      fn: member(name(queue.name), 'run'),
+      fn: member(name(queue.name), info.partActions.has(fn.binding.id) ? 'runWithParts' : 'run'),
       types: [ret],
       args: [{ kind: 'closure', body: env.out }],
     };

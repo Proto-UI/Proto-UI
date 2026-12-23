@@ -6,6 +6,8 @@ description: '支持步进调节、本地化格式化、空值处理与标签拖
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Number Field 提供符合 `spinbutton` 语义的数值输入框，支持加减步进按钮、键盘步进、基于 `Intl` 的本地化格式化、可空值以及标签拖动调值。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -33,6 +35,17 @@ import {
 ```
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Number Field 原型与目标代码映射"
+/>
 
 Number Field 由 `Root`、`Label`、`Input`、`Control`、`Increment` 和 `Decrement` 组成：
 

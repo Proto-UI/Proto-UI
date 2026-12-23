@@ -1,0 +1,891 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  addComponentToConfig,
+  createDefaultConfig,
+  resolveConfigPaths,
+} from '../../../../packages/cli/src/config/project-config';
+import { getAdapter, normalizeHost } from '../../../../packages/cli/src/registry/adapters';
+import { getComponentEntry } from '../../../../packages/cli/src/registry/components';
+import {
+  renderHostIndex,
+  writeGeneratedIndexes,
+} from '../../../../packages/cli/src/services/codegen';
+import { getConcept } from '../data/concepts';
+import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
+import { initCodeExamples } from './code-example-client';
+import { inlineCodeSegments } from './inline-code-segments';
+import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
+import { buildPrototypeUsage } from './prototype-usage-model';
+import {
+  getPrototypeUsage,
+  listPrototypeUsagePageKeys,
+  PROTOTYPE_USAGE_NON_USAGE_FILES,
+  PROTOTYPE_USAGE_PAGE_DATA,
+} from './prototype-usage-catalog';
+
+vi.mock('./code-example-tabs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./code-example-tabs')>()),
+  enhanceCodeExampleTabs: vi.fn(() => ({ select() {}, destroy() {} })),
+}));
+
+vi.mock('./code-example-tree', () => ({
+  enhanceCodeExampleTree: vi.fn(() => ({ select() {}, destroy() {} })),
+}));
+
+const HOSTS = ['wc', 'react', 'vue', 'vue2'] as const;
+const LOCALES = ['zh-cn', 'en'] as const;
+
+const cleanupDirs: string[] = [];
+afterEach(() => {
+  document.dispatchEvent(new Event('astro:before-swap'));
+  document.body.replaceChildren();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  for (const dir of cleanupDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function walkFiles(dir: string, pred: (name: string) => boolean): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'demo_components') continue;
+      out.push(...walkFiles(full, pred));
+    } else if (pred(entry.name)) out.push(full);
+  }
+  return out.sort();
+}
+
+function findUsageSectionRange(
+  text: string
+): { start: number; end: number; heading: string } | null {
+  const lines = text.split('\n');
+  const headings: { index: number; level: number; title: string }[] = [];
+  let inFence = false;
+  lines.forEach((line, index) => {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+      return;
+    }
+    if (inFence) return;
+    const m = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (m)
+      headings.push({
+        index,
+        level: m[1].length,
+        title: m[2].replace(/<[^>]+>/g, '').trim(),
+      });
+    const x = /^<h([2-6])[^>]*>(.*?)<\/h\1>\s*$/.exec(line.trim());
+    if (x) headings.push({ index, level: Number(x[1]), title: x[2].trim() });
+  });
+  const uh = headings.find(
+    (h) =>
+      h.level <= 2 &&
+      (/^(用法|Usage)/.test(h.title) || /^(工作区源码|Workspace source)$/.test(h.title))
+  );
+  if (!uh) return null;
+  const nextSame = headings.find((h) => h.index > uh.index && h.level <= uh.level);
+  return {
+    start: uh.index,
+    end: nextSame ? nextSame.index : lines.length,
+    heading: uh.title,
+  };
+}
+
+function extractUsageSection(text: string): string {
+  const range = findUsageSectionRange(text);
+  if (!range) throw new Error('Expected Usage section');
+  const lines = text.split('\n');
+  return lines.slice(range.start, range.end).join('\n');
+}
+
+function exportedNamesOfFacade(facadeCode: string): Set<string> {
+  const names = new Set<string>();
+  for (const m of facadeCode.matchAll(/export\s+(?:const|class|function)\s+([A-Za-z0-9_$]+)/g)) {
+    names.add(m[1]);
+  }
+  return names;
+}
+
+function namedImportsFrom(code: string, moduleSpecifier: string): string[] {
+  const names: string[] = [];
+  const escaped = moduleSpecifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`import\\s*\\{([^}]+)\\}\\s*from\\s*['"]${escaped}['"]`, 'g');
+  for (const m of code.matchAll(re)) {
+    for (const part of m[1].split(',')) {
+      const trimmed = part.trim().replace(/^type\s+/, '');
+      if (!trimmed || part.trim().startsWith('type ')) continue;
+      names.push(trimmed.split(/\s+as\s+/)[0]!.trim());
+    }
+  }
+  return names;
+}
+
+describe('complete Usage page inventory (both locales, all libraries, filesystem-derived)', () => {
+  it('discovers and wires every component Usage page and explicitly classifies non-Usage ui-library files', () => {
+    const contentRoot = 'apps/www/src/content/docs';
+    const expectedPerLocaleByFamily: Record<string, number> = {
+      base: 56,
+      shadcn: 57,
+      brutalist: 58,
+      duostrap: 54,
+      'liquid-glass': 54,
+      lucide: 2,
+    };
+
+    expect(listPrototypeUsagePageKeys()).toEqual(Object.keys(PROTOTYPE_USAGE_PAGE_DATA).sort());
+    expect(Object.keys(PROTOTYPE_USAGE_PAGE_DATA)).toHaveLength(281);
+
+    const catalogKeysOnDisk = new Map<string, Set<string>>();
+    const nonUsageKeysOnDisk = new Map<string, Set<string>>();
+    let filesOutsideUiLibrariesWithUsage = 0;
+
+    for (const locale of LOCALES) {
+      const localeDir = path.join(contentRoot, locale);
+      const allDocs = walkFiles(localeDir, (n) => n.endsWith('.mdx') || n.endsWith('.md'));
+      const diskUsageKeys = new Set<string>();
+      const diskNonUsage = new Set<string>();
+      const perFamily: Record<string, number> = {};
+      let totalUnderUiLibraries = 0;
+
+      for (const file of allDocs) {
+        const rel = path.relative(contentRoot, file).split(path.sep).join('/');
+        const text = readFileSync(file, 'utf8');
+        const usageRange = findUsageSectionRange(text);
+        if (!rel.startsWith(`${locale}/ui-libraries/`)) {
+          if (usageRange) filesOutsideUiLibrariesWithUsage += 1;
+          continue;
+        }
+        totalUnderUiLibraries += 1;
+        const underLib = rel.slice(`${locale}/ui-libraries/`.length);
+        if (PROTOTYPE_USAGE_NON_USAGE_FILES[underLib]) {
+          expect(
+            usageRange,
+            `Non-Usage exception ${underLib} must not have a Usage section`
+          ).toBeNull();
+          expect(PROTOTYPE_USAGE_PAGE_DATA[underLib.replace(/\.(mdx|md)$/, '')]).toBeUndefined();
+          diskNonUsage.add(underLib);
+          continue;
+        }
+        expect(underLib.endsWith('.mdx'), `Usage page should be MDX: ${rel}`).toBe(true);
+        expect(usageRange, `Expected Usage section in ${rel}`).not.toBeNull();
+
+        const key = underLib.replace(/\.mdx$/, '');
+        const family = key.split('/')[0]!;
+        perFamily[family] = (perFamily[family] || 0) + 1;
+        const spec = PROTOTYPE_USAGE_PAGE_DATA[key];
+        expect(spec, `Catalog entry missing for ${rel}`).toBeDefined();
+        expect(spec.family).toBe(family);
+
+        const section = extractUsageSection(text);
+        const ceBlocks = [...section.matchAll(/<CodeExample\b[\s\S]*?\/>/g)].map((m) => m[0]);
+        expect(
+          ceBlocks.length,
+          `${rel} must expose a CodeExample in its Usage section`
+        ).toBeGreaterThan(0);
+        for (const block of ceBlocks) {
+          expect(block.includes('files={'), `${rel} Usage has bare static files= CodeExample`).toBe(
+            false
+          );
+          expect(block.includes('code={'), `${rel} Usage has bare static code= CodeExample`).toBe(
+            false
+          );
+        }
+        expect(
+          ceBlocks.some(
+            (block) =>
+              usageBindsCatalogKey(text, block, key) &&
+              block.includes('layout="browser"') &&
+              block.includes('initialHost="wc"') &&
+              /label="[^"]+"/.test(block) &&
+              !block.includes('files={')
+          ),
+          `${rel} Usage CodeExample must use getPrototypeUsage('${key}') with browser layout and label`
+        ).toBe(true);
+
+        // Mapping is the primary Usage presentation: it precedes any retained specialized snippet.
+        const firstCe = section.indexOf('<CodeExample');
+        const staticReactImport = section.indexOf("from '../proto-ui/components/react'");
+        if (staticReactImport !== -1) expect(firstCe).toBeLessThan(staticReactImport);
+        expect(text).toContain("from '@/components/prototype-usage-catalog'");
+        expect(text).not.toContain('buttonPrototypeUsage');
+
+        diskUsageKeys.add(key);
+      }
+
+      expect(totalUnderUiLibraries).toBe(286);
+      expect(perFamily).toEqual(expectedPerLocaleByFamily);
+      expect(diskNonUsage).toEqual(new Set(Object.keys(PROTOTYPE_USAGE_NON_USAGE_FILES)));
+      catalogKeysOnDisk.set(locale, diskUsageKeys);
+      nonUsageKeysOnDisk.set(locale, diskNonUsage);
+    }
+
+    expect(filesOutsideUiLibrariesWithUsage).toBe(0);
+    const sortedZh = [...catalogKeysOnDisk.get('zh-cn')!].sort();
+    const sortedEn = [...catalogKeysOnDisk.get('en')!].sort();
+    expect(sortedZh).toEqual(Object.keys(PROTOTYPE_USAGE_PAGE_DATA).sort());
+    expect(sortedEn).toEqual(sortedZh);
+    expect(nonUsageKeysOnDisk.get('zh-cn')).toEqual(nonUsageKeysOnDisk.get('en'));
+
+    // Mode counts derived from the real CLI registry: published vs workspace-source-only.
+    const modeCounts: Record<string, number> = {};
+    for (const [key, spec] of Object.entries(PROTOTYPE_USAGE_PAGE_DATA)) {
+      expect(getPrototypeUsage(key).mode).toBe(spec.mode);
+      if (spec.mode === 'cli') {
+        expect(spec.cliComponent).toBeTruthy();
+        expect(getComponentEntry(spec.cliComponent!)?.sourceOnly).toBeFalsy();
+      } else if (spec.mode === 'workspace-source') {
+        expect(getComponentEntry(spec.cliComponent!)?.sourceOnly).toBe(true);
+      } else {
+        expect(spec.cliComponent).toBeUndefined();
+      }
+      modeCounts[spec.mode] = (modeCounts[spec.mode] || 0) + 1;
+    }
+    expect(modeCounts).toEqual({ cli: 69, 'workspace-source': 201, package: 11 });
+  });
+
+  it('connects quick-start Button walkthrough to the shared mapped browser with Vue 2 ready', () => {
+    for (const locale of LOCALES) {
+      const text = readFileSync(
+        `${contentRootPath()}/${locale}/start-here/quick-start.mdx`,
+        'utf8'
+      );
+      expect(text).toContain("getPrototypeUsage('shadcn/button')");
+      expect(text).toContain('usage={quickStartUsage}');
+      expect(text).toContain('layout="browser"');
+      expect(text).toContain('vue2:');
+      expect(text).toContain('add vue2 shadcn-button');
+      expect(text).not.toContain('files={buttonHostFiles}');
+      expect(text).not.toContain('pendingHosts={pendingButtonHosts}');
+    }
+  });
+});
+
+function contentRootPath(): string {
+  return 'apps/www/src/content/docs';
+}
+
+/** Accepts `getPrototypeUsage('<key>')` directly or a named local definition spreading its binding. */
+function usageBindsCatalogKey(text: string, block: string, key: string): boolean {
+  const expr = /usage=\{([^}]+)\}/.exec(block)?.[1]?.trim();
+  if (!expr) return false;
+  if (expr === `getPrototypeUsage('${key}')`) return true;
+  if (!/^[A-Za-z_$][\w$]*$/.test(expr)) return false;
+  const endFrontmatter = text.indexOf('\n---', 3);
+  const frontmatter =
+    text.startsWith('---') && endFrontmatter > 0 ? text.slice(endFrontmatter + 4) : text;
+  const defBody =
+    new RegExp(`(?:const|let)\\s+${expr}\\s*=\\s*\\{([\\s\\S]*?)\\n\\};`).exec(frontmatter)?.[1] ??
+    '';
+  const baseName = /\.\.\.([A-Za-z_$][\w$]*)/.exec(defBody)?.[1];
+  if (!baseName) return false;
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    `(?:const|let)\\s+${baseName}\\s*=\\s*getPrototypeUsage\\('${escapedKey}'\\)`
+  ).test(frontmatter);
+}
+
+describe('buildPrototypeUsage across all 281 pages and both locales', () => {
+  it('produces real source bytes, real CLI facades, localized hints/labels and exact file links everywhere', () => {
+    for (const [key, spec] of Object.entries(PROTOTYPE_USAGE_PAGE_DATA)) {
+      const def = getPrototypeUsage(key);
+      expect(def.mode).toBe(spec.mode);
+      expect(def.packageImport).toBe(spec.packageImport);
+      expect(def.prototypeCode).toBe(
+        readFileSync(path.join(process.cwd(), def.prototypeSourcePath), 'utf8')
+      );
+      for (const extra of def.prototypeSources ?? []) {
+        expect(extra.code).toBe(readFileSync(path.join(process.cwd(), extra.sourcePath), 'utf8'));
+      }
+
+      for (const locale of LOCALES) {
+        const zh = locale === 'zh-cn';
+        const built = buildPrototypeUsage(def, locale);
+        expect(built.layout).toBe('browser');
+        expect(Object.keys(built.files).sort()).toEqual([...HOSTS].sort());
+
+        for (const host of HOSTS) {
+          const files = built.files[host]!;
+          const names = files.map((f) => f.name);
+          expect(new Set(names).size, `duplicate filenames ${key} ${locale} ${host}`).toBe(
+            names.length
+          );
+
+          const sourceFile = files.find((f) => f.name === def.prototypeFileName)!;
+          expect(sourceFile).toBeDefined();
+          expect(sourceFile.code).toBe(def.prototypeCode);
+          expect(sourceFile.code).toBe(
+            readFileSync(path.join(process.cwd(), def.prototypeSourcePath), 'utf8')
+          );
+
+          for (const extra of def.prototypeSources ?? []) {
+            const partFile = files.find((f) => f.name === extra.fileName)!;
+            expect(partFile, `missing part source ${extra.fileName} in ${key}`).toBeDefined();
+            expect(partFile.code).toBe(extra.code);
+          }
+
+          const appFiles = files.filter(
+            (f) =>
+              f.name !== def.prototypeFileName &&
+              !(def.prototypeSources ?? []).some((s) => s.fileName === f.name) &&
+              f.name !== `proto-ui/components/${host}/index.ts`
+          );
+          expect(appFiles.length).toBeGreaterThan(0);
+          for (const file of files) {
+            expect(file.hint?.trim()).toBeTruthy();
+            expect(/[\u4e00-\u9fff]/.test(file.hint!), `hint locale mismatch ${key} ${host}`).toBe(
+              zh
+            );
+          }
+
+          const mapping = built.mappings[host]!;
+          expect(mapping).toBeDefined();
+          for (const step of mapping.steps) {
+            if (step.fileName) expect(names, `bad step link in ${key}`).toContain(step.fileName);
+          }
+          expect(mapping.steps[0]!.fileName).toBe(def.prototypeFileName);
+          expect(mapping.steps[mapping.steps.length - 1]!.fileName).toBe(appFiles[0]!.name);
+          for (const link of mapping.sourceFiles ?? []) {
+            expect(names, `bad sourceFile link in ${key}`).toContain(link.fileName);
+            expect((def.prototypeSources ?? []).map((s) => s.fileName)).toContain(link.fileName);
+          }
+          // Mapping chain never links a step or chip to a non-existent panel target name.
+          expect(mapping.summary).toContain(def.packageImport);
+          expect(mapping.summary).toContain(def.prototypeExport);
+          expect(mapping.sourceHref).toBe(
+            `https://github.com/Proto-UI/Proto-UI/blob/main/${def.prototypeSourcePath}`
+          );
+          for (const term of mapping.concepts ?? []) {
+            expect(getConcept(term.slug)).toBeDefined();
+            expect(term.label.trim()).toBeTruthy();
+            expect(term.summary?.trim(), `missing concept summary ${key} ${host}`).toBeTruthy();
+            expect(term.summary!.length).toBeGreaterThan(30);
+            expect(
+              /[\u4e00-\u9fff]/.test(term.summary!),
+              `concept summary locale ${key} ${host}`
+            ).toBe(zh);
+          }
+          // Every backtick-delimited code span in mapping prose and hints survives as clean text/code segments.
+          for (const segSource of [mapping.summary, built.guidance[host]!]) {
+            const segments = inlineCodeSegments(segSource);
+            expect(segments.some((s) => s.code)).toBe(true);
+            expect(segments.map((s) => s.text).join('')).toBe(segSource.replace(/`/g, ''));
+          }
+          for (const f of files) {
+            expect(
+              inlineCodeSegments(f.hint!)
+                .map((s) => s.text)
+                .join('')
+            ).toBe(f.hint!.replace(/`/g, ''));
+          }
+          expect(built.guidance[host]?.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(built.guidance[host]!)).toBe(zh);
+
+          if (spec.mode === 'cli') {
+            const facadeName = `proto-ui/components/${host}/index.ts`;
+            const facadeFile = files.find((f) => f.name === facadeName)!;
+            expect(facadeFile.code).toBe(renderHostIndex(host, [def.cliComponent!], 'ts'));
+            const exportsSet = exportedNamesOfFacade(facadeFile.code);
+            const appCode = appFiles.map((f) => f.code).join('\n');
+            expect(appCode).toContain(`../proto-ui/components/${host}`);
+            for (const imp of namedImportsFrom(appCode, `../proto-ui/components/${host}`)) {
+              expect(exportsSet.has(imp), `${imp} missing in facade of ${key} ${host}`).toBe(true);
+            }
+            expect(built.commands[host]).toEqual({
+              label: zh ? '终端' : 'Terminal',
+              code: `npx @proto.ui/cli@0.3.0 add ${host} ${def.cliComponent}`,
+            });
+            expect(mapping.steps.length).toBe(4);
+            expect(mapping.summary).toContain(facadeName);
+          } else if (spec.mode === 'workspace-source') {
+            const facadeName = `proto-ui/components/${host}/index.ts`;
+            const facadeFile = files.find((f) => f.name === facadeName)!;
+            expect(facadeFile.code).toBe(
+              renderHostIndex(host, [def.cliComponent!], {
+                language: 'ts',
+                sourceMode: 'workspace',
+              })
+            );
+            expect(built.commands[host]).toBeUndefined();
+            expect(mapping.steps.length).toBe(4);
+            expect(facadeFile.hint).toContain('workspace');
+          } else {
+            expect(files.some((f) => f.name.startsWith('proto-ui/components/'))).toBe(false);
+            expect(built.commands[host]).toBeUndefined();
+            expect(mapping.steps.length).toBe(3);
+            expect(mapping.summary).toContain(getAdapter(host)!.packageName);
+          }
+        }
+
+        expect(Object.keys(built.commands).length).toBe(spec.mode === 'cli' ? 4 : 0);
+
+        for (const id of ['gpui', 'qt', 'flutter'] as const) {
+          const pending = built.pendingHosts.find((entry) => entry.id === id);
+          expect(pending?.message.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(pending!.message)).toBe(zh);
+          expect(id in built.files).toBe(false);
+          expect(id in built.commands).toBe(false);
+          expect(id in built.mappings).toBe(false);
+        }
+
+        for (const value of Object.values(built.labels)) {
+          expect(value?.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(value!)).toBe(zh);
+        }
+      }
+
+      expect(getPrototypeUsage(key)).toBe(def); // memoized, never mutates shared source
+    }
+  });
+
+  it('documents workspace-source pages whose installed codegen refuses sourceOnly components', async () => {
+    const workspaceOnly = Object.values(PROTOTYPE_USAGE_PAGE_DATA)
+      .filter((spec) => spec.mode === 'workspace-source')
+      .slice(0, 8);
+    expect(workspaceOnly.length).toBeGreaterThan(0);
+    for (const spec of workspaceOnly) {
+      for (const host of HOSTS) {
+        expect(normalizeHost(host)).toBe(host);
+        expect(() => renderHostIndex(host, [spec.cliComponent!], 'ts')).toThrow(
+          /workspace-source-only/
+        );
+      }
+    }
+    // Unsupported native targets never normalize to a runnable host.
+    for (const target of ['gpui', 'qt', 'flutter']) expect(normalizeHost(target)).toBeNull();
+  });
+
+  it('CLI-installed add pages write the exact displayed facade through writeGeneratedIndexes', async () => {
+    const sampleIds = [
+      'shadcn/button',
+      'base/select',
+      'shadcn/select',
+      'shadcn/tooltip',
+      'shadcn/card',
+      'brutalist/components/button',
+      'brutalist/components/card',
+    ];
+    for (const pageKey of sampleIds) {
+      const def = getPrototypeUsage(pageKey);
+      const built = buildPrototypeUsage(def, 'zh-cn');
+      const dir = mkdtempSync(path.join(tmpdir(), 'pui-usage-cli-'));
+      cleanupDirs.push(dir);
+      writeFileSync(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ name: 'probe', version: '1.0.0' })
+      );
+      writeFileSync(path.join(dir, 'tsconfig.json'), '{}');
+      let config = createDefaultConfig();
+      config.styles.preset = def.stylePreset ?? 'shadcn';
+      for (const host of HOSTS) {
+        config = addComponentToConfig(
+          config,
+          host,
+          def.cliComponent!,
+          getAdapter(host)!.packageName
+        );
+      }
+      const paths = resolveConfigPaths(dir);
+      await writeGeneratedIndexes(paths, config, 'ts');
+
+      for (const host of HOSTS) {
+        const onDisk = readFileSync(
+          path.join(dir, 'proto-ui', 'components', host, 'index.ts'),
+          'utf8'
+        );
+        const facadeFile = (built.files[host] ?? []).find(
+          (file) => file.name === `proto-ui/components/${host}/index.ts`
+        )!;
+        expect(facadeFile.code, `facade drift for ${pageKey} ${host}`).toBe(onDisk);
+        expect(built.commands[host]!.code).toBe(
+          `npx @proto.ui/cli@0.3.0 add ${host} ${def.cliComponent}`
+        );
+      }
+    }
+  });
+});
+
+// DOM markup matching CodeExample.astro + CodeFileBrowser.astro + CodePanel.astro contracts.
+const esc = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const inlineHtml = (value: string) =>
+  inlineCodeSegments(value)
+    .map((s) => (s.code ? `<code>${esc(s.text)}</code>` : esc(s.text)))
+    .join('');
+
+function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
+  const built = buildPrototypeUsage(usage!, 'zh-cn');
+  const hostOrder: CodeExampleHostId[] = [...HOSTS, 'gpui', 'qt', 'flutter'];
+  const labelFor: Record<string, string> = {
+    wc: 'Web Components',
+    react: 'React',
+    vue: 'Vue',
+    vue2: 'Vue 2',
+    gpui: 'GPUI',
+    qt: 'Qt',
+    flutter: 'Flutter',
+  };
+  const panelId = (h: string) => `${idPrefix}-${h}-panel`;
+  const filePanelId = (h: string, i: number) => `${idPrefix}-${h}-file-panel-${i}`;
+  return `
+  <section data-code-example data-usage-mode="${usage?.mode ?? 'cli'}" data-initial-host="wc" aria-label="usage">
+    <div class="code-example__strip">
+      <nav data-code-host-tabs aria-label="Host">
+        ${hostOrder
+          .map((h, i) => {
+            const active = h === 'wc';
+            const pending = built.pendingHosts.find((p) => p.id === h);
+            return `<a id="${idPrefix}-host-tab-${i}" href="#${panelId(h)}" data-code-host-tab data-code-host="${h}" aria-controls="${panelId(h)}" aria-selected="${active}" tabindex="${active ? 0 : -1}" ${pending ? `data-code-host-availability="开发中"` : ''}>${labelFor[h]}${pending ? `<span data-code-host-status> · 开发中</span>` : ''}</a>`;
+          })
+          .join('')}
+      </nav>
+    </div>
+    ${hostOrder
+      .map((h) => {
+        const active = h === 'wc';
+        const pendingHost = built.pendingHosts.find((p) => p.id === h);
+        if (pendingHost) {
+          return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
+            <div class="code-example__wip" data-code-example-wip><p><strong>WIP · ${esc(pendingHost.label)}</strong></p><p>${esc(pendingHost.message)}</p></div>
+          </section>`;
+        }
+        const files = built.files[h as 'wc']!;
+        const mapping = built.mappings[h as 'wc']!;
+        const command = built.commands[h as 'wc'];
+        return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
+          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(built.labels.install)} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
+          <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
+          <section class="code-example__mapping" data-code-example-mapping data-mapping-host="${h}" aria-label="${esc(`${built.labels.mapping}: ${mapping.title}`)}">
+            <p class="code-example__mapping-title">${esc(mapping.title)}</p>
+            <ol class="code-example__mapping-steps">
+              ${mapping.steps
+                .map((step, i) => {
+                  const idx = files.findIndex((f) => f.name === step.fileName);
+                  const inner = `<span class="code-example__mapping-step-label">${esc(step.label)}</span><code>${esc(step.value)}</code>`;
+                  if (step.commandAnchor && command) {
+                    return `<li data-code-mapping-step="${i}"><a class="code-example__mapping-link" href="#${idPrefix}-${h}-command" aria-controls="${idPrefix}-${h}-command" data-code-command-jump>${inner}</a></li>`;
+                  }
+                  return `<li data-code-mapping-step="${i}">${step.fileName ? `<a class="code-example__mapping-link" href="#${filePanelId(h, idx)}" aria-controls="${filePanelId(h, idx)}" data-code-mapping-jump="${esc(step.fileName)}">${inner}</a>` : `<div class="code-example__mapping-static">${inner}</div>`}</li>`;
+                })
+                .join('')}
+            </ol>
+            ${
+              mapping.sourceFiles?.length
+                ? `<div data-code-mapping-sources><div>${mapping.sourceFiles
+                    .map((link) => {
+                      const idx = files.findIndex((f) => f.name === link.fileName);
+                      return `<a class="code-example__mapping-source-chip" href="#${filePanelId(h, idx)}" aria-controls="${filePanelId(h, idx)}" data-code-mapping-jump="${esc(link.fileName)}" data-code-mapping-source="${esc(link.fileName)}"><code>${esc(link.label)}</code></a>`;
+                    })
+                    .join('')}</div></div>`
+                : ''
+            }
+            <p data-code-mapping-summary>${inlineHtml(mapping.summary)}</p>
+            <div data-code-mapping-concepts>${(mapping.concepts ?? [])
+              .map(
+                (t) =>
+                  `<proto-concept slug="${t.slug}" summary="${esc(t.summary ?? '')}">${esc(t.label)}</proto-concept>`
+              )
+              .join('')}</div>
+          </section>
+          <p data-code-example-guidance>${inlineHtml(built.guidance[h as 'wc']!)}</p>
+          <div class="code-file-browser" data-code-file-browser>
+            <aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="相关文件">
+              ${files
+                .map(
+                  (file, i) =>
+                    `<a id="${idPrefix}-${h}-file-tab-${i}" href="#${filePanelId(h, i)}" data-code-file-tab data-code-file-index="${i}" data-code-file-path="${esc(file.name)}" aria-controls="${filePanelId(h, i)}" ${i === 0 ? 'aria-selected="true"' : ''}>${esc(file.name)}</a>`
+                )
+                .join('')}
+            </nav></div></div></aside>
+            <div data-code-file-source>
+              ${files
+                .map(
+                  (file, i) =>
+                    `<figure id="${filePanelId(h, i)}" role="region" data-code-file-panel data-code-file-index="${i}" data-code-shell data-code-collapsible="false" data-code-expanded="true" aria-labelledby="${idPrefix}-${h}-file-tab-${i}" ${i === 0 ? '' : 'hidden'}>
+                      <figcaption data-code-file-header>${esc(file.name)}</figcaption>
+                      <p class="code-panel__hint" data-code-panel-hint>${inlineHtml(file.hint ?? '')}</p>
+                      <div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(file.code)}</code></pre></div></div>
+                    </figure>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </section>`;
+      })
+      .join('')}
+  </section>`;
+}
+
+function visiblePanels(root: ParentNode, selector: string): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(selector)].filter((el) => !el.hidden);
+}
+
+function selectedFileName(root: HTMLElement, host: string): string | undefined {
+  return root.querySelector<HTMLElement>(
+    `[data-code-host-panel][data-code-host="${host}"] [data-code-file-tab][aria-selected="true"]`
+  )?.dataset.codeFilePath;
+}
+function selectedHost(root: HTMLElement): string | undefined {
+  return root.querySelector<HTMLElement>('[data-code-host-tab][aria-selected="true"]')?.dataset
+    .codeHost;
+}
+
+describe('CodeExample consumer-visible source-to-target mapping and selection', () => {
+  it('lets a reader pick targets, jump from chain steps and part-source links, and read matching localized hints', () => {
+    const usage = getPrototypeUsage('shadcn/select');
+    document.body.innerHTML = usageMarkup(usage);
+    const root = document.querySelector<HTMLElement>('[data-code-example]')!;
+    expect(root.dataset.usageMode).toBe('cli');
+    initCodeExamples(document);
+
+    // Initially WC is shown with its mapping chain and app entry file; React is hidden.
+    expect(visiblePanels(root, '[data-code-host-panel]').map((p) => p.dataset.codeHost)).toEqual([
+      'wc',
+    ]);
+
+    const hostTab = (host: string) =>
+      root.querySelector<HTMLElement>(`[data-code-host-tab][data-code-host="${host}"]`)!;
+
+    // Host tab order is wc, react, vue, vue2, gpui, qt, flutter.
+    hostTab('wc').focus();
+    hostTab('wc').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    );
+    expect(hostTab('react').getAttribute('aria-selected')).toBe('true');
+    const reactPanel = root.querySelector<HTMLElement>(
+      '[data-code-host-panel][data-code-host="react"]'
+    )!;
+    expect(reactPanel.hidden).toBe(false);
+    expect(reactPanel.querySelector('[data-code-mapping-summary]')!.textContent).toContain(
+      'proto-ui/components/react/index.ts'
+    );
+    expect(reactPanel.querySelector('[data-code-mapping-summary]')!.textContent).toContain(
+      '@proto.ui/adapter-react'
+    );
+
+    const currentLink = () =>
+      reactPanel.querySelector<HTMLElement>('[data-code-mapping-jump][aria-current="true"]');
+    expect(currentLink()?.dataset.codeMappingJump).toBe('src/App.tsx');
+
+    // Rendered mapping summary, guidance and hint show <code> nodes, never raw Markdown backticks.
+    for (const selector of [
+      '[data-code-mapping-summary]',
+      '[data-code-example-guidance]',
+      '[data-code-panel-hint]',
+    ]) {
+      const el = reactPanel.querySelector<HTMLElement>(selector)!;
+      expect(el.textContent).not.toContain('`');
+      expect(el.querySelector('code')).not.toBeNull();
+    }
+    // Concept chips carry contextual target-specific summaries.
+    const conceptSummaries = [...reactPanel.querySelectorAll('proto-concept')].map((c) =>
+      c.getAttribute('summary')
+    );
+    expect(conceptSummaries).toHaveLength(3);
+    expect(conceptSummaries[0]).toContain(usage.prototypeFileName);
+    expect(conceptSummaries[1]).toContain('@proto.ui/adapter-react');
+
+    // Adapter step links to the terminal command without changing the selected file.
+    const commandSection = reactPanel.querySelector<HTMLElement>('[data-code-example-command]')!;
+    const commandLink = reactPanel.querySelector<HTMLAnchorElement>('[data-code-command-jump]')!;
+    expect(commandLink).not.toBeNull();
+    expect(
+      commandLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    ).toBe(false);
+    expect(document.activeElement).toBe(commandSection);
+    expect(selectedFileName(root, 'react')).toBe('src/App.tsx');
+    expect(commandSection.querySelector('pre')!.textContent).toBe(
+      'npx @proto.ui/cli@0.3.0 add react shadcn-select'
+    );
+
+    // Jump to shared prototype source -> root.proto.ts panel, real source bytes and Chinese hint.
+    const sourceJump = reactPanel.querySelector<HTMLAnchorElement>(
+      `[data-code-mapping-jump="${usage.prototypeFileName}"]`
+    )!;
+    expect(
+      sourceJump.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    ).toBe(false);
+    expect(selectedFileName(root, 'react')).toBe(usage.prototypeFileName);
+    expect(currentLink()).toBe(sourceJump);
+    const sourcePanel = visiblePanels(reactPanel, '[data-code-file-panel]')[0]!;
+    expect(sourcePanel.querySelector('pre')!.textContent).toBe(usage.prototypeCode);
+    expect(sourcePanel.querySelector<HTMLElement>('[data-code-panel-hint]')!.textContent).toContain(
+      usage.prototypeSourcePath
+    );
+    expect(document.activeElement).toBe(
+      reactPanel.querySelector(
+        `[data-code-file-tab][data-code-file-path="${usage.prototypeFileName}"]`
+      )
+    );
+
+    // Part source chip jumps to trigger.proto.ts with real source bytes and marks chip current.
+    const partChip = reactPanel.querySelector<HTMLAnchorElement>(
+      '[data-code-mapping-source="trigger.proto.ts"]'
+    )!;
+    expect(partChip, 'Select page exposes part source links').not.toBeNull();
+    partChip.click();
+    expect(selectedFileName(root, 'react')).toBe('trigger.proto.ts');
+    expect(currentLink()).toBe(partChip);
+    expect(partChip.getAttribute('aria-current')).toBe('true');
+    const triggerSource = readFileSync(
+      'packages/prototypes/shadcn/src/select/trigger.proto.ts',
+      'utf8'
+    );
+    expect(
+      visiblePanels(reactPanel, '[data-code-file-panel]')[0]!.querySelector('pre')!.textContent
+    ).toBe(triggerSource);
+
+    // Click facade jump -> real generated facade content and facade hint appear.
+    reactPanel
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-mapping-jump="proto-ui/components/react/index.ts"]'
+      )!
+      .click();
+    expect(selectedFileName(root, 'react')).toBe('proto-ui/components/react/index.ts');
+    const facadePanel = visiblePanels(reactPanel, '[data-code-file-panel]')[0]!;
+    expect(facadePanel.querySelector('pre')!.textContent).toContain('createReactAdapter');
+    expect(facadePanel.querySelector('pre')!.textContent).toContain('shadcnSelectRoot');
+    expect(facadePanel.querySelector('[data-code-panel-hint]')!.textContent).toContain('CLI');
+
+    // Per-host file memory survives switching away and back.
+    hostTab('vue2').click();
+    const vue2Panel = root.querySelector<HTMLElement>(
+      '[data-code-host-panel][data-code-host="vue2"]'
+    )!;
+    expect(vue2Panel.hidden).toBe(false);
+    expect(
+      vue2Panel.querySelector('[data-code-example-mapping]')!.getAttribute('data-mapping-host')
+    ).toBe('vue2');
+    expect(
+      vue2Panel.querySelector<HTMLAnchorElement>(
+        '[data-code-mapping-jump="proto-ui/components/vue2/index.ts"]'
+      )
+    ).not.toBeNull();
+    vue2Panel
+      .querySelector<HTMLAnchorElement>('[data-code-mapping-jump="trigger.proto.ts"]')!
+      .click();
+    expect(selectedFileName(root, 'vue2')).toBe('trigger.proto.ts');
+    hostTab('react').click();
+    expect(selectedFileName(root, 'react')).toBe('proto-ui/components/react/index.ts');
+    hostTab('vue2').click();
+    expect(selectedFileName(root, 'vue2')).toBe('trigger.proto.ts');
+
+    // WIP targets stay honest and localized: zero code panels, mappings, or commands.
+    for (const id of ['gpui', 'qt', 'flutter'] as const) {
+      hostTab(id).click();
+      const wipPanel = root.querySelector<HTMLElement>(
+        `[data-code-host-panel][data-code-host="${id}"]`
+      )!;
+      expect(wipPanel.hidden).toBe(false);
+      expect(wipPanel.querySelector('[data-code-example-wip]')).not.toBeNull();
+      expect(
+        wipPanel.querySelectorAll(
+          '[data-code-file-panel], [data-code-mapping-jump], pre, [data-code-example-command]'
+        ).length
+      ).toBe(0);
+    }
+
+    // Keyboard navigation inside nested file tablist stays inside that host.
+    hostTab('react').click();
+    reactPanel
+      .querySelector<HTMLAnchorElement>('[data-code-file-tab][data-code-file-path]')!
+      .focus();
+    const reactFileTabs = [...reactPanel.querySelectorAll<HTMLElement>('[data-code-file-tab]')];
+    reactFileTabs[0]!.focus();
+    reactFileTabs[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+    );
+    expect(document.activeElement).toBe(reactFileTabs[1]);
+    expect(selectedHost(root)).toBe('react');
+    expect(selectedFileName(root, 'react')).toBe(reactFileTabs[1]!.dataset.codeFilePath);
+  });
+
+  it('keeps workspace-source and package-mode pages honest in the DOM (no add commands, real source links)', () => {
+    // Workspace-source page: no terminal add command in any host panel; source and part chips work.
+    const wsUsage = getPrototypeUsage('duostrap/select');
+    document.body.innerHTML = usageMarkup(wsUsage, 'ws');
+    initCodeExamples(document);
+    const wsRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
+    expect(wsRoot.dataset.usageMode).toBe('workspace-source');
+    expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    wsRoot
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="proto-ui/components/react/index.ts"]'
+      )!
+      .click();
+    expect(selectedFileName(wsRoot, 'react')).toBe('proto-ui/components/react/index.ts');
+    const wsReactPanel = wsRoot.querySelector<HTMLElement>(
+      '[data-code-host-panel][data-code-host="react"]'
+    )!;
+    const wsVisible = visiblePanels(wsReactPanel, '[data-code-file-panel]');
+    expect(wsVisible.length).toBe(1);
+    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain(
+      'workspace'
+    );
+    expect(wsVisible[0]!.querySelector('pre')!.textContent).toBe(
+      wsUsage.hosts.find((h) => h.host === 'react')!.facadeCode
+    );
+
+    document.dispatchEvent(new Event('astro:before-swap'));
+
+    // Package-mode page (Lucide): no facade file, chain is Proto source -> Package+Adapter -> App file.
+    const pkgUsage = getPrototypeUsage('lucide/index');
+    document.body.innerHTML = usageMarkup(pkgUsage, 'pkg');
+    initCodeExamples(document);
+    const pkgRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
+    expect(pkgRoot.dataset.usageMode).toBe('package');
+    expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    expect(
+      pkgRoot.querySelectorAll('[data-code-mapping-jump="proto-ui/components/react/index.ts"]')
+        .length
+    ).toBe(0);
+    pkgRoot
+      .querySelector<HTMLAnchorElement>(
+        `[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="${pkgUsage.prototypeFileName}"]`
+      )!
+      .click();
+    expect(selectedFileName(pkgRoot, 'react')).toBe(pkgUsage.prototypeFileName);
+  });
+
+  it('follows global adapter preference until local override and cleans up listeners on teardown', () => {
+    document.body.innerHTML = usageMarkup(getPrototypeUsage('shadcn/select'), 'g');
+    const root = document.querySelector<HTMLElement>('[data-code-example]')!;
+    initCodeExamples(document);
+    const currentHost = () =>
+      root.querySelector<HTMLElement>('[data-code-host-tab][aria-selected="true"]')?.dataset
+        .codeHost;
+
+    document.dispatchEvent(
+      new CustomEvent(PREFERRED_ADAPTER_EVENT, { detail: { adapter: 'vue' } })
+    );
+    expect(currentHost()).toBe('vue');
+    root
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-host-panel][data-code-host="vue"] [data-code-mapping-jump="proto-ui/components/vue/index.ts"]'
+      )!
+      .click();
+    expect(selectedFileName(root, 'vue')).toBe('proto-ui/components/vue/index.ts');
+
+    root.querySelector<HTMLElement>('[data-code-host-tab][data-code-host="react"]')!.click();
+    document.dispatchEvent(new CustomEvent(PREFERRED_ADAPTER_EVENT, { detail: { adapter: 'wc' } }));
+    expect(currentHost()).toBe('react');
+
+    const reactFileBefore = selectedFileName(root, 'react');
+    document.dispatchEvent(new Event('astro:before-swap'));
+    root
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump]'
+      )!
+      .click();
+    root.querySelector<HTMLElement>('[data-code-host-tab][data-code-host="wc"]')!.click();
+    expect(currentHost()).toBe('react');
+    expect(selectedFileName(root, 'react')).toBe(reactFileBefore);
+  });
+});

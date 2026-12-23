@@ -123,7 +123,7 @@ class ProbeState extends State<Probe> {
   void _highlightChanged(FocusHighlightMode _) => _syncFocus();
 
   ProtoActionDispatch<double> _exercise() {
-    return _actions.run<double>(() {
+    return _actions.runWithParts<double>(() {
       final operand = _focusEvaluation.root.ordered.first;
       final operand_2 = protoNow();
       _actions.effect(() {

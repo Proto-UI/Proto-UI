@@ -6,6 +6,8 @@ description: 'A Brutalist data table with stable sorting, global and column filt
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Data Table layers stable sorting, global and per-column filtering, column visibility, pagination, and row or page selection onto semantic table structure with 5px `rounded-base` corners, 2px black borders, zero-blur 4px offset shadows, and DM Sans typography.
 
@@ -23,51 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  BrutalistDataTableCaption,
-  BrutalistDataTableCell,
-  BrutalistDataTableHeader,
-  BrutalistDataTableHeaderRow,
-  BrutalistDataTableNext,
-  BrutalistDataTablePrevious,
-  BrutalistDataTableRoot,
-  BrutalistDataTableRow,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const rows = [
-  { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },
-  { id: '3u1reuv4', status: 'Success', email: 'abe45@example.com', amount: 242 },
-];
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function Example() {
-  return (
-    <BrutalistDataTableRoot rows={rows} pageSize={4}>
-      <BrutalistDataTableCaption>Recent payments.</BrutalistDataTableCaption>
-      <BrutalistDataTableHeaderRow>
-        <BrutalistDataTableHeader headerKey="status">Status</BrutalistDataTableHeader>
-        <BrutalistDataTableHeader headerKey="email">Email</BrutalistDataTableHeader>
-        <BrutalistDataTableHeader headerKey="amount" className="text-right">
-          Amount
-        </BrutalistDataTableHeader>
-      </BrutalistDataTableHeaderRow>
-      {[0, 1].map((index) => (
-        <BrutalistDataTableRow key={index} index={index}>
-          <BrutalistDataTableCell columnKey="status" headers={['status']} />
-          <BrutalistDataTableCell columnKey="email" headers={['email']} />
-          <BrutalistDataTableCell columnKey="amount" headers={['amount']} className="text-right" />
-        </BrutalistDataTableRow>
-      ))}
-      <div className="table-caption caption-bottom">
-        <div className="flex justify-end gap-2 pt-3">
-          <BrutalistDataTablePrevious>Previous</BrutalistDataTablePrevious>
-          <BrutalistDataTableNext>Next</BrutalistDataTableNext>
-        </div>
-      </div>
-    </BrutalistDataTableRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/data-table')}
+  layout="browser"
+  initialHost="wc"
+  label="Data Table prototype-to-target code mapping"
+/>
 
 ### Structure & Visual Grammar
 

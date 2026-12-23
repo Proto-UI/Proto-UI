@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -30,13 +32,16 @@ import { separatorRoot } from '@proto.ui/prototypes-liquid-glass/separator';
 
 ## 用法
 
-```tsx
-import { LiquidGlassSeparatorRoot } from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<LiquidGlassSeparatorRoot />
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Separator 原型与目标代码映射"
+/>
 
 - **层次与材质克制**：分隔线自身不启用光学玻璃折射，避免出现玻璃叠玻璃（glass-on-glass）；默认 `material="auto"` 使用随背景自适应的半透明细线，在亮暗主题与半透明内容卡片内均可自然融合。
 - **减少透明度与高对比度回退**：当显式设置 `material="opaque"` 或系统开启“减少透明度”（`prefers-reduced-transparency: reduce`）时，自动回退为不透明实线（`bg-border`）；开启“增强对比度”（`prefers-contrast: more`）或强制颜色模式时，自动提升线条对比度。

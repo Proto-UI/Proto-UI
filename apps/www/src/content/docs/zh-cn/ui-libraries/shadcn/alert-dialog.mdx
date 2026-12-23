@@ -6,6 +6,8 @@ description: '用于关键操作确认的模态对话框，默认将焦点落在
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于重要或不可逆操作确认的模态对话框，提供明确的操作意图、安全取消焦点并阻止点击外部意外关闭。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,41 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnAlertDialogRoot,
-  ShadcnAlertDialogTrigger,
-  ShadcnAlertDialogMask,
-  ShadcnAlertDialogContent,
-  ShadcnAlertDialogHeader,
-  ShadcnAlertDialogTitle,
-  ShadcnAlertDialogDescription,
-  ShadcnAlertDialogFooter,
-  ShadcnAlertDialogCancel,
-  ShadcnAlertDialogAction,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <ShadcnAlertDialogRoot styleProfile="rhea">
-      <ShadcnAlertDialogTrigger variant="outline">Show Dialog</ShadcnAlertDialogTrigger>
-      <ShadcnAlertDialogMask />
-      <ShadcnAlertDialogContent>
-        <ShadcnAlertDialogHeader>
-          <ShadcnAlertDialogTitle>Are you absolutely sure?</ShadcnAlertDialogTitle>
-          <ShadcnAlertDialogDescription>
-            This action cannot be undone. This will permanently delete your account.
-          </ShadcnAlertDialogDescription>
-        </ShadcnAlertDialogHeader>
-        <ShadcnAlertDialogFooter>
-          <ShadcnAlertDialogCancel>Cancel</ShadcnAlertDialogCancel>
-          <ShadcnAlertDialogAction>Continue</ShadcnAlertDialogAction>
-        </ShadcnAlertDialogFooter>
-      </ShadcnAlertDialogContent>
-    </ShadcnAlertDialogRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/alert-dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="AlertDialog 原型与目标代码映射"
+/>
 
 ### 组合结构
 

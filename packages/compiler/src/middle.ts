@@ -1,5 +1,5 @@
 /**
- * Checked lowering and analysis over HIR v6: domain storage, action expansion,
+ * Checked lowering and analysis over Structured HIR (IR_VERSION): domain storage, action expansion,
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
@@ -1161,7 +1161,10 @@ function selectBody(
     ...(body.unmounted ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
-    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
+    ...body.capabilities.flatMap((c) => [
+      ...(c.callback ? [c.callback] : []),
+      ...(c.kind === 'anatomy' ? (c.meta?.subscriptions ?? []) : []).map((sub) => sub.fn),
+    ]),
     ...[...viewNodes(body.view)].flatMap((n) =>
       n.kind === 'element' && n.activate ? [n.activate] : []
     ),
@@ -1421,6 +1424,28 @@ interface CachedAnalysis {
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
+/** An immediate presence ends at once on every target, so nothing reads its duration. */
+function dropUnreadInputs(ir: ComponentIR): ComponentIR {
+  const unread = (cap: CapabilityUse) =>
+    cap.kind === 'presence' &&
+    cap.mode === 'immediate' &&
+    cap.inputs.some((input) => input.name === 'duration');
+  const trim = <T extends ComponentBody>(body: T): T =>
+    body.capabilities.some(unread)
+      ? {
+          ...body,
+          capabilities: body.capabilities.map((cap) =>
+            unread(cap)
+              ? { ...cap, inputs: cap.inputs.filter((input) => input.name !== 'duration') }
+              : cap
+          ),
+        }
+      : body;
+  return componentBodies(ir).some((body) => body.capabilities.some(unread))
+    ? { ...trim(ir), components: ir.components.map(trim) }
+    : ir;
+}
+
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   // Validate before cache lookup, matching runComponentPasses' initial boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
@@ -1436,7 +1461,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       id: 'domains',
       requires: ['semantic'],
       produces: 'domains',
-      run: ({ ir }) => lowerDomains(ir),
+      run: ({ ir }) => lowerDomains(dropUnreadInputs(ir)),
     },
     {
       id: 'expression-occurrences',

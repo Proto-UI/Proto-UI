@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -36,29 +38,14 @@ import { brutalistTransition } from '@proto.ui/prototypes-brutalist';
 
 ## Usage
 
-```tsx
-import { useState } from 'react';
-import { BrutalistButton, BrutalistTransition } from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BrutalistBannerTransition() {
-  const [open, setOpen] = useState(true);
-
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <BrutalistTransition
-        open={open}
-        appear
-        className="block transition-opacity duration-150 ease-linear motion-reduce:transition-none"
-      >
-        <div className="rounded-[5px] border-2 border-black bg-[#dcebfe] p-5 font-sans font-medium text-black shadow-[4px_4px_0_0_#000]">
-          Workspace synced
-        </div>
-      </BrutalistTransition>
-      <BrutalistButton onClick={() => setOpen((value) => !value)}>Toggle</BrutalistButton>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Transition prototype-to-target code mapping"
+/>
 
 - **Lifecycle & presence**: Exposes live `transitionState` and `isPresent` along with `enter`, `leave`, and `complete` controls. Content stays mounted throughout `leaving` and unmounts once `closed` is reached.
 - **Flat fade boundary**: `brutalist-transition` binds endpoint opacity only (`opacity-0` during `closed`, `preparing`, and `leaving`; `opacity-100` during `entering` and `entered`) while keeping the authored slot transparent.

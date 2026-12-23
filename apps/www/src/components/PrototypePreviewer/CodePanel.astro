@@ -3,6 +3,7 @@ import { codeFileIcon, type CodeFileIcon } from '../code-file-icon';
 import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
 import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
+import { inlineCodeSegments } from '../inline-code-segments';
 import {
   previewButtonTag,
   resolvePreviewControlFamily,
@@ -31,6 +32,7 @@ interface Props {
   copyLabel?: string;
   expandLabel?: string;
   collapseLabel?: string;
+  hint?: string;
   controlFamily?: PreviewControlFamily;
   title?: string;
   scrollableTitle?: boolean;
@@ -54,6 +56,7 @@ const {
   copyLabel = isChinese ? '复制代码' : 'Copy code',
   expandLabel = isChinese ? '展开代码' : 'View code',
   collapseLabel = isChinese ? '收起代码' : 'Collapse code',
+  hint,
   controlFamily,
   title,
   scrollableTitle = false,
@@ -113,6 +116,15 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
           data-copy-label={copyLabel}
         />
       </figcaption>
+    )
+  }
+  {
+    hint && (
+      <p class="code-panel__hint" data-code-panel-hint>
+        {inlineCodeSegments(hint).map((segment) =>
+          segment.code ? <code>{segment.text}</code> : segment.text
+        )}
+      </p>
     )
   }
   <div class="group relative min-w-0 max-w-full min-h-12" data-code-inner data-code-expanded="true">
@@ -307,6 +319,26 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     font-size: 0.8125rem;
     color: color-mix(in oklab, var(--color-foreground) 85%, transparent);
     gap: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .code-panel__hint {
+    flex: none;
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 40%, transparent);
+    background: color-mix(in oklab, var(--color-muted) 35%, transparent);
+    color: color-mix(in oklab, var(--color-muted-foreground) 95%, transparent);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .code-panel__hint code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+    color: color-mix(in oklab, var(--color-foreground) 90%, transparent);
     overflow-wrap: anywhere;
   }
   .code-panel__title > svg {

@@ -6,6 +6,8 @@ description: 'A Liquid Glass data table combining a high-legibility content laye
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Data Table separates dense tabular data from floating glass chrome: rows and cells stay on a clean, high-legibility content layer (never stacking glass-on-glass), while toolbar actions and capsule `Previous`/`Next` controls use the `liquid-glass` control layer with `regular` and `prominent` prominence and automatic opaque fallbacks for reduced-transparency or high-contrast preferences.
 
@@ -23,55 +25,16 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassDataTableCaption,
-  LiquidGlassDataTableCell,
-  LiquidGlassDataTableHeader,
-  LiquidGlassDataTableHeaderRow,
-  LiquidGlassDataTableNext,
-  LiquidGlassDataTablePrevious,
-  LiquidGlassDataTableRoot,
-  LiquidGlassDataTableRow,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const rows = [
-  { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },
-  { id: '3u1reuv4', status: 'Success', email: 'abe45@example.com', amount: 242 },
-];
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function Example() {
-  return (
-    <LiquidGlassDataTableRoot rows={rows} pageSize={4}>
-      <LiquidGlassDataTableCaption>Recent payments.</LiquidGlassDataTableCaption>
-      <LiquidGlassDataTableHeaderRow>
-        <LiquidGlassDataTableHeader headerKey="status">Status</LiquidGlassDataTableHeader>
-        <LiquidGlassDataTableHeader headerKey="email">Email</LiquidGlassDataTableHeader>
-        <LiquidGlassDataTableHeader headerKey="amount" className="text-right">
-          Amount
-        </LiquidGlassDataTableHeader>
-      </LiquidGlassDataTableHeaderRow>
-      {[0, 1].map((index) => (
-        <LiquidGlassDataTableRow key={index} index={index}>
-          <LiquidGlassDataTableCell columnKey="status" headers={['status']} />
-          <LiquidGlassDataTableCell columnKey="email" headers={['email']} />
-          <LiquidGlassDataTableCell
-            columnKey="amount"
-            headers={['amount']}
-            className="text-right"
-          />
-        </LiquidGlassDataTableRow>
-      ))}
-      <div className="table-caption caption-bottom">
-        <div className="flex justify-end gap-2 pt-3">
-          <LiquidGlassDataTablePrevious>Previous</LiquidGlassDataTablePrevious>
-          <LiquidGlassDataTableNext variant="prominent">Next</LiquidGlassDataTableNext>
-        </div>
-      </div>
-    </LiquidGlassDataTableRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/data-table')}
+  layout="browser"
+  initialHost="wc"
+  label="Data Table prototype-to-target code mapping"
+/>
 
 ### Layering & Material Guidelines
 

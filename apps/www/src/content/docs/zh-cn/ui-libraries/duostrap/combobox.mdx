@@ -6,6 +6,8 @@ description: '支持搜索过滤并严格区分输入文本与已选选项值的
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Combobox 将经典的 `.input-append` 拼接输入框、下拉按钮与下拉菜单视觉投影结合起来，同时严格区分当前查询文本（`inputValue`）与已提交的选项值（`value`）。
 
@@ -23,31 +25,16 @@ Combobox 当前仅在工作区源码中提供（未发布到 npm，`@proto.ui/pr
 
 ## 用法
 
-```tsx
-import {
-  comboboxRoot,
-  comboboxInput,
-  comboboxTrigger,
-  comboboxContent,
-  comboboxItem,
-  comboboxEmpty,
-} from '@proto.ui/prototypes-duostrap/combobox';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<duostrap-combobox-root a11y-label="Framework">
-  <duostrap-combobox-input placeholder="Select a framework..."></duostrap-combobox-input>
-  <duostrap-combobox-trigger>▾</duostrap-combobox-trigger>
-  <duostrap-combobox-content>
-    <duostrap-combobox-item value="next.js" text-value="Next.js">Next.js</duostrap-combobox-item>
-    <duostrap-combobox-item value="sveltekit" text-value="SvelteKit"
-      >SvelteKit</duostrap-combobox-item
-    >
-    <duostrap-combobox-item value="astro" text-value="Astro">Astro</duostrap-combobox-item>
-    <duostrap-combobox-empty>No frameworks found.</duostrap-combobox-empty>
-  </duostrap-combobox-content>
-</duostrap-combobox-root>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/combobox')}
+  layout="browser"
+  initialHost="wc"
+  label="Combobox 原型与目标代码映射"
+/>
 
 - **选项值与输入文本分离**：`Root` 的 `value` 始终是已选选项的键，`inputValue` 是独立的编辑文本；不匹配的输入不会自动成为选中值。
 - **搜索与过滤**：默认基于 `textValue` 和 `keywords` 进行忽略大小写与重音的过滤；如需自行过滤，传入 `filter={false}`。无匹配项时显示 `Empty`。

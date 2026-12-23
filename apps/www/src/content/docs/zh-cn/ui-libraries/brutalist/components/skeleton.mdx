@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -41,13 +43,14 @@ Skeleton 用于在内容加载前展示静态占位轮廓。它采用 5px 圆角
 
 ## 用法
 
-```tsx
-import { BrutalistSkeletonRoot } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return <BrutalistSkeletonRoot className="h-5 w-48 rounded-full" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/skeleton')}
+  layout="browser"
+  initialHost="wc"
+  label="Skeleton 原型与目标代码映射"
+/>
 
 - **由消费端控制尺寸**：Skeleton 本身不声明宽高，通过外层布局与 `className`（如 `h-4 w-48`、`h-12 w-12 rounded-full`）贴合目标内容的形状。
 - **纯视觉占位语义**：Skeleton 不渲染子节点且默认设置 `aria-hidden="true"`、不可聚焦；加载态（`aria-busy`）、状态播报、内容替换时机与焦点衔接应由父级加载区域统一管理。

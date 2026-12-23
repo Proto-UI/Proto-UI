@@ -1,5 +1,5 @@
 import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
-import { setupCheckboxRoot } from '../checkbox/root.proto';
+import { setupCheckboxRoot } from './checkbox-legacy';
 import type {
   CheckboxRootProps,
   CheckboxRootExposes,

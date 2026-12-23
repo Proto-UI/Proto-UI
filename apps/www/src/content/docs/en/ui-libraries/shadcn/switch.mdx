@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Switch toggles a setting between on and off with keyboard support, size and style presets, field choice-card compositions, RTL mirroring, and optional pointer dragging. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,13 +30,14 @@ Replace `wc` with `react` or `vue` to generate the facade for your target framew
 
 ## Usage
 
-```tsx
-import { ShadcnSwitch } from '@/components/ui/switch';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<ShadcnSwitch defaultChecked />
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Switch prototype-to-target code mapping"
+/>
 
 - **Anatomy & state**: `Root` owns controlled `checked`, uncontrolled `defaultChecked`, `Space` key toggling, focus, and disabled state. `Thumb` derives its checked state, size, style preset, and direction from its owning `Root` with no extra props.
 - **Sizes & presets**: Switch between `size="sm"` and `size="default"`, and choose among `rhea`, `nova`, `vega`, `maia`, `lyra`, `mira`, `luma`, `sera`, and `new-york-v4` via `styleProfile` or an ancestor `StyleScope`.

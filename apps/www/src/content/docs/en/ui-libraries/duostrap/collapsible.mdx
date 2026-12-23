@@ -6,6 +6,8 @@ description: 'A Duostrap disclosure component composed of Root, Trigger, and Con
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Collapsible expands and collapses a single content section, pairing authentic Duostrap pixel borders, link colors, and a 350ms height collapse transition with [Base Collapsible](/en/ui-libraries/base/collapsible/) disclosure semantics.
 
@@ -32,24 +34,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  DuostrapCollapsibleRoot,
-  DuostrapCollapsibleTrigger,
-  DuostrapCollapsibleContent,
-} from '@/components/ui/collapsible';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <DuostrapCollapsibleRoot>
-      <DuostrapCollapsibleTrigger>Order #4189 — Product details</DuostrapCollapsibleTrigger>
-      <DuostrapCollapsibleContent>
-        Status: Shipped · 100 Market St, San Francisco · 2x Studio Headphones.
-      </DuostrapCollapsibleContent>
-    </DuostrapCollapsibleRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible prototype-to-target code mapping"
+/>
 
 ### Parts and Classic Metrics
 

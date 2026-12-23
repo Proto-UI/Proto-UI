@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,36 +33,14 @@ Brutalist Dropdown Menu 继承 Base Dropdown 的完整触发、键盘导航与�
 
 ## 用法
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/brutalist/dropdown-menu';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start" className="w-44">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Dropdown Menu 原型与目标代码映射"
+/>
 
 - **分组与装饰部件**：`Group` 与 `Label` 自动建立菜单分组的无障碍命名关系；`Separator` 分隔区块；`Shortcut` 展示快捷键提示（仅作视觉标注，不注册全局快捷键）。
 - **视觉与定位**：触发按钮具备硬阴影与按压落位反馈，`Content` 默认启用 `excludeAnchorTranslation` 使浮层紧贴触发器的布局位置，避免抖动。

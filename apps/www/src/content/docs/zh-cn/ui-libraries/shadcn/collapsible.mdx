@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于展开或收起单块内容区域的交互式折叠组件，由 `Root`、`Trigger` 与 `Content` 三个部件组成。本页示例采用 **Shadcn Rhea** 风格预设。
 
@@ -37,6 +39,15 @@ import {
 ```
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible 原型与目标代码映射"
+/>
 
 ```tsx
 import {

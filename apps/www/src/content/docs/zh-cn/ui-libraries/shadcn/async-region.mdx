@@ -6,6 +6,8 @@ description: '为异步更新的内容区域声明 aria-busy 忙碌状态，保�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 为异步加载或刷新中的内容区域声明标准 `aria-busy` 语义，同时完整保留自定义加载界面与焦点状态。`shadcn-async-region-root` 本身是纯语义容器，本页示例中的配套控件采用 **Shadcn Rhea** 风格。
 
@@ -27,23 +29,16 @@ import { asyncRegionRoot } from '@proto.ui/prototypes-shadcn/async-region';
 
 ## 用法
 
-```tsx
-import { useState } from 'react';
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { asyncRegionRoot } from '@proto.ui/prototypes-shadcn/async-region';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const ShadcnAsyncRegionRoot = AdaptToReact(asyncRegionRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function ActivityFeed() {
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <ShadcnAsyncRegionRoot busy={busy}>
-      <p>现有列表内容在刷新期间保持挂载。</p>
-    </ShadcnAsyncRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region 原型与目标代码映射"
+/>
 
 `Async Region` 由单一 `Root`（`shadcn-async-region-root`）部件组成：
 
