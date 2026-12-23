@@ -711,6 +711,7 @@
     "src/dropdown/shortcut.proto.ts",
     "src/dropdown/trigger.proto.ts",
     "src/dropdown/types.ts",
+    "src/field/checkbox-legacy.ts",
     "src/field/checkbox.proto.ts",
     "src/field/choice-report.ts",
     "src/field/control-binding.proto.ts",
