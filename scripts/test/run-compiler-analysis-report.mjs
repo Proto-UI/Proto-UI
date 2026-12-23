@@ -74,6 +74,7 @@ import {
   openSync,
   readdirSync,
   readFileSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -204,19 +205,6 @@ function canonicalUrl(relKey) {
   return pathToFileURL(path.join(cfg.root, ...relKey.split('/'))).href;
 }
 
-function findSnapshotKey(relKey) {
-  const map = getIndex();
-  if (map.has(relKey)) return relKey;
-  const candidates = [
-    relKey + '.mjs', relKey + '.js', relKey + '.cjs', relKey + '.ts', relKey + '.json',
-    relKey + '/index.mjs', relKey + '/index.js', relKey + '/index.cjs', relKey + '/index.ts',
-  ];
-  for (const candidate of candidates) {
-    if (map.has(candidate)) return candidate;
-  }
-  return null;
-}
-
 export async function resolve(specifier, context, nextResolve) {
   const spec = typeof specifier === 'string' ? specifier : String(specifier);
   const parentRel = fileUrlRelKey(context.parentURL);
@@ -251,13 +239,13 @@ export async function resolve(specifier, context, nextResolve) {
     if (relKey === null) {
       throw new Error('Bound relative import escapes repository root: ' + spec);
     }
-    const found = findSnapshotKey(relKey);
-    if (found === null) {
+    // Exact path match only (like native ESM): no extension or index guessing.
+    if (!getIndex().has(relKey)) {
       const err = new Error('Bound module missing from pre-launch snapshot: ' + spec);
       err.code = 'ERR_MODULE_NOT_FOUND';
       throw err;
     }
-    return { url: canonicalUrl(found) + suffix, shortCircuit: true };
+    return { url: canonicalUrl(relKey) + suffix, shortCircuit: true };
   }
   return nextResolve(spec, context);
 }
@@ -305,6 +293,13 @@ const BOUND_PRELOAD_URL = toDataModuleUrl(
 
 let boundSnapshotCounter = 0;
 
+function hasModuleSyntax(text) {
+  return /(?:^|\n)\s*(?:import\s*(?:[\w*{]|['"])|export\b)|\bimport\.meta\b/.test(text);
+}
+
+// Shared by snapshot modules and non-Linux entries so both follow native Node's
+// package scope ("type" from nearest package.json, syntax detection only when
+// no package.json in scope declares type).
 function moduleKindFor(key, data, packageTypeForDir) {
   const ext = path.posix.extname(key);
   const dir = path.posix.dirname(key);
@@ -313,15 +308,18 @@ function moduleKindFor(key, data, packageTypeForDir) {
   if (ext === '.json') return KIND_JSON;
   if (ext === '.mts') return KIND_TS_MODULE;
   if (ext === '.cts') return KIND_TS_COMMONJS;
+  if (ext === '.js' || ext === '.ts') {
+    const pkgType = packageTypeForDir(dir);
+    const isModule =
+      pkgType !== null ? pkgType === 'module' : hasModuleSyntax(data.toString('utf8'));
+    if (ext === '.ts') return isModule ? KIND_TS_MODULE : KIND_TS_COMMONJS;
+    return isModule ? KIND_MODULE : KIND_COMMONJS;
+  }
   const pkgType = packageTypeForDir(dir);
-  if (ext === '.ts') return pkgType === 'commonjs' ? KIND_TS_COMMONJS : KIND_TS_MODULE;
   if (pkgType === 'module') return KIND_MODULE;
   if (pkgType === 'commonjs') return KIND_COMMONJS;
-  return /(^|\n)\s*(?:import|export)\b/.test(data.toString('utf8', 0, 65536))
-    ? KIND_MODULE
-    : KIND_COMMONJS;
+  return hasModuleSyntax(data.toString('utf8')) ? KIND_MODULE : KIND_COMMONJS;
 }
-
 /**
  * Build an unlinked, read-only snapshot descriptor containing every non-symlink
  * regular file inside rootAbs (excluding node_modules and .git), captured before
@@ -376,9 +374,11 @@ function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
         const parsed = JSON.parse(item.data.toString('utf8'));
         const type =
           parsed && (parsed.type === 'module' || parsed.type === 'commonjs') ? parsed.type : null;
-        pkgTypes.set(path.posix.dirname(item.key), type);
+        const pkgDir = path.posix.dirname(item.key);
+        pkgTypes.set(pkgDir === '.' ? '' : pkgDir, type);
       } catch {
-        pkgTypes.set(path.posix.dirname(item.key), null);
+        const pkgDir = path.posix.dirname(item.key);
+        pkgTypes.set(pkgDir === '.' ? '' : pkgDir, null);
       }
     }
   }
@@ -435,7 +435,7 @@ function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
     writeFd = null;
     readFd = openSync(tmpPath, constants.O_RDONLY);
     unlinkSync(tmpPath);
-    return readFd;
+    return { fd: readFd, packageTypeForDir };
   } catch (err) {
     if (writeFd !== null) closeSync(writeFd);
     if (readFd !== null) closeSync(readFd);
@@ -949,8 +949,9 @@ export async function runCompilerAnalysisReport({
 
   // Captured once before any selected child runs, so neither a later path/ancestor
   // swap nor a sibling test can redirect relative imports through mutable paths.
-  const snapshotFd =
+  const boundSnapshot =
     platform === 'linux' ? null : createBoundModuleSnapshotFd(rootAbs, outputDirAbs);
+  const snapshotFd = boundSnapshot === null ? null : boundSnapshot.fd;
 
   const runOne = async (index) => {
     const record = results[index];
@@ -1003,19 +1004,21 @@ export async function runCompilerAnalysisReport({
         // as child fd 4, with --test-isolation=none so tests run in this process
         // where fds 3 and 4 are open (default process isolation spawns
         // grandchildren carrying only fds 0-2). Preserve caller NODE_OPTIONS.
-        const entryExt = path.posix.extname(bound.target);
-        const entryKind =
-          entryExt === '.cjs'
-            ? KIND_COMMONJS
-            : entryExt === '.json'
-              ? KIND_JSON
-              : entryExt === '.mts'
-                ? KIND_TS_MODULE
-                : entryExt === '.cts'
-                  ? KIND_TS_COMMONJS
-                  : entryExt === '.ts'
-                    ? KIND_TS_MODULE
-                    : KIND_MODULE;
+        // Positional pread leaves fd offset untouched; kind uses snapshot's
+        // nearest package.json scope + native syntax detection rule.
+        const entrySize = fstatSync(bound.fd).size;
+        const entryBytes = Buffer.allocUnsafe(entrySize);
+        let entryRead = 0;
+        while (entryRead < entrySize) {
+          const n = readSync(bound.fd, entryBytes, entryRead, entrySize - entryRead, entryRead);
+          if (n === 0) break;
+          entryRead += n;
+        }
+        const entryKind = moduleKindFor(
+          record.file,
+          entryBytes.subarray(0, entryRead),
+          boundSnapshot.packageTypeForDir
+        );
         options.env = {
           ...childEnv,
           NODE_OPTIONS: [

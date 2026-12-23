@@ -1147,6 +1147,216 @@ test('non-Linux relative import with query suffix stays bound to snapshot under 
   assertIsoPair(run.report.results[0]);
 });
 
+test('non-Linux ESM relative imports do not guess extensions or index files', async (t) => {
+  const cases = [
+    {
+      name: 'extensionless',
+      spec: './plain-helper',
+      helperPath: 'packages/compiler/test/plain-helper.mjs',
+      helperSource: 'export const v = 1;\n',
+    },
+    {
+      name: 'directory-index',
+      spec: './helpers-dir',
+      helperPath: 'packages/compiler/test/helpers-dir/index.mjs',
+      helperSource: 'export const v = 2;\n',
+    },
+  ];
+
+  for (const item of cases) {
+    await t.test(item.name, async (t) => {
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      mkdirSync(path.dirname(path.join(fakeRoot, item.helperPath)), { recursive: true });
+      writeFileSync(path.join(fakeRoot, item.helperPath), item.helperSource);
+
+      const entryMarker = path.join(base, 'entry-body-executed.marker');
+      const rel = 'packages/compiler/test/extension-entry.node-test.mjs';
+      const entryAbs = path.join(fakeRoot, rel);
+      writeFileSync(
+        entryAbs,
+        "import test from 'node:test';\n" +
+          "import { writeFileSync } from 'node:fs';\n" +
+          'import { v } from ' +
+          JSON.stringify(item.spec) +
+          ';\n' +
+          'writeFileSync(' +
+          JSON.stringify(entryMarker) +
+          ', String(v));\n' +
+          "test('extension case', (t) => { t.assert.ok(v > 0); });\n"
+      );
+
+      const nativeRun = spawnSync(process.execPath, ['--test', '--test-concurrency=2', entryAbs], {
+        cwd: fakeRoot,
+        env: compilerTestChildEnv(),
+        encoding: 'utf8',
+      });
+      assert.notEqual(nativeRun.status, 0, 'native ESM control must reject ' + item.spec);
+      rmSync(entryMarker, { force: true });
+
+      const outDir = path.join(base, 'report-out');
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        outputDir: outDir,
+        platform: 'darwin',
+        log: () => {},
+      });
+
+      assert.equal(
+        existsSync(entryMarker),
+        false,
+        'bound non-Linux child must not load guessed target for ' + item.spec
+      );
+      assert.equal(run.exitCode, 1, 'native ESM failure semantics expected for ' + item.spec);
+      assert.equal(run.report.passed, false);
+      const record = run.report.results[0];
+      assert.equal(record.status, 'failed');
+      assert.equal(record.passed, false);
+      assert.ok(Number.isInteger(record.exitCode) && record.exitCode !== 0);
+      assertIsoPair(record);
+    });
+  }
+});
+
+test('non-Linux .js/.ts entry format follows package.json type and native syntax detection', async (t) => {
+  const cases = [
+    {
+      name: 'type-commonjs .js CJS entry',
+      pkgJson: '{"type":"commonjs"}',
+      entryName: 'entry.js',
+      source:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        'module.exports = { ok: true };\n' +
+        "test('cjs js entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'js-cjs-ok'); t.assert.equal(1 + 1, 2); });\n",
+      expectedMarker: 'js-cjs-ok',
+      expectPass: true,
+    },
+    {
+      name: 'type-commonjs .ts CJS entry',
+      pkgJson: '{"type":"commonjs"}',
+      entryName: 'entry.ts',
+      source:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        'const n: number = 7;\n' +
+        "test('cjs ts entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'ts-cjs:' + n); t.assert.equal(n, 7); });\n",
+      expectedMarker: 'ts-cjs:7',
+      expectPass: true,
+    },
+    {
+      name: 'no package.json .js ESM entry',
+      pkgJson: null,
+      entryName: 'entry-esm.js',
+      source:
+        "import test from 'node:test';\n" +
+        "import fs from 'node:fs';\n" +
+        'export const val = 11;\n' +
+        "test('esm js entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'js-esm:' + val); t.assert.equal(val, 11); });\n",
+      expectedMarker: 'js-esm:11',
+      expectPass: true,
+    },
+    {
+      name: 'no package.json .js CJS entry',
+      pkgJson: null,
+      entryName: 'entry-cjs.js',
+      source:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        'const v = 13;\n' +
+        'module.exports = { v };\n' +
+        "test('cjs no-pkg entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'no-pkg-cjs:' + v); t.assert.equal(v, 13); });\n",
+      expectedMarker: 'no-pkg-cjs:13',
+      expectPass: true,
+    },
+    {
+      name: 'no package.json .ts CJS entry',
+      pkgJson: null,
+      entryName: 'entry-cjs.ts',
+      source:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        'const v: number = 17;\n' +
+        'module.exports = { v };\n' +
+        "test('cjs ts no-pkg entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'no-pkg-ts-cjs:' + v); t.assert.equal(v, 17); });\n",
+      expectedMarker: 'no-pkg-ts-cjs:17',
+      expectPass: true,
+    },
+    {
+      name: 'type-module .js CJS source fails as native ESM',
+      pkgJson: '{"type":"module"}',
+      entryName: 'entry-cjs-in-module.js',
+      source:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        "test('must not run', () => { fs.writeFileSync(process.env.ENTRY_MARK, 'unexpected'); });\n",
+      expectedMarker: null,
+      expectPass: false,
+    },
+  ];
+
+  for (const item of cases) {
+    await t.test(item.name, async (t) => {
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      const testDir = path.join(fakeRoot, 'packages/compiler/test');
+      mkdirSync(testDir, { recursive: true });
+      if (item.pkgJson !== null)
+        writeFileSync(path.join(fakeRoot, 'package.json'), item.pkgJson + '\n');
+
+      const entryMarker = path.join(base, 'entry-result.marker');
+      const rel = 'packages/compiler/test/' + item.entryName;
+      writeFileSync(path.join(fakeRoot, rel), item.source);
+
+      const nativeRun = spawnSync(
+        process.execPath,
+        ['--test', '--test-concurrency=2', '--test-isolation=none', path.join(fakeRoot, rel)],
+        {
+          cwd: fakeRoot,
+          env: { ...compilerTestChildEnv(), ENTRY_MARK: path.join(base, 'native.marker') },
+          encoding: 'utf8',
+        }
+      );
+      assert.equal(
+        nativeRun.status === 0,
+        item.expectPass,
+        'native expectation mismatch for ' + item.name + ': ' + nativeRun.stdout + nativeRun.stderr
+      );
+
+      const outDir = path.join(base, 'report-out');
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        outputDir: outDir,
+        platform: 'darwin',
+        env: { ...compilerTestChildEnv(), ENTRY_MARK: entryMarker },
+        log: () => {},
+      });
+
+      assert.equal(
+        run.exitCode === 0,
+        item.expectPass,
+        item.name + ' runner mismatch: ' + run.report.results[0].error
+      );
+      const record = run.report.results[0];
+      assertIsoPair(record);
+      if (item.expectPass) {
+        assert.equal(record.status, 'passed');
+        assert.equal(
+          existsSync(entryMarker) ? readFileSync(entryMarker, 'utf8') : null,
+          item.expectedMarker
+        );
+        const stdoutText = readFileSync(path.join(outDir, record.stdoutPath), 'utf8');
+        assert.match(stdoutText, /\bpass 1\b/, 'CJS/ESM entry test body must actually run');
+      } else {
+        assert.equal(record.status, 'failed');
+        assert.equal(existsSync(entryMarker), false);
+      }
+    });
+  }
+});
+
 test(
   'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
   { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },
