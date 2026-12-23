@@ -7,6 +7,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
@@ -160,7 +161,7 @@ class Row extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { label: () => {
                     const $inputs = $owner.read();
                     return $inputs.label;
-                }, disabled: () => disabled });
+                }, disabled: () => disabled, noticed: () => noticed });
         });
         let $created = false;
         const _root = this.ownerDocument.createElement("span");

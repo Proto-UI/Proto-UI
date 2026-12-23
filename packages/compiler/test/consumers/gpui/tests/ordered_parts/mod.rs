@@ -206,6 +206,10 @@ macro_rules! ordered_parts {
                     [-1., 0., 1.],
                     "a created hook sees the first frame"
                 );
+                let last = |cx: &mut TestAppContext| {
+                    list.read_with(cx, |list, _| list.projection().last())
+                };
+                assert_eq!(last(cx), 1., "a subscriber hears after the hooks");
                 let parent = list.clone();
                 let _relabels = cx.update(|app| {
                     app.subscribe(&b, move |_, event: &row::RowSignal, app| {
@@ -227,6 +231,7 @@ macro_rules! ordered_parts {
                 assert_eq!(noticed(cx), [0., 1., 2.]);
                 let place = list.read_with(cx, |list, _| list.projection().place());
                 assert_eq!(place, 2., "a listener reads the same order");
+                assert_eq!(last(cx), 2., "a subscriber reads what the observers wrote");
             }
 
             #[gpui::test]

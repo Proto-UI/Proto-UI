@@ -8,6 +8,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = Symbol("RowsDomain");
@@ -115,7 +116,7 @@ const Row = (Vue as VueConstructor<Vue & {
             $part_fam_0.attach(_root, $signal, { label: () => {
                     const $inputs = $owner.read();
                     return $inputs.label;
-                }, disabled: () => disabled.value });
+                }, disabled: () => disabled.value, noticed: () => noticed.value.value });
         });
         Object.defineProperty($vm, RowKey, {
             value: {

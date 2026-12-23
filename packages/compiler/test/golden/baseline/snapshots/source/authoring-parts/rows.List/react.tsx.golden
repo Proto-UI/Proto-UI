@@ -9,6 +9,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
@@ -23,6 +24,7 @@ export interface ListProjection {
     readonly first: string;
     readonly place: number;
     readonly changes: number;
+    readonly last: number;
 }
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
@@ -43,6 +45,8 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     const placeRef = useRef(place);
     const [changes, set_changes] = useState<number>(() => 0);
     const changesRef = useRef(changes);
+    const [last, set_last] = useState<number>(() => -1);
+    const lastRef = useRef(last);
     function survey(label: string): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -81,10 +85,15 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         return dispatchAction($owner, () => {
             let changes_2: number = changesRef.current;
             let count_2: number = countRef.current;
+            let last_2: number = lastRef.current;
             changes_2 = changes_2 + 1;
             count_2 = parts.length;
+            if (parts.length > 0) {
+                last_2 = parts[parts.length - 1]!().noticed();
+            }
             set_changes(changesRef.current = changes_2);
             set_count(countRef.current = count_2);
+            set_last(lastRef.current = last_2);
             return;
         });
     }
@@ -106,6 +115,10 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             $owner.read();
             return changesRef.current;
         },
+        get last(): number {
+            $owner.read();
+            return lastRef.current;
+        },
         survey: survey,
         pick: pick
     }), [$owner], createElement(RowsDomain.Provider, {
@@ -116,7 +129,8 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             count: count,
             first: first,
             place: place,
-            changes: changes
+            changes: changes,
+            last: last
         }))
     }, props.children)));
 });

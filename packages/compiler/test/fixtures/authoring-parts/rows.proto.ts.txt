@@ -1,7 +1,7 @@
 import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
 
 const rows = createAnatomyFamily('Rows', {
-  roles: { root: {}, row: { states: { label: 'string', disabled: 'boolean' } } },
+  roles: { root: {}, row: { states: { label: 'string', disabled: 'boolean', noticed: 'number' } } },
 });
 
 export const List = definePrototype({
@@ -12,6 +12,7 @@ export const List = definePrototype({
     const first = def.state.define<string>('first', { initialize: () => '' });
     const place = def.state.define<number>('place', { initialize: () => -1 });
     const changes = def.state.define<number>('changes', { initialize: () => 0 });
+    const last = def.state.define<number>('last', { initialize: () => -1 });
     const survey = def.action('survey', (run, label: string) => {
       const enabled = run.anatomy.order.partsOf(rows, 'row').where('disabled', false);
       run.set(count, enabled.length);
@@ -25,6 +26,7 @@ export const List = definePrototype({
     def.anatomy.subscribeParts(rows, 'row', (run, parts) => {
       run.set(changes, run.get(changes) + 1);
       run.set(count, parts.length);
+      if (parts.length > 0) run.set(last, parts.at(parts.length - 1).get('noticed'));
     });
     def.expose.action('survey', survey);
     def.expose.action('pick', pick);
@@ -32,6 +34,7 @@ export const List = definePrototype({
     def.expose.state('first', first);
     def.expose.state('place', place);
     def.expose.state('changes', changes);
+    def.expose.state('last', last);
     return (view) => view.el('div', {}, [view.slot()]);
   },
 });

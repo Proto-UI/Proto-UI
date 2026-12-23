@@ -7,6 +7,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = createElementContext<PartDomain<RowsParts>>("RowsDomain");
@@ -16,6 +17,7 @@ export interface ListProjection {
     readonly first: string;
     readonly place: number;
     readonly changes: number;
+    readonly last: number;
 }
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
@@ -65,6 +67,7 @@ class List extends HTMLElement {
         let first: string = "";
         let place: number = -1;
         let changes: number = 0;
+        let last: number = -1;
         function survey(label: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -108,11 +111,17 @@ class List extends HTMLElement {
             return dispatchAction($owner, () => {
                 let changes_2: number = changes;
                 let count_2: number = count;
+                let last_2: number = last;
                 changes_2 = changes_2 + 1;
                 count_2 = parts.length;
+                if (parts.length > 0) {
+                    last_2 = parts[parts.length - 1]!().noticed();
+                }
                 if (!Object.is(changes, changes = changes_2))
                     $invalidate();
                 if (!Object.is(count, count = count_2))
+                    $invalidate();
+                if (!Object.is(last, last = last_2))
                     $invalidate();
                 return;
             });
@@ -145,7 +154,8 @@ class List extends HTMLElement {
                 count: count,
                 first: first,
                 place: place,
-                changes: changes
+                changes: changes,
+                last: last
             })));
         };
         return this.#view = {
@@ -180,6 +190,10 @@ class List extends HTMLElement {
                     $owner.read();
                     return changes;
                 },
+                get last(): number {
+                    $owner.read();
+                    return last;
+                },
                 survey: survey,
                 pick: pick
             })
@@ -196,6 +210,9 @@ class List extends HTMLElement {
     }
     get changes() {
         return (this.#view ?? this.#open()).handle.changes;
+    }
+    get last() {
+        return (this.#view ?? this.#open()).handle.last;
     }
     survey(...args: Parameters<ListHandle["survey"]>) {
         return (this.#view ?? this.#open()).handle.survey(...args);

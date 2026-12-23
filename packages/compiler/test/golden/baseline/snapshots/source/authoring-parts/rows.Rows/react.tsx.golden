@@ -11,6 +11,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
@@ -37,6 +38,7 @@ export interface ListProjection {
     readonly first: string;
     readonly place: number;
     readonly changes: number;
+    readonly last: number;
 }
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
@@ -57,6 +59,8 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
     const placeRef = useRef(place);
     const [changes, set_changes] = useState<number>(() => 0);
     const changesRef = useRef(changes);
+    const [last, set_last] = useState<number>(() => -1);
+    const lastRef = useRef(last);
     function survey(label: string): ActionDispatch<void> {
         if (!$owner_2.active())
             return disposed;
@@ -95,10 +99,15 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         return dispatchAction($owner_2, () => {
             let changes_2: number = changesRef.current;
             let count_2: number = countRef.current;
+            let last_2: number = lastRef.current;
             changes_2 = changes_2 + 1;
             count_2 = parts.length;
+            if (parts.length > 0) {
+                last_2 = parts[parts.length - 1]!().noticed();
+            }
             set_changes(changesRef.current = changes_2);
             set_count(countRef.current = count_2);
+            set_last(lastRef.current = last_2);
             return;
         });
     }
@@ -120,6 +129,10 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             $owner_2.read();
             return changesRef.current;
         },
+        get last(): number {
+            $owner_2.read();
+            return lastRef.current;
+        },
         survey: survey,
         pick: pick
     }), [$owner_2], createElement(RowsDomain.Provider, {
@@ -130,7 +143,8 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
             count: count,
             first: first,
             place: place,
-            changes: changes
+            changes: changes,
+            last: last
         }))
     }, props.children)));
 });
@@ -150,7 +164,7 @@ const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
         $part_fam_0_2.attach(_root_3, $signal_3, { label: () => {
                 const $inputs_3 = $owner_3.read();
                 return $inputs_3.label;
-            }, disabled: () => disabledRef.current });
+            }, disabled: () => disabledRef.current, noticed: () => noticedRef.current });
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
     const [$part_fam_0_2] = useState(() => new PartParticipant<RowsParts, "row">("row", false));

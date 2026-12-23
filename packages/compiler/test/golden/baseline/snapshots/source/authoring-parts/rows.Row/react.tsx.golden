@@ -11,6 +11,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
@@ -35,7 +36,7 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         $part_fam_0.attach(_root, $signal, { label: () => {
                 const $inputs = $owner.read();
                 return $inputs.label;
-            }, disabled: () => disabledRef.current });
+            }, disabled: () => disabledRef.current, noticed: () => noticedRef.current });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "row">("row", false));

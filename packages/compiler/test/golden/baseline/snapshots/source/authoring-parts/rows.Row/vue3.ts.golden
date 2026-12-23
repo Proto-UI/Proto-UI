@@ -8,6 +8,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain: InjectionKey<PartDomain<RowsParts> | undefined> = Symbol("RowsDomain");
@@ -94,7 +95,7 @@ const Row = defineComponent({
             $part_fam_0.attach(_root, $signal, { label: () => {
                     const $inputs = $owner.read();
                     return $inputs.label;
-                }, disabled: () => disabled.value });
+                }, disabled: () => disabled.value, noticed: () => noticed.value });
         });
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {

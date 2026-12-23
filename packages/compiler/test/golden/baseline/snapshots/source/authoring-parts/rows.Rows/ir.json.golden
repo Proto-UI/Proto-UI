@@ -4,8 +4,8 @@
   "name": "Rows",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-    "start": 2950,
-    "end": 3181
+    "start": 3168,
+    "end": 3399
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 3090,
-          "end": 3096
+          "start": 3308,
+          "end": 3314
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 3090,
-            "end": 3096
+            "start": 3308,
+            "end": 3314
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 3143,
-          "end": 3148
+          "start": 3361,
+          "end": 3366
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 3143,
-            "end": 3148
+            "start": 3361,
+            "end": 3366
           }
         }
       ],
@@ -94,8 +94,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 3066,
-          "end": 3110
+          "start": 3284,
+          "end": 3328
         }
       },
       {
@@ -105,15 +105,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 3120,
-          "end": 3162
+          "start": 3338,
+          "end": 3380
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-      "start": 3037,
-      "end": 3172
+      "start": 3255,
+      "end": 3390
     }
   },
   "families": [
@@ -152,6 +152,15 @@
                 "start": 180,
                 "end": 199
               }
+            },
+            {
+              "name": "noticed",
+              "type": "number",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 201,
+                "end": 218
+              }
             }
           ],
           "actions": [],
@@ -159,14 +168,14 @@
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
             "start": 146,
-            "end": 203
+            "end": 222
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
         "start": 95,
-        "end": 209
+        "end": 228
       }
     }
   ],
@@ -177,8 +186,8 @@
       "role": "row",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-        "start": 742,
-        "end": 780
+        "start": 838,
+        "end": 876
       }
     },
     {
@@ -187,8 +196,8 @@
       "role": "row",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-        "start": 954,
-        "end": 967
+        "start": 1050,
+        "end": 1063
       }
     }
   ],
@@ -200,8 +209,8 @@
       "name": "List",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-        "start": 232,
-        "end": 1621
+        "start": 251,
+        "end": 1839
       },
       "props": [],
       "consumes": [],
@@ -215,8 +224,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 354,
-              "end": 412
+              "start": 373,
+              "end": 431
             }
           },
           "init": "init_count:2"
@@ -229,8 +238,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 432,
-              "end": 491
+              "start": 451,
+              "end": 510
             }
           },
           "init": "init_first:4"
@@ -243,8 +252,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 511,
-              "end": 570
+              "start": 530,
+              "end": 589
             }
           },
           "init": "init_place:6"
@@ -257,11 +266,25 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 592,
-              "end": 652
+              "start": 611,
+              "end": 671
             }
           },
           "init": "init_changes:8"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_last:9",
+            "name": "last",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 690,
+              "end": 748
+            }
+          },
+          "init": "init_last:10"
         }
       ],
       "signals": [],
@@ -270,8 +293,8 @@
           "kind": "anatomy",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 293,
-            "end": 334
+            "start": 312,
+            "end": 353
           },
           "inputs": [],
           "meta": {
@@ -280,11 +303,11 @@
             "subscriptions": [
               {
                 "role": "row",
-                "fn": "sub_row:12",
+                "fn": "sub_row:14",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 1176,
-                  "end": 1322
+                  "start": 1272,
+                  "end": 1504
                 }
               }
             ]
@@ -299,8 +322,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 402,
-              "end": 409
+              "start": 421,
+              "end": 428
             }
           },
           "phase": "init",
@@ -317,8 +340,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 408,
-                "end": 409
+                "start": 427,
+                "end": 428
               }
             }
           ],
@@ -331,8 +354,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 480,
-              "end": 488
+              "start": 499,
+              "end": 507
             }
           },
           "phase": "init",
@@ -349,8 +372,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 486,
-                "end": 488
+                "start": 505,
+                "end": 507
               }
             }
           ],
@@ -363,8 +386,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 559,
-              "end": 567
+              "start": 578,
+              "end": 586
             }
           },
           "phase": "init",
@@ -381,8 +404,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 565,
-                "end": 567
+                "start": 584,
+                "end": 586
               }
             }
           ],
@@ -395,8 +418,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 642,
-              "end": 649
+              "start": 661,
+              "end": 668
             }
           },
           "phase": "init",
@@ -413,8 +436,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 648,
-                "end": 649
+                "start": 667,
+                "end": 668
               }
             }
           ],
@@ -422,13 +445,45 @@
         },
         {
           "binding": {
-            "id": "act_survey:9",
+            "id": "init_last:10",
+            "name": "init_last",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 737,
+              "end": 745
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "bff0000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 743,
+                "end": 745
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_survey:11",
             "name": "survey",
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 694,
-              "end": 988
+              "start": 790,
+              "end": 1084
             }
           },
           "phase": "action",
@@ -439,8 +494,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 700,
-                "end": 713
+                "start": 796,
+                "end": 809
               }
             }
           ],
@@ -448,13 +503,13 @@
             {
               "kind": "let",
               "binding": {
-                "id": "v_enabled:10",
+                "id": "v_enabled:12",
                 "name": "enabled",
                 "type": "data:0",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 732,
-                  "end": 805
+                  "start": 828,
+                  "end": 901
                 }
               },
               "value": {
@@ -484,8 +539,8 @@
                     ],
                     "source": {
                       "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                      "start": 742,
-                      "end": 780
+                      "start": 838,
+                      "end": 876
                     }
                   },
                   {
@@ -505,14 +560,14 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 742,
-                  "end": 805
+                  "start": 838,
+                  "end": 901
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 726,
-                "end": 806
+                "start": 822,
+                "end": 902
               }
             },
             {
@@ -525,19 +580,19 @@
                 "args": [
                   {
                     "kind": "ref",
-                    "id": "v_enabled:10"
+                    "id": "v_enabled:12"
                   }
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 828,
-                  "end": 842
+                  "start": 924,
+                  "end": 938
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 813,
-                "end": 844
+                "start": 909,
+                "end": 940
               }
             },
             {
@@ -550,7 +605,7 @@
                 "args": [
                   {
                     "kind": "ref",
-                    "id": "v_enabled:10"
+                    "id": "v_enabled:12"
                   },
                   {
                     "kind": "lit",
@@ -566,14 +621,14 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 866,
-                  "end": 902
+                  "start": 962,
+                  "end": 998
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 851,
-                "end": 904
+                "start": 947,
+                "end": 1000
               }
             },
             {
@@ -591,13 +646,13 @@
                     "args": [
                       {
                         "kind": "ref",
-                        "id": "v_enabled:10"
+                        "id": "v_enabled:12"
                       }
                     ],
                     "source": {
                       "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                      "start": 926,
-                      "end": 940
+                      "start": 1022,
+                      "end": 1036
                     }
                   },
                   "right": {
@@ -628,7 +683,7 @@
                       "args": [
                         {
                           "kind": "ref",
-                          "id": "v_enabled:10"
+                          "id": "v_enabled:12"
                         },
                         {
                           "kind": "lit",
@@ -640,8 +695,8 @@
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        "start": 954,
-                        "end": 967
+                        "start": 1050,
+                        "end": 1063
                       }
                     },
                     {
@@ -654,15 +709,15 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    "start": 954,
-                    "end": 980
+                    "start": 1050,
+                    "end": 1076
                   }
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 911,
-                "end": 982
+                "start": 1007,
+                "end": 1078
               }
             }
           ],
@@ -670,13 +725,13 @@
         },
         {
           "binding": {
-            "id": "act_pick:11",
+            "id": "act_pick:13",
             "name": "pick",
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1027,
-              "end": 1169
+              "start": 1123,
+              "end": 1265
             }
           },
           "phase": "action",
@@ -687,8 +742,8 @@
               "type": "number",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1033,
-                "end": 1046
+                "start": 1129,
+                "end": 1142
               }
             }
           ],
@@ -705,8 +760,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1059,
-                "end": 1078
+                "start": 1155,
+                "end": 1174
               }
             },
             {
@@ -744,8 +799,8 @@
                         ],
                         "source": {
                           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                          "start": 1100,
-                          "end": 1138
+                          "start": 1196,
+                          "end": 1234
                         }
                       },
                       {
@@ -755,8 +810,8 @@
                     ],
                     "source": {
                       "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                      "start": 1100,
-                      "end": 1148
+                      "start": 1196,
+                      "end": 1244
                     }
                   },
                   {
@@ -769,14 +824,14 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 1100,
-                  "end": 1161
+                  "start": 1196,
+                  "end": 1257
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1085,
-                "end": 1163
+                "start": 1181,
+                "end": 1259
               }
             }
           ],
@@ -784,13 +839,13 @@
         },
         {
           "binding": {
-            "id": "sub_row:12",
+            "id": "sub_row:14",
             "name": "sub_row",
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1216,
-              "end": 1321
+              "start": 1312,
+              "end": 1503
             }
           },
           "phase": "action",
@@ -801,8 +856,8 @@
               "type": "data:0",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1222,
-                "end": 1227
+                "start": 1318,
+                "end": 1323
               }
             }
           ],
@@ -827,8 +882,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1240,
-                "end": 1279
+                "start": 1336,
+                "end": 1375
               }
             },
             {
@@ -846,14 +901,123 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 1301,
-                  "end": 1313
+                  "start": 1397,
+                  "end": 1409
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1286,
-                "end": 1315
+                "start": 1382,
+                "end": 1411
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "gt",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "length",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "p_0_parts"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                    "start": 1422,
+                    "end": 1434
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                }
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_last:9",
+                  "value": {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "get",
+                    "args": [
+                      {
+                        "kind": "capOp",
+                        "cap": "anatomy",
+                        "op": "at",
+                        "args": [
+                          {
+                            "kind": "ref",
+                            "id": "p_0_parts"
+                          },
+                          {
+                            "kind": "bin",
+                            "op": "sub",
+                            "left": {
+                              "kind": "capOp",
+                              "cap": "anatomy",
+                              "op": "length",
+                              "args": [
+                                {
+                                  "kind": "ref",
+                                  "id": "p_0_parts"
+                                }
+                              ],
+                              "source": {
+                                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                                "start": 1463,
+                                "end": 1475
+                              }
+                            },
+                            "right": {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "number",
+                                "bits": "3ff0000000000000"
+                              }
+                            }
+                          }
+                        ],
+                        "source": {
+                          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                          "start": 1454,
+                          "end": 1480
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "noticed"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                      "start": 1454,
+                      "end": 1495
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                    "start": 1440,
+                    "end": 1497
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 1418,
+                "end": 1497
               }
             }
           ],
@@ -863,13 +1027,13 @@
         },
         {
           "binding": {
-            "id": "proj_count:13",
+            "id": "proj_count:15",
             "name": "proj_count",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1432,
-              "end": 1437
+              "start": 1614,
+              "end": 1619
             }
           },
           "phase": "pure",
@@ -886,21 +1050,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1432,
-                "end": 1437
+                "start": 1614,
+                "end": 1619
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_first:14",
+            "id": "proj_first:16",
             "name": "proj_first",
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1470,
-              "end": 1475
+              "start": 1652,
+              "end": 1657
             }
           },
           "phase": "pure",
@@ -917,21 +1081,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1470,
-                "end": 1475
+                "start": 1652,
+                "end": 1657
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_place:15",
+            "id": "proj_place:17",
             "name": "proj_place",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1508,
-              "end": 1513
+              "start": 1690,
+              "end": 1695
             }
           },
           "phase": "pure",
@@ -948,21 +1112,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1508,
-                "end": 1513
+                "start": 1690,
+                "end": 1695
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_changes:16",
+            "id": "proj_changes:18",
             "name": "proj_changes",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1548,
-              "end": 1555
+              "start": 1730,
+              "end": 1737
             }
           },
           "phase": "pure",
@@ -979,8 +1143,39 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1548,
-                "end": 1555
+                "start": 1730,
+                "end": 1737
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_last:19",
+            "name": "proj_last",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 1769,
+              "end": 1773
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_last:9"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_last:9"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 1769,
+                "end": 1773
               }
             }
           ]
@@ -991,29 +1186,33 @@
       "projections": [
         {
           "name": "count",
-          "fn": "proj_count:13"
+          "fn": "proj_count:15"
         },
         {
           "name": "first",
-          "fn": "proj_first:14"
+          "fn": "proj_first:16"
         },
         {
           "name": "place",
-          "fn": "proj_place:15"
+          "fn": "proj_place:17"
         },
         {
           "name": "changes",
-          "fn": "proj_changes:16"
+          "fn": "proj_changes:18"
+        },
+        {
+          "name": "last",
+          "fn": "proj_last:19"
         }
       ],
       "actions": [
         {
           "name": "survey",
-          "fn": "act_survey:9"
+          "fn": "act_survey:11"
         },
         {
           "name": "pick",
-          "fn": "act_pick:11"
+          "fn": "act_pick:13"
         }
       ],
       "view": {
@@ -1024,15 +1223,15 @@
             "kind": "slot",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1599,
-              "end": 1610
+              "start": 1817,
+              "end": 1828
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 1579,
-          "end": 1612
+          "start": 1797,
+          "end": 1830
         }
       }
     },
@@ -1041,8 +1240,8 @@
       "name": "Row",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-        "start": 1643,
-        "end": 2932
+        "start": 1861,
+        "end": 3150
       },
       "props": [
         {
@@ -1051,8 +1250,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 1782,
-            "end": 1820
+            "start": 2000,
+            "end": 2038
           },
           "default": {
             "kind": "text",
@@ -1071,8 +1270,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1846,
-              "end": 1912
+              "start": 2064,
+              "end": 2130
             }
           },
           "init": "init_disabled:2"
@@ -1085,8 +1284,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1932,
-              "end": 1991
+              "start": 2150,
+              "end": 2209
             }
           },
           "init": "init_index:4"
@@ -1099,8 +1298,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2436,
-              "end": 2497
+              "start": 2654,
+              "end": 2715
             }
           },
           "init": "init_noticed:11"
@@ -1113,8 +1312,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 2257,
-            "end": 2292
+            "start": 2475,
+            "end": 2510
           }
         }
       ],
@@ -1123,8 +1322,8 @@
           "kind": "anatomy",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 1703,
-            "end": 1743
+            "start": 1921,
+            "end": 1961
           },
           "inputs": [],
           "meta": {
@@ -1141,8 +1340,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1898,
-              "end": 1909
+              "start": 2116,
+              "end": 2127
             }
           },
           "phase": "init",
@@ -1159,8 +1358,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1904,
-                "end": 1909
+                "start": 2122,
+                "end": 2127
               }
             }
           ],
@@ -1173,8 +1372,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 1980,
-              "end": 1988
+              "start": 2198,
+              "end": 2206
             }
           },
           "phase": "init",
@@ -1191,8 +1390,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 1986,
-                "end": 1988
+                "start": 2204,
+                "end": 2206
               }
             }
           ],
@@ -1205,8 +1404,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2061,
-              "end": 2093
+              "start": 2279,
+              "end": 2311
             }
           },
           "phase": "action",
@@ -1224,8 +1423,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2070,
-                "end": 2093
+                "start": 2288,
+                "end": 2311
               }
             }
           ],
@@ -1238,8 +1437,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2168,
-              "end": 2228
+              "start": 2386,
+              "end": 2446
             }
           },
           "phase": "action",
@@ -1263,14 +1462,14 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 2192,
-                  "end": 2227
+                  "start": 2410,
+                  "end": 2445
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2177,
-                "end": 2228
+                "start": 2395,
+                "end": 2446
               }
             }
           ],
@@ -1283,8 +1482,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2359,
-              "end": 2407
+              "start": 2577,
+              "end": 2625
             }
           },
           "phase": "action",
@@ -1299,8 +1498,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2368,
-                "end": 2407
+                "start": 2586,
+                "end": 2625
               }
             }
           ],
@@ -1315,8 +1514,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2317,
-              "end": 2328
+              "start": 2535,
+              "end": 2546
             }
           },
           "phase": "pure",
@@ -1333,8 +1532,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2317,
-                "end": 2328
+                "start": 2535,
+                "end": 2546
               }
             }
           ]
@@ -1346,8 +1545,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2486,
-              "end": 2494
+              "start": 2704,
+              "end": 2712
             }
           },
           "phase": "init",
@@ -1364,8 +1563,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2492,
-                "end": 2494
+                "start": 2710,
+                "end": 2712
               }
             }
           ],
@@ -1378,8 +1577,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2539,
-              "end": 2607
+              "start": 2757,
+              "end": 2825
             }
           },
           "phase": "action",
@@ -1403,14 +1602,14 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                  "start": 2571,
-                  "end": 2606
+                  "start": 2789,
+                  "end": 2824
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2554,
-                "end": 2607
+                "start": 2772,
+                "end": 2825
               }
             }
           ],
@@ -1423,8 +1622,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2631,
-              "end": 2642
+              "start": 2849,
+              "end": 2860
             }
           },
           "phase": "pure",
@@ -1441,8 +1640,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2631,
-                "end": 2642
+                "start": 2849,
+                "end": 2860
               }
             }
           ]
@@ -1454,8 +1653,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2722,
-              "end": 2729
+              "start": 2940,
+              "end": 2947
             }
           },
           "phase": "pure",
@@ -1472,8 +1671,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2722,
-                "end": 2729
+                "start": 2940,
+                "end": 2947
               }
             }
           ]
@@ -1485,8 +1684,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2762,
-              "end": 2773
+              "start": 2980,
+              "end": 2991
             }
           },
           "phase": "pure",
@@ -1503,8 +1702,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2762,
-                "end": 2773
+                "start": 2980,
+                "end": 2991
               }
             }
           ]
@@ -1516,8 +1715,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2809,
-              "end": 2817
+              "start": 3027,
+              "end": 3035
             }
           },
           "phase": "pure",
@@ -1534,8 +1733,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2809,
-                "end": 2817
+                "start": 3027,
+                "end": 3035
               }
             }
           ]
@@ -1547,8 +1746,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2850,
-              "end": 2855
+              "start": 3068,
+              "end": 3073
             }
           },
           "phase": "pure",
@@ -1565,8 +1764,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2850,
-                "end": 2855
+                "start": 3068,
+                "end": 3073
               }
             }
           ]
@@ -1578,8 +1777,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2900,
-              "end": 2921
+              "start": 3118,
+              "end": 3139
             }
           },
           "phase": "pure",
@@ -1593,8 +1792,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                "start": 2900,
-                "end": 2921
+                "start": 3118,
+                "end": 3139
               }
             }
           ],
@@ -1615,8 +1814,8 @@
           "fn": "act_announce:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 2298,
-            "end": 2414
+            "start": 2516,
+            "end": 2632
           }
         },
         {
@@ -1626,8 +1825,8 @@
           "fn": "act_notice:12",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-            "start": 2619,
-            "end": 2651
+            "start": 2837,
+            "end": 2869
           }
         }
       ],
@@ -1668,15 +1867,15 @@
             "value": "text:18",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-              "start": 2900,
-              "end": 2921
+              "start": 3118,
+              "end": 3139
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-          "start": 2879,
-          "end": 2923
+          "start": 3097,
+          "end": 3141
         }
       }
     }

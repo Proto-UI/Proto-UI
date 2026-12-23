@@ -22,6 +22,7 @@ mod __pui_generated {
     pub struct __PuiPart0_1 {
         pub label: String,
         pub disabled: bool,
+        pub noticed: f64,
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,14 +228,14 @@ mod __pui_generated {
                 (
                     &key_0,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3066,
-                    3110,
+                    3284,
+                    3328,
                 ),
                 (
                     &key_1,
                     "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                    3120,
-                    3162,
+                    3338,
+                    3380,
                 ),
             ];
             for (i, &(k, file, start, end)) in keys.iter().enumerate() {
@@ -349,6 +350,7 @@ mod __pui_generated {
         first: String,
         place: f64,
         changes: f64,
+        last: f64,
     }
 
     impl ListProjection {
@@ -367,6 +369,10 @@ mod __pui_generated {
         pub fn changes(&self) -> f64 {
             self.changes
         }
+
+        pub fn last(&self) -> f64 {
+            self.last
+        }
     }
 
     impl g::EventEmitter<p::SegmentFailure> for List {}
@@ -379,6 +385,7 @@ mod __pui_generated {
         field_1: String,
         field_2: f64,
         field_3: f64,
+        field_4: f64,
         publication: p::PublicationQueue<ListCommand>,
         scope: ContextScope,
         retired: bool,
@@ -398,7 +405,7 @@ mod __pui_generated {
                 !self.owner.retired && !self.owner.publication.publishing,
                 self.owner,
                 self.cx,
-                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action4(arg_0), __pui_c),
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action5(arg_0), __pui_c),
                 |f, c| c.emit(f),
             )
         }
@@ -408,7 +415,7 @@ mod __pui_generated {
                 !self.owner.retired && !self.owner.publication.publishing,
                 self.owner,
                 self.cx,
-                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action5(arg_0), __pui_c),
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action6(arg_0), __pui_c),
                 |f, c| c.emit(f),
             )
         }
@@ -416,9 +423,9 @@ mod __pui_generated {
 
     enum ListCommand {
         Sync(Option<ContextScope>, Option<ListProps>),
-        Action4(String),
-        Action5(f64),
-        Action6(::std::rc::Rc<[__PuiPart0_1]>),
+        Action5(String),
+        Action6(f64),
+        Action7(::std::rc::Rc<[__PuiPart0_1]>),
     }
 
     impl List {
@@ -461,6 +468,7 @@ mod __pui_generated {
                 let field_1 = String::from("");
                 let field_2 = -1.0;
                 let field_3 = 0.0;
+                let field_4 = -1.0;
                 let tree = an::Tree::default();
                 let parts_0_1 = cx.new(|_| an::Parts::new(&tree));
                 let watch_0 = Some(Self::__pui_watch_0(&parts_0_1, cx));
@@ -472,6 +480,7 @@ mod __pui_generated {
                     field_1,
                     field_2,
                     field_3,
+                    field_4,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
                     retired: false,
@@ -582,6 +591,7 @@ mod __pui_generated {
                 first: String::from(self.field_1.as_str()),
                 place: self.field_2,
                 changes: self.field_3,
+                last: self.field_4,
             }
         }
 
@@ -629,13 +639,13 @@ mod __pui_generated {
                     self.__pui_sync(s.as_ref(), p, cx);
                     ActionOutcome::Committed
                 }
-                ListCommand::Action4(arg_0) => self.__pui_action_4(cx, arg_0),
                 ListCommand::Action5(arg_0) => self.__pui_action_5(cx, arg_0),
                 ListCommand::Action6(arg_0) => self.__pui_action_6(cx, arg_0),
+                ListCommand::Action7(arg_0) => self.__pui_action_7(cx, arg_0),
             }
         }
 
-        fn __pui_action_4(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
@@ -664,8 +674,8 @@ mod __pui_generated {
                             reason: "missing-anatomy-part",
                             file:
                                 "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                            start: 954,
-                            end: 967,
+                            start: 1050,
+                            end: 1063,
                         });
                     }
                 }).label
@@ -692,7 +702,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
+        fn __pui_action_6(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
@@ -707,8 +717,8 @@ mod __pui_generated {
                             reason: "missing-anatomy-part",
                             file:
                                 "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                            start: 1100,
-                            end: 1148,
+                            start: 1196,
+                            end: 1244,
                         });
                     }
                 }.label,
@@ -731,7 +741,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_6(
+        fn __pui_action_7(
             &mut self,
             cx: &mut Cx<Self>,
             arg_0: ::std::rc::Rc<[__PuiPart0_1]>,
@@ -741,8 +751,25 @@ mod __pui_generated {
             }
             let mut pending_3 = p::PendingWrite::new(&self.field_3);
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
             pending_3.write(*pending_3.read() + 1.0);
             pending_0.write((&arg_0).len() as f64);
+            if (&arg_0).len() as f64 > 0.0 {
+                pending_4.write(
+                    match an::at(&arg_0, (&arg_0).len() as f64 - 1.0) {
+                        Some(part) => part.clone(),
+                        None => {
+                            return ActionOutcome::Failed(p::SegmentFailure {
+                                reason: "missing-anatomy-part",
+                                file:
+                                    "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                                start: 1454,
+                                end: 1480,
+                            });
+                        }
+                    }.noticed,
+                );
+            }
             let mut changed = false;
             if let Some(next) = pending_3.finish() {
                 changed |= p::diff_f64(self.field_3, next);
@@ -751,6 +778,10 @@ mod __pui_generated {
             if let Some(next) = pending_0.finish() {
                 changed |= p::diff_f64(self.field_0, next);
                 self.field_0 = next;
+            }
+            if let Some(next) = pending_4.finish() {
+                changed |= p::diff_f64(self.field_4, next);
+                self.field_4 = next;
             }
             if changed {
                 p::begin_delivery(cx);
@@ -770,15 +801,18 @@ mod __pui_generated {
                     return;
                 }
                 let parts = parts.read(cx).all();
-                p::dispatch_action(
+                if let ActionOutcome::Failed(f) = p::dispatch_action(
                     !view.publication.publishing,
                     view,
                     cx,
                     move |__pui_v, __pui_c| {
-                        __pui_v.__pui_submit(ListCommand::Action6(parts), __pui_c)
+                        __pui_v.__pui_submit(ListCommand::Action7(parts), __pui_c)
                     },
-                    |_, _| {},
-                );
+                    |f, c| c.emit(f),
+                ) {
+                    cx.emit(f);
+                    view.publication.mark(cx, false, Self::__pui_resume);
+                }
             })
         }
     }
@@ -1053,6 +1087,7 @@ mod __pui_generated {
                 let state = __PuiPart0_1 {
                     label: String::from(self.props.label.as_str()),
                     disabled: self.field_0,
+                    noticed: self.field_2,
                 };
                 parts.update(cx, |parts, _| parts.publish(owner, state));
             }
@@ -1150,8 +1185,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2192,
-                        end: 2227,
+                        start: 2410,
+                        end: 2445,
                     });
                 }
             });
@@ -1191,8 +1226,8 @@ mod __pui_generated {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-root",
                         file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
-                        start: 2571,
-                        end: 2606,
+                        start: 2789,
+                        end: 2824,
                     });
                 }
             });
@@ -1263,7 +1298,19 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            self.after_frame.drawn(cx, Self::__pui_placed);
+            self.after_frame.drawn(
+                cx,
+                |cx| {
+                    vec![
+                        self.scope
+                            .anatomy
+                            .get::<__PuiPart0_1>()
+                            .map(|parts| an::hold(&parts, cx)),
+                    ]
+                },
+                Self::__pui_placed,
+                |view| view.retired || !view.publication.publishing,
+            );
             let text_1 = Str::from(self.props.label.as_str());
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
@@ -1280,6 +1327,7 @@ mod __pui_generated {
                     __PuiPart0_1 {
                         label: String::from(self.props.label.as_str()),
                         disabled: self.field_0,
+                        noticed: self.field_2,
                     },
                 )
                 .into_any_element()

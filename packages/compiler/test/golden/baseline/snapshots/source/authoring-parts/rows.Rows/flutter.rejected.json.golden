@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt:293-334: flutter does not implement capability anatomy. There is no ordered role membership binding."
+  "message": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt:312-353: flutter does not implement capability anatomy. There is no ordered role membership binding."
 }

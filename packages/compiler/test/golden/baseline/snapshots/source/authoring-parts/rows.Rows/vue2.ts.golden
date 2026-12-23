@@ -8,6 +8,7 @@ interface RowsParts {
     readonly row: {
         readonly label: () => string;
         readonly disabled: () => boolean;
+        readonly noticed: () => number;
     };
 }
 const RowsDomain = Symbol("RowsDomain");
@@ -39,6 +40,7 @@ export interface ListProjection {
     readonly first: string;
     readonly place: number;
     readonly changes: number;
+    readonly last: number;
 }
 export interface ListHandle extends ListProjection {
     survey(label: string): ActionDispatch<void>;
@@ -72,12 +74,14 @@ const List = Vue.extend({
         const first: string = "";
         const place: number = -1;
         const changes: number = 0;
+        const last: number = -1;
         const stateCell = Vue.observable({
-            value: Object.freeze({ "st_count:1": count, "st_first:3": first, "st_place:5": place, "st_changes:7": changes }) as {
+            value: Object.freeze({ "st_count:1": count, "st_first:3": first, "st_place:5": place, "st_changes:7": changes, "st_last:9": last }) as {
                 readonly "st_count:1": number;
                 readonly "st_first:3": string;
                 readonly "st_place:5": number;
                 readonly "st_changes:7": number;
+                readonly "st_last:9": number;
             }
         });
         function survey(label: string): ActionDispatch<void> {
@@ -92,7 +96,7 @@ const List = Vue.extend({
                 count_2 = enabled.length;
                 place_2 = enabled.findIndex($p => $p().label() === label);
                 first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"] });
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
                 return;
             });
         }
@@ -105,7 +109,7 @@ const List = Vue.extend({
                 let first_2: string = stateCell.value["st_first:3"];
                 count_2 = -1;
                 first_2 = $part_fam_0.partsOf("row")[index]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"] });
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
                 return;
             });
         }
@@ -115,9 +119,13 @@ const List = Vue.extend({
             return dispatchAction($owner_2, () => {
                 let changes_2: number = stateCell.value["st_changes:7"];
                 let count_2: number = stateCell.value["st_count:1"];
+                let last_2: number = stateCell.value["st_last:9"];
                 changes_2 = changes_2 + 1;
                 count_2 = parts.length;
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2 });
+                if (parts.length > 0) {
+                    last_2 = parts[parts.length - 1]!().noticed();
+                }
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2 });
                 return;
             });
         }
@@ -131,7 +139,8 @@ const List = Vue.extend({
                         count: stateCell.value["st_count:1"],
                         first: stateCell.value["st_first:3"],
                         place: stateCell.value["st_place:5"],
-                        changes: stateCell.value["st_changes:7"]
+                        changes: stateCell.value["st_changes:7"],
+                        last: stateCell.value["st_last:9"]
                     }))
                 }, [...$vm_2.$slots.default ?? []]),
                 provide() {
@@ -155,6 +164,10 @@ const List = Vue.extend({
                     get changes(): number {
                         $owner_2.read();
                         return stateCell.value["st_changes:7"];
+                    },
+                    get last(): number {
+                        $owner_2.read();
+                        return stateCell.value["st_last:9"];
                     },
                     survey: survey,
                     pick: pick
@@ -305,7 +318,7 @@ const Row = (Vue as VueConstructor<Vue & {
             $part_fam_0_2.attach(_root_3, $signal_3, { label: () => {
                     const $inputs_3 = $owner_3.read();
                     return $inputs_3.label;
-                }, disabled: () => disabled.value });
+                }, disabled: () => disabled.value, noticed: () => noticed.value.value });
         });
         Object.defineProperty($vm_3, RowKey, {
             value: {

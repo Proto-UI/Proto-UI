@@ -107,7 +107,8 @@ export const rawStem = (ident: string): string => (ident.startsWith('r#') ? iden
 
 export function publicIdent(name: string, id: string, src: SourceSpan): string {
   const valid = rustIdent(name);
-  if (!valid) {
+  // Generated items that no caller names begin with `__pui`.
+  if (!valid || /^__pui/i.test(name)) {
     reject(
       'host-name',
       src,

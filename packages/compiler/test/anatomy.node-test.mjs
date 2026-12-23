@@ -441,9 +441,12 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   const two = emitted(`def.anatomy.claim(OTHER, { role: 'root' }); ${go}`);
   const one = new Map([...two.shared.keys()].map((id) => [id, 'crate::one']));
   throwsAt(() => emitGpui(two.unit, { shared: one }), 'host-lowering', two.unit.families[1].source);
-  const alias = emitted(go, 'an');
-  assert.throws(
-    () => emitGpui(alias.unit, alias),
-    (err) => err.code === 'host-name'
-  );
+  for (const name of ['an', '__PuiPart0_1']) {
+    const { unit, shared } = emitted(go, name);
+    assert.throws(
+      () => emitGpui(unit, { shared }),
+      (err) => err.code === 'host-name',
+      name
+    );
+  }
 });

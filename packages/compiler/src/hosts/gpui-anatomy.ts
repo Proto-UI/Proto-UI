@@ -281,7 +281,36 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       return owns.length ? rCall('an::root', [joined, rBorrow(rField(self, 'tree'))]) : joined;
     },
     drawn: waits
-      ? [stmt(rMethod(rField(self, 'after_frame'), 'drawn', [cx, rPath('Self::__pui_placed')]))]
+      ? [
+          stmt(
+            rMethod(rField(self, 'after_frame'), 'drawn', [
+              cx,
+              closure([joins.length ? 'cx' : '_'], {
+                kind: 'macro',
+                path: { segments: [{ name: 'vec' }] },
+                args: joins.map(({ role }) =>
+                  rMethod(reach(role), 'map', [
+                    closure(['parts'], rCall('an::hold', [rBorrow(rPath('parts')), cx])),
+                  ])
+                ),
+                brackets: true,
+              }),
+              rPath('Self::__pui_placed'),
+              b.info.serialized
+                ? closure(['view'], {
+                    kind: 'binary',
+                    op: '||',
+                    left: inactive(rPath('view')),
+                    right: {
+                      kind: 'unary',
+                      op: '!',
+                      expr: rField(rField(rPath('view'), 'publication'), 'publishing'),
+                    },
+                  })
+                : closure(['_'], { kind: 'bool', value: true }),
+            ])
+          ),
+        ]
       : [],
     methods: [
       ...(waits ? [run()] : []),

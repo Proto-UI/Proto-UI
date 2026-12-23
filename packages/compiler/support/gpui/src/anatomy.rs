@@ -40,11 +40,30 @@ struct Trace {
 
 /// What the windows drew below one root since its roles last settled.
 #[derive(Clone, Default)]
-pub struct Tree(Rc<RefCell<HashMap<WindowId, Trace>>>);
+pub struct Tree {
+    traces: Rc<RefCell<HashMap<WindowId, Trace>>>,
+    held: Rc<Cell<usize>>,
+}
+
+/// Subscribers hear of a change when no part below the root holds it.
+pub struct Hold(Rc<Cell<usize>>);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        self.0.set(self.0.get() - 1);
+    }
+}
+
+/// Holds the announcements of the root that owns these parts.
+pub fn hold<P: 'static>(parts: &Entity<Parts<P>>, app: &App) -> Hold {
+    let held = parts.read(app).tree.held.clone();
+    held.set(held.get() + 1);
+    Hold(held)
+}
 
 impl Tree {
     fn record(&self, window: WindowId, step: Step) {
-        let mut traces = self.0.borrow_mut();
+        let mut traces = self.traces.borrow_mut();
         let trace = traces.entry(window).or_default();
         if mem::take(&mut trace.read) {
             trace.steps.clear();
@@ -236,7 +255,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.leave();
         let mut redraw = Vec::new();
         for shown in &mut self.windows {
-            let mut traces = self.tree.0.borrow_mut();
+            let mut traces = self.tree.traces.borrow_mut();
             let Some(trace) = traces.get_mut(&shown.window) else {
                 continue;
             };
@@ -276,7 +295,18 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.order = shown.copied().filter(|part| seen.insert(*part)).collect();
         self.places = self.order.iter().zip(0..).map(|(k, v)| (*k, v)).collect();
         self.list = OnceCell::new();
-        if self.placed() && self.order != self.announced {
+        if self.order != self.announced {
+            // The hooks that waited for this frame hold it, and this runs after they do.
+            let parts = cx.weak_entity();
+            cx.defer(move |app| drop(parts.update(app, Self::announce)));
+        }
+    }
+
+    fn announce(&mut self, cx: &mut Context<Self>) {
+        if self.tree.held.get() > 0 {
+            let parts = cx.weak_entity();
+            cx.defer(move |app| drop(parts.update(app, Self::announce)));
+        } else if self.placed() && self.order != self.announced {
             self.announced.clone_from(&self.order);
             cx.emit(PartsChanged);
         }
@@ -300,18 +330,43 @@ impl AfterFrame {
         cx.notify();
     }
 
-    /// The view is being drawn; `run` takes the entries when the frame is settled.
-    pub fn drawn<V: 'static>(&self, cx: &mut Context<V>, run: fn(&mut V, &mut Context<V>)) {
+    /// The view is being drawn; `run` takes the entries when the frame is settled. The view
+    /// holds the roots it is a part of until it is idle again.
+    pub fn drawn<V: 'static>(
+        &self,
+        cx: &mut Context<V>,
+        holds: impl FnOnce(&App) -> Vec<Option<Hold>>,
+        run: fn(&mut V, &mut Context<V>),
+        idle: fn(&V) -> bool,
+    ) {
         if self.0.is_empty() {
             return;
         }
-        let view = cx.weak_entity();
+        let (view, holds) = (cx.weak_entity(), holds(cx));
         // The roles settle in callbacks that this frame has yet to defer.
-        cx.defer(move |app| app.defer(move |app| drop(view.update(app, run))));
+        cx.defer(move |app| {
+            app.defer(move |app| {
+                if view.update(app, run).is_ok() {
+                    release(view, holds, idle, app);
+                }
+            })
+        });
     }
 
     pub fn take(&mut self) -> Vec<usize> {
         mem::take(&mut self.0)
+    }
+}
+
+/// An action that emits leaves the next one in a queue until its listeners have run.
+fn release<V: 'static>(
+    view: WeakEntity<V>,
+    holds: Vec<Option<Hold>>,
+    idle: fn(&V) -> bool,
+    app: &mut App,
+) {
+    if let Ok(false) = view.read_with(app, |view, _| idle(view)) {
+        app.defer(move |app| release(view, holds, idle, app));
     }
 }
 
@@ -430,7 +485,7 @@ struct Root(Tree);
 impl Watch for Root {
     fn laid(&self, window: &Window, _: &App) {
         self.0
-             .0
+            .traces
             .borrow_mut()
             .remove(&window.window_handle().window_id());
     }
