@@ -380,7 +380,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'data-[orientation=horizontal]:w-6',
   'data-[orientation=horizontal]:w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]',
   'data-[orientation=horizontal]:w-auto',
-  'data-[orientation=horizontal]:w-full',
   'data-[orientation=vertical]:-translate-x-1/2',
   'data-[orientation=vertical]:border-l',
   'data-[orientation=vertical]:border-transparent',

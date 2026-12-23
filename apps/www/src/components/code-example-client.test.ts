@@ -523,28 +523,28 @@ describe('CodeExample client', () => {
     expect(selectedHost(root)).toBe('wc');
   });
 
-  it('lets an explicit WIP host remain selectable without inventing file or copy controls', () => {
+  it('lets a non-runtime target tab remain selectable without being overridden by adapter preference', () => {
     const root = document.querySelector<HTMLElement>('[data-code-example]')!;
     root
       .querySelector('[data-code-host-tabs]')!
       .insertAdjacentHTML(
         'beforeend',
-        '<button role="tab" data-code-host-tab data-code-host="qt" aria-selected="false" aria-controls="qt-wip" tabindex="-1">Qt</button>'
+        '<button role="tab" data-code-host-tab data-code-host="gpui" aria-selected="false" aria-controls="gpui-panel" tabindex="-1">GPUI</button>'
       );
     root.insertAdjacentHTML(
       'beforeend',
-      '<section id="qt-wip" data-code-host-panel data-code-host="qt" role="tabpanel" hidden><p data-code-example-wip>WIP: no stable CLI path yet.</p></section>'
+      '<section id="gpui-panel" data-code-host-panel data-code-host="gpui" role="tabpanel" hidden><p data-code-example-guidance>Compile for GPUI.</p></section>'
     );
     initCodeExamples(document);
-    root.querySelector<HTMLButtonElement>('[data-code-host-tab][data-code-host="qt"]')!.click();
-    expect(selectedHost(root)).toBe('qt');
-    const panel = root.querySelector<HTMLElement>('#qt-wip')!;
+    root.querySelector<HTMLButtonElement>('[data-code-host-tab][data-code-host="gpui"]')!.click();
+    expect(selectedHost(root)).toBe('gpui');
+    const panel = root.querySelector<HTMLElement>('#gpui-panel')!;
     expect(panel.hidden).toBe(false);
     expect(panel.querySelector('[data-code-file-tabs], [data-site-copy], pre')).toBeNull();
     document.dispatchEvent(
       new CustomEvent(PREFERRED_ADAPTER_EVENT, { detail: { adapter: 'react' } })
     );
-    expect(selectedHost(root)).toBe('qt');
+    expect(selectedHost(root)).toBe('gpui');
   });
 
   it('keeps terminal commands outside file tab selection', () => {

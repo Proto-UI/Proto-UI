@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { parse as parseYaml } from 'yaml';
 import {
-  FINF_LEDGER,
-  FINF_BUDGET_ENTRIES,
+  DELIVERY_LEDGER,
+  DEVELOPMENT_BUDGET_ENTRIES,
   collectBudgetReport,
   measureBuildOutput,
   parseBudgetArguments,
@@ -16,9 +16,9 @@ import {
 } from '../package-budget-policy.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const ledger = JSON.parse(readFileSync(resolve(root, FINF_LEDGER), 'utf8'));
+const ledger = JSON.parse(readFileSync(resolve(root, DELIVERY_LEDGER), 'utf8'));
 const withLedger = (data) =>
-  resolveBudgetPolicy({ finfDevelopment: true, root, read: () => JSON.stringify(data) });
+  resolveBudgetPolicy({ developmentBudgetException: true, root, read: () => JSON.stringify(data) });
 const developmentFixture = structuredClone(ledger);
 for (const item of [
   ...developmentFixture.deliveryPlan.items,
@@ -45,7 +45,7 @@ const report = (overrides = {}) =>
     ...overrides,
   });
 
-test('default is strict without reading any Finf ledger; unknown/duplicate flags fail', () => {
+test('default is strict without reading any delivery budget ledger; unknown/duplicate flags fail', () => {
   assert.equal(
     resolveBudgetPolicy({
       read: () => {
@@ -56,23 +56,27 @@ test('default is strict without reading any Finf ledger; unknown/duplicate flags
   );
   assert.deepEqual(parseBudgetArguments([]), {
     json: false,
-    finfDevelopment: false,
+    developmentBudgetException: false,
     requireClean: false,
     expectedSha: undefined,
   });
-  assert.equal(parseBudgetArguments(['--json', '--finf-development']).finfDevelopment, true);
+  assert.equal(
+    parseBudgetArguments(['--json', '--development-budget-exception']).developmentBudgetException,
+    true
+  );
   assert.deepEqual(
     parseBudgetArguments(['--json', '--require-clean', '--expected-sha', 'a'.repeat(40)]),
     {
       json: true,
-      finfDevelopment: false,
+      developmentBudgetException: false,
       requireClean: true,
       expectedSha: 'a'.repeat(40),
     }
   );
   for (const args of [
     ['--advisory'],
-    ['--finf-development', '--finf-development'],
+    ['--finf-development'],
+    ['--development-budget-exception', '--development-budget-exception'],
     ['--expected-sha'],
     ['--expected-sha', 'short'],
     ['--expected-sha', 'a'.repeat(40), '--expected-sha', 'a'.repeat(40)],
@@ -81,7 +85,18 @@ test('default is strict without reading any Finf ledger; unknown/duplicate flags
     assert.throws(() => parseBudgetArguments(args));
 });
 
-test('Finf phase uses the real 55+13 full-delivery ledger, not family/entity totals', () => {
+test('retired --finf-development flag has no compatibility alias in argument parser', () => {
+  assert.throws(
+    () => parseBudgetArguments(['--finf-development']),
+    /unknown or duplicate argument/
+  );
+  assert.throws(
+    () => parseBudgetArguments(['--development-budget-exception', '--finf-development']),
+    /unknown or duplicate argument/
+  );
+});
+
+test('Rapid-development budget policy uses the real 55+13 delivery ledger, not family/entity totals', () => {
   const policy = withLedger(ledger);
   assert.equal(policy.totalItems, 68);
   assert.equal(
@@ -91,7 +106,7 @@ test('Finf phase uses the real 55+13 full-delivery ledger, not family/entity tot
   );
   assert.equal(policy.completionIsAcceptance, false);
   assert.match(policy.ledgerSha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(policy.advisoryEntries, FINF_BUDGET_ENTRIES);
+  assert.deepEqual(policy.advisoryEntries, DEVELOPMENT_BUDGET_ENTRIES);
 });
 
 test('automatic expiry restores strict at all 68 recorded completions, without certifying acceptance', async () => {
@@ -104,14 +119,14 @@ test('automatic expiry restores strict at all 68 recorded completions, without c
   assert.equal(policy.recordedCompleteItems, 68);
   assert.equal((await report({ policy })).exitCode, 1);
   complete.deliveryPlan.priorWork[0].complete = false;
-  assert.equal(withLedger(complete).mode, 'finf-development-advisory');
+  assert.equal(withLedger(complete).mode, 'development-budget-advisory');
 });
 
-test('missing, unparsable and malformed Finf state fails closed', () => {
+test('missing, unparsable and malformed delivery ledger state fails closed', () => {
   assert.throws(
     () =>
       resolveBudgetPolicy({
-        finfDevelopment: true,
+        developmentBudgetException: true,
         root,
         read: () => {
           throw new Error('ENOENT');
@@ -120,7 +135,7 @@ test('missing, unparsable and malformed Finf state fails closed', () => {
     /ENOENT/
   );
   assert.throws(
-    () => resolveBudgetPolicy({ finfDevelopment: true, root, read: () => '{broken' }),
+    () => resolveBudgetPolicy({ developmentBudgetException: true, root, read: () => '{broken' }),
     SyntaxError
   );
   for (const mutate of [
@@ -144,11 +159,11 @@ test('missing, unparsable and malformed Finf state fails closed', () => {
   ]) {
     const data = structuredClone(ledger);
     mutate(data);
-    assert.throws(() => withLedger(data), /Finf/);
+    assert.throws(() => withLedger(data), /ledger/);
   }
 });
 
-test('over-budget Finf result stays false with exact excess while strict and out-of-scope still fail', async () => {
+test('over-budget development exception result stays false with exact excess while strict and out-of-scope still fail', async () => {
   const advisory = await report();
   assert.equal(advisory.exitCode, 0);
   assert.equal(advisory.withinBudgets, false);
@@ -264,7 +279,7 @@ function assertStrictBudgetWorkflow({ ci, reusable }) {
   );
   assert.doesNotMatch(
     budgetStep.run,
-    /--(?:finf-development|advisory)\b/,
+    /--(?:development-budget-exception|advisory)\b/,
     'the canonical gate must not opt into advisory measurement'
   );
   assert.equal(budgetStep.if, undefined, 'measurement must run after successful preflight');
@@ -290,7 +305,7 @@ test('default repository/CI and snapshot entrypoints enforce strict; development
   assert.equal(pkg.scripts['check:package-budgets'], 'node scripts/analysis/package-budgets.mjs');
   assert.equal(
     pkg.scripts['check:package-budgets:development'],
-    'node scripts/analysis/package-budgets.mjs --finf-development'
+    'node scripts/analysis/package-budgets.mjs --development-budget-exception'
   );
   assertStrictBudgetWorkflow(budgetWorkflowFixture());
   assert.match(
@@ -318,7 +333,7 @@ for (const [name, mutate, failure] of [
   [
     'advisory measurement',
     ({ budgetStep }) =>
-      (budgetStep.run = budgetStep.run.replace('--json', '--json --finf-development')),
+      (budgetStep.run = budgetStep.run.replace('--json', '--json --development-budget-exception')),
     /must not opt into advisory measurement/,
   ],
   [
@@ -414,14 +429,17 @@ registerHooks({ resolve(specifier, context, next) {
     assert.equal(strict.status, 1, strict.stderr);
     assert.equal(JSON.parse(strict.stdout).results.find((x) => x.entry === entry).pass, false);
     assert.equal(JSON.parse(strict.stdout).source.stableDuringMeasurement, true);
-    const advisory = run(['--finf-development']);
+    const advisory = run(['--development-budget-exception']);
     assert.equal(advisory.status, withLedger(ledger).mode === 'strict' ? 1 : 0, advisory.stderr);
     const data = JSON.parse(advisory.stdout);
     assert.equal(data.results.length, 9);
     assert.equal(data.results.find((x) => x.entry === entry).pass, false);
     assert.ok(data.results.find((x) => x.entry === entry).overBudgetBytes > 0);
     for (const mode of ['error', 'missing'])
-      assert.equal(run(['--finf-development'], mode).status, 1);
+      assert.equal(run(['--development-budget-exception'], mode).status, 1);
+    const retired = run(['--finf-development']);
+    assert.equal(retired.status, 1, retired.stderr);
+    assert.match(retired.stderr, /unknown or duplicate argument/);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
-import { FINF_LEDGER } from './package-budget-policy.mjs';
+import { DELIVERY_LEDGER } from './package-budget-policy.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const fail = (message) => {
@@ -19,7 +19,7 @@ export const BUDGET_SOURCE_SCOPE = Object.freeze([
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'tsconfig.json',
-  FINF_LEDGER,
+  DELIVERY_LEDGER,
 ]);
 
 export function captureBudgetSource(root) {

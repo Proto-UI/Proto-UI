@@ -1,6 +1,6 @@
 ---
 title: 'Quick Start'
-description: 'Initialize the stable Proto UI release and add your first component'
+description: 'Initialize Proto UI 0.4.0-alpha.0 and add your first component'
 ---
 
 import StaticCodeBlock from '@/components/StaticCodeBlock.astro';
@@ -77,10 +77,10 @@ import '../proto-ui/components/wc';`,
 });
 
 export const buttonHostCommands = /** @type {const} */ ({
-  react: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add react shadcn-button' },
-  vue: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add vue shadcn-button' },
-  vue2: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add vue2 shadcn-button' },
-  wc: { label: 'Terminal', code: 'npx @proto.ui/cli@latest add wc shadcn-button' },
+  react: { label: 'Terminal', code: 'npx @proto.ui/cli@0.3.0 add react shadcn-button' },
+  vue: { label: 'Terminal', code: 'npx @proto.ui/cli@0.3.0 add vue shadcn-button' },
+  vue2: { label: 'Terminal', code: 'npx @proto.ui/cli@0.3.0 add vue2 shadcn-button' },
+  wc: { label: 'Terminal', code: 'npx @proto.ui/cli@0.3.0 add wc shadcn-button' },
 });
 
 export const quickStartBaseUsage = getPrototypeUsage('shadcn/button');
@@ -94,8 +94,8 @@ export const quickStartUsage = {
 };
 
 <DocStageNotice
-  title="Get started with the stable release"
-  body="The commands use npm @latest, currently Proto UI 0.3.0."
+  title="Current train: 0.4.0-alpha.0"
+  body="Docs and compiler examples follow the 0.4.0-alpha.0 workspace train; runnable npm CLI commands below use published 0.3.0 packages."
 />
 
 This page takes you through adding a Shadcn Button to an existing application and rendering it for the first time. You can start here without reading the whitepaper.
@@ -114,14 +114,14 @@ You can invoke the CLI with `npx`; a global installation is not required:
 
 <StaticCodeBlock
   id="quick-start-cli-help"
-  code={'npx @proto.ui/cli@latest --help'}
+  code={'npx @proto.ui/cli@0.3.0 --help'}
   title="Terminal"
   icon="terminal"
   lang="bash"
   copyLabel="Copy CLI help command"
 />
 
-To reproduce this stable release, replace `@latest` with `@0.3.0` in every CLI command.
+Keep all `@proto.ui/*` packages installed from npm aligned at `0.3.0` (the workspace prerelease train is `0.4.0-alpha.0`).
 
 </Step>
 
@@ -131,7 +131,7 @@ From the application root, run:
 
 <StaticCodeBlock
   id="quick-start-init-command"
-  code="npx @proto.ui/cli@latest init"
+  code="npx @proto.ui/cli@0.3.0 init"
   title="Terminal"
   icon="terminal"
   lang="bash"
@@ -185,7 +185,7 @@ Import `app.css` once from the application entry instead of importing those styl
 
 <Step title="Add and import a component" id="add-component">
 
-Choose your application’s host, run the install command from your project root, and add the example to your application. The mapping chain below connects the `button.proto.ts` prototype source, target Adapter and CLI command, generated local facade, and application code: select steps to compare files in the file tree, switch target tabs across hosts, and hover or click concept tags for prototype, Adapter, and host explanations.
+Pick your target framework and run the command from your project root. Web frameworks use the CLI to install the prototype and Adapter packages and generate local entries; GPUI and Flutter compile `.proto.ts` directly with `@proto.ui/compiler`.
 
 <CodeExample
   usage={quickStartUsage}
@@ -194,19 +194,18 @@ Choose your application’s host, run the install command from your project root
   labels={{
     files: 'Files',
     install: 'Install component',
+    compile: 'Compile',
     usage: 'Use in your app',
     copy: 'Copy',
-    pending: 'WIP',
-    overflow: 'Scroll to see all hosts →',
   }}
   guidance={{
     wc: 'For an existing TypeScript bundler app (such as Vite), not a standalone file:// page. Add the element to your existing HTML and the registration import to your module entry. Keep existing content and do not load the entry twice; adjust paths as needed.',
   }}
   initialHost="react"
-  label="Shadcn Button source-to-target mapping and host examples"
+  label="Shadcn Button target examples"
 />
 
-The command installs the matching Adapter and `@proto.ui/prototypes-shadcn`, then generates the host entry under `proto-ui/components/` (for `wc`, `react`, `vue`, and `vue2` on Vue 2.6). Generated facades preserve the Prototype's declared props, event listeners, and ref/expose surface. The facade file above shows the real output of workspace `@proto.ui/cli` `renderHostIndex`; see the WIP tabs for native GPUI, Qt, and Flutter boundaries.
+Web commands install the matching Adapter and `@proto.ui/prototypes-shadcn` and generate entries under `proto-ui/components/` (`wc`, `react`, `vue`, and `vue2` for Vue 2.6), preserving declared props, event listeners, and exposed handles. Use the GPUI and Flutter tabs for the direct compiler commands.
 
 </Step>
 
@@ -220,7 +219,7 @@ Start the application. You should see an outline Button labeled “Proto UI”. 
 
 <StaticCodeBlock
   code={
-    'npx @proto.ui/cli@latest add react shadcn-toggle\nnpx @proto.ui/cli@latest add react shadcn-dialog'
+    'npx @proto.ui/cli@0.3.0 add react shadcn-toggle\nnpx @proto.ui/cli@0.3.0 add react shadcn-dialog'
   }
   title="Terminal"
   icon="terminal"
@@ -249,16 +248,16 @@ To generate without installing missing packages, add `--no-install`. The CLI wil
 
 ## Current boundaries
 
-- Proto UI is a v0 project. APIs and generated files may evolve across releases.
-- Spec entity lifecycle still applies: an `active` entity is a current guarantee, while a `draft` entity remains work in progress even when related executable packages are published.
-- The CLI installs official Prototype packages and generates local component facades. It does not copy styled Prototype source into the application for direct editing.
-- The current Adapter architecture includes a runtime. Compiler output and zero-runtime delivery remain future work.
-- Shadcn compatibility is intentional but incomplete; the current model does not expose Radix-style `asChild`.
-- Review component and Adapter coverage for your use case, and validate accessibility, SSR, and bundle behavior in your own application before production adoption.
+- Proto UI is in v0 (`0.4.0-alpha.0`); APIs, compiler targets, and generated files are still evolving.
+- Spec entity lifecycles (`active` vs `draft`) still define individual semantic guarantees.
+- Web targets use CLI-generated local entries; `@proto.ui/compiler` compiles 0.4 authoring prototypes directly to Web Components, React, Vue 3, Vue 2.6, GPUI, and Flutter.
+- Shadcn-style components do not expose Radix-style `asChild`.
+- Verify target coverage, accessibility, SSR, and bundle size in your own app before production adoption.
 
 ## Release
 
-- [Proto UI 0.3.0 release](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
+- [Proto UI 0.4.0-alpha.0 version entity](https://github.com/Proto-UI/Proto-UI/blob/main/spec/versions/V-PROTO-UI-0016.yaml)
+- Previous stable release: [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
 
 ## Next
 

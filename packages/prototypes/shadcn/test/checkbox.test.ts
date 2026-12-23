@@ -344,10 +344,12 @@ describe('prototypes/shadcn: checkbox', () => {
       root.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await flush();
       expect(indicator.querySelectorAll('svg'), `checked round ${index}`).toHaveLength(1);
+      expect(glyphPaths(indicator), `checked path round ${index}`).toEqual([CHECK_PATH]);
 
       root.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await flush();
-      expect(indicator.querySelectorAll('svg'), `unchecked round ${index}`).toHaveLength(0);
+      expect(indicator.querySelectorAll('svg'), `unchecked round ${index}`).toHaveLength(1);
+      expect(glyphPaths(indicator), `unchecked path round ${index}`).toEqual([]);
     }
 
     // Switching glyphs must reuse the same element rather than stack a second.

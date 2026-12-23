@@ -208,7 +208,12 @@ describe('Liquid Glass draft control projections through the real Web Component 
       expect(editor.value).toBe('編集中');
       expect(root.getExposes().composing.get()).toBe(true);
       expect(proposals).toEqual([
-        { value: '編集中', composing: true, data: '中', inputType: 'insertCompositionText' },
+        {
+          value: '編集中',
+          composing: true,
+          data: { kind: 'some', value: '中' },
+          inputType: { kind: 'some', value: 'insertCompositionText' },
+        },
       ]);
       editor.dispatchEvent(composition('compositionend', '編集中'));
       await flush();
@@ -285,7 +290,8 @@ describe('Liquid Glass draft control projections through the real Web Component 
     expect(checked.get()).toBe(false);
     expect(root.getExposes().indeterminate.get()).toBe(false);
     expect(indicator.getExposes().isIndeterminate()).toBe(false);
-    expect(indicator.querySelector('svg')).toBeNull();
+    expect(indicator.querySelectorAll('svg')).toHaveLength(1);
+    expect(indicator.querySelector('path')).toBeNull();
     expect(indicator.contains(content)).toBe(true);
     expect(root.textContent).toBe('Keep copy');
     expect(changes).toEqual([{ checked: false, indeterminate: false }]);

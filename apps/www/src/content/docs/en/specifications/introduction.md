@@ -49,13 +49,13 @@ Every entity has a `since` version and a lifecycle status. `since` records when 
 
 Availability and stable applicability are therefore different queries. An ordinary entity can be present from `since` while not becoming a stable guarantee until `activeSince`, and its current `active` status must not be projected backward across that boundary. Legacy active entities without durable activation provenance may omit `activeSince` and remain auditable instead of receiving invented history.
 
-Do not collapse three different things into one “current version”:
+Do not collapse different notions of “current version”:
 
-- `V-PROTO-UI-0012` records the published, immutable **0.3.0 stable** ecosystem snapshot, the current stable release.
-- `V-PROTO-UI-0008` records the published, immutable **0.2.0 stable** ecosystem snapshot, and `V-PROTO-UI-0014` / `V-PROTO-UI-0015` record the historical **0.3.0-rc.1** / **0.3.0-rc.2** prerelease snapshots.
-- The checked-out catalog is the current workspace projection and may include later draft work.
+- `V-PROTO-UI-0016` tracks the **`0.4.0-alpha.0`** prerelease train documented across the site and workspace (0.4 authoring API and compiler).
+- `V-PROTO-UI-0012` records the preceding published **0.3.0 stable** snapshot; `V-PROTO-UI-0008` records **0.2.0 stable**, and `V-PROTO-UI-0014` / `V-PROTO-UI-0015` record the historical **0.3.0-rc.1** / **0.3.0-rc.2** snapshots.
+- The checked-out catalog is the current workspace projection.
 
-A package being published in 0.3.0 does not automatically make every related entity `active`. Read the entity lifecycle and the release evidence independently.
+A package release does not automatically make every related entity `active`. Read entity lifecycle and release evidence independently.
 
 ## A practical reading path
 

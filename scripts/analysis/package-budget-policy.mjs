@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 
-export const FINF_LEDGER = 'internal/coverage-matrices/prototype-coverage-matrix.json';
-export const FINF_BUDGET_ENTRIES = Object.freeze([
+export const DELIVERY_LEDGER = 'internal/coverage-matrices/prototype-coverage-matrix.json';
+export const DEVELOPMENT_BUDGET_ENTRIES = Object.freeze([
   'packages/prototypes/lucide/src/icons/x.ts',
   'packages/prototypes/lucide/src/index.ts',
   'packages/core/src/index.ts',
@@ -22,9 +22,13 @@ const fail = (message) => {
 
 // This is a project-stage opt-in, never a new numeric ceiling. The ledger's
 // source/native/review acceptance is still enforced by the coverage checks.
-export function resolveBudgetPolicy({ finfDevelopment = false, root, read = readFileSync } = {}) {
-  if (!finfDevelopment) return { mode: 'strict', scope: 'whole-entry package budgets' };
-  const source = read(resolve(root, FINF_LEDGER), 'utf8');
+export function resolveBudgetPolicy({
+  developmentBudgetException = false,
+  root,
+  read = readFileSync,
+} = {}) {
+  if (!developmentBudgetException) return { mode: 'strict', scope: 'whole-entry package budgets' };
+  const source = read(resolve(root, DELIVERY_LEDGER), 'utf8');
   const data = JSON.parse(source);
   const plan = data?.deliveryPlan;
   if (
@@ -37,7 +41,7 @@ export function resolveBudgetPolicy({ finfDevelopment = false, root, read = read
     !Array.isArray(plan.priorWork) ||
     plan.priorWork.length !== 13
   ) {
-    fail('missing or invalid Finf full-delivery ledger (55 core + 13 prior-work items required)');
+    fail('missing or invalid delivery budget ledger (55 core + 13 prior-work items required)');
   }
   const items = [...plan.items, ...plan.priorWork];
   if (
@@ -48,16 +52,17 @@ export function resolveBudgetPolicy({ finfDevelopment = false, root, read = read
     new Set(items.map((item) => item.id)).size !== 68 ||
     plan.checkedCoreTodos !== plan.items.filter((item) => item.complete).length
   ) {
-    fail('invalid Finf item identities/completion states or completion count drift');
+    fail('invalid delivery ledger item identities/completion states or completion count drift');
   }
   const completedItems = items.filter((item) => item.complete).length;
   return {
-    mode: completedItems < 68 ? 'finf-development-advisory' : 'strict',
-    scope: 'Proto-UI/Proto-UI Finf #870/#872: current nine whole-entry measurements only',
-    advisoryEntries: [...FINF_BUDGET_ENTRIES],
+    mode: completedItems < 68 ? 'development-budget-advisory' : 'strict',
+    scope:
+      'Proto-UI/Proto-UI development budget exception (#870/#872): current nine whole-entry measurements only',
+    advisoryEntries: [...DEVELOPMENT_BUDGET_ENTRIES],
     expiresWhen:
-      'All 68 full-delivery/closeout items are recorded complete, or the explicit Finf opt-in is removed',
-    ledger: FINF_LEDGER,
+      'All 68 full-delivery/closeout items are recorded complete, or the explicit development budget exception opt-in is removed',
+    ledger: DELIVERY_LEDGER,
     ledgerSha256: createHash('sha256').update(source).digest('hex'),
     recordedCompleteItems: completedItems,
     totalItems: 68,
@@ -66,14 +71,19 @@ export function resolveBudgetPolicy({ finfDevelopment = false, root, read = read
 }
 
 export function parseBudgetArguments(args) {
-  const allowed = new Set(['--json', '--finf-development', '--require-clean', '--expected-sha']);
+  const allowed = new Set([
+    '--json',
+    '--development-budget-exception',
+    '--require-clean',
+    '--expected-sha',
+  ]);
   const seen = new Set();
   let expectedSha;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (!allowed.has(arg) || seen.has(arg))
       fail(
-        'unknown or duplicate argument; use --json, --finf-development, --require-clean, --expected-sha <sha>'
+        'unknown or duplicate argument; use --json, --development-budget-exception, --require-clean, --expected-sha <sha>'
       );
     seen.add(arg);
     if (arg === '--expected-sha') {
@@ -84,7 +94,7 @@ export function parseBudgetArguments(args) {
   }
   return {
     json: seen.has('--json'),
-    finfDevelopment: seen.has('--finf-development'),
+    developmentBudgetException: seen.has('--development-budget-exception'),
     requireClean: seen.has('--require-clean'),
     expectedSha,
   };
@@ -122,7 +132,7 @@ function validateMeasurement(measurement, name) {
 }
 
 export async function collectBudgetReport({ cases, diagnostics, measure, environment, policy }) {
-  if (!['strict', 'finf-development-advisory'].includes(policy?.mode))
+  if (!['strict', 'development-budget-advisory'].includes(policy?.mode))
     fail('invalid budget policy');
   if (!Array.isArray(cases) || cases.length === 0 || !Array.isArray(diagnostics))
     fail('missing measurement cases');
@@ -146,7 +156,10 @@ export async function collectBudgetReport({ cases, diagnostics, measure, environ
       overBudgetBytes: Math.max(0, measurement.gzipBytes - budget),
       blocking:
         !pass &&
-        !(policy.mode === 'finf-development-advisory' && FINF_BUDGET_ENTRIES.includes(entry)),
+        !(
+          policy.mode === 'development-budget-advisory' &&
+          DEVELOPMENT_BUDGET_ENTRIES.includes(entry)
+        ),
     });
   }
   const diagnosticResults = [];

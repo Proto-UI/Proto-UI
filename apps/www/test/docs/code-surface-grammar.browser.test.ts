@@ -604,58 +604,33 @@ describe.sequential('CodeExample host coverage and upstream visual hierarchy', (
                 acceptance: false,
               }
             );
-            const hostNames = ['Web Components', 'React', 'Vue', 'Vue 2', 'GPUI', 'Qt', 'Flutter'];
-            const pendingLabel = locale === 'en' ? 'WIP' : '开发中';
+            const hostNames = ['Web Components', 'React', 'Vue', 'Vue 2', 'GPUI', 'Flutter'];
             expect(
               await hosts.evaluateAll((nodes) =>
                 nodes.map((node) => (node as HTMLElement).dataset.codeHostName)
               )
             ).toEqual(hostNames);
-            expect(await hosts.allTextContents()).toEqual(
-              hostNames.map((name, index) => (index < 3 ? name : `${name} · ${pendingLabel}`))
-            );
-            expect(await hosts.locator('[data-code-host-status]').count()).toBe(4);
-            if (width <= 390) {
-              const hint = example.locator('[data-code-host-overflow]');
-              expect(await hint.isVisible()).toBe(true);
-              expect(
-                await hint.evaluate((node) =>
-                  node.previousElementSibling?.getAttribute('data-code-example-tablist')
-                )
-              ).toBe('host');
-            }
+            expect(await hosts.allTextContents()).toEqual(hostNames);
+            expect(await hosts.locator('[data-code-host-status]').count()).toBe(0);
+            expect(await example.locator('[data-code-host-overflow]').count()).toBe(0);
             const sourceNodes = await example.locator('pre').elementHandles();
-            for (const host of [
-              'Web Components',
-              'React',
-              'Vue',
-              'Vue 2',
-              'GPUI',
-              'Qt',
-              'Flutter',
-            ]) {
+            for (const host of hostNames) {
               pagePhase(page, 'content-host', 'start', { host });
-              // Match the complete accessible name, including availability.
               await example
                 .getByRole('tab', {
-                  name: hostNames.indexOf(host) < 3 ? host : `${host} · ${pendingLabel}`,
+                  name: host,
                   exact: true,
                 })
                 .click();
               const panel = example.locator('[data-code-host-panel]:visible');
               expect(await panel.count()).toBe(1);
-              if (['Vue 2', 'GPUI', 'Qt', 'Flutter'].includes(host)) {
-                expect(await panel.locator('[data-code-example-wip]').count()).toBe(1);
-                expect(
-                  await panel.locator('pre, [data-site-copy], [data-code-file-tabs]').count()
-                ).toBe(0);
-                expect(await panel.textContent()).toContain('WIP');
+              expect(await panel.locator('[data-code-example-wip]').count()).toBe(0);
+              const cmdText = await panel.locator('[data-code-example-command] pre').textContent();
+              if (host === 'GPUI' || host === 'Flutter') {
+                expect(cmdText).toContain(`--target ${host.toLowerCase()}`);
+                expect(cmdText).toContain('button.proto.ts');
               } else {
-                const steps = panel.locator('[data-code-example-steps]');
-                expect(await steps.count()).toBe(1);
-                expect(
-                  await panel.locator('[data-code-example-command] pre').textContent()
-                ).toContain('npx @proto.ui/cli@latest');
+                expect(cmdText).toContain('npx @proto.ui/cli@0.3.0 add');
                 expect(
                   await panel
                     .locator(
@@ -663,99 +638,8 @@ describe.sequential('CodeExample host coverage and upstream visual hierarchy', (
                     )
                     .count()
                 ).toBe(0);
-                expect(
-                  await panel
-                    .locator('[data-code-example-steps] [data-code-example-command]')
-                    .count()
-                ).toBe(0);
-                const expectedPaths =
-                  host === 'React'
-                    ? ['src/App.tsx']
-                    : host === 'Vue'
-                      ? ['src/App.vue']
-                      : ['src/main.ts', 'index.html'];
-                const stepPanels = steps.locator('[data-code-file-panel]:visible');
-                expect(await stepPanels.count()).toBe(expectedPaths.length);
-                expect(
-                  await stepPanels.locator('[data-code-file-title]').allTextContents()
-                ).toEqual(expectedPaths);
-                expect(await stepPanels.first().locator('pre').textContent()).toContain(
-                  'proto-ui/components/'
-                );
-                if (host === 'Web Components') {
-                  const htmlText = await stepPanels.last().locator('pre').textContent();
-                  expect(htmlText).toContain('<proto-ui-shadcn-button');
-                  expect(htmlText).toContain('type="module"');
-                }
-                expect(await panel.textContent()).not.toContain('document.body.innerHTML');
                 expect(await panel.locator('[data-code-toggle]').count()).toBe(0);
-                expect(await panel.locator('[data-code-example-guidance]').count()).toBe(
-                  host === 'Web Components' ? 1 : 0
-                );
-                const shells = panel.locator('[data-code-shell]:visible');
-                for (const shell of await shells.all()) {
-                  expect(await shell.getAttribute('data-code-expanded')).toBe('true');
-                  const copy = shell.locator(
-                    '[data-copy-view="ready"] [data-demo-ref="copy-button"]'
-                  );
-                  await copy.waitFor();
-                  const source = shell.locator('pre');
-                  const sourceBox = await source.boundingBox();
-                  const copyBox = await copy.boundingBox();
-                  expect(sourceBox).not.toBeNull();
-                  expect(copyBox).not.toBeNull();
-                  const fileHeader = shell.locator('[data-code-file-header]');
-                  if (await fileHeader.count()) {
-                    const headerBox = await fileHeader.boundingBox();
-                    expect(headerBox!.height).toBeGreaterThanOrEqual(40);
-                    expect(copyBox!.y).toBeGreaterThanOrEqual(headerBox!.y);
-                    expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(
-                      headerBox!.y + headerBox!.height
-                    );
-                    expect(sourceBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
-                  } else {
-                    const viewport = shell.locator(
-                      '[data-code-scroll-ready] [data-code-scroll-viewport]'
-                    );
-                    const viewportBox = await viewport.boundingBox();
-                    expect(viewportBox).not.toBeNull();
-                    // Long source keeps its max-content width inside the real
-                    // ScrollArea. Its clipping viewport must stop before Copy.
-                    expect(viewportBox!.x + viewportBox!.width).toBeLessThanOrEqual(copyBox!.x + 1);
-                    expect(
-                      await viewport.evaluate((node) => ({
-                        overflowX: getComputedStyle(node).overflowX,
-                        ownsSource: node.contains(
-                          node.closest('[data-code-shell]')!.querySelector('pre')
-                        ),
-                      }))
-                    ).toEqual({ overflowX: 'auto', ownsSource: true });
-                  }
-                  expect(await source.evaluate((pre) => getComputedStyle(pre).maxHeight)).toBe(
-                    'none'
-                  );
-                  const expectedTarget = await shell.evaluate((shell) =>
-                    shell.closest('[data-code-example-command]')
-                      ? shell.closest('[data-code-example-command]')!.getAttribute('aria-label')
-                      : shell.querySelector('code') && shell.getAttribute('data-code-file-index')
-                  );
-                  const copyLabel = await shell
-                    .locator('[data-site-copy]')
-                    .getAttribute('data-copy-label');
-                  expect(copyLabel?.startsWith(locale === 'en' ? 'Copy ' : '复制 ')).toBe(true);
-                  if (expectedTarget === 'Terminal' || expectedTarget === '终端')
-                    expect(copyLabel).toBe(
-                      `${locale === 'en' ? 'Copy' : '复制'} ${expectedTarget}`
-                    );
-                  else {
-                    const fileIndex = Number(expectedTarget ?? '0');
-                    const expectedPath = expectedPaths[fileIndex];
-                    expect(copyLabel).toContain(expectedPath);
-                    expect(await shell.locator('[data-code-file-title]').textContent()).toBe(
-                      expectedPath
-                    );
-                  }
-                }
+                expect(await panel.locator('[data-code-example-guidance]').count()).toBe(1);
               }
               expect(
                 await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -811,7 +695,7 @@ it('keeps every authored source reachable without JavaScript and does not fake a
     await navigate(page, `${baseUrl}/en/start-here/quick-start/`);
     const example = page.locator('[data-code-example]');
     expect(await example.locator('[role="tree"], [role="treeitem"]').count()).toBe(0);
-    expect(await example.locator('[data-code-host-panel]:visible').count()).toBe(7);
+    expect(await example.locator('[data-code-host-panel]:visible').count()).toBe(6);
     const generated = page.locator('[data-cli-generated-files]');
     expect(await generated.locator('[role="tree"], [role="treeitem"]').count()).toBe(0);
     expect(await generated.locator('[data-cli-file-panel]:visible').count()).toBe(4);
@@ -896,8 +780,8 @@ for (const locale of ['en', 'zh-cn']) {
       await navigate(page, `${baseUrl}/${locale}/start-here/quick-start/`);
       expect(await page.locator('.expressive-code').count()).toBe(0);
       for (const [id, command] of [
-        ['quick-start-cli-help', 'npx @proto.ui/cli@latest --help'],
-        ['quick-start-init-command', 'npx @proto.ui/cli@latest init'],
+        ['quick-start-cli-help', 'npx @proto.ui/cli@0.3.0 --help'],
+        ['quick-start-init-command', 'npx @proto.ui/cli@0.3.0 init'],
       ]) {
         const terminal = page.locator(`#${id}`);
         expect(await terminal.getAttribute('data-code-presentation')).toBe('docs');

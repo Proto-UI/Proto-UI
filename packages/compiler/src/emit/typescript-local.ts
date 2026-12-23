@@ -9,6 +9,7 @@ import {
   hasSlot,
   viewNodes,
   lookupDataType,
+  trivialPureValue,
   type AnatomyFamilyIR,
   type ComponentIR,
   type AnatomyRole,
@@ -25,13 +26,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { isNativeControl, portableMaterialSlot } from '../capabilities.ts';
-import {
-  affectedObservers,
-  buttonCommit,
-  trivialPureValue,
-  type BodyAnalysis,
-  type LoweredUnit,
-} from '../middle.ts';
+import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
