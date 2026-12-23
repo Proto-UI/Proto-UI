@@ -6,6 +6,8 @@ description: 'An unstyled single-selection dropdown following the APG select-onl
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled single-selection dropdown following the APG select-only combobox pattern: `Trigger` exposes `combobox`, `Content` exposes `listbox`, `Item` exposes `option`, and `Value` renders the selected label or placeholder automatically.
 
@@ -42,6 +44,15 @@ node node_modules/@proto.ui/cli/bin/proto-ui.js init --yes --no-interactive --pr
 In each host, Web Components supply `accessibleLabel`, `placeholder`, and item values via `setElementProps` before connecting elements; React passes `createPortal` from `react-dom` to `createReactAdapter` for `Content` portalling; Vue and Vue 2 register each component part. Set `accessibleLabel` on `Trigger` to keep the accessible name independent of the selected option.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select prototype-to-target code mapping"
+/>
 
 ### Parts
 

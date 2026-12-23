@@ -14,7 +14,7 @@ const variant = (Component: typeof Current) => ({
 });
 const variants = { current: variant(Current), earlier: variant(Earlier) };
 type Name = keyof typeof variants;
-declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'onAudit' | 'appearance'>;
+declare const LEDGER_PROPS: Omit<LedgerProps, 'ref' | 'onChanged' | 'onAudit' | 'styleProjection'>;
 let props = LEDGER_PROPS;
 const root = createRoot(document.getElementById('app')!);
 

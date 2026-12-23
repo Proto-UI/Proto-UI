@@ -11,7 +11,7 @@ export interface ListenerErrorsHandle extends ListenerErrorsProjection {
 const ListenerErrors = defineComponent({
     name: "ListenerErrors",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ListenerErrorsProjection) => CSSProperties>,
             default: undefined
         }
@@ -64,7 +64,7 @@ const ListenerErrors = defineComponent({
             announce: announce
         });
         return () => h("span", {
-            style: readCallback(_props.appearance, "ListenerErrors.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "ListenerErrors.styleProjection")?.(Object.freeze({
                 current: count.value
             }))
         }, []);

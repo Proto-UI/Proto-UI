@@ -27,7 +27,7 @@ const readNativeTaskMultiAwaitOwner = (vm: object) => (vm as {
 const NativeTaskMultiAwait = Vue.extend({
     name: "NativeTaskMultiAwait",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -79,7 +79,7 @@ const NativeTaskMultiAwait = Vue.extend({
         Object.defineProperty($vm, NativeTaskMultiAwaitKey, {
             value: {
                 render: (h: CreateElement): VNode => h("button", {
-                    style: readCallback($vm.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "NativeTaskMultiAwait.styleProjection")?.(Object.freeze({
                         status: status.value
                     })),
                     on: {

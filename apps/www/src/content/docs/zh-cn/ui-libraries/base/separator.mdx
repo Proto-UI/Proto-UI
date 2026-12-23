@@ -6,6 +6,8 @@ description: '用于水平或垂直分隔内容的无交互分隔线组件。'
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于表达水平或垂直视觉与语义分隔的无内容、非交互分隔线组件，视觉粗细与配色由具体风格组件决定。
 
@@ -23,6 +25,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 `0.3.0` 包已导出 `@proto.ui/prototypes-base/separator`（`separatorRoot` 与 `asSeparatorRoot()`），CLI 目标为 `base-separator`。如需带样式的版本，可使用 [Brutalist Separator](/zh-cn/ui-libraries/brutalist/components/separator/)。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Separator 原型与目标代码映射"
+/>
 
 - **方向与装饰性**：通过 `orientation` 指定水平（`'horizontal'`）或垂直（`'vertical'`）方向；通过 `decorative` 控制是否向辅助技术暴露语义。
 - **无障碍语义**：默认 `decorative={true}` 时，分隔线对辅助技术隐藏，不输出 `separator` 角色；设置为 `decorative={false}` 时，输出 `role="separator"` 与对应的方向属性。

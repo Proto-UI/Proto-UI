@@ -133,7 +133,7 @@ async function surfaceFacts(page: Page, ecPage: Page = page): Promise<SurfaceFac
     const card = preview.closest<HTMLElement>('.proto-previewer, .code-example')!;
     const isRuntimePreview = card.matches('.proto-previewer');
     const canvases = card.querySelectorAll<HTMLElement>(
-      '.pui-runtime-preview-surface[data-pui-style]'
+      '.pui-runtime-preview-surface:is([data-pui-style],[data-projection-prototype])'
     );
     const sourceFrame = preview.closest<HTMLElement>('[data-site-code-surface="frame"]');
     const frame = sourceFrame?.querySelector<HTMLElement>(

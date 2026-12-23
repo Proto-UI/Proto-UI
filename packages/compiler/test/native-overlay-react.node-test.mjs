@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -133,15 +133,17 @@ test('a single root overlay lowers natively on React through the target realizat
     ['overlay']
   );
   const unit = analyzeComponent(ir, 'react');
-  assert.equal(supportsLocalModule(unit), false);
-  assert.equal(supportsLocalModule(unit, { capabilities: ['overlay'] }), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(ir);
   assert.match(
     generated,
     /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/
   );
-  assert.match(generated, /import \{ OverlaySurface \} from "@proto\.ui\/compiler\/support\/overlay";/);
+  assert.match(
+    generated,
+    /import \{ OverlaySurface \} from "@proto\.ui\/compiler\/support\/overlay";/
+  );
   assert.match(generated, /import \{ createPortal \} from "react-dom";/);
   assert.match(generated, /const \[\$geometry\] = useState\(\(\) => new ViewGeometry\(\)\);/);
   assert.match(generated, /const \[\$overlay\] = useState\(\(\) => new OverlaySurface\(\)\);/);
@@ -174,16 +176,13 @@ test('overlay readers include only the inputs declared on the capability', () =>
   assert.doesNotMatch(generated, /\bcontainer:/);
 });
 
-test('overlay plus positioning needs every opt-in and unsupported companions still fall back', () => {
+test('overlay composes with positioning and rejects an unsupported companion', () => {
   const sibling = overlayProgram({ extra: 'def.view.positioning({ x: 1, y: 2 });' });
   assert.deepEqual(
     sibling.capabilities.map((cap) => cap.kind),
     ['overlay', 'positioning']
   );
-  assert.equal(
-    supportsLocalModule(analyzeComponent(sibling, 'react'), { capabilities: ['overlay'] }),
-    false
-  );
+
   const generated = emitReact(sibling);
   assert.match(generated, /position:\s*\{/);
   assert.doesNotMatch(generated, /\$bindInputs/);
@@ -191,17 +190,16 @@ test('overlay plus positioning needs every opt-in and unsupported companions sti
 
   const unsupported = overlayProgram({ extra: 'def.view.geometry({ revision: 1 });' });
   assert.equal(
-    supportsLocalModule(analyzeComponent(unsupported, 'react')),
-    false
+    localModuleBlocker(analyzeComponent(unsupported, 'react')),
+    'overlay with geometry on one root'
   );
-  assert.throws(() => emitReact(unsupported), /no legacy fallback/);
+  assert.throws(() => emitReact(unsupported), /does not lower this component/);
 
   const ir = overlayProgram();
   for (const [target, emit] of [
     ['vue2', emitVue2],
     ['vue3', emitVue3],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
     assert.match(emit(ir), /OverlaySurface/, target);
   }
 });
@@ -214,27 +212,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
   );
   assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
   const unit = analyzeComponent(panel.component, 'react');
-  const options = {
-    keyedChildren: true,
-    dynamicChildKeys: true,
-    localOnlyContextKeys: true,
-    elementActivate: true,
-    anatomy: true,
-    sharedControlledLocals: true,
-    capabilities: ['overlay', 'presence', 'positioning', 'focusScope', 'boundary'],
-  };
-  assert.equal(supportsLocalModule(unit, options), true);
-  for (const omitted of options.capabilities) {
-    assert.equal(
-      supportsLocalModule(unit, {
-        ...options,
-        capabilities: options.capabilities.filter((kind) => kind !== omitted),
-      }),
-      false,
-      `missing ${omitted}`
-    );
-  }
-  assert.equal(supportsLocalModule(unit, { capabilities: ['overlay'] }), false);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(panel.component);
   assert.doesNotMatch(generated, /\$bindInputs/);
@@ -262,13 +240,7 @@ test('a composed React overlay surface lowers Panel natively with shared geometr
     'Dialog'
   );
   assert.equal(dialog.status, 'produced', JSON.stringify(dialog.diagnostics));
-  assert.equal(
-    supportsLocalModule(analyzeComponent(dialog.component, 'react'), {
-      ...options,
-      capabilities: options.capabilities.filter((kind) => kind !== 'positioning'),
-    }),
-    true
-  );
+  assert.equal(localModuleBlocker(analyzeComponent(dialog.component, 'react')), undefined);
   const dialogGenerated = emitReact(dialog.component);
   assert.doesNotMatch(dialogGenerated, /\$bindInputs/);
   assert.doesNotMatch(dialogGenerated, /position:\s*\{/);

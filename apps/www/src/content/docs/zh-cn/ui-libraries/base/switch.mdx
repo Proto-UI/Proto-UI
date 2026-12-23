@@ -6,6 +6,8 @@ description: '用于切换开关两种状态的无样式开关控件。'
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于表示“开 / 关”二元状态的无样式开关组件，由 `Root` 统一管理选中状态与焦点交互，`Thumb` 作为纯展示滑块跟随状态更新。
 
@@ -23,6 +25,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 `0.3.0` 包已导出 `@proto.ui/prototypes-base/switch`（包含 `switchRoot`、`switchThumb`、`asSwitchRoot()` 与 `asSwitchThumb()`），CLI 目标为 `base-switch`。如需带样式的版本，可使用 [Shadcn Switch](/zh-cn/ui-libraries/shadcn/switch/) 或 [Brutalist Switch](/zh-cn/ui-libraries/brutalist/components/switch/)。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Switch 原型与目标代码映射"
+/>
 
 ### 组件结构
 

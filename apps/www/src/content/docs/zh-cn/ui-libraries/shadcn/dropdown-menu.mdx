@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 由按钮触发的下拉命令菜单，基于 Base 协议提供键盘方向导航、分组命名与焦点恢复，并内置危险操作与缩进对齐等样式变体。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -30,35 +32,14 @@ CLI 默认生成 `Root`、`Trigger`、`Content` 与 `Item` 的封装；`Group`�
 
 ## 用法
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">Profile</DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuGroup>
-      <DropdownMenuItem value="team">Team</DropdownMenuItem>
-      <DropdownMenuItem value="subscription">Subscription</DropdownMenuItem>
-    </DropdownMenuGroup>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Dropdown Menu 原型与目标代码映射"
+/>
 
 ### 组合结构
 

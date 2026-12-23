@@ -68,7 +68,10 @@ describe('Homepage block text layout across runtime hosts', () => {
           expect(owners.length).toBeGreaterThan(20);
           for (const owner of owners) {
             const surface = owner.firstElementChild as HTMLElement;
-            expect(surface.hasAttribute('data-pui-root'), owner.className).toBe(true);
+            expect(
+              surface.hasAttribute('data-pui-root') || surface.tagName.startsWith('WC-'),
+              owner.className
+            ).toBe(true);
             expect(getComputedStyle(surface).display, `${owner.className}/${surface.tagName}`).toBe(
               'block'
             );

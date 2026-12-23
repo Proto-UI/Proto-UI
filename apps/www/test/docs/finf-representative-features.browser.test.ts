@@ -1104,7 +1104,9 @@ function inspectRuntime(
     '.pui-runtime-preview-surface[data-demo-ref="__website_runtime_preview_surface__"]'
   );
   const surface = surfaces?.length === 1 ? surfaces[0] : null;
-  const firstRoot = surface?.querySelector<HTMLElement>('[data-pui-root]');
+  const firstRoot = surface?.querySelector<HTMLElement>(
+    '[data-pui-root],[data-projection-prototype]'
+  );
   const unavailable = (element: HTMLElement | null | undefined) => {
     if (!element?.isConnected) return true;
     for (let current: HTMLElement | null = element; current; current = current.parentElement) {
@@ -1157,9 +1159,11 @@ function inspectRuntime(
     )
   )
     problems.push('startup-pending');
+  const isProtoRoot = (el: Element | null | undefined) =>
+    !!el && (el.hasAttribute('data-pui-root') || el.hasAttribute('data-projection-prototype'));
   if (
-    !surface?.hasAttribute('data-pui-root') ||
-    Array.from(content?.querySelectorAll('[data-pui-root]') ?? []).some(
+    !isProtoRoot(surface) ||
+    Array.from(content?.querySelectorAll('[data-pui-root],[data-projection-prototype]') ?? []).some(
       (element) => element !== surface && !surface?.contains(element)
     )
   )

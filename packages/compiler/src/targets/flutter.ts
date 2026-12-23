@@ -21,7 +21,7 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
     reject(
       'host-lowering',
       authored.source,
-      'The flutter target has no legacy fallback for this component.'
+      'The flutter target does not lower this component yet.'
     );
   }
   return printLibrary(lowerFlutterLibrary(unit, admitted, options.support));

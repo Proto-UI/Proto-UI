@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -36,29 +38,14 @@ import { brutalistTransition } from '@proto.ui/prototypes-brutalist';
 
 ## 用法
 
-```tsx
-import { useState } from 'react';
-import { BrutalistButton, BrutalistTransition } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BrutalistBannerTransition() {
-  const [open, setOpen] = useState(true);
-
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <BrutalistTransition
-        open={open}
-        appear
-        className="block transition-opacity duration-150 ease-linear motion-reduce:transition-none"
-      >
-        <div className="rounded-[5px] border-2 border-black bg-[#dcebfe] p-5 font-sans font-medium text-black shadow-[4px_4px_0_0_#000]">
-          Workspace synced
-        </div>
-      </BrutalistTransition>
-      <BrutalistButton onClick={() => setOpen((value) => !value)}>Toggle</BrutalistButton>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Transition 原型与目标代码映射"
+/>
 
 - **显隐阶段与挂载**：组件暴露实时阶段 `transitionState` 与 `isPresent`，以及 `enter`、`leave`、`complete` 控制方法。离场期间内容节点保持挂载直至 `leaving` 结束，关闭后默认卸载内容节点。
 - **扁平淡入淡出边界**：`brutalist-transition` 仅按阶段绑定端点透明度（`closed`、`preparing`、`leaving` 为 `opacity-0`；`entering`、`entered` 为 `opacity-100`），内容插槽保持透明且不添加缩放或位移动效。

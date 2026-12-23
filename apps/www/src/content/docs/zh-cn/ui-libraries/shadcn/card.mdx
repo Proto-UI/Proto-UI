@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于组织关联内容的纯展示卡片容器，提供 `Root`、`Header`、`Content` 与 `Footer` 四个结构部件。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -36,29 +38,14 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 <h2 id="card-contract">用法</h2>
 
-```tsx
-import {
-  ShadcnCardRoot,
-  ShadcnCardHeader,
-  ShadcnCardContent,
-  ShadcnCardFooter,
-} from '@proto.ui/prototypes-shadcn/card';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<ShadcnCardRoot styleProfile="rhea">
-  <ShadcnCardHeader>
-    <h3 className="text-base font-medium">Card Title</h3>
-    <p className="text-sm text-muted-foreground">Card Description</p>
-  </ShadcnCardHeader>
-  <ShadcnCardContent>
-    <p className="text-sm">Card Content</p>
-  </ShadcnCardContent>
-  <ShadcnCardFooter>
-    <p className="text-sm">Card Footer</p>
-  </ShadcnCardFooter>
-</ShadcnCardRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/card')}
+  layout="browser"
+  initialHost="wc"
+  label="Card 原型与目标代码映射"
+/>
 
 结构组合方式：
 

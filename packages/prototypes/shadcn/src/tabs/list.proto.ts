@@ -1,129 +1,139 @@
-import { definePrototype, type RunHandle, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsList } from '@proto.ui/prototypes-base/tabs';
-import { setupShadcnStyleScope } from '../style-scope';
-import {
-  setupTabsVisual,
-  TABS_LIST_VARIANT,
-  TABS_PROJECTED_STYLES,
-  TAB_LIST_HEIGHT,
-  TAB_LIST_LINE_ROUNDED,
-  TAB_LIST_PADDED,
-  TAB_LIST_ROUNDED,
-  TAB_LIST_VERTICAL,
-} from './visual';
-import type { ShadcnTabsListExposes, ShadcnTabsListProps } from './types';
-const tabsList = definePrototype<ShadcnTabsListProps, ShadcnTabsListExposes>({
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import type { ShadcnStyleId } from '../style-scope/ids';
+import { TABS_LIST_VARIANT } from './visual-authoring';
+
+const tabsList = definePrototype({
   name: 'shadcn-tabs-list',
   setup(def) {
-    def.props.define({
-      appearance: { type: 'enum', options: ['default', 'underline'], empty: 'fallback' },
-      variant: { type: 'enum', options: ['default', 'line'], empty: 'fallback' },
+    const props = def.props.define({
+      appearance: {
+        type: 'enum',
+        options: ['default', 'underline'] as const,
+        default: 'default',
+        empty: 'fallback',
+      },
+      variant: {
+        type: 'enum',
+        options: ['default', 'line'] as const,
+        default: 'default',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ appearance: 'default', variant: 'default' });
-    asTabsList();
-    setupShadcnStyleScope(def);
-    const { style, orientation } = setupTabsVisual(def);
-
-    // Upstream `variant` prop transport for descendant Trigger rules
-    // (`group-data-[variant=…]/tabs-list` correspondence without prop drilling).
-    def.context.provide(TABS_LIST_VARIANT, { variant: 'default' });
-    const publishVariant = (run: RunHandle<ShadcnTabsListProps>) => {
-      run.context.update(TABS_LIST_VARIANT, {
-        variant: run.props.get().variant ?? 'default',
-      });
-    };
-    def.props.watch(['variant'], publishVariant);
-    def.lifecycle.onCreated(publishVariant);
-    def.lifecycle.onMounted(publishVariant);
-
-    // Universal list shell from apps/v4/registry/bases/base/ui/tabs.tsx.
-    def.rule({
-      when: (w) => w.prop('appearance').eq('default'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('inline-flex w-fit items-center justify-center p-[3px] text-muted-foreground')
-        ),
+    const { orientation } = asTabsList();
+    const scope = setupShadcnStyleScope04(def);
+    const style = def.derive<ShadcnStyleId>('tabsListResolvedStyle', (read) => {
+      const next = read.get(scope);
+      return next === 'inherit' ? 'new-york-v4' : next;
     });
-    // Per-style `.cn-tabs-list` overrides (rounding, padding, horizontal height).
-    for (const id of TABS_PROJECTED_STYLES) {
-      const recipe = TAB_LIST_ROUNDED[id];
-      if (!recipe) continue;
-      def.rule({
-        when: (w) => w.all(w.prop('appearance').eq('default'), w.state(style).eq(id)),
-        intent: (i) => i.feedback.style.use(recipe),
-      });
-    }
-    for (const id of TABS_PROJECTED_STYLES) {
-      const recipe = TAB_LIST_PADDED[id];
-      if (!recipe) continue;
-      def.rule({
-        when: (w) => w.all(w.prop('appearance').eq('default'), w.state(style).eq(id)),
-        intent: (i) => i.feedback.style.use(recipe),
-      });
-    }
-    for (const id of TABS_PROJECTED_STYLES) {
-      const recipe = TAB_LIST_HEIGHT[id];
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('appearance').eq('default'),
-            w.state(orientation).eq('horizontal'),
-            w.state(style).eq(id)
-          ),
-        intent: (i) => i.feedback.style.use(recipe),
-      });
-    }
-    for (const id of TABS_PROJECTED_STYLES) {
-      const recipe = TAB_LIST_VERTICAL[id];
-      if (!recipe) continue;
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('appearance').eq('default'),
-            w.state(orientation).eq('vertical'),
-            w.state(style).eq(id)
-          ),
-        intent: (i) => i.feedback.style.use(recipe),
-      });
-    }
-
-    // cva `default` variant shell; `line` variant gets gap-1 bg-transparent
-    // (+rounded-none where the style's default list rounds).
+    def.context.provide(TABS_LIST_VARIANT, (read) => ({ variant: read.get(props.variant) }));
     def.rule({
-      when: (w) => w.all(w.prop('appearance').eq('default'), w.prop('variant').eq('default')),
-      intent: (i) => i.feedback.style.use(tw('bg-muted')),
+      when: (read) => read.get(props.appearance) === 'default',
+      style: tw('inline-flex w-fit items-center justify-center p-[3px] text-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('appearance').eq('default'), w.prop('variant').eq('line')),
-      intent: (i) => i.feedback.style.use(tw('gap-1 bg-transparent')),
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'nova' ||
+          read.get(style) === 'mira' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('rounded-lg'),
     });
-    for (const id of TAB_LIST_LINE_ROUNDED) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('appearance').eq('default'),
-            w.prop('variant').eq('line'),
-            w.state(style).eq(id)
-          ),
-        intent: (i) => i.feedback.style.use(tw('rounded-none')),
-      });
-    }
-
-    // Universal orientation rules.
     def.rule({
-      when: (w) => w.all(w.prop('appearance').eq('default'), w.state(orientation).eq('vertical')),
-      intent: (i) => i.feedback.style.use(tw('h-fit flex-col')),
+      when: (read) => read.get(props.appearance) === 'default' && read.get(style) === 'maia',
+      style: tw('rounded-[var(--pui-radius-4xl)]'),
     });
-    // Existing Proto underline is a separately named compatibility surface, not upstream line.
     def.rule({
-      when: (w) => w.prop('appearance').eq('underline'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none'
-          )
-        ),
+      when: (read) => read.get(props.appearance) === 'default' && read.get(style) === 'lyra',
+      style: tw('rounded-none'),
     });
+    def.rule({
+      when: (read) => read.get(props.appearance) === 'default' && read.get(style) === 'luma',
+      style: tw('rounded-full'),
+    });
+    def.rule({
+      when: (read) => read.get(props.appearance) === 'default' && read.get(style) === 'rhea',
+      style: tw('rounded-2xl'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        (read.get(style) === 'luma' || read.get(style) === 'sera'),
+      style: tw('p-1'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(orientation) === 'horizontal' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'maia' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('h-9'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(orientation) === 'horizontal' &&
+        (read.get(style) === 'nova' ||
+          read.get(style) === 'lyra' ||
+          read.get(style) === 'mira' ||
+          read.get(style) === 'rhea'),
+      style: tw('h-8'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(orientation) === 'horizontal' &&
+        read.get(style) === 'sera',
+      style: tw('h-10'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(orientation) === 'vertical' &&
+        (read.get(style) === 'maia' || read.get(style) === 'luma'),
+      style: tw('rounded-2xl'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(orientation) === 'vertical' &&
+        read.get(style) === 'rhea',
+      style: tw('p-1'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' && read.get(props.variant) === 'default',
+      style: tw('bg-muted'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' && read.get(props.variant) === 'line',
+      style: tw('gap-1 bg-transparent'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(props.variant) === 'line' &&
+        read.get(style) !== 'sera',
+      style: tw('rounded-none'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' && read.get(orientation) === 'vertical',
+      style: tw('h-fit flex-col'),
+    });
+    def.rule({
+      when: (read) => read.get(props.appearance) === 'underline',
+      style: tw(
+        'flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none'
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
 export default tabsList;

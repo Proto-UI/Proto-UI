@@ -6,6 +6,8 @@ description: 'A Brutalist date picker combining Popover and Calendar for single,
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Date Picker pairs `Popover` with `Calendar` for single-date, multi-date, and date-range selection, combining 5px `rounded-base` geometry, 2px black borders, a raised 4px hard-shadow trigger, and a 3px floating content panel.
 
@@ -23,55 +25,16 @@ Available in `0.3.0` and later releases. `Date Picker` composes Brutalist `Popov
 
 ## Usage
 
-```tsx
-import {
-  BrutalistDatePickerRoot,
-  BrutalistDatePickerTrigger,
-  BrutalistDatePickerValue,
-  BrutalistDatePickerContent,
-  BrutalistDatePickerDay,
-  BrutalistCalendarCaption,
-  BrutalistCalendarPrevious,
-  BrutalistCalendarHeading,
-  BrutalistCalendarNext,
-  BrutalistCalendarGrid,
-  BrutalistCalendarWeekdays,
-  BrutalistCalendarWeekday,
-  BrutalistCalendarRow,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BrutalistDatePickerExample() {
-  return (
-    <BrutalistDatePickerRoot defaultMonth="2026-10">
-      <BrutalistDatePickerTrigger className="w-56">
-        <BrutalistDatePickerValue placeholder="Pick a date" />
-        <span aria-hidden="true">▾</span>
-      </BrutalistDatePickerTrigger>
-      <BrutalistDatePickerContent side="bottom" align="start" sideOffset={6}>
-        <BrutalistCalendarCaption>
-          <BrutalistCalendarPrevious a11yLabel="Previous month">‹</BrutalistCalendarPrevious>
-          <BrutalistCalendarHeading />
-          <BrutalistCalendarNext a11yLabel="Next month">›</BrutalistCalendarNext>
-        </BrutalistCalendarCaption>
-        <BrutalistCalendarGrid>
-          <BrutalistCalendarWeekdays>
-            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
-              <BrutalistCalendarWeekday key={offset} offset={offset} />
-            ))}
-          </BrutalistCalendarWeekdays>
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <BrutalistCalendarRow key={row} index={row}>
-              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                <BrutalistDatePickerDay key={col} offset={row * 7 + col} />
-              ))}
-            </BrutalistCalendarRow>
-          ))}
-        </BrutalistCalendarGrid>
-      </BrutalistDatePickerContent>
-    </BrutalistDatePickerRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker prototype-to-target code mapping"
+/>
 
 - **Depth and press grammar**: The trigger carries a resting `4px 4px` hard black shadow that collapses on press; the floating popup panel uses a stationary `3px 3px` foreground shadow; day cells stay flat and highlight via color without press translation.
 - **Selection modes and dismissal**: Switch between `mode="single"` (default), `mode="range"`, and `mode="multiple"`. Single picks and completed ranges request closing the popup; multiple mode stays open for consecutive toggles.

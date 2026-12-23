@@ -10,7 +10,8 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { lowerLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -180,19 +181,12 @@ test('native React presence lowers via synthetic TS AST and respects target cont
   for (const ir of [quiet, transition, immediate, contextBox]) {
     const unit = analyzeComponent(ir, 'react');
     assert.equal(
-      supportsLocalModule(unit, { keyedChildren: true, capabilities: ['presence'] }),
-      true,
+      localModuleBlocker(unit),
+      undefined,
       `${ir.name} should be admitted natively with presence capability`
     );
-    assert.equal(
-      supportsLocalModule(unit),
-      false,
-      `${ir.name} must remain unadmitted when caller does not declare presence capability`
-    );
-    const file = lowerLocalModule(unit, reactLocalBinding, {
-      keyedChildren: true,
-      capabilities: ['presence'],
-    });
+
+    const file = lowerLocalModule(unit, reactLocalBinding);
     assert.ok(file, `${ir.name} should produce a native ts.SourceFile`);
     assertSyntheticTree(file);
     const printed = printFile(file);
@@ -204,40 +198,22 @@ test('native React presence lowers via synthetic TS AST and respects target cont
   typecheckNativeModule(generatedModules, 'react');
 
   // Negative controls on admission & target descriptions:
-  // 1. Fade pairs geometry + presence; both capability opt-ins are required.
+  // 1. Fade pairs geometry with presence.
   const fadeUnit = analyzeComponent(fade, 'react');
-  assert.equal(
-    supportsLocalModule(fadeUnit, { keyedChildren: true, capabilities: ['presence'] }),
-    false
-  );
-  assert.equal(
-    supportsLocalModule(fadeUnit, {
-      keyedChildren: true,
-      capabilities: ['geometry', 'presence'],
-    }),
-    true
-  );
+  assert.equal(localModuleBlocker(fadeUnit), undefined);
   assert.doesNotMatch(emitReact(fade), /\bbindInputView\b/);
 
-  // 2. Vue 2 and Vue 3 do not opt into native presence yet.
-  for (const target of ['vue2', 'vue3']) {
-    assert.equal(supportsLocalModule(analyzeComponent(quiet, target)), false, target);
-  }
-
-  // 3. A host binding that lacks viewCommit fails closed instead of silently dropping presence.
+  // 2. A host binding that lacks viewCommit fails closed instead of silently dropping presence.
   const noViewCommitHost = (ctx) => {
     const binding = reactLocalBinding(ctx);
     return { ...binding, viewCommit: undefined };
   };
-  assert.throws(
-    () =>
-      lowerLocalModule(analyzeComponent(quiet, 'react'), noViewCommitHost, {
-        capabilities: ['presence'],
-      }),
-    { code: 'host-lowering', category: 'backend-missing' }
-  );
+  assert.throws(() => lowerLocalModule(analyzeComponent(quiet, 'react'), noViewCommitHost), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+  });
 
-  // 4. GPUI target description marks presence as unsupported and rejects at target analysis.
+  // 3. GPUI target description marks presence as unsupported and rejects at target analysis.
   assert.throws(() => emitGpui(quiet), { code: 'host-lowering', category: 'backend-missing' });
 });
 

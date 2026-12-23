@@ -6,6 +6,8 @@ description: '用于逻辑分组并向下传递禁用状态的 Duostrap 表单�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Fieldset 为一组相关表单字段提供语义分组、标题说明与级联禁用控制，延续归档 Duostrap 无外框块级分组与底边框标题样式。
 
@@ -23,23 +25,16 @@ Duostrap Fieldset 为一组相关表单字段提供语义分组、标题说明�
 
 ## 用法
 
-```tsx
-import { FieldsetRoot, FieldsetLegend, FieldsetDescription } from '@/components/duostrap/fieldset';
-import { FieldRoot, FieldLabel, FieldControl } from '@/components/duostrap/field';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <FieldsetRoot>
-      <FieldsetLegend>Address Information</FieldsetLegend>
-      <FieldsetDescription>We need your address to deliver your order.</FieldsetDescription>
-      <FieldRoot required>
-        <FieldLabel>Street Address</FieldLabel>
-        <FieldControl placeholder="123 Main St" />
-      </FieldRoot>
-    </FieldsetRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/fieldset')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Fieldset 原型与目标代码映射"
+/>
 
 由 `Root`、可选的 `Legend` 和可选的 `Description` 组成：
 

@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
-import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const OTHER = Symbol("level");
 export { OTHER as OTHER };
@@ -31,7 +31,7 @@ const LevelOwner = Vue.extend({
             type: String as unknown as PropType<string>,
             default: "first"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -39,7 +39,7 @@ const LevelOwner = Vue.extend({
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => ({
-            seed: $vm.seed as unknown === undefined ? "first" : readText($vm.seed, "LevelOwner.seed")
+            seed: $vm.seed as unknown === undefined ? "first" : readText_2($vm.seed, "LevelOwner.seed")
         }));
         const $initialInputs = $owner.read();
         const value = Vue.observable({
@@ -48,7 +48,7 @@ const LevelOwner = Vue.extend({
         function select(next: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
-            readText(next, "LevelOwner.select.next");
+            readText_2(next, "LevelOwner.select.next");
             return dispatchAction($owner, () => {
                 value.value = next;
                 return;
@@ -59,7 +59,7 @@ const LevelOwner = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("div", {
-                        style: readCallback($vm.appearance, "LevelOwner.appearance")?.(Object.freeze({
+                        style: readCallback($vm.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                             value: value.value
                         }))
                     }, [h(LevelReader, { key: ":stable" })]);
@@ -128,7 +128,7 @@ const LevelReader = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "LevelReader",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -141,7 +141,7 @@ const LevelReader = (Vue as VueConstructor<Vue & {
     },
     data() {
         const $vm_2 = this;
-        const context_level = requireContextReader($vm_2.context_level_2, "level", "LevelReader.level", $contextValue => readText($contextValue, "Context \"level\""));
+        const context_level = requireContextReader($vm_2.context_level_2, "level", "LevelReader.level", $contextValue => readText_2($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));
@@ -149,7 +149,7 @@ const LevelReader = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm_2, LevelReaderKey, {
             value: {
                 render: (h_2: CreateElement): VNode => h_2("span", {
-                    style: readCallback($vm_2.appearance, "LevelReader.appearance")?.(Object.freeze({
+                    style: readCallback($vm_2.styleProjection, "LevelReader.styleProjection")?.(Object.freeze({
                         initial: initial,
                         current: context_level()
                     }))

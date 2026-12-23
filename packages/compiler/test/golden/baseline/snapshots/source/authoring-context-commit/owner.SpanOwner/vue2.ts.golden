@@ -99,7 +99,7 @@ const SpanReader = (Vue as VueConstructor<Vue & {
 }>).extend({
     name: "SpanReader",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -119,7 +119,7 @@ const SpanReader = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm_2, SpanReaderKey, {
             value: {
                 render: (h_2: CreateElement): VNode => h_2("span", {
-                    style: readCallback($vm_2.appearance, "SpanReader.appearance")?.(Object.freeze({
+                    style: readCallback($vm_2.styleProjection, "SpanReader.styleProjection")?.(Object.freeze({
                         current: context_span()
                     }))
                 }, [context_span()]),

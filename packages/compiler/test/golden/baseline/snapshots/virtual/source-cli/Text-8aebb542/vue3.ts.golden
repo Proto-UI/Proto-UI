@@ -39,7 +39,7 @@ const Text = defineComponent({
             type: String as unknown as PropType<string>,
             default: "offline"
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: TextProjection) => CSSProperties>,
             default: undefined
         }
@@ -71,7 +71,7 @@ const Text = defineComponent({
             const $renderInputs = $owner.read();
             return h("span", {
                 class: style_3($renderInputs.tone).join(" "),
-                style: readCallback(publishedProps.value!.appearance, "Text.appearance")?.(Object.freeze({
+                style: readCallback(publishedProps.value!.styleProjection, "Text.styleProjection")?.(Object.freeze({
                     label: $renderInputs.label,
                     tone: $renderInputs.tone
                 }))

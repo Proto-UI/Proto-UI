@@ -6,6 +6,8 @@ description: 'A Liquid Glass one-time passcode input with concentric radii, cris
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Input OTP uses one real text input to preserve native selection, paste, deletion, IME composition, and `one-time-code` autofill while projecting characters into passive visual `Slot` cells. Designed for the content layer so slots never stack glass-on-glass inside surrounding glass sheets, cells pair concentric radii, specular inset hairlines, and readable non-opacity disabled states.
 
@@ -23,33 +25,16 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassInputOtpRoot,
-  LiquidGlassInputOtpInput,
-  LiquidGlassInputOtpSlot,
-  LiquidGlassInputOtpSeparator,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function LiquidGlassVerificationCode() {
-  return (
-    <LiquidGlassInputOtpRoot length={6}>
-      <LiquidGlassInputOtpInput placeholder="123456" />
-      <div className="inline-flex items-center gap-1.5">
-        <LiquidGlassInputOtpSlot index={0} />
-        <LiquidGlassInputOtpSlot index={1} />
-        <LiquidGlassInputOtpSlot index={2} />
-      </div>
-      <LiquidGlassInputOtpSeparator>–</LiquidGlassInputOtpSeparator>
-      <div className="inline-flex items-center gap-1.5">
-        <LiquidGlassInputOtpSlot index={3} />
-        <LiquidGlassInputOtpSlot index={4} />
-        <LiquidGlassInputOtpSlot index={5} />
-      </div>
-    </LiquidGlassInputOtpRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/input-otp')}
+  layout="browser"
+  initialHost="wc"
+  label="Input OTP prototype-to-target code mapping"
+/>
 
 - **Content-layer clarity & concentric radii**: Input and slots stay optically neutral so they never stack glass-on-glass on floating sheets. Slots use concentric `rounded-xl` corners inside `rounded-2xl` surfaces with specular inset hairlines and elevated active focus rings.
 - **Single input and active slot**: Editing lives in one accessible `Input`; `Slot` cells are passive `aria-hidden` readouts that track the real caret or selection range while focused and editable.

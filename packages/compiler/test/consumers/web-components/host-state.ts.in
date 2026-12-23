@@ -150,7 +150,7 @@ async function toggleLifetime() {
     }
   });
   const cold = document.createElement('proto-stale-toggle') as ControlledToggle;
-  cold.appearance = () => {
+  cold.styleProjection = () => {
     paints.push(cold.isConnected);
     return {};
   };
@@ -165,7 +165,7 @@ async function toggleLifetime() {
   const firstConnection = { action: coldAction, active: cold.active, connections, paints };
   const changes: boolean[] = [];
   let detachedPatches = 0;
-  toggle.appearance = () => {
+  toggle.styleProjection = () => {
     if (!toggle.isConnected) detachedPatches += 1;
     return {};
   };
@@ -256,7 +256,7 @@ async function moveWithPendingPatch() {
   const second = document.createElement('div');
   document.body.append(first, second);
   const patches: string[] = [];
-  badge.appearance = ({ label }) => {
+  badge.styleProjection = ({ label }) => {
     patches.push(label);
     return {};
   };
@@ -279,7 +279,7 @@ async function propertyUpgrade() {
   document.body.append(host);
   const attached = document.createElement('proto-late-badge') as AuthoringBadge;
   attached.label = 'before definition';
-  attached.appearance = () => ({ color: 'red' });
+  attached.styleProjection = () => ({ color: 'red' });
   host.append(attached);
   const detached = document.createElement('proto-late-badge') as AuthoringBadge;
   detached.label = 'before explicit upgrade';
@@ -299,7 +299,7 @@ async function propertyUpgrade() {
   host.append(detached);
   const control = document.createElement('proto-late-badge') as AuthoringBadge;
   control.label = 'after definition';
-  control.appearance = () => ({ color: 'red' });
+  control.styleProjection = () => ({ color: 'red' });
   host.append(control);
 
   const badges = [attached, detached, control, accessor];

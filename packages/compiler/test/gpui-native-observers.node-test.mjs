@@ -410,7 +410,7 @@ test('Context-keyed observerProbe and task observers lower natively while value-
   callback.body.push(ret(num('3ff0000000000000')));
   assert.throws(
     () => emitGpui(valueReturning),
-    (err) => err?.code === 'host-lowering' && /no legacy fallback/.test(err.message),
+    (err) => err?.code === 'host-lowering' && /does not lower this component/.test(err.message),
     'value-returning observer callback must fail closed without a legacy emitter'
   );
 });

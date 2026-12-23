@@ -12,7 +12,7 @@ export interface StateEditorHandle extends StateEditorProjection {
 const StateEditor = defineComponent({
     name: "StateEditor",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: StateEditorProjection) => CSSProperties>,
             default: undefined
         }
@@ -65,7 +65,7 @@ const StateEditor = defineComponent({
         });
         return () => h("input", {
             ref: $bindView,
-            style: readCallback(_props.appearance, "StateEditor.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
                 initial: initial.value
             }))
         }, []);

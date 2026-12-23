@@ -6,6 +6,8 @@ description: 'A Liquid Glass edge-attached modal drawer with translucent sheet m
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Drawer presents a translucent edge-attached sheet with specular rim highlights, vibrancy-preserving backdrop dimming, regular/prominent action hierarchy, scrollable content, and multi-stop snap points.
 
@@ -23,40 +25,16 @@ Available from workspace source only (not published on npm; `@proto.ui/prototype
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassDrawerRoot,
-  LiquidGlassDrawerTrigger,
-  LiquidGlassDrawerMask,
-  LiquidGlassDrawerContent,
-  LiquidGlassDrawerHandle,
-  LiquidGlassDrawerHeader,
-  LiquidGlassDrawerTitle,
-  LiquidGlassDrawerDescription,
-  LiquidGlassDrawerFooter,
-  LiquidGlassDrawerClose,
-} from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<LiquidGlassDrawerRoot>
-  <LiquidGlassDrawerTrigger variant="prominent">Open Drawer</LiquidGlassDrawerTrigger>
-  <LiquidGlassDrawerMask />
-  <LiquidGlassDrawerContent side="bottom">
-    <LiquidGlassDrawerHandle />
-    <LiquidGlassDrawerHeader>
-      <LiquidGlassDrawerTitle>Spatial Audio</LiquidGlassDrawerTitle>
-      <LiquidGlassDrawerDescription>
-        Adaptive head tracking and studio clarity for nearby devices.
-      </LiquidGlassDrawerDescription>
-    </LiquidGlassDrawerHeader>
-    <div className="flex-1 overflow-y-auto px-4">{/* Content */}</div>
-    <LiquidGlassDrawerFooter>
-      <LiquidGlassDrawerClose variant="prominent">Done</LiquidGlassDrawerClose>
-    </LiquidGlassDrawerFooter>
-  </LiquidGlassDrawerContent>
-</LiquidGlassDrawerRoot>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/drawer')}
+  layout="browser"
+  initialHost="wc"
+  label="Drawer prototype-to-target code mapping"
+/>
 
 ### Composition & material hierarchy
 

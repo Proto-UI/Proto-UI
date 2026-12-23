@@ -3,7 +3,16 @@
 // emitter's widgets for the same programs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -1505,6 +1514,142 @@ void main() {
   t.diagnostic(tested.stdout.trim().split('\n').at(-1));
 });
 
+test('a control label names its Flutter target and runs its action in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { authoredSource } = await import('./fixtures/authoring-source.mjs');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const traits = new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url);
+  for (const [file, name] of [
+    ['labelled_button', 'LabelledButton'],
+    ['labelled_focus', 'LabelledFocus'],
+    ['field_label', 'FieldLabel'],
+  ])
+    writeFileSync(
+      path.join(env.dir, `lib/${file}.dart`),
+      emitFlutter(authoredSource(traits, name, name).component)
+    );
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(
+    path.join(env.dir, 'test/control_label_test.dart'),
+    `import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/field_label.dart';
+import 'package:ledger_probe/labelled_button.dart';
+import 'package:ledger_probe/labelled_focus.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+final button = GlobalKey<LabelledButtonState>();
+final a = ControlLabelRef();
+final b = ControlLabelRef();
+InstanceAssociations on(ControlLabelRef ref) => InstanceAssociations(controlLabel: ref);
+Widget label(ControlLabelRef ref, {String text = 'Alerts', bool naming = true, bool activation = true}) =>
+    FieldLabel(text: text, naming: naming, activation: activation, instanceAssociations: on(ref));
+Widget target(ControlLabelRef? ref, {String name = '', bool disabled = false}) => LabelledButton(
+      key: button,
+      name: name,
+      disabled: disabled,
+      instanceAssociations: ref == null ? null : on(ref),
+    );
+Future<void> show(WidgetTester tester, List<Widget> children) => tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: Column(children: children)),
+    );
+String name(WidgetTester tester) => tester.getSemantics(find.byType(LabelledButton)).label;
+double get count => button.currentState!.handle.count;
+
+void main() {
+  testWidgets('names, renames and activates', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, [target(a), label(a)]);
+    expect(name(tester), 'Alerts');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    await show(tester, [target(a), label(a, text: 'News')]);
+    expect(name(tester), 'News');
+    await show(tester, [target(a, name: 'Own'), label(a)]);
+    expect(name(tester), startsWith('Own'));
+    expect(name(tester), isNot(contains('Alerts')));
+    await show(tester, [target(a, disabled: true), label(a)]);
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(a), label(a)]);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(find.text('Alerts'));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(count, 1);
+    await show(tester, [target(a), label(a, activation: false)]);
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(a), label(a, naming: false)]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 2);
+    semantics.dispose();
+  });
+
+  testWidgets('follows the only mounted pair', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, [target(a), label(b)]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 0);
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    await tester.tap(find.text('Alerts'));
+    expect(count, 1);
+    await show(tester, [target(null), label(b)]);
+    expect(name(tester), 'Content');
+    await show(tester, [target(b), label(b), label(b, text: 'Second')]);
+    expect(name(tester), 'Content');
+    await tester.tap(find.text('Second'));
+    expect(count, 1);
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    await show(tester, [target(b)]);
+    expect(name(tester), 'Content');
+    await show(tester, [target(b), label(b)]);
+    expect(name(tester), 'Alerts');
+    semantics.dispose();
+  });
+
+  testWidgets('focuses a focusable target before its action', (tester) async {
+    final key = GlobalKey<LabelledFocusState>();
+    await show(tester, [
+      LabelledFocus(key: key, instanceAssociations: on(a)),
+      label(a),
+    ]);
+    await tester.tap(find.text('Alerts'));
+    await tester.pump();
+    expect(key.currentState!.handle.count, 1);
+    expect(Focus.of(tester.element(find.text('Content'))).hasPrimaryFocus, isTrue);
+  });
+}
+`
+  );
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/control_label_test.dart']);
+  // Negative controls: each support mutant fails the cases that rely on it.
+  const support = path.join(env.dir, 'lib/proto_support.dart');
+  const source = readFileSync(support, 'utf8');
+  for (const [from, to] of [
+    ['_labels.length != 1 ||', '_labels.isEmpty ||'],
+    ['for (final target in _targets) target.markNeedsSemanticsUpdate();', ''],
+    ['keys.isShiftPressed', 'false'],
+  ]) {
+    assert.equal(source.split(from).length, 2, from);
+    writeFileSync(support, source.replace(from, to));
+    const result = env.run(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--no-pub',
+      'test/control_label_test.dart',
+    ]);
+    assert.equal(result.status, 1, `${from}\n${result.stdout}`);
+  }
+});
+
 const svgProbe = `
 import { definePrototype, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
 
@@ -1675,6 +1820,168 @@ void main() {
     writeFileSync(file, mutant);
     const failed = flutterTest();
     assert.notEqual(failed.status, 0, `the suite passed with a mutant for: ${names[0]}`);
+    assert.deepEqual(
+      [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))],
+      names
+    );
+  }
+});
+
+test('the official Button takes taps and keys, and prevents only its own Space in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { createProtoProgram } = await import('../src/frontend.ts');
+  const { produceComponentIR } = await import('../src/producer.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const entry = path.join(root, 'packages/prototypes/base/src/button/button.proto.ts');
+  const listener = path.join(import.meta.dirname, '__flutter_keys_probe.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [entry, listener],
+    project: path.join(root, 'tsconfig.json'),
+    sourceOverrides: {
+      [listener]: `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'keys-probe',
+  setup(def) {
+    const key = def.expose.event<string>('key');
+    const code = def.expose.event<string>('code');
+    const report = def.action('report', (run, facts: { key: string; code: string; repeat: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
+      run.emit(key, facts.key);
+      run.emit(code, facts.code);
+    });
+    def.event.on('key.down', report);
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+  },
+});
+`,
+    },
+  });
+  const outputs = {};
+  for (const [file, publicName] of [
+    [entry, 'Button'],
+    [listener, 'KeysProbe'],
+  ]) {
+    const produced = produceComponentIR(program, { fileName: file, publicName });
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    outputs[publicName] = emitFlutter(produced.component);
+  }
+  const button = path.join(env.dir, 'lib/button.dart');
+  writeFileSync(button, outputs.Button);
+  writeFileSync(path.join(env.dir, 'lib/keys_probe.dart'), outputs.KeysProbe);
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/button.dart', 'lib/keys_probe.dart']);
+  writeFileSync(
+    path.join(env.dir, 'test/button_test.dart'),
+    `import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/button.dart';
+import 'package:ledger_probe/keys_probe.dart';
+
+void main() {
+  late List<String> log;
+  setUp(() => log = []);
+
+  /// An app whose own shortcuts stand for the defaults of Space and X.
+  Widget app({bool disabled = false, FocusNode? other}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): () => log.add('default space'),
+        const SingleActivator(LogicalKeyboardKey.keyX): () => log.add('default x'),
+      },
+      child: KeysProbe(
+        onKey: (key) => log.add('key $key'),
+        onCode: (code) => log.add('code $code'),
+        child: Column(
+          children: [
+            Button(
+              disabled: disabled,
+              onClick: () => log.add('click'),
+              child: const SizedBox(width: 40, height: 40),
+            ),
+            Focus(focusNode: other, child: const SizedBox(width: 40, height: 40)),
+          ],
+        ),
+      ),
+    ),
+  );
+  ButtonState state(WidgetTester tester) => tester.state<ButtonState>(find.byType(Button));
+
+  testWidgets('a tap and the activation keys press', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.tap(find.byType(Button));
+    expect(log, ['click']);
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    expect(state(tester).handle.focused, isTrue);
+    log.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(log, ['key Enter', 'code Enter', 'click']);
+  });
+  testWidgets('a focused button presses on Space and drops its default', (tester) async {
+    await tester.pumpWidget(app());
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(log, ['key  ', 'code Space', 'click']);
+    log.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+    expect(log, ['key x', 'code KeyX', 'default x']);
+  });
+  testWidgets('focus elsewhere keeps the default of Space', (tester) async {
+    final other = FocusNode();
+    addTearDown(other.dispose);
+    await tester.pumpWidget(app(other: other));
+    other.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(log, ['key  ', 'code Space', 'default space']);
+  });
+  testWidgets('a disabled button takes neither', (tester) async {
+    await tester.pumpWidget(app(disabled: true));
+    state(tester).handle.focusSelf();
+    await tester.pump();
+    expect(state(tester).handle.focused, isFalse);
+    await tester.tap(find.byType(Button));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(log.where((entry) => entry == 'click'), isEmpty);
+  });
+  testWidgets('an unmounted button leaves no key listener', (tester) async {
+    await tester.pumpWidget(app());
+    state(tester).handle.focusSelf();
+    await tester.pumpWidget(const SizedBox());
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(tester.takeException(), isNull);
+    expect(log, isEmpty);
+  });
+}
+`
+  );
+  const flutterTest = () =>
+    env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', 'test/button_test.dart']);
+  const passed = flutterTest();
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  t.diagnostic(passed.stdout.trim().split('\n').at(-1));
+  for (const [from, to, names] of [
+    [
+      'onPress: _activate',
+      'onPress: null',
+      [
+        'a tap and the activation keys press',
+        'a focused button presses on Space and drops its default',
+      ],
+    ],
+    [
+      'return prevented;',
+      'return false;',
+      ['a focused button presses on Space and drops its default'],
+    ],
+  ]) {
+    const mutant = outputs.Button.replace(from, to);
+    assert.notEqual(mutant, outputs.Button, `${from} mutant applies`);
+    writeFileSync(button, mutant);
+    const failed = flutterTest();
     assert.deepEqual(
       [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))],
       names

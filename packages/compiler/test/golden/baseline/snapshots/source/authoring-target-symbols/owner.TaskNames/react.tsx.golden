@@ -5,7 +5,7 @@ import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface TaskNamesProps {
-    readonly appearance?: (projection: TaskNamesProjection) => CSSProperties;
+    readonly styleProjection?: (projection: TaskNamesProjection) => CSSProperties;
     readonly ref?: Ref<TaskNamesHandle>;
 }
 export type LoadResult = number;
@@ -113,7 +113,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         "begin-other": begin_other,
         "cancel-load": cancel_load
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "TaskNames.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "TaskNames.styleProjection")?.(Object.freeze({
             current: value,
             other: other
         }))

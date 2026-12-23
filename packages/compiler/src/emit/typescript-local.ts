@@ -10,8 +10,8 @@ import {
   viewNodes,
   lookupDataType,
   type AnatomyFamilyIR,
+  type ComponentIR,
   type AnatomyRole,
-  type CapabilityKind,
   type CapabilityUse,
   type Expr,
   type Binding,
@@ -32,9 +32,14 @@ import {
   type BodyAnalysis,
   type LoweredUnit,
 } from '../middle.ts';
-import { CAPABILITY_REGISTRY } from '../capabilities.ts';
+import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import {
+  hasElementActivate,
+  localModuleBlocker,
+  ownsPublicInstance,
+} from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './names.ts';
 import type { ReservedHostProp } from '../target-description.ts';
@@ -73,6 +78,8 @@ function rootA11yFacts(
   }
   const nameFn = capInputFn(acc, 'name');
   if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
+  const treeHiddenFn = capInputFn(acc, 'treeHidden');
+  if (treeHiddenFn) out.push({ name: 'aria-hidden', fn: treeHiddenFn, mode: 'bool' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
     AuthoringAccessibleStateKey,
     (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey],
@@ -85,7 +92,11 @@ function rootA11yFacts(
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
       out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
     } else if (spec.kind === 'enum') {
-      out.push({ name: spec.aria, fn, mode: 'text' });
+      out.push({
+        name: spec.aria,
+        fn,
+        mode: spec.aria === 'aria-orientation' ? 'nonempty-text' : 'text',
+      });
     } else if (spec.kind === 'text') {
       out.push({ name: spec.aria, fn, mode: 'nonempty-text' });
     } else if (spec.kind === 'finite-number') {
@@ -115,7 +126,6 @@ import {
   factory as f,
   identifier as id,
   lowerExpression,
-  hasTsOperation,
   member,
   property,
   propertyName,
@@ -170,9 +180,29 @@ export interface LocalStorage {
   initialize(value: ts.Expression): readonly ts.Statement[];
   write(value: ts.Expression): readonly ts.Statement[];
 }
-export interface LocalHostContext {
+/** What a host needs to declare a Context key or an anatomy family of a module. */
+export interface DeclarationContext {
   names: NameAllocator;
   imports: ImportBag;
+  /** Module statements of the host's keys and families, in declaration order. */
+  declarations: ts.Statement[];
+}
+/** The value of a key, in parts. Each is lowered when a host asks, because lowering one adds
+ * its types and helpers to the module. */
+export interface ContextValue {
+  type(): ts.TypeNode;
+  check(): ts.Expression;
+  same(): ts.Expression;
+}
+/** The host's native identity for keys and families. `imported` names one that another
+ * module declares, so nothing is declared here. */
+export interface DeclarationHost {
+  contextKey(key: ContextKeyIR, value: ContextValue, imported?: string): ts.Expression;
+  family(table: string, channel: string, imported?: boolean): ts.Expression;
+}
+export type DeclarationBinding = (context: DeclarationContext) => DeclarationHost;
+
+export interface LocalHostContext extends DeclarationContext {
   localName: string;
   authoredName: string;
   propsName: string;
@@ -219,7 +249,7 @@ export interface ContextPublication {
   contexts: readonly number[];
 }
 export interface NativeAnatomyHost {
-  family(table: string, channel: string): ts.Expression;
+  family: DeclarationHost['family'];
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
   provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;
 }
@@ -267,12 +297,7 @@ export interface LocalHost {
     spec: NativeSignal,
     component: string
   ): ts.Expression | ((args: readonly ts.Expression[]) => ts.Expression) | undefined;
-  contextKey(
-    key: ContextKeyIR,
-    type: ts.TypeNode,
-    check: ts.Expression,
-    same: ts.Expression
-  ): ts.Expression;
+  contextKey: DeclarationHost['contextKey'];
   contextRead(
     key: ts.Expression,
     type: ts.TypeNode,
@@ -305,7 +330,7 @@ export interface LocalHost {
   /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
-  slot(): ts.Expression;
+  slot(attributes?: readonly [string, ts.Expression][]): ts.Expression;
   /** Window root materializer input; React exposes a keyed renderer prop. */
   windowRenderItem?(): ts.Expression;
   /** Invoke the window item renderer for a row key (defaults to `renderer?.(key)`). */
@@ -378,7 +403,7 @@ export interface LocalHost {
     readonly setup: readonly ts.Statement[];
     readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
   };
-  appearance(type: ts.TypeNode, origin: string): ts.Expression;
+  styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
   render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
@@ -399,1302 +424,8 @@ export interface LocalPublicHandle {
   properties: readonly ts.ObjectLiteralElementLike[];
 }
 
-function hasElementActivate(ir: ComponentBody): boolean {
-  for (const node of viewNodes(ir.view)) if (node.kind === 'element' && node.activate) return true;
-  return false;
-}
-
-/** The checked execution plan owns staging and failure. A stateful public
- * module needs one physical element for its view lifetime. Geometry and
- * material capabilities also require that public owner. Context and slots
- * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
-  return Boolean(
-    // Geometry measures the element and material owns a published surface;
-    // other capabilities only decorate the view.
-    ir.capabilities.some(
-      (cap) =>
-        cap.kind === 'overlay' ||
-        cap.kind === 'preferences' ||
-        cap.kind === 'focus' ||
-        cap.kind === 'geometry' ||
-        cap.kind === 'hitParticipation' ||
-        cap.kind === 'positioning' ||
-        cap.kind === 'focusScope' ||
-        cap.kind === 'axis' ||
-        cap.kind === 'presence' ||
-        cap.kind === 'material' ||
-        cap.kind === 'trigger' ||
-        cap.kind === 'scroll' ||
-        cap.kind === 'window' ||
-        ((cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)) ||
-        isNativeControl(cap)
-    ) ||
-    ir.connections?.length ||
-    ir.observers?.length ||
-    ir.controlled?.length ||
-    ir.props.some(
-      (input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback'
-    ) ||
-    ir.actions.length ||
-    ir.projections.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
-    ir.tasks.length ||
-    (elementActivate && hasElementActivate(ir)) ||
-    ir.capabilities.some((cap) => cap.kind === 'anatomy')
-  );
-}
-
-/** A root that publishes focus state, without disabled eligibility, an exposed
- * command or composed children. The host description must realize the focus trait. */
-function supportsNativeFocus(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  composedChild = false
-): boolean {
-  if (unit.description.realizations.focus.role === 'unsupported') return false;
-  if ((unit.ir.components.length && !composedChild) || body.view.kind !== 'element') return false;
-  if (body.capabilities.filter((cap) => cap.kind === 'focus').length !== 1) return false;
-  if (
-    body.capabilities.some(
-      (cap) =>
-        cap.kind !== 'focus' &&
-        cap.kind !== 'preferences' &&
-        cap.kind !== 'accessible' &&
-        cap.kind !== 'control-label' &&
-        cap.kind !== 'style-rule' &&
-        cap.kind !== 'text-control' &&
-        cap.kind !== 'trigger' &&
-        cap.kind !== 'anatomy' &&
-        cap.kind !== 'hitParticipation' &&
-        cap.kind !== 'material' &&
-        cap.kind !== 'material-rule'
-    )
-  )
-    return false;
-  const focus = capabilityOf(body.capabilities, 'focus');
-  if (!focus) return false;
-  if (focus.callback || focus.mode || focus.policies) return false;
-  if (focus.inputs.some((input) => input.name !== 'disabled')) return false;
-  if (composedChild && !focus.inputs.some((input) => input.name === 'disabled')) return false;
-  if (!focus.meta?.publish) return false;
-  return ownsInstance(body);
-}
-
-/** A root trigger whose press routing uses the shared TriggerRoute surface. */
-function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id))
-    return false;
-  const triggers = body.capabilities.filter((cap) => cap.kind === 'trigger');
-  if (triggers.length !== 1) return false;
-  const trigger = triggers[0]!;
-  if (trigger.inputs.length || trigger.mode || trigger.policies || trigger.callback || trigger.meta)
-    return false;
-  if (body.view.kind !== 'element' || body.view.activate) return false;
-  return true;
-}
-
-const ANATOMY_OPS = new Set([
-  'anatomy.partsOf',
-  'anatomy.indexOfSelf',
-  'anatomy.idOfSelf',
-  'anatomy.length',
-  'anatomy.at',
-  'anatomy.partId',
-  'anatomy.get',
-  'anatomy.where',
-  'anatomy.indexOfState',
-  'anatomy.indexOfId',
-  'anatomy.step',
-  'anatomy.matchPrefix',
-  'anatomy.tableCell',
-  'anatomy.call',
-  'anatomy.focusSelf',
-]);
-
-function isSupportedOperation(op: string, anatomy: boolean): boolean {
-  return hasTsOperation(op) || (anatomy && (ANATOMY_OPS.has(op) || op.startsWith('anatomy:')));
-}
-
-function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): boolean {
-  const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
-  if (!anatomyCaps.length) return true;
-  if (
-    body.capabilities.some(
-      (cap) =>
-        cap.kind !== 'anatomy' &&
-        cap.kind !== 'focus' &&
-        cap.kind !== 'accessible' &&
-        cap.kind !== 'hitParticipation' &&
-        cap.kind !== 'style-rule' &&
-        cap.kind !== 'overlay' &&
-        !(cap.kind === 'trigger' && supportsNativeTrigger(unit, body))
-    )
-  )
-    return false;
-  const families = new Map((unit.ir.families ?? []).map((fam) => [fam.id, fam]));
-  return anatomyCaps.every((cap) => {
-    if (
-      cap.kind !== 'anatomy' ||
-      cap.inputs.length ||
-      cap.callback ||
-      cap.mode ||
-      cap.policies ||
-      !cap.meta?.role
-    )
-      return false;
-    const role = families
-      .get(cap.meta.family)
-      ?.roles.find((entry) => entry.name === cap.meta!.role);
-    return Boolean(role);
-  });
-}
-
-function supportsNativeHitParticipation(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('hitParticipation')) return false;
-  const binding = info.realizations.get('hitParticipation');
-  if (!binding) return false;
-  if (
-    (unit.ir.components.length &&
-      !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))) ||
-    body.view.kind !== 'element' ||
-    body.view.tag === 'native-control'
-  )
-    return false;
-  const caps = body.capabilities.filter((cap) => cap.kind === 'hitParticipation');
-  if (caps.length !== 1) return false;
-  const hit = caps[0]!;
-  if (hit.callback || hit.mode || hit.policies || hit.meta) return false;
-  if (binding.roots && !binding.roots.includes('element')) return false;
-  return hit.inputs.length === 1 && hit.inputs[0]?.name === 'mode';
-}
-
-/** A root material slot with optional material-rule candidates and optional onSample
- * callback, without sibling capabilities or composed children. Admission reads the
- * selected target description rather than branching on a target name. */
-function supportsNativeMaterial(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (
-    (unit.ir.components.length &&
-      (!unit.ir.components.some((child) => child.id === body.id) ||
-        !capabilities.has('material'))) ||
-    body.view.kind !== 'element'
-  )
-    return false;
-  if (body.view.tag === 'native-control') return false;
-  const material = capabilityOf(body.capabilities, 'material');
-  if (!material || material.inputs.length || material.mode || material.policies) return false;
-  if (material.callback) {
-    const callback = body.behaviors.find((fn) => fn.binding.id === material.callback);
-    if (!callback || callback.phase !== 'action' || callback.params.length > 1) return false;
-  }
-  const realization = unit.description.realizations.material;
-  if (
-    realization.role === 'unsupported' ||
-    !realization.reservedProps?.includes('preferenceSource') ||
-    !realization.reservedProps?.includes('materialProvider')
-  )
-    return false;
-  for (const cap of body.capabilities) {
-    if (cap === material) continue;
-    if (
-      cap.kind === 'preferences' ||
-      cap.kind === 'style-rule' ||
-      cap.kind === 'accessible' ||
-      cap.kind === 'control-label' ||
-      cap.kind === 'focus' ||
-      cap.kind === 'trigger'
-    )
-      continue;
-    if (cap.kind !== 'material-rule') return false;
-    if (unit.description.realizations['material-rule'].role === 'unsupported') return false;
-    if (cap.callback || cap.mode || cap.policies) return false;
-    if (!cap.meta?.candidate || !capInputFn(cap, 'when')) return false;
-  }
-  return true;
-}
-
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
-}
-
-/** Whether the given component body (root by default) lowers with a public owner. */
-export const ownsPublicInstance = (
-  { ir, bodies }: LoweredUnit,
-  body: ComponentBody = ir
-): boolean => !bodies.get(body.id)!.localOnly && ownsInstance(body);
-
-export interface LocalAdmissionOptions {
-  keyedChildren?: boolean;
-  dynamicChildKeys?: boolean;
-  localOnlyContextKeys?: boolean;
-  capabilities?: readonly CapabilityKind[];
-  elementActivate?: boolean;
-  sharedControlledLocals?: boolean;
-  anatomy?: boolean;
-  slotRoot?: boolean;
-}
-
-/**
- * Bounded native capability admission driven by the selected target description and middle-end
- * analysis: admits activation-bearing `accessible` roots and callback-bearing `control-label`
- * targets (individually or paired) on an uncomposed HTML element root, leaving callback-free
- * roots, sibling capabilities, and composed modules on their existing paths.
- */
-function supportsNativeAccessibility(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>
-): boolean {
-  const accessibility = ir.capabilities.filter(
-    (cap) => cap.kind === 'accessible' || cap.kind === 'control-label'
-  );
-  if (!accessibility.length) return true;
-  if (
-    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id)) ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag === 'native-control'
-  )
-    return false;
-  if (!accessibility.some((cap) => Boolean(cap.callback))) return false;
-  for (const cap of accessibility) {
-    if (!admitted.has(cap.kind)) return false;
-    const realization = unit.description.realizations[cap.kind];
-    if (realization.role === 'unsupported' || !info.realizations.has(cap.kind)) return false;
-    if (realization.roots && !realization.roots.includes(ir.view.kind)) return false;
-    if (realization.inputs && cap.inputs.some((input) => !realization.inputs!.includes(input.name)))
-      return false;
-    if (cap.meta) {
-      for (const [key, value] of Object.entries(cap.meta)) {
-        if (value === undefined) continue;
-        if (realization.metadata && !realization.metadata.includes(key)) return false;
-        const allowed = realization.metadataValues?.[key];
-        if (allowed && !allowed.some((candidate) => candidate === value)) return false;
-      }
-    }
-    if (cap.callback) {
-      if (realization.callback === 'none') return false;
-      const callback = ir.behaviors.find((fn) => fn.binding.id === cap.callback);
-      if (
-        !callback ||
-        callback.phase !== 'action' ||
-        callback.params.length !== 0 ||
-        callback.binding.type !== 'unit'
-      )
-        return false;
-    }
-    if (cap.kind === 'control-label') {
-      if (!cap.callback || cap.meta?.kind === 'label') return false;
-      if (
-        !realization.reservedProps?.includes('instanceAssociations') ||
-        !info.reservedProps.includes('instanceAssociations')
-      )
-        return false;
-    }
-  }
-  return true;
-}
-
-function supportsNativeGeometry(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('geometry')) return false;
-  if (!info.realizations.has('geometry')) return false;
-  if (unit.description.realizations.geometry.role === 'unsupported') return false;
-  if (
-    (ir.capabilities.length !== 1 &&
-      !(
-        ir.capabilities.length === 2 &&
-        ir.capabilities.some((cap) => cap.kind === 'geometry') &&
-        ir.capabilities.some((cap) => cap.kind === 'presence')
-      )) ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag === 'native-control'
-  )
-    return false;
-  const geometry = capabilityOf(ir.capabilities, 'geometry');
-  if (!geometry) return false;
-  if (!geometry.callback) return true;
-  const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
-  return callback !== undefined && callback.params.length <= 1;
-}
-
-/** Bounded single-root positioning or focusScope capability publishing view inputs. */
-function supportsNativeViewInputs(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>,
-  kind: 'positioning' | 'focusScope'
-): boolean {
-  if (!capabilities.has(kind)) return false;
-  if (unit.ir.components.length || !info.realizations.has(kind)) return false;
-  if (unit.description.realizations[kind].role === 'unsupported') return false;
-  if (
-    ir.capabilities.length !== 1 ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag === 'native-control'
-  )
-    return false;
-  const use = capabilityOf(ir.capabilities, kind);
-  if (!use || use.callback || use.meta !== undefined) return false;
-  if (use.policies && Object.keys(use.policies).length) return false;
-  const binding = info.realizations.get(kind);
-  if (!binding) return false;
-  if (binding.roots && !binding.roots.includes('element')) return false;
-  if (binding.inputs && use.inputs.some((input) => !binding.inputs!.includes(input.name)))
-    return false;
-  const spec = CAPABILITY_REGISTRY[kind];
-  const seen = new Set<string>();
-  for (const input of use.inputs) {
-    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
-    seen.add(input.name);
-  }
-  return true;
-}
-
-function supportsNativePresence(
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('presence')) return false;
-  if (!info.realizations.has('presence')) return false;
-  if (
-    (ir.capabilities.length !== 1 &&
-      !(
-        ir.capabilities.length === 2 &&
-        ir.capabilities.some((cap) => cap.kind === 'geometry') &&
-        ir.capabilities.some((cap) => cap.kind === 'presence')
-      )) ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag === 'native-control'
-  )
-    return false;
-  const presence = capabilityOf(ir.capabilities, 'presence');
-  if (!presence) return false;
-  const realization = info.realizations.get('presence');
-  if (!realization) return false;
-  if (realization.roots && !realization.roots.includes('element')) return false;
-  if (
-    realization.inputs &&
-    presence.inputs.some((input) => !realization.inputs!.includes(input.name))
-  )
-    return false;
-  if (presence.mode && realization.modes && !realization.modes.includes(presence.mode))
-    return false;
-  if (presence.callback) {
-    if (realization.callback === 'none') return false;
-    const callback = ir.behaviors.find((fn) => fn.binding.id === presence.callback);
-    if (!callback || callback.params.length > 1) return false;
-  }
-  return true;
-}
-
-/** A root axis gesture surface sharing the target view geometry for measurement. */
-function supportsNativeAxis(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('axis')) return false;
-  if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id))
-    return false;
-  if (!info.realizations.has('axis')) return false;
-  const realization = unit.description.realizations.axis;
-  if (realization.role === 'unsupported') return false;
-  if (
-    ir.capabilities.length !== 1 ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag === 'native-control'
-  )
-    return false;
-  const axis = capabilityOf(ir.capabilities, 'axis');
-  if (!axis || axis.meta !== undefined) return false;
-  const binding = info.realizations.get('axis');
-  if (!binding) return false;
-  if (binding.roots && !binding.roots.includes('element')) return false;
-  if (binding.inputs && axis.inputs.some((input) => !binding.inputs!.includes(input.name)))
-    return false;
-  const spec = CAPABILITY_REGISTRY.axis;
-  if (axis.mode !== undefined && !spec.modes?.includes(axis.mode)) return false;
-  if (binding.modes && axis.mode !== undefined && !binding.modes.includes(axis.mode)) return false;
-  if (axis.policies && Object.keys(axis.policies).length) return false;
-  const seen = new Set<string>();
-  for (const input of axis.inputs) {
-    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
-    seen.add(input.name);
-  }
-  if (axis.callback) {
-    if (realization.callback === 'none') return false;
-    const callback = ir.behaviors.find((fn) => fn.binding.id === axis.callback);
-    if (!callback || callback.phase !== 'action' || callback.params.length > 1) return false;
-  }
-  return true;
-}
-
-const SCROLL_SAMPLE_FIELDS = [
-  ['generation', 'number'],
-  ['revision', 'number'],
-  ['position', 'number'],
-  ['viewportRatio', 'number'],
-  ['atStart', 'bool'],
-  ['atEnd', 'bool'],
-] as const;
-
-/** The callback receives one complete ScrollSample, never a partial record the host cannot supply. */
-function isScrollSampleType(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const data = lookupDataType(types, type);
-  if (data?.kind !== 'record' || data.fields.length !== SCROLL_SAMPLE_FIELDS.length) return false;
-  return SCROLL_SAMPLE_FIELDS.every(([name, kind]) =>
-    data.fields.some((field) => field.name === name && field.type === kind)
-  );
-}
-
-/** Admit the bounded native root scroll realization supplied by the selected target. */
-function supportsNativeScroll(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!admitted.has('scroll')) return false;
-  if (
-    ir.capabilities.length !== 1 &&
-    !(
-      ir.capabilities.length === 2 &&
-      ir.capabilities.some((cap) => cap.kind === 'scroll') &&
-      ir.capabilities.some((cap) => cap.kind === 'window')
-    )
-  )
-    return false;
-  if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
-  const scroll = capabilityOf(ir.capabilities, 'scroll');
-  if (!scroll) return false;
-  const realization = unit.description.realizations.scroll;
-  if (realization.role === 'unsupported' || info.realizations.get('scroll') !== realization)
-    return false;
-  if (realization.roots && !realization.roots.includes('element')) return false;
-  const spec = CAPABILITY_REGISTRY.scroll;
-  if (scroll.mode !== undefined && !spec.modes?.includes(scroll.mode)) return false;
-  if (realization.modes && scroll.mode !== undefined && !realization.modes.includes(scroll.mode))
-    return false;
-  if (scroll.policies && Object.keys(scroll.policies).length) return false;
-  const meta: unknown = scroll.meta;
-  if (meta !== undefined) return false;
-  const seen = new Set<string>();
-  for (const input of scroll.inputs) {
-    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
-    seen.add(input.name);
-  }
-  if (
-    realization.inputs &&
-    scroll.inputs.some((input) => !realization.inputs!.includes(input.name))
-  )
-    return false;
-  if (scroll.callback) {
-    if (realization.callback === 'none' || realization.callback === 'nullary') return false;
-    const callback = ir.behaviors.find((fn) => fn.binding.id === scroll.callback);
-    if (
-      !callback ||
-      callback.phase !== 'action' ||
-      callback.params.length > 1 ||
-      callback.binding.type !== 'unit' ||
-      (callback.params.length === 1 && !isScrollSampleType(unit.ir.types, callback.params[0]!.type))
-    )
-      return false;
-  }
-  return true;
-}
-
-function supportsNativeWindow(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('window')) return false;
-  if (!info.realizations.has('window')) return false;
-  if (unit.description.realizations.window.role === 'unsupported') return false;
-  if (
-    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id)) ||
-    body.view.kind !== 'element' ||
-    body.view.tag === 'native-control'
-  )
-    return false;
-  const kinds = body.capabilities.map((cap) => cap.kind);
-  if (!kinds.includes('scroll') || kinds.some((kind) => kind !== 'scroll' && kind !== 'window'))
-    return false;
-  const win = capabilityOf(body.capabilities, 'window');
-  if (!win) return false;
-  if (win.mode !== undefined || win.policies || win.meta !== undefined) return false;
-  if (win.callback) {
-    const callback = body.behaviors.find((fn) => fn.binding.id === win.callback);
-    if (
-      !callback ||
-      callback.phase !== 'action' ||
-      callback.params.length > 1 ||
-      callback.binding.type !== 'unit'
-    )
-      return false;
-  }
-  const spec = CAPABILITY_REGISTRY.window;
-  const seen = new Set<string>();
-  for (const input of win.inputs) {
-    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
-    seen.add(input.name);
-  }
-  if (!seen.has('keys') || !seen.has('itemExtent')) return false;
-  return true;
-}
-
-function supportsNativeOverlay(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  info: BodyAnalysis,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('overlay')) return false;
-  const binding = info.realizations.get('overlay');
-  if (!binding) return false;
-  if (
-    (unit.ir.components.length &&
-      !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))) ||
-    body.view.kind !== 'element'
-  )
-    return false;
-  if (
-    body.view.tag === 'native-control' ||
-    body.capabilities.some((cap) => cap.kind !== 'overlay' && cap.kind !== 'hitParticipation')
-  )
-    return false;
-  const overlay = capabilityOf(body.capabilities, 'overlay');
-  if (!overlay) return false;
-  if (overlay.callback || overlay.mode || overlay.policies) return false;
-  if (overlay.meta && Object.keys(overlay.meta).length) return false;
-  if (binding.roots && !binding.roots.includes('element')) return false;
-  const inputs = binding.inputs;
-  if (inputs && overlay.inputs.some((input) => !inputs.includes(input.name))) return false;
-  const names = new Set(overlay.inputs.map((input) => input.name));
-  if (!names.has('open')) return false;
-  return [...names].every((name) => name === 'open' || name === 'portal' || name === 'container');
-}
-
-/**
- * A composited overlay surface combines the portable overlay surface with its
- * optional positioning, focus-scope, boundary and presence companions on one
- * shared geometry. Keep this slice explicit: anything outside these kinds is
- * rejected explicitly rather than inheriting an unbounded combination.
- */
-function supportsNativeOverlaySurface(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  info: BodyAnalysis,
-  anatomy: boolean,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (!capabilities.has('overlay')) return false;
-  if (
-    body.view.kind !== 'element' ||
-    body.view.tag === 'native-control' ||
-    !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))
-  )
-    return false;
-  const allowed = new Set<CapabilityKind>([
-    'overlay',
-    'presence',
-    'positioning',
-    'focusScope',
-    'boundary',
-    'anatomy',
-    'hitParticipation',
-  ]);
-  if (body.capabilities.some((cap) => !allowed.has(cap.kind))) return false;
-  const overlays = body.capabilities.filter((cap) => cap.kind === 'overlay');
-  if (overlays.length !== 1) return false;
-  const overlay = overlays[0]!;
-  const overlayBinding = info.realizations.get('overlay');
-  if (!overlayBinding) return false;
-  if (overlayBinding.roots && !overlayBinding.roots.includes('element')) return false;
-  if (
-    overlay.callback ||
-    overlay.mode ||
-    (overlay.policies && Object.keys(overlay.policies).length)
-  )
-    return false;
-  if (overlay.meta && Object.keys(overlay.meta).some((key) => key !== 'regions')) return false;
-  const overlayNames = new Set<string>();
-  for (const input of overlay.inputs) {
-    if (input.name !== 'open' && input.name !== 'portal' && input.name !== 'container')
-      return false;
-    if (overlayNames.has(input.name)) return false;
-    overlayNames.add(input.name);
-  }
-  if (!overlayNames.has('open')) return false;
-  if (
-    overlayBinding.inputs &&
-    overlay.inputs.some((input) => !overlayBinding.inputs!.includes(input.name))
-  )
-    return false;
-  const regions = overlay.meta?.regions;
-  if (regions !== undefined) {
-    if (!regions || typeof regions !== 'object' || Array.isArray(regions)) return false;
-    const familyId = regions.family;
-    if (typeof familyId !== 'string') return false;
-    const family = unit.ir.families?.find((candidate) => candidate.id === familyId);
-    const trigger = regions.trigger;
-    const anchor = regions.anchor;
-    if (
-      !family ||
-      typeof trigger !== 'string' ||
-      !family.roles.some((role) => role.name === trigger) ||
-      (anchor !== undefined &&
-        (typeof anchor !== 'string' || !family.roles.some((role) => role.name === anchor)))
-    )
-      return false;
-    if (!body.capabilities.some((cap) => cap.kind === 'anatomy' && cap.meta?.family === familyId))
-      return false;
-  }
-
-  const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
-  if (anatomyCaps.length && !anatomy) return false;
-  if (
-    anatomyCaps.some(
-      (cap) =>
-        cap.kind !== 'anatomy' ||
-        cap.inputs.length ||
-        cap.callback ||
-        cap.mode ||
-        cap.policies ||
-        !cap.meta?.role
-    )
-  )
-    return false;
-  for (const cap of anatomyCaps) {
-    const family = unit.ir.families?.find((candidate) => candidate.id === cap.meta?.family);
-    if (!family?.roles.some((role) => role.name === cap.meta?.role)) return false;
-  }
-
-  const sliceFor = (
-    kind: 'presence' | 'positioning' | 'focusScope' | 'boundary'
-  ): CapabilityUse | undefined => {
-    const matches = body.capabilities.filter((cap) => cap.kind === kind);
-    if (matches.length > 1) return undefined;
-    return matches[0];
-  };
-  const validateBinding = (
-    kind: 'presence' | 'positioning' | 'focusScope' | 'boundary',
-    use: CapabilityUse
-  ): boolean => {
-    if (!capabilities.has(kind)) return false;
-    const binding = info.realizations.get(kind);
-    if (!binding) return false;
-    if (binding.roots && !binding.roots.includes('element')) return false;
-    if (binding.inputs && use.inputs.some((input) => !binding.inputs!.includes(input.name)))
-      return false;
-    if (binding.modes && use.mode && !binding.modes.includes(use.mode)) return false;
-    if (binding.policies && use.policies) {
-      for (const [key, value] of Object.entries(use.policies)) {
-        if (!binding.policies[key]?.includes(value)) return false;
-      }
-    }
-    if (binding.metadata && use.meta) {
-      if (Object.keys(use.meta).some((key) => !binding.metadata!.includes(key))) return false;
-    }
-    const spec = CAPABILITY_REGISTRY[kind];
-    const seen = new Set<string>();
-    for (const input of use.inputs) {
-      if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
-      seen.add(input.name);
-    }
-    if (use.callback) {
-      if (binding.callback === 'none') return false;
-      const callback = body.behaviors.find((fn) => fn.binding.id === use.callback);
-      if (!callback || callback.params.length > 1) return false;
-      if (binding.callback === 'nullary' && callback.params.length !== 0) return false;
-    }
-    return true;
-  };
-
-  const presence = sliceFor('presence');
-  if (presence) {
-    if (
-      !validateBinding('presence', presence) ||
-      !presence.inputs.some((input) => input.name === 'present') ||
-      (presence.policies && Object.keys(presence.policies).length) ||
-      presence.meta !== undefined
-    )
-      return false;
-  }
-  const positioning = sliceFor('positioning');
-  if (positioning) {
-    if (
-      !validateBinding('positioning', positioning) ||
-      positioning.mode !== undefined ||
-      positioning.meta !== undefined
-    )
-      return false;
-  }
-  const focusScope = sliceFor('focusScope');
-  if (focusScope) {
-    if (
-      !validateBinding('focusScope', focusScope) ||
-      focusScope.callback ||
-      focusScope.mode !== undefined ||
-      focusScope.meta !== undefined
-    )
-      return false;
-  }
-  const boundary = sliceFor('boundary');
-  if (boundary) {
-    if (
-      !validateBinding('boundary', boundary) ||
-      !boundary.callback ||
-      boundary.mode !== undefined ||
-      boundary.meta !== undefined ||
-      (boundary.policies && Object.keys(boundary.policies).length)
-    )
-      return false;
-  }
-  if (
-    body.capabilities.some((cap) => cap.kind === 'hitParticipation') &&
-    !supportsNativeHitParticipation(unit, body, info, capabilities)
-  )
-    return false;
-  return true;
-}
-
-/** Bounded native admission for standalone native-control roots. */
-function supportsNativeCapabilities(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>,
-  composedChild = false
-): boolean {
-  if (!ir.capabilities.length) return true;
-  const controls = ir.capabilities.filter(
-    (cap) => cap.kind === 'file-picker' || cap.kind === 'text-control' || cap.kind === 'image-view'
-  );
-  if (
-    (unit.ir.components.length && !composedChild) ||
-    controls.length !== 1 ||
-    ir.view.kind !== 'element' ||
-    ir.view.tag !== 'native-control' ||
-    ir.view.children.length ||
-    ir.view.activate
-  )
-    return false;
-  const cap = controls[0]!;
-  if (!admitted.has(cap.kind)) return false;
-  const realization = unit.description.realizations[cap.kind];
-  if (realization.role === 'unsupported' || info.realizations.get(cap.kind) !== realization)
-    return false;
-  if (!realization.tag || !realization.factory) return false;
-  if (cap.mode === 'multiline' && !realization.multiline) return false;
-  if (cap.kind === 'file-picker' && realization.inputType !== 'file') return false;
-  if (realization.roots && !realization.roots.includes('native-control')) return false;
-  if (realization.inputs && cap.inputs.some((input) => !realization.inputs!.includes(input.name)))
-    return false;
-  if (cap.mode && realization.modes && !realization.modes.includes(cap.mode)) return false;
-  if (cap.meta) {
-    for (const [key, value] of Object.entries(cap.meta)) {
-      if (value === undefined) continue;
-      if (realization.metadata && !realization.metadata.includes(key)) return false;
-      const allowed = realization.metadataValues?.[key];
-      if (allowed && !allowed.some((candidate) => candidate === value)) return false;
-    }
-  }
-  if (
-    realization.reservedProps?.length &&
-    realization.reservedProps.some(
-      (prop) => !info.reservedProps.some((reserved) => reserved === prop)
-    )
-  )
-    return false;
-  if (cap.callback) {
-    if (realization.callback === 'none' || realization.callback === 'nullary') return false;
-    const callback = ir.behaviors.find((fn) => fn.binding.id === cap.callback);
-    if (
-      !callback ||
-      callback.phase !== 'action' ||
-      callback.params.length !== 1 ||
-      callback.binding.type !== 'unit'
-    )
-      return false;
-  }
-  return !(
-    cap.kind === 'file-picker' &&
-    cap.meta?.reset !== undefined &&
-    (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())
-  );
-}
-
-function isStandaloneNativeRoot(body: ComponentBody): boolean {
-  return (
-    body.capabilities.length === 1 &&
-    isNativeControl(body.capabilities[0]!) &&
-    body.view.kind === 'element' &&
-    body.view.tag === 'native-control' &&
-    body.view.children.length === 0
-  );
-}
-
-/** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
-const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
-  !use.callback &&
-  body.view.kind === 'element' &&
-  (!unit.ir.components.length || unit.ir.components.some((child) => child.id === body.id));
-/** Capability shapes the native backend realises, by kind. Every other use keeps the earlier emitter. */
-export const NATIVE_CAPABILITIES: {
-  readonly [K in CapabilityKind]?: (
-    use: CapabilityUse<K>,
-    body: ComponentBody,
-    unit: LoweredUnit
-  ) => boolean;
-} = {
-  accessible: rootTrait,
-  'control-label': rootTrait,
-  // Host validation leaves a rule only on a root that carries the class binding.
-  'style-rule': () => true,
-};
-
-export function localModuleBlocker(unit: LoweredUnit): string | undefined {
-  const ir = unit.ir;
-  const info = unit.bodies.get(ir.id)!;
-  if (unit.description.language !== 'typescript') return 'language';
-  if (ir.components.length) return 'components';
-  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) return 'part-type';
-  if (ir.families?.length) return 'family';
-  if (
-    [...info.behaviors.values()].some((facts) =>
-      [...facts.capOps].some((op) => !hasTsOperation(op))
-    )
-  )
-    return 'capability-op';
-  if (info.localOnly) return ir.keys.length ? 'local-keys' : undefined;
-  const pairs = info.inputPublication.controlled;
-  if (
-    !ir.capabilities.every(
-      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
-    )
-  )
-    return 'capabilities';
-  // Input acceptance can change a watched local even without an action commit.
-  if (
-    info.inputPublication.bindings.length &&
-    affectedObservers(info.observers, info.inputPublication.bindings).length
-  )
-    return 'input-observer';
-  if (ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence))
-    return 'control-presence';
-  if (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
-    return 'shared-controlled-local';
-  if (!ownsInstance(ir)) {
-    if (
-      [...viewNodes(ir.view)].some(
-        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
-      )
-    )
-      return 'view-child-or-activation';
-    if (
-      !ir.behaviors.every(
-        (fn) =>
-          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
-      )
-    )
-      return 'reached-effect';
-    return undefined;
-  }
-  if (ir.view.kind !== 'element' && ir.view.kind !== 'svg') return 'root-element';
-  if (
-    !ir.tasks.every(({ fn }) => {
-      const facts = info.behaviors.get(fn)!;
-      return (
-        facts.task &&
-        [...facts.awaits].every((key) => {
-          const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
-          return extern.intrinsic
-            ? extern.intrinsic === 'delay' && extern.params.length === 1
-            : unit.reachedExterns.some((reached) => reached.extern.binding.id === key);
-        })
-      );
-    })
-  )
-    return 'task-or-extern';
-  if (
-    !ir.behaviors.every(
-      (fn) =>
-        fn.phase !== 'action' ||
-        !info.reachedBehaviors.has(fn.binding.id) ||
-        info.behaviors.get(fn.binding.id)!.execution.resolved
-    )
-  )
-    return 'unresolved-action';
-  if (
-    ![...viewNodes(ir.view)].every(
-      (node) =>
-        node.kind === 'text' ||
-        node.kind === 'element' ||
-        node.kind === 'svg' ||
-        node.kind === 'geometry-choice' ||
-        node.kind === 'slot' ||
-        node.kind === 'child'
-    )
-  )
-    return 'view-kind';
-  return undefined;
-}
-
-/** A single root preference publisher, realized by the selected target binding. */
-function supportsNativePreferences(
-  unit: LoweredUnit,
-  body: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>
-): boolean {
-  if (unit.description.realizations.preferences.role === 'unsupported') return false;
-  if (
-    (unit.ir.components.length &&
-      (!unit.ir.components.some((child) => child.id === body.id) ||
-        !capabilities.has('preferences'))) ||
-    body.view.kind !== 'element'
-  )
-    return false;
-  if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
-  if (
-    body.capabilities.some(
-      (cap) =>
-        cap.kind !== 'preferences' &&
-        cap.kind !== 'focus' &&
-        cap.kind !== 'accessible' &&
-        cap.kind !== 'control-label' &&
-        cap.kind !== 'trigger' &&
-        cap.kind !== 'anatomy' &&
-        cap.kind !== 'hitParticipation' &&
-        cap.kind !== 'text-control' &&
-        cap.kind !== 'material' &&
-        cap.kind !== 'material-rule' &&
-        cap.kind !== 'style-rule'
-    )
-  )
-    return false;
-  const preferences = capabilityOf(body.capabilities, 'preferences');
-  if (!preferences) return false;
-  if (preferences.callback || preferences.mode || preferences.policies) return false;
-  const meta = preferences.meta;
-  if (preferences.inputs.length || !meta?.publish || !meta.items?.length) return false;
-  return ownsInstance(body);
-}
-
-export function supportsLocalModule(
-  unit: LoweredUnit,
-  options: boolean | LocalAdmissionOptions = false,
-  anatomy = false
-): boolean {
-  const { ir } = unit;
-  if (unit.description.language !== 'typescript') return false;
-  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
-  const dynamicChildKeys =
-    typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
-  const localOnlyContextKeys =
-    typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
-  const capabilities = new Set<CapabilityKind>(
-    typeof options === 'boolean' ? [] : (options.capabilities ?? [])
-  );
-  const elementActivate = typeof options === 'boolean' ? false : (options.elementActivate ?? false);
-  const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
-  const sharedControlledLocals =
-    typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
-  const slotRootEnabled = typeof options === 'boolean' ? anatomy : (options.slotRoot ?? false);
-
-  if (isStandaloneNativeRoot(ir)) {
-    return supportsLocalBody(
-      unit,
-      ir,
-      elementActivate,
-      anatomyEnabled,
-      localOnlyContextKeys,
-      sharedControlledLocals,
-      slotRootEnabled,
-      capabilities
-    );
-  }
-
-  // TypeScript hosts lower keyed children natively: roots composing static,
-  // prop-free leaves (including leaves that declare public signals), pure keys
-  // reading live parent bindings, direct keyed children forwarding declared
-  // props, and anatomy composition admitting family-owned child props with
-  // cycle detection. A prop-free bare root-slot leaf and a child whose declared
-  // props are all defaulted without explicit forwarding are admitted. Static
-  // nested child graphs with declared props are admitted; prop-bearing child
-  // signals, non-defaulted omitted child props and window inheritance remain
-  // outside this admission.
-  const children = new Map(ir.components.map((body) => [body.id, body]));
-  if (children.size && !keyedChildren) return false;
-  const richChild = anatomyEnabled && Boolean(ir.families?.length);
-  const referenced = new Set<string>();
-  if (richChild) {
-    const active = new Set<string>();
-    const admitted = new Set<string>();
-    const admitRich = (body: ComponentBody): boolean => {
-      if (active.has(body.id)) return false;
-      if (admitted.has(body.id)) return true;
-      active.add(body.id);
-      for (const node of viewNodes(body.view)) {
-        if (node.kind !== 'child') continue;
-        const child = children.get(node.component);
-        if (!child || unit.bodies.get(child.id)!.rendersWindow) return false;
-        const supplied = new Set(node.props.map((item) => item.name));
-        for (const prop of node.props) {
-          if (!child.props.some((item) => item.name === prop.name)) return false;
-        }
-        for (const prop of child.props) {
-          const { presence } = inputShape(ir, prop);
-          if (supplied.has(prop.name)) {
-            if (presence) return false;
-          } else if (!presence && prop.default === undefined) {
-            return false;
-          }
-        }
-        if (!admitRich(child)) return false;
-        referenced.add(child.id);
-      }
-      active.delete(body.id);
-      admitted.add(body.id);
-      return true;
-    };
-    if (!admitRich(ir)) return false;
-  } else {
-    const active = new Set<string>();
-    const admitted = new Set<string>();
-    const admitChildren = (body: ComponentBody): boolean => {
-      if (active.has(body.id)) return false;
-      if (admitted.has(body.id)) return true;
-      active.add(body.id);
-      for (const node of viewNodes(body.view)) {
-        if (node.kind !== 'child') continue;
-        const child = children.get(node.component);
-        const key = body.behaviors.find((fn) => fn.binding.id === node.key);
-        const staticKey = staticChildKey(trivialPureValue(key));
-        const dynamicKey =
-          dynamicChildKeys &&
-          staticKey === undefined &&
-          key?.phase === 'pure' &&
-          key.params.length === 0 &&
-          unit.bodies.get(body.id)!.reachedBehaviors.has(node.key);
-        if (
-          (staticKey === undefined && !dynamicKey) ||
-          !child ||
-          (node.props.length ? hasSlot(child.view) : false) ||
-          (unit.bodies.get(child.id)!.rendersWindow && !capabilities.has('window'))
-        )
-          return false;
-        if (node.props.length) {
-          const supplied = new Set(node.props.map((item) => item.name));
-          for (const prop of node.props) {
-            if (!child.props.some((item) => item.name === prop.name)) return false;
-          }
-          for (const prop of child.props) {
-            const { presence } = inputShape(ir, prop);
-            if (supplied.has(prop.name)) {
-              if (presence) return false;
-            } else if (!presence && prop.default === undefined && !prop.controlMode) {
-              return false;
-            }
-          }
-          if (!admitChildren(child)) return false;
-        } else {
-          if (
-            child.props.some((prop) => {
-              const { presence } = inputShape(unit.ir, prop);
-              return !presence && prop.default === undefined && !prop.controlMode;
-            }) ||
-            !admitChildren(child)
-          )
-            return false;
-        }
-        referenced.add(child.id);
-      }
-      active.delete(body.id);
-      admitted.add(body.id);
-      return true;
-    };
-    if (!admitChildren(ir)) return false;
-  }
-  return (
-    children.size === referenced.size &&
-    [ir, ...ir.components].every((body) =>
-      supportsLocalBody(
-        unit,
-        body,
-        elementActivate,
-        anatomyEnabled,
-        localOnlyContextKeys,
-        sharedControlledLocals,
-        slotRootEnabled,
-        capabilities,
-        body.id !== ir.id
-      )
-    )
-  );
-}
-
-function supportsLocalBody(
-  unit: LoweredUnit,
-  ir: ComponentBody,
-  elementActivate: boolean,
-  anatomy: boolean,
-  localOnlyContextKeys: boolean,
-  sharedControlledLocals: boolean,
-  slotRoot: boolean,
-  capabilities: ReadonlySet<CapabilityKind>,
-  composedChild = false
-): boolean {
-  const info = unit.bodies.get(ir.id)!;
-  if (
-    (!anatomy && unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) ||
-    (!anatomy && unit.ir.families?.length) ||
-    [...info.behaviors.values()].some((facts) =>
-      [...facts.capOps].some((op) => !isSupportedOperation(op, anatomy))
-    )
-  )
-    return false;
-  if (info.localOnly) return localOnlyContextKeys || !unit.ir.keys.length;
-  const pairs = info.inputPublication.controlled;
-  const sharedLocals =
-    pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
-  const materialAllowed =
-    capabilityOf(ir.capabilities, 'material') !== undefined &&
-    supportsNativeMaterial(unit, ir, capabilities);
-  const accessibilityCallback = ir.capabilities.some(
-    (cap) => (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
-  );
-  const compositeOverlay =
-    ir.capabilities.some((cap) => cap.kind === 'overlay') &&
-    ir.capabilities.some(
-      (cap) =>
-        cap.kind === 'presence' ||
-        cap.kind === 'positioning' ||
-        cap.kind === 'focusScope' ||
-        cap.kind === 'boundary'
-    );
-  if (compositeOverlay) {
-    if (!supportsNativeOverlaySurface(unit, ir, info, anatomy, capabilities)) return false;
-  } else if (
-    (ir.capabilities.some((cap) => cap.kind === 'trigger') && !supportsNativeTrigger(unit, ir)) ||
-    (ir.capabilities.some((cap) => cap.kind === 'focus') &&
-      !supportsNativeFocus(unit, ir, composedChild)) ||
-    (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
-      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
-    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir, capabilities)) ||
-    !ir.capabilities
-      .filter(
-        (cap) =>
-          cap.kind !== 'anatomy' &&
-          cap.kind !== 'trigger' &&
-          cap.kind !== 'preferences' &&
-          cap.kind !== 'focus'
-      )
-      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'material' || use.kind === 'material-rule'
-          ? materialAllowed
-          : use.kind === 'file-picker' || use.kind === 'image-view' || use.kind === 'text-control'
-            ? supportsNativeCapabilities(unit, ir, info, capabilities, composedChild)
-            : use.kind === 'accessible' || use.kind === 'control-label'
-              ? accessibilityCallback
-                ? supportsNativeAccessibility(unit, ir, info, capabilities)
-                : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-              : use.kind === 'geometry'
-                ? supportsNativeGeometry(unit, ir, info, capabilities)
-                : use.kind === 'hitParticipation'
-                  ? supportsNativeHitParticipation(unit, ir, info, capabilities)
-                  : use.kind === 'positioning' || use.kind === 'focusScope'
-                    ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
-                    : use.kind === 'axis'
-                      ? supportsNativeAxis(unit, ir, info, capabilities)
-                      : use.kind === 'presence'
-                        ? supportsNativePresence(ir, info, capabilities)
-                        : use.kind === 'scroll'
-                          ? supportsNativeScroll(unit, ir, info, capabilities)
-                          : use.kind === 'window'
-                            ? supportsNativeWindow(unit, ir, info, capabilities)
-                            : use.kind === 'overlay'
-                              ? supportsNativeOverlay(unit, ir, info, capabilities)
-                              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-      )
-  )
-    return false;
-  // Input acceptance can change a watched local even without an action commit.
-  if (
-    ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (sharedLocals && !sharedControlledLocals) ||
-    (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
-  )
-    return false;
-  if (!ownsInstance(ir, elementActivate))
-    return (
-      !hasElementActivate(ir) &&
-      ir.behaviors.every(
-        (fn) =>
-          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
-      )
-    );
-  const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
-  const admittedSvgRoot =
-    ir.view.kind === 'svg' && !ir.connections?.length && !ir.capabilities.length;
-  const restrictedSlotRoot =
-    ir.view.kind === 'slot' &&
-    !ir.connections?.length &&
-    !ir.unmounted?.length &&
-    !ir.projections.length &&
-    !ir.tasks.some(({ lifetime }) => lifetime === 'view');
-  return (
-    (ir.view.kind === 'element' || admittedSvgRoot || admittedSlotRoot || restrictedSlotRoot) &&
-    ir.tasks.every(({ fn }) => {
-      const facts = info.behaviors.get(fn)!;
-      return (
-        facts.task &&
-        [...facts.awaits].every((key) => {
-          const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
-          // Binding rejects a reached extern this target does not declare.
-          return extern.intrinsic
-            ? extern.intrinsic === 'delay' && extern.params.length === 1
-            : unit.reachedExterns.some((reached) => reached.extern.binding.id === key);
-        })
-      );
-    }) &&
-    ir.behaviors.every(
-      (fn) =>
-        fn.phase !== 'action' ||
-        !info.reachedBehaviors.has(fn.binding.id) ||
-        info.behaviors.get(fn.binding.id)!.execution.resolved
-    ) &&
-    [...viewNodes(ir.view)].every(
-      (node) =>
-        node.kind === 'text' ||
-        node.kind === 'element' ||
-        node.kind === 'svg' ||
-        node.kind === 'geometry-choice' ||
-        node.kind === 'slot' ||
-        node.kind === 'child'
-    )
-  );
 }
 
 interface ModuleAnatomyFamily {
@@ -1712,41 +443,7 @@ interface BodyAnatomyClaim {
   readonly subs: readonly PartSubscription[];
 }
 
-export function lowerLocalModule(
-  unit: LoweredUnit,
-  bindHost: LocalHostBinding,
-  options: {
-    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
-    bindings?: EsmExternBindings;
-    identifierExports?: boolean;
-    publicName?: string;
-    localName?: string;
-    trustedHostTypes?: boolean;
-    keyedChildren?: boolean;
-    dynamicChildKeys?: boolean;
-    localOnlyContextKeys?: boolean;
-    capabilities?: readonly CapabilityKind[];
-    elementActivate?: boolean;
-    slotRoot?: boolean;
-    anatomy?: boolean;
-    sharedControlledLocals?: boolean;
-    reservedGlobals?: readonly string[];
-  } = {}
-): ts.SourceFile | undefined {
-  if (
-    !supportsLocalModule(unit, {
-      keyedChildren: options.keyedChildren,
-      dynamicChildKeys: options.dynamicChildKeys,
-      localOnlyContextKeys: options.localOnlyContextKeys,
-      capabilities: options.capabilities,
-      elementActivate: options.elementActivate,
-      slotRoot: options.slotRoot,
-      anatomy: options.anatomy,
-      sharedControlledLocals: options.sharedControlledLocals,
-    })
-  )
-    return undefined;
-  const ir = unit.ir;
+function moduleNames(reserved: readonly string[] = []): NameAllocator {
   const names = new NameAllocator();
   for (const name of [
     'Object',
@@ -1761,12 +458,189 @@ export function lowerLocalModule(
     'AbortSignal',
     'performance',
     'HTMLElement',
+    ...reserved,
   ])
     names.take(name);
-  for (const name of options.reservedGlobals ?? []) names.take(name);
+  return names;
+}
+
+function moduleData(ir: Pick<ComponentIR, 'types'>, names: NameAllocator, imports: ImportBag) {
+  const data: DataContext = {
+    ir,
+    dataUsage: allocDataUsage(ir, names),
+    needSameTokens: false,
+    sameTokensName: names.take('sameTokens'),
+  };
+  const support = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  return {
+    data,
+    typeOf: (type: ValueType) => tsTypeNode(data, type),
+    readValue: moduleValueReader(data, support),
+  };
+}
+
+function contextValue(
+  key: ContextKeyIR,
+  { data, typeOf, readValue }: ReturnType<typeof moduleData>
+): ContextValue {
+  const closure = (parameters: readonly string[], body: ts.Expression) =>
+    f.createArrowFunction(
+      undefined,
+      undefined,
+      parameters.map((name) => param(name)),
+      undefined,
+      undefined,
+      body
+    );
+  const origin = `Context ${JSON.stringify(key.debugName)}`;
+  return {
+    type: () => typeOf(key.binding.type),
+    check: () =>
+      closure(
+        ['$contextValue'],
+        readValue(key.binding.type, id('$contextValue'), f.createStringLiteral(origin))
+      ),
+    same: () =>
+      closure(
+        ['$contextLeft', '$contextRight'],
+        lowerEquality(data, key.binding.type, id('$contextLeft'), id('$contextRight'), true)
+      ),
+  };
+}
+
+function familyNames(family: AnatomyFamilyIR): { parts: string; domain: string } {
+  const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
+  const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
+  return { parts: `${title}Parts`, domain: `${title}Domain` };
+}
+
+function partsInterface(
+  family: AnatomyFamilyIR,
+  table: string,
+  typeOf: (type: ValueType) => ts.TypeNode,
+  imports: ImportBag
+): ts.Statement {
+  return f.createInterfaceDeclaration(
+    undefined,
+    table,
+    undefined,
+    undefined,
+    family.roles.map((role) =>
+      readonlyField(
+        role.name,
+        f.createTypeLiteralNode([
+          ...role.states.map((state) =>
+            readonlyField(state.name, f.createFunctionTypeNode(undefined, [], typeOf(state.type)))
+          ),
+          ...role.actions.map((action) =>
+            readonlyField(
+              action.name,
+              f.createFunctionTypeNode(
+                undefined,
+                action.params.map((type, index) => param(`a${index}`, typeOf(type))),
+                f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+              )
+            )
+          ),
+          ...(role.focusSelf
+            ? [
+                readonlyField(
+                  'focusSelf',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [
+                      f.createParameterDeclaration(
+                        undefined,
+                        undefined,
+                        'options',
+                        f.createToken(ts.SyntaxKind.QuestionToken),
+                        f.createTypeReferenceNode(
+                          imports.add(
+                            '@proto.ui/compiler/support/traits',
+                            'FocusRequestOptions',
+                            'FocusRequestOptions',
+                            true
+                          )
+                        )
+                      ),
+                    ],
+                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                  )
+                ),
+              ]
+            : []),
+        ])
+      )
+    )
+  );
+}
+
+/** Print the module that declares one Context key or anatomy family for its users. */
+export function lowerSharedModule(
+  ir: ComponentIR,
+  declaration: string,
+  bindHost: DeclarationBinding,
+  fileExtension: string,
+  reservedGlobals?: readonly string[]
+): ts.SourceFile {
+  const { types, key, family } = sharedDeclaration(ir, declaration);
+  const names = moduleNames(reservedGlobals);
   const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
+  const host = bindHost({ names, imports, declarations });
+  const module = moduleData({ types }, names, imports);
+  if (key) host.contextKey(key, contextValue(key, module));
+  else {
+    const { parts, domain } = familyNames(family);
+    const table = names.take(parts);
+    const channel = names.take(domain);
+    declarations.push(partsInterface(family, table, module.typeOf, imports));
+    host.family(table, channel);
+    const exported = (local: string, name: string, typeOnly: boolean) =>
+      f.createExportSpecifier(typeOnly, local === name ? undefined : id(local), id(name));
+    declarations.push(
+      f.createExportDeclaration(
+        undefined,
+        false,
+        f.createNamedExports([exported(channel, domain, false), exported(table, parts, true)])
+      )
+    );
+  }
+  return sourceFile(
+    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(module.data)],
+    `${key?.binding.name ?? family!.debugName}${fileExtension}`
+  );
+}
+
+export function lowerLocalModule(
+  unit: LoweredUnit,
+  bindHost: LocalHostBinding,
+  options: {
+    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
+    bindings?: EsmExternBindings;
+    identifierExports?: boolean;
+    publicName?: string;
+    localName?: string;
+    trustedHostTypes?: boolean;
+    reservedGlobals?: readonly string[];
+    shared?: SharedModules;
+  } = {}
+): ts.SourceFile {
+  const ir = unit.ir;
+  const blocker = localModuleBlocker(unit);
+  if (blocker)
+    reject(
+      'host-lowering',
+      ir.source,
+      `The ${unit.target} target does not lower this component yet: ${blocker}.`,
+      [ir.id]
+    );
+  const names = moduleNames(options.reservedGlobals);
+  const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
   const claim = moduleExports(unit);
-  const componentBodies = isStandaloneNativeRoot(ir) ? [ir] : [ir, ...ir.components];
+  const componentBodies = [ir, ...ir.components];
   const components = componentBodies.map((body) => {
     const component =
       body === ir
@@ -1800,7 +674,9 @@ export function lowerLocalModule(
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material') ||
       capabilityOf(body.capabilities, 'overlay') ||
-      capabilityOf(body.capabilities, 'scroll')
+      capabilityOf(body.capabilities, 'scroll') ||
+      // The native click of a drag would still commit the press.
+      capabilityOf(body.capabilities, 'axis')?.policies?.activation === 'directional'
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -1808,9 +684,17 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const focusCmd = capabilityOf(body.capabilities, 'focus')?.meta?.command;
+    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
+    const focusCap = capabilityOf(body.capabilities, 'focus');
+    const focusCmd = focusCap?.meta?.command;
+    const blurCmd = focusCap?.meta?.blurCommand;
     const hasHandle = Boolean(
-      body.projections.length || body.actions.length || resetCmd || focusCmd
+      body.projections.length ||
+      body.actions.length ||
+      resetCmd ||
+      textResetCmd ||
+      focusCmd ||
+      blurCmd
     );
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
@@ -1820,10 +704,11 @@ export function lowerLocalModule(
     const props = names.take(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
-    const isPublicModule = !info.localOnly && ownsInstance(body, options.elementActivate);
+    const isPublicModule = ownsPublicInstance(unit, body);
     const host = bindHost({
       names,
       imports,
+      declarations,
       localName,
       authoredName: body.name,
       propsName,
@@ -1854,18 +739,9 @@ export function lowerLocalModule(
       ({ ir: body, host }) => capabilityOf(body.capabilities, 'material') && !host.commitView
     )
   )
-    return undefined;
+    throw new TypeError('A material root needs a host that commits its view.');
   const root = components[0]!;
-  const data: DataContext = {
-    ir,
-    dataUsage: allocDataUsage(ir, names),
-    needSameTokens: false,
-    sameTokensName: names.take('sameTokens'),
-  };
-  const typeOf = (type: ValueType) => tsTypeNode(data, type);
-  const support = (name: string) =>
-    id(imports.add('@proto.ui/compiler/support/values', name, name));
-  const readValue = moduleValueReader(data, support);
+  const { data, typeOf, readValue } = moduleData(ir, names, imports);
   const externs = bindTaskExterns(
     unit,
     data,
@@ -1900,99 +776,27 @@ export function lowerLocalModule(
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
     if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
-    const raw = id('$contextValue'),
-      left = id('$contextLeft'),
-      right = id('$contextRight'),
-      origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`),
-      check = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextValue')],
-        undefined,
-        undefined,
-        readValue(key.binding.type, raw, origin)
-      ),
-      same = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextLeft'), param('$contextRight')],
-        undefined,
-        undefined,
-        lowerEquality(data, key.binding.type, left, right, true)
-      );
+    const module = options.shared?.get(key.binding.id);
     contextKeys.set(
       key.binding.id,
-      root.host.contextKey(key, typeOf(key.binding.type), check, same)
+      root.host.contextKey(
+        key,
+        contextValue(key, { data, typeOf, readValue }),
+        module && imports.add(module, key.binding.name)
+      )
     );
   }
   const anatomyFamilies = new Map<string, ModuleAnatomyFamily>();
   const anatomyDeclarations: ts.Statement[] = [];
   for (const family of ir.families ?? []) {
     if (!root.host.anatomy) throw new TypeError('Expected an admitted native anatomy host.');
-    const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
-    const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
-    const table = names.take(`${title}Parts`);
-    const channelName = names.take(`${title}Domain`);
+    const module = options.shared?.get(family.id);
+    const { parts, domain } = familyNames(family);
+    const table = module ? imports.add(module, parts, parts, true) : names.take(parts);
+    const channelName = module ? imports.add(module, domain) : names.take(domain);
     const slot = `part_${family.id.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-    const channel = root.host.anatomy.family(table, channelName);
-    anatomyDeclarations.push(
-      f.createInterfaceDeclaration(
-        undefined,
-        table,
-        undefined,
-        undefined,
-        family.roles.map((role) =>
-          readonlyField(
-            role.name,
-            f.createTypeLiteralNode([
-              ...role.states.map((state) =>
-                readonlyField(
-                  state.name,
-                  f.createFunctionTypeNode(undefined, [], typeOf(state.type))
-                )
-              ),
-              ...role.actions.map((action) =>
-                readonlyField(
-                  action.name,
-                  f.createFunctionTypeNode(
-                    undefined,
-                    action.params.map((type, index) => param(`a${index}`, typeOf(type))),
-                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                  )
-                )
-              ),
-              ...(role.focusSelf
-                ? [
-                    readonlyField(
-                      'focusSelf',
-                      f.createFunctionTypeNode(
-                        undefined,
-                        [
-                          f.createParameterDeclaration(
-                            undefined,
-                            undefined,
-                            'options',
-                            f.createToken(ts.SyntaxKind.QuestionToken),
-                            f.createTypeReferenceNode(
-                              imports.add(
-                                '@proto.ui/compiler/support/traits',
-                                'FocusRequestOptions',
-                                'FocusRequestOptions',
-                                true
-                              )
-                            )
-                          ),
-                        ],
-                        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                      )
-                    ),
-                  ]
-                : []),
-            ])
-          )
-        )
-      )
-    );
+    const channel = root.host.anatomy.family(table, channelName, module !== undefined);
+    if (!module) anatomyDeclarations.push(partsInterface(family, table, typeOf, imports));
     anatomyFamilies.set(family.id, { family, table, channel, slot });
   }
   const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
@@ -2037,6 +841,7 @@ export function lowerLocalModule(
     [
       ...imports.declarations(),
       ...anatomyDeclarations,
+      ...declarations,
       ...hostDeclarations,
       ...lowerDataDeclarations(data),
       ...partAliases,
@@ -2094,6 +899,7 @@ function lowerLocalBody({
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
   const focus = capabilityOf(ir.capabilities, 'focus');
+  const focusRovingCap = capabilityOf(ir.capabilities, 'focusRoving');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
@@ -2188,7 +994,10 @@ function lowerLocalBody({
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
-            defaultFactory: input.default.kind === 'tokens' || input.default.kind === 'numbers',
+            defaultFactory:
+              input.default.kind === 'tokens' ||
+              input.default.kind === 'texts' ||
+              input.default.kind === 'numbers',
           }
         : {}),
     });
@@ -2294,9 +1103,13 @@ function lowerLocalBody({
     listeners.push(property(key, callback));
   }
   const readsListener = listeners.length > 0;
-  const appearance = () =>
-    host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
-  if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
+  const styleProjection = () =>
+    host.styleProjection(
+      f.createTypeReferenceNode(projectionName),
+      `${publicName}.styleProjection`
+    );
+  if (fixed.length && ir.projections.length)
+    listeners.push(property('styleProjection', styleProjection()));
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -2397,6 +1210,23 @@ function lowerLocalBody({
   const bodyParts = new Map<string, ts.Expression>(
     claims.map((claim) => [claim.family.family.id, id(claim.partName)])
   );
+  /** Reads the connected elements that hold one role of a family this body has joined. */
+  const surfacesOf = (family: string, role: string) => {
+    const domain = member(bodyParts.get(family)!, 'domain');
+    return arrow(
+      block([
+        f.createReturnStatement(
+          f.createConditionalExpression(
+            domain,
+            undefined,
+            call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
+            undefined,
+            f.createArrayLiteralExpression([])
+          )
+        ),
+      ])
+    );
+  };
   const fnParts = (fnId: string) => {
     const ops = info.behaviors.get(fnId)?.capOps;
     return ops ? claims.filter((claim) => ops.has(`anatomy:${claim.family.family.id}`)) : [];
@@ -2907,6 +1737,8 @@ function lowerLocalBody({
   const triggerLeaf = !triggerChild;
   const hasTriggerChild = hasTrigger && triggerChild;
   let focusTarget: ts.Identifier | undefined;
+  let focusRovingProvider: ts.Identifier | undefined;
+  let focusRovingMember: ts.Identifier | undefined;
   if (triggerRoute)
     body.push(
       host.stable(
@@ -2923,6 +1755,7 @@ function lowerLocalBody({
     presenceGate: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
+  const textResetCmd = capabilityOf(ir.capabilities, 'text-control')?.meta?.reset;
   const nativeRealization = nativeCap ? unit.description.realizations[nativeCap.kind] : undefined;
   const nativeControlTag =
     nativeCap && nativeRealization && nativeRealization.role !== 'unsupported'
@@ -2943,6 +1776,10 @@ function lowerLocalBody({
   let overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   const accessible = capabilityOf(ir.capabilities, 'accessible'),
     label = capabilityOf(ir.capabilities, 'control-label');
+  const partRelationsName =
+    accessible && (accessible.meta?.parts?.length || accessible.meta?.relations?.length)
+      ? names.take('$partRelations')
+      : undefined;
   // Root eligibility joins the element and its accessible state, as one press guard.
   const rootDisabled = [
     ir.view.kind === 'element' ? ir.view.disabled : undefined,
@@ -3002,6 +1839,33 @@ function lowerLocalBody({
         host.stable(
           focusTarget.text,
           call(id(imports.add('@proto.ui/compiler/support/traits', 'createFocusTarget')))
+        )
+      );
+    }
+    if (focusRovingCap) {
+      focusRovingProvider = id(names.take('$focusRoving'));
+      body.push(
+        host.stable(
+          focusRovingProvider.text,
+          call(
+            id(
+              imports.add(
+                '@proto.ui/compiler/support/focus-roving',
+                'createRegisteredFocusRovingProvider'
+              )
+            )
+          )
+        )
+      );
+    }
+    if (focus?.inputs.some((input) => input.name === 'selected' || input.name === 'active')) {
+      focusRovingMember = id(names.take('$focusRovingMember'));
+      body.push(
+        host.stable(
+          focusRovingMember.text,
+          call(
+            id(imports.add('@proto.ui/compiler/support/focus-roving', 'createFocusRovingMember'))
+          )
         )
       );
     }
@@ -3404,7 +2268,6 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
-    const hitParticipationCap = capabilityOf(ir.capabilities, 'hitParticipation');
     const positioningCap = capabilityOf(ir.capabilities, 'positioning');
     const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
     const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
@@ -3414,20 +2277,125 @@ function lowerLocalBody({
     );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
-    let publishHitParticipation: ts.Identifier | undefined;
-    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
-    let attachHitParticipation:
-      | ((root: string, signal: string) => readonly ts.Statement[])
-      | undefined;
-    let commitHitParticipation: (() => readonly ts.Statement[]) | undefined;
-    let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitPresence: (() => readonly ts.Statement[]) | undefined;
-    let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitViewInputs: (() => readonly ts.Statement[]) | undefined;
-    let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitAxis: (() => readonly ts.Statement[]) | undefined;
+    /** Attached with each view, then synced after each commit. */
+    interface ViewFollower {
+      publish?: ts.Identifier;
+      attach(root: string, signal: string): readonly ts.Statement[];
+      commit(): readonly ts.Statement[];
+    }
+    const rootSyncs: ViewFollower[] = [];
+    let presenceFollower: ViewFollower | undefined;
+    let geometryFollower: ViewFollower | undefined;
+    let viewInputsFollower: ViewFollower | undefined;
+    let axisFollower: ViewFollower | undefined;
     let presenceGeometry: ts.Identifier | undefined;
+    const viewCommitFor = (cap: CapabilityUse): NativeViewCommit =>
+      host.viewCommit ??
+      reject(
+        'host-lowering',
+        cap.source,
+        `${unit.description.name} host binding has no view-commit realization for ${cap.kind}.`,
+        [ir.id]
+      );
+    /** A controller of `support/<module>` the component keeps for its whole life. */
+    const controller = (
+      hint: string,
+      module: string,
+      type: string,
+      args: readonly ts.Expression[] = []
+    ): ts.Identifier => {
+      const name = names.take(hint);
+      const constructor = id(imports.add(`@proto.ui/compiler/support/${module}`, type));
+      body.push(host.stable(name, f.createNewExpression(constructor, undefined, args)));
+      return id(name);
+    };
+    const viewGeometry = (mode?: string) =>
+      controller(
+        '$geometry',
+        'view-geometry',
+        'ViewGeometry',
+        mode ? [f.createStringLiteral(mode)] : []
+      );
+    /** The listener that hands a native sample to an authored callback. */
+    const reporter = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const run = (args: ts.Expression[]) =>
+        block([
+          exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(callback)!), args)])),
+        ]);
+      if (functions.get(callback)!.params.length === 0) return arrow(run([]));
+      const sample = names.scope().take('$sample');
+      return functionArrow([param(sample)], run([id(sample)]));
+    };
+    /**
+     * Capability inputs a controller follows. `send` passes it their values. They are read from
+     * the committed state when a view attaches and after a field write, and from the render at
+     * each commit.
+     */
+    const follow = (
+      inputs: readonly CapabilityUse['inputs'][number][],
+      send: (values: ts.Expression[]) => ts.Statement
+    ) => {
+      const values = (environment: Environment) =>
+        inputs.map((input) => read(input.fn, environment));
+      const sent = (environment: Environment) => [send(values(environment))];
+      const fresh = (): ts.Statement[] =>
+        inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+          ? [variable(current, readOwner())]
+          : [];
+      const latest = () => [...fresh(), ...sent(snapshot)];
+      return {
+        values,
+        sent,
+        fresh,
+        latest,
+        /** Declares the function a field write calls. */
+        publisher(hint: string): ts.Identifier | undefined {
+          if (!info.writtenFields.size) return undefined;
+          const name = id(names.take(hint));
+          body.push(
+            f.createFunctionDeclaration(
+              undefined,
+              undefined,
+              name,
+              undefined,
+              [],
+              f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+              block(latest())
+            )
+          );
+          return name;
+        },
+      };
+    };
+    const followGeometry = (
+      geometry: ts.Identifier,
+      inputs: readonly CapabilityUse['inputs'][number][],
+      method = 'publishInputs'
+    ) => {
+      const followed = follow(inputs, (values) => exprStmt(call(member(geometry, method), values)));
+      return {
+        ...followed,
+        attach: (rootName: string, signalName: string, report: ts.Expression = id('undefined')) => [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), report])),
+          ...followed.latest(),
+        ],
+        commit(
+          viewCommit: NativeViewCommit,
+          before: readonly ts.Statement[] = [],
+          revision = (): ts.Expression =>
+            call(member(geometry, 'revisionFor'), followed.values(rendered))
+        ) {
+          const name = names.take('$revision');
+          return viewCommit.commit(
+            followed.sent(rendered),
+            [...before, exprStmt(call(member(geometry, 'commit'), [id(name)]))],
+            { name, render: revision },
+            followed.sent(live)
+          );
+        },
+      };
+    };
     if (presenceCap && !compositeOverlay) {
       const viewCommit = host.viewCommit;
       if (!viewCommit?.refresh)
@@ -3439,429 +2407,167 @@ function lowerLocalBody({
         );
       const refresh = viewCommit.refresh();
       const combinedGeometry = geometryCap !== undefined;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      presenceGeometry = geometry;
-      const presenceName = names.take('$presence');
-      const presence = id(presenceName);
-      const viewGeometry = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      const structuralPresence = id(
-        imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
-      );
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            viewGeometry,
-            undefined,
-            combinedGeometry && geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-          )
-        ),
-        host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
-        ...refresh.setup
-      );
-      const presenceReadsInputs = presenceCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      const presenceValues = (environment: Environment) =>
-        presenceCap.inputs.map((input) => read(input.fn, environment));
-      const publishInputsStmt = (environment: Environment) =>
-        exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
-      if (info.writtenFields.size > 0 && !combinedGeometry) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-              publishInputsStmt(snapshot),
+      const geometry = (presenceGeometry = viewGeometry(geometryCap?.mode));
+      const presence = controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...refresh.setup);
+      const followed = followGeometry(geometry, presenceCap.inputs);
+      if (!combinedGeometry) publishView = followed.publisher('$publishView');
+      presenceFollower = {
+        attach: (rootName, signalName) => {
+          const attach = exprStmt(
+            call(member(presence, 'attach'), [
+              geometry,
+              id(signalName),
+              f.createStringLiteral(presenceCap.mode ?? ''),
+              arrow(
+                block([
+                  ...followed.fresh(),
+                  f.createReturnStatement(
+                    f.createObjectLiteralExpression(
+                      presenceCap.inputs.map((input) =>
+                        property(input.name, read(input.fn, snapshot))
+                      )
+                    )
+                  ),
+                ])
+              ),
+              refresh.trigger,
+              reporter(presenceCap.callback),
             ])
-          )
-        );
-      }
-      attachPresence = (rootName, signalName) => {
-        const readOptions = block([
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          f.createReturnStatement(
-            f.createObjectLiteralExpression(
-              presenceCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
-            )
-          ),
-        ]);
-        let reportSample: ts.Expression = id('undefined');
-        if (presenceCap.callback) {
-          const callbackFn = functions.get(presenceCap.callback)!;
-          const callbackId = id(fnNames.get(presenceCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        const attach = exprStmt(
-          call(member(presence, 'attach'), [
-            geometry,
-            id(signalName),
-            f.createStringLiteral(presenceCap.mode ?? ''),
-            arrow(readOptions),
-            refresh.trigger,
-            reportSample,
-          ])
-        );
-        if (combinedGeometry) return [attach];
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          publishInputsStmt(snapshot),
-          attach,
-        ];
-      };
-      if (!combinedGeometry) {
-        commitPresence = () => {
-          const revisionName = names.take('$revision');
-          return viewCommit.commit(
-            [publishInputsStmt(rendered)],
-            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-            {
-              name: revisionName,
-              render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
-            },
-            [publishInputsStmt(live)]
           );
-        };
-      }
+          return combinedGeometry ? [attach] : [...followed.attach(rootName, signalName), attach];
+        },
+        commit: () => (combinedGeometry ? [] : followed.commit(viewCommit)),
+      };
       const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
       presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
     }
     if (geometryCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          geometryCap.source,
-          `${unit.description.name} host binding has no view-commit realization for geometry.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      let geometry: ts.Identifier;
-      if (presenceGeometry) geometry = presenceGeometry;
-      else {
-        const geometryName = names.take('$geometry');
-        geometry = id(geometryName);
-        body.push(
-          host.stable(
-            geometryName,
-            f.createNewExpression(
-              id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-              undefined,
-              geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-            )
-          )
-        );
-      }
-      const geometryInputs = ['revision', 'request'].flatMap((name) => {
-        const input = geometryCap.inputs.find((item) => item.name === name);
-        return input ? [input] : [];
-      });
-      const geometryValues = (environment: Environment) =>
-        geometryInputs.map((input) => read(input.fn, environment));
-      const geometryReadsInputs = geometryInputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
+      const viewCommit = viewCommitFor(geometryCap);
+      const geometry = presenceGeometry ?? viewGeometry(geometryCap.mode);
+      const followed = followGeometry(
+        geometry,
+        ['revision', 'request'].flatMap(
+          (name) => geometryCap.inputs.find((input) => input.name === name) ?? []
+        ),
+        'publish'
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachGeometry = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (geometryCap.callback) {
-          const callbackFn = functions.get(geometryCap.callback)!;
-          const callbackId = id(fnNames.get(geometryCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        return [
-          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])),
-          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-        ];
-      };
-      commitGeometry = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => geometryValues(rendered)[0]!,
-          },
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(live)))]
-        );
+      publishView = followed.publisher('$publishView');
+      geometryFollower = {
+        attach: (rootName, signalName) =>
+          followed.attach(rootName, signalName, reporter(geometryCap.callback)),
+        commit: () => followed.commit(viewCommit, [], () => followed.values(rendered)[0]!),
       };
     }
     if (viewInputsCap && !compositeOverlay) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          viewInputsCap.source,
-          `${unit.description.name} host binding has no view-commit realization for ${viewInputsCap.kind}.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const viewInputs = viewInputsCap.inputs;
-      const viewInputsValues = (environment: Environment) =>
-        viewInputs.map((input) => read(input.fn, environment));
-      const viewInputsRead = viewInputs.some((input) => info.behaviors.get(input.fn)!.readsInputs);
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(viewInputsRead ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachViewInputs = (rootName, signalName) => [
-        exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
-        ...(viewInputsRead ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-      ];
-      commitViewInputs = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), viewInputsValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(live)))]
-        );
-      };
+      const viewCommit = viewCommitFor(viewInputsCap);
+      const followed = followGeometry(viewGeometry(), viewInputsCap.inputs);
+      publishView = followed.publisher('$publishView');
+      viewInputsFollower = { attach: followed.attach, commit: () => followed.commit(viewCommit) };
     }
-    if (hitParticipationCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          hitParticipationCap.source,
-          `${unit.description.name} host binding has no view-commit realization for hitParticipation.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const hitName = names.take('$hit');
-      const hitTarget = id(hitName);
-      const hitClass = id(
-        imports.add('@proto.ui/compiler/support/hit-participation', 'HitParticipationTarget')
-      );
-      body.push(host.stable(hitName, f.createNewExpression(hitClass, undefined, [])));
-      const modeInput = hitParticipationCap.inputs.find((input) => input.name === 'mode')!;
-      const hitReads = info.behaviors.get(modeInput.fn)!.readsInputs;
-      if (info.writtenFields.size > 0) {
-        publishHitParticipation = id(names.take('$publishHit'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishHitParticipation,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(hitReads ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-            ])
-          )
-        );
-      }
-      attachHitParticipation = (rootName, signalName) => [
-        exprStmt(call(member(hitTarget, 'attach'), [id(rootName), id(signalName)])),
-        ...(hitReads ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-      ];
-      commitHitParticipation = () =>
-        viewCommit.commit(
-          [],
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, rendered)]))],
-          undefined,
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, live)]))]
-        );
+    const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
+    const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
+    for (const { cap, input, name, publisher, module, type, args } of [
+      {
+        cap: hitParticipation,
+        input: 'mode',
+        name: '$hit',
+        publisher: '$publishHit',
+        module: 'hit-participation',
+        type: 'HitParticipationTarget',
+        args: undefined,
+      },
+      {
+        cap: focusEntry,
+        input: 'disabled',
+        name: '$focusEntry',
+        publisher: '$publishFocusEntry',
+        module: 'focus-entry',
+        type: 'FocusEntryTarget',
+        args: ['strategy', 'fallback'].map((policy) => {
+          const value = focusEntry?.policies?.[policy];
+          return value ? f.createStringLiteral(value) : id('undefined');
+        }),
+      },
+    ]) {
+      if (!cap) continue;
+      const viewCommit = viewCommitFor(cap);
+      const target = controller(name, module, type, args);
+      const inputs = cap.inputs.filter((item) => item.name === input);
+      const followed = inputs.length
+        ? follow(inputs, (values) => exprStmt(call(member(target, 'sync'), values)))
+        : undefined;
+      const publish = followed?.publisher(publisher);
+      rootSyncs.push({
+        ...(publish ? { publish } : {}),
+        attach: (rootName, signalName) => [
+          exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
+          ...(followed?.latest() ?? []),
+        ],
+        commit: () =>
+          followed
+            ? viewCommit.commit([], followed.sent(rendered), undefined, followed.sent(live))
+            : [],
+      });
     }
+    const publishRoot = (): ts.Statement[] =>
+      rootSyncs.flatMap(({ publish }) => (publish ? [exprStmt(call(publish))] : []));
     if (axisCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          axisCap.source,
-          `${unit.description.name} host binding has no view-commit realization for axis.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const axisValues = (environment: Environment) =>
-        axisCap.inputs.map((input) => read(input.fn, environment));
-      const axisReadsInputs = axisCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachAxis = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (axisCap.callback) {
-          const callbackFn = functions.get(axisCap.callback)!;
-          const callbackId = id(fnNames.get(axisCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+      const viewCommit = viewCommitFor(axisCap);
+      const geometry = viewGeometry();
+      const followed = followGeometry(geometry, axisCap.inputs);
+      publishView = followed.publisher('$publishView');
+      axisFollower = {
+        attach: (rootName, signalName) => {
+          const policy = Object.entries(axisCap.policies ?? {}).map(([name, value]) =>
+            property(name, f.createStringLiteral(value))
+          );
+          const regions = axisCap.meta?.regions;
+          if (regions?.travelRole)
+            policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
+          return [
+            ...followed.attach(rootName, signalName),
+            exprStmt(
+              call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
+                geometry,
+                id(rootName),
+                id(signalName),
+                f.createStringLiteral(axisCap.mode ?? ''),
+                arrow(
+                  block([
+                    ...followed.fresh(),
+                    f.createReturnStatement(
+                      f.createObjectLiteralExpression(
+                        axisCap.inputs.map((input) =>
+                          property(input.name, read(input.fn, snapshot))
+                        )
+                      )
+                    ),
+                  ])
                 ),
+                reporter(axisCap.callback),
+                ...(policy.length ? [f.createObjectLiteralExpression(policy)] : []),
               ])
-            );
-          }
-        }
-        const readAxisOptions = arrow(
-          block([
-            ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-            f.createReturnStatement(
-              f.createObjectLiteralExpression(
-                axisCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
-              )
             ),
-          ])
-        );
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-          exprStmt(
-            call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
-              geometry,
-              id(rootName),
-              id(signalName),
-              f.createStringLiteral(axisCap.mode ?? ''),
-              readAxisOptions,
-              reportSample,
-            ])
-          ),
-        ];
-      };
-      commitAxis = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), axisValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(live)))]
-        );
+          ];
+        },
+        commit: () => followed.commit(viewCommit),
       };
     }
+    /** As `reporter`, always declaring the facts and reading through `snapshot`. */
+    const reportFacts = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const facts = names.scope().take('$facts');
+      const args = functions.get(callback)?.params.length === 1 ? [id(facts)] : [];
+      return functionArrow(
+        [param(facts)],
+        block([exprStmt(call(actions('observeNativeAction'), [invoke(callback, args, snapshot)]))])
+      );
+    };
     if (scroll && scrollGeometryName) {
       const geometry = id(scrollGeometryName);
       const hasInputValues = ir.props.length > 0 || ir.consumes.length > 0;
-      const reportScope = names.scope();
-      const facts = reportScope.take('$facts');
-      const callback = scroll.callback;
-      const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-      const report = callback
-        ? functionArrow(
-            [param(facts)],
-            block([
-              exprStmt(
-                call(actions('observeNativeAction'), [
-                  invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                ])
-              ),
-            ])
-          )
-        : id('undefined');
+      const report = reportFacts(scroll.callback);
       const readScrollInputs = functionArrow(
         [],
         block([
@@ -3897,22 +2603,7 @@ function lowerLocalBody({
       );
       if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
         const windowId = id(windowName);
-        const callback = windowCap.callback;
-        const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-        const reportScope = names.scope();
-        const facts = reportScope.take('$facts');
-        const reportWindow = callback
-          ? functionArrow(
-              [param(facts)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [
-                    invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                  ])
-                ),
-              ])
-            )
-          : id('undefined');
+        const reportWindow = reportFacts(windowCap.callback);
         const readEnv = new Map(live);
         for (const input of ir.props) readEnv.set(input.id, member(id(current), input.name));
         const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
@@ -3963,7 +2654,7 @@ function lowerLocalBody({
           ...publish(keys, values),
           ...synced,
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-          ...(publishHitParticipation ? [exprStmt(call(publishHitParticipation))] : []),
+          ...publishRoot(),
           ...provided.notify(keys),
         ];
         if (!observed.length) return [...provided.capture, ...commit];
@@ -4002,6 +2693,19 @@ function lowerLocalBody({
             ? { run: id(fnNames.get(target)!), args, observe: taskSupport('observeNativeTask') }
             : undefined
         ),
+      ...(focusRovingProvider || focusTarget
+        ? {
+            capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
+              if (cap === 'focusRoving' && op && focusRovingProvider) {
+                return call(member(focusRovingProvider, op), args);
+              }
+              if (cap === 'focus' && op === 'focusSelf' && focusTarget) {
+                return call(member(focusTarget, 'focusSelf'), args);
+              }
+              reject('host-lowering', ir.source, `Cannot deliver ${cap}.${op ?? ''}.`);
+            },
+          }
+        : {}),
     };
     for (const task of ir.tasks) {
       const fn = functions.get(task.fn)!,
@@ -4141,6 +2845,14 @@ function lowerLocalBody({
     }
     const elements = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
     const presses: ts.PropertyAssignment[] = [];
+    const overlaySurface = (portal: NativePortalView) => {
+      const geometry = viewGeometry();
+      const surface = controller('$overlay', 'overlay', 'OverlaySurface');
+      const owner = portal.owner
+        ? portal.owner(surface)
+        : f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement'));
+      return { geometry, surface, owner };
+    };
     if (overlay && !compositeOverlay) {
       const portalHost = host.portal,
         viewCommit = host.viewCommit;
@@ -4152,29 +2864,9 @@ function lowerLocalBody({
           [ir.id]
         );
       const portal = portalHost();
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...portal.setup
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      body.push(...portal.setup);
+      const followed = followGeometry(geometry, overlay.inputs);
       const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
       const openInput = findInput('open')!,
         portalInput = findInput('portal'),
@@ -4200,17 +2892,11 @@ function lowerLocalBody({
           )
         ),
       ];
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
@@ -4220,36 +2906,13 @@ function lowerLocalBody({
           ])
         )
       );
-      // Initial host setup runs before the render closure on Vue. Read the
-      // admitted live values here; the owner-backed callback above supplies
-      // current props on every later projection.
-      const renderValues = overlay.inputs.map((input) => read(input.fn, rendered));
-      const liveValues = overlay.inputs.map((input) => read(input.fn, live));
-      const publish = [exprStmt(call(member(geometry, 'publishInputs'), renderValues))];
-      const livePublish = [exprStmt(call(member(geometry, 'publishInputs'), liveValues))];
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          publish,
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () =>
-              call(
-                member(geometry, 'revisionFor'),
-                overlay.inputs.map((input) => read(input.fn, rendered))
-              ),
-          },
-          livePublish
-        )
-      );
+      // Initial host setup runs before the render closure on Vue, so the commit reads the
+      // admitted live values. The owner-backed callback above supplies current props on
+      // every later projection.
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (compositeOverlay && overlay) {
       const portalHost = host.portal,
@@ -4263,49 +2926,10 @@ function lowerLocalBody({
         );
       const portal = portalHost();
       const refresh = presenceCap ? viewCommit.refresh!() : undefined;
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      const presenceName = presenceCap ? names.take('$presence') : undefined;
-      const presence = presenceName ? id(presenceName) : undefined;
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...(presenceName
-          ? [
-              host.stable(
-                presenceName,
-                f.createNewExpression(
-                  id(
-                    imports.add(
-                      '@proto.ui/compiler/support/structural-presence',
-                      'StructuralPresence'
-                    )
-                  ),
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
-        ...portal.setup,
-        ...(refresh?.setup ?? [])
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      const presence =
+        presenceCap && controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...portal.setup, ...(refresh?.setup ?? []));
       const presentationCaps = ir.capabilities.filter(
         (cap) =>
           cap.kind === 'overlay' ||
@@ -4314,13 +2938,10 @@ function lowerLocalBody({
           cap.kind === 'focusScope' ||
           cap.kind === 'boundary'
       );
-      const inputValues = (environment: Environment) =>
-        presentationCaps.flatMap((cap) => cap.inputs.map((input) => read(input.fn, environment)));
-      const presentationReadsInputs = presentationCaps.some((cap) =>
-        cap.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+      const followed = followGeometry(
+        geometry,
+        presentationCaps.flatMap((cap): CapabilityUse['inputs'][number][] => [...cap.inputs])
       );
-      const readFresh = (): readonly ts.Statement[] =>
-        presentationReadsInputs ? [variable(current, readOwner())] : [];
       const findOverlayInput = (name: string) =>
         overlay.inputs.find((input) => input.name === name);
       const openInput = findOverlayInput('open')!;
@@ -4342,23 +2963,9 @@ function lowerLocalBody({
           ],
           true
         );
-      const report = (cap: CapabilityUse | undefined): ts.Expression => {
-        const callback = cap?.callback;
-        if (!callback) return id('undefined');
-        const fn = functions.get(callback);
-        if (!fn) return id('undefined');
-        const callbackId = id(fnNames.get(callback)!);
-        if (fn.params.length === 0)
-          return arrow(block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))]));
-        const sample = names.scope().take('$sample');
-        return functionArrow(
-          [param(sample)],
-          block([exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sample)])]))])
-        );
-      };
       const readOverlayInputs = arrow(
         block([
-          ...readFresh(),
+          ...followed.fresh(),
           f.createReturnStatement(
             f.createObjectLiteralExpression(
               [
@@ -4379,56 +2986,25 @@ function lowerLocalBody({
           ),
         ])
       );
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       const regionParts: ts.PropertyAssignment[] = [];
       const regions = overlay.meta?.regions;
-      if (regions && typeof regions === 'object' && !Array.isArray(regions)) {
-        const familyId = (regions as Record<string, unknown>).family;
-        const participant = typeof familyId === 'string' ? bodyParts.get(familyId) : undefined;
-        const domain = participant ? member(participant, 'domain') : undefined;
-        if (domain) {
-          for (const key of ['trigger', 'anchor'] as const) {
-            const role = (regions as Record<string, unknown>)[key];
-            if (typeof role !== 'string') continue;
-            regionParts.push(
-              property(
-                key,
-                arrow(
-                  block([
-                    f.createReturnStatement(
-                      f.createConditionalExpression(
-                        domain,
-                        undefined,
-                        call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
-                        undefined,
-                        f.createArrayLiteralExpression([])
-                      )
-                    ),
-                  ])
-                )
-              )
-            );
-          }
-        }
-      }
+      if (regions && bodyParts.has(regions.family))
+        for (const key of ['trigger', 'anchor'] as const)
+          if (regions[key])
+            regionParts.push(property(key, surfacesOf(regions.family, regions[key])));
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
             id(signal),
             readOverlayInputs,
             f.createObjectLiteralExpression(regionParts, true),
-            report(boundaryCap),
-            report(positioningCap),
+            reporter(boundaryCap?.callback),
+            reporter(positioningCap?.callback),
           ])
         ),
         ...(presence && presenceCap && refresh
@@ -4440,7 +3016,7 @@ function lowerLocalBody({
                   f.createStringLiteral(presenceCap.mode ?? ''),
                   arrow(
                     block([
-                      ...readFresh(),
+                      ...followed.fresh(),
                       f.createReturnStatement(
                         f.createObjectLiteralExpression(
                           presenceCap.inputs.map((input) =>
@@ -4452,49 +3028,17 @@ function lowerLocalBody({
                     ])
                   ),
                   refresh.trigger,
-                  report(presenceCap),
+                  reporter(presenceCap.callback),
                 ])
               ),
             ]
           : [])
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...readFresh(),
-              exprStmt(call(member(geometry, 'publishInputs'), inputValues(snapshot))),
-            ])
-          )
-        );
-      }
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(rendered)))],
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), inputValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(live)))]
-        )
-      );
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       if (presence && presentInput) presenceGate = keepsExpr(rendered);
       else overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
@@ -4538,6 +3082,22 @@ function lowerLocalBody({
         )
       );
     }
+    if (focusRovingMember && focus) {
+      const status: ts.ObjectLiteralElementLike[] = [];
+      for (const name of ['selected', 'active'] as const) {
+        const fn = capInputFn(focus, name);
+        if (fn) status.push(property(name, read(fn, live)));
+      }
+      viewGroups.push(
+        exprStmt(
+          call(member(focusRovingMember, 'attach'), [
+            id(root),
+            id(signal),
+            arrow(f.createObjectLiteralExpression(status, true)),
+          ])
+        )
+      );
+    }
     const preferencePublish = preferences?.meta?.publish;
     if (preferencePublish && preferenceObserver && preferenceItems.length) {
       const values = names.take('$preferenceValues');
@@ -4569,6 +3129,18 @@ function lowerLocalBody({
         )
       );
     }
+    /** A contact the axis took as a movement ends without committing the press. */
+    const press = (phase: string, handler: ts.Expression) =>
+      property(
+        phase,
+        f.createArrayLiteralExpression([
+          phase === 'commit' && axisCap?.policies?.activation === 'directional'
+            ? call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'unlessDragged')), [
+                handler,
+              ])
+            : handler,
+        ])
+      );
     if (inputGroups) {
       for (const group of inputGroups.values()) {
         const scope = names.scope();
@@ -4593,8 +3165,7 @@ function lowerLocalBody({
           }
         );
         if (binding.listen) viewGroups.push(binding.listen);
-        else
-          presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
+        else presses.push(press(binding.phase, binding.handler));
       }
     }
     if (
@@ -4602,17 +3173,15 @@ function lowerLocalBody({
       !ir.connections?.some((connection) => connection.event === 'press.commit')
     )
       presses.push(
-        property(
+        press(
           'commit',
-          f.createArrayLiteralExpression([
-            arrow(
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
-                ),
-              ])
-            ),
-          ])
+          arrow(
+            block([
+              exprStmt(
+                call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
+              ),
+            ])
+          )
         )
       );
     if (presses.length || (triggerRoute && publicOwner)) {
@@ -4679,11 +3248,55 @@ function lowerLocalBody({
         )
       );
     }
-    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
-    if (attachHitParticipation) viewGroups.push(...attachHitParticipation(root, signal));
-    if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
-    if (attachAxis) viewGroups.push(...attachAxis(root, signal));
-    if (attachPresence) viewGroups.push(...attachPresence(root, signal));
+    const followers = [
+      geometryFollower,
+      ...rootSyncs,
+      viewInputsFollower,
+      axisFollower,
+      presenceFollower,
+    ].filter((follower) => follower !== undefined);
+    for (const follower of followers) viewGroups.push(...follower.attach(root, signal));
+    if (focusRovingCap && focusRovingProvider) {
+      viewGroups.push(
+        exprStmt(
+          call(member(focusRovingProvider, 'attach'), [
+            id(root),
+            id(signal),
+            arrow(
+              f.createObjectLiteralExpression(
+                [
+                  ...focusRovingCap.inputs.map((input) =>
+                    property(
+                      input.name,
+                      input.name === 'orientation'
+                        ? f.createAsExpression(
+                            read(input.fn, live),
+                            f.createTypeReferenceNode(
+                              id(
+                                imports.add(
+                                  '@proto.ui/compiler/support/focus-roving',
+                                  'RovingOrientation',
+                                  'RovingOrientation',
+                                  true
+                                )
+                              ),
+                              undefined
+                            )
+                          )
+                        : read(input.fn, live)
+                    )
+                  ),
+                  ...Object.entries(focusRovingCap.policies ?? {}).map(([key, value]) =>
+                    property(key, f.createStringLiteral(String(value)))
+                  ),
+                ],
+                true
+              )
+            ),
+          ])
+        )
+      );
+    }
     for (const claim of claims) {
       const focusOptions =
         claim.roleSpec.focusSelf && focusTarget ? names.scope().take('$options') : undefined;
@@ -4775,6 +3388,32 @@ function lowerLocalBody({
       }
       if (triggerRoute) attachArgs.push(arrow(member(triggerRoute, 'surface')));
       viewGroups.push(exprStmt(call(member(id(claim.partName), 'attach'), attachArgs)));
+    }
+    const accessiblePartsMeta = accessible?.meta?.parts ?? [];
+    const accessibleRelationsMeta = accessible?.meta?.relations ?? [];
+    if (partRelationsName && (accessiblePartsMeta.length || accessibleRelationsMeta.length)) {
+      const ownPartEntry = accessiblePartsMeta[0];
+      const ownClaim = ownPartEntry
+        ? claims.find((claim) => claim.family.family.id === ownPartEntry.family)
+        : undefined;
+      viewGroups.push(
+        exprStmt(
+          call(member(id(partRelationsName), 'attach'), [
+            f.createArrayLiteralExpression(
+              claims.map((claim) =>
+                f.createObjectLiteralExpression([
+                  property('family', f.createStringLiteral(claim.family.family.id)),
+                  property('domain', member(id(claim.partName), 'domain')),
+                ])
+              )
+            ),
+            ownClaim ? id(ownClaim.partName) : id('undefined'),
+            ownClaim ? f.createStringLiteral(ownClaim.role) : id('undefined'),
+            id(root),
+            id(signal),
+          ])
+        )
+      );
     }
     if (material) {
       const geometry = id(names.take('$geometry'));
@@ -4921,24 +3560,7 @@ function lowerLocalBody({
       });
       body.push(...viewCommit.setup);
       const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
-      let materialReport: ts.Expression = id('undefined');
-      if (material.callback) {
-        const callbackFn = functions.get(material.callback)!;
-        const callbackId = id(fnNames.get(material.callback)!);
-        if (callbackFn.params.length === 0) {
-          materialReport = arrow(
-            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-          );
-        } else {
-          const sampleParam = names.scope().take('$sample');
-          materialReport = functionArrow(
-            [param(sampleParam)],
-            block([
-              exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])),
-            ])
-          );
-        }
-      }
+      const materialReport = reporter(material.callback);
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
@@ -5013,8 +3635,8 @@ function lowerLocalBody({
       );
     if (ir.projections.length)
       publicAppearance = fixed.length
-        ? member(published ?? id(renderInputs), 'appearance')
-        : appearance();
+        ? member(published ?? id(renderInputs), 'styleProjection')
+        : styleProjection();
     for (const fn of functions.values()) {
       if (fn.phase !== 'action') continue;
       const key = fn.binding.id,
@@ -5127,19 +3749,15 @@ function lowerLocalBody({
                       publish: (keys: readonly string[]) => [
                         ...syncNativeControl(keys),
                         ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                        ...(publishHitParticipation
-                          ? [exprStmt(call(publishHitParticipation))]
-                          : []),
+                        ...publishRoot(),
                         ...(provided?.notify(keys) ?? []),
                       ],
                     }
-                  : viewPublisher || publishHitParticipation || provided?.capture.length
+                  : viewPublisher || publishRoot().length || provided?.capture.length
                     ? {
                         publish: (keys: readonly string[]) => [
                           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                          ...(publishHitParticipation
-                            ? [exprStmt(call(publishHitParticipation))]
-                            : []),
+                          ...publishRoot(),
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
@@ -5230,6 +3848,46 @@ function lowerLocalBody({
         )
       );
     }
+    if (textResetCmd && nativeControlVar) {
+      const valueParam = f.createParameterDeclaration(
+        undefined,
+        undefined,
+        'value',
+        f.createToken(ts.SyntaxKind.QuestionToken),
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)
+      );
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+          block([
+            f.createIfStatement(
+              f.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                call(member(owner, 'active'))
+              ),
+              f.createReturnStatement(f.createFalse())
+            ),
+            f.createReturnStatement(call(member(nativeControlVar, 'resetValue'), [id('value')])),
+          ])
+        )
+      );
+    }
     if (focus?.meta?.command && focusTarget) {
       const command = focus.meta.command,
         options = f.createTypeReferenceNode(
@@ -5279,6 +3937,31 @@ function lowerLocalBody({
         )
       );
     }
+    if (focus?.meta?.blurCommand && focusTarget) {
+      const command = focus.meta.blurCommand;
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+          block([exprStmt(call(member(focusTarget, 'blurSelf')))])
+        )
+      );
+    }
     if (hasHandle) {
       declarations.push(
         f.createInterfaceDeclaration(
@@ -5295,11 +3978,94 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
-    if (commitGeometry) body.push(...commitGeometry());
-    if (commitHitParticipation) body.push(...commitHitParticipation());
-    if (commitViewInputs) body.push(...commitViewInputs());
-    if (commitAxis) body.push(...commitAxis());
-    if (commitPresence) body.push(...commitPresence());
+    for (const follower of followers) body.push(...follower.commit());
+  }
+  if (accessible && partRelationsName) {
+    const module = '@proto.ui/compiler/support/anatomy',
+      controller = id(partRelationsName),
+      ownParts = accessible.meta?.parts ?? [],
+      relations = accessible.meta?.relations ?? [];
+    const partRelSyncEnv =
+      captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
+    if (captureInRender || (host.reactiveInputSync && publicOwner)) {
+      for (const input of ir.props) {
+        const value =
+          admitsInputs && publicOwner
+            ? member(call(member(publicOwner.expression, 'read')), input.name)
+            : inputReads.get(input.id);
+        if (value) partRelSyncEnv.set(input.id, value);
+      }
+    }
+    const keyFns: string[] = [];
+    const keyValue = (key: string | { fn: string }): ts.Expression => {
+      if (typeof key === 'string') return f.createStringLiteral(key);
+      keyFns.push(key.fn);
+      return read(key.fn, partRelSyncEnv);
+    };
+    const ownKeyExpr = ownParts.length ? keyValue(ownParts[0]!.key) : f.createVoidZero();
+    const factExprs = relations.map((rel) => {
+      const mode = f.createStringLiteral(rel.mode ?? 'append');
+      const attribute =
+        rel.key === 'activeDescendant'
+          ? 'aria-activedescendant'
+          : rel.key === 'labelledBy'
+            ? 'aria-labelledby'
+            : rel.key.startsWith('aria-')
+              ? rel.key
+              : `aria-${rel.key.toLowerCase()}`;
+      const target = rel.target;
+      if (
+        typeof target === 'object' &&
+        target !== null &&
+        'kind' in target &&
+        target.kind === 'part'
+      ) {
+        return f.createObjectLiteralExpression([
+          property('kind', f.createStringLiteral('part')),
+          property('family', f.createStringLiteral(target.family)),
+          property('attribute', f.createStringLiteral(attribute)),
+          property('role', f.createStringLiteral(String(target.role))),
+          property('targetKey', keyValue(target.key as string | { fn: string })),
+          property('mode', mode),
+        ]);
+      }
+      return f.createObjectLiteralExpression([
+        property('kind', f.createStringLiteral('id')),
+        property('attribute', f.createStringLiteral(attribute)),
+        property('targetId', keyValue(target as string | { fn: string })),
+        property('mode', mode),
+      ]);
+    });
+    const deps = [
+      ...(ownParts.length ? [ownKeyExpr] : []),
+      ...relations.map((rel) => {
+        const target = rel.target;
+        if (
+          typeof target === 'object' &&
+          target !== null &&
+          'kind' in target &&
+          target.kind === 'part'
+        )
+          return keyValue(target.key as string | { fn: string });
+        return keyValue(target as string | { fn: string });
+      }),
+    ];
+    const onRender = keyFns.some((fn) =>
+      [...(info.behaviors.get(fn)?.reads ?? [])].some((dep) => info.writtenFields.has(dep))
+    );
+    body.push(
+      host.stable(
+        partRelationsName,
+        call(id(imports.add(module, 'createAccessiblePartRelations')), [])
+      ),
+      ...host.sync(
+        deps,
+        arrow(
+          call(member(controller, 'sync'), [ownKeyExpr, f.createArrayLiteralExpression(factExprs)])
+        ),
+        onRender
+      )
+    );
   }
   if (label) {
     if (!host.sync)
@@ -5318,19 +4084,12 @@ function lowerLocalBody({
         ),
         optional: true,
       }),
-      isLabel = label.meta?.kind === 'label',
-      namingInput = capInputFn(label, 'naming'),
-      activationInput = capInputFn(label, 'activation'),
-      hasDynamicLabelOptions = isLabel && Boolean(namingInput || activationInput);
-    const flag = (on: boolean | undefined) => (isLabel && on ? f.createTrue() : f.createFalse());
-    const labelNaming = (env: Environment) =>
-      isLabel ? (namingInput ? read(namingInput, env) : flag(label.meta?.naming)) : f.createFalse();
-    const labelActivation = (env: Environment) =>
-      isLabel
-        ? activationInput
-          ? read(activationInput, env)
-          : flag(label.meta?.activation)
-        : f.createFalse();
+      { naming, activation: activates } = info.controlLabel!,
+      hasDynamicLabelOptions = typeof naming === 'object' || typeof activates === 'object';
+    const labelOption = (option: typeof naming, env: Environment) =>
+      typeof option === 'object' ? read(option.fn, env) : option ? f.createTrue() : f.createFalse();
+    const labelNaming = (env: Environment) => labelOption(naming, env);
+    const labelActivation = (env: Environment) => labelOption(activates, env);
     body.push(
       host.stable(participant.text, call(id(imports.add(module, 'createLabelParticipant')))),
       ...host.sync(
@@ -5350,7 +4109,10 @@ function lowerLocalBody({
         captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
       if (captureInRender || (host.reactiveInputSync && publicOwner)) {
         for (const input of ir.props) {
-          const value = inputReads.get(input.id);
+          const value =
+            admitsInputs && publicOwner
+              ? member(call(member(publicOwner.expression, 'read')), input.name)
+              : inputReads.get(input.id);
           if (value) labelSyncEnv.set(input.id, value);
         }
       }
@@ -5469,14 +4231,8 @@ function lowerLocalBody({
       id(root),
       id(signal),
       f.createObjectLiteralExpression([
-        property(
-          'naming',
-          hasDynamicLabelOptions ? labelNaming(labelAttachEnv) : flag(label.meta?.naming)
-        ),
-        property(
-          'activation',
-          hasDynamicLabelOptions ? labelActivation(labelAttachEnv) : flag(label.meta?.activation)
-        ),
+        property('naming', labelNaming(labelAttachEnv)),
+        property('activation', labelActivation(labelAttachEnv)),
       ]),
     ];
     if (activation) attachArgs.push(activation);
@@ -5504,6 +4260,7 @@ function lowerLocalBody({
           cap.kind === 'preferences' ||
           cap.kind === 'geometry' ||
           cap.kind === 'hitParticipation' ||
+          cap.kind === 'focusEntry' ||
           cap.kind === 'presence' ||
           cap.kind === 'positioning' ||
           cap.kind === 'focusScope' ||
@@ -5562,7 +4319,9 @@ function lowerLocalBody({
     const effectRendered = dynamicRevision ? new Map(rendered) : rendered;
     if (dynamicRevision && publicOwner)
       for (const input of ir.props) {
-        const value = inputReads.get(input.id);
+        const value = admitsInputs
+          ? member(call(member(publicOwner.expression, 'read')), input.name)
+          : inputReads.get(input.id);
         if (value) effectRendered.set(input.id, value);
       }
     const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], effectRendered));
@@ -5590,6 +4349,151 @@ function lowerLocalBody({
       })
     );
   }
+  const lowerStyleRuleClassName = (
+    nodeStyle: string | undefined,
+    rules: readonly CapabilityUse<'style-rule'>[]
+  ): ts.Expression => {
+    const style = trivialPureValue(functions.get(nodeStyle ?? ''));
+    const input = (rule: CapabilityUse<'style-rule'>, name: string) =>
+      read(rule.inputs.find((item) => item.name === name)!.fn);
+    const tokens = rules.length
+      ? member(
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
+            f.createArrayLiteralExpression([
+              ...(nodeStyle ? [f.createSpreadElement(read(nodeStyle))] : []),
+              ...rules.map((rule) =>
+                f.createSpreadElement(
+                  f.createParenthesizedExpression(
+                    f.createConditionalExpression(
+                      input(rule, 'when'),
+                      undefined,
+                      input(rule, 'style'),
+                      undefined,
+                      f.createArrayLiteralExpression()
+                    )
+                  )
+                )
+              ),
+            ]),
+          ]),
+          'tokens'
+        )
+      : read(nodeStyle!);
+    return !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
+      ? f.createStringLiteral(style.value.values.join(' '))
+      : call(member(tokens, 'join'), [f.createStringLiteral(' ')]);
+  };
+  const lowerRootA11yAttributes = (): [string, ts.Expression][] => {
+    const out: [string, ts.Expression][] = [];
+    for (const { name, text, fn, mode } of rootA11yFacts(accessible, ir.behaviors)) {
+      let expr: ts.Expression;
+      if (!fn) {
+        expr = f.createStringLiteral(text!);
+      } else if (mode === 'bool') {
+        expr = f.createConditionalExpression(
+          read(fn),
+          undefined,
+          f.createStringLiteral('true'),
+          undefined,
+          f.createStringLiteral('false')
+        );
+      } else if (mode === 'nonempty-text') {
+        const v = id('v');
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                f.createBinaryExpression(
+                  v,
+                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                  f.createStringLiteral('')
+                ),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else if (mode === 'finite-number') {
+        const v = id('v');
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                call(member(id('Number'), 'isFinite'), [v]),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else if (mode === 'table-count' || mode === 'positive-int') {
+        const v = id('v');
+        const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
+        const positive = f.createBinaryExpression(
+          v,
+          ts.SyntaxKind.GreaterThanToken,
+          f.createNumericLiteral(0)
+        );
+        const inRange =
+          mode === 'table-count'
+            ? f.createParenthesizedExpression(
+                f.createBinaryExpression(
+                  positive,
+                  ts.SyntaxKind.BarBarToken,
+                  f.createBinaryExpression(
+                    v,
+                    ts.SyntaxKind.EqualsEqualsEqualsToken,
+                    f.createPrefixUnaryExpression(
+                      ts.SyntaxKind.MinusToken,
+                      f.createNumericLiteral(1)
+                    )
+                  )
+                )
+              )
+            : positive;
+        expr = call(
+          f.createParenthesizedExpression(
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+              undefined,
+              undefined,
+              f.createConditionalExpression(
+                f.createBinaryExpression(isInt, ts.SyntaxKind.AmpersandAmpersandToken, inRange),
+                undefined,
+                v,
+                undefined,
+                id('undefined')
+              )
+            )
+          ),
+          [read(fn)]
+        );
+      } else {
+        expr = read(fn);
+      }
+      out.push([name, expr]);
+    }
+    return out;
+  };
   const view = (node: ViewNode): ts.Expression =>
     withOrigin(
       lowerViewNode(node),
@@ -5598,7 +4502,20 @@ function lowerLocalBody({
     );
   const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
-    if (node.kind === 'slot') return host.slot();
+    if (node.kind === 'slot') {
+      if (node === ir.view) {
+        const slotAttrs: [string, ts.Expression][] = [];
+        const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+        if (rules.length) {
+          slotAttrs.push(['className', lowerStyleRuleClassName(undefined, rules)]);
+        }
+        if (!hasTriggerChild) {
+          slotAttrs.push(...lowerRootA11yAttributes());
+        }
+        if (slotAttrs.length) return host.slot(slotAttrs);
+      }
+      return host.slot();
+    }
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
@@ -5687,38 +4604,7 @@ function lowerLocalBody({
       const rules =
         node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
       if (node.style || rules.length) {
-        const style = trivialPureValue(functions.get(node.style ?? ''));
-        const input = (rule: (typeof rules)[number], name: string) =>
-          read(rule.inputs.find((item) => item.name === name)!.fn);
-        const tokens = rules.length
-          ? member(
-              call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
-                f.createArrayLiteralExpression([
-                  ...(node.style ? [f.createSpreadElement(read(node.style))] : []),
-                  ...rules.map((rule) =>
-                    f.createSpreadElement(
-                      f.createParenthesizedExpression(
-                        f.createConditionalExpression(
-                          input(rule, 'when'),
-                          undefined,
-                          input(rule, 'style'),
-                          undefined,
-                          f.createArrayLiteralExpression()
-                        )
-                      )
-                    )
-                  ),
-                ]),
-              ]),
-              'tokens'
-            )
-          : read(node.style!);
-        attributes.push([
-          'className',
-          !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
-            ? f.createStringLiteral(style.value.values.join(' '))
-            : call(member(tokens, 'join'), [f.createStringLiteral(' ')]),
-        ]);
+        attributes.push(['className', lowerStyleRuleClassName(node.style, rules)]);
       }
       if (node === ir.view && publicAppearance)
         attributes.push([
@@ -5779,114 +4665,7 @@ function lowerLocalBody({
             f.createNumericLiteral(0)
           ),
         ]);
-      if (node === ir.view && !hasTriggerChild)
-        for (const { name, text, fn, mode } of rootA11yFacts(accessible, ir.behaviors)) {
-          let expr: ts.Expression;
-          if (!fn) {
-            expr = f.createStringLiteral(text!);
-          } else if (mode === 'bool') {
-            expr = f.createConditionalExpression(
-              read(fn),
-              undefined,
-              f.createStringLiteral('true'),
-              undefined,
-              f.createStringLiteral('false')
-            );
-          } else if (mode === 'nonempty-text') {
-            const v = id('v');
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    f.createBinaryExpression(
-                      v,
-                      ts.SyntaxKind.ExclamationEqualsEqualsToken,
-                      f.createStringLiteral('')
-                    ),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else if (mode === 'finite-number') {
-            const v = id('v');
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    call(member(id('Number'), 'isFinite'), [v]),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else if (mode === 'table-count' || mode === 'positive-int') {
-            const v = id('v');
-            const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
-            const positive = f.createBinaryExpression(
-              v,
-              ts.SyntaxKind.GreaterThanToken,
-              f.createNumericLiteral(0)
-            );
-            const inRange =
-              mode === 'table-count'
-                ? f.createParenthesizedExpression(
-                    f.createBinaryExpression(
-                      positive,
-                      ts.SyntaxKind.BarBarToken,
-                      f.createBinaryExpression(
-                        v,
-                        ts.SyntaxKind.EqualsEqualsEqualsToken,
-                        f.createPrefixUnaryExpression(
-                          ts.SyntaxKind.MinusToken,
-                          f.createNumericLiteral(1)
-                        )
-                      )
-                    )
-                  )
-                : positive;
-            expr = call(
-              f.createParenthesizedExpression(
-                f.createArrowFunction(
-                  undefined,
-                  undefined,
-                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
-                  undefined,
-                  undefined,
-                  f.createConditionalExpression(
-                    f.createBinaryExpression(isInt, ts.SyntaxKind.AmpersandAmpersandToken, inRange),
-                    undefined,
-                    v,
-                    undefined,
-                    id('undefined')
-                  )
-                )
-              ),
-              [read(fn)]
-            );
-          } else {
-            expr = read(fn);
-          }
-          attributes.push([name, expr]);
-        }
+      if (node === ir.view && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes());
       const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];

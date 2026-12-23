@@ -4,7 +4,7 @@ import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface ReturnedValuesProps {
     readonly onChanged?: (value: number) => void;
-    readonly appearance?: (projection: ReturnedValuesProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ReturnedValuesProjection) => CSSProperties;
     readonly ref?: Ref<ReturnedValuesHandle>;
 }
 type Data0 = {
@@ -105,7 +105,7 @@ const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((_p
         echo: echo,
         idle: idle
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "ReturnedValues.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
             current: count
         }))
     }, "ready"));

@@ -79,7 +79,7 @@ type BaseToggleView = {
 class BaseToggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "puiTriggerParent", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -112,12 +112,12 @@ class BaseToggle extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -133,7 +133,7 @@ class BaseToggle extends HTMLElement {
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
-        appearance: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
@@ -163,10 +163,10 @@ class BaseToggle extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -436,7 +436,7 @@ class BaseToggle extends HTMLElement {
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseToggle.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,

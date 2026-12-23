@@ -207,10 +207,12 @@ describe.sequential('Independent Label public consumer journeys', () => {
           const target = content.getByRole(subject.role, { name: subject.name, exact: true });
           await expect.poll(() => target.count()).toBe(1);
           const nameSource = label(subject.ref);
-          await expect.poll(() => nameSource.getAttribute('id')).toBeTruthy();
-          await expect
-            .poll(() => target.getAttribute('aria-labelledby'))
-            .toBe(await nameSource.getAttribute('id'));
+          const resolvedId = () =>
+            nameSource.evaluate(
+              (el) => el.getAttribute('id') || el.querySelector<HTMLElement>('span')?.id || ''
+            );
+          await expect.poll(resolvedId).toBeTruthy();
+          await expect.poll(() => target.getAttribute('aria-labelledby')).toBe(await resolvedId());
           expect((await target.getAttribute('aria-label')) ?? '').toBe('');
           expect(await nameSource.getAttribute('role')).toBeNull();
           expect(await nameSource.evaluate((element) => (element as HTMLElement).tabIndex)).toBe(

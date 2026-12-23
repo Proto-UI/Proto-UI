@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import TransitionDemoStyles from '@/components/PrototypePreviewer/TransitionDemoStyles.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <TransitionDemoStyles />
 
@@ -49,6 +51,15 @@ Control presence via the `open` prop: toggling `open` to `true` runs `entering â
 Available in `0.3.0` and later releases (CLI target: `base-transition`).
 
 ## Usage
+
+Switch between Web Components, React, Vue 3, and Vue 2 target tabs below to compare how the shared Proto prototype source maps to each target file via CLI/Adapters. Click mapping steps or part-source chips to jump straight to the displayed file; GPUI, Qt, and Flutter tabs state their current support status honestly.
+
+<CodeExample
+  usage={getPrototypeUsage('base/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Transition prototype-to-target code mapping"
+/>
 
 ### State machine and view lifecycle
 

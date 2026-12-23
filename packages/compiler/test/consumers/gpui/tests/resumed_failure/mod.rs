@@ -69,7 +69,7 @@ struct ObservedReader {
 
 fn open_reader(cx: &mut TestAppContext, scope: &ContextScope) -> ObservedReader {
     let reader = cx.update(|app| FailureReader::mount(FailureReaderProps::default(), scope, app)).unwrap();
-    reader.update(cx, |reader, cx| reader.set_appearance(|_, style| {
+    reader.update(cx, |reader, cx| reader.set_style_projection(|_, style| {
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));

@@ -2,7 +2,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface CaseLabelProps {
-    readonly appearance?: (projection: CaseLabelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CaseLabelProjection) => CSSProperties;
     readonly ref?: Ref<CaseLabelHandle>;
 }
 function matches(): boolean {
@@ -30,7 +30,7 @@ const CaseLabel = forwardRef<CaseLabelHandle, CaseLabelProps>((_props, ref) => {
             return matches();
         }
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "CaseLabel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "CaseLabel.styleProjection")?.(Object.freeze({
             value: "\u00E9i\u0307\uFB01\uFF41",
             matches: matches()
         }))

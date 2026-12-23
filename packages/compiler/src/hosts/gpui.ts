@@ -4,8 +4,8 @@
  * scoped lifecycle and keyed child composition remain in this owner shell.
  * Behaviors arrive already lowered. */
 import {
-  capabilityOf,
   type EventConnection,
+  hasSlot,
   viewNodes,
   type InputBinding,
   type HtmlView,
@@ -50,7 +50,6 @@ import {
 import { svgAttributeName } from '../capabilities.ts';
 import { rustName } from '../emit/rust-names.ts';
 import {
-  applyGpuiAccessible,
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
@@ -60,6 +59,9 @@ import {
   gpuiClosure as closure,
   gpuiDisabledFn,
   gpuiElementRole,
+  captureFields,
+  captureInits,
+  gpuiCaptures,
   gpuiEntityStorage,
   gpuiGeometryInitStmts,
   gpuiNamedByContent,
@@ -68,7 +70,16 @@ import {
   gpuiStorage,
   resolveGpuiCapabilities,
   wrapGpuiElement,
+  type HostCapture,
 } from './gpui-bindings.ts';
+import {
+  controlLabelField,
+  controlLabelInit,
+  controlLabelMethods,
+  focusTarget,
+  presentControlLabel,
+  presentsLabel,
+} from './gpui-control-label.ts';
 
 const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
@@ -369,10 +380,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
     kind: 'dyn',
     bounds: [fnBound([{ kind: 'ref', to: projection }, sty])],
   };
+  const captures = gpuiCaptures(body, appearance.bounds);
   const caps = resolveGpuiCapabilities(body, b.info);
   const focus = caps.focus;
   const hasGeometry = Boolean(caps.geometry);
-  const storage = scoped ? undefined : gpuiEntityStorage(b, appearance, caps);
+  const storage = scoped ? undefined : gpuiEntityStorage(b, captures, caps);
   const self = rPath('self');
   const items: Item[] = [];
   // A serialized body runs every entry and input publication behind one queue.
@@ -405,6 +417,48 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const cleanup = b.unmounted.length > 0;
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has unmounted hooks outside a publication queue.`);
+  const releaseCaptures = (app: Expr): Stmt[] =>
+    captures.map(({ name }) =>
+      stmt(rCall('p::replace_opt', [app, mutBorrow(rField(self, name)), rPath('None')]))
+    );
+  /** `observe` registers the release observer with the first capture, when mounting did not. */
+  const captureSetters = (guard: (capture: HostCapture) => Stmt[], observe: boolean): Item[] =>
+    captures.map((capture) => {
+      const { name, param: value, bounds } = capture;
+      return pubFn(
+        `set_${name}`,
+        [
+          selfRef(true),
+          param(value, { kind: 'impl', bounds: [...bounds, lt('static')] }),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            ...guard(capture),
+            ...(observe
+              ? [
+                  stmt({
+                    kind: 'if',
+                    cond: captures
+                      .map(({ name: held }): Expr => rMethod(rField(self, held), 'is_none'))
+                      .reduce((left, right) => ({ kind: 'binary', op: '&&', left, right })),
+                    then: { stmts: [stmt(rCall('Self::__pui_observe_release', [cx]))] },
+                  }),
+                ]
+              : []),
+            stmt(
+              rCall('p::replace_opt', [
+                cx,
+                mutBorrow(rField(self, name)),
+                rCall('Some', [rCall('Box::new', [rPath(value)])]),
+              ])
+            ),
+            notify,
+          ],
+        }
+      );
+    });
   const inactive = (on: Expr = self): Expr =>
     cleanup
       ? { kind: 'binary', op: '||', left: rField(on, 'retired'), right: rField(on, 'ending') }
@@ -608,7 +662,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const fields = scoped
     ? [
         { name: 'props', type: hasFallback ? resolvedPropsType : rType(`${N}Props`) },
-        { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+        ...captureFields(captures),
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
         ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
@@ -624,6 +678,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ]
           : []),
         ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+        ...(caps.controlLabel ? [controlLabelField] : []),
         ...(hasGeometry
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
@@ -932,7 +987,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         path: path('Self'),
         fields: [
           { name: 'props' },
-          { name: 'appearance', value: rPath('None') },
+          ...captureInits(captures),
           ...body.fields.map((_, i) => ({ name: `field_${i}` })),
           ...b.observerFields.map(({ name }) => ({ name })),
           ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
@@ -968,41 +1023,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ]),
         }
       ),
-      pubFn(
-        'set_appearance',
-        [
-          selfRef(true),
-          param('style', {
-            kind: 'impl',
-            bounds: [fnBound([{ kind: 'ref', to: projection }, sty]), lt('static')],
-          }),
-          param('cx', cxType),
-        ],
-        undefined,
-        {
-          stmts: [
-            // Release is observed from mount when cleanup or geometry needs it, otherwise once a host
-            // capture exists.
-            ...(cleanup || hasGeometry
-              ? []
-              : [
-                  stmt({
-                    kind: 'if',
-                    cond: rMethod(rField(self, 'appearance'), 'is_none'),
-                    then: { stmts: [observeRelease] },
-                  }),
-                ]),
-            stmt(
-              rCall('p::replace_opt', [
-                cx,
-                { kind: 'unary', op: '&mut', expr: rField(self, 'appearance') },
-                rCall('Some', [rCall('Box::new', [rPath('style')])]),
-              ])
-            ),
-            notify,
-          ],
-        }
-      ),
+      ...captureSetters(() => [], !(cleanup || hasGeometry)),
       pubFn('child_scope', [selfRef()], rType('ContextScope'), {
         stmts: [],
         tail: {
@@ -1078,13 +1099,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               ? [stmt(rMethod(rField(self, 'publication'), 'retire', [rPath('app')]))]
               : []),
             ...(hasGeometry ? [stmt(rMethod(rField(self, 'view_geometry'), 'dispose'))] : []),
-            stmt(
-              rCall('p::replace_opt', [
-                rPath('app'),
-                { kind: 'unary', op: '&mut', expr: rField(self, 'appearance') },
-                rPath('None'),
-              ])
-            ),
+            ...releaseCaptures(rPath('app')),
           ],
         }
       ),
@@ -1453,7 +1468,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         })
       ),
       stmt(rMethod(rField(self, 'scope'), 'withdraw', [app])),
-      stmt(rCall('p::replace_opt', [app, mutBorrow(rField(self, 'appearance')), rPath('None')])),
+      ...releaseCaptures(app),
     ];
     const mountClosure: Expr = {
       kind: 'closure',
@@ -1515,7 +1530,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 path: path('Self'),
                 fields: [
                   { name: 'props' },
-                  { name: 'appearance', value: rPath('None') },
+                  ...captureInits(captures),
                   ...body.fields.map((_, i) => ({ name: `field_${i}` })),
                   ...b.observerFields.map(({ name }) => ({ name })),
                   ...(queued
@@ -1530,6 +1545,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                       ]
                     : []),
                   ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
+                  ...(caps.controlLabel ? [controlLabelInit] : []),
                   ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                   { name: 'retired', value: rBool(false) },
@@ -1927,42 +1943,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
           tail: rMethod(app, 'new', [mountClosure]),
         }
       ),
-      pubFn(
-        'set_appearance',
-        [
-          selfRef(true),
-          param('style', { kind: 'impl', bounds: [...appearance.bounds, lt('static')] }),
-          param('cx', cxType),
+      ...captureSetters(
+        ({ param: value }) => [
+          stmt({
+            kind: 'if',
+            cond: inactive(self),
+            then: {
+              stmts: [stmt(rCall('p::release_after_update', [cx, rPath(value)])), returnStmt()],
+            },
+          }),
         ],
-        undefined,
-        {
-          stmts: [
-            stmt({
-              kind: 'if',
-              cond: inactive(self),
-              then: {
-                stmts: [stmt(rCall('p::release_after_update', [cx, rPath('style')])), returnStmt()],
-              },
-            }),
-            ...(!obsRel
-              ? [
-                  stmt({
-                    kind: 'if',
-                    cond: rMethod(rField(self, 'appearance'), 'is_none'),
-                    then: { stmts: [stmt(rCall('Self::__pui_observe_release', [cx]))] },
-                  }),
-                ]
-              : []),
-            stmt(
-              rCall('p::replace_opt', [
-                cx,
-                mutBorrow(rField(self, 'appearance')),
-                rCall('Some', [rCall('Box::new', [rPath('style')])]),
-              ])
-            ),
-            notify,
-          ],
-        }
+        !obsRel
       ),
       pubFn('child_scope', [selfRef()], rType('ContextScope'), {
         stmts: [],
@@ -2576,22 +2567,24 @@ function component(b: RustBody, mod: RustModule): Item[] {
               ],
               tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
             }),
-            pubFn(
-              'with_appearance',
-              [
-                { kind: 'self', mut: true },
-                param('s', { kind: 'impl', bounds: [...appearance.bounds, lt('static')] } as Type),
-              ],
-              rType('Self'),
-              {
-                stmts: [
-                  assign(
-                    rField(self, 'appearance'),
-                    rCall('Some', [rCall('Box::new', [rPath('s')])])
-                  ),
+            ...captures.map(({ name, bounds }) =>
+              pubFn(
+                `with_${name}`,
+                [
+                  { kind: 'self', mut: true },
+                  param(name[0]!, { kind: 'impl', bounds: [...bounds, lt('static')] }),
                 ],
-                tail: self,
-              }
+                rType('Self'),
+                {
+                  stmts: [
+                    assign(
+                      rField(self, name),
+                      rCall('Some', [rCall('Box::new', [rPath(name[0]!)])])
+                    ),
+                  ],
+                  tail: self,
+                }
+              )
             ),
           ]),
       projectionFn
@@ -3195,6 +3188,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const namedByContent = gpuiNamedByContent(root, role, caps);
     const clicks = gpuiClicks(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
+    const controlLabel = root ? caps.controlLabel : undefined;
+    const labelRoot = presentsLabel(controlLabel, button);
+    const singleText = namedByContent || inButton || labelRoot;
     const named = labels.length;
     const children = geometryView
       ? [{ multi: false, expr: svgElement(geometryView) }]
@@ -3213,6 +3209,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               ]),
             };
           }
+          if (child.kind === 'slot') return { multi: true, expr: content };
           if (child.kind === 'text') {
             const t = seq++;
             const name = `text_${t}`;
@@ -3221,7 +3218,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               pat: rIdent(name),
               init: rCall('Str::from', [b.value(child.value, 'self').e]),
             });
-            if (namedByContent || inButton) {
+            if (singleText) {
               labels.push(name);
               return { multi: false, expr: rPath(name) };
             }
@@ -3232,10 +3229,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
           }
           return {
             multi: false,
-            expr: { kind: 'block', block: element(child, false, namedByContent || inButton) },
+            expr: { kind: 'block', block: element(child, false, singleText) },
           };
         });
-    const label = namedByContent ? labels.slice(named) : [];
+    const ownText = labels.slice(named);
+    const label = namedByContent ? ownText : [];
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
@@ -3314,8 +3312,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         );
       return inputs;
     };
+    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped));
     if (!scoped) {
-      lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps));
       lines.push(
         ...bindGpuiElementEvents(
           b,
@@ -3331,83 +3329,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
       lines.push(...pointerInputs());
     } else {
-      lines.push(...applyGpuiAccessible(b, root, label, caps));
-      if (el.style) {
-        const resolveCall = (resolver: Expr): Stmt[] => [
-          { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
-          stmt({
-            kind: 'for',
-            pat: rIdent('t'),
-            iter: rMethod(rPath('tokens'), 'iter'),
-            body: {
-              stmts: [
-                stmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
-              ],
-            },
-          }),
-        ];
-        if (scoped) {
-          lines.push(
-            stmt({
-              kind: 'if',
-              cond: {
-                kind: 'let',
-                pat: somePat(rIdent('r')),
-                expr: rBorrow(rField(rField(self, 'scope'), 'resolve_token')),
-              },
-              then: { stmts: resolveCall(rPath('r')) },
-            })
-          );
-        } else {
-          lines.push(...resolveCall(rField(self, 'resolve_token')));
-        }
-      }
-      const position = root ? capabilityOf(body.capabilities, 'positioning') : undefined;
-      if (position) {
-        lines.push(setNode(rMethod(node, 'absolute')));
-        for (const [input, side] of [
-          ['x', 'left'],
-          ['y', 'top'],
-        ] as const) {
-          const fnId = position.inputs.find((p) => p.name === input)?.fn;
-          if (fnId)
-            lines.push(
-              setNode(
-                rMethod(node, side, [
-                  rCall('g::px', [
-                    { kind: 'cast', expr: b.value(fnId, 'self').e, to: rType('f32') },
-                  ]),
-                ])
-              )
-            );
-        }
-      }
-      if (root && focus)
-        lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
-      if (root)
-        lines.push(
-          stmt({
-            kind: 'if',
-            cond: {
-              kind: 'let',
-              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-              expr: rBorrow(rField(self, 'appearance')),
-            },
-            then: {
-              stmts: [
-                stmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
-              ],
-            },
-          })
-        );
-      if (el.tabIndex)
-        lines.push(
-          setNode(
-            rMethod(node, 'tab_index', [
-              { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
-            ])
-          )
-        );
       // A button is focusable and commits on click unless its disabled value holds, which the
       // listener reads again from the view it is delivered to.
       const inputs: Stmt[] = [];
@@ -3460,10 +3381,43 @@ function component(b: RustBody, mod: RustModule): Item[] {
           );
       } else lines.push(...inputs);
     }
-    if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    const associationGuard = [
+      ...(scoped ? [inactive(rPath('view'))] : []),
+      ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+    ];
+    const association =
+      controlLabel &&
+      presentControlLabel(
+        b,
+        controlLabel,
+        ownText,
+        labelRoot ? role : undefined,
+        controlLabel.activate
+          ? [
+              ...(associationGuard.length
+                ? [
+                    stmt({
+                      kind: 'if',
+                      cond: associationGuard.reduce((a, c) => ({
+                        kind: 'binary',
+                        op: '||',
+                        left: a,
+                        right: c,
+                      })),
+                      then: { stmts: [returnStmt()] },
+                    }),
+                  ]
+                : []),
+              ...(focus ? [focusTarget()] : []),
+              dispatchEntry(controlLabel.activate),
+            ]
+          : []
+      );
+    if (association) lines.push(...association.stmts);
     for (const child of children)
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
-    let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps);
+    let tail: Expr = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
     const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
     const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
     if (enters.length || leaves.length) {
@@ -3691,7 +3645,19 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
     }
   }
-  const root = element(body.view, true, false);
+  if (caps.controlLabel) methods.push(...controlLabelMethods(!scoped && !rooted));
+  const content = rMethod(rMethod(rField(self, 'content'), 'as_ref'), 'map', [
+    closure(['content'], rCall('content', [rPath('window'), cx])),
+  ]);
+  const root: Block =
+    body.view.kind === 'slot'
+      ? {
+          stmts: [],
+          tail: rMethod(content, 'unwrap_or_else', [
+            closure([], rMethod(rPath('g::Empty'), 'into_any_element')),
+          ]),
+        }
+      : element(body.view, true, false);
   const traits = [
     'InteractiveElement',
     'IntoElement',
@@ -3749,7 +3715,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
         'render',
         [
           selfRef(true),
-          param('_window', { kind: 'ref', mut: true, to: rType('g::Window') }),
+          param(hasSlot(body.view) ? 'window' : '_window', {
+            kind: 'ref',
+            mut: true,
+            to: rType('g::Window'),
+          }),
           param('cx', cxType),
         ],
         { kind: 'impl', bounds: [{ kind: 'path', path: path('g::IntoElement') }] },

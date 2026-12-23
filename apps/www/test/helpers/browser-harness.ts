@@ -948,16 +948,20 @@ async function waitForRuntimeAt(
       );
       if (surfaces.length !== 1) return false;
       const surface = surfaces[0]!;
+      const isProtoRoot = (el: Element) =>
+        el.hasAttribute('data-pui-root') || el.hasAttribute('data-projection-prototype');
       if (
         unavailable(surface) ||
-        !surface.hasAttribute('data-pui-root') ||
-        Array.from(content.querySelectorAll('[data-pui-root]')).some(
+        !isProtoRoot(surface) ||
+        Array.from(content.querySelectorAll('[data-pui-root],[data-projection-prototype]')).some(
           (element) => element !== surface && !surface.contains(element)
         )
       )
         return false;
       // RuntimeBox adds one reserved passive boundary; original demo counts stay exact.
-      const firstRoot = surface.querySelector<HTMLElement>('[data-pui-root]');
+      const firstRoot = surface.querySelector<HTMLElement>(
+        '[data-pui-root],[data-projection-prototype]'
+      );
       if (surface.querySelectorAll(selector).length !== count || !firstRoot) return false;
       const framework = firstRoot.tagName.startsWith('WC-')
         ? 'wc'

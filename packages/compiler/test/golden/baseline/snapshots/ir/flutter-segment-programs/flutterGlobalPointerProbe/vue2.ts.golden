@@ -28,7 +28,7 @@ const readFlutterGlobalPointerProbeOwner = (vm: object) => (vm as {
 const FlutterGlobalPointerProbe = Vue.extend({
     name: "FlutterGlobalPointerProbe",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: FlutterGlobalPointerProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -134,7 +134,7 @@ const FlutterGlobalPointerProbe = Vue.extend({
         Object.defineProperty($vm, FlutterGlobalPointerProbeKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
-                    style: readCallback($vm.appearance, "FlutterGlobalPointerProbe.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "FlutterGlobalPointerProbe.styleProjection")?.(Object.freeze({
                         count: count.value.value
                     }))
                 }, []),

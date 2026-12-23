@@ -6,6 +6,8 @@ description: '支持漫游焦点与跨宿主无障碍语义的单选组组件。
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于从一组互斥选项中选择单个值的无样式单选组组件，内置漫游焦点管理与完整的 `radiogroup` / `radio` 无障碍语义。
 
@@ -22,6 +24,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 已在 `0.3.0` 及后续版本中提供（CLI 目标为 `base-radio-group`）。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Radio Group 原型与目标代码映射"
+/>
 
 ### 组件结构
 

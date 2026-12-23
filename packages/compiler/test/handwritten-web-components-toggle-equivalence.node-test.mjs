@@ -88,7 +88,7 @@ const client = `
     const element = document.createElement(tags[name]);
     const appearances = [];
     const events = [];
-    element.appearance = (projection) => {
+    element.styleProjection = (projection) => {
       appearances.push({
         active: projection.active,
         disabled: projection.disabled,
@@ -339,10 +339,7 @@ const expectedUncontrolled = {
     {
       label: 'reconnected-activate',
       outcome: 'committed',
-      snapshot: snapshot(true, false, 'On', 8, [
-        ...uncontrolledEvents,
-        event(true, true, 'Off'),
-      ]),
+      snapshot: snapshot(true, false, 'On', 8, [...uncontrolledEvents, event(true, true, 'Off')]),
     },
   ],
   released,
@@ -401,10 +398,7 @@ const expectedControlled = {
     {
       label: 'reconnected-activate',
       outcome: 'committed',
-      snapshot: snapshot(false, false, 'Off', 5, [
-        ...controlledEvents,
-        event(true, false, 'Off'),
-      ]),
+      snapshot: snapshot(false, false, 'Off', 5, [...controlledEvents, event(true, false, 'Off')]),
     },
   ],
   released,
@@ -421,11 +415,14 @@ test('Web Components generated controlled Toggle matches an independent handwrit
   const native = emitWebComponents(result.component);
   typecheckNativeModule(native, 'web-components');
   assert.match(native, /class ControlledToggle extends HTMLElement/);
-  assert.doesNotMatch(handwrittenSource, /@proto\.ui\/|LiveInputs|dispatchAction|observeNativeAction/);
+  assert.doesNotMatch(
+    handwrittenSource,
+    /@proto\.ui\/|LiveInputs|dispatchAction|observeNativeAction/
+  );
 
   const doubledSource = handwrittenSource.replace(
-    'const style = input.appearance?.(state);',
-    'const style = (input.appearance?.(state), input.appearance?.(state));'
+    'const style = input.styleProjection?.(state);',
+    'const style = (input.styleProjection?.(state), input.styleProjection?.(state));'
   );
   assert.notEqual(doubledSource, handwrittenSource, 'doubled projection mutation applies');
   const unguardedSource = handwrittenSource.replace(

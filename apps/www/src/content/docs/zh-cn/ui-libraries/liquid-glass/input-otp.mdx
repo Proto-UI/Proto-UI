@@ -6,6 +6,8 @@ description: '单输入框驱动、遵循内容层同心圆角与高可读性规
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除、IME 组合输入与 `one-time-code` 自动填充。遵循内容层不叠玻璃（no glass-on-glass）原则，输入框与槽位采用高对比度次级表面、细腻内描边高光与同心圆角，并保持禁用态的可读不透明回退。
 
@@ -23,33 +25,16 @@ Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassInputOtpRoot,
-  LiquidGlassInputOtpInput,
-  LiquidGlassInputOtpSlot,
-  LiquidGlassInputOtpSeparator,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function LiquidGlassVerificationCode() {
-  return (
-    <LiquidGlassInputOtpRoot length={6}>
-      <LiquidGlassInputOtpInput placeholder="123456" />
-      <div className="inline-flex items-center gap-1.5">
-        <LiquidGlassInputOtpSlot index={0} />
-        <LiquidGlassInputOtpSlot index={1} />
-        <LiquidGlassInputOtpSlot index={2} />
-      </div>
-      <LiquidGlassInputOtpSeparator>–</LiquidGlassInputOtpSeparator>
-      <div className="inline-flex items-center gap-1.5">
-        <LiquidGlassInputOtpSlot index={3} />
-        <LiquidGlassInputOtpSlot index={4} />
-        <LiquidGlassInputOtpSlot index={5} />
-      </div>
-    </LiquidGlassInputOtpRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/input-otp')}
+  layout="browser"
+  initialHost="wc"
+  label="Input OTP 原型与目标代码映射"
+/>
 
 - **内容层层次与同心圆角**：槽位与单行输入框作为表单内容表面保持光学中性，不在浮层玻璃卡片上二次叠加玻璃材质；内层槽位采用 `rounded-xl` 与外层 `rounded-2xl` 容器形成同心圆角关系，并在聚焦时抬升阴影与焦点环。
 - **单输入框与光标高亮**：所有编辑均在同一个可访问的 `Input` 中完成；`Slot` 为 `aria-hidden` 被动展示格，聚焦且可编辑时随真实光标与选区位置高亮。

@@ -408,7 +408,7 @@ mod __pui_generated {
 
     pub struct CompositeProbe {
         props: CompositeProbeProps,
-        appearance: Option<Box<dyn Fn(&CompositeProbeProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&CompositeProbeProjection, &mut Sty)>>,
         field_0: CompositeProbeData5,
         field_1: CompositeProbeData8,
         publication: p::PublicationQueue<CompositeProbeCommand>,
@@ -444,18 +444,18 @@ mod __pui_generated {
             let field_1 = Self::__pui_fn_1();
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 field_1,
                 publication: p::PublicationQueue::new(),
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&CompositeProbeProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -759,7 +759,7 @@ mod __pui_generated {
                 self.props.leftNum,
             ));
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

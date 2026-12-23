@@ -12,14 +12,28 @@ Core package for defining prototypes, handles, template primitives, and protocol
 
 ## Install
 
+<!-- proto-ui-release-status:start -->
+
+> **Unpublished release preparation:** `0.4.0-alpha.0` has not been published. The command below is an example for use after publication; it is not currently an installable version.
+
+<!-- proto-ui-release-status:end -->
+
 ```bash
-npm install @proto.ui/core@0.3.0
+npm install @proto.ui/core@0.4.0-alpha.0
 ```
 
 ## Internal Structure
 
 - `src/a11y.ts`
 - `src/anatomy.ts`
+- `src/authoring-bindings.ts`
+- `src/authoring-capabilities.ts`
+- `src/authoring-constraints.ts`
+- `src/authoring-contract.ts`
+- `src/authoring-input.ts`
+- `src/authoring-publication.ts`
+- `src/authoring-task.ts`
+- `src/authoring-types.ts`
 - `src/authoring.ts`
 - `src/axis-input.ts`
 - `src/boundary.ts`
@@ -54,7 +68,10 @@ npm install @proto.ui/core@0.3.0
 - `src/shader-presentation.ts`
 - `src/spec/`
 - `src/state.ts`
+- `src/target-ids.ts`
+- `src/targets.ts`
 - `src/text-control.ts`
+- `src/value-equality.ts`
 
 ## Related Internal Packages
 

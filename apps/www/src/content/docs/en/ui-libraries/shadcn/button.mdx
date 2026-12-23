@@ -6,8 +6,10 @@ description: 'A Shadcn-styled button with variants, full size scale, and style p
 
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
+import CodeExample from '@/components/CodeExample.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Shadcn Button inherits activation, keyboard handling, focus, and disabled semantics from Base Button while adding six variants, a complete size scale, and selectable style profiles. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -35,15 +37,16 @@ Replace `wc` with `react` or `vue` to generate the facade for your target framew
 
 ## Usage
 
-Import the generated `proto-ui-style.css` once at your application entry point, then render the button:
+Every target tab follows the same chain: `button.proto.ts` prototype source → `CLI add` with the target Adapter → the generated local facade `proto-ui/components/<host>` → your application files. On stable `0.3.0`, that local facade executes the prototype through its Adapter (React, Vue 3, Vue 2, or Web Components) at runtime rather than copying prototype source into your app. The Compiler's static compilation targets lower `.proto.ts` directly to target code; online recompilation to arbitrary languages is future work once the compiler matures.
 
-```tsx
-import { ShadcnButton } from '../proto-ui/components/react';
+Switch targets below, then pick a file in the file list or a file step in the mapping chain; hover or click concept terms for summary cards. Import the generated `src/styles/proto-ui-style.css` once at your application entry point (`./styles/proto-ui-style.css` relative to `src/`), then render the button.
 
-export function Example() {
-  return <ShadcnButton variant="outline">Button</ShadcnButton>;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/button')}
+  layout="browser"
+  initialHost="wc"
+  label="Button prototype-to-target code mapping"
+/>
 
 - **Keyboard & accessibility**: Inherited from [Base Button](../../base/button/), supporting `Enter` and `Space` activation, focus-visible rings, and disabled suppression. For icon-only buttons, include a visually hidden label (`sr-only`) so assistive technology announces a clear name.
 - **Cursor**: Following Tailwind v4's convention, buttons do not force `cursor: pointer` by default. To opt into pointer cursors across enabled buttons, add the following rule to your global stylesheet:

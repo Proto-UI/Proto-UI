@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -38,43 +40,16 @@ import {
 
 ## Usage
 
-```html
-<div class="w-full overflow-x-auto">
-  <liquid-glass-table-root>
-    <liquid-glass-table-caption>A list of your recent invoices.</liquid-glass-table-caption>
-    <liquid-glass-table-row section="header" last-in-section>
-      <liquid-glass-table-header-cell
-        header-key="invoice"
-        header-kind="column"
-        style="width: 100px"
-      >
-        Invoice
-      </liquid-glass-table-header-cell>
-      <liquid-glass-table-header-cell header-key="status" header-kind="column"
-        >Status</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-header-cell header-key="method" header-kind="column"
-        >Method</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-header-cell
-        header-key="amount"
-        header-kind="column"
-        style="text-align: end"
-      >
-        Amount
-      </liquid-glass-table-header-cell>
-    </liquid-glass-table-row>
-    <liquid-glass-table-row section="body" last-in-section>
-      <liquid-glass-table-header-cell header-key="inv001" header-kind="row"
-        >INV001</liquid-glass-table-header-cell
-      >
-      <liquid-glass-table-cell>Paid</liquid-glass-table-cell>
-      <liquid-glass-table-cell>Credit Card</liquid-glass-table-cell>
-      <liquid-glass-table-cell style="text-align: end">$250.00</liquid-glass-table-cell>
-    </liquid-glass-table-row>
-  </liquid-glass-table-root>
-</div>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table prototype-to-target code mapping"
+/>
 
 ### Content Layer & Material Hierarchy
 

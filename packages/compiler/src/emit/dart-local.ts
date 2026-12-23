@@ -45,6 +45,7 @@ const OPERATIONS = new Set(['text.contains', 'clock.now']);
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'boundary',
+  'control-label',
   'focus',
   'focusScope',
   'image-view',
@@ -54,6 +55,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'scroll',
   'style-rule',
   'text-control',
+  'trigger',
 ]);
 const LOCAL_PRESS_EVENTS = new Set(['press.commit', 'press.start', 'press.end', 'press.cancel']);
 const POINTER_EVENTS = new Set([
@@ -64,13 +66,14 @@ const POINTER_EVENTS = new Set([
   'pointer.enter',
   'pointer.leave',
 ]);
-const GLOBAL_POINTER_EVENTS = new Set([
+const KEY_EVENTS = new Set(['key.down', 'key.up']);
+export const FLUTTER_GLOBAL_EVENTS: ReadonlySet<string> = new Set([
   'pointer.down',
   'pointer.move',
   'pointer.up',
   'pointer.cancel',
+  ...KEY_EVENTS,
 ]);
-const KEY_EVENTS = new Set(['key.down', 'key.up']);
 
 /** Whether a unit is inside the native Dart cohort; decided from structure and facts only. */
 export function supportsDartModule(unit: LoweredUnit): boolean {
@@ -88,14 +91,11 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
       body.behaviors.find((fn) => fn.binding.id === id)?.params.length ?? 0;
     const paramsOf = (id: string) => paramCountOf(id) > 0;
     const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
+      if (c.scope && !FLUTTER_GLOBAL_EVENTS.has(c.event)) return false;
+      if (KEY_EVENTS.has(c.event))
+        return (!c.response || Boolean(c.scope)) && paramCountOf(c.fn) <= (c.payload ? 1 : 0);
       if (c.response) return false;
-      if (c.scope) {
-        if (c.scope !== 'global' || !GLOBAL_POINTER_EVENTS.has(c.event)) return false;
-        return paramCountOf(c.fn) === (c.payload ? 1 : 0);
-      }
-      if (LOCAL_PRESS_EVENTS.has(c.event) || KEY_EVENTS.has(c.event)) {
-        return !c.payload && !paramsOf(c.fn);
-      }
+      if (LOCAL_PRESS_EVENTS.has(c.event)) return !c.payload && !paramsOf(c.fn);
       if (POINTER_EVENTS.has(c.event)) {
         return paramCountOf(c.fn) === (c.payload ? 1 : 0);
       }
@@ -223,9 +223,9 @@ export interface DartBody {
   literal(lit: LiteralValue): Expr;
   numberInvalid(val: Expr, spec: NumberConstraints): Expr;
   numberListInvalid(list: Expr, spec: NumberListConstraints): Expr;
-  /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
+  /** A behavior's current value: a nullary leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
-  value(fn: string, self?: Expr): Expr;
+  value(fn: string, self?: Expr, args?: Expr[]): Expr;
   /** Call an internal nullary action (lifecycle hook or observer), marking it for emission. */
   actionCall(fn: string): Expr;
   /** Private State field name for a declared field ID. */
@@ -370,7 +370,7 @@ export function lowerDartBody(
     if (lit.kind === 'unit') return { kind: 'null' };
     if (lit.kind === 'bool') return { kind: 'bool', value: lit.value };
     if (lit.kind === 'text') return { kind: 'string', value: lit.value };
-    if (lit.kind === 'tokens') return strings(lit.values);
+    if (lit.kind === 'tokens' || lit.kind === 'texts') return strings(lit.values);
     if (lit.kind === 'numbers')
       return {
         kind: 'list',
@@ -552,6 +552,10 @@ export function lowerDartBody(
       case 'lit':
         if (e.value.kind === 'numbers') {
           const idx = unit.ir.types.findIndex((dt) => dt.kind === 'number-list');
+          return idx >= 0 ? `data:${idx}` : undefined;
+        }
+        if (e.value.kind === 'texts') {
+          const idx = unit.ir.types.findIndex((dt) => dt.kind === 'text-list');
           return idx >= 0 ? `data:${idx}` : undefined;
         }
         return e.value.kind;
@@ -1543,10 +1547,10 @@ export function lowerDartBody(
     literal,
     numberInvalid: dartNumberInvalid,
     numberListInvalid: dartNumberListInvalid,
-    value: (fn, receiver) => {
+    value: (fn, receiver, args = []) => {
       self = receiver;
       try {
-        return invoke(fn, [], undefined);
+        return invoke(fn, args, undefined);
       } finally {
         self = undefined;
       }

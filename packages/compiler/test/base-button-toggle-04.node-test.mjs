@@ -2,20 +2,19 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { dispatchPointer, dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -121,36 +120,6 @@ function produceVirtual(entryName, source, publicName, { expectProduced = true }
     return result.component;
   }
   return result;
-}
-
-function assertGpuiFailsClosed(component, expectedPattern) {
-  assert.throws(
-    () => emitGpui(component),
-    (err) => {
-      assert.ok(err instanceof ComponentIRDiagnostic, `Expected ComponentIRDiagnostic, got ${err}`);
-      assert.equal(err.code, 'host-lowering');
-      assert.equal(err.category, 'backend-missing');
-      assert.match(err.message, expectedPattern);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 let wcSeed = 0;
@@ -294,109 +263,6 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
     },
   };
 }
-
-function dispatchPointer(el, type, extra = {}) {
-  const Ctor = window.PointerEvent ?? window.MouseEvent;
-  el.dispatchEvent(
-    new Ctor(type, {
-      bubbles: type !== 'pointerenter' && type !== 'pointerleave',
-      cancelable: true,
-      button: 0,
-      pointerId: 1,
-      isPrimary: true,
-      clientX: 1,
-      clientY: 1,
-      ...extra,
-    })
-  );
-}
-
-function dispatchPressCommit(el) {
-  dispatchPointer(el, 'pointerdown');
-  dispatchPointer(el, 'pointerup');
-  el.dispatchEvent(
-    new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-      clientX: 1,
-      clientY: 1,
-      button: 0,
-    })
-  );
-}
-
-test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck on all 4 Web targets and fail closed on GPUI', () => {
-  const baseButtonIR = produceFile(buttonEntry, 'BaseButton');
-  const baseToggleIR = produceFile(toggleEntry, 'BaseToggle');
-
-  const asButtonConsumerIR = produceVirtual(
-    '__verify_as_button.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asButton } from './button/button.proto.ts';
-      export default definePrototype({
-        name: 'verify-as-button-consumer',
-        setup() {
-          asButton();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'AsButtonConsumer'
-  );
-
-  const asToggleConsumerIR = produceVirtual(
-    '__verify_as_toggle.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asToggle } from './toggle/toggle.proto.ts';
-      export default definePrototype({
-        name: 'verify-as-toggle-consumer',
-        setup() {
-          asToggle();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'AsToggleConsumer'
-  );
-
-  const focusRetainedConsumerIR = produceVirtual(
-    '__verify_focus_retained.proto.ts',
-    `
-      import { definePrototype } from '@proto.ui/core/authoring';
-      import { asButton } from './button/button.proto.ts';
-      import { asFocusRetainedVisibility } from './button/focus-retained-visibility.proto.ts';
-      export default definePrototype({
-        name: 'verify-focus-retained-consumer',
-        setup() {
-          asButton();
-          asFocusRetainedVisibility();
-          return (r) => r.el('div', {}, [r.slot()]);
-        },
-      });
-    `,
-    'FocusRetainedConsumer'
-  );
-
-  const allIRs = [
-    baseButtonIR,
-    baseToggleIR,
-    asButtonConsumerIR,
-    asToggleConsumerIR,
-    focusRetainedConsumerIR,
-  ];
-
-  for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-    const modules = allIRs.map((ir) => emit(ir));
-    typecheckNativeModule(modules, target);
-  }
-
-  for (const ir of allIRs) {
-    assertGpuiFailsClosed(ir, /gpui does not implement/);
-  }
-});
 
 test('PU-1 Slice 1: real BaseButton executes natively across React, Vue 3, Vue 2, and Web Components', async () => {
   const ir = produceFile(buttonEntry, 'BaseButton');
@@ -588,6 +454,8 @@ test('PU-1 Slice 1: asFocusRetainedVisibility retains visibility while focused a
     `,
     'FocusRetainedButton'
   );
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    typecheckNativeModule(emit(ir), target);
   const code = emitReact(ir);
   const mounted = await mountCompiled(
     'react',

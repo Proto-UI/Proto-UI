@@ -1,0 +1,28 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Label extends StatefulWidget {
+  const Label({super.key, this.instanceAssociations});
+
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<Label> createState() => LabelState();
+}
+
+class LabelState extends State<Label> {
+  @override
+  Widget build(BuildContext context) {
+    return ProtoControlLabel(
+      controlLabel: widget.instanceAssociations?.controlLabel,
+      naming: true,
+      text: 'Enable alerts',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: widget.instanceAssociations?.controlLabel?.activate,
+        child: Text('Enable alerts'),
+      ),
+    );
+  }
+}

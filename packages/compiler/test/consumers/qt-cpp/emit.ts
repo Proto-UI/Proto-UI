@@ -108,6 +108,7 @@ function cppLiteral(value: LiteralValue): string {
     case 'text':
       return qstr(value.value);
     case 'tokens':
+    case 'texts':
       return `QStringList{${value.values.map(qstr).join(', ')}}`;
     case 'numbers':
       return `QList<double>{${value.values.map(cppNumber).join(', ')}}`;

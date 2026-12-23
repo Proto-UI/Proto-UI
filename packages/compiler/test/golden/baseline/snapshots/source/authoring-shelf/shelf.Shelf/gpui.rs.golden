@@ -87,7 +87,7 @@ mod __pui_generated {
 
     pub struct Shelf {
         props: ShelfProps,
-        appearance: Option<Box<dyn Fn(&ShelfProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&ShelfProjection, &mut Sty)>>,
         field_0: bool,
         publication: p::PublicationQueue<ShelfCommand>,
         scope: ContextScope,
@@ -119,7 +119,7 @@ mod __pui_generated {
                 ch.update(app, |o, c| o.__pui_retire(c));
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -145,7 +145,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
@@ -158,7 +158,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&ShelfProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -167,7 +167,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -378,7 +378,7 @@ mod __pui_generated {
             let text_3 = Str::from("|");
             let mut node = g::div().id(("Shelf", cx.entity_id())).role(g::Role::Button);
             node = node.aria_label(text_3.clone());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);
@@ -437,7 +437,7 @@ mod __pui_generated {
 
     pub struct Tally {
         props: TallyProps,
-        appearance: Option<Box<dyn Fn(&TallyProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&TallyProjection, &mut Sty)>>,
         field_0: bool,
         scope: ContextScope,
         retired: bool,
@@ -454,7 +454,7 @@ mod __pui_generated {
                 return;
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -479,7 +479,7 @@ mod __pui_generated {
                 let field_0 = false;
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     scope: scope.clone(),
                     retired: false,
@@ -488,7 +488,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&TallyProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -497,10 +497,10 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            if self.appearance.is_none() {
+            if self.style_projection.is_none() {
                 Self::__pui_observe_release(cx);
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -607,7 +607,7 @@ mod __pui_generated {
             let text_2 = Str::from(Self::__pui_fn_4(self.field_0));
             let mut node = g::div().id(("Tally", cx.entity_id())).role(g::Role::Button);
             node = node.aria_label([text_1.as_str(), text_2.as_str()].concat());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);

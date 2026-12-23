@@ -68,6 +68,111 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base Surface and asSurfaceRoot used by closed-world compiler consumers; the component family is documented at ./surface (P-BASE-SURFACE).',
         },
+        './live-region/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base LiveRegion and asLiveRegionRoot used by closed-world compiler consumers; the component family is documented at ./live-region (P-BASE-LIVE-REGION).',
+        },
+        './text/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Text and asTextRoot used by closed-world compiler consumers; the component family is documented at ./text (P-BASE-TEXT).',
+        },
+        './label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Label and asLabelRoot used by closed-world compiler consumers; the component family is documented at ./label (P-BASE-LABEL).',
+        },
+        './separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Separator and asSeparatorRoot used by closed-world compiler consumers; the component family is documented at ./separator (P-BASE-SEPARATOR).',
+        },
+        './image/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Image and asImageRoot used by closed-world compiler consumers; the component family is documented at ./image (P-BASE-IMAGE).',
+        },
+        './scroll-area/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaRoot and asScrollAreaRoot used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
+        './scroll-area/scrollbar/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaScrollbar and asScrollAreaScrollbar used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
+        './scroll-area/thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ScrollAreaThumb and asScrollAreaThumb used by closed-world compiler consumers; the component family is documented at ./scroll-area (P-BASE-SCROLL-AREA).',
+        },
+        './async-region/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AsyncRegionRoot and asAsyncRegionRoot used by closed-world compiler consumers; the component family is documented at ./async-region (P-BASE-ASYNC-REGION).',
+        },
+        './async-region/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AsyncRegionRoot and asAsyncRegionRoot used by closed-world compiler consumers; the component family is documented at ./async-region (P-BASE-ASYNC-REGION).',
+        },
+        './switch/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SwitchRoot and asSwitchRoot used by closed-world compiler consumers; the component family is documented at ./switch (P-BASE-SWITCH).',
+        },
+        './switch/thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SwitchThumb and asSwitchThumb used by closed-world compiler consumers; the component family is documented at ./switch (P-BASE-SWITCH).',
+        },
+        './checkbox/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CheckboxIndicator and asCheckboxIndicator used by closed-world compiler consumers; the component family is documented at ./checkbox (P-BASE-CHECKBOX).',
+        },
+        './collapsible/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CollapsibleRoot and asCollapsibleRoot used by closed-world compiler consumers; the component family is documented at ./collapsible (P-BASE-COLLAPSIBLE).',
+        },
+        './collapsible/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CollapsibleTrigger and asCollapsibleTrigger used by closed-world compiler consumers; the component family is documented at ./collapsible (P-BASE-COLLAPSIBLE).',
+        },
+        './collapsible/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CollapsibleContent and asCollapsibleContent used by closed-world compiler consumers; the component family is documented at ./collapsible (P-BASE-COLLAPSIBLE).',
+        },
+        './tabs/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TabsRoot and asTabsRoot used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
+        './tabs/list/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TabsList and asTabsList used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
+        './tabs/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TabsTrigger and asTabsTrigger used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
+        './tabs/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TabsContent and asTabsContent used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
+        './tabs/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TabsIndicator and asTabsIndicator used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
       },
     },
     {

@@ -6,6 +6,8 @@ description: 'An unstyled hierarchical tree view with single selection, branch e
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled tree view for explicit hierarchical data, supporting single selection, branch expansion and collapse, direction-aware keyboard navigation, and automatically cleaned up ARIA relationships.
 
@@ -22,6 +24,17 @@ An unstyled tree view for explicit hierarchical data, supporting single selectio
 Available in `0.3.0` and later releases.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree prototype-to-target code mapping"
+/>
 
 Compose `Root`, `Item`, `Group`, and `Toggle`:
 

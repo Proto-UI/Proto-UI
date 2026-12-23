@@ -1,67 +1,54 @@
-import { createContextKey, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import type { BrutalistCardPartProps, BrutalistCardRootProps } from './types';
+import {
+  createContextKey,
+  tw,
+  type Definition,
+  type DerivedHandle,
+  type PropHandle,
+} from '@proto.ui/core/authoring';
 
-const BRUTALIST_CARD_DENSITY = createContextKey<{ size: 'default' | 'sm' }>(
-  'brutalist-card-density'
-);
+export type BrutalistCardSize = 'default' | 'sm';
 
-export function setupBrutalistCardRootVisual(def: DefHandle<BrutalistCardRootProps>) {
-  def.props.define({ size: { type: 'enum', options: ['default', 'sm'], empty: 'fallback' } });
-  def.props.setDefaults({ size: 'default' });
-  def.context.provide(BRUTALIST_CARD_DENSITY, { size: 'default' });
-  def.context.subscribe(BRUTALIST_CARD_DENSITY);
+const BRUTALIST_CARD_SIZES = ['default', 'sm'] as const;
 
-  const size = def.state.enum('brutalistCardResolvedSize', 'default', {
-    options: ['default', 'sm'],
+export const BRUTALIST_CARD_DENSITY = createContextKey<BrutalistCardSize>('brutalist-card-density');
+
+export function setupBrutalistCardRootVisual(def: Definition): {
+  readonly size: PropHandle<BrutalistCardSize>;
+} {
+  const props = def.props.define({
+    size: {
+      type: 'enum',
+      options: BRUTALIST_CARD_SIZES,
+      default: 'default',
+      empty: 'fallback',
+    },
   });
-
-  const sync = (run: RunHandle<BrutalistCardRootProps>) => {
-    const density = run.props.get().size ?? 'default';
-    size.set(density, 'reason: Brutalist Card density');
-    if (run.context.read(BRUTALIST_CARD_DENSITY).size !== density) {
-      run.context.update(BRUTALIST_CARD_DENSITY, { size: density });
-    }
-  };
-
-  def.props.watch(['size'], sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-
-  return { size };
+  def.context.provide(BRUTALIST_CARD_DENSITY, (read) => read.get(props.size));
+  return { size: props.size };
 }
 
-export function setupBrutalistCardPartVisual(def: DefHandle<BrutalistCardPartProps>) {
-  const size = def.state.enum('brutalistCardPartDensity', 'default', {
-    options: ['default', 'sm'],
+export function setupBrutalistCardPartVisual(def: Definition): {
+  readonly size: DerivedHandle<BrutalistCardSize>;
+} {
+  const inherited = def.context.consumeOptional(BRUTALIST_CARD_DENSITY);
+  const size = def.derive<BrutalistCardSize>('brutalistCardPartDensity', (read) => {
+    const density = read.get(inherited);
+    return density.kind === 'some' ? density.value : 'default';
   });
-
-  const sync = (run: RunHandle<BrutalistCardPartProps>) => {
-    size.set(
-      run.context.tryRead(BRUTALIST_CARD_DENSITY)?.size ?? 'default',
-      'reason: observe Brutalist Card density'
-    );
-  };
-
-  def.context.trySubscribe(BRUTALIST_CARD_DENSITY, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-
   return { size };
 }
 
 export function brutalistCardHorizontalPadding(
-  def: DefHandle<BrutalistCardPartProps>,
-  visual: ReturnType<typeof setupBrutalistCardPartVisual>
-) {
+  def: Definition,
+  visual: { readonly size: DerivedHandle<BrutalistCardSize> }
+): void {
   const { size } = visual;
   def.rule({
-    when: (w) => w.state(size).eq('default'),
-    intent: (i) => i.feedback.style.use(tw('px-6')),
+    when: (read) => read.get(size) === 'default',
+    style: tw('px-6'),
   });
   def.rule({
-    when: (w) => w.state(size).eq('sm'),
-    intent: (i) => i.feedback.style.use(tw('px-4')),
+    when: (read) => read.get(size) === 'sm',
+    style: tw('px-4'),
   });
 }

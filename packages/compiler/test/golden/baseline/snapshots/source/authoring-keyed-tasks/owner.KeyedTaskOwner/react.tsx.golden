@@ -15,7 +15,7 @@ export interface KeyedTaskOwnerProps {
 }
 export interface KeyedTaskItemProps {
     readonly id?: string;
-    readonly appearance?: (projection: KeyedTaskItemProjection) => CSSProperties;
+    readonly styleProjection?: (projection: KeyedTaskItemProjection) => CSSProperties;
     readonly ref?: Ref<KeyedTaskItemHandle>;
 }
 export type LoadItemResult = string;
@@ -99,7 +99,7 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
         }
     }), [$owner_2], createElement("span", {
         className: "keyed-task-item",
-        style: readCallback(props_2.appearance, "KeyedTaskItem.appearance")?.(Object.freeze({
+        style: readCallback(props_2.styleProjection, "KeyedTaskItem.styleProjection")?.(Object.freeze({
             initialZone: initialZone,
             answer: answer
         }))

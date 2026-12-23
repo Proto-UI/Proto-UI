@@ -1,8 +1,8 @@
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { localCounter } from './fixtures/backend-programs.ts';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -212,7 +212,7 @@ test('same-scope Web responses precede independent actions in both emitting path
       ]) {
         const ir = competingKeys(mode);
         if (target !== 'web-components')
-          assert.ok(supportsLocalModule(analyzeComponent(ir, target)), mode);
+          assert.ok(localModuleBlocker(analyzeComponent(ir, target)) === undefined, mode);
         modules[mode] = mode === 'legacy' ? (older[target] ?? emit)(ir) : emit(ir);
       }
       typecheckNativeModule(Object.values(modules), target);
@@ -276,7 +276,7 @@ test('R3 input count=1 isOne positive case uses the native entry on every web ta
     await t.test(target, async () => {
       const ir = competingKeys('isOne');
       assert.ok(
-        supportsLocalModule(analyzeComponent(ir, target)),
+        localModuleBlocker(analyzeComponent(ir, target)) === undefined,
         'isOne must use the native entry'
       );
       const module = emit(ir);
