@@ -67,6 +67,7 @@ import {
   gpuiHostFields,
   gpuiGeometryInitStmts,
   gpuiManagesFocus,
+  gpuiRootPresses,
   gpuiNamedByContent,
   gpuiNeedsStatefulId,
   gpuiPreferenceStmts,
@@ -3187,6 +3188,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const when = b.body.behaviors.find((fn) => fn.binding.id === connection.response!.when);
       const arg = inputs[i];
       const args = when && when.params.length > 0 && arg ? [arg] : [];
+      const read = factsRead(body, { ...connection, fn: connection.response.when });
+      const readsModifier = ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].some((k) => read.has(k));
       stmts.push(
         stmt({
           kind: 'if',
@@ -3194,7 +3197,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
           then: {
             stmts: [
               stmt(
-                rMethod(rPath(event === 'key.down' && global ? 'ev' : 'window'), 'prevent_default')
+                event === 'key.down' && global
+                  ? rMethod(
+                      rPath('ev'),
+                      gpuiRootPresses(body) && !readsModifier
+                        ? 'prevent_used_default'
+                        : 'prevent_default'
+                    )
+                  : rMethod(rPath('window'), 'prevent_default')
               ),
             ],
           },
@@ -3514,7 +3524,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (association) lines.push(...association.stmts);
     for (const child of children)
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
-    const plain = wrapGpuiElement(b, root, disabledFn, caps, association?.wrap);
+    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
@@ -3616,16 +3626,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
       tail = rCall('p::input_boundary::global_keys', [
         tail,
         focus ? rCall('Some', [rMethod(rField(self, 'focus_handle'), 'clone')]) : rPath('None'),
-        rBool(
-          clicks.length > 0 &&
-            !globalKeys.some(
-              ({ response, ...key }) =>
-                response &&
-                ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].some((fact) =>
-                  factsRead(b.body, { ...key, fn: response.when }).has(fact)
-                )
-            )
-        ),
         windowListener(
           'ev',
           rType('p::input_boundary::GlobalKeyEvent'),
