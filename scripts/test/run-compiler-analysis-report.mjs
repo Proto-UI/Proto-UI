@@ -21,13 +21,19 @@
 //   before native dlopen. Host runtime support is Linux only; real non-Linux runtime
 //   platforms fail closed with ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM
 //   rather than falling back to path-based reopen (TOCTOU).
-// // - With --test-isolation=none (keeping fd 3 and fd 4 bound in the test process),
+// - With --test-isolation=none (keeping fd 3 and fd 4 bound in the test process),
 //   this runner retains the child process's own stdout and stderr streams verbatim
 //   and separately per file.
-// - Every selected file runs to completion (no fail-fast skipping of siblings).
+// - Every selected file runs to completion for ordinary test failures (no
+//   fail-fast skipping of siblings). Per-file timeoutMs (default 300000 ms) kills
+//   a hung child's whole process group and fails that file with timedOut: true.
+//   Fatal runner-internal errors (e.g. log/persist failure) or SIGINT/SIGTERM/SIGHUP
+//   stop launching new files, terminate all active child process groups (SIGTERM
+//   grace then SIGKILL), await every child 'close' before closing entry/snapshot
+//   fds or removing addonDir, and never leave report.json at status "running".
 //   Runner exit status is 0 only when all selected files pass; it is 1 when any
-//   child fails (nonzero exit, signal, spawn/log error) or on invalid arguments or
-//   an empty selection.
+//   child fails or on invalid arguments/internal failure, and 128 + signal number
+//   (129 SIGHUP, 130 SIGINT, 143 SIGTERM) with report status "aborted" on signal.
 //
 // Options (also available via `corepack pnpm@10.32.1 test:compiler-analysis:report -- ...`):
 //   --only <path>       Run only this test file (repeatable). Must be an existing
@@ -42,19 +48,23 @@
 //                       to a fresh mkdtemp directory under the system temp dir.
 //   --concurrency <n>   Positive integer maximum concurrent child processes
 //                       (default 2). Retains --test-concurrency=2 in each child.
+//   --timeout-ms <ms>   Positive integer per-file timeout in ms (default 300000).
+//                       Timed-out child process groups are terminated and that
+//                       file fails with timedOut: true.
 //   -h, --help          Print this usage summary and exit 0.
 //   Bare '--' tokens are ignored (repository convention for pnpm's '--' separator).
 //
 // Report schema (`schemaVersion: 1`, at `<outputDir>/report.json`):
-//   kind, schemaVersion, status ("running"|"passed"|"failed"), passed (bool|null),
-//   exitCode (0|1|null while running), startedAt, finishedAt, durationMs,
+//   kind, schemaVersion, status ("running"|"passed"|"failed"|"aborted"),
+//   passed (bool|null), exitCode (0|1|128+signum|null while running), startedAt,
+//   finishedAt, durationMs,
 //   nodeVersion, executable, nodeArgs, removedEnvKeys, defaultGlob, repoRoot,
 //   outputDir, options,
 //   summary { selected, pending, running, completed, passed, failed }, results.
 // Each entry of `results` (stable sorted selection order):
 //   file, status ("pending"|"running"|"passed"|"failed"), passed (bool|null),
 //   startedAt, finishedAt (ISO-8601 strings or null), durationMs (int ms or null),
-//   exitCode (int|null), signal (string|null), error (string|null),
+//   exitCode (int|null), signal (string|null), timedOut (bool), error (string|null),
 //   stdoutPath, stderrPath, resultPath (POSIX paths relative to report.json's dir).
 // All JSON writes use same-directory temp write + atomic rename. report.json and
 // per-file JSON are written on initialization, on every child start/finish, and at
@@ -93,6 +103,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DEFAULT_GLOB = 'packages/compiler/test/*.node-test.mjs';
 export const DEFAULT_CONCURRENCY = 2;
+export const DEFAULT_TIMEOUT_MS = 300_000;
 export const REPORT_KIND = 'compiler-analysis-report';
 export const UNSUPPORTED_PLATFORM_CODE = 'ERR_COMPILER_ANALYSIS_REPORT_UNSUPPORTED_PLATFORM';
 
@@ -105,6 +116,8 @@ const NODE_TEST_ARGS = ['--test', '--test-concurrency=2'];
 // emits no standalone report on stdout and exits 0 even when tests fail.
 // Removing it restores the standalone test:compiler-analysis semantics.
 const REMOVED_ENV_KEYS = ['NODE_TEST_CONTEXT'];
+const SIGNAL_EXIT_CODES = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+const BOUNDED_SNAPSHOT_EXCLUDED_NAMES = new Set(['node_modules', '.git']);
 
 export function compilerTestChildEnv(env = process.env) {
   const childEnv = { ...env };
@@ -478,18 +491,39 @@ function cjsRequestBaseRel(parentRelDir, spec, isAbs) {
   return rel === '' ? '' : rel.split(path.sep).join('/');
 }
 
+let addonCopyCounter = 0;
 const addonCopyCache = new Map();
 function materializeAddonFromSnapshot(relKey) {
   if (addonCopyCache.has(relKey)) return addonCopyCache.get(relKey);
   const entry = getIndex().get(relKey);
   if (entry === undefined) throw new Error('Bound addon missing from snapshot: ' + relKey);
   const bytes = preadExact(cfg.snapshotFd, entry.offset, entry.length);
-  const hash = createHash('sha256').update(relKey, 'utf8').digest('hex').slice(0, 32);
+  const hash = createHash('sha256').update(bytes).digest('hex');
   fs.mkdirSync(cfg.addonDir, { recursive: true, mode: 0o700 });
-  const target = path.join(cfg.addonDir, hash, path.basename(relKey));
-  fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
-  fs.writeFileSync(target, bytes, { mode: 0o400 });
-  fs.chmodSync(target, 0o400);
+  fs.chmodSync(cfg.addonDir, 0o700);
+  const targetDir = path.join(cfg.addonDir, hash);
+  fs.mkdirSync(targetDir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(targetDir, 0o700);
+  const filename = path.basename(relKey);
+  const target = path.join(targetDir, filename);
+  addonCopyCounter += 1;
+  const tmp = path.join(
+    targetDir,
+    '.' + filename + '.tmp-' + process.pid + '-' + addonCopyCounter
+  );
+  try {
+    fs.writeFileSync(tmp, bytes, { mode: 0o400, flag: 'wx' });
+    fs.chmodSync(tmp, 0o400);
+    // Content-addressed path <hash>/<filename> holds immutable bytes for this
+    // snapshot. Writing a unique 0o400 temp file in a writable 0o700 directory and
+    // atomically renaming over target makes concurrent processes safe: readers
+    // never see partial bytes and no writer opens a 0o400 target for writing.
+    fs.renameSync(tmp, target);
+  } finally {
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {}
+  }
   addonCopyCache.set(relKey, target);
   return target;
 }
@@ -529,6 +563,83 @@ function unknownExtensionError(spec) {
   const err = new Error('Unknown file extension: ' + spec);
   err.code = 'ERR_UNKNOWN_FILE_EXTENSION';
   return err;
+}
+
+function importAttributeError(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
+// Mirrors Node 24 internal/modules/esm/assert validateAttributes for defaultLoad.
+const SUPPORTED_TYPE_ATTRIBUTES = ['json'];
+if (
+  (process.execArgv.join(' ') + ' ' + (process.env.NODE_OPTIONS || '') + ' ' + callerOptions).includes(
+    '--experimental-import-text'
+  )
+) {
+  SUPPORTED_TYPE_ATTRIBUTES.push('text');
+}
+
+function validateBoundImportAttributes(url, format, importAttributes) {
+  const attrs = importAttributes == null ? {} : importAttributes;
+  const keys = Object.keys(attrs);
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    if (k !== 'type') {
+      throw importAttributeError(
+        'ERR_IMPORT_ATTRIBUTE_UNSUPPORTED',
+        'Import attribute "' + k + '" with value "' + String(attrs[k]) + '" is not supported in ' + url
+      );
+    }
+  }
+  const validType =
+    format === 'json'
+      ? 'json'
+      : format === 'builtin' ||
+          format === 'commonjs' ||
+          format === 'module' ||
+          format === 'wasm'
+        ? 'javascript'
+        : undefined;
+  if (validType === undefined) return;
+  const hasType = Object.prototype.hasOwnProperty.call(attrs, 'type');
+  if (validType === 'javascript' && !hasType) return;
+  if (validType !== 'javascript' && hasType && attrs.type === validType) return;
+  if (!hasType) {
+    throw importAttributeError(
+      'ERR_IMPORT_ATTRIBUTE_MISSING',
+      'Module "' + url + '" needs an import attribute of "type: ' + validType + '"'
+    );
+  }
+  const type = attrs.type;
+  if (typeof type !== 'string') {
+    throw importAttributeError(
+      'ERR_INVALID_ARG_TYPE',
+      'The "type" argument must be of type string. Received type ' +
+        typeof type +
+        ' (' +
+        String(type) +
+        ')'
+    );
+  }
+  if (!SUPPORTED_TYPE_ATTRIBUTES.includes(type)) {
+    throw importAttributeError(
+      'ERR_IMPORT_ATTRIBUTE_UNSUPPORTED',
+      'Import attribute "type" with value "' + type + '" is not supported in ' + url
+    );
+  }
+  throw importAttributeError(
+    'ERR_IMPORT_ATTRIBUTE_TYPE_INCOMPATIBLE',
+    'Module "' + url + '" is not of type "' + type + '"'
+  );
+}
+
+function formatForModuleKind(kind) {
+  if (kind === ${KIND_JSON}) return 'json';
+  if (kind === ${KIND_MODULE} || kind === ${KIND_TS_MODULE}) return 'module';
+  if (kind === ${KIND_COMMONJS} || kind === ${KIND_TS_COMMONJS}) return 'commonjs';
+  return undefined;
 }
 
 // Native CJS Module._extensions['.js'] suffix rules for require() kinds.
@@ -654,6 +765,7 @@ function load(url, context, nextLoad) {
     // snapshot-materialized copy path (format addon, source null -> native dlopen).
     const filePath = fileURLToPath(url);
     if (isSnapshotAddonCopyPath(filePath)) {
+      validateBoundImportAttributes(url, 'addon', context.importAttributes);
       return { format: 'addon', source: null, shortCircuit: true };
     }
     const boundRel = fileUrlRelKey(url);
@@ -667,6 +779,9 @@ function load(url, context, nextLoad) {
     const size = fs.fstatSync(cfg.entryFd).size;
     const relKey = fileUrlRelKey(url) || '';
     const kind = isRequire ? cjsKindFor(relKey, cfg.entryKind) : cfg.entryKind;
+    if (!isRequire && kind !== ${KIND_UNKNOWN}) {
+      validateBoundImportAttributes(url, formatForModuleKind(kind), context.importAttributes);
+    }
     return serveKind(preadExact(cfg.entryFd, 0, size), kind, isRequire);
   }
   const relKey = fileUrlRelKey(url);
@@ -676,6 +791,9 @@ function load(url, context, nextLoad) {
     if (entry !== undefined) {
       const keyForKind = entryKey || relKey;
       const kind = isRequire ? cjsKindFor(keyForKind, entry.kind) : entry.kind;
+      if (!isRequire && kind !== ${KIND_UNKNOWN}) {
+        validateBoundImportAttributes(url, formatForModuleKind(kind), context.importAttributes);
+      }
       return serveKind(preadExact(cfg.snapshotFd, entry.offset, entry.length), kind, isRequire);
     }
   }
@@ -724,90 +842,123 @@ function moduleKindFor(key, data, packageTypeForDir, rootAbs) {
 }
 
 /**
- * Capture non-symlink regular files via open directory descriptor traversal.
- * All filesystem I/O paths come from fdAnchorPath(openDirFd), never from mutable
- * path strings derived from earlier readdir results. The result fd is O_RDONLY
- * and immediately unlinked (nlink 0), so sibling children cannot open or mutate it.
+ * Capture non-symlink regular files via depth-first open directory descriptor
+ * traversal. Peak open directory descriptors are bounded by directory depth plus
+ * O(1) (never breadth or total entry count): each child directory fd is opened
+ * relative to its parent's /proc/self/fd anchor with O_DIRECTORY|O_NOFOLLOW,
+ * identity-checked against pre-open lstat, recursed into, and closed in finally
+ * before returning to the parent loop. Only documented exclusions (node_modules,
+ * .git, .bound-modules-*) and symlinks/special non-regular file types are skipped
+ * by explicit policy; open/fstat/readdir/lstat/read errors or inode swap races
+ * fail closed by throwing (never silently omitted).
+ * ioHooks optionally overrides traversal fs primitives for fault-injection tests.
+ * The result fd is O_RDONLY and unlinked (nlink 0), owned by the caller.
  */
-function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
+export function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs, ioHooks = {}) {
   assertProcSelfFdRoot('/proc/self/fd');
+  const openFn = ioHooks.openSyncFn || openSync;
+  const closeFn = ioHooks.closeSyncFn || closeSync;
+  const fstatFn = ioHooks.fstatSyncFn || fstatSync;
+  const lstatFn = ioHooks.lstatSyncFn || lstatSync;
+  const readdirFn = ioHooks.readdirSyncFn || readdirSync;
+  const readFileFn = ioHooks.readFileSyncFn || readFileSync;
+
   const collected = [];
   const openDirFds = new Set();
-  const queue = [];
-  try {
-    const rootDirFd = openSync(rootReal, DIRECTORY_OPEN_FLAGS);
-    openDirFds.add(rootDirFd);
-    queue.push({ fd: rootDirFd, relPrefix: '' });
-    let qi = 0;
-    while (qi < queue.length) {
-      const item = queue[qi];
-      qi += 1;
-      const dirFd = item.fd;
-      const relPrefix = item.relPrefix;
-      const anchor = fdAnchorPath(dirFd);
-      let dirents;
-      try {
-        dirents = readdirSync(anchor, { withFileTypes: true });
-      } catch (err) {
-        throw new Error(
-          'Descriptor-bound snapshot readdir failed on open directory fd for ' + (relPrefix || '.'),
-          { cause: err }
-        );
+  const closeDirFd = (fd) => {
+    if (!openDirFds.has(fd)) return;
+    openDirFds.delete(fd);
+    closeFn(fd);
+  };
+
+  const walkDirectory = (dirFd, relPrefix) => {
+    const anchor = fdAnchorPath(dirFd);
+    let dirents;
+    try {
+      dirents = readdirFn(anchor, { withFileTypes: true });
+    } catch (err) {
+      throw new Error('Descriptor-bound snapshot readdir failed on ' + (relPrefix || '.'), {
+        cause: err,
+      });
+    }
+    dirents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const ent of dirents) {
+      const name = ent.name;
+      if (BOUNDED_SNAPSHOT_EXCLUDED_NAMES.has(name) || name.startsWith('.bound-modules-')) {
+        continue;
       }
-      for (const ent of dirents) {
-        if (
-          ent.name === 'node_modules' ||
-          ent.name === '.git' ||
-          ent.name.startsWith('.bound-modules-')
-        ) {
-          continue;
-        }
-        const key = relPrefix === '' ? ent.name : relPrefix + '/' + ent.name;
-        const candidate = anchor + '/' + ent.name;
-        let before;
-        try {
-          before = lstatSync(candidate);
-        } catch {
-          continue;
-        }
-        if (before.isSymbolicLink()) continue;
+      const key = relPrefix === '' ? name : relPrefix + '/' + name;
+      const candidate = anchor + '/' + name;
+      let before;
+      try {
+        before = lstatFn(candidate);
+      } catch (err) {
+        throw new Error('Descriptor-bound snapshot lstat failed on ' + key, { cause: err });
+      }
+      if (before.isSymbolicLink()) continue;
 
-        if (before.isDirectory()) {
-          let childFd = null;
-          try {
-            childFd = openSync(candidate, DIRECTORY_OPEN_FLAGS);
-            const st = fstatSync(childFd);
-            if (st.isDirectory() && sameFileIdentity(before, st)) {
-              openDirFds.add(childFd);
-              queue.push({ fd: childFd, relPrefix: key });
-              childFd = null;
-            }
-          } catch {
-            // Concurrently swapped directories stay out of the snapshot.
-          } finally {
-            if (childFd !== null) closeSync(childFd);
+      if (before.isDirectory()) {
+        let childFd = null;
+        try {
+          childFd = openFn(candidate, DIRECTORY_OPEN_FLAGS);
+          openDirFds.add(childFd);
+        } catch (err) {
+          if (err && err.code === 'ELOOP') {
+            throw new Error(
+              'Descriptor-bound snapshot directory became a symlink while opening: ' + key,
+              { cause: err }
+            );
           }
-          continue;
+          throw new Error('Descriptor-bound snapshot directory open failed on ' + key, {
+            cause: err,
+          });
         }
-
-        if (!before.isFile()) continue;
-        let fileFd = null;
         try {
-          fileFd = openSync(candidate, FILE_OPEN_FLAGS);
-          const opened = fstatSync(fileFd);
-          if (!opened.isFile() || !sameFileIdentity(before, opened)) continue;
-          collected.push({ key, data: readFileSync(fileFd) });
-        } catch {
-          // Unopenable or swapped files stay out of snapshot; imports fail closed.
+          const st = fstatFn(childFd);
+          if (!st.isDirectory() || !sameFileIdentity(before, st)) {
+            throw new Error('Descriptor-bound snapshot directory changed while opening: ' + key);
+          }
+          walkDirectory(childFd, key);
         } finally {
-          if (fileFd !== null) closeSync(fileFd);
+          if (childFd !== null) closeDirFd(childFd);
         }
+        continue;
+      }
+
+      if (!before.isFile()) continue;
+
+      let fileFd = null;
+      try {
+        fileFd = openFn(candidate, FILE_OPEN_FLAGS);
+        const opened = fstatFn(fileFd);
+        if (!opened.isFile() || !sameFileIdentity(before, opened)) {
+          throw new Error('Descriptor-bound snapshot file changed while opening: ' + key);
+        }
+        collected.push({ key, data: readFileFn(fileFd) });
+      } catch (err) {
+        throw new Error('Descriptor-bound snapshot file open/read failed on ' + key, {
+          cause: err,
+        });
+      } finally {
+        if (fileFd !== null) closeFn(fileFd);
       }
     }
+  };
+
+  let rootDirFd = null;
+  try {
+    rootDirFd = openFn(rootReal, DIRECTORY_OPEN_FLAGS);
+    openDirFds.add(rootDirFd);
+    if (!fstatFn(rootDirFd).isDirectory()) {
+      throw new Error('Descriptor-bound snapshot root is not a directory');
+    }
+    walkDirectory(rootDirFd, '');
   } finally {
-    for (const fd of openDirFds) {
+    if (rootDirFd !== null) closeDirFd(rootDirFd);
+    for (const fd of [...openDirFds]) {
+      openDirFds.delete(fd);
       try {
-        closeSync(fd);
+        closeFn(fd);
       } catch {}
     }
   }
@@ -888,7 +1039,7 @@ function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
     writeFd = null;
     readFd = openSync(tmpPath, constants.O_RDONLY);
     unlinkSync(tmpPath);
-    return { fd: readFd, packageTypeForDir };
+    return { fd: readFd, packageTypeForDir, keys: collected.map((item) => item.key) };
   } catch (err) {
     if (writeFd !== null) closeSync(writeFd);
     if (readFd !== null) closeSync(readFd);
@@ -937,12 +1088,35 @@ Options:
   --output-dir <dir>    Output directory for report.json and files/* artifacts.
                         Defaults to a fresh directory in the system temp dir.
   --concurrency <n>     Maximum concurrent test files (positive integer, default 2).
+  --timeout-ms <ms>     Per-file timeout in milliseconds (positive integer, default
+                        300000). A timed-out child's process group is terminated
+                        (SIGTERM then SIGKILL) and that file is reported failed
+                        with timedOut: true while remaining files still run.
   -h, --help            Show this help and exit 0.
 
 A bare '--' separator (passed by pnpm run <script> -- <args>) is ignored.
 
+Lifecycle and failure semantics:
+- Spawned test children run in their own Linux process groups (detached: true) and
+  are tracked from spawn until 'close'. Fatal internal runner errors (such as a
+  throwing log callback or report persist failure) stop launching new files,
+  SIGTERM (then SIGKILL after grace) all active process groups, await every child
+  'close' before closing entry/snapshot descriptors or deleting addonDir, and
+  reject only after report.json is written with a non-running final status.
+- SIGINT, SIGTERM and SIGHUP during an active run abort scheduling, terminate all
+  active child process groups, clean up fds and addonDir, write report.json with
+  status "aborted", finishedAt set and exitCode 128 + signal number, and remove
+  the temporary signal listeners. CLI exits with that 128 + signum code.
+- Snapshot creation completes before the initial "running" report.json is
+  written. A setup failure after outputDir creation writes a final "failed"
+  report.json (never left at "running") and rejects with the original error.
+- report.json is never left at status "running" / finishedAt null once the run
+  settles or CLI exits after outputDir creation; selected file failure records
+  keep their real per-file child exitCode and signal.
+
 Exit status: 0 when every selected file passes; 1 if any selected child fails or
-on invalid arguments or an empty selection. Per-file exitCode and signal in
+on invalid arguments or an empty selection; 128 + signal number (129 SIGHUP,
+130 SIGINT, 143 SIGTERM) on signal abort. Per-file exitCode and signal in
 report.json are preserved verbatim from each \`node --test\` child process.
 NODE_TEST_CONTEXT is removed from child env so runs nested inside another
 node --test process never attach to an ancestor child protocol or fake a pass.
@@ -1273,9 +1447,10 @@ export function parseArgs(argv) {
     skip: [],
     outputDir: undefined,
     concurrency: DEFAULT_CONCURRENCY,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
     help: false,
   };
-  const valueFlags = new Set(['--only', '--skip', '--output-dir', '--concurrency']);
+  const valueFlags = new Set(['--only', '--skip', '--output-dir', '--concurrency', '--timeout-ms']);
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -1318,6 +1493,11 @@ export function parseArgs(argv) {
         throw new Error(`--concurrency requires a positive integer, got ${JSON.stringify(value)}`);
       }
       options.concurrency = Number(value);
+    } else if (flag === '--timeout-ms') {
+      if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new Error(`--timeout-ms requires a positive integer, got ${JSON.stringify(value)}`);
+      }
+      options.timeoutMs = Number(value);
     }
   }
 
@@ -1358,6 +1538,7 @@ export async function runCompilerAnalysisReport({
   skip = [],
   outputDir,
   concurrency = DEFAULT_CONCURRENCY,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
   cwd = process.cwd(),
   env = process.env,
   execPath = process.execPath,
@@ -1369,6 +1550,9 @@ export async function runCompilerAnalysisReport({
   assertRunnerRuntimePlatformSupported(runtimePlatform);
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
     throw new Error(`concurrency must be a positive integer, got ${String(concurrency)}`);
+  }
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
+    throw new Error(`timeoutMs must be a positive integer, got ${String(timeoutMs)}`);
   }
 
   const rootAbs = path.resolve(root);
@@ -1392,6 +1576,7 @@ export async function runCompilerAnalysisReport({
     durationMs: null,
     exitCode: null,
     signal: null,
+    timedOut: false,
     error: null,
     ...artifactPaths(index, file),
   }));
@@ -1418,6 +1603,7 @@ export async function runCompilerAnalysisReport({
       only: selection.only,
       skip: selection.skip,
       concurrency,
+      timeoutMs,
     },
     summary: {
       selected: results.length,
@@ -1430,7 +1616,7 @@ export async function runCompilerAnalysisReport({
     results,
   };
 
-  const persistReport = () => {
+  const updateSummary = () => {
     const summary = {
       selected: results.length,
       pending: 0,
@@ -1447,19 +1633,34 @@ export async function runCompilerAnalysisReport({
       else if (record.status === 'failed') summary.failed += 1;
     }
     report.summary = summary;
+  };
+  const persistReport = () => {
+    updateSummary();
     atomicWriteJson(reportPath, report);
+  };
+  const safePersistReport = () => {
+    try {
+      persistReport();
+    } catch {}
   };
   const persistRecord = (record) => {
     atomicWriteJson(path.join(outputDirAbs, record.resultPath), record);
   };
+  const safePersistRecord = (record) => {
+    try {
+      persistRecord(record);
+    } catch {}
+  };
 
-  const finishRecord = (record, startHr, { code, signal, errors }) => {
+  const finishRecord = (record, startHr, { code, signal, errors, timedOut }) => {
     record.finishedAt = new Date().toISOString();
     record.durationMs = Math.max(0, Math.round(performance.now() - startHr));
     record.exitCode = typeof code === 'number' ? code : null;
     record.signal = signal === undefined || signal === null ? null : String(signal);
+    record.timedOut = Boolean(timedOut);
     record.error = errors.length > 0 ? errors.join('; ') : null;
-    record.passed = record.exitCode === 0 && record.signal === null && record.error === null;
+    record.passed =
+      !record.timedOut && record.exitCode === 0 && record.signal === null && record.error === null;
     record.status = record.passed ? 'passed' : 'failed';
     persistReport();
     persistRecord(record);
@@ -1470,95 +1671,132 @@ export async function runCompilerAnalysisReport({
     );
   };
 
-  persistReport();
-  for (const record of results) persistRecord(record);
-
-  // Captured once before any selected child runs so neither a later path/ancestor
-  // swap nor a sibling test can redirect entry or relative imports through disk.
-  const selectionIdentities = new Map(
-    selection.files.map((file) => {
-      const st = lstatSync(path.join(rootReal, ...file.split('/')));
-      return [file, { dev: st.dev, ino: st.ino }];
-    })
-  );
-  let boundSnapshot = null;
+  // Runner-owned tracking of every spawned child from spawn until 'close'.
+  const activeChildren = new Map();
+  // Process groups (PGIDs) signaled by this runner during timeout/abort cleanup.
+  // Their leader may exit before the group becomes empty; track PGIDs so SIGKILL
+  // escalation still reaches surviving grandchildren.
+  const terminatingPgids = new Set();
+  let abortState = null; // { type: 'signal' | 'fatal', signal, exitCode }
+  let fatalError = null;
+  let signalEscalationTimer = null;
+  let fatalEscalationTimer = null;
+  let snapshotFd = null;
+  let snapshotClosed = false;
   let addonDir = null;
-  try {
-    boundSnapshot = createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs);
-    addonDir = mkdtempSync(path.join(tmpdir(), 'pui-bound-addons-'));
-  } catch (err) {
-    if (boundSnapshot !== null) closeSync(boundSnapshot.fd);
-    if (addonDir !== null) rmSync(addonDir, { recursive: true, force: true });
-    throw err;
-  }
-  const snapshotFd = boundSnapshot.fd;
+  let boundSnapshot = null;
+  let finalizedReport = false;
 
-  const runOne = async (index) => {
-    const record = results[index];
-    const outStream = createWriteStream(path.join(outputDirAbs, record.stdoutPath));
-    const errStream = createWriteStream(path.join(outputDirAbs, record.stderrPath));
-    const outDone = finished(outStream).then(
-      () => null,
-      (err) => err
-    );
-    const errDone = finished(errStream).then(
-      () => null,
-      (err) => err
-    );
+  const closeSnapshotOnce = () => {
+    if (snapshotFd === null || snapshotClosed) return;
+    snapshotClosed = true;
+    const fd = snapshotFd;
+    snapshotFd = null;
+    closeSync(fd);
+  };
 
-    record.status = 'running';
-    record.startedAt = new Date().toISOString();
-    const startHr = performance.now();
-    persistReport();
-    persistRecord(record);
-
-    let bound;
+  const signalPgidGroup = (pgid, sig) => {
+    if (pgid === null || pgid === undefined || process.platform !== 'linux') return false;
     try {
-      // Re-open and bind at child launch: resolveSelection validated earlier,
-      // and files queued behind running siblings can change in between.
-      bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test', {
-        platform,
-        expectedIdentity: selectionIdentities.get(record.file),
-      });
-    } catch (err) {
-      outStream.end();
-      errStream.end();
-      const [outErr, errErr] = await Promise.all([outDone, errDone]);
-      finishRecord(record, startHr, {
-        code: null,
-        signal: null,
-        errors: [
-          err instanceof Error ? err.message : String(err),
-          ...(outErr ? [outErr.message] : []),
-          ...(errErr ? [errErr.message] : []),
-        ],
-      });
-      return;
+      process.kill(-pgid, sig);
+      return true;
+    } catch {
+      return false;
     }
+  };
 
-    let child;
+  const terminateChildProcess = (child, sig, { trackGroup = false } = {}) => {
+    const pid = typeof child?.pid === 'number' && child.pid > 0 ? child.pid : null;
+    if (trackGroup && pid !== null) terminatingPgids.add(pid);
+    if (pid !== null && process.platform === 'linux') {
+      try {
+        process.kill(-pid, sig);
+        return;
+      } catch {}
+    }
     try {
-      const args = [...NODE_TEST_ARGS, bound.target];
-      const options = { cwd: rootAbs, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] };
-      // Pass verified entry as child fd 3 and the unlinked read-only snapshot as
-      // child fd 4, with --test-isolation=none so tests run in this process where
-      // fds 3 and 4 are open. Preload restores caller NODE_OPTIONS and strips all
-      // PUI_COMPILER_REPORT_BOUND_* keys for nested child processes.
-      const entrySize = fstatSync(bound.fd).size;
-      const entryBytes = Buffer.allocUnsafe(entrySize);
-      let entryRead = 0;
-      while (entryRead < entrySize) {
-        const n = readSync(bound.fd, entryBytes, entryRead, entrySize - entryRead, entryRead);
-        if (n === 0) break;
-        entryRead += n;
-      }
-      const entryKind = moduleKindFor(
-        record.file,
-        entryBytes.subarray(0, entryRead),
-        boundSnapshot.packageTypeForDir,
-        rootAbs
-      );
-      options.env = {
+      if (typeof child?.kill === 'function') child.kill(sig);
+    } catch {}
+  };
+
+  const killAllActiveChildren = (sig) => {
+    for (const entry of [...activeChildren.values()]) {
+      terminateChildProcess(entry.child, sig, { trackGroup: true });
+    }
+    if (sig === 'SIGKILL') {
+      // Sweep PGIDs whose leader already closed after SIGTERM so grandchildren
+      // ignoring SIGTERM are still terminated by group SIGKILL.
+      for (const pgid of terminatingPgids) signalPgidGroup(pgid, 'SIGKILL');
+    }
+  };
+
+  const terminateAllActiveChildren = async (graceMs = 1000) => {
+    if (activeChildren.size === 0) return;
+    killAllActiveChildren('SIGTERM');
+    const deadline = Date.now() + graceMs;
+    while (activeChildren.size > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    if (activeChildren.size > 0) {
+      killAllActiveChildren('SIGKILL');
+      await Promise.allSettled([...activeChildren.values()].map((entry) => entry.done));
+    } else if (terminatingPgids.size > 0) {
+      for (const pgid of terminatingPgids) signalPgidGroup(pgid, 'SIGKILL');
+    }
+  };
+
+  const triggerFatal = (err) => {
+    if (fatalError === null) {
+      fatalError = err instanceof Error ? err : new Error(String(err));
+    }
+    if (abortState === null) {
+      abortState = { type: 'fatal', signal: null, exitCode: 1 };
+      killAllActiveChildren('SIGTERM');
+      fatalEscalationTimer = setTimeout(() => killAllActiveChildren('SIGKILL'), 1000);
+      fatalEscalationTimer.unref?.();
+    }
+  };
+
+  const signalHandlers = new Map();
+  for (const sig of Object.keys(SIGNAL_EXIT_CODES)) {
+    const handler = () => {
+      if (abortState !== null) return;
+      abortState = {
+        type: 'signal',
+        signal: sig,
+        exitCode: SIGNAL_EXIT_CODES[sig],
+      };
+      killAllActiveChildren('SIGTERM');
+      signalEscalationTimer = setTimeout(() => killAllActiveChildren('SIGKILL'), 1000);
+      signalEscalationTimer.unref?.();
+    };
+    signalHandlers.set(sig, handler);
+    process.on(sig, handler);
+  }
+
+  const spawnAndAwaitChild = async (record, bound, outStream, errStream, childResult) => {
+    const args = [...NODE_TEST_ARGS, bound.target];
+    // Pass verified entry as child fd 3 and the unlinked read-only snapshot as
+    // child fd 4, with --test-isolation=none so tests run in this process where
+    // fds 3 and 4 are open. Preload restores caller NODE_OPTIONS and strips all
+    // PUI_COMPILER_REPORT_BOUND_* keys for nested child processes.
+    const entrySize = fstatSync(bound.fd).size;
+    const entryBytes = Buffer.allocUnsafe(entrySize);
+    let entryRead = 0;
+    while (entryRead < entrySize) {
+      const n = readSync(bound.fd, entryBytes, entryRead, entrySize - entryRead, entryRead);
+      if (n === 0) break;
+      entryRead += n;
+    }
+    const entryKind = moduleKindFor(
+      record.file,
+      entryBytes.subarray(0, entryRead),
+      boundSnapshot.packageTypeForDir,
+      rootAbs
+    );
+    const options = {
+      cwd: rootAbs,
+      env: {
         ...childEnv,
         NODE_OPTIONS: [
           childEnv.NODE_OPTIONS,
@@ -1576,91 +1814,322 @@ export async function runCompilerAnalysisReport({
         [BOUND_ADDON_DIR_ENV]: addonDir,
         [BOUND_ENTRY_REL_ENV]: record.file,
         [BOUND_CASE_INSENSITIVE_ENV]: platform === 'linux' ? '0' : '1',
-      };
-      options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
+      },
+      stdio: ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd],
+      // Linux process-group isolation lets timeout/abort kill grandchildren too.
+      detached: true,
+    };
+
+    let child;
+    try {
       child = spawnFn(execPath, args, options);
     } catch (err) {
-      closeSync(bound.fd);
-      outStream.end();
-      errStream.end();
-      const [outErr, errErr] = await Promise.all([outDone, errDone]);
-      finishRecord(record, startHr, {
-        code: null,
-        signal: null,
-        errors: [
-          `spawn failed: ${err instanceof Error ? err.message : String(err)}`,
-          ...(outErr ? [outErr.message] : []),
-          ...(errErr ? [errErr.message] : []),
-        ],
-      });
+      childResult.errors.push(`spawn failed: ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
 
-    try {
-      let spawnError = null;
-      if (typeof child.on === 'function') {
-        child.on('error', (err) => {
-          spawnError = err instanceof Error ? err.message : String(err);
-        });
-      }
+    if (!child || typeof child.once !== 'function') {
+      childResult.errors.push('spawn failed: spawnFn did not return a ChildProcess');
+      return;
+    }
 
-      if (child.stdout) child.stdout.pipe(outStream);
-      else outStream.end();
-      if (child.stderr) child.stderr.pipe(errStream);
-      else errStream.end();
+    let spawnError = null;
+    let settled = false;
+    let resolveDone;
+    const done = new Promise((resolve) => {
+      resolveDone = resolve;
+    });
+    const entry = {
+      child,
+      pid: typeof child.pid === 'number' && child.pid > 0 ? child.pid : null,
+      done,
+    };
+    const onClose = (code, sig) => {
+      if (settled) return;
+      settled = true;
+      activeChildren.delete(child);
+      resolveDone({
+        code: typeof code === 'number' ? code : null,
+        signal: sig === undefined || sig === null ? null : String(sig),
+      });
+    };
+    child.once('close', onClose);
+    if (typeof child.on === 'function') {
+      child.on('error', (err) => {
+        spawnError = err instanceof Error ? err.message : String(err);
+        if (entry.pid === null) onClose(null, null);
+      });
+    }
+    activeChildren.set(child, entry);
+    if (abortState !== null) {
+      terminateChildProcess(child, 'SIGTERM', { trackGroup: true });
+    }
 
-      const { code, signal } = await new Promise((resolve) => {
-        child.once('close', (exitCode, exitSignal) =>
-          resolve({ code: exitCode, signal: exitSignal })
+    let timeoutTimer = null;
+    let timeoutKillTimer = null;
+    let timeoutKillPromise = null;
+    let timedOut = false;
+    const pgid = entry.pid;
+    timeoutTimer = setTimeout(() => {
+      if (!activeChildren.has(child) || abortState !== null) return;
+      timedOut = true;
+      terminateChildProcess(child, 'SIGTERM', { trackGroup: true });
+      // Do not cancel this escalation when the leader exits after SIGTERM: a
+      // leader exiting (even normally via test runner signal handling) does not
+      // imply its process group is empty. Always sweep PGID with SIGKILL after grace.
+      timeoutKillPromise = new Promise((resolve) => {
+        // Keep this timer ref'd: it is explicitly awaited after child 'close'
+        // and must keep the event loop alive until the SIGKILL sweep resolves.
+        timeoutKillTimer = setTimeout(
+          () => {
+            signalPgidGroup(pgid, 'SIGKILL');
+            resolve();
+          },
+          Math.min(500, Math.max(50, Math.floor(timeoutMs / 4)))
         );
       });
+    }, timeoutMs);
+    timeoutTimer.unref?.();
 
-      // Node's ChildProcess contract closes stdio before 'close'. End any stream a
-      // broken/spawn-failed child left open so report persistence never hangs.
-      if (!outStream.writableEnded) outStream.end();
-      if (!errStream.writableEnded) errStream.end();
+    try {
+      if (child.stdout) child.stdout.pipe(outStream);
+      else if (!outStream.writableEnded) outStream.end();
+      if (child.stderr) child.stderr.pipe(errStream);
+      else if (!errStream.writableEnded) errStream.end();
 
-      const [outErr, errErr] = await Promise.all([outDone, errDone]);
-      finishRecord(record, startHr, {
-        code,
-        signal,
-        errors: [
-          ...(spawnError ? [spawnError] : []),
-          ...(outErr ? [outErr.message] : []),
-          ...(errErr ? [errErr.message] : []),
-        ],
-      });
+      const closed = await done;
+      childResult.code = closed.code;
+      childResult.signal = closed.signal;
+      if (spawnError !== null) childResult.errors.push(spawnError);
+      if (timedOut) {
+        childResult.timedOut = true;
+        childResult.errors.push(`child timed out after ${timeoutMs}ms`);
+      }
     } finally {
-      closeSync(bound.fd);
+      if (timeoutTimer !== null) clearTimeout(timeoutTimer);
+      if (timedOut && timeoutKillPromise !== null) {
+        // Await the scheduled group SIGKILL sweep (bounded <=500ms grace) so
+        // surviving grandchildren die before record finalize and cleanup.
+        await timeoutKillPromise;
+      } else if (timeoutKillTimer !== null) {
+        clearTimeout(timeoutKillTimer);
+      }
+      if (!settled) {
+        terminateChildProcess(child, 'SIGKILL', { trackGroup: true });
+        await done;
+      }
     }
   };
 
-  let nextIndex = 0;
-  const workerCount = Math.min(concurrency, results.length);
-  try {
-    await Promise.all(
-      Array.from({ length: workerCount }, async () => {
-        while (nextIndex < results.length) {
-          const index = nextIndex;
-          nextIndex += 1;
-          await runOne(index);
+  const runOne = async (index) => {
+    const record = results[index];
+    const outStream = createWriteStream(path.join(outputDirAbs, record.stdoutPath));
+    const errStream = createWriteStream(path.join(outputDirAbs, record.stderrPath));
+    const outDone = finished(outStream).then(
+      () => null,
+      (err) => err
+    );
+    const errDone = finished(errStream).then(
+      () => null,
+      (err) => err
+    );
+    const startHr = performance.now();
+    let bound = null;
+    const childResult = { code: null, signal: null, errors: [], timedOut: false };
+
+    try {
+      record.status = 'running';
+      record.startedAt = new Date().toISOString();
+      persistReport();
+      persistRecord(record);
+
+      if (abortState === null) {
+        try {
+          // Re-open and bind at child launch: resolveSelection validated earlier,
+          // and files queued behind running siblings can change in between.
+          bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test', {
+            platform,
+            expectedIdentity: selectionIdentities.get(record.file),
+          });
+        } catch (err) {
+          childResult.errors.push(err instanceof Error ? err.message : String(err));
         }
+      }
+      if (bound !== null && abortState === null) {
+        await spawnAndAwaitChild(record, bound, outStream, errStream, childResult);
+      }
+    } finally {
+      // Streams and entry fd are always released even if open/spawn/persist throws.
+      if (bound !== null) {
+        const fdToClose = bound.fd;
+        bound = null;
+        closeSync(fdToClose);
+      }
+      if (!outStream.writableEnded) outStream.end();
+      if (!errStream.writableEnded) errStream.end();
+      const [outErr, errErr] = await Promise.all([outDone, errDone]);
+      if (outErr) childResult.errors.push(outErr.message || String(outErr));
+      if (errErr) childResult.errors.push(errErr.message || String(errErr));
+    }
+
+    if (
+      abortState !== null &&
+      childResult.code === null &&
+      childResult.signal === null &&
+      childResult.errors.length === 0
+    ) {
+      childResult.errors.push(
+        abortState.type === 'signal'
+          ? `Run aborted by signal ${abortState.signal}`
+          : 'Run aborted due to runner internal failure'
+      );
+    }
+    finishRecord(record, startHr, childResult);
+  };
+
+  const finalizeIncompleteRecords = (reason, swallowErrors) => {
+    for (const record of results) {
+      if (record.status !== 'pending' && record.status !== 'running') continue;
+      record.status = 'failed';
+      record.passed = false;
+      record.finishedAt = new Date().toISOString();
+      const startMs = record.startedAt === null ? NaN : Date.parse(record.startedAt);
+      record.durationMs = Number.isFinite(startMs) ? Math.max(0, Date.now() - startMs) : 0;
+      if (record.exitCode === null && record.signal === null) record.exitCode = 1;
+      record.timedOut = Boolean(record.timedOut);
+      if (record.error === null) record.error = reason;
+      if (swallowErrors) safePersistRecord(record);
+      else persistRecord(record);
+    }
+  };
+
+  const applyFinalReportState = () => {
+    if (abortState !== null && abortState.type === 'signal') {
+      report.status = 'aborted';
+      report.passed = false;
+      report.exitCode = abortState.exitCode;
+    } else if (fatalError !== null) {
+      report.status = 'failed';
+      report.passed = false;
+      report.exitCode = 1;
+    } else {
+      updateSummary();
+      report.passed =
+        report.summary.failed === 0 && report.summary.completed === report.summary.selected;
+      report.status = report.passed ? 'passed' : 'failed';
+      report.exitCode = report.passed ? 0 : 1;
+    }
+    report.finishedAt = new Date().toISOString();
+    report.durationMs = Math.max(0, Math.round(performance.now() - totalStartHr));
+  };
+
+  let nextIndex = 0;
+  let selectionIdentities = null;
+
+  try {
+    // Snapshot and addonDir are created BEFORE the initial "running" report write.
+    boundSnapshot = createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs);
+    snapshotFd = boundSnapshot.fd;
+    addonDir = mkdtempSync(path.join(tmpdir(), 'pui-bound-addons-'));
+    selectionIdentities = new Map(
+      selection.files.map((file) => {
+        const st = lstatSync(path.join(rootReal, ...file.split('/')));
+        return [file, { dev: st.dev, ino: st.ino }];
       })
     );
+
+    persistReport();
+    for (const record of results) persistRecord(record);
+
+    const worker = async () => {
+      while (nextIndex < results.length && abortState === null) {
+        const index = nextIndex;
+        nextIndex += 1;
+        try {
+          await runOne(index);
+        } catch (err) {
+          triggerFatal(err);
+        }
+      }
+    };
+    const workerCount = Math.min(concurrency, results.length);
+    const settled = await Promise.allSettled(Array.from({ length: workerCount }, () => worker()));
+    for (const item of settled) {
+      if (item.status === 'rejected') triggerFatal(item.reason);
+    }
+
+    await terminateAllActiveChildren(abortState !== null ? 1000 : 250);
+    if (abortState !== null && abortState.type === 'signal') {
+      finalizeIncompleteRecords(`Run aborted by signal ${abortState.signal}`, false);
+    } else if (fatalError !== null) {
+      finalizeIncompleteRecords(fatalError.message || 'Runner internal failure', false);
+    }
+    applyFinalReportState();
+    persistReport();
+    finalizedReport = true;
+
+    // Close snapshot fd and remove addonDir before resolving or rejecting.
+    closeSnapshotOnce();
+    if (addonDir !== null) {
+      const dirToRemove = addonDir;
+      addonDir = null;
+      rmSync(dirToRemove, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
+    }
+
+    if (fatalError !== null) throw fatalError;
+    return { report, reportPath, outputDir: outputDirAbs, exitCode: report.exitCode };
+  } catch (err) {
+    await terminateAllActiveChildren(1000);
+    if (!finalizedReport) {
+      const reason =
+        abortState !== null && abortState.type === 'signal'
+          ? `Run aborted by signal ${abortState.signal}`
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      finalizeIncompleteRecords(reason, true);
+      applyFinalReportState();
+      safePersistReport();
+      finalizedReport = true;
+    }
+    try {
+      closeSnapshotOnce();
+    } catch {}
+    throw err;
   } finally {
-    closeSync(snapshotFd);
-    rmSync(addonDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    if (terminatingPgids.size > 0) {
+      for (const pgid of terminatingPgids) signalPgidGroup(pgid, 'SIGKILL');
+      terminatingPgids.clear();
+    }
+    if (signalEscalationTimer !== null) clearTimeout(signalEscalationTimer);
+    if (fatalEscalationTimer !== null) clearTimeout(fatalEscalationTimer);
+    for (const [sig, handler] of signalHandlers) process.off(sig, handler);
+    signalHandlers.clear();
+    if (snapshotFd !== null && !snapshotClosed) {
+      snapshotClosed = true;
+      try {
+        closeSync(snapshotFd);
+      } catch {}
+      snapshotFd = null;
+    }
+    if (addonDir !== null) {
+      const dirToRemove = addonDir;
+      addonDir = null;
+      try {
+        rmSync(dirToRemove, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 50,
+        });
+      } catch {}
+    }
   }
-
-  report.finishedAt = new Date().toISOString();
-  report.durationMs = Math.max(0, Math.round(performance.now() - totalStartHr));
-  report.passed =
-    report.summary.failed === 0 && report.summary.completed === report.summary.selected;
-  report.status = report.passed ? 'passed' : 'failed';
-  report.exitCode = report.passed ? 0 : 1;
-  persistReport();
-
-  return { report, reportPath, outputDir: outputDirAbs, exitCode: report.exitCode };
 }
 
 function isMainModule() {
@@ -1701,7 +2170,9 @@ if (isMainModule()) {
       process.stderr.write(
         `[compiler-analysis-report] ${err instanceof Error ? err.message : String(err)}\n`
       );
-      process.exit(1);
+      // runCompilerAnalysisReport already terminated/reaped children and cleaned
+      // fds/temp dirs before rejecting; exit naturally once stdio flushes.
+      process.exitCode = 1;
     }
   }
 }
