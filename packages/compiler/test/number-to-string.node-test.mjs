@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Window } from 'happy-dom';
@@ -367,6 +369,7 @@ test('Progress-like 0.4 prototype with text.fromNumber compiles and runs accurat
 
 test('canonical numeric edge values match across all 4 Web targets and setup capture', async () => {
   const ir = produce(PORTABLE_FORMATTER_SOURCE, 'PortableNumberText');
+  const fromBits = (bits) => new Float64Array(new BigUint64Array([bits]).buffer)[0];
   const cases = [
     [0, '0'],
     [-0, '0'],
@@ -374,10 +377,15 @@ test('canonical numeric edge values match across all 4 Web targets and setup cap
     [-42, '-42'],
     [12.5, '12.5'],
     [-3.25, '-3.25'],
+    [1e-4, '0.0001'],
     [1e-6, '0.000001'],
     [1e-7, '1e-7'],
     [1e20, '100000000000000000000'],
     [1e21, '1e+21'],
+    [fromBits(0x4310000000000001n), '1125899906842624.2'],
+    [fromBits(0x430db3531b0de00an), '1044992980270081.2'],
+    [fromBits(0xc31c6bf480610c01n), '-1999999304483584.2'],
+    [fromBits(0x0000000000000001n), '5e-324'],
     [Number.NaN, 'NaN'],
     [Number.POSITIVE_INFINITY, 'Infinity'],
     [Number.NEGATIVE_INFINITY, '-Infinity'],
@@ -604,11 +612,20 @@ test('Flutter and GPUI support libraries provide canonical number formatting hel
   assert.match(dartSupport, /value == 0\.0\) return '0'/);
   assert.match(dartSupport, /endsWith\('\.0'\)/);
 
-  const rustSupport = readFileSync(new URL('../support/gpui/src/lib.rs', import.meta.url), 'utf8');
-  assert.match(rustSupport, /pub fn format_number\(value: f64\) -> String/);
-  assert.match(rustSupport, /value == 0\.0/);
-  assert.match(rustSupport, /"-Infinity"/);
-  assert.match(rustSupport, /"Infinity"/);
+  const rustSupportLib = readFileSync(
+    new URL('../support/gpui/src/lib.rs', import.meta.url),
+    'utf8'
+  );
+  assert.match(rustSupportLib, /pub use number_format::format_number;/);
+
+  const rustNumberFormat = readFileSync(
+    new URL('../support/gpui/src/number_format.rs', import.meta.url),
+    'utf8'
+  );
+  assert.match(rustNumberFormat, /pub fn format_number\(value: f64\) -> String/);
+  assert.match(rustNumberFormat, /value == 0\.0/);
+  assert.match(rustNumberFormat, /"-Infinity"/);
+  assert.match(rustNumberFormat, /"Infinity"/);
 
   const plainIr = produce(
     `
@@ -624,4 +641,102 @@ test('Flutter and GPUI support libraries provide canonical number formatting hel
   );
   assert.doesNotMatch(emitFlutter(plainIr), /protoFormatNumber/);
   assert.doesNotMatch(emitGpui(plainIr), /format_number/);
+});
+
+test('GPUI Rust format_number matches ECMAScript String(value) on exact tie-breaking, subnormal, and boundary vectors under rustc', (t) => {
+  const rustc = process.env.PUI_RUSTC ?? 'rustc';
+  const available = spawnSync(rustc, ['--version'], { encoding: 'utf8' });
+  if (available.status !== 0) {
+    if (process.env.PROTO_UI_REQUIRE_RUST_TOOLS === '1') {
+      assert.fail(`rustc is required when PROTO_UI_REQUIRE_RUST_TOOLS=1: ${available.stderr}`);
+    }
+    t.skip('Set PUI_RUSTC or install rustc to execute Rust format_number parity checks.');
+    return;
+  }
+
+  const numberFormatPath = path.resolve(
+    import.meta.dirname,
+    '../support/gpui/src/number_format.rs'
+  );
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'pui-num-fmt-'));
+  t.after(() => rmSync(tmpDir, { recursive: true, force: true }));
+
+  const unitBin = path.join(tmpDir, 'number_format_tests');
+  const unitCompile = spawnSync(
+    rustc,
+    ['--edition=2021', '--test', numberFormatPath, '-o', unitBin],
+    { encoding: 'utf8' }
+  );
+  assert.equal(unitCompile.status, 0, unitCompile.stderr);
+  const unitRun = spawnSync(unitBin, [], { encoding: 'utf8' });
+  assert.equal(unitRun.status, 0, `${unitRun.stdout}\n${unitRun.stderr}`);
+
+  const vectors = [
+    0x0000000000000000n,
+    0x8000000000000000n,
+    0x0000000000000001n,
+    0x8000000000000001n,
+    0x000fffffffffffffn,
+    0x0010000000000000n,
+    0x0010000000000001n,
+    0x3ff0000000000000n,
+    0x3ff0000000000001n,
+    0x3fefffffffffffffn,
+    0x4310000000000000n,
+    0x4310000000000001n,
+    0x4310000000000002n,
+    0x4310000000000003n,
+    0x430db3531b0de00an,
+    0xc31c6bf480610c01n,
+    0x7fefffffffffffffn,
+    0xffefffffffffffffn,
+    0x7ff0000000000000n,
+    0xfff0000000000000n,
+    0x7ff8000000000000n,
+  ];
+  const f64 = new Float64Array(1);
+  const u64 = new BigUint64Array(f64.buffer);
+  for (const num of [
+    0.1, 0.2, 0.3, 1e-4, 1e-6, 1e-7, 1e20, 1e21, -1e21, 9007199254740991, 9007199254740992,
+  ]) {
+    f64[0] = num;
+    const base = u64[0];
+    for (let d = -2n; d <= 2n; d++) vectors.push(base + d);
+  }
+  let state = 0x9e3779b97f4a7c15n;
+  for (let i = 0; i < 1000; i++) {
+    state ^= state >> 12n;
+    state ^= (state << 25n) & 0xffffffffffffffffn;
+    state ^= state >> 27n;
+    vectors.push((state * 0x2545f4914f6cdd1dn) & 0xffffffffffffffffn);
+  }
+
+  const harnessPath = path.join(tmpDir, 'parity.rs');
+  const harnessBin = path.join(tmpDir, 'parity_bin');
+  const modSource = readFileSync(numberFormatPath, 'utf8');
+  writeFileSync(
+    harnessPath,
+    `mod number_format {\n${modSource}\n}\nfn main() {\n  let bits: &[u64] = &[\n${vectors
+      .map((b) => `    0x${b.toString(16)}u64,`)
+      .join(
+        '\n'
+      )}\n  ];\n  for &b in bits {\n    println!("{}", number_format::format_number(f64::from_bits(b)));\n  }\n}\n`
+  );
+  const harnessCompile = spawnSync(rustc, ['--edition=2021', harnessPath, '-o', harnessBin], {
+    encoding: 'utf8',
+  });
+  assert.equal(harnessCompile.status, 0, harnessCompile.stderr);
+  const harnessRun = spawnSync(harnessBin, [], { encoding: 'utf8' });
+  assert.equal(harnessRun.status, 0, harnessRun.stderr);
+  const actualLines = harnessRun.stdout.trimEnd().split('\n');
+  assert.equal(actualLines.length, vectors.length);
+  for (let i = 0; i < vectors.length; i++) {
+    u64[0] = vectors[i];
+    const expected = String(f64[0]);
+    assert.equal(
+      actualLines[i],
+      expected,
+      `mismatch at vector ${i} (0x${vectors[i].toString(16).padStart(16, '0')})`
+    );
+  }
 });

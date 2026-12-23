@@ -2,11 +2,13 @@
 mod action_values;
 pub mod control_label;
 pub mod input_boundary;
+mod number_format;
 pub mod owned_tasks;
 pub mod svg;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use number_format::format_number;
 pub use svg::SvgBuilder;
 
 use gpui::{accesskit as ak, *};
@@ -30,33 +32,6 @@ pub fn replace_opt<T: 'static>(cx: &mut App, s: &mut Option<T>, n: Option<T>) {
 }
 pub fn diff_f64(a: f64, b: f64) -> bool {
     a.to_bits() != b.to_bits() && !(a.is_nan() && b.is_nan())
-}
-
-pub fn format_number(value: f64) -> String {
-    if value.is_nan() {
-        return String::from("NaN");
-    }
-    if value.is_infinite() {
-        return String::from(if value.is_sign_negative() {
-            "-Infinity"
-        } else {
-            "Infinity"
-        });
-    }
-    if value == 0.0 {
-        return String::from("0");
-    }
-    let abs = value.abs();
-    if !(1e-6..1e21).contains(&abs) {
-        let s = format!("{value:e}");
-        if let Some((mantissa, exp)) = s.split_once('e') {
-            if !exp.starts_with('-') {
-                return format!("{mantissa}e+{exp}");
-            }
-        }
-        return s;
-    }
-    value.to_string()
 }
 
 pub struct PendingWrite<'a, T>(&'a T, Option<T>);
