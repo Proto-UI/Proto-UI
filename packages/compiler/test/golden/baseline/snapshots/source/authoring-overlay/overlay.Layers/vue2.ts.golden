@@ -448,7 +448,7 @@ const Panel = (Vue as VueConstructor<Vue & {
             value: {
                 render: (h_5: CreateElement): VNode => (() => {
                     $renderInputs_5 = $owner_5.read();
-                    return Object.is(Object.is(Object.is(undefined, context_open()), true), $renderInputs_5.destination), h_5("span", {
+                    return h_5("span", {
                         style: {
                             display: "contents"
                         }
@@ -616,7 +616,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
             value: {
                 render: (h_6: CreateElement): VNode => (() => {
                     $renderInputs_6 = $owner_6.read();
-                    return Object.is(Object.is(Object.is(undefined, context_open_3()), true), $renderInputs_6.destination), h_6("span", {
+                    return h_6("span", {
                         style: {
                             display: "contents"
                         }
