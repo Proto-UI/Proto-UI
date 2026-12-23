@@ -61,7 +61,14 @@ type RootA11yFact = {
   name: string;
   text?: string;
   fn?: string;
-  mode?: 'text' | 'nonempty-text' | 'bool' | 'finite-number' | 'table-count' | 'positive-int';
+  mode?:
+    | 'text'
+    | 'nonempty-text'
+    | 'bool'
+    | 'flag'
+    | 'finite-number'
+    | 'table-count'
+    | 'positive-int';
 };
 
 function rootA11yFacts(
@@ -88,6 +95,8 @@ function rootA11yFacts(
     if (!fn) continue;
     if (spec.kind === 'boolean') {
       out.push({ name: spec.aria, fn, mode: 'bool' });
+      // Hiding is meaning, so it cannot depend on a stylesheet.
+      if (key === 'hidden') out.push({ name: 'hidden', fn, mode: 'flag' });
     } else if (spec.kind === 'bool-or-enum') {
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
       out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
