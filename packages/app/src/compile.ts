@@ -14,6 +14,11 @@ import {
 } from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
+import {
+  emitTargetComponent,
+  loadTargetDeclarationEmitter,
+  targetErrorDescriptor,
+} from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
@@ -89,61 +94,6 @@ export const OUTPUT_EXTENSIONS = Object.fromEntries(
 
 type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
 
-const emitters: {
-  [Target in ProtoTarget]: (
-    component: Component,
-    project: Pick<Project, 'bindings' | 'minimumReact'>,
-    trustedHostTypes: boolean,
-    shared: ReadonlyMap<string, string>
-  ) => Promise<string>;
-} = {
-  react: async (component, { bindings, minimumReact }, trustedHostTypes, shared) =>
-    (await import('@proto.ui/compiler/targets/react')).emitReact(component, {
-      bindings: bindings.react,
-      shared,
-      trustedHostTypes,
-      ...(minimumReact === undefined ? {} : { minimumReact }),
-    }),
-  vue3: async (component, { bindings }, trustedHostTypes, shared) =>
-    (await import('@proto.ui/compiler/targets/vue3')).emitVue3(component, {
-      bindings: bindings.vue3,
-      shared,
-      trustedHostTypes,
-    }),
-  vue2: async (component, { bindings }, trustedHostTypes, shared) =>
-    (await import('@proto.ui/compiler/targets/vue2')).emitVue2(component, {
-      bindings: bindings.vue2,
-      shared,
-      trustedHostTypes,
-    }),
-  'web-components': async (component, { bindings }, trustedHostTypes, shared) =>
-    (await import('@proto.ui/compiler/targets/web-components')).emitWebComponents(component, {
-      bindings: bindings['web-components'],
-      shared,
-      trustedHostTypes,
-    }),
-  // Direct TS -> GPUI Rust emitter on Structured HIR (IR_VERSION).
-  gpui: async (component, { bindings }) =>
-    (await import('@proto.ui/compiler/targets/gpui')).emitGpui(component, {
-      bindings: bindings.gpui,
-    }),
-  flutter: async (component, { bindings }) =>
-    (await import('@proto.ui/compiler/targets/flutter')).emitFlutter(component, {
-      bindings: bindings.flutter,
-    }),
-};
-
-/** Targets that print shared declarations as modules of their own. */
-const declarationEmitters: {
-  [Target in ProtoTarget]?: () => Promise<(component: Component, id: string) => string>;
-} = {
-  react: async () => (await import('@proto.ui/compiler/targets/react')).emitReactDeclaration,
-  vue3: async () => (await import('@proto.ui/compiler/targets/vue3')).emitVue3Declaration,
-  vue2: async () => (await import('@proto.ui/compiler/targets/vue2')).emitVue2Declaration,
-  'web-components': async () =>
-    (await import('@proto.ui/compiler/targets/web-components')).emitWebComponentsDeclaration,
-};
-
 async function sharedModules(
   project: Project,
   target: ProtoTarget,
@@ -151,7 +101,7 @@ async function sharedModules(
   declarations: ReadonlyMap<string, DeclarationSite>
 ): Promise<Map<string, SharedModule>> {
   const modules = new Map<string, SharedModule>();
-  const emit = declarations.size ? await declarationEmitters[target]?.() : undefined;
+  const emit = declarations.size ? await loadTargetDeclarationEmitter(target) : undefined;
   if (!emit) return modules;
   for (const [id, { fileName, name }] of declarations) {
     const source = path.normalize(fileName);
@@ -246,12 +196,12 @@ export async function compileUnit(
     }
     const component = result.component;
     const shared = await sharedModules(project, unit.target, component, result.declarations);
-    const text = await emitters[unit.target](
-      component,
-      project,
-      unit.trustedHostTypes,
-      new Map([...shared].map(([id, { name }]) => [id, `./${name}`]))
-    );
+    const text = await emitTargetComponent(unit.target, component, {
+      bindings: project.bindings,
+      minimumReact: project.minimumReact,
+      trustedHostTypes: unit.trustedHostTypes,
+      shared: new Map([...shared].map(([id, { name }]) => [id, `./${name}`])),
+    });
     const boundExterns =
       audit && component.externs.length
         ? [
@@ -332,26 +282,12 @@ export async function compileUnit(
         ],
       };
     }
-    const missingCargo =
-      unit.target === 'gpui' && (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+    const diagnostic = targetErrorDescriptor(unit.target, error);
     return {
       ...paths,
       ok: false,
-      failure: missingCargo ? 'unavailable' : 'compile',
-      diagnostics: [
-        missingCargo
-          ? {
-              code: 'generator',
-              category: 'host-unavailable',
-              message:
-                'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.',
-            }
-          : {
-              code: 'internal',
-              category: 'internal',
-              message: error instanceof Error ? error.message : String(error),
-            },
-      ],
+      failure: diagnostic.category === 'host-unavailable' ? 'unavailable' : 'compile',
+      diagnostics: [diagnostic],
     };
   }
 }
