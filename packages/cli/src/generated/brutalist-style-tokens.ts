@@ -206,7 +206,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'data-[indeterminate]:border-r',
   'data-[indeterminate]:me-auto',
   'data-[indeterminate]:ms-auto',
-  'data-[indeterminate]:opacity-100',
   'data-[indeterminate]:opacity-80',
   'data-[indeterminate]:text-main-foreground',
   'data-[indeterminate]:w-1/3',

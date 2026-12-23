@@ -41,13 +41,17 @@ const targets = {
       'base/scroll-area/thumb',
       'base/switch/thumb',
       'base/tabs/indicator',
+      'brutalist/checkbox/indicator',
       'brutalist/scroll-area/root',
       'brutalist/scroll-area/scrollbar',
+      'duostrap/checkbox/indicator',
       'duostrap/scroll-area/root',
       'duostrap/scroll-area/scrollbar',
       'duostrap/tabs/indicator',
+      'liquid-glass/checkbox/indicator',
       'liquid-glass/scroll-area/root',
       'liquid-glass/tabs/indicator',
+      'shadcn/checkbox/indicator',
       'shadcn/scroll-area/root',
       'shadcn/tabs/indicator',
     ],
@@ -79,6 +83,7 @@ const targets = {
       ),
       ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
       'base/checkbox/indicator',
+      'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
@@ -155,7 +160,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 140;
+const partCount = 145;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
