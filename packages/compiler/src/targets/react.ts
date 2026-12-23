@@ -59,7 +59,7 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
   });
 }
 
-/** Emit a typed React module directly from Structured HIR v6. */
+/** Emit a typed React module directly from Structured HIR (IR_VERSION). */
 export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
   return printFile(lowerReactFile(authored, options));
 }
