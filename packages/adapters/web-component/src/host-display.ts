@@ -4,37 +4,17 @@ import {
   PUI_VIEW_REVEALING_ATTR,
   PUI_PORTAL_PREPARING_ATTR,
 } from '@proto.ui/adapter-base';
+import {
+  HOST_DISPLAY_CLASS,
+  HOST_DISPLAY_RULE,
+  isDisplayUtilityClass,
+} from '@proto.ui/module-feedback/web/host-display';
 
 const HOST_DISPLAY_STYLE_ID = 'proto-ui-wc-host-display';
-const HOST_DISPLAY_CLASS = 'pui-host-root';
 const PUI_STYLE_ATTR = 'data-pui-style';
 export { PUI_VIEW_DETACHED_ATTR, PUI_PORTAL_PREPARING_ATTR };
 
 const RULES_BY_DOCUMENT = new WeakMap<Document, boolean>();
-
-const DISPLAY_TOKENS = new Set([
-  'block',
-  'inline-block',
-  'inline',
-  'flex',
-  'inline-flex',
-  'grid',
-  'inline-grid',
-  'contents',
-  'hidden',
-  'table',
-  'inline-table',
-  'table-caption',
-  'table-cell',
-  'table-column',
-  'table-column-group',
-  'table-footer-group',
-  'table-header-group',
-  'table-row-group',
-  'table-row',
-  'flow-root',
-  'list-item',
-]);
 
 export type HostDisplayController = {
   sync(): void;
@@ -78,7 +58,7 @@ function ensureDefaultHostDisplayRule(doc: Document) {
   const styleEl = getOrCreateStyleElement(doc);
   // A newly projected portal publishes its whole light-DOM subtree together.
   // Root animation remains governed by the shared Presence reveal rule.
-  styleEl.textContent = `${styleEl.textContent ?? ''}\n:where(.${HOST_DISPLAY_CLASS}) { display: block; }\n:where([${PUI_VIEW_REVEALING_ATTR}="portal"] *) { transition: none !important; }\n:where([${PUI_PORTAL_PREPARING_ATTR}]) { display: none !important; }\n`;
+  styleEl.textContent = `${styleEl.textContent ?? ''}\n${HOST_DISPLAY_RULE}\n:where([${PUI_VIEW_REVEALING_ATTR}="portal"] *) { transition: none !important; }\n:where([${PUI_PORTAL_PREPARING_ATTR}]) { display: none !important; }\n`;
   RULES_BY_DOCUMENT.set(doc, true);
 }
 
@@ -91,11 +71,6 @@ function hasExplicitDisplayClass(el: HTMLElement): boolean {
     if (token && isDisplayUtilityClass(token)) return true;
   }
   return false;
-}
-
-function isDisplayUtilityClass(token: string): boolean {
-  const normalized = token.split(':').pop()?.replace(/^!/, '') ?? token;
-  return DISPLAY_TOKENS.has(normalized);
 }
 
 function getOrCreateStyleElement(doc: Document): HTMLStyleElement {

@@ -3156,7 +3156,11 @@ function lowerLocalBody({
               () => variable(current, readOwner())
             );
             return predicates.map((pred) => invoke(pred.binding.id, args(pred), entry));
-          }
+          },
+          // The component's own events are dispatched on a root that is its element.
+          info.hostRoot && !group[0]!.scope && !group[0]!.event.startsWith('press.')
+            ? (event) => call(elements('isDomEvent'), [event])
+            : undefined
         );
         if (binding.listen) viewGroups.push(binding.listen);
         else presses.push(press(binding.phase, binding.handler));
@@ -4748,6 +4752,7 @@ function lowerLocalBody({
         children = [track];
       }
     }
+    if (node === ir.view && info.hostRoot) return host.slot(attributes);
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
@@ -4865,7 +4870,13 @@ function lowerLocalBody({
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??
       call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
-  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  const components = host.module(
+    body,
+    result,
+    ir.view.kind === 'slot' || info.hostRoot,
+    publicHandle,
+    lifecycle
+  );
   if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(
     undefined,

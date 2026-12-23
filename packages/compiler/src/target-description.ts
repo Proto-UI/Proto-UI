@@ -240,6 +240,8 @@ export interface TargetDescription {
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
   /** A component whose root is its slot can still own actions, tasks and a view lifetime. */
   readonly slotRootOwner?: true;
+  /** The component is an element of its own, which a root that adds nothing to it becomes. */
+  readonly hostRoot?: true;
   readonly realizations: Realizations;
 }
 
@@ -280,6 +282,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     name: 'web-components',
     composedRootInput: 'isolated-press',
     slotRootOwner: true,
+    hostRoot: true,
     realizations: {
       ...webWithRenderer,
       // The custom element itself receives what a slot root declares.

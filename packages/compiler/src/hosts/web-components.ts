@@ -1622,37 +1622,27 @@ export function webComponentsLocalBinding({
         visitChildren(children);
       };
       const schedules = inputs.length > 0 || readers.length > 0;
-      const rootSlotTeardown: ts.Statement[] = [];
-      let hasRootSlotClasses = false;
+      const hostRoot = priv('#hostRoot');
+      const releaseHost = rootSlot ? [stmt(call(member(hostRoot, 'release')))] : [];
       if (!rootSlot) create(view, root);
       else {
-        const hostNode = f.createThis();
-        for (const [key, value] of slotAttributes.get(view) ?? []) {
-          if (key === 'className') {
-            hasRootSlotClasses = true;
-            const hostClasses = priv('#hostClasses');
-            patch.push(
-              assign(
-                hostClasses,
-                call(elements_('syncHostClasses'), [hostNode, hostClasses, value])
-              )
-            );
-            rootSlotTeardown.push(
-              assign(
-                hostClasses,
-                call(elements_('syncHostClasses'), [
-                  hostNode,
-                  hostClasses,
-                  f.createStringLiteral(''),
-                ])
-              )
-            );
-          } else if (setAria(hostNode, key, value))
-            rootSlotTeardown.push(
-              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
-            );
-          else refuse(`the ${key} attribute on slot root`);
-        }
+        // The element is its own root. It keeps the caller's classes, attributes and styles,
+        // so everything the view sets there goes through a record that can withdraw it.
+        const write = (method: string, args: readonly ts.Expression[] = []) =>
+          stmt(call(member(hostRoot, method), args));
+        const attributes = slotAttributes.get(view) ?? [];
+        for (const [key, value] of attributes)
+          if (key === 'ref' || key === 'className') continue;
+          else if (key === 'onClick') build.push(write('onClick', [value]));
+          else if (key === 'style') patch.push(write('styles', [value]));
+          else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
+            patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
+          else refuse(`the ${key} attribute on a root that is the element`);
+        // Without a class rule, the root still needs its default display once.
+        const className = attributes.find(([key]) => key === 'className')?.[1];
+        (className ? patch : build).unshift(
+          write('classes', [className ?? f.createStringLiteral('')])
+        );
       }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
@@ -1735,21 +1725,17 @@ export function webComponentsLocalBinding({
         );
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
-      const shell: ts.ClassElement[] = [];
-      if (hasRootSlotClasses) {
-        shell.push(
-          f.createPropertyDeclaration(
-            undefined,
-            f.createPrivateIdentifier('#hostClasses'),
-            undefined,
-            f.createTypeOperatorNode(
-              ts.SyntaxKind.ReadonlyKeyword,
-              f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
+      const shell: ts.ClassElement[] = rootSlot
+        ? [
+            f.createPropertyDeclaration(
+              undefined,
+              f.createPrivateIdentifier('#hostRoot'),
+              undefined,
+              undefined,
+              f.createNewExpression(elements_('HostRoot'), undefined, [f.createThis()])
             ),
-            f.createArrayLiteralExpression([])
-          )
-        );
-      }
+          ]
+        : [];
       // Readers subscribe per connection under the element's epoch, which a nested
       // connection or disconnection during delivery advances.
       const version = names.take('$epoch');
@@ -1847,7 +1833,7 @@ export function webComponentsLocalBinding({
               stmt(call(member(participant, 'bind'), [id('undefined')]))
             ),
             ...retireExtras,
-            ...rootSlotTeardown,
+            ...releaseHost,
             ...retire,
           ],
           done = names.take('$created'),
@@ -2272,7 +2258,7 @@ export function webComponentsLocalBinding({
           ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(reconnectRender ? [assign(priv('#rerender'), id('undefined'))] : []),
           ...(unslot ? release(unslot) : []),
-          ...rootSlotTeardown,
+          ...releaseHost,
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
         ];

@@ -1,4 +1,11 @@
 /** Web Components runtime helpers. */
+import {
+  HOST_DISPLAY_CLASS,
+  HOST_DISPLAY_RULE,
+  isDisplayUtilityClass,
+} from '@proto.ui/module-feedback/web/host-display';
+
+const HOST_DISPLAY_STYLE = 'proto-ui-compiled-host-display';
 type Fn = () => void;
 type Attach = (root: HTMLElement, signal: AbortSignal) => void;
 type Handlers = Partial<
@@ -151,6 +158,13 @@ export function pressCommitFacts(e: Event) {
   };
 }
 
+/**
+ * A component publishes its events as CustomEvents, which bubble and may carry the name of a DOM
+ * event. An input listener acts on the DOM event only, so a component does not take its own
+ * event, or one from a component in its content, as input. `element.click()` is a DOM event.
+ */
+export const isDomEvent = (e: Event) => !('initCustomEvent' in e);
+
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;
   const hit = (e: Event) => e.composedPath().includes(el);
@@ -225,7 +239,11 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
     };
     on(el, 'keydown', mark);
     on(el, 'keyup', mark);
-    on(el, 'click', (e) => !e.detail && !(e.isTrusted && kc) && ok() && emit('commit', e));
+    on(
+      el,
+      'click',
+      (e) => isDomEvent(e) && !e.detail && !(e.isTrusted && kc) && ok() && emit('commit', e)
+    );
   }
 }
 
@@ -307,15 +325,117 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
   };
 }
 
-export function syncHostClasses(
-  el: Element,
-  prev: readonly string[],
-  next: string
-): readonly string[] {
-  const tokens = next ? next.split(' ').filter(Boolean) : [];
-  for (const token of prev) if (!tokens.includes(token)) el.classList.remove(token);
-  for (const token of tokens) el.classList.add(token);
-  return tokens;
+/** What a view had written to one name, and what the caller had there before it. */
+type Held = { own: string | null; set: string };
+
+/**
+ * A custom element that is also the root of its view. The element belongs to the caller and
+ * outlives the view, so this records what the view writes over the caller's own classes,
+ * attributes and inline styles, and `release` withdraws exactly that.
+ */
+export class HostRoot {
+  readonly #el: HTMLElement;
+  #tokens = new Set<string>();
+  #attributes = new Map<string, Held>();
+  #styles = new Map<string, Held>();
+  #input: AbortController | undefined;
+
+  constructor(el: HTMLElement) {
+    this.#el = el;
+  }
+
+  /** The view's classes, and the block display of a root whose classes set no display. */
+  classes(next: string): void {
+    const list = this.#el.classList;
+    const tokens = new Set(next.split(' ').filter(Boolean));
+    for (const token of this.#tokens)
+      if (!tokens.has(token) && token !== HOST_DISPLAY_CLASS) this.#remove(token);
+    for (const token of tokens) this.#add(token);
+    if (![...list].some((token) => isDisplayUtilityClass(token))) this.#display();
+    else if (this.#tokens.has(HOST_DISPLAY_CLASS)) this.#remove(HOST_DISPLAY_CLASS);
+  }
+
+  #remove(token: string): void {
+    this.#tokens.delete(token);
+    this.#el.classList.remove(token);
+  }
+
+  #add(token: string): void {
+    if (this.#el.classList.contains(token)) return;
+    this.#el.classList.add(token);
+    this.#tokens.add(token);
+  }
+
+  #display(): void {
+    const doc = this.#el.ownerDocument;
+    if (!doc.getElementById(HOST_DISPLAY_STYLE)) {
+      const style = doc.createElement('style');
+      style.id = HOST_DISPLAY_STYLE;
+      style.textContent = HOST_DISPLAY_RULE;
+      (doc.head ?? doc.documentElement).append(style);
+    }
+    this.#add(HOST_DISPLAY_CLASS);
+  }
+
+  /** Undefined leaves the name to the caller. */
+  attribute(name: string, value: unknown): void {
+    const el = this.#el;
+    write(
+      this.#attributes,
+      name,
+      value === undefined ? undefined : String(value),
+      () => el.getAttribute(name),
+      (next) => (next === null ? el.removeAttribute(name) : el.setAttribute(name, next))
+    );
+  }
+
+  styles(next: Partial<CSSStyleDeclaration> | undefined): void {
+    const style = this.#el.style as unknown as Record<string, string>;
+    const values = (next ?? {}) as Record<string, string | undefined>;
+    for (const key of new Set([...this.#styles.keys(), ...Object.keys(values)]))
+      write(
+        this.#styles,
+        key,
+        values[key] || undefined,
+        () => style[key]!,
+        (value) => (style[key] = value ?? '')
+      );
+  }
+
+  onClick(listener: (e: Event) => void): void {
+    this.#input ??= new AbortController();
+    this.#el.addEventListener('click', (e) => isDomEvent(e) && listener(e), {
+      signal: this.#input.signal,
+    });
+  }
+
+  release(): void {
+    this.#input?.abort();
+    this.#input = undefined;
+    for (const token of this.#tokens) this.#remove(token);
+    for (const name of [...this.#attributes.keys()]) this.attribute(name, undefined);
+    this.styles(undefined);
+  }
+}
+
+function write(
+  held: Map<string, Held>,
+  name: string,
+  next: string | undefined,
+  read: () => string | null,
+  apply: (value: string | null) => void
+): void {
+  const entry = held.get(name);
+  if (next === undefined) {
+    held.delete(name);
+    // A value that the caller wrote since then stays. Roving focus also moves the tab stop.
+    if (entry && (read() === entry.set || name === 'tabindex')) apply(entry.own);
+    return;
+  }
+  const own = entry ? entry.own : read();
+  if (read() !== next) apply(next);
+  // A style reads back normalized.
+  held.set(name, { own, set: read() ?? next });
 }
 
 declare const provided: unique symbol;

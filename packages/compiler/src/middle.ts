@@ -169,6 +169,35 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
   };
 }
 
+/** Capabilities that put something between a root and its content, or part the root from its
+ * owner: an overlay root leaves its owner for a portal, a window root draws its own rows, and a
+ * presence root withholds its content. */
+const DRAWN_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
+  'overlay',
+  'window',
+  'presence',
+]);
+
+/**
+ * The root adds nothing to the element that a host creates for the component: it is a slot, or a
+ * plain div or span that draws no node of its own. A tag with meaning, a style, disabled or
+ * tabIndex needs an element in the view. The authoring bridge (`renderWith` in @proto.ui/core)
+ * applies the same element conditions for the Adapters. A root with nodes of its own is still
+ * drawn, because a host that is also the root cannot tell those nodes from the caller's.
+ */
+function standsForHost({ view, capabilities }: ComponentBody): boolean {
+  if (view.kind === 'slot') return true;
+  return (
+    view.kind === 'element' &&
+    (view.tag === 'div' || view.tag === 'span') &&
+    !view.style &&
+    !view.disabled &&
+    !view.tabIndex &&
+    view.children.every((child) => child.kind === 'slot') &&
+    !capabilities.some((use) => DRAWN_ROOT_CAPABILITIES.has(use.kind))
+  );
+}
+
 export interface BodyAnalysis {
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
@@ -204,6 +233,8 @@ export interface BodyAnalysis {
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
   controlLabel?: ControlLabelFact;
+  /** The target's own component element is this root, so the view draws no element for it. */
+  hostRoot: boolean;
 }
 /** A context key a mounted body needs from its scope: its own read, or one of a composed
  * descendant's reads that the body does not provide itself. */
@@ -1233,6 +1264,7 @@ function selectBody(
         : [],
     observers,
     controlLabel: controlLabelFact(body),
+    hostRoot: description.hostRoot === true && standsForHost(body),
   };
 }
 
