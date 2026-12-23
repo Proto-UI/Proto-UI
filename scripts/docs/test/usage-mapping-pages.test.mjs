@@ -53,6 +53,26 @@ function findUsageSection(text) {
   return lines.slice(uh.index, nextSame ? nextSame.index : lines.length).join('\n');
 }
 
+/** Accepts `getPrototypeUsage('<key>')` directly or a named local definition spreading its binding. */
+function usageBindsCatalogKey(text, block, key) {
+  const expr = /usage=\{([^}]+)\}/.exec(block)?.[1]?.trim();
+  if (!expr) return false;
+  if (expr === `getPrototypeUsage('${key}')`) return true;
+  if (!/^[A-Za-z_$][\w$]*$/.test(expr)) return false;
+  const endFrontmatter = text.indexOf('\n---', 3);
+  const frontmatter =
+    text.startsWith('---') && endFrontmatter > 0 ? text.slice(endFrontmatter + 4) : text;
+  const defBody =
+    new RegExp(`(?:const|let)\\s+${expr}\\s*=\\s*\\{([\\s\\S]*?)\\n\\};`).exec(frontmatter)?.[1] ??
+    '';
+  const baseName = /\.\.\.([A-Za-z_$][\w$]*)/.exec(defBody)?.[1];
+  if (!baseName) return false;
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    `(?:const|let)\\s+${baseName}\\s*=\\s*getPrototypeUsage\\('${escapedKey}'\\)`
+  ).test(frontmatter);
+}
+
 test('every Usage page in every locale and library uses the mapped Usage component', () => {
   const catalogKeys = Object.keys(PROTOTYPE_USAGE_PAGE_DATA).sort();
   assert.equal(catalogKeys.length, 281);
@@ -94,10 +114,12 @@ test('every Usage page in every locale and library uses the mapped Usage compone
       const spec = PROTOTYPE_USAGE_PAGE_DATA[key];
       assert.ok(spec, `Page ${rel} is not in PROTOTYPE_USAGE_PAGE_DATA`);
       perFamily[spec.family] = (perFamily[spec.family] || 0) + 1;
-      assert.ok(
-        section.includes(`usage={getPrototypeUsage('${key}')}`),
-        `${rel} Usage section lacks getPrototypeUsage('${key}')`
-      );
+      const allCeBlocks = [...section.matchAll(/<CodeExample\b[\s\S]*?\/>/g)].map((m) => m[0]);
+      assert.ok(allCeBlocks.length >= 1, `${rel} Usage section lacks <CodeExample />`);
+      for (const block of allCeBlocks) {
+        assert.ok(!/\bfiles\s*=/.test(block), `${rel} Usage has bare static files= CodeExample`);
+        assert.ok(!/\bcode\s*=/.test(block), `${rel} Usage has bare static code= CodeExample`);
+      }
       assert.match(section, /<CodeExample\b[\s\S]*?layout="browser"[\s\S]*?\/>/);
       const ceImports =
         text.match(/^import CodeExample from '@\/components\/CodeExample\.astro';$/gm) || [];
@@ -107,9 +129,9 @@ test('every Usage page in every locale and library uses the mapped Usage compone
         ) || [];
       assert.equal(ceImports.length, 1, `${rel} must import CodeExample exactly once`);
       assert.equal(modelImports.length, 1, `${rel} must import getPrototypeUsage exactly once`);
-      const mappedTagMatch = new RegExp(
-        `<CodeExample\\b[^>]*usage=\\{getPrototypeUsage\\('${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'\\)\\}[^>]*>`
-      ).exec(section);
+      const mappedTagMatch = allCeBlocks
+        .filter((block) => usageBindsCatalogKey(text, block, key))
+        .map((block) => ({ 0: block, index: section.indexOf(block) }))[0];
       assert.ok(mappedTagMatch, `${rel} lacks mapped <CodeExample usage=...> tag`);
       const mappedTag = mappedTagMatch[0];
       assert.ok(!/\bfiles\s*=/.test(mappedTag), `${rel} mapped Usage still passes static files=`);

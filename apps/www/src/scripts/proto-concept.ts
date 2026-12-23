@@ -54,6 +54,12 @@ class ProtoConceptElement extends HTMLElement {
     const entry = slug ? getConcept(slug) : undefined;
     const termLabel = labelFromContent || entry?.term[locale] || slug || 'concept';
     const summary = overrideSummary || entry?.summary[locale] || '';
+    const summaryHtml = summary
+      .split(/`([^`\n]+)`/g)
+      .map((part, index) =>
+        index % 2 === 1 && part ? `<code>${escapeHtml(part)}</code>` : escapeHtml(part)
+      )
+      .join('');
     const href = sanitizeConceptHref(overrideHref || entry?.href || '');
 
     if (this.dataset.hydrated !== 'true') {
@@ -74,7 +80,7 @@ class ProtoConceptElement extends HTMLElement {
         <span class="proto-concept__card" role="note" id="${this.#instanceId}-card" inert aria-hidden="true">
           <span class="proto-concept__eyebrow">${locale === 'zh-cn' ? '概念' : 'Concept'}</span>
           <span class="proto-concept__title">${escapeHtml(entry?.term[locale] || termLabel)}</span>
-          ${summary ? `<span class="proto-concept__summary">${escapeHtml(summary)}</span>` : ''}
+          ${summary ? `<span class="proto-concept__summary">${summaryHtml}</span>` : ''}
           ${
             href
               ? `<span class="proto-concept__actions">

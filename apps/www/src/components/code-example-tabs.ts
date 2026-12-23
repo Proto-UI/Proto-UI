@@ -86,6 +86,9 @@ export function enhanceCodeExampleTabs(options: {
       ? {
           maxWidth: '100%',
           overflowX: 'auto',
+          height: 'auto',
+          minHeight: '2.75rem',
+          alignItems: 'center',
           justifyContent: 'flex-start',
           flexWrap: 'nowrap',
         }

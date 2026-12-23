@@ -3,6 +3,7 @@ import { codeFileIcon, type CodeFileIcon } from '../code-file-icon';
 import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
 import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
+import { inlineCodeSegments } from '../inline-code-segments';
 import {
   previewButtonTag,
   resolvePreviewControlFamily,
@@ -120,7 +121,9 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   {
     hint && (
       <p class="code-panel__hint" data-code-panel-hint>
-        {hint}
+        {inlineCodeSegments(hint).map((segment) =>
+          segment.code ? <code>{segment.text}</code> : segment.text
+        )}
       </p>
     )
   }
@@ -327,6 +330,15 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     color: color-mix(in oklab, var(--color-muted-foreground) 95%, transparent);
     font-size: 0.8125rem;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .code-panel__hint code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+    color: color-mix(in oklab, var(--color-foreground) 90%, transparent);
     overflow-wrap: anywhere;
   }
   .code-panel__title > svg {

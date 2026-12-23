@@ -16,6 +16,7 @@ import {
 import { getConcept } from '../data/concepts';
 import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
 import { initCodeExamples } from './code-example-client';
+import { inlineCodeSegments } from './inline-code-segments';
 import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
 import { buildPrototypeUsage } from './prototype-usage-model';
 import {
@@ -185,10 +186,18 @@ describe('complete Usage page inventory (both locales, all libraries, filesystem
           ceBlocks.length,
           `${rel} must expose a CodeExample in its Usage section`
         ).toBeGreaterThan(0);
+        for (const block of ceBlocks) {
+          expect(block.includes('files={'), `${rel} Usage has bare static files= CodeExample`).toBe(
+            false
+          );
+          expect(block.includes('code={'), `${rel} Usage has bare static code= CodeExample`).toBe(
+            false
+          );
+        }
         expect(
           ceBlocks.some(
             (block) =>
-              block.includes(`usage={getPrototypeUsage('${key}')}`) &&
+              usageBindsCatalogKey(text, block, key) &&
               block.includes('layout="browser"') &&
               block.includes('initialHost="wc"') &&
               /label="[^"]+"/.test(block) &&
@@ -238,21 +247,45 @@ describe('complete Usage page inventory (both locales, all libraries, filesystem
     expect(modeCounts).toEqual({ cli: 69, 'workspace-source': 201, package: 11 });
   });
 
-  it('keeps non-Usage quick-start CodeExample multi-host with explicit WIP targets', () => {
+  it('connects quick-start Button walkthrough to the shared mapped browser with Vue 2 ready', () => {
     for (const locale of LOCALES) {
       const text = readFileSync(
         `${contentRootPath()}/${locale}/start-here/quick-start.mdx`,
         'utf8'
       );
-      expect(text).toContain('<CodeExample');
-      expect(text).toContain('files={buttonHostFiles}');
-      expect(text).toContain('pendingHosts={pendingButtonHosts}');
+      expect(text).toContain("getPrototypeUsage('shadcn/button')");
+      expect(text).toContain('usage={quickStartUsage}');
+      expect(text).toContain('layout="browser"');
+      expect(text).toContain('vue2:');
+      expect(text).toContain('add vue2 shadcn-button');
+      expect(text).not.toContain('files={buttonHostFiles}');
+      expect(text).not.toContain('pendingHosts={pendingButtonHosts}');
     }
   });
 });
 
 function contentRootPath(): string {
   return 'apps/www/src/content/docs';
+}
+
+/** Accepts `getPrototypeUsage('<key>')` directly or a named local definition spreading its binding. */
+function usageBindsCatalogKey(text: string, block: string, key: string): boolean {
+  const expr = /usage=\{([^}]+)\}/.exec(block)?.[1]?.trim();
+  if (!expr) return false;
+  if (expr === `getPrototypeUsage('${key}')`) return true;
+  if (!/^[A-Za-z_$][\w$]*$/.test(expr)) return false;
+  const endFrontmatter = text.indexOf('\n---', 3);
+  const frontmatter =
+    text.startsWith('---') && endFrontmatter > 0 ? text.slice(endFrontmatter + 4) : text;
+  const defBody =
+    new RegExp(`(?:const|let)\\s+${expr}\\s*=\\s*\\{([\\s\\S]*?)\\n\\};`).exec(frontmatter)?.[1] ??
+    '';
+  const baseName = /\.\.\.([A-Za-z_$][\w$]*)/.exec(defBody)?.[1];
+  if (!baseName) return false;
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(
+    `(?:const|let)\\s+${baseName}\\s*=\\s*getPrototypeUsage\\('${escapedKey}'\\)`
+  ).test(frontmatter);
 }
 
 describe('buildPrototypeUsage across all 281 pages and both locales', () => {
@@ -328,6 +361,25 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           for (const term of mapping.concepts ?? []) {
             expect(getConcept(term.slug)).toBeDefined();
             expect(term.label.trim()).toBeTruthy();
+            expect(term.summary?.trim(), `missing concept summary ${key} ${host}`).toBeTruthy();
+            expect(term.summary!.length).toBeGreaterThan(30);
+            expect(
+              /[\u4e00-\u9fff]/.test(term.summary!),
+              `concept summary locale ${key} ${host}`
+            ).toBe(zh);
+          }
+          // Every backtick-delimited code span in mapping prose and hints survives as clean text/code segments.
+          for (const segSource of [mapping.summary, built.guidance[host]!]) {
+            const segments = inlineCodeSegments(segSource);
+            expect(segments.some((s) => s.code)).toBe(true);
+            expect(segments.map((s) => s.text).join('')).toBe(segSource.replace(/`/g, ''));
+          }
+          for (const f of files) {
+            expect(
+              inlineCodeSegments(f.hint!)
+                .map((s) => s.text)
+                .join('')
+            ).toBe(f.hint!.replace(/`/g, ''));
           }
           expect(built.guidance[host]?.trim()).toBeTruthy();
           expect(/[\u4e00-\u9fff]/.test(built.guidance[host]!)).toBe(zh);
@@ -463,6 +515,10 @@ const esc = (value: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
+const inlineHtml = (value: string) =>
+  inlineCodeSegments(value)
+    .map((s) => (s.code ? `<code>${esc(s.text)}</code>` : esc(s.text)))
+    .join('');
 
 function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
   const built = buildPrototypeUsage(usage!, 'zh-cn');
@@ -504,7 +560,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
         const mapping = built.mappings[h as 'wc']!;
         const command = built.commands[h as 'wc'];
         return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-          ${command ? `<section data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(built.labels.install)} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
+          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(built.labels.install)} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
           <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
           <section class="code-example__mapping" data-code-example-mapping data-mapping-host="${h}" aria-label="${esc(`${built.labels.mapping}: ${mapping.title}`)}">
             <p class="code-example__mapping-title">${esc(mapping.title)}</p>
@@ -513,6 +569,9 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
                 .map((step, i) => {
                   const idx = files.findIndex((f) => f.name === step.fileName);
                   const inner = `<span class="code-example__mapping-step-label">${esc(step.label)}</span><code>${esc(step.value)}</code>`;
+                  if (step.commandAnchor && command) {
+                    return `<li data-code-mapping-step="${i}"><a class="code-example__mapping-link" href="#${idPrefix}-${h}-command" aria-controls="${idPrefix}-${h}-command" data-code-command-jump>${inner}</a></li>`;
+                  }
                   return `<li data-code-mapping-step="${i}">${step.fileName ? `<a class="code-example__mapping-link" href="#${filePanelId(h, idx)}" aria-controls="${filePanelId(h, idx)}" data-code-mapping-jump="${esc(step.fileName)}">${inner}</a>` : `<div class="code-example__mapping-static">${inner}</div>`}</li>`;
                 })
                 .join('')}
@@ -527,12 +586,15 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
                     .join('')}</div></div>`
                 : ''
             }
-            <p data-code-mapping-summary>${esc(mapping.summary)}</p>
+            <p data-code-mapping-summary>${inlineHtml(mapping.summary)}</p>
             <div data-code-mapping-concepts>${(mapping.concepts ?? [])
-              .map((t) => `<proto-concept slug="${t.slug}">${esc(t.label)}</proto-concept>`)
+              .map(
+                (t) =>
+                  `<proto-concept slug="${t.slug}" summary="${esc(t.summary ?? '')}">${esc(t.label)}</proto-concept>`
+              )
               .join('')}</div>
           </section>
-          <p data-code-example-guidance>${esc(built.guidance[h as 'wc']!)}</p>
+          <p data-code-example-guidance>${inlineHtml(built.guidance[h as 'wc']!)}</p>
           <div class="code-file-browser" data-code-file-browser>
             <aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="相关文件">
               ${files
@@ -548,7 +610,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
                   (file, i) =>
                     `<figure id="${filePanelId(h, i)}" role="region" data-code-file-panel data-code-file-index="${i}" data-code-shell data-code-collapsible="false" data-code-expanded="true" aria-labelledby="${idPrefix}-${h}-file-tab-${i}" ${i === 0 ? '' : 'hidden'}>
                       <figcaption data-code-file-header>${esc(file.name)}</figcaption>
-                      <p class="code-panel__hint" data-code-panel-hint>${esc(file.hint ?? '')}</p>
+                      <p class="code-panel__hint" data-code-panel-hint>${inlineHtml(file.hint ?? '')}</p>
                       <div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(file.code)}</code></pre></div></div>
                     </figure>`
                 )
@@ -611,6 +673,37 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     const currentLink = () =>
       reactPanel.querySelector<HTMLElement>('[data-code-mapping-jump][aria-current="true"]');
     expect(currentLink()?.dataset.codeMappingJump).toBe('src/App.tsx');
+
+    // Rendered mapping summary, guidance and hint show <code> nodes, never raw Markdown backticks.
+    for (const selector of [
+      '[data-code-mapping-summary]',
+      '[data-code-example-guidance]',
+      '[data-code-panel-hint]',
+    ]) {
+      const el = reactPanel.querySelector<HTMLElement>(selector)!;
+      expect(el.textContent).not.toContain('`');
+      expect(el.querySelector('code')).not.toBeNull();
+    }
+    // Concept chips carry contextual target-specific summaries.
+    const conceptSummaries = [...reactPanel.querySelectorAll('proto-concept')].map((c) =>
+      c.getAttribute('summary')
+    );
+    expect(conceptSummaries).toHaveLength(3);
+    expect(conceptSummaries[0]).toContain(usage.prototypeFileName);
+    expect(conceptSummaries[1]).toContain('@proto.ui/adapter-react');
+
+    // Adapter step links to the terminal command without changing the selected file.
+    const commandSection = reactPanel.querySelector<HTMLElement>('[data-code-example-command]')!;
+    const commandLink = reactPanel.querySelector<HTMLAnchorElement>('[data-code-command-jump]')!;
+    expect(commandLink).not.toBeNull();
+    expect(
+      commandLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    ).toBe(false);
+    expect(document.activeElement).toBe(commandSection);
+    expect(selectedFileName(root, 'react')).toBe('src/App.tsx');
+    expect(commandSection.querySelector('pre')!.textContent).toBe(
+      'npx @proto.ui/cli@0.3.0 add react shadcn-select'
+    );
 
     // Jump to shared prototype source -> root.proto.ts panel, real source bytes and Chinese hint.
     const sourceJump = reactPanel.querySelector<HTMLAnchorElement>(
