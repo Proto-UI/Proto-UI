@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           TESTS=(
             packages/compiler/test/observer-derived-small-model.node-test.mjs
-            packages/compiler/test/base-button-toggle-04.node-test.mjs
+            packages/compiler/test/official-parts-live.node-test.mjs
             packages/compiler/test/native-material-react.node-test.mjs
             packages/compiler/test/slot-child-react.node-test.mjs
           )
