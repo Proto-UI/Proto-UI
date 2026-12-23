@@ -167,8 +167,21 @@ test('every discovered Usage page builds localized mappings linked to real displ
         assert.equal(hasCjk(pending.message), zh, `${key} WIP message locale mismatch (${locale})`);
       }
 
+      const expectedFactory = {
+        wc: 'AdaptToWebComponent',
+        react: 'createReactAdapter',
+        vue: 'createVueAdapter',
+        vue2: 'createVue2Adapter',
+      };
       for (const host of ['wc', 'react', 'vue', 'vue2']) {
         const label = `${key} (${locale}, ${host})`;
+        const hostDef = def.hosts.find((h) => h.host === host);
+        assert.ok(hostDef, `${label} host definition`);
+        assert.equal(hostDef.adapterFactory, expectedFactory[host], `${label} adapterFactory`);
+        assert.ok(
+          hostDef.adapterPackage.startsWith('@proto.ui/adapter-'),
+          `${label} adapterPackage`
+        );
         const files = built.files[host] || [];
         assert.ok(files.length >= 2 + spec.extraSources.length, `${label} has app + source files`);
         const names = new Set(files.map((f) => f.name));
@@ -228,6 +241,17 @@ test('every discovered Usage page builds localized mappings linked to real displ
           built.guidance[host] && built.guidance[host].length > 20,
           `${label} host guidance`
         );
+        if (spec.mode === 'package') {
+          const appCode = (hostDef.appFiles || []).map((f) => f.code).join('\n');
+          assert.ok(
+            appCode.includes(hostDef.adapterPackage),
+            `${label} package-mode app imports its adapter package`
+          );
+          assert.ok(
+            appCode.includes(hostDef.adapterFactory),
+            `${label} package-mode app uses its adapter factory`
+          );
+        }
         if (spec.mode === 'cli') {
           assert.equal(
             built.commands[host]?.code,

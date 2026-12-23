@@ -4,6 +4,10 @@ import ts from 'typescript';
 import { getAdapter } from '../registry/adapters.js';
 import { getComponentEntry } from '../registry/components.js';
 import { removeFileIfExists, writeTextFile } from '../utils/fs.js';
+import {
+  createHostAdapterStatement,
+  createHostImportStatements,
+} from './emission/host-emission.js';
 import { factory, printGeneratedSource } from './emission/typescript-printer.js';
 import { renderPresetStatements } from './emission/preset-emission.js';
 import type { ConfigPaths, CliConfig } from '../config/project-config.js';
@@ -138,116 +142,6 @@ function resolveImports(host: string, componentIds: string[]): ResolvedImports {
 }
 
 const f = factory;
-
-function namedImportDeclaration(
-  importPath: string,
-  names: readonly string[]
-): ts.ImportDeclaration {
-  return f.createImportDeclaration(
-    undefined,
-    f.createImportClause(
-      undefined,
-      undefined,
-      f.createNamedImports(
-        names.map((name) => f.createImportSpecifier(false, undefined, f.createIdentifier(name)))
-      )
-    ),
-    f.createStringLiteral(importPath)
-  );
-}
-
-function createHostImportStatements(host: string): ts.Statement[] {
-  if (host === 'react') {
-    return [
-      namedImportDeclaration('@proto.ui/adapter-react', ['createReactAdapter']),
-      f.createImportDeclaration(
-        undefined,
-        f.createImportClause(
-          undefined,
-          undefined,
-          f.createNamespaceImport(f.createIdentifier('React'))
-        ),
-        f.createStringLiteral('react')
-      ),
-      namedImportDeclaration('react-dom', ['createPortal']),
-    ];
-  }
-  if (host === 'vue') {
-    return [
-      namedImportDeclaration('@proto.ui/adapter-vue', ['createVueAdapter']),
-      f.createImportDeclaration(
-        undefined,
-        f.createImportClause(
-          undefined,
-          undefined,
-          f.createNamespaceImport(f.createIdentifier('Vue'))
-        ),
-        f.createStringLiteral('vue')
-      ),
-    ];
-  }
-  if (host === 'vue2') {
-    return [
-      namedImportDeclaration('@proto.ui/adapter-vue2', ['createVue2Adapter']),
-      f.createImportDeclaration(
-        undefined,
-        f.createImportClause(undefined, f.createIdentifier('Vue'), undefined),
-        f.createStringLiteral('vue')
-      ),
-    ];
-  }
-  return [namedImportDeclaration('@proto.ui/adapter-web-component', ['AdaptToWebComponent'])];
-}
-
-function bindProperty(target: string, property: string): ts.CallExpression {
-  return f.createCallExpression(
-    f.createPropertyAccessExpression(
-      f.createPropertyAccessExpression(f.createIdentifier(target), f.createIdentifier(property)),
-      f.createIdentifier('bind')
-    ),
-    undefined,
-    [f.createIdentifier(target)]
-  );
-}
-
-function createHostAdapterStatement(host: string): ts.Statement | null {
-  if (host === 'wc') return null;
-  let initializer: ts.Expression;
-  if (host === 'react') {
-    initializer = f.createCallExpression(f.createIdentifier('createReactAdapter'), undefined, [
-      f.createObjectLiteralExpression(
-        [
-          f.createSpreadAssignment(f.createIdentifier('React')),
-          f.createShorthandPropertyAssignment(f.createIdentifier('createPortal')),
-        ],
-        false
-      ),
-    ]);
-  } else if (host === 'vue') {
-    initializer = f.createCallExpression(f.createIdentifier('createVueAdapter'), undefined, [
-      f.createIdentifier('Vue'),
-    ]);
-  } else {
-    initializer = f.createCallExpression(f.createIdentifier('createVue2Adapter'), undefined, [
-      f.createObjectLiteralExpression(
-        [
-          f.createPropertyAssignment('extend', bindProperty('Vue', 'extend')),
-          f.createPropertyAssignment('nextTick', bindProperty('Vue', 'nextTick')),
-          f.createPropertyAssignment('set', bindProperty('Vue', 'set')),
-          f.createPropertyAssignment('delete', bindProperty('Vue', 'delete')),
-        ],
-        true
-      ),
-    ]);
-  }
-  return f.createVariableStatement(
-    undefined,
-    f.createVariableDeclarationList(
-      [f.createVariableDeclaration(f.createIdentifier('adapt'), undefined, undefined, initializer)],
-      ts.NodeFlags.Const
-    )
-  );
-}
 
 function createPrototypeImportStatement(
   importPath: string,
