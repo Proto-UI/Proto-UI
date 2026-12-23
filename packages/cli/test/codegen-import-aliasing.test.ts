@@ -114,41 +114,41 @@ describe('codegen cross-family prototype import aliasing', () => {
   it('binds each family export to its own aliased prototype import across all hosts', () => {
     const react = renderHostIndex('react', ['base-label', 'shadcn-label']);
     expect(react).toContain(
-      "import { labelRoot as baseLabelRoot } from '@proto.ui/prototypes-base/label';"
+      'import { labelRoot as baseLabelRoot } from "@proto.ui/prototypes-base/label";'
     );
     expect(react).toContain(
-      "import { labelRoot as shadcnLabelRoot } from '@proto.ui/prototypes-shadcn/label';"
+      'import { labelRoot as shadcnLabelRoot } from "@proto.ui/prototypes-shadcn/label";'
     );
     expect(react).toContain('export const BaseLabelRoot = adapt(baseLabelRoot);');
     expect(react).toContain('export const ShadcnLabelRoot = adapt(shadcnLabelRoot);');
 
     const wc = renderHostIndex('wc', ['base-label', 'shadcn-label']);
     expect(wc).toContain(
-      "export const BaseLabelRootElement = AdaptToWebComponent(baseLabelRoot, { registerAs: 'proto-ui-base-label' });"
+      'export const BaseLabelRootElement = AdaptToWebComponent(baseLabelRoot, { registerAs: "proto-ui-base-label" });'
     );
     expect(wc).toContain(
-      "export const ShadcnLabelRootElement = AdaptToWebComponent(shadcnLabelRoot, { registerAs: 'proto-ui-shadcn-label' });"
+      'export const ShadcnLabelRootElement = AdaptToWebComponent(shadcnLabelRoot, { registerAs: "proto-ui-shadcn-label" });'
     );
 
     // Deterministic regardless of input component order.
     const reversed = renderHostIndex('react', ['shadcn-label', 'base-label']);
     expect(reversed).toContain(
-      "import { labelRoot as baseLabelRoot } from '@proto.ui/prototypes-base/label';"
+      'import { labelRoot as baseLabelRoot } from "@proto.ui/prototypes-base/label";'
     );
     expect(reversed).toContain(
-      "import { labelRoot as shadcnLabelRoot } from '@proto.ui/prototypes-shadcn/label';"
+      'import { labelRoot as shadcnLabelRoot } from "@proto.ui/prototypes-shadcn/label";'
     );
   });
 
   it('keeps non-colliding single-family imports completely unaliased', () => {
     for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
       const single = renderHostIndex(host, ['shadcn-label']);
-      expect(single).toContain("import { labelRoot } from '@proto.ui/prototypes-shadcn/label';");
+      expect(single).toContain('import { labelRoot } from "@proto.ui/prototypes-shadcn/label";');
       expect(single).not.toContain('labelRoot as ');
 
       const singleAccordion = renderHostIndex(host, ['shadcn-accordion']);
       expect(singleAccordion).toContain(
-        "import { accordionContent, accordionHeading, accordionItem, accordionRoot, accordionTrigger } from '@proto.ui/prototypes-shadcn/accordion';"
+        'import { accordionContent, accordionHeading, accordionItem, accordionRoot, accordionTrigger } from "@proto.ui/prototypes-shadcn/accordion";'
       );
       const { bindings } = collectTopLevelImportBindings(singleAccordion);
       const protoBindings = bindings.filter((b) =>
