@@ -3363,14 +3363,22 @@ function lowerLocalBody({
         id(signal),
         f.createObjectLiteralExpression(surfaceMembers),
       ];
-      if (claim.subs.length) {
+      if (claim.subs.length || partRelationsName) {
         const subScope = names.scope();
         const domainParam = subScope.take('$d');
         attachArgs.push(
           functionArrow(
             [param(domainParam)],
-            f.createArrayLiteralExpression(
-              claim.subs.map((sub) => {
+            f.createArrayLiteralExpression([
+              ...(partRelationsName
+                ? [
+                    call(member(id(partRelationsName), 'join'), [
+                      f.createStringLiteral(claim.family.family.id),
+                      id(domainParam),
+                    ]),
+                  ]
+                : []),
+              ...claim.subs.map((sub) => {
                 const hasParam = functions.get(sub.fn)!.params.length > 0;
                 const partsParam = hasParam ? subScope.scope().take('$p') : undefined;
                 return call(member(id(domainParam), 'subscribe'), [
@@ -3382,8 +3390,8 @@ function lowerLocalBody({
                     ])
                   ),
                 ]);
-              })
-            )
+              }),
+            ])
           )
         );
       } else if (triggerRoute) {
@@ -3402,16 +3410,12 @@ function lowerLocalBody({
       viewGroups.push(
         exprStmt(
           call(member(id(partRelationsName), 'attach'), [
-            f.createArrayLiteralExpression(
-              claims.map((claim) =>
-                f.createObjectLiteralExpression([
-                  property('family', f.createStringLiteral(claim.family.family.id)),
-                  property('domain', member(id(claim.partName), 'domain')),
+            ownClaim
+              ? f.createObjectLiteralExpression([
+                  property('family', f.createStringLiteral(ownClaim.family.family.id)),
+                  property('role', f.createStringLiteral(ownClaim.role)),
                 ])
-              )
-            ),
-            ownClaim ? id(ownClaim.partName) : id('undefined'),
-            ownClaim ? f.createStringLiteral(ownClaim.role) : id('undefined'),
+              : id('undefined'),
             id(root),
             id(signal),
           ])

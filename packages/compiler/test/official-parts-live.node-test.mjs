@@ -884,7 +884,8 @@ function snapshot(root, nameOfId) {
         .getAttributeNames()
         .filter((name) => /^(role|tabindex|hidden|src|alt|aria-.*)$/.test(name))
         .sort()
-        .map((name) => [name, nameOfId(root.getAttribute(name))])
+        // `hidden` is a flag, so its value says nothing: Vue 2 writes the name.
+        .map((name) => [name, name === 'hidden' || nameOfId(root.getAttribute(name))])
         // A disabled compiled part has tabindex -1 and the Adapter none. Both leave the tab order.
         .filter(([name, value]) => name !== 'tabindex' || value !== '-1' || !isDisabled)
     ),
@@ -1017,24 +1018,6 @@ const adapted = await adaptParts([...irs.keys()], (id) => {
   return view.tag === 'native-control' ? undefined : view.tag;
 });
 
-/**
- * What the Adapter shows, without two known differences of the compiled parts. The comparison is
- * exact, so it fails when a difference goes away: remove it here then.
- */
-function withoutKnownDifferences({ nodes, events }, target) {
-  const absent = [
-    // A compiled hidden part has the `hidden` class and aria-hidden, not the attribute.
-    'hidden',
-    // Compiled React attaches part relations before the family domain is bound.
-    ...(target === 'react' ? ['aria-controls', 'aria-labelledby', 'aria-describedby'] : []),
-  ];
-  const entries = Object.entries(nodes).map(([name, node]) => {
-    const attributes = Object.entries(node.attributes).filter(([key]) => !absent.includes(key));
-    return [name, { ...node, attributes: Object.fromEntries(attributes) }];
-  });
-  return { nodes: Object.fromEntries(entries), events };
-}
-
 /** Checks a case on the Adapter, then compares every compiled target with it. */
 async function compare({ targets = all, ...spec }, uses, ir) {
   const components = Object.fromEntries(
@@ -1051,11 +1034,7 @@ async function compare({ targets = all, ...spec }, uses, ir) {
     for (const name of Object.keys(uses)) components[name][target] = module[name];
     const actual = await trace(target, spec, components, states);
     for (const [index, seen] of actual.entries())
-      assert.deepEqual(
-        seen,
-        withoutKnownDifferences(expected[index], target),
-        `${target}, step ${index}`
-      );
+      assert.deepEqual(seen, expected[index], `${target}, step ${index}`);
   }
 }
 
