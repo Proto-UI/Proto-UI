@@ -208,6 +208,56 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base NativeFileInput and asNativeFileInput used by closed-world compiler consumers; the component family is documented at ./native-file-input (P-BASE-NATIVE-FILE-INPUT).',
         },
+        './progress/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ProgressRoot and asProgressRoot used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
+        },
+        './progress/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ProgressLabel and asProgressLabel used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
+        },
+        './progress/track/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ProgressTrack and asProgressTrack used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
+        },
+        './progress/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ProgressIndicator and asProgressIndicator used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
+        },
+        './progress/value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ProgressValue and asProgressValue used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
+        },
+        './meter/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MeterRoot and asMeterRoot used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
+        },
+        './meter/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MeterLabel and asMeterLabel used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
+        },
+        './meter/track/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MeterTrack and asMeterTrack used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
+        },
+        './meter/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MeterIndicator and asMeterIndicator used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
+        },
+        './meter/value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MeterValue and asMeterValue used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
+        },
       },
     },
     {
