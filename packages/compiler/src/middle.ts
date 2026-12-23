@@ -169,11 +169,12 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
   };
 }
 
-/** Capabilities that put something between a root and its content, or part the root from its
- * owner: an overlay root leaves its owner for a portal, a window root draws its own rows, and a
- * presence root withholds its content. */
-const DRAWN_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
+/** Capabilities that need a root apart from its host. An overlay or positioned root leaves the
+ * place of its owner, a window root draws rows of its own, and a presence root withholds its
+ * content. */
+const DETACHED_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
   'overlay',
+  'positioning',
   'window',
   'presence',
 ]);
@@ -183,11 +184,15 @@ const DRAWN_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
  * plain div or span that draws no node of its own. A tag with meaning, a style, disabled or
  * tabIndex needs an element in the view. The authoring bridge (`renderWith` in @proto.ui/core)
  * applies the same element conditions for the Adapters. A root with nodes of its own is still
- * drawn, because a host that is also the root cannot tell those nodes from the caller's. So is an
- * empty root of a component with no public surface: nothing would reach the host, and a component
- * without reached support has to print none.
+ * drawn, because a host that is also the root cannot tell those nodes from the caller's.
+ *
+ * An empty root without any fact (no content, rule, role, attribute or event in a component that
+ * has no input or handle) is drawn too, because such a component prints no support code.
  */
-function standsForHost({ view, capabilities }: ComponentBody, localOnly: boolean): boolean {
+function standsForHost(
+  { view, capabilities, connections }: ComponentBody,
+  localOnly: boolean
+): boolean {
   if (view.kind === 'slot') return true;
   return (
     view.kind === 'element' &&
@@ -195,8 +200,9 @@ function standsForHost({ view, capabilities }: ComponentBody, localOnly: boolean
     !view.style &&
     !view.disabled &&
     !view.tabIndex &&
-    (view.children.length ? view.children.every((child) => child.kind === 'slot') : !localOnly) &&
-    !capabilities.some((use) => DRAWN_ROOT_CAPABILITIES.has(use.kind))
+    view.children.every((child) => child.kind === 'slot') &&
+    !(localOnly && !view.children.length && !view.activate && !connections?.length) &&
+    !capabilities.some((use) => DETACHED_ROOT_CAPABILITIES.has(use.kind))
   );
 }
 

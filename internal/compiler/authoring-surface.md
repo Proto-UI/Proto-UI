@@ -103,10 +103,7 @@ Every legal `await` commits and resumes in a fresh scheduled segment, even for a
 - Explicit cancellation, latest supersession and owner termination are distinct scheduler outcomes, not fabricated business failures or successes.
 - `==` and `!=` are valid between two operands of one scalar type, where they mean `===` and `!==`. Between operands whose types can differ they are source-invalid.
 
-A part with a style rule or an accessible role returns the element that carries it, such as `renderer.el('div', {}, [renderer.slot()])`. React and Vue diagnose a rule or role on a bare `renderer.slot()`, because they have no element to put it on. A part that only passes content through may return the slot.
-
-- Compiled React and Vue draw that element as the component's root. A compiled custom element holds it as a child.
-- The runtime Adapters always draw one host root and put the rules on it. A returned `div` or `span` without style, `disabled` or `tabIndex` stands for that host root, whatever it contains, so flex, grid and gap rules reach the children. Any other root is drawn inside the host root. The host tag comes from the Adapter's `rootTag` option, `div` by default. [Bridge test](../../packages/compiler/test/wave0a-6b-core-04.node-test.mjs) · [Card layout in Chromium](../../packages/compiler/test/root-layout-hosts.node-test.mjs)
+A part with a style rule or an accessible role returns the element that carries it, such as `renderer.el('div', {}, [renderer.slot()])`. A bare `renderer.slot()` fits a part that only passes content through. [Where each target puts the root](host-root.md)
 
 The table is not a complete implementation inventory. The foundation also requires checked integers, Unicode scalar operations, typed conversion failure, all effect classes, real view-commit acknowledgements and the remaining independent traces. A frontend can report those missing capabilities without inventing source restrictions. Neither `as` nor `==` is rejected just for its spelling; actual types, origins and defined operations govern admission.
 

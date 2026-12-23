@@ -351,7 +351,7 @@ export class HostRoot {
     for (const token of this.#tokens)
       if (!tokens.has(token) && token !== HOST_DISPLAY_CLASS) this.#remove(token);
     for (const token of tokens) this.#add(token);
-    if (![...list].some((token) => isDisplayUtilityClass(token))) this.#display();
+    if (!Array.from(list).some((token) => isDisplayUtilityClass(token))) this.#display();
     else if (this.#tokens.has(HOST_DISPLAY_CLASS)) this.#remove(HOST_DISPLAY_CLASS);
   }
 
