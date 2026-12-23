@@ -13,6 +13,7 @@ import {
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
+  capabilityActionIds,
   capabilityOf,
   componentBodies,
   lookupDataType,
@@ -1161,10 +1162,7 @@ function selectBody(
     ...(body.unmounted ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
-    ...body.capabilities.flatMap((c) => [
-      ...(c.callback ? [c.callback] : []),
-      ...(c.kind === 'anatomy' ? (c.meta?.subscriptions ?? []) : []).map((sub) => sub.fn),
-    ]),
+    ...body.capabilities.flatMap(capabilityActionIds),
     ...[...viewNodes(body.view)].flatMap((n) =>
       n.kind === 'element' && n.activate ? [n.activate] : []
     ),
