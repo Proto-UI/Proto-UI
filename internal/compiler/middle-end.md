@@ -33,8 +33,8 @@ Host analysis is terminal because task splits, publication selections and native
 
 Each language entry owns its source-file form and ownership analysis. `TargetDescription` selects capabilities, publication, events and composed-root input routing. The checked host-selection pass distinguishes verified triggers, declared triggers and isolated presses before emission.
 
-- `emit/flow.ts` traverses branches, scopes, terminal statements and checked `TaskPlan` suspension and join partitions across TypeScript, Rust and Dart. Rust uses continuation methods. Dart and TypeScript use closures. The earlier Dart walker and separate Rust termination scan have been removed.
-- `emit/typescript-flow.ts` builds declarations, scoped helpers, branches, return and failure exits, joins and await continuations as TypeScript nodes. Pure functions, initializers, actions and tasks use the common traversal. This replaces textual `emitBranch` and the separate React statement switch.
+- `emit/flow.ts` traverses branches, scopes, terminal statements and checked `TaskPlan` suspension and join partitions across TypeScript, Rust and Dart. Rust uses continuation methods. Dart and TypeScript use closures.
+- `emit/typescript-flow.ts` builds declarations, scoped helpers, branches, return and failure exits, joins and await continuations as TypeScript nodes. Pure functions, initializers, actions and tasks use the common traversal.
 - The Web dispatcher consumes ordered `commit.effects`. Each host binds signal payloads, task operations and anatomy. React and Vue share structural view traversal and geometry choices. `ViewBindings` separates those operations from behavior and storage in `HostHooks`.
 - Storage assignments use TypeScript expressions. Vue and Web Components provide places. React builds assignments, held values and equality guards as statements. Child name scopes inherit parent names and first-free suffixes to avoid repeated scans.
 
@@ -134,7 +134,7 @@ React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the sync
 
 ## Shared facts and host publication
 
-`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A private family registers parts of those roles only.
+`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A host registers parts of those roles only, or of a family other modules share. `BodyAnalysis.partActions` lists the actions that read or call parts, so a host can hold them until the parts are in place.
 
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 

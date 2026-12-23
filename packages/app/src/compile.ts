@@ -200,7 +200,12 @@ export async function compileUnit(
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
-      shared: new Map([...shared].map(([id, { name }]) => [id, `./${name}`])),
+      shared: new Map(
+        [...shared].map(([id, { name }]) => [
+          id,
+          unit.target === 'flutter' ? `${name}.dart` : `./${name}`,
+        ])
+      ),
     });
     const boundExterns =
       audit && component.externs.length

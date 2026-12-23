@@ -1,7 +1,11 @@
 import ts from 'typescript';
 
 import { isConstList, unwrap } from './ast-utils.js';
-import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
+import {
+  createHookSourceModuleContext,
+  isCoreSpecifier,
+  type HookSourceModule,
+} from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
 const outer = (node: ts.Node): ts.Node => {
@@ -171,7 +175,7 @@ export function createFiniteRowLifetimeProof(
         }
         // Core is the compiler's existing trusted factory/DSL ABI. Every other
         // runtime import must resolve to actual source in this graph.
-        if (specifier.text === '@proto.ui/core') return;
+        if (isCoreSpecifier(specifier.text)) return;
         const target = modules.resolveModule(module.file, specifier.text);
         if (!target) {
           closed = false;
@@ -221,7 +225,7 @@ export function createFiniteRowLifetimeProof(
               : undefined;
         if (!specifier) continue;
         if (!ts.isStringLiteralLike(specifier)) return false;
-        if (specifier.text === '@proto.ui/core') continue;
+        if (isCoreSpecifier(specifier.text)) continue;
         const target = modules.resolveModule(module.file, specifier.text);
         if (!target || !imports.has(target.file) || recorded.get(target.file) !== target.source)
           return false;

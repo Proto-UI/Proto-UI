@@ -15,7 +15,7 @@ import { compileUnit, exitStatus } from '../../app/src/compile.ts';
 import { PROTO_TARGETS } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { createProtoProgram } from '../src/frontend.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitFlutter, emitFlutterDeclaration } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact, emitReactDeclaration } from '../src/targets/react.ts';
 import { emitVue2, emitVue2Declaration } from '../src/targets/vue2.ts';
@@ -88,7 +88,7 @@ function directEmit(target, component, { bindings, minimumReact, trustedHostType
     case 'gpui':
       return emitGpui(component, { bindings: bindings.gpui });
     case 'flutter':
-      return emitFlutter(component, { bindings: bindings.flutter });
+      return emitFlutter(component, { bindings: bindings.flutter, shared });
     default:
       throw new Error(`Unexpected test target ${target}`);
   }
@@ -104,6 +104,8 @@ function directDeclaration(target, component, id) {
       return emitVue2Declaration(component, id);
     case 'web-components':
       return emitWebComponentsDeclaration(component, id);
+    case 'flutter':
+      return emitFlutterDeclaration(component, id);
     default:
       throw new Error(`Unexpected declaration target ${target}`);
   }
@@ -273,11 +275,12 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
 
 test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
   const root = makeWorkspace(t);
+  const everyTarget = tabsSource.replace('targets: [', "targets: ['flutter', ");
   const {
     source,
     component: tabs,
     declarations,
-  } = produceIn(root, 'tabs.proto.ts', tabsSource, {
+  } = produceIn(root, 'tabs.proto.ts', everyTarget, {
     exportName: 'AsyncTabPanel',
   });
   const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
@@ -286,7 +289,7 @@ test('shared declarations and shared import specifiers dispatch by target throug
 
   for (const target of PROTO_TARGETS) {
     const loadDeclaration = await loadTargetDeclarationEmitter(target);
-    if (target === 'gpui' || target === 'flutter') {
+    if (target === 'gpui') {
       assert.equal(loadDeclaration, undefined, `${target} has no declaration module emitter`);
       assert.equal(
         await emitTargetComponent(target, badge, {
@@ -341,7 +344,12 @@ test('shared declarations and shared import specifiers dispatch by target throug
     for (const [index, id] of ids.entries()) {
       assert.equal(unit.shared[index].text, directDeclaration(target, tabs, id));
     }
-    const emittedSpecifiers = new Map(ids.map((id, index) => [id, `./${unit.shared[index].name}`]));
+    const emittedSpecifiers = new Map(
+      ids.map((id, index) => {
+        const { name } = unit.shared[index];
+        return [id, target === 'flutter' ? `${name}.dart` : `./${name}`];
+      })
+    );
     assert.equal(
       unit.text,
       directEmit(target, tabs, {

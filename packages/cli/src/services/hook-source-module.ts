@@ -55,8 +55,9 @@ export type HookSourceModuleContext = {
 
 type ConfigRecord = { options: ts.CompilerOptions; file: string } | null;
 
+/** The 0.3 and 0.4 entries of Core: the trusted boundary of every source graph. */
 const CORE_SPECIFIERS = new Set(['@proto.ui/core', '@proto.ui/core/authoring']);
-const isCoreSpecifier = (specifier: string): boolean => CORE_SPECIFIERS.has(specifier);
+export const isCoreSpecifier = (specifier: string): boolean => CORE_SPECIFIERS.has(specifier);
 const SCRIPT_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 
 function isCoreFactoryName(name: string): boolean {
