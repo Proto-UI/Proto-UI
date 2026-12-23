@@ -81,6 +81,7 @@ const slotRoots = [
     `${library}/fieldset/root`,
     `${library}/tabs/root`,
   ]),
+  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
 ];
 const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
@@ -91,7 +92,11 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['brutalist/image/root', 'shadcn/label/root'],
+      'host-lowering': [
+        'brutalist/image/root',
+        'shadcn/label/root',
+        ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
+      ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -109,7 +114,11 @@ const webTargets = {
   },
 };
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
+const withoutIR = [
+  'base/button/focus-retained-visibility',
+  'liquid-glass/checkbox/root',
+  'liquid-glass/surface/root',
+];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
