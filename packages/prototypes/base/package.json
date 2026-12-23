@@ -75,6 +75,12 @@
       "import": "./dist/checkbox/index.js",
       "default": "./dist/checkbox/index.js"
     },
+    "./checkbox/root/proto": {
+      "proto": "./src/checkbox/root.proto.ts",
+      "types": "./dist/checkbox/root.proto.d.ts",
+      "import": "./dist/checkbox/root.proto.js",
+      "default": "./dist/checkbox/root.proto.js"
+    },
     "./checkbox/indicator/proto": {
       "proto": "./src/checkbox/indicator.proto.ts",
       "types": "./dist/checkbox/indicator.proto.d.ts",
