@@ -19,6 +19,7 @@ These maintained documents describe contribution and delivery procedures. They d
 - [CI/CD](ci-cd.md) / [中文](ci-cd.zh-CN.md): the actual workflow inventory and regression cadence.
 - [Governance slimming rationale](../records/2026-11-29-slim-governance-and-gates.md): why Proto UI keeps agent scaffolding, static gates, and CI workflows lean.
 - [Module capability index](module-capability-index.md) / [中文](module-capability-index.zh-CN.md): navigation into Module and host responsibilities.
+- [Terminology ledger](terminology.md): campaign codenames, retained public contract and upstream terms, replacement scopes, and migration deadlines.
 - [Project V2 design](project-v2-design.md): board design; a proposed board model is not evidence that a live board or automation is operating.
 
 Follow the linked owner instead of copying its requirements into a new checklist. A changed release state must be supported by its version entity and evidence, not inferred from edits to this index.
