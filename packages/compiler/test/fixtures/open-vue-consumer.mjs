@@ -25,17 +25,7 @@ const compiler = fileURLToPath(new URL('../../', import.meta.url));
 export async function openVueConsumer(
   t,
   runtime,
-  {
-    source,
-    also = [],
-    bindings,
-    files,
-    client,
-    origin,
-    transform,
-    nodeModules,
-    workspaceAdapter = false,
-  }
+  { source, also = [], bindings, files, client, origin, transform, nodeModules }
 ) {
   const emit = runtime === 'vue2' ? emitVue2 : emitVue3;
   const dependency = runtime === 'vue2' ? 'vue2' : 'vue';
@@ -46,7 +36,6 @@ export async function openVueConsumer(
   const modules = path.join(directory, 'node_modules');
   if (nodeModules) {
     assert.ok(path.isAbsolute(nodeModules), 'installed node_modules must be an absolute path');
-    assert.equal(workspaceAdapter, false, 'installed consumers cannot link a workspace adapter');
     const installed = path.resolve(nodeModules);
     assert.ok((await lstat(installed)).isDirectory(), 'installed node_modules must be a directory');
     assert.ok(
@@ -62,12 +51,6 @@ export async function openVueConsumer(
       path.join(modules, 'vue'),
       'dir'
     );
-    if (workspaceAdapter)
-      await symlink(
-        path.resolve(compiler, '../adapters/base'),
-        path.join(modules, '@proto.ui/adapter-base'),
-        'dir'
-      );
   }
   const generated = new Map();
   for (const each of [source, ...also]) {
