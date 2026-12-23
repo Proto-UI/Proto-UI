@@ -9,7 +9,6 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
-import { reject } from '../targets/validate.ts';
 import type { Expr as R, Item, Stmt } from './rust-ast.ts';
 import { path } from './rust-ast.ts';
 import {

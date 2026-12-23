@@ -26,6 +26,7 @@ import {
   type Pat,
   type Stmt,
   type Type,
+  type Vis,
 } from '../emit/rust-ast.ts';
 import {
   rBool,
@@ -4001,7 +4002,7 @@ function nominalKey(
   { type }: { type: ValueType },
   id: string,
   types: RustTypes,
-  vis: string
+  vis: Vis
 ): Item[] {
   const value = types.type(type);
   const ref: Type = { kind: 'ref', to: value };
@@ -4076,7 +4077,7 @@ function contextKeyItems(mod: RustModule): {
         : [
             {
               kind: 'use' as const,
-              vis: 'pub',
+              vis: 'pub' as const,
               tree: { path: [...module.split('::'), SHARED_KEY], alias: K },
             },
           ]),
