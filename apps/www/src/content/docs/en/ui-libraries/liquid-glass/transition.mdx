@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -32,33 +34,16 @@ import { transition } from '@proto.ui/prototypes-liquid-glass/transition';
 
 ## Usage
 
-```tsx
-import { useState } from 'react';
-import { LiquidGlassButton, LiquidGlassTransition } from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function FloatingGlassPanel() {
-  const [open, setOpen] = useState(true);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-5">
-      <LiquidGlassTransition
-        open={open}
-        appear
-        className="block transition-opacity duration-300 ease-out motion-reduce:transition-none"
-      >
-        <div className="rounded-2xl border border-white/55 bg-white/70 p-4 shadow-lg backdrop-blur-xl">
-          Floating Liquid Glass overlay
-        </div>
-      </LiquidGlassTransition>
-      <div className="mt-4">
-        <LiquidGlassButton variant="prominent" onClick={() => setOpen((value) => !value)}>
-          Toggle Panel
-        </LiquidGlassButton>
-      </div>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Transition prototype-to-target code mapping"
+/>
 
 ## Examples
 

@@ -73,7 +73,7 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-An accessible relation such as `controls` or `labelledBy` names another part of the family. It follows the family's domain, so it holds whether the host binds the domain before or after the view attaches. [Four-host check](../../packages/compiler/test/part-relations-hosts.node-test.mjs)
+An accessible relation such as `controls` or `labelledBy` names another part of the family. It follows the family's domain, so it holds whether the host binds the domain before or after the view attaches. In `replace` mode the author's own value returns when no part has the key. [Four-host check](../../packages/compiler/test/part-relations-hosts.node-test.mjs)
 
 On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 

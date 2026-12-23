@@ -2,14 +2,14 @@ id: D-COMPILER-FOUNDATION-0001
 type: decision
 title: Build the Proto language compiler from independently defined semantics
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已确定新语言、编译架构及执行模型，并授权在同一起始 PR 中清除旧实现和旧实现导向测试。 draft 记录新编译器及其独立可执行证据尚未交付，不表示这些方向需要再次批准。
+    维护者已确定新语言、编译架构及执行模型，并授权在同一起始 PR 中清除旧实现和旧实现导向测试。 draft 记录新编译器及其独立可执行证据尚未交付，不表示这些方向需要再次批准。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    The maintainer has selected the language, architecture and execution model and authorized removal of the old implementation and implementation-shaped tests in the same foundation PR. Draft records missing implementation and independent executable evidence, not an unsettled decision or a request for renewed approval.
+    The maintainer has selected the language, architecture and execution model and authorized removal of the old implementation and implementation-shaped tests in the same foundation PR. Draft records missing implementation and independent executable evidence, not an unsettled decision or a request for renewed approval. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Establish a new compiler with an independent Proto language, existing TypeScript tooling, domain and behavior IR, target ASTs and real host capabilities.
@@ -153,4 +153,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Select event-scoped responses, declared observers, controlledness policy metadata and portable traits for the official library.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, language, foundation, architecture]

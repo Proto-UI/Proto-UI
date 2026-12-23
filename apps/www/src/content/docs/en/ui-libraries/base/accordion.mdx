@@ -6,6 +6,8 @@ description: 'Unstyled five-part Accordion with centralized state management, na
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Accordion provides unstyled disclosure behavior and accessibility semantics across five composable parts—`Root`, `Item`, `Heading`, `Trigger`, and `Content`—supporting both single and multiple expanded items.
 
@@ -23,6 +25,15 @@ Base Accordion provides unstyled disclosure behavior and accessibility semantics
 Available in `0.3.0` and later releases. Generate host wrappers with `proto-ui add react base-accordion` (also supports `vue`, `vue2`, and `wc`), or import `accordionRoot`, `accordionItem`, `accordionHeading`, `accordionTrigger`, `accordionContent`, and the matching `asAccordion*` hooks directly from `@proto.ui/prototypes-base/accordion`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Base Accordion prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

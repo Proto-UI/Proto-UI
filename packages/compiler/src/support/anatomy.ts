@@ -132,16 +132,34 @@ export function createAccessiblePartRelations() {
   let ownRegistration:
     | { domain: PartRelationDomainLike; role: string; entry: PartKeyOwnerEntry }
     | undefined;
-  let unsubs: (() => void)[] = [];
   let roleSubs: (() => void)[] = [];
   let roleSubsKey = '';
-  const attrState = new Map<string, { owned: string[]; baseline: string[] }>();
+  const projected = new Map<string, { host: string[]; owned: string[]; value: string | null }>();
+
+  /** Writes the tokens of the facts. The host's own tokens stay, or return when `owned` is empty. */
+  const project = (el: Element, attribute: string, owned: string[], replace: boolean) => {
+    const prev = projected.get(attribute);
+    if (!owned.length && !prev) return;
+    // A value that this controller did not write is the host's, apart from its own tokens in it.
+    const host =
+      prev && el.getAttribute(attribute) === prev.value
+        ? prev.host
+        : readAttributeTokens(el, attribute).filter(
+            (token) => !prev?.owned.includes(token) || prev.host.includes(token)
+          );
+    const tokens = replace && owned.length ? owned : [...new Set([...host, ...owned])];
+    const value = tokens.length ? tokens.join(' ') : null;
+    if (value === null) el.removeAttribute(attribute);
+    else if (el.getAttribute(attribute) !== value) el.setAttribute(attribute, value);
+    if (owned.length) projected.set(attribute, { host, owned, value });
+    else projected.delete(attribute);
+  };
 
   const update = () => {
     const el = root;
     if (!el) return;
     const attributes = new Set<string>([
-      ...attrState.keys(),
+      ...projected.keys(),
       ...facts.map((fact) => fact.attribute),
     ]);
     for (const attribute of attributes) {
@@ -176,24 +194,7 @@ export function createAccessiblePartRelations() {
           desired = [...new Set([...desired, ...tokens])];
         }
       }
-      const current = readAttributeTokens(el, attribute);
-      const prev = attrState.get(attribute);
-      const prevOwned = new Set(prev?.owned ?? []);
-      const baselineSet = new Set(prev?.baseline ?? []);
-      const retained = current.filter((token) => !prevOwned.has(token) || baselineSet.has(token));
-      const nextTokens =
-        replace && matching.length > 0 ? desired : [...new Set([...retained, ...desired])];
-      const nextValue = nextTokens.length ? nextTokens.join(' ') : null;
-      if (nextValue === null) {
-        if (el.hasAttribute(attribute)) el.removeAttribute(attribute);
-      } else if (el.getAttribute(attribute) !== nextValue) {
-        el.setAttribute(attribute, nextValue);
-      }
-      const retainedSet = new Set(retained);
-      attrState.set(attribute, {
-        baseline: prev ? prev.baseline : current,
-        owned: desired.filter((token) => !retainedSet.has(token)),
-      });
+      project(el, attribute, desired, replace);
     }
   };
 
@@ -211,7 +212,12 @@ export function createAccessiblePartRelations() {
     roleSubs = [];
     roleSubsKey = key;
     for (const pair of [...pairs.values()].sort((a, b) => a.role.localeCompare(b.role))) {
-      roleSubs.push(pair.domain.subscribe(pair.role, () => update()));
+      roleSubs.push(pair.domain.subscribe(pair.role, update));
+      let listeners = partKeyChangeListeners.get(pair.domain);
+      if (!listeners) partKeyChangeListeners.set(pair.domain, (listeners = new Set()));
+      const onKeyChange = () => update();
+      listeners.add(onKeyChange);
+      roleSubs.push(() => listeners.delete(onKeyChange));
     }
   };
 
@@ -219,7 +225,6 @@ export function createAccessiblePartRelations() {
   const leave = () => {
     for (const stop of roleSubs.splice(0)) stop();
     roleSubsKey = '';
-    for (const stop of unsubs.splice(0)) stop();
     if (!ownRegistration) return;
     const { domain, role, entry } = ownRegistration;
     partKeyOwnersByDomain.get(domain)?.get(role)?.delete(entry);
@@ -243,10 +248,6 @@ export function createAccessiblePartRelations() {
       if (!owners) byRole.set(own.role, (owners = new Set()));
       owners.add(entry);
       ownRegistration = { domain, role: own.role, entry };
-      let listeners = partKeyChangeListeners.get(domain);
-      if (!listeners) partKeyChangeListeners.set(domain, (listeners = new Set()));
-      listeners.add(update);
-      unsubs.push(() => listeners.delete(update));
     }
     refreshRoleSubscriptions();
     update();
@@ -256,17 +257,8 @@ export function createAccessiblePartRelations() {
   const cleanup = () => {
     leave();
     if (root) {
-      for (const [attribute, state] of attrState) {
-        const owned = new Set(state.owned);
-        const baseline = new Set(state.baseline);
-        const rest = readAttributeTokens(root, attribute).filter(
-          (token) => !owned.has(token) || baseline.has(token)
-        );
-        if (rest.length) root.setAttribute(attribute, rest.join(' '));
-        else root.removeAttribute(attribute);
-      }
+      for (const attribute of [...projected.keys()]) project(root, attribute, [], false);
     }
-    attrState.clear();
     root = undefined;
     own = undefined;
   };

@@ -151,7 +151,7 @@ export async function mount(target, tree, log = []) {
   const document = globalThis.document;
   const host = document.body.appendChild(document.createElement('main'));
   const props = {};
-  const record = (node, event) => (detail) => log.push([node.name, event, detail ?? undefined]);
+  const record = (node, event) => (detail) => log.push([node.name, event, detail]);
   const walk = (node) => {
     if (typeof node === 'string') return;
     if (node.name) props[node.name] = node.props ?? {};
@@ -174,11 +174,14 @@ export async function mount(target, tree, log = []) {
       if (typeof node.use === 'object') own.ref = refs[node.name] ??= React.createRef();
       return React.createElement(node.use, own, ...children);
     };
-    const run = (fn) =>
-      React.act(async () => {
+    const run = async (fn) => {
+      await React.act(async () => {
         await fn();
         await flush();
       });
+      // React commits when act ends, and happy-dom reports mutations from a timer.
+      await React.act(flush);
+    };
     const render = () => run(() => root.render(element(tree)));
     await render();
     return {
@@ -275,7 +278,8 @@ export async function mount(target, tree, log = []) {
     if (node.name) elements[node.name] = el;
     for (const event of node.events ?? [])
       el.addEventListener(event, (e) => {
-        if (e instanceof globalThis.CustomEvent) record(node, event)(e.detail);
+        // A CustomEvent without a detail has null.
+        if (e instanceof globalThis.CustomEvent) record(node, event)(e.detail ?? undefined);
       });
     Object.assign(el, node.props);
     el.append(...(node.children ?? []).map(element));

@@ -267,6 +267,21 @@
       "file": "packages/compiler/test/part-relations-hosts.node-test.mjs",
       "required": true,
       "reason": "Parts of a family name each other on the four Web targets, in either mount order."
+    },
+    {
+      "file": "packages/compiler/test/diagnostic-catalog.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for compiler diagnostic catalog ownership: public code byte preservation, lint rule metadata binding, producer/frontend/CLI catalog membership, and checked-IR passthrough separation."
+    },
+    {
+      "file": "packages/compiler/test/ir-version-contract.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the shared Structured HIR IR_VERSION contract across ComponentIR, producer construction, and fail-closed validator/target version admission."
+    },
+    {
+      "file": "packages/compiler/test/target-dispatch.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and GPUI ENOENT generator-missing descriptor classification through compileUnit."
     }
   ],
   "prGates": [

@@ -8,6 +8,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -39,13 +41,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate a framework wrapper, or 
 
 ## Usage
 
-```tsx
-import { BrutalistToggle } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistToggle variant="outline">Toggle</BrutalistToggle>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/toggle')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Toggle prototype-to-target code mapping"
+/>
 
 - **Variants & sizes**: Choose `'default'` (filled neutral surface) or `'outline'` (transparent resting surface) via `variant`, and `'sm'` (36px), `'default'` (40px), or `'lg'` (44px) via `size`.
 - **Flat interaction grammar**: Hover highlights with a muted neutral fill, press and active states co-select the main fill and ink pair, and active keeps its 2px inset frame without shifting position or casting an outer shadow.

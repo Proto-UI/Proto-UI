@@ -6,6 +6,8 @@ description: 'An unstyled checkbox group that manages an array of selected value
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Checkbox Group coordinates a set of checkboxes under one string-array value, with optional select-all/mixed state tracking and form field integration.
 
@@ -23,6 +25,17 @@ Base Checkbox Group coordinates a set of checkboxes under one string-array value
 Available in `0.3.0` and later releases.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/checkbox-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox Group prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

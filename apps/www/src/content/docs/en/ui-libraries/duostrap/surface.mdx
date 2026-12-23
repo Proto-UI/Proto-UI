@@ -6,6 +6,8 @@ description: 'A Duostrap passive visual surface driven by externally supplied se
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Surface is a visual-only container implementing [Base Surface](/en/ui-libraries/base/surface/) in classic Duostrap styling, supporting 4px corners, raised thumbnails, bevelled button paint, and blue navbar context adaptation while keeping semantics and interaction on the enclosing control.
 
@@ -23,21 +25,16 @@ Available inside the workspace from `@proto.ui/prototypes-duostrap/surface` (or 
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-duostrap/surface';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Surface = createReactAdapter(React)(surfaceRoot);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function Summary() {
-  return (
-    <Surface variant="outline" elevation="raised">
-      <div className="p-4">Saved locally</div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface prototype-to-target code mapping"
+/>
 
 ### Presets and passive boundaries
 

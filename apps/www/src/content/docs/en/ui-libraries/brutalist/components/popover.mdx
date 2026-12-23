@@ -6,6 +6,8 @@ description: 'A Brutalist-styled non-modal floating dialog anchored to a trigger
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Popover displays a Brutalist non-modal floating panel with crisp 2px borders and hard offset shadows anchored to a trigger, without locking background scroll or trapping `Tab` navigation.
 
@@ -34,15 +36,16 @@ import {
 
 ## Usage
 
-```tsx
-<BrutalistPopover>
-  <BrutalistPopoverTrigger>Open Popover</BrutalistPopoverTrigger>
-  <BrutalistPopoverContent align="start">
-    <BrutalistPopoverTitle>Dimensions</BrutalistPopoverTitle>
-    <BrutalistPopoverDescription>Set the dimensions for the layer.</BrutalistPopoverDescription>
-  </BrutalistPopoverContent>
-</BrutalistPopover>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/popover')}
+  layout="browser"
+  initialHost="wc"
+  label="Popover prototype-to-target code mapping"
+/>
 
 ### Composition
 

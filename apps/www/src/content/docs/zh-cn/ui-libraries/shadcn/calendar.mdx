@@ -6,6 +6,8 @@ description: '支持单选、多选与日期范围选择的公历日历组件，
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 支持单选（`single`）、多选（`multiple`）与日期范围（`range`）的公历日历组件，提供本地化星期标题、RTL 键盘导航与可组合年月选择器。本页示例采用 **Shadcn Rhea** 风格预设。
 
@@ -23,53 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  CalendarRoot,
-  CalendarCaption,
-  CalendarPrevious,
-  CalendarHeading,
-  CalendarNext,
-  CalendarGrid,
-  CalendarWeekdays,
-  CalendarWeekday,
-  CalendarRow,
-  CalendarDay,
-} from '@proto.ui/prototypes-shadcn/calendar';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ExampleCalendar() {
-  return (
-    <CalendarRoot
-      styleProfile="rhea"
-      mode="single"
-      defaultMonth="2026-10"
-      defaultValue="2026-10-12"
-      today="2026-10-08"
-      className="rounded-lg border border-border"
-    >
-      <CalendarCaption>
-        <CalendarPrevious a11yLabel="Previous month" />
-        <CalendarHeading />
-        <CalendarNext a11yLabel="Next month" />
-      </CalendarCaption>
-      <CalendarGrid>
-        <CalendarWeekdays>
-          {Array.from({ length: 7 }, (_, offset) => (
-            <CalendarWeekday key={offset} offset={offset} />
-          ))}
-        </CalendarWeekdays>
-        {Array.from({ length: 6 }, (_, row) => (
-          <CalendarRow key={row} index={row}>
-            {Array.from({ length: 7 }, (_, col) => (
-              <CalendarDay key={col} offset={row * 7 + col} />
-            ))}
-          </CalendarRow>
-        ))}
-      </CalendarGrid>
-    </CalendarRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/calendar')}
+  layout="browser"
+  initialHost="wc"
+  label="Calendar 原型与目标代码映射"
+/>
 
 ### 部件结构与键盘导航
 

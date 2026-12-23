@@ -6,6 +6,8 @@ description: '支持步进调节、本地化格式、可空数值与标签拖拽
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Number Field 提供符合 `spinbutton` 语义的数值编辑体验，支持加减按钮与键盘步进、基于 `locale` / `formatOptions` 的本地化显示与解析、可选空值 `null` 以及标签拖拽调值。
 
@@ -36,20 +38,16 @@ import {
 
 ## 用法
 
-```tsx
-<LiquidGlassNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <LiquidGlassNumberFieldLabel>Quantity</LiquidGlassNumberFieldLabel>
-  <LiquidGlassNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </LiquidGlassNumberFieldDecrement>
-  <LiquidGlassNumberFieldInput />
-  <LiquidGlassNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </LiquidGlassNumberFieldIncrement>
-</LiquidGlassNumberFieldRoot>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Number Field 原型与目标代码映射"
+/>
 
 - **层次与无障碍**：编辑器与步进按钮保持不透明内容层表面；禁用态通过 `bg-muted` 与柔和前景色清晰区分（不使用低透明度降低对比度），焦点态提供带偏移环与 Forced Colors 回退外框。
 - **编辑与步进**：输入过程中保留未完成草稿，失焦或按 `Enter` 时提交合法数值或恢复上次有效值。加减按钮与上下方向键共享步进规则，按住 `Shift` 步进 10 倍，`Home` / `End` 跳至最小/最大边界。IME 组合输入期间自动暂停解析、提交、步进与拖拽。

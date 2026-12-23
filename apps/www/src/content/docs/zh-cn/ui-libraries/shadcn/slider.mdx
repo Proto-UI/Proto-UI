@@ -6,6 +6,8 @@ description: '支持单值与多值范围拖动的滑块输入组件。'
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Slider 允许用户通过拖动滑块或键盘步进在连续区间内选择单个数值或多个范围值。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -23,25 +25,16 @@ Slider 允许用户通过拖动滑块或键盘步进在连续区间内选择单�
 
 ## 用法
 
-```tsx
-import {
-  ShadcnSliderRoot,
-  ShadcnSliderTrack,
-  ShadcnSliderIndicator,
-  ShadcnSliderThumb,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <ShadcnSliderRoot defaultValue={33} min={0} max={100} step={1}>
-      <ShadcnSliderTrack>
-        <ShadcnSliderIndicator />
-        <ShadcnSliderThumb />
-      </ShadcnSliderTrack>
-    </ShadcnSliderRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/slider')}
+  layout="browser"
+  initialHost="wc"
+  label="Slider 原型与目标代码映射"
+/>
 
 - **部件组成**：单值滑块包含 `Root`、`Label`、`Track`、`Indicator`、`Thumb`、`FieldThumb` 和 `Value`；多值滑块提供对应的六个 `sliderValues*` 入口。
 - **指针与键盘交互**：`Track` 响应指针与触摸拖动；`Thumb` 支持方向键、`Shift` 十倍步进、`PageUp` / `PageDown` 与 `Home` / `End`（水平 RTL 模式下左右键自动反向）。

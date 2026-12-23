@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Input 是基于 [Base Input](../../../base/input/) 的单行文本输入框，采用 `2.5rem` 相对字号高度、2px 粗边框、`rounded-base`（5px）圆角与无静止阴影设计，并在亮暗模式下提供随主题自适应的高对比度焦点环。
 
@@ -26,13 +28,14 @@ Brutalist Input 是基于 [Base Input](../../../base/input/) 的单行文本输�
 
 ## 用法
 
-```tsx
-import { BrutalistInputRoot } from '@/components/ui/brutalist-input';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return <BrutalistInputRoot placeholder="Email" inputMode="email" ariaLabel="Email" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/input')}
+  layout="browser"
+  initialHost="wc"
+  label="Input 输入框 原型与目标代码映射"
+/>
 
 - **受控与编辑状态**：支持非受控 `defaultValue` 与受控 `value`，保留原生单行编辑、输入法组合事件、`disabled` / `readOnly` 状态以及无障碍命名属性。
 - **对比度与排版**：采用 DM Sans（`font-sans font-medium`）、柔和占位符配色（`placeholder:text-muted-foreground`）与 `rem` 相对尺寸；在暗色模式下焦点环自动切换为浅色 `ring-ring` 以维持清晰边界。

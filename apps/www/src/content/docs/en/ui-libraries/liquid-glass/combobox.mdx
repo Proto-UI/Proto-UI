@@ -6,6 +6,8 @@ description: 'A Liquid Glass searchable combobox that pairs a legible input with
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Combobox pairs a legible content-layer search field with a floating translucent suggestion popup using concentric radii (`rounded-2xl` outer surface with `p-1` and `rounded-xl` items), while keeping the committed option key (`value`) separate from `inputValue`.
 
@@ -23,33 +25,16 @@ Combobox is available from workspace source only (not published on npm; `@proto.
 
 ## Usage
 
-```tsx
-import {
-  comboboxRoot,
-  comboboxInput,
-  comboboxTrigger,
-  comboboxContent,
-  comboboxItem,
-  comboboxEmpty,
-} from '@proto.ui/prototypes-liquid-glass/combobox';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<liquid-glass-combobox-root a11y-label="Framework">
-  <liquid-glass-combobox-input placeholder="Select a framework..."></liquid-glass-combobox-input>
-  <liquid-glass-combobox-trigger>▾</liquid-glass-combobox-trigger>
-  <liquid-glass-combobox-content>
-    <liquid-glass-combobox-item value="next.js" text-value="Next.js"
-      >Next.js</liquid-glass-combobox-item
-    >
-    <liquid-glass-combobox-item value="sveltekit" text-value="SvelteKit"
-      >SvelteKit</liquid-glass-combobox-item
-    >
-    <liquid-glass-combobox-item value="astro" text-value="Astro">Astro</liquid-glass-combobox-item>
-    <liquid-glass-combobox-empty>No frameworks found.</liquid-glass-combobox-empty>
-  </liquid-glass-combobox-content>
-</liquid-glass-combobox-root>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/combobox')}
+  layout="browser"
+  initialHost="wc"
+  label="Combobox prototype-to-target code mapping"
+/>
 
 - **Single glass layer**: Only the open `Content` surface requests `liquid-glass` material; `Input`, `Trigger`, and `Item` remain solid content-layer surfaces so glass is never stacked on glass.
 - **Fallback and opt-out**: Automatically falls back to a high-contrast opaque surface when glass material is unavailable or when `material="opaque"` is set. Disabled states use muted opaque colors rather than reducing opacity.

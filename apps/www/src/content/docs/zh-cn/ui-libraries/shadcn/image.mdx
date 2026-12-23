@@ -6,6 +6,8 @@ description: '内置无障碍语义模式、缩放适配、风格化圆角与实
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 提供响应式默认排布、风格预设圆角、信息性/装饰性无障碍语义与实时加载状态追踪的图片组件。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,27 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { imageRoot } from '@proto.ui/prototypes-shadcn/image';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const ShadcnImage = createReactAdapter(React)(imageRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function CoverPhoto() {
-  return (
-    <ShadcnImage
-      styleProfile="rhea"
-      source="/images/base-image/landscape.svg"
-      a11yMode="informative"
-      alternativeText="晨光中的山脊"
-      fit="cover"
-      radius="default"
-      surfaceStyle={{ width: '100%', height: '220px' }}
-    />
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image 原型与目标代码映射"
+/>
 
 `Image` 由单一 `Root` 部件组成（在 Web 环境下渲染为原生 `<img>`）：
 

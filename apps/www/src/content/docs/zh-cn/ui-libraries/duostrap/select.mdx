@@ -6,6 +6,8 @@ description: '由十一个部件组成、支持分组、受控单选与锚定弹
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Select 是基于 [Base Select](/zh-cn/ui-libraries/base/select/) 的经典设计语言实现，保留 Duostrap `.btn` 与 `.dropdown-menu` 的渐变、圆角、阴影与间距，并提供完整的分组、受控单选与碰撞避让弹层。
 
@@ -40,45 +42,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  DuostrapSelectContent,
-  DuostrapSelectGroup,
-  DuostrapSelectItem,
-  DuostrapSelectItemText,
-  DuostrapSelectLabel,
-  DuostrapSelectRoot,
-  DuostrapSelectSurface,
-  DuostrapSelectTrigger,
-  DuostrapSelectValue,
-  DuostrapSelectViewport,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function FruitSelect() {
-  return (
-    <DuostrapSelectRoot defaultValue="apple">
-      <DuostrapSelectTrigger className="w-48" accessibleLabel="Fruit selector">
-        <DuostrapSelectValue placeholder="Select a fruit" />
-      </DuostrapSelectTrigger>
-      <DuostrapSelectContent>
-        <DuostrapSelectSurface>
-          <DuostrapSelectViewport>
-            <DuostrapSelectGroup>
-              <DuostrapSelectLabel>Fruits</DuostrapSelectLabel>
-              <DuostrapSelectItem value="apple" textValue="Apple">
-                <DuostrapSelectItemText>Apple</DuostrapSelectItemText>
-              </DuostrapSelectItem>
-              <DuostrapSelectItem value="banana" textValue="Banana">
-                <DuostrapSelectItemText>Banana</DuostrapSelectItemText>
-              </DuostrapSelectItem>
-            </DuostrapSelectGroup>
-          </DuostrapSelectViewport>
-        </DuostrapSelectSurface>
-      </DuostrapSelectContent>
-    </DuostrapSelectRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select 原型与目标代码映射"
+/>
 
 ### 组合结构
 

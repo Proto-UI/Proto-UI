@@ -6,6 +6,8 @@ description: 'A Brutalist resizable split-panel layout with 5px base corners, 2p
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A Brutalist resizable panel group styled with `5px` (`rounded-base`) corners, `2px` black borders, zero-blur `4px 4px` offset shadows, and `DM Sans` typography, with borderless nested composition via `variant="nested"`.
 
@@ -31,23 +33,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  BrutalistResizableRoot,
-  BrutalistResizablePanel,
-  BrutalistResizableHandle,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <BrutalistResizableRoot defaultSizes={[50, 50]} className="h-56 w-full max-w-md">
-      <BrutalistResizablePanel index={0}>One</BrutalistResizablePanel>
-      <BrutalistResizableHandle index={0} withHandle />
-      <BrutalistResizablePanel index={1}>Two</BrutalistResizablePanel>
-    </BrutalistResizableRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/resizable')}
+  layout="browser"
+  initialHost="wc"
+  label="Resizable prototype-to-target code mapping"
+/>
 
 ### Composition
 

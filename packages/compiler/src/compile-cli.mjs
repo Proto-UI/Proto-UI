@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, readlinkSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { DIAGNOSTIC_CODES } from './diagnostic-catalog.ts';
 import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
 import { produceComponentIR } from './producer.ts';
 import { canonicalSpanFileName, sourceTextsFromProgram } from './sourcemap.ts';
@@ -177,7 +178,7 @@ export async function runCompileCli(args, io = process) {
     const message = err instanceof Error ? err.message : String(err);
     if (options.json) {
       io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_CLI_USAGE', category: 'source-invalid', severity: 'error', message }] }, null, 2)}\n`
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.cliUsage, category: 'source-invalid', severity: 'error', message }] }, null, 2)}\n`
       );
     } else {
       io.stderr.write(`${message}\n${USAGE}`);
@@ -304,7 +305,7 @@ export async function runCompileCli(args, io = process) {
     if (err instanceof ProtoProjectError) {
       if (options.json) {
         io.stderr.write(
-          `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_PROJECT_ERROR', category: 'source-invalid', severity: 'error', message: err.message }] }, null, 2)}\n`
+          `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.projectError, category: 'source-invalid', severity: 'error', message: err.message }] }, null, 2)}\n`
         );
       } else {
         io.stderr.write(`${err.message}\n${USAGE}`);
@@ -362,7 +363,7 @@ export async function runCompileCli(args, io = process) {
     const message = err instanceof Error ? err.message : String(err);
     if (options.json) {
       io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_COMPILE_ERROR', category: 'compiler-missing', severity: 'error', message }] }, null, 2)}\n`
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.compileError, category: 'compiler-missing', severity: 'error', message }] }, null, 2)}\n`
       );
     } else {
       io.stderr.write(`${message}\n`);

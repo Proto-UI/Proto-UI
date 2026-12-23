@@ -6,6 +6,8 @@ description: '支持关键词过滤搜索与严格选项值绑定的 Brutalist �
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Combobox 将可编辑搜索输入框与下拉选项列表结合，遵循 5px `rounded-base` 圆角、2px 黑色边框与硬边投影规范，确保已提交的 `value` 始终对应真实选项标识。
 
@@ -23,31 +25,16 @@ Combobox 已在 `0.3.0` 及后续版本中提供（`@proto.ui/prototypes-brutali
 
 ## 用法
 
-```tsx
-import {
-  comboboxRoot,
-  comboboxInput,
-  comboboxTrigger,
-  comboboxContent,
-  comboboxItem,
-  comboboxEmpty,
-} from '@proto.ui/prototypes-brutalist/combobox';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<brutalist-combobox-root a11y-label="Framework">
-  <brutalist-combobox-input placeholder="Select framework..."></brutalist-combobox-input>
-  <brutalist-combobox-trigger>▾</brutalist-combobox-trigger>
-  <brutalist-combobox-content>
-    <brutalist-combobox-item value="next.js" text-value="Next.js">Next.js</brutalist-combobox-item>
-    <brutalist-combobox-item value="sveltekit" text-value="SvelteKit"
-      >SvelteKit</brutalist-combobox-item
-    >
-    <brutalist-combobox-item value="astro" text-value="Astro">Astro</brutalist-combobox-item>
-    <brutalist-combobox-empty>No framework found.</brutalist-combobox-empty>
-  </brutalist-combobox-content>
-</brutalist-combobox-root>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/combobox')}
+  layout="browser"
+  initialHost="wc"
+  label="Combobox 原型与目标代码映射"
+/>
 
 ### 部件组成
 
