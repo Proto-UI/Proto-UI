@@ -57,7 +57,7 @@ describe('Tooltip public Usage', () => {
         const paths = resolveConfigPaths(directory);
         await writeGeneratedIndexes(paths, config, 'ts');
         const generated = await readFile(path.join(paths.componentsDir, host, 'index.ts'), 'utf8');
-        expect(generated).toContain("from '@proto.ui/prototypes-shadcn/tooltip'");
+        expect(generated).toContain('from "@proto.ui/prototypes-shadcn/tooltip"');
         const usage = shadcnTooltipFiles[host].map((file) => file.code).join('\n');
         expect(usage).toContain(`'../proto-ui/components/${host}'`);
         for (const part of parts) {
@@ -66,7 +66,7 @@ describe('Tooltip public Usage', () => {
           );
           if (host === 'wc') {
             const tag = `proto-ui-shadcn-tooltip-${part.toLowerCase()}`;
-            expect(generated).toContain(`registerAs: '${tag}'`);
+            expect(generated).toContain(`registerAs: "${tag}"`);
             expect(usage).toContain(`<${tag}`);
           } else {
             expect(usage).toContain(`ShadcnTooltip${part}`);

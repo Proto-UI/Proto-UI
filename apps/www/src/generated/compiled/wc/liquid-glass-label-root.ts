@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when(activation_2: boolean, selection_2: string): boolean {
@@ -29,8 +29,6 @@ type LiquidGlassLabelRootView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class LiquidGlassLabelRoot extends HTMLElement {
@@ -132,6 +130,7 @@ class LiquidGlassLabelRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: LiquidGlassLabelRootView | undefined;
     #open(): LiquidGlassLabelRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -173,18 +172,14 @@ class LiquidGlassLabelRoot extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $labelParticipant.attach(_root_2, $signal, { naming: $initialInputs.naming, activation: $initialInputs.activation });
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("span");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -192,22 +187,16 @@ class LiquidGlassLabelRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "font-sans", "text-sm", "font-medium", "leading-snug", "text-start", "break-words"]) : []), ...(when_6($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_7($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "font-sans", "text-sm", "font-medium", "leading-snug", "text-start", "break-words"]) : []), ...(when_6($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_7($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -221,9 +210,7 @@ class LiquidGlassLabelRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
     }
@@ -237,10 +224,8 @@ class LiquidGlassLabelRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#sync = undefined;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

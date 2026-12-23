@@ -4,7 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
@@ -62,8 +62,6 @@ type ShadcnLabelRootView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class ShadcnLabelRoot extends HTMLElement {
@@ -162,6 +160,7 @@ class ShadcnLabelRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnLabelRootView | undefined;
     #open(): ShadcnLabelRootView {
         const context_shadcn_style_scope_04 = () => {
@@ -207,18 +206,14 @@ class ShadcnLabelRoot extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $labelParticipant.attach(_root_2, $signal, { naming: $initialInputs.naming, activation: $initialInputs.activation });
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("span");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -226,22 +221,16 @@ class ShadcnLabelRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "text-start", "break-words", "text-foreground"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "font-medium", "leading-none"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-none"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-medium", "leading-none"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "leading-relaxed", "uppercase", "tracking-wide"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "text-start", "break-words", "text-foreground"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "font-medium", "leading-none"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-none"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-medium", "leading-none"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "leading-relaxed", "uppercase", "tracking-wide"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -282,9 +271,7 @@ class ShadcnLabelRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
     }
@@ -302,10 +289,8 @@ class ShadcnLabelRoot extends HTMLElement {
             const view = this.#view!;
             this.#off0?.();
             this.#off0 = undefined;
-            view.unslot();
             this.#sync = undefined;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

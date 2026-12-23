@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
@@ -163,8 +163,6 @@ type ShadcnCollapsibleTriggerView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -285,6 +283,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnCollapsibleTriggerView | undefined;
     #open(): ShadcnCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
@@ -565,6 +564,10 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                 return !(disabled || disabled);
             }, $triggerRoute);
             _root_2.addEventListener("keydown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 const facts = keyFacts(sample);
                 if ($signal.aborted)
                     return;
@@ -585,19 +588,39 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onGlobalKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -611,20 +634,14 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -632,9 +649,8 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-md", "border", "border-border", "bg-background", "text-sm", "font-medium", "shadow-sm", "transition-colors"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none", "shadow-none"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_10($renderInputs.variant) ? Object.freeze(["border-transparent", "bg-transparent", "shadow-none"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["border-border", "bg-background", "shadow-xs"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["border-0", "border-transparent", "bg-transparent", "p-0", "rounded-none", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.size) ? Object.freeze(["px-3", "py-2"]) : []), ...(when_14($renderInputs.variant, $renderInputs.size) ? Object.freeze(["px-2.5", "py-1.5", "text-sm"]) : []), ...(when_15($renderInputs.size) ? Object.freeze(["size-8", "p-0", "justify-center"]) : []), ...(when_16($renderInputs.variant, expanded, pressed) ? Object.freeze(["bg-muted/50", "text-foreground"]) : []), ...(when_17($renderInputs.variant, expanded, pressed) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(hovered ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(pressed ? Object.freeze(["bg-muted", "shadow-none"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "border-ring", "ring-[3px]", "ring-ring/50"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnCollapsibleTrigger.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-md", "border", "border-border", "bg-background", "text-sm", "font-medium", "shadow-sm", "transition-colors"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl", "shadow-xs"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none", "shadow-none"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg", "shadow-xs"]) : []), ...(when_10($renderInputs.variant) ? Object.freeze(["border-transparent", "bg-transparent", "shadow-none"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["border-border", "bg-background", "shadow-xs"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["border-0", "border-transparent", "bg-transparent", "p-0", "rounded-none", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.size) ? Object.freeze(["px-3", "py-2"]) : []), ...(when_14($renderInputs.variant, $renderInputs.size) ? Object.freeze(["px-2.5", "py-1.5", "text-sm"]) : []), ...(when_15($renderInputs.size) ? Object.freeze(["size-8", "p-0", "justify-center"]) : []), ...(when_16($renderInputs.variant, expanded, pressed) ? Object.freeze(["bg-muted/50", "text-foreground"]) : []), ...(when_17($renderInputs.variant, expanded, pressed) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(hovered ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(pressed ? Object.freeze(["bg-muted", "shadow-none"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "border-ring", "ring-[3px]", "ring-ring/50"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
                 hovered: hovered,
@@ -642,12 +658,14 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                 focused: focused,
                 focusVisible: focusVisible
             })));
-            _root.setAttribute("tabindex", String(disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            _root.setAttribute("aria-expanded", expanded ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("aria-expanded", expanded ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -661,13 +679,6 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_3 = this.#anatomyOff0;
@@ -683,6 +694,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -831,9 +843,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -862,10 +872,8 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
                     this.#off1 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

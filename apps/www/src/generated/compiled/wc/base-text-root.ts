@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 type BaseTextRootView = {
     readonly root: HTMLElement;
@@ -165,6 +165,7 @@ class BaseTextRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseTextRootView | undefined;
     #open(): BaseTextRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -178,6 +179,7 @@ class BaseTextRoot extends HTMLElement {
             decoration: readFallbackEnum(this.#has_decoration, this.#in_decoration, prevProp($prev, "decoration"), "none", ["none", "underline", "line-through"])
         })));
         const $initialInputs = $owner.read();
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -199,6 +201,7 @@ class BaseTextRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }

@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -27,13 +27,12 @@ type DuostrapScrollAreaRootView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class DuostrapScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: DuostrapScrollAreaRootView | undefined;
     #open(): DuostrapScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
@@ -45,27 +44,17 @@ class DuostrapScrollAreaRoot extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["relative", "min-w-0", "min-h-0", "overflow-hidden", "rounded-[4px]", "border", "border-[#ccc]", "bg-[#fff]", "text-[#333]", "font-sans", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "min-w-0", "min-h-0", "overflow-hidden", "rounded-[4px]", "border", "border-[#ccc]", "bg-[#fff]", "text-[#333]", "font-sans", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -91,9 +80,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
     }
@@ -107,9 +94,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

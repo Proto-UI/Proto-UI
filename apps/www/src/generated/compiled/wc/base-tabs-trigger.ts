@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -102,8 +102,6 @@ type BaseTabsTriggerView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -181,6 +179,7 @@ class BaseTabsTrigger extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseTabsTriggerView | undefined;
     #open(): BaseTabsTriggerView {
         const $host = this;
@@ -465,19 +464,39 @@ class BaseTabsTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -494,20 +513,15 @@ class BaseTabsTrigger extends HTMLElement {
             $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tab");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -515,8 +529,7 @@ class BaseTabsTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTabsTrigger.styleProjection")?.(Object.freeze({
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,
                 selected: selected,
@@ -525,12 +538,14 @@ class BaseTabsTrigger extends HTMLElement {
                 pressed: pressed,
                 focusVisible: focusVisible
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            _root.setAttribute("aria-selected", selected ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "tab");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("aria-selected", selected ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -544,13 +559,6 @@ class BaseTabsTrigger extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -566,6 +574,7 @@ class BaseTabsTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -679,9 +688,7 @@ class BaseTabsTrigger extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -707,10 +714,8 @@ class BaseTabsTrigger extends HTMLElement {
                     this.#off0 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

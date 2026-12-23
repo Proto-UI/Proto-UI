@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
@@ -24,8 +24,6 @@ type DuostrapScrollAreaThumbView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
 };
@@ -58,6 +56,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: DuostrapScrollAreaThumbView | undefined;
     #open(): DuostrapScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
@@ -97,37 +96,26 @@ class DuostrapScrollAreaThumb extends HTMLElement {
             }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_2(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_2(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -143,6 +131,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             }
         };
     }
@@ -159,9 +148,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.rebindAnatomy();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
     }
@@ -183,10 +170,8 @@ class DuostrapScrollAreaThumb extends HTMLElement {
                 if (!this.isConnected) {
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

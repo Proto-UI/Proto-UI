@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when(actionProfile_2: string): boolean {
@@ -119,8 +119,6 @@ type ShadcnTextRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class ShadcnTextRoot extends HTMLElement {
@@ -296,6 +294,7 @@ class ShadcnTextRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnTextRootView | undefined;
     #open(): ShadcnTextRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -310,39 +309,29 @@ class ShadcnTextRoot extends HTMLElement {
             actionProfile: readFallbackEnum(this.#has_actionProfile, this.#in_actionProfile, prevProp($prev, "actionProfile"), "none", ["none", "vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york"])
         })));
         const $initialInputs = $owner.read();
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("span");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.actionProfile) ? Object.freeze(["leading-5"]) : []), ...(when_2($renderInputs.actionProfile) ? Object.freeze(["leading-4"]) : []), ...(when_3($renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_4($renderInputs.actionProfile) ? Object.freeze(["uppercase", "tracking-widest"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_10($renderInputs.size) ? Object.freeze(["text-2xl"]) : []), ...(when_11($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_12($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_13($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_14($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_15($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_16($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_17($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_18($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_19($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_20($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_21($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_22($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_23($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_24($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_25($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-tight"]) : []), ...(when_26($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-snug"]) : []), ...(when_27($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-normal"]) : []), ...(when_28($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_29($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-normal"]) : []), ...(when_30($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tighter"]) : []), ...(when_31($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tight"]) : []), ...(when_32($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_33($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_34($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_35($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_36($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.actionProfile) ? Object.freeze(["leading-5"]) : []), ...(when_2($renderInputs.actionProfile) ? Object.freeze(["leading-4"]) : []), ...(when_3($renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_4($renderInputs.actionProfile) ? Object.freeze(["uppercase", "tracking-widest"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_10($renderInputs.size) ? Object.freeze(["text-2xl"]) : []), ...(when_11($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_12($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_13($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_14($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_15($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_16($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_17($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_18($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_19($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_20($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_21($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_22($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_23($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_24($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_25($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-tight"]) : []), ...(when_26($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-snug"]) : []), ...(when_27($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-normal"]) : []), ...(when_28($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_29($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-normal"]) : []), ...(when_30($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tighter"]) : []), ...(when_31($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tight"]) : []), ...(when_32($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_33($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_34($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_35($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_36($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -352,9 +341,7 @@ class ShadcnTextRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -366,9 +353,7 @@ class ShadcnTextRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

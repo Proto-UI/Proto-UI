@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 type Data0 = {};
@@ -67,6 +67,7 @@ class ShadcnStyleScope extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnStyleScopeView | undefined;
     #open(): ShadcnStyleScopeView {
         const context_shadcn_style_scope_04 = () => {
@@ -81,6 +82,7 @@ class ShadcnStyleScope extends HTMLElement {
             const $inputs = $owner.read();
             return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -102,6 +104,7 @@ class ShadcnStyleScope extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }

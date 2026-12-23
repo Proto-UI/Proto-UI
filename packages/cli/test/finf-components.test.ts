@@ -11,7 +11,7 @@ describe('Finf workspace-source facade boundaries', () => {
       for (const host of ['react', 'vue', 'vue2', 'wc'] as const) {
         expect(() => renderHostIndex(host, [entry.id])).toThrow(/workspace-source-only/);
         const source = renderHostIndex(host, [entry.id], { sourceMode: 'workspace' });
-        expect(source).toContain(`from '${entry.importPath}'`);
+        expect(source).toContain(`from "${entry.importPath}"`);
         for (const atom of entry.items) expect(source).toContain(atom.prototypeImport);
       }
       expect(listComponentChoices().some((choice) => choice.value === entry.id)).toBe(false);

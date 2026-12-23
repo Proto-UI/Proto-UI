@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/surface/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 type BaseSurfaceRootView = {
     readonly root: HTMLElement;
@@ -201,6 +201,7 @@ class BaseSurfaceRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseSurfaceRootView | undefined;
     #open(): BaseSurfaceRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -216,6 +217,7 @@ class BaseSurfaceRoot extends HTMLElement {
             current: readFallbackBool(this.#has_current, this.#in_current, prevProp($prev, "current"), false)
         })));
         const $initialInputs = $owner.read();
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -237,6 +239,7 @@ class BaseSurfaceRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }

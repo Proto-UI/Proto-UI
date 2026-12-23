@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_switchParts {
     readonly root: {
@@ -47,8 +47,6 @@ type BaseSwitchThumbView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -82,6 +80,7 @@ class BaseSwitchThumb extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseSwitchThumbView | undefined;
     #open(): BaseSwitchThumbView {
         const $part_fam_0 = new PartParticipant<Base_switchParts, "thumb">("thumb", false);
@@ -165,32 +164,28 @@ class BaseSwitchThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
                 checked: checked,
                 percentage: percentage,
                 dragging: dragging
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -204,13 +199,6 @@ class BaseSwitchThumb extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -226,6 +214,7 @@ class BaseSwitchThumb extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -305,9 +294,7 @@ class BaseSwitchThumb extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -329,9 +316,7 @@ class BaseSwitchThumb extends HTMLElement {
             this.#off0 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/separator/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(decorative_2: boolean): string {
     return decorative_2 ? "" : "separator";
@@ -85,6 +85,7 @@ class BaseSeparatorRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseSeparatorRootView | undefined;
     #open(): BaseSeparatorRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -92,44 +93,36 @@ class BaseSeparatorRoot extends HTMLElement {
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));
         const $initialInputs = $owner.read();
-        const _root = this.ownerDocument.createElement("div");
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseSeparatorRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.decorative));
-            if ($aria === undefined)
-                _root.removeAttribute("role");
-            else
-                _root.setAttribute("role", String($aria));
-            _root.setAttribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            const $aria_2 = ((v: string) => v !== "" ? v : undefined)(acc_orientation($renderInputs.orientation, $renderInputs.decorative));
-            if ($aria_2 === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria_2));
+            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
+            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get orientation(): string {
@@ -155,8 +148,7 @@ class BaseSeparatorRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -169,7 +161,6 @@ class BaseSeparatorRoot extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

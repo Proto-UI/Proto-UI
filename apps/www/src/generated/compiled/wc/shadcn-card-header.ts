@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
@@ -82,8 +82,6 @@ type ShadcnCardHeaderView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class ShadcnCardHeader extends HTMLElement {
@@ -130,6 +128,7 @@ class ShadcnCardHeader extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnCardHeaderView | undefined;
     #open(): ShadcnCardHeaderView {
         const context_shadcn_style_scope_04 = () => {
@@ -145,39 +144,29 @@ class ShadcnCardHeader extends HTMLElement {
             context_shadcn_card_density_04: context_shadcn_card_density_04
         })));
         const $initialInputs = $owner.read();
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["grid", "auto-rows-min", "grid-rows-[auto_auto]", "items-start"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-t-[min(var(--pui-radius-4xl),24px)]", "gap-1.5"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-t-[var(--pui-radius-4xl)]", "gap-1.5"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-2"]) : []), ...(when_10($renderInputs.divider) ? Object.freeze(["border-b", "border-border"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04()) ? Object.freeze(["pb-6"]) : []), ...(when_12($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-5"]) : []), ...(when_13($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-4"]) : []), ...(when_14($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-6"]) : []), ...(when_15($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-4"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["grid", "auto-rows-min", "grid-rows-[auto_auto]", "items-start"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-t-[min(var(--pui-radius-4xl),24px)]", "gap-1.5"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-t-[var(--pui-radius-4xl)]", "gap-1.5"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-2"]) : []), ...(when_10($renderInputs.divider) ? Object.freeze(["border-b", "border-border"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04()) ? Object.freeze(["pb-6"]) : []), ...(when_12($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-5"]) : []), ...(when_13($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-4"]) : []), ...(when_14($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-6"]) : []), ...(when_15($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pb-4"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -242,9 +231,7 @@ class ShadcnCardHeader extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -263,9 +250,7 @@ class ShadcnCardHeader extends HTMLElement {
             this.#off0 = undefined;
             this.#off1?.();
             this.#off1 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

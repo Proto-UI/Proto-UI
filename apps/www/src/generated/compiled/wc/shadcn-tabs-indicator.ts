@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
@@ -63,8 +63,6 @@ type ShadcnTabsIndicatorView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -115,6 +113,7 @@ class ShadcnTabsIndicator extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnTabsIndicatorView | undefined;
     #open(): ShadcnTabsIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "indicator">("indicator", false);
@@ -183,34 +182,29 @@ class ShadcnTabsIndicator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { value: () => value, activeValue: () => activeValue, orientation: () => orientation });
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["bg-foreground"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTabsIndicator.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["bg-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsIndicator.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
                 orientation: orientation
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -224,13 +218,6 @@ class ShadcnTabsIndicator extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_3 = this.#anatomyOff0;
@@ -246,6 +233,7 @@ class ShadcnTabsIndicator extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -359,9 +347,7 @@ class ShadcnTabsIndicator extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -386,9 +372,7 @@ class ShadcnTabsIndicator extends HTMLElement {
             this.#off1 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

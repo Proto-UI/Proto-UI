@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface BrutalistToggleEvents {
@@ -94,8 +94,6 @@ type BrutalistToggleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: BrutalistToggleHandle;
@@ -242,6 +240,7 @@ class BrutalistToggle extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BrutalistToggleView | undefined;
     #open(): BrutalistToggleView {
         const $host = this;
@@ -443,19 +442,39 @@ class BrutalistToggle extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { cancel: [() => {
@@ -480,20 +499,14 @@ class BrutalistToggle extends HTMLElement {
                 observeNativeAction(activate());
             }, $triggerRoute);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -501,9 +514,8 @@ class BrutalistToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_5($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_7(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_8(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_9(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_5($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_7(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_8(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_9(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,
@@ -511,24 +523,20 @@ class BrutalistToggle extends HTMLElement {
                 focusVisible: focusVisible,
                 pressed: pressed
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-pressed", active ? "true" : "false");
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-pressed", active ? "true" : "false");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -593,9 +601,7 @@ class BrutalistToggle extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
     }
@@ -613,10 +619,8 @@ class BrutalistToggle extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

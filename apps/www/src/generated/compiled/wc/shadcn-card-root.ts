@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -73,8 +73,6 @@ type ShadcnCardRootView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
@@ -151,6 +149,7 @@ class ShadcnCardRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnCardRootView | undefined;
     #open(): ShadcnCardRootView {
         const context_shadcn_style_scope_04 = () => {
@@ -249,18 +248,14 @@ class ShadcnCardRoot extends HTMLElement {
             }, $owner.read().preferenceSource);
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -268,10 +263,10 @@ class ShadcnCardRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "bg-card", "text-card-foreground"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "rounded-xl", "border", "border-border", "py-6", "shadow-sm"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[min(var(--pui-radius-4xl),24px)]", "text-sm", "shadow-sm", "ring-1"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[var(--pui-radius-4xl)]", "text-sm", "shadow-md", "ring-1"]) : []), ...(when_5($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/5"]) : []), ...(when_6($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/10"]) : []), ...(when_7($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-5", "py-5"]) : []), ...(when_8($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : []), ...(when_9($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "bg-card", "text-card-foreground"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "rounded-xl", "border", "border-border", "py-6", "shadow-sm"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[min(var(--pui-radius-4xl),24px)]", "text-sm", "shadow-sm", "ring-1"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[var(--pui-radius-4xl)]", "text-sm", "shadow-md", "ring-1"]) : []), ...(when_5($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/5"]) : []), ...(when_6($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/10"]) : []), ...(when_7($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-5", "py-5"]) : []), ...(when_8($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : []), ...(when_9($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -285,15 +280,9 @@ class ShadcnCardRoot extends HTMLElement {
                 observeNativeAction(validateCardStyle());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -369,9 +358,7 @@ class ShadcnCardRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -394,10 +381,8 @@ class ShadcnCardRoot extends HTMLElement {
                 if (!this.isConnected) {
                     this.#off0?.();
                     this.#off0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

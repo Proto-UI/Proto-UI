@@ -31,8 +31,7 @@ const Panel = defineComponent({
             $viewEpoch(null);
         });
         return () => h("div", {
-            ref: $bindView,
-            "aria-label": ""
+            ref: $bindView
         }, []);
     }
 });

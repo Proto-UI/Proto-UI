@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/card/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { ElementProvider, bindContentSlot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
@@ -16,8 +16,6 @@ type BrutalistCardRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BrutalistCardRoot extends HTMLElement {
@@ -51,6 +49,7 @@ class BrutalistCardRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BrutalistCardRootView | undefined;
     #open(): BrutalistCardRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -61,39 +60,29 @@ class BrutalistCardRoot extends HTMLElement {
             const $inputs = $owner.read();
             return $inputs.size;
         };
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "rounded-base", "border-2", "border-black", "bg-background", "text-foreground", "font-sans", "font-medium", "shadow-[4px_4px_0_0_#000]"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "rounded-base", "border-2", "border-black", "bg-background", "text-foreground", "font-sans", "font-medium", "shadow-[4px_4px_0_0_#000]"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -109,9 +98,7 @@ class BrutalistCardRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -123,9 +110,7 @@ class BrutalistCardRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

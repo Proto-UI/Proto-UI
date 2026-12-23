@@ -123,6 +123,7 @@ const parts = {
       { ...space, state: { focused: true }, events: 1 },
       { props: { disabled: true }, is: { 'aria-disabled': 'true' }, state: { hovered: false } },
       { ...press, events: 0 },
+      { props: { disabled: false }, is: { 'aria-disabled': 'false' }, state: { focused: false } },
     ],
   }),
   'base/toggle/toggle': text({
@@ -182,6 +183,8 @@ const parts = {
         state: { focused: false },
       },
       { ...press, is: { 'aria-checked': 'false' }, events: 0 },
+      // The part gave up the focus when it was disabled, so it does not have it now.
+      { props: { checked: false }, is: { tabindex: '0' }, state: { focused: false } },
     ],
   }),
   'base/async-region/root': text({
@@ -732,6 +735,8 @@ const fieldset = (
     { at: 'Legend', has: whenDisabled[0], state: { disabled: true } },
     { at: 'Description', has: whenDisabled[1], state: { disabled: true } },
     { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
+    { props: { ariaLabel: '' }, is: { 'aria-label': null } },
+    { props: { ariaLabel: 'Billing' }, is: { 'aria-label': 'Billing' } },
     { at: 'Legend', lacks: whenDisabled[0], state: { disabled: false } },
   ],
 });

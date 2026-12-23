@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -55,8 +55,6 @@ type DuostrapSwitchThumbView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -110,6 +108,7 @@ class DuostrapSwitchThumb extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: DuostrapSwitchThumbView | undefined;
     #open(): DuostrapSwitchThumbView {
         const $part_fam_0 = new PartParticipant<Base_switchParts, "thumb">("thumb", false);
@@ -223,33 +222,28 @@ class DuostrapSwitchThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#b3b3b3]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]"]) : []), ...(when_2(direction) ? Object.freeze(["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"]) : []), ...(dragging ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#b3b3b3]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]"]) : []), ...(when_2(direction) ? Object.freeze(["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"]) : []), ...(dragging ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
                 checked: checked,
                 percentage: percentage,
                 dragging: dragging
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -263,13 +257,6 @@ class DuostrapSwitchThumb extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -285,6 +272,7 @@ class DuostrapSwitchThumb extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -364,9 +352,7 @@ class DuostrapSwitchThumb extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -392,10 +378,8 @@ class DuostrapSwitchThumb extends HTMLElement {
                     this.#off0 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

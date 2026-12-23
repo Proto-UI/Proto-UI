@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -177,8 +177,6 @@ type ShadcnTabsListView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -321,6 +319,7 @@ class ShadcnTabsList extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnTabsListView | undefined;
     #open(): ShadcnTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -444,40 +443,31 @@ class ShadcnTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tablist");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.appearance) ? Object.freeze(["inline-flex", "w-fit", "items-center", "justify-center", "p-[3px]", "text-muted-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-4xl)]"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-full"]) : []), ...(when_6($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_7($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_8($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-9"]) : []), ...(when_9($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-8"]) : []), ...(when_10($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-10"]) : []), ...(when_11($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_12($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_13($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["bg-muted"]) : []), ...(when_14($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["gap-1", "bg-transparent"]) : []), ...(when_15($renderInputs.appearance, $renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_16($renderInputs.appearance, orientation) ? Object.freeze(["h-fit", "flex-col"]) : []), ...(when_17($renderInputs.appearance) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance) ? Object.freeze(["inline-flex", "w-fit", "items-center", "justify-center", "p-[3px]", "text-muted-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-4xl)]"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-full"]) : []), ...(when_6($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_7($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_8($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-9"]) : []), ...(when_9($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-8"]) : []), ...(when_10($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-10"]) : []), ...(when_11($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_12($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_13($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["bg-muted"]) : []), ...(when_14($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["gap-1", "bg-transparent"]) : []), ...(when_15($renderInputs.appearance, $renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_16($renderInputs.appearance, orientation) ? Object.freeze(["h-fit", "flex-col"]) : []), ...(when_17($renderInputs.appearance) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));
-            _root.setAttribute("aria-label", a11yLabel);
-            const $aria = ((v: string) => v !== "" ? v : undefined)(orientation);
-            if ($aria === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria));
+            this.#hostRoot.attribute("role", "tablist");
+            this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
+            this.#hostRoot.attribute("aria-orientation", orientation || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -491,13 +481,6 @@ class ShadcnTabsList extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_3 = this.#anatomyOff0;
@@ -513,6 +496,7 @@ class ShadcnTabsList extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -665,9 +649,7 @@ class ShadcnTabsList extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -692,9 +674,7 @@ class ShadcnTabsList extends HTMLElement {
             this.#off1 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

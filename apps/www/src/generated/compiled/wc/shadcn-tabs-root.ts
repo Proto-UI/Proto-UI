@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
@@ -145,8 +145,6 @@ type ShadcnTabsRootView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
@@ -266,6 +264,7 @@ class ShadcnTabsRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: ShadcnTabsRootView | undefined;
     #open(): ShadcnTabsRootView {
         const $host = this;
@@ -544,36 +543,31 @@ class ShadcnTabsRoot extends HTMLElement {
                 }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "group");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["flex", "gap-2"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTabsRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "gap-2"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
                 orientation: $renderInputs.orientation,
                 activationMode: $renderInputs.activationMode
             })));
+            this.#hostRoot.attribute("role", "group");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -587,15 +581,9 @@ class ShadcnTabsRoot extends HTMLElement {
                 observeNativeAction(syncProps());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -725,9 +713,7 @@ class ShadcnTabsRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -746,9 +732,7 @@ class ShadcnTabsRoot extends HTMLElement {
             const view = this.#view!;
             this.#off0?.();
             this.#off0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

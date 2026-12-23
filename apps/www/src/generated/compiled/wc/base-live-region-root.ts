@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/live-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(politeness_2: string): string {
     return politeness_2 === "assertive" ? "alert" : "status";
@@ -14,8 +14,6 @@ type BaseLiveRegionRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BaseLiveRegionRoot extends HTMLElement {
@@ -65,6 +63,7 @@ class BaseLiveRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BaseLiveRegionRootView | undefined;
     #open(): BaseLiveRegionRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -72,45 +71,32 @@ class BaseLiveRegionRoot extends HTMLElement {
             atomic: readFallbackBool(this.#has_atomic, this.#in_atomic, prevProp($prev, "atomic"), true)
         })));
         const $initialInputs = $owner.read();
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
-            if ($aria === undefined)
-                _root.removeAttribute("role");
-            else
-                _root.setAttribute("role", String($aria));
-            _root.setAttribute("aria-live", $renderInputs.politeness);
-            _root.setAttribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
+            this.#hostRoot.attribute("role", acc_role($renderInputs.politeness) || undefined);
+            this.#hostRoot.attribute("aria-live", $renderInputs.politeness);
+            this.#hostRoot.attribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -120,9 +106,7 @@ class BaseLiveRegionRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
     }
     disconnectedCallback(): void {
@@ -134,9 +118,7 @@ class BaseLiveRegionRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

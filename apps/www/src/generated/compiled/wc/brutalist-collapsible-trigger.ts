@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -110,8 +110,6 @@ type BrutalistCollapsibleTriggerView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -210,6 +208,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: BrutalistCollapsibleTriggerView | undefined;
     #open(): BrutalistCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
@@ -514,6 +513,10 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
             }, $owner.read().preferenceSource);
             _root_2.addEventListener("keydown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 const facts = keyFacts(sample);
                 if ($signal.aborted)
                     return;
@@ -534,19 +537,39 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onGlobalKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -560,20 +583,14 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -581,9 +598,8 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1"]) : []), ...(when_2(preference_colorScheme) ? Object.freeze(["border-foreground"]) : []), ...(when_3($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_4($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_var(--pui-foreground)]"]) : []), ...(when_5($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCollapsibleTrigger.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1"]) : []), ...(when_2(preference_colorScheme) ? Object.freeze(["border-foreground"]) : []), ...(when_3($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_4($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_var(--pui-foreground)]"]) : []), ...(when_5($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
                 hovered: hovered,
@@ -591,12 +607,14 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                 focused: focused,
                 focusVisible: focusVisible
             })));
-            _root.setAttribute("tabindex", String(disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            _root.setAttribute("aria-expanded", expanded ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("aria-expanded", expanded ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -610,13 +628,6 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -632,6 +643,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -742,9 +754,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -770,10 +780,8 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
                     this.#off0 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

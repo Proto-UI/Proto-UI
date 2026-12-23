@@ -20,7 +20,6 @@ import {
   HOOKS_RUNTIME_SOURCE_ROOT,
   isCanonicalTsPath,
   isTrustedRuntimeImplementationSource,
-  AUTHORING_DECLARATIONS,
   PRELUDE_PATH,
   PROTO_TARGETS,
   STATE_RUNTIME_SOURCE_ROOT,
@@ -50,11 +49,17 @@ const errors = (result, rule) =>
 
 test('canonical TypeScript paths compare Windows and POSIX separators symmetrically', () => {
   assert.equal(
-    isCanonicalTsPath('C:/repo/packages/core/src/index.ts', 'C:\\repo\\packages\\core\\src\\index.ts'),
+    isCanonicalTsPath(
+      'C:/repo/packages/core/src/index.ts',
+      'C:\\repo\\packages\\core\\src\\index.ts'
+    ),
     true
   );
   assert.equal(
-    isCanonicalTsPath('C:\\repo\\packages\\core\\src\\index.ts', 'C:/repo/packages/core/src/index.ts'),
+    isCanonicalTsPath(
+      'C:\\repo\\packages\\core\\src\\index.ts',
+      'C:/repo/packages/core/src/index.ts'
+    ),
     true
   );
 });
@@ -185,9 +190,7 @@ test('Core, hooks, a11y, anatomy, base, collection, and expose runtime implement
     false
   );
   assert.equal(
-    isTrustedRuntimeImplementationSource(
-      path.join(EXPOSE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
-    ),
+    isTrustedRuntimeImplementationSource(path.join(EXPOSE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
     false
   );
   assert.equal(isTrustedRuntimeImplementationSource(f.file('helper.ts')), false);
@@ -795,7 +798,7 @@ test('real cross-file aliases and reexports bind a transitive helper and invalid
       .filter((item) => item.role === 'source')
       .map((item) => path.basename(item.path))
       .sort(),
-    [path.basename(AUTHORING_DECLARATIONS), 'entry.ts', 'helper.ts', 'public.ts', 'target-ids.ts']
+    ['entry.ts', 'helper.ts', 'public.ts']
   );
   const second = f.analyze({
     sourceOverrides: { [f.file('helper.ts')]: 'export const ready: number = 1;' },
@@ -1253,7 +1256,7 @@ test('client options cannot inject ambient Node or DOM declarations', (t) => {
       .getSourceFiles()
       .map((file) => file.fileName)
       .sort(),
-    [PRELUDE_PATH, AUTHORING_DECLARATIONS, path.join(CORE_RUNTIME_SOURCE_ROOT, 'target-ids.ts'), f.file()].sort()
+    [PRELUDE_PATH, f.file()].sort()
   );
   const result = analyzeProtoProgram(program);
   assert.deepEqual(errors(result), []);

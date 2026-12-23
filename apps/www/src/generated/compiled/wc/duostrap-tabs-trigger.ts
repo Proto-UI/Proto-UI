@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -247,8 +247,6 @@ type DuostrapTabsTriggerView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -361,6 +359,7 @@ class DuostrapTabsTrigger extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: DuostrapTabsTriggerView | undefined;
     #open(): DuostrapTabsTriggerView {
         const $host = this;
@@ -707,19 +706,39 @@ class DuostrapTabsTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -736,20 +755,14 @@ class DuostrapTabsTrigger extends HTMLElement {
             $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tab");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -757,9 +770,8 @@ class DuostrapTabsTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.appearance, variant) ? Object.freeze(["inline-flex", "flex-none", "items-center", "justify-center", "gap-1.5", "whitespace-nowrap", "px-[12px]", "py-[8px]", "border", "border-transparent", "text-[14px]", "leading-[20px]", "text-[#08c]", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.appearance, orientation, variant) ? Object.freeze(["mr-[2px]", "mb-[-1px]", "rounded-t-[4px]"]) : []), ...(when_3($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "mb-[2px]", "mr-[-1px]", "rounded-l-[4px]"]) : []), ...(when_4($renderInputs.appearance, preference_colorScheme, variant) ? Object.freeze(["text-ring"]) : []), ...(when_5($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee_#eee_#ddd]"]) : []), ...(when_6($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee]"]) : []), ...(when_7($renderInputs.appearance, focused, preference_colorScheme, selected, disabled, hovered, variant) ? Object.freeze(["bg-secondary", "text-foreground", "border-border"]) : []), ...(when_8($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#ddd]", "border-b-transparent", "cursor-default"]) : []), ...(when_9($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#eee_#fff_#eee_#eee]", "cursor-default"]) : []), ...(when_10($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "border-b-transparent", "cursor-default"]) : []), ...(when_11($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "cursor-default"]) : []), ...(when_12($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_13($renderInputs.appearance, disabled, variant) ? Object.freeze(["text-[#999]", "cursor-default"]) : []), ...(when_14($renderInputs.appearance, preference_colorScheme, disabled, variant) ? Object.freeze(["text-muted-foreground", "cursor-default"]) : []), ...(when_15($renderInputs.appearance, focused, disabled, hovered, variant) ? Object.freeze(["bg-transparent", "border-transparent"]) : []), ...(when_16($renderInputs.appearance, variant) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_17($renderInputs.appearance, orientation, variant) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_18($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_19($renderInputs.appearance, selected, variant) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_20($renderInputs.appearance, preference_colorScheme, selected, variant) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_21($renderInputs.appearance, disabled, hovered, variant) ? Object.freeze(["text-foreground"]) : []), ...(when_22($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_23($renderInputs.appearance, disabled, variant) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : []), ...(when_24($renderInputs.appearance) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_25($renderInputs.appearance, orientation) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_26($renderInputs.appearance, orientation) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_27($renderInputs.appearance, selected) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_28($renderInputs.appearance, preference_colorScheme, selected) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_29($renderInputs.appearance, disabled, hovered) ? Object.freeze(["text-foreground"]) : []), ...(when_30($renderInputs.appearance, focusVisible) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_31($renderInputs.appearance, disabled) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapTabsTrigger.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, variant) ? Object.freeze(["inline-flex", "flex-none", "items-center", "justify-center", "gap-1.5", "whitespace-nowrap", "px-[12px]", "py-[8px]", "border", "border-transparent", "text-[14px]", "leading-[20px]", "text-[#08c]", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.appearance, orientation, variant) ? Object.freeze(["mr-[2px]", "mb-[-1px]", "rounded-t-[4px]"]) : []), ...(when_3($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "mb-[2px]", "mr-[-1px]", "rounded-l-[4px]"]) : []), ...(when_4($renderInputs.appearance, preference_colorScheme, variant) ? Object.freeze(["text-ring"]) : []), ...(when_5($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee_#eee_#ddd]"]) : []), ...(when_6($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee]"]) : []), ...(when_7($renderInputs.appearance, focused, preference_colorScheme, selected, disabled, hovered, variant) ? Object.freeze(["bg-secondary", "text-foreground", "border-border"]) : []), ...(when_8($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#ddd]", "border-b-transparent", "cursor-default"]) : []), ...(when_9($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#eee_#fff_#eee_#eee]", "cursor-default"]) : []), ...(when_10($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "border-b-transparent", "cursor-default"]) : []), ...(when_11($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "cursor-default"]) : []), ...(when_12($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_13($renderInputs.appearance, disabled, variant) ? Object.freeze(["text-[#999]", "cursor-default"]) : []), ...(when_14($renderInputs.appearance, preference_colorScheme, disabled, variant) ? Object.freeze(["text-muted-foreground", "cursor-default"]) : []), ...(when_15($renderInputs.appearance, focused, disabled, hovered, variant) ? Object.freeze(["bg-transparent", "border-transparent"]) : []), ...(when_16($renderInputs.appearance, variant) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_17($renderInputs.appearance, orientation, variant) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_18($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_19($renderInputs.appearance, selected, variant) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_20($renderInputs.appearance, preference_colorScheme, selected, variant) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_21($renderInputs.appearance, disabled, hovered, variant) ? Object.freeze(["text-foreground"]) : []), ...(when_22($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_23($renderInputs.appearance, disabled, variant) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : []), ...(when_24($renderInputs.appearance) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_25($renderInputs.appearance, orientation) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_26($renderInputs.appearance, orientation) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_27($renderInputs.appearance, selected) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_28($renderInputs.appearance, preference_colorScheme, selected) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_29($renderInputs.appearance, disabled, hovered) ? Object.freeze(["text-foreground"]) : []), ...(when_30($renderInputs.appearance, focusVisible) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_31($renderInputs.appearance, disabled) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,
                 selected: selected,
@@ -768,12 +780,14 @@ class DuostrapTabsTrigger extends HTMLElement {
                 pressed: pressed,
                 focusVisible: focusVisible
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            _root.setAttribute("aria-selected", selected ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "tab");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("aria-selected", selected ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -788,13 +802,6 @@ class DuostrapTabsTrigger extends HTMLElement {
                 observeNativeAction(syncTabsContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_4 = this.#anatomyOff0;
@@ -810,6 +817,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -999,9 +1007,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -1033,10 +1039,8 @@ class DuostrapTabsTrigger extends HTMLElement {
                     this.#off2 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

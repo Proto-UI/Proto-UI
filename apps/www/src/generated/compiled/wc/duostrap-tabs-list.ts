@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -121,8 +121,6 @@ type DuostrapTabsListView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -259,6 +257,7 @@ class DuostrapTabsList extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
     #view: DuostrapTabsListView | undefined;
     #open(): DuostrapTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -407,19 +406,14 @@ class DuostrapTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tablist");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -427,21 +421,17 @@ class DuostrapTabsList extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "max-w-full", "flex-wrap", "items-end", "border-b", "border-[#ddd]"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "flex-col", "items-stretch", "border-r", "border-[#ddd]"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, preference_colorScheme) ? Object.freeze(["border-border"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "border-b", "border-border", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "border-r", "border-border", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapTabsList.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "max-w-full", "flex-wrap", "items-end", "border-b", "border-[#ddd]"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "flex-col", "items-stretch", "border-r", "border-[#ddd]"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, preference_colorScheme) ? Object.freeze(["border-border"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "border-b", "border-border", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "border-r", "border-border", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));
-            _root.setAttribute("aria-label", a11yLabel);
-            const $aria = ((v: string) => v !== "" ? v : undefined)(orientation);
-            if ($aria === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria));
+            this.#hostRoot.attribute("role", "tablist");
+            this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
+            this.#hostRoot.attribute("aria-orientation", orientation || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -455,13 +445,6 @@ class DuostrapTabsList extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -477,6 +460,7 @@ class DuostrapTabsList extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -579,9 +563,7 @@ class DuostrapTabsList extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
+        this.#root = this;
         view.render();
         view.bind(view.root);
         view.mount(false);
@@ -607,10 +589,8 @@ class DuostrapTabsList extends HTMLElement {
                     this.#off0 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

@@ -564,7 +564,7 @@ test('Web Components removes withdrawable aria-orientation and range attributes 
 
   const sepCode = emitWebComponents(irs.SeparatorDynamicRole);
   typecheckNativeModule(sepCode, 'web-components');
-  assert.match(sepCode, /attribute\("aria-orientation", \(.*: undefined\)/);
+  assert.match(sepCode, /attribute\("aria-orientation", .*undefined/);
   assert.doesNotMatch(sepCode, /setAttribute\("aria-orientation",[^)]*"undefined"/);
 
   const sliderCode = emitWebComponents(irs.SliderRange);
@@ -576,7 +576,7 @@ test('Web Components removes withdrawable aria-orientation and range attributes 
     'aria-valuetext',
     'aria-orientation',
   ]) {
-    assert.match(sliderCode, new RegExp(`attribute\\("${attr}", \\(.*: undefined\\)`), attr);
+    assert.match(sliderCode, new RegExp(`attribute\\("${attr}", .*undefined`), attr);
   }
 
   // Exercise empty-string orientation withdrawal in live DOM on Web Components

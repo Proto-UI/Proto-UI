@@ -554,6 +554,420 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
   }
 });
 
+test('bindAuthoring delegates mount-time InputRejection to onInputRejection without crashing React root', async () => {
+  const { createReactAdapter } = await loadAdapters();
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const strictProto = coreAuthoring.definePrototype({
+    name: 'adapter-mount-rejection-subject',
+    setup(def) {
+      const props = def.props.define({
+        disabled: { type: 'boolean', default: false },
+        label: { type: 'string', default: 'default-label' },
+      });
+      const summary = def.derive(
+        'summary',
+        (read) => `${String(read.get(props.disabled))}|${String(read.get(props.label))}`
+      );
+      return (r) => r.el('span', {}, [r.get(summary)]);
+    },
+  });
+
+  // bindAuthoring without onInputRejection keeps strict mount rejection.
+  const StrictBound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(strictProto, { target: 'react' })
+  );
+  const strictHost = window.document.body.appendChild(window.document.createElement('main'));
+  const strictRoot = createRoot(strictHost);
+  try {
+    await assert.rejects(
+      async () => {
+        await React.act(async () => {
+          strictRoot.render(
+            React.createElement(StrictBound, { disabled: undefined, label: 'Files' })
+          );
+          await flush();
+        });
+      },
+      (err) => err instanceof coreAuthoring.InputRejection && err.code === 'invalid-host-value'
+    );
+  } finally {
+    await React.act(async () => strictRoot.unmount());
+    strictHost.remove();
+  }
+
+  // Host-provided onInputRejection receives the mount rejection once, initial fallback mounts,
+  // and later valid host props update the live instance.
+  const rejections = [];
+  const Bound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(strictProto, {
+      target: 'react',
+      onInputRejection: (error) => rejections.push(error),
+    })
+  );
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  const root = createRoot(host);
+  const renderProps = async (props) => {
+    await React.act(async () => {
+      root.render(React.createElement(Bound, props));
+      await flush();
+    });
+  };
+  try {
+    await renderProps({ disabled: undefined, label: 'Files' });
+    assert.equal(rejections.length, 1);
+    assert.ok(rejections[0] instanceof coreAuthoring.InputRejection);
+    assert.equal(rejections[0].code, 'invalid-host-value');
+    assert.equal(rejections[0].field, 'disabled');
+    assert.equal(host.textContent, 'false|Files');
+
+    await renderProps({ disabled: true, label: 'Shenko' });
+    assert.equal(host.textContent, 'true|Shenko');
+    assert.equal(rejections.length, 1);
+
+    await renderProps({ disabled: 'bad', label: 'Ignored' });
+    assert.equal(rejections.length, 2);
+    assert.equal(host.textContent, 'true|Shenko');
+  } finally {
+    await React.act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+test('bindAuthoring mount fallback selects defaults and omitted Presence through React snapshot paths', async () => {
+  const { createReactAdapter } = await loadAdapters();
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  let view;
+  const observedCounts = [];
+  const createdReads = [];
+  const proto = coreAuthoring.definePrototype({
+    name: 'adapter-mount-fallback-defaults-presence',
+    setup(def) {
+      const props = def.props.define({
+        count: { type: 'number', default: 5, constraints: { min: 0, max: 10 } },
+        text: { type: 'string', default: 'ok' },
+        n: { type: 'number', optional: true, constraints: { min: 0 } },
+        nums: { type: 'number-list', optional: true, constraints: { min: 0 } },
+        label: { type: 'string', default: 'default-label' },
+      });
+      const initialSummary = def.state.define('initialSummary', {
+        initialize: (read) =>
+          `${String(read.get(props.count))}|${String(read.get(props.text))}|${read.get(props.n).kind}|${read.get(props.nums).kind}`,
+      });
+      def.expose.state('initialSummary', initialSummary);
+      def.observe(
+        props.count,
+        def.action('count-observer', (run) => {
+          observedCounts.push(run.get(props.count));
+        })
+      );
+      def.lifecycle.onCreated(
+        def.action('read-created', (run) => {
+          createdReads.push([run.get(props.count), run.get(initialSummary)]);
+        })
+      );
+      return (r) => {
+        view = {
+          count: r.get(props.count),
+          text: r.get(props.text),
+          n: r.get(props.n),
+          nums: r.get(props.nums),
+          label: r.get(props.label),
+        };
+        return r.el('span', {}, [
+          `${String(r.get(props.count))}|${String(r.get(props.text))}|${r.get(props.n).kind}|${r.get(props.nums).kind}|${String(r.get(props.label))}`,
+        ]);
+      };
+    },
+  });
+
+  const rejections = [];
+  const uncaughtErrors = [];
+  const Bound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(proto, {
+      target: 'react',
+      onInputRejection: (error) => rejections.push(error),
+    })
+  );
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  const root = createRoot(host, {
+    onUncaughtError: (error) => uncaughtErrors.push(error),
+  });
+  const renderProps = async (props) => {
+    await React.act(async () => {
+      root.render(React.createElement(Bound, props));
+      await flush();
+    });
+  };
+  try {
+    await renderProps({
+      count: 999,
+      text: '\ud800',
+      n: -5,
+      nums: [-1],
+      label: 'Files',
+    });
+    assert.equal(rejections.length, 1);
+    assert.ok(rejections[0] instanceof coreAuthoring.InputRejection);
+    assert.equal(rejections[0].code, 'invalid-host-value');
+    assert.equal(rejections[0].field, 'count');
+    assert.equal(rejections[0].message, '[Authoring] count: must be <= 10');
+    assert.deepEqual(uncaughtErrors, []);
+    assert.equal(host.textContent, '5|ok|omitted|omitted|Files');
+    assert.deepEqual(view, {
+      count: 5,
+      text: 'ok',
+      n: { kind: 'omitted' },
+      nums: { kind: 'omitted' },
+      label: 'Files',
+    });
+    assert.deepEqual(createdReads, [[5, '5|ok|omitted|omitted']]);
+
+    await renderProps({
+      count: 7,
+      text: 'next',
+      n: 3,
+      nums: [4],
+      label: 'Shenko',
+    });
+    assert.equal(rejections.length, 1);
+    assert.equal(host.textContent, '7|next|present|present|Shenko');
+    assert.deepEqual(view, {
+      count: 7,
+      text: 'next',
+      n: { kind: 'present', value: 3 },
+      nums: { kind: 'present', value: [4] },
+      label: 'Shenko',
+    });
+    assert.ok(observedCounts.includes(7));
+    assert.deepEqual(uncaughtErrors, []);
+
+    await renderProps({
+      count: 999,
+      text: 'ignored',
+      n: -1,
+      nums: [-1],
+      label: 'Ignored',
+    });
+    assert.equal(rejections.length, 2);
+    assert.equal(host.textContent, '7|next|present|present|Shenko');
+    assert.deepEqual(view, {
+      count: 7,
+      text: 'next',
+      n: { kind: 'present', value: 3 },
+      nums: { kind: 'present', value: [4] },
+      label: 'Shenko',
+    });
+    assert.deepEqual(uncaughtErrors, []);
+  } finally {
+    await React.act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+test('bindAuthoring unrecoverable no-default mount fails strictly without false recovery callback or null cells', async () => {
+  const { createReactAdapter } = await loadAdapters();
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const stateInitReads = [];
+  const createdReads = [];
+  const proto = coreAuthoring.definePrototype({
+    name: 'adapter-unrecoverable-no-default-boolean',
+    setup(def) {
+      const props = def.props.define({
+        flag: { type: 'boolean' },
+      });
+      def.state.define('mirror', {
+        initialize: (read) => {
+          const value = read.get(props.flag);
+          stateInitReads.push(value);
+          return value;
+        },
+      });
+      def.observe(
+        props.flag,
+        def.action('flag-observer', () => undefined)
+      );
+      def.lifecycle.onCreated(
+        def.action('read-created', (run) => {
+          createdReads.push(run.get(props.flag));
+        })
+      );
+      return (r) => r.el('span', {}, [String(r.get(props.flag))]);
+    },
+  });
+
+  const rejections = [];
+  const Bound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(proto, {
+      target: 'react',
+      onInputRejection: (error) => rejections.push(error),
+    })
+  );
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  const root = createRoot(host);
+  try {
+    await assert.rejects(
+      async () => {
+        await React.act(async () => {
+          root.render(React.createElement(Bound, { flag: 'not-boolean' }));
+          await flush();
+        });
+      },
+      (err) =>
+        err instanceof coreAuthoring.InputRejection &&
+        err.code === 'invalid-host-value' &&
+        err.field === 'flag' &&
+        err.message === '[Authoring] flag: expected boolean'
+    );
+    assert.equal(rejections.length, 0);
+    assert.equal(stateInitReads.length, 0);
+    assert.equal(createdReads.length, 0);
+    assert.equal(host.textContent, '');
+  } finally {
+    await React.act(async () => root.unmount());
+    host.remove();
+  }
+
+  const numProto = coreAuthoring.definePrototype({
+    name: 'adapter-unrecoverable-no-default-constrained-number',
+    setup(def) {
+      const props = def.props.define({
+        strictNum: { type: 'number', constraints: { min: 0, max: 10 } },
+      });
+      def.state.define('numMirror', {
+        initialize: (read) => read.get(props.strictNum),
+      });
+      return (r) => r.el('span', {}, [String(r.get(props.strictNum))]);
+    },
+  });
+  const numRejections = [];
+  const NumBound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(numProto, {
+      target: 'react',
+      onInputRejection: (error) => numRejections.push(error),
+    })
+  );
+  const numHost = window.document.body.appendChild(window.document.createElement('main'));
+  const numRoot = createRoot(numHost);
+  try {
+    await assert.rejects(
+      async () => {
+        await React.act(async () => {
+          numRoot.render(React.createElement(NumBound, { strictNum: -3 }));
+          await flush();
+        });
+      },
+      (err) =>
+        err instanceof coreAuthoring.InputRejection &&
+        err.code === 'invalid-host-value' &&
+        err.field === 'strictNum' &&
+        err.message === '[Authoring] strictNum: must be >= 0'
+    );
+    assert.equal(numRejections.length, 0);
+    assert.equal(numHost.textContent, '');
+  } finally {
+    await React.act(async () => numRoot.unmount());
+    numHost.remove();
+  }
+});
+
+test('bindAuthoring fixed-instance optional invalid mount never locks omitted mode against creation presence', async () => {
+  const { createReactAdapter } = await loadAdapters();
+  const React = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const proto = coreAuthoring.definePrototype({
+    name: 'adapter-fixed-instance-optional-mount',
+    setup(def) {
+      const props = def.props.define({
+        val: { type: 'string', optional: true, controlMode: 'fixed-instance' },
+      });
+      def.state.define('initialKind', {
+        initialize: (read) => read.get(props.val).kind,
+      });
+      return (r) =>
+        r.el('span', {}, [
+          r.get(props.val).kind === 'present' ? String(r.get(props.val).value) : 'omitted',
+        ]);
+    },
+  });
+
+  // Present-but-invalid mount value must not initialize into omitted mode.
+  const invalidRejections = [];
+  const InvalidBound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(proto, {
+      target: 'react',
+      onInputRejection: (error) => invalidRejections.push(error),
+    })
+  );
+  const invalidHost = window.document.body.appendChild(window.document.createElement('main'));
+  const invalidRoot = createRoot(invalidHost);
+  try {
+    await assert.rejects(
+      async () => {
+        await React.act(async () => {
+          invalidRoot.render(React.createElement(InvalidBound, { val: 123 }));
+          await flush();
+        });
+      },
+      (err) =>
+        err instanceof coreAuthoring.InputRejection &&
+        err.field === 'val' &&
+        err.message === '[Authoring] val: expected string'
+    );
+    assert.equal(invalidRejections.length, 0);
+    assert.equal(invalidHost.textContent, '');
+  } finally {
+    await React.act(async () => invalidRoot.unmount());
+    invalidHost.remove();
+  }
+
+  // A new instance created with valid present value selects present mode and accepts later present values.
+  const validRejections = [];
+  const ValidBound = createReactAdapter(React)(
+    coreAuthoring.bindAuthoring(proto, {
+      target: 'react',
+      onInputRejection: (error) => validRejections.push(error),
+    })
+  );
+  const validHost = window.document.body.appendChild(window.document.createElement('main'));
+  const validRoot = createRoot(validHost);
+  try {
+    await React.act(async () => {
+      validRoot.render(React.createElement(ValidBound, { val: 'now-present' }));
+      await flush();
+    });
+    assert.equal(validHost.textContent, 'now-present');
+    assert.equal(validRejections.length, 0);
+
+    await React.act(async () => {
+      validRoot.render(React.createElement(ValidBound, { val: 'next-present' }));
+      await flush();
+    });
+    assert.equal(validHost.textContent, 'next-present');
+    assert.equal(validRejections.length, 0);
+
+    await React.act(async () => {
+      validRoot.render(React.createElement(ValidBound, {}));
+      await flush();
+    });
+    assert.equal(validRejections.length, 1);
+    assert.equal(
+      validRejections[0].message,
+      '[Authoring] val: changing control mode requires a new instance'
+    );
+    assert.equal(validHost.textContent, 'next-present');
+  } finally {
+    await React.act(async () => validRoot.unmount());
+    validHost.remove();
+  }
+});
+
 test('All 4 Web targets emit and strict-typecheck fallback and mixed components cleanly', () => {
   const irs = [
     produce(FALLBACK_SOURCE, 'FallbackSubject'),
