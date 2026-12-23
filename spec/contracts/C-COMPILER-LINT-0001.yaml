@@ -2,14 +2,14 @@ id: C-COMPILER-LINT-0001
 type: contract
 title: Shared frontend diagnostics, source validity and versioned Proto lint
 status: draft
-since: 0.4.0
+since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    单源迁移及同源诊断方向已确定。本合同把已接受的语言约束投射为作者工具接口，不重新定义语言； 完整源分析、编辑器接入、目标准入和迁移验收尚无完整执行证据，因此保留 draft。
+    单源迁移及同源诊断方向已确定。本合同把已接受的语言约束投射为作者工具接口，不重新定义语言； 完整源分析、编辑器接入、目标准入和迁移验收尚无完整执行证据，因此保留 draft。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    Shared-source migration and shared diagnostics are accepted directions. This contract projects the accepted language into author tooling rather than defining another language. Complete source analysis, editor integration, target admission and migration acceptance lack complete execution evidence, so the entity remains draft.
+    Shared-source migration and shared diagnostics are accepted directions. This contract projects the accepted language into author tooling rather than defining another language. Complete source analysis, editor integration, target admission and migration acceptance lack complete execution evidence, so the entity remains draft. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Keep compiler, CLI and editor analysis consistent while distinguishing invalid source, incomplete analysis and missing target capability.
@@ -167,4 +167,7 @@ revisions:
     change: revised
     breaking: true
     summary: Bind proto/no-implicit-coercion to the foundation's == and != operand rule instead of an undefined authoring admission, so == or != between operands whose types can differ is source-invalid.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, lint, diagnostics, language, source-compatibility, migration]
