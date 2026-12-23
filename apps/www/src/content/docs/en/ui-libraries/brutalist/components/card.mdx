@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -41,31 +43,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate framework facades, or im
 
 <h2 id="usage">Usage</h2>
 
-```tsx
-import {
-  BrutalistCardRoot,
-  BrutalistCardHeader,
-  BrutalistCardContent,
-  BrutalistCardFooter,
-} from '@proto.ui/prototypes-brutalist/card';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistCardRoot>
-  <BrutalistCardHeader>
-    <div className="flex flex-col gap-1">
-      <h3 className="font-heading text-base font-bold">Card Title</h3>
-      <p className="text-sm text-muted-foreground">Card Description</p>
-    </div>
-  </BrutalistCardHeader>
-  <BrutalistCardContent>
-    <p className="text-sm">Card Content</p>
-  </BrutalistCardContent>
-  <BrutalistCardFooter>
-    <p className="text-xs text-muted-foreground">Card Footer</p>
-  </BrutalistCardFooter>
-</BrutalistCardRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/card')}
+  layout="browser"
+  initialHost="wc"
+  label="Card prototype-to-target code mapping"
+/>
 
 Composition:
 

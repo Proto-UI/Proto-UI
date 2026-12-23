@@ -6,6 +6,8 @@ description: '支持单滑块与多滑块范围选择、键盘步进及表单集
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Slider 以 5px 圆角（`rounded-base`）、2px 黑色描边与硬阴影滑块呈现单值与多值范围调节，完整支持指针拖动、键盘步进与 `Field` / `Form` 表单集成。
 
@@ -23,25 +25,16 @@ Brutalist Slider 以 5px 圆角（`rounded-base`）、2px 黑色描边与硬阴�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistSliderRoot,
-  BrutalistSliderTrack,
-  BrutalistSliderIndicator,
-  BrutalistSliderThumb,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistSliderRoot defaultValue={33} min={0} max={100} step={1}>
-      <BrutalistSliderTrack>
-        <BrutalistSliderIndicator />
-        <BrutalistSliderThumb />
-      </BrutalistSliderTrack>
-    </BrutalistSliderRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/slider')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Slider 原型与目标代码映射"
+/>
 
 - **单值部件**：`Root`、`Label`、`Track`、`Indicator`、`Thumb`、`FieldThumb`、`Value`。在 `Field` 或 `FormField` 内用 `FieldThumb` 替换 `Thumb`。
 - **键盘与受控模式**：支持方向键、`Shift` 十倍步进、`PageUp` / `PageDown`、`Home` / `End`（横向 RTL 自动反转）。传入 `value` 进入受控模式，交互触发 `valueChange` 与 `valueCommit`。

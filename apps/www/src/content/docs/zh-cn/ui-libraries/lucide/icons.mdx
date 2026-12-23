@@ -5,6 +5,8 @@ description: '浏览全部已启用的 Lucide 图标，并按需复制原型代�
 
 import LucideIconGallery from '@/components/LucideIconGallery.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 浏览 Proto UI 中已启用的全部 Lucide 图标。每张图标卡片在进入视口时按需加载模块，并支持一键复制 `asHook` 或内联 `render` 片段。
 
@@ -13,6 +15,17 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 <LucideIconGallery locale="zh-cn" />
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此原型直接从包入口导入并通过目标 Adapter 挂载，没有独立的 CLI `add` 组件目标；下方展示包导入、Adapter 绑定与应用代码的对应关系。
+
+<CodeExample
+  usage={getPrototypeUsage('lucide/icons')}
+  layout="browser"
+  initialHost="wc"
+  label="图标列表 原型与目标代码映射"
+/>
 
 固定图标原型支持 `size`、`strokeWidth`、`stroke` 与 `fill` 属性；按名称选择的入口额外支持 `name` 属性。卡片内提供的是面向原型编写的代码片段。
 

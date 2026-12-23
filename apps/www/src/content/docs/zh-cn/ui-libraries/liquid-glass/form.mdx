@@ -6,6 +6,8 @@ description: '汇总字段校验、序列化提交数据并支持重置的 Liqui
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成，负责协调组内所有已注册字段的同步与异步校验、按字段名汇总提交数据以及表单重置；表单内容保留在清晰可读的内容层，玻璃材质集中在浮动操作控件上。
 
@@ -23,40 +25,16 @@ Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成�
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassFormRoot,
-  LiquidGlassFormField,
-  LiquidGlassFormSubmit,
-  LiquidGlassFormReset,
-  LiquidGlassFieldLabel,
-  LiquidGlassFieldControl,
-  LiquidGlassFieldError,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ExampleLiquidGlassForm() {
-  return (
-    <LiquidGlassFormRoot
-      ariaLabel="Workspace settings"
-      onSubmit={({ values }) => console.log(values)}
-    >
-      <LiquidGlassFormField name="workspace" required>
-        <LiquidGlassFieldLabel>Workspace name</LiquidGlassFieldLabel>
-        <LiquidGlassFieldControl placeholder="Design Systems" />
-        <LiquidGlassFieldError />
-      </LiquidGlassFormField>
-      <div className="flex items-center gap-2">
-        <LiquidGlassFormSubmit variant="prominent" material="auto">
-          Save workspace
-        </LiquidGlassFormSubmit>
-        <LiquidGlassFormReset variant="regular" material="auto">
-          Reset
-        </LiquidGlassFormReset>
-      </div>
-    </LiquidGlassFormRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/form')}
+  layout="browser"
+  initialHost="wc"
+  label="Form 原型与目标代码映射"
+/>
 
 ### 材质层次与无障碍回退
 

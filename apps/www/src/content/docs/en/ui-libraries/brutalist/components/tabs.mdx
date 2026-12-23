@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,25 +33,14 @@ Replace `wc` with `react`, `vue`, or `vue2` for other framework facades, or impo
 
 ## Usage
 
-```tsx
-import {
-  BrutalistTabsContent,
-  BrutalistTabsList,
-  BrutalistTabsRoot,
-  BrutalistTabsTrigger,
-} from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistTabsRoot defaultValue="account">
-  <BrutalistTabsList>
-    <BrutalistTabsTrigger value="account">Account</BrutalistTabsTrigger>
-    <BrutalistTabsTrigger value="password">Password</BrutalistTabsTrigger>
-  </BrutalistTabsList>
-  <BrutalistTabsContent value="account">Make changes to your account here.</BrutalistTabsContent>
-  <BrutalistTabsContent value="password">Change your password here.</BrutalistTabsContent>
-</BrutalistTabsRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/tabs')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Tabs prototype-to-target code mapping"
+/>
 
 ### Composition
 

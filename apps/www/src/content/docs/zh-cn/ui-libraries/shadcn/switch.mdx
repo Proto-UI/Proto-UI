@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Switch 用于在开启与关闭两种状态之间切换，支持键盘操作、多种尺寸与风格预设、Field 选项卡片组合、RTL 方向镜像以及可选的指针拖动。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -28,13 +30,14 @@ Switch 用于在开启与关闭两种状态之间切换，支持键盘操作、�
 
 ## 用法
 
-```tsx
-import { ShadcnSwitch } from '@/components/ui/switch';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<ShadcnSwitch defaultChecked />
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Switch 原型与目标代码映射"
+/>
 
 - **结构与状态**：`Root` 负责管理受控 `checked`、非受控 `defaultChecked`、键盘 `Space` 切换、焦点与禁用状态；`Thumb` 自动跟随所属 `Root` 的状态、尺寸、风格预设与方向，无需重复传参。
 - **尺寸与预设**：通过 `size="sm"` 或 `size="default"` 切换尺寸，通过 `styleProfile`（或在父级使用 `StyleScope`）在 `rhea`、`nova`、`vega`、`maia`、`lyra`、`mira`、`luma`、`sera` 与 `new-york-v4` 之间切换外观。

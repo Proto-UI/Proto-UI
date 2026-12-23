@@ -6,6 +6,8 @@ description: '用于展示已知区间内标量数值与状态分级的计量指
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于展示处于已知上下界内的数值及其最优区间状态的被动计量组件。
 
@@ -23,6 +25,17 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 已在 `0.3.0` 及后续版本中提供。可从 `@proto.ui/prototypes-base/meter` 导入 `meterRoot`、`meterLabel`、`meterTrack`、`meterIndicator` 和 `meterValue`。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('base/meter')}
+  layout="browser"
+  initialHost="wc"
+  label="Meter 原型与目标代码映射"
+/>
 
 由 `Root`、`Label`、`Track`、`Indicator` 和 `Value` 组成：
 

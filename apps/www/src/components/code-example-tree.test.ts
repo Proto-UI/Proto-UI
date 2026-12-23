@@ -82,12 +82,14 @@ describe('CodeExample real file Tree', () => {
     const { list, tabs, panels } = fixture();
     list.prepend(tabs[1]);
     const onSelect = vi.fn();
-    projections.push(enhanceCodeExampleTree({
-      list,
-      tabs: [...list.querySelectorAll<HTMLElement>('a')],
-      panels,
-      onSelect,
-    }));
+    projections.push(
+      enhanceCodeExampleTree({
+        list,
+        tabs: [...list.querySelectorAll<HTMLElement>('a')],
+        panels,
+        onSelect,
+      })
+    );
     await Promise.resolve();
     const tree = document.querySelector('[data-code-example-tree]')!;
     const html = tree.querySelector('[data-code-tree-path="index.html"]')!;
@@ -143,6 +145,59 @@ describe('CodeExample real file Tree', () => {
       new CustomEvent('valueChange', { bubbles: true, detail: { value: 'src/main.ts' } })
     );
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('select() expands collapsed ancestor folders and scrolls only the tree viewport to reveal the file', async () => {
+    document.body.innerHTML = `<section data-code-example><div data-code-tree-scroll><nav aria-label="Files">
+      <a id="f0" aria-controls="p0" aria-selected="true" data-code-file-path="proto-ui/components/react/index.ts">index.ts</a>
+      <a id="f1" aria-controls="p1" aria-selected="false" data-code-file-path="button.proto.ts">button.proto.ts</a>
+    </nav></div>
+    <figure id="p0" role="region"><pre>facade</pre></figure>
+    <figure id="p1" role="region"><pre>source</pre></figure></section>`;
+    const list = document.querySelector('nav')!;
+    const tabs = [...list.querySelectorAll<HTMLElement>('a')];
+    const panels = [...document.querySelectorAll<HTMLElement>('figure')];
+    const viewport = document.querySelector<HTMLElement>('[data-code-tree-scroll]')!;
+    Object.defineProperty(viewport, 'clientWidth', { value: 200, configurable: true });
+    Object.defineProperty(viewport, 'clientHeight', { value: 100, configurable: true });
+    viewport.getBoundingClientRect = () =>
+      ({ top: 0, left: 0, right: 200, bottom: 100, width: 200, height: 100 }) as DOMRect;
+
+    const onSelect = vi.fn();
+    const projection = enhanceCodeExampleTree({ list, tabs, panels, onSelect });
+    projections.push(projection);
+    await Promise.resolve();
+
+    const tree = document.querySelector<HTMLElement>('[data-code-example-tree]')!;
+    const folder = tree.querySelector<HTMLElement>('[data-code-tree-path="proto-ui"]')!;
+    // Collapse the root folder through its real expandedChange event.
+    tree.dispatchEvent(new CustomEvent('expandedChange', { detail: { expandedKeys: [] } }));
+    await Promise.resolve();
+    expect(folder.getAttribute('aria-expanded')).toBe('false');
+    expect(tree.querySelector<HTMLElement>('[data-code-tree-children="proto-ui"]')!.hidden).toBe(
+      true
+    );
+
+    const targetItem = tree.querySelector<HTMLElement>(
+      '[data-code-tree-path="proto-ui/components/react/index.ts"]'
+    )!;
+    targetItem.getBoundingClientRect = () =>
+      ({ top: 180, left: 20, right: 140, bottom: 210, width: 120, height: 30 }) as DOMRect;
+    const docScrollBefore = document.documentElement.scrollTop;
+
+    projection.select(0);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(folder.getAttribute('aria-expanded')).toBe('true');
+    expect(tree.querySelector<HTMLElement>('[data-code-tree-children="proto-ui"]')!.hidden).toBe(
+      false
+    );
+    expect(targetItem.getAttribute('aria-selected')).toBe('true');
+    expect(onSelect).not.toHaveBeenCalled();
+    // Reveal scrolled only the tree viewport by target.bottom - (top + clientHeight) = 210 - 100 = 110.
+    expect(viewport.scrollTop).toBe(110);
+    expect(document.documentElement.scrollTop).toBe(docScrollBefore);
   });
   it('retains native controls on role admission failure and during active fallback focus', () => {
     const { list, tabs, panels } = fixture();

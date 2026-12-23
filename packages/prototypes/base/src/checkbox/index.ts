@@ -1,4 +1,8 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import checkboxRootProto, {
+  asCheckboxRoot as asCheckboxRootProto,
+  type CheckboxRootHookResult,
+} from './root.proto';
 import checkboxIndicatorProto, {
   asCheckboxIndicator as asCheckboxIndicatorProto,
   type CheckboxIndicatorHookResult,
@@ -16,7 +20,6 @@ import type {
 } from './types';
 
 export { CHECKBOX_FAMILY, CHECKBOX_CONTEXT } from './shared';
-export { asCheckboxRoot, default as checkboxRoot } from './root.proto';
 export type {
   CheckboxCheckedChangeDetail,
   CheckboxRootProps,
@@ -28,6 +31,7 @@ export type {
   CheckboxIndicatorStateHandles,
   CheckboxIndicatorAsHookContract,
   CheckboxIndicatorHookResult,
+  CheckboxRootHookResult,
 };
 
 export const asCheckboxIndicator: AsHookCaller<
@@ -42,3 +46,16 @@ export const asCheckboxIndicator: AsHookCaller<
 
 export const checkboxIndicator: Prototype<CheckboxIndicatorProps, CheckboxIndicatorExposes> =
   checkboxIndicatorProto as Prototype<CheckboxIndicatorProps, CheckboxIndicatorExposes>;
+
+export const asCheckboxRoot: AsHookCaller<
+  CheckboxRootProps,
+  CheckboxRootExposes,
+  CheckboxRootAsHookContract
+> = asCheckboxRootProto as unknown as AsHookCaller<
+  CheckboxRootProps,
+  CheckboxRootExposes,
+  CheckboxRootAsHookContract
+>;
+
+export const checkboxRoot: Prototype<CheckboxRootProps, CheckboxRootExposes> =
+  checkboxRootProto as Prototype<CheckboxRootProps, CheckboxRootExposes>;

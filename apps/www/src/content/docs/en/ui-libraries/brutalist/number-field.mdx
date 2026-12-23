@@ -6,6 +6,8 @@ description: 'A Brutalist numeric input with stepper buttons, localized formatti
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Number Field follows the Brutalist design contract (DM Sans typography, `5px` `rounded-base` corners, `2px` borders, shadowless editable input paired with `2px` border-color offset steppers) while inheriting the complete Base Number Field protocol.
 
@@ -34,20 +36,16 @@ import {
 
 ## Usage
 
-```tsx
-<BrutalistNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <BrutalistNumberFieldLabel>Quantity</BrutalistNumberFieldLabel>
-  <BrutalistNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </BrutalistNumberFieldDecrement>
-  <BrutalistNumberFieldInput />
-  <BrutalistNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </BrutalistNumberFieldIncrement>
-</BrutalistNumberFieldRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Number Field prototype-to-target code mapping"
+/>
 
 - **Parts**: `Root` owns the `number | null` value, bounds, formatting, and state; `Input` handles standalone editing (swap in `Control` inside `Field` or `FormField` for `FieldLabel`, invalid styling, serialization, and reset); `Label` names the editor and supports horizontal drag when `scrub` is enabled; `Increment` and `Decrement` share keyboard step logic.
 - **Keyboard and IME**: `ArrowUp` / `ArrowDown` step by `step`, holding `Shift` multiplies by 10, and `Home` / `End` jump to `min` / `max`. IME composition automatically pauses parsing, commits, stepping, and scrubbing.

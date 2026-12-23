@@ -1,5 +1,5 @@
 /**
- * Checked lowering and analysis over HIR v6: domain storage, action expansion,
+ * Checked lowering and analysis over Structured HIR (IR_VERSION): domain storage, action expansion,
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */

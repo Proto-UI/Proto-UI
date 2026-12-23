@@ -6,6 +6,8 @@ description: '带有明确取消焦点、同心圆角玻璃面板与操作确认
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操作。浮层面板采用同心圆角（`rounded-3xl`）与透明材质声明，内部胶囊按钮保持高对比度不透明着色以避免玻璃叠玻璃，并在打开时优先聚焦安全的 `Cancel` 按钮。
 
@@ -23,39 +25,16 @@ Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassAlertDialogRoot,
-  LiquidGlassAlertDialogTrigger,
-  LiquidGlassAlertDialogMask,
-  LiquidGlassAlertDialogContent,
-  LiquidGlassAlertDialogTitle,
-  LiquidGlassAlertDialogDescription,
-  LiquidGlassAlertDialogCancel,
-  LiquidGlassAlertDialogAction,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <LiquidGlassAlertDialogRoot>
-      <LiquidGlassAlertDialogTrigger>Show Dialog</LiquidGlassAlertDialogTrigger>
-      <LiquidGlassAlertDialogMask />
-      <LiquidGlassAlertDialogContent>
-        <div className="grid gap-1.5">
-          <LiquidGlassAlertDialogTitle>Are you absolutely sure?</LiquidGlassAlertDialogTitle>
-          <LiquidGlassAlertDialogDescription>
-            This action cannot be undone. This will permanently delete your account.
-          </LiquidGlassAlertDialogDescription>
-        </div>
-        <div className="flex flex-wrap-reverse items-center justify-end gap-2.5 pt-1">
-          <LiquidGlassAlertDialogCancel>Cancel</LiquidGlassAlertDialogCancel>
-          <LiquidGlassAlertDialogAction>Continue</LiquidGlassAlertDialogAction>
-        </div>
-      </LiquidGlassAlertDialogContent>
-    </LiquidGlassAlertDialogRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/alert-dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Alert Dialog 原型与目标代码映射"
+/>
 
 ### 材质与层级原则
 

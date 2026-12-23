@@ -7,6 +7,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 支持未选、已选与半选（`indeterminate`）三种状态的复选框组件，支持指针点击与 `Space` 键切换，并完整保留受控/非受控与无障碍 `checkbox` 语义。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -28,24 +30,14 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnCheckboxIndicator,
-  ShadcnCheckboxRoot,
-  ShadcnLabelRoot,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <div className="flex items-center gap-3">
-      <ShadcnCheckboxRoot styleProfile="rhea" defaultChecked>
-        <ShadcnCheckboxIndicator styleProfile="rhea" />
-      </ShadcnCheckboxRoot>
-      <ShadcnLabelRoot styleProfile="rhea">Accept terms and conditions</ShadcnLabelRoot>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/checkbox')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox 原型与目标代码映射"
+/>
 
 ### 部件结构与键盘交互
 

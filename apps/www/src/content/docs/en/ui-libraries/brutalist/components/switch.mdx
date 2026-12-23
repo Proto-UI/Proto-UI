@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,16 +33,14 @@ Replace `wc` with `react`, `vue`, or `vue2`, or import directly from `@proto.ui/
 
 ## Usage
 
-```tsx
-import { switchRoot, switchThumb } from '@proto.ui/prototypes-brutalist/switch';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<proto-ui-brutalist-switch-root>
-  <proto-ui-brutalist-switch-thumb></proto-ui-brutalist-switch-thumb>
-  <span class="sr-only">Airplane Mode</span>
-</proto-ui-brutalist-switch-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Switch prototype-to-target code mapping"
+/>
 
 - **Geometry & colors**: The default track measures `24×48px` with a `16px` white circular thumb (`20px` travel); `size="sm"` measures `20×36px` with a `12px` thumb (`12px` travel). The track switches from neutral (off) to main blue (on).
 - **State & motion**: Transitions run for `150ms` and turn off automatically under `prefers-reduced-motion: reduce`. Pressing does not shift the track or add shadow; keyboard focus displays an offset ring.

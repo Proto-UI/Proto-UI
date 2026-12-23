@@ -75,6 +75,12 @@
       "import": "./dist/checkbox/index.js",
       "default": "./dist/checkbox/index.js"
     },
+    "./checkbox/root/proto": {
+      "proto": "./src/checkbox/root.proto.ts",
+      "types": "./dist/checkbox/root.proto.d.ts",
+      "import": "./dist/checkbox/root.proto.js",
+      "default": "./dist/checkbox/root.proto.js"
+    },
     "./checkbox/indicator/proto": {
       "proto": "./src/checkbox/indicator.proto.ts",
       "types": "./dist/checkbox/indicator.proto.d.ts",
@@ -410,6 +416,24 @@
       "types": "./dist/fieldset/index.d.ts",
       "import": "./dist/fieldset/index.js",
       "default": "./dist/fieldset/index.js"
+    },
+    "./fieldset/root/proto": {
+      "proto": "./src/fieldset/root.proto.ts",
+      "types": "./dist/fieldset/root.proto.d.ts",
+      "import": "./dist/fieldset/root.proto.js",
+      "default": "./dist/fieldset/root.proto.js"
+    },
+    "./fieldset/legend/proto": {
+      "proto": "./src/fieldset/legend.proto.ts",
+      "types": "./dist/fieldset/legend.proto.d.ts",
+      "import": "./dist/fieldset/legend.proto.js",
+      "default": "./dist/fieldset/legend.proto.js"
+    },
+    "./fieldset/description/proto": {
+      "proto": "./src/fieldset/description.proto.ts",
+      "types": "./dist/fieldset/description.proto.d.ts",
+      "import": "./dist/fieldset/description.proto.js",
+      "default": "./dist/fieldset/description.proto.js"
     },
     "./form": {
       "proto": "./src/form/index.ts",

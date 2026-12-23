@@ -35,13 +35,15 @@ describe('document font sample through actual Text projection', () => {
       });
       candidates.push(candidate);
       candidate.activate();
-      await expect.poll(() => paragraph.querySelector('[data-pui-root]')).not.toBeNull();
+      await expect
+        .poll(() => paragraph.querySelector('[data-pui-root],[data-typography-prototype]'))
+        .not.toBeNull();
       const sample = findDocumentFontSample('[data-doc-flow] > p:first-of-type', true)!;
       expect(sample).not.toBeNull();
       expect(sample).not.toBe(paragraph);
       expect(sample.contains(authoredChinese)).toBe(true);
       expect(authoredChinese.parentElement).toBe(sample);
-      expect(sample.closest('[data-pui-root]')).not.toBeNull();
+      expect(sample.closest('[data-pui-root],[data-typography-prototype]')).not.toBeNull();
       expect(findDocumentFontSample('[data-doc-flow] > p:first-of-type', false)).toBe(sample);
       expect(root.querySelector('p')).toBe(paragraph);
       // CDP's font query must target this actual direct-text carrier, not <p>.

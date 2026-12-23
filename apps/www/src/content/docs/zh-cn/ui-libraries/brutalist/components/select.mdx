@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,36 +33,14 @@ Select 用于从下拉选项列表中选择单一值，采用 5px 圆角、2px �
 
 ## 用法
 
-```tsx
-import {
-  BrutalistSelectContent,
-  BrutalistSelectItem,
-  BrutalistSelectRoot,
-  BrutalistSelectTrigger,
-  BrutalistSelectValue,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function FruitSelect() {
-  return (
-    <BrutalistSelectRoot>
-      <BrutalistSelectTrigger className="w-48" accessibleLabel="Fruit selector">
-        <BrutalistSelectValue placeholder="Select a fruit" />
-      </BrutalistSelectTrigger>
-      <BrutalistSelectContent>
-        <BrutalistSelectItem value="apple" textValue="Apple">
-          Apple
-        </BrutalistSelectItem>
-        <BrutalistSelectItem value="banana" textValue="Banana">
-          Banana
-        </BrutalistSelectItem>
-        <BrutalistSelectItem value="blueberry" textValue="Blueberry">
-          Blueberry
-        </BrutalistSelectItem>
-      </BrutalistSelectContent>
-    </BrutalistSelectRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Select 原型与目标代码映射"
+/>
 
 ### 组合结构
 
