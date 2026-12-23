@@ -161,8 +161,17 @@ describe('prototypes/shadcn: scroll-area', () => {
       'border-l',
       'border-transparent',
     ]) {
-      const projected = `data-[orientation=vertical]:${token}`;
-      expect(styleContains(vertical, projected), projected).toBe(true);
+      expect(styleContains(vertical, token), `vertical/${token}`).toBe(true);
+    }
+    for (const token of [
+      'w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]',
+      'h-2.5',
+      'flex-col',
+      'bottom-0',
+      'left-0',
+      'border-t',
+    ]) {
+      expect(styleContains(vertical, token), `vertical-absent/${token}`).toBe(false);
     }
     for (const token of [
       'w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]',
@@ -173,8 +182,16 @@ describe('prototypes/shadcn: scroll-area', () => {
       'border-t',
       'border-transparent',
     ]) {
-      const projected = `data-[orientation=horizontal]:${token}`;
-      expect(styleContains(horizontal, projected), projected).toBe(true);
+      expect(styleContains(horizontal, token), `horizontal/${token}`).toBe(true);
+    }
+    for (const token of [
+      'h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]',
+      'w-2.5',
+      'top-0',
+      'right-0',
+      'border-l',
+    ]) {
+      expect(styleContains(horizontal, token), `horizontal-absent/${token}`).toBe(false);
     }
     for (const thumb of [verticalThumb, horizontalThumb]) {
       for (const token of ['relative', 'h-full', 'w-full', 'rounded-full', 'bg-border']) {

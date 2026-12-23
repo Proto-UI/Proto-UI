@@ -67,6 +67,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
+        `${library}/scroll-area/scrollbar`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
@@ -74,9 +75,6 @@ const targets = {
       ]),
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
-      ),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
-        (library) => `${library}/scroll-area/scrollbar`
       ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
@@ -160,7 +158,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 145;
+const partCount = 146;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
