@@ -35,19 +35,31 @@ function treeEntry(cwd, tree, path) {
   return git(cwd, ['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path]);
 }
 
-// GitHub can regenerate the preceding proposal before the child PR's base SHA
-// catches up. Only accept a fast-forward proven by the checkout's own refs.
-function advancedParent(cwd, pr, env, proposed) {
-  const { ref, repo, sha } = pr.base;
-  if (!ref || !repo?.full_name || repo.full_name !== env.GITHUB_REPOSITORY ||
-      !pr.stack.base.ref || ref === pr.stack.base.ref)
-    throw new GitError(`cannot bind the preceding proposal to ${ref}`);
+/** The base branch as this checkout fetched it. */
+function fetchedBase(cwd, pr, env) {
+  const { ref, repo } = pr.base;
+  if (!ref || !repo?.full_name || repo.full_name !== env.GITHUB_REPOSITORY)
+    throw new GitError(`cannot bind the base to ${ref}`);
   const remote = `refs/remotes/origin/${ref}`;
   git(cwd, ['check-ref-format', remote]);
-  const fetched = git(cwd, ['show-ref', '--verify', '--hash', remote]).trim();
+  return git(cwd, ['show-ref', '--verify', '--hash', remote]).trim();
+}
+
+// GitHub can regenerate a proposal before the event's base SHA catches up. Only
+// accept a fast-forward proven by the checkout's own refs.
+function advancedTarget(cwd, pr, env, proposed) {
+  git(cwd, ['merge-base', '--is-ancestor', pr.base.sha, proposed]);
+  git(cwd, ['merge-base', '--is-ancestor', proposed, fetchedBase(cwd, pr, env)]);
+  return proposed;
+}
+
+function advancedParent(cwd, pr, env, proposed) {
+  if (!pr.stack.base.ref || pr.base.ref === pr.stack.base.ref)
+    throw new GitError(`cannot bind the preceding proposal to ${pr.base.ref}`);
+  const fetched = fetchedBase(cwd, pr, env);
   if (proposed !== fetched)
-    throw new GitError(`preceding proposal contains ${proposed}, expected ${fetched} from ${remote}`);
-  git(cwd, ['merge-base', '--is-ancestor', sha, fetched]);
+    throw new GitError(`preceding proposal contains ${proposed}, expected ${fetched}`);
+  git(cwd, ['merge-base', '--is-ancestor', pr.base.sha, fetched]);
   return fetched;
 }
 
@@ -78,9 +90,10 @@ function proposedMerge(cwd, env) {
 
   const first = verifyLayer(merge, head);
   let targetRef = base;
-  if (first !== base) {
-    const root = pr.stack?.base?.sha;
-    const position = pr.stack?.position;
+  if (first !== base && !pr.stack) targetRef = advancedTarget(cwd, pr, env, first);
+  else if (first !== base) {
+    const root = pr.stack.base?.sha;
+    const position = pr.stack.position;
     if (!sha.test(root) || !Number.isSafeInteger(position) || position < 2 || root === base)
       throw new GitError(`first parent ${first} is not target ${base} and has no valid stack`);
     // Merged entries can still count towards position. Use it as an upper
@@ -91,7 +104,9 @@ function proposedMerge(cwd, env) {
     for (let depth = 2; cursor !== root && depth < position; depth++) cursor = verifyLayer(cursor);
     if (cursor !== root) throw new GitError(`stack parent ${first} does not lead to ${root}`);
   }
-  console.log(`[pr-guard] verified merge=${merge} parent=${first} base=${base} target=${targetRef} head=${head}`);
+  console.log(
+    `[pr-guard] verified merge=${merge} parent=${first} base=${base} target=${targetRef} head=${head}`
+  );
   return { headSha: head, targetRef, labels: splitLabels(pr.labels ?? []) };
 }
 

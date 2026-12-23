@@ -48,7 +48,6 @@ import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } fro
 import { argument, memberName, rustName } from './rust-names.ts';
 import {
   ANATOMY_LOOKUPS,
-  looksUpParts,
   privatePartItems,
   rustBodyParts,
   rustLookups,
@@ -612,7 +611,7 @@ function lowerBody(
   // its listener can look them up. Those authored after it wait too, in order.
   const fromFirstLookup = (fns: readonly string[]) => {
     const first = fns.findIndex(
-      (fn) => looksUpParts(facts(fn)) || (parts.joins.length > 0 && facts(fn).emits.size > 0)
+      (fn) => info.partActions.has(fn) || (parts.joins.length > 0 && facts(fn).emits.size > 0)
     );
     return first < 0 ? [] : fns.slice(first);
   };

@@ -11,7 +11,7 @@ export interface TargetEmitOptions {
   readonly minimumReact?: string | undefined;
   /** Trusted host type mode, forwarded only to TypeScript targets. */
   readonly trustedHostTypes: boolean;
-  /** Module specifiers for shared Context keys and anatomy families, forwarded to TypeScript targets. */
+  /** Module specifiers for shared Context keys and anatomy families, forwarded to every target but GPUI. */
   readonly shared?: SharedModules;
 }
 
@@ -86,10 +86,12 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
   },
   flutter: {
-    emit: async (component, { bindings }) =>
+    emit: async (component, { bindings, shared }) =>
       (await import('./targets/flutter.ts')).emitFlutter(component, {
         bindings: bindings.flutter,
+        shared,
       }),
+    loadDeclaration: async () => (await import('./targets/flutter.ts')).emitFlutterDeclaration,
   },
 });
 

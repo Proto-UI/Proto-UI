@@ -26,7 +26,6 @@ import {
   type Stmt,
   type Type,
 } from '../emit/rust-ast.ts';
-import { looksUpParts } from '../emit/rust-anatomy.ts';
 import {
   rBool,
   rBorrow,
@@ -3874,9 +3873,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
-        callback && looksUpParts(b.info.behaviors.get(callback)!)
-          ? 'view_geometry_with_parts'
-          : 'view_geometry';
+        callback && b.info.partActions.has(callback) ? 'view_geometry_with_parts' : 'view_geometry';
       wrapped = rCall(`p::view_geometry::${wrap}`, [
         wrapped,
         rMethod(rField(self, 'view_geometry'), 'handle'),

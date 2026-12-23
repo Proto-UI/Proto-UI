@@ -77,7 +77,36 @@ const targets = {
       'base/tabs/root',
     ],
   },
-  flutter: { emit: emitFlutter, compiles: both },
+  flutter: {
+    emit: emitFlutter,
+    compiles: [
+      ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/collapsible/root`,
+        `${library}/scroll-area/root`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/collapsible/trigger`,
+        `${library}/scroll-area/thumb`,
+      ]),
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/content`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/scroll-area/scrollbar`
+      ),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/indicator`
+      ),
+      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/checkbox/indicator',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/fieldset/description`,
+        `${library}/fieldset/legend`,
+      ]),
+      'base/tabs/root',
+    ],
+  },
 };
 /** React and Vue have no element for a rule or a role on a bare-slot root. */
 const slotRoots = [
