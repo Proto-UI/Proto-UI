@@ -138,6 +138,8 @@ export function rustExprs(
       };
     }
     const tokens = rType('Str');
+    const listIdx =
+      lit.kind === 'texts' ? types.ir.types.findIndex((dt) => dt.kind === 'text-list') : -1;
     return {
       e: {
         kind: 'block',
@@ -159,7 +161,7 @@ export function rustExprs(
           tail: rCall('g::ArcCow::Borrowed', [rPath('T')]),
         },
       },
-      t: 'tokens',
+      t: lit.kind === 'texts' && listIdx >= 0 ? `data:${listIdx}` : 'tokens',
       owned: true,
     };
   };

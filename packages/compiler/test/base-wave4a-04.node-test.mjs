@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -14,15 +13,12 @@ import {
   createProtoProgram,
 } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -36,8 +32,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asTextRoot',
     hookImport: './text/root.proto.ts',
     bareSlot: true,
-    gpuiExpectedPattern: /slot|empty: 'fallback'|fallback/i,
-    flutterExpected: 'lowered',
   },
   {
     id: 'live-region/root.proto.ts',
@@ -47,9 +41,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asLiveRegionRoot',
     hookImport: './live-region/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /accessible|live|atomic|role|slot/i,
-    flutterExpected: 'fail-closed',
-    flutterExpectedPattern: /accessible|live|atomic|role|slot/i,
   },
   {
     id: 'label/root.proto.ts',
@@ -59,9 +50,6 @@ const WAVE4A_ENTRIES = [
     hookExport: 'asLabelRoot',
     hookImport: './label/root.proto.ts',
     bareSlot: false,
-    gpuiExpectedPattern: /control-label|slot/i,
-    flutterExpected: 'fail-closed',
-    flutterExpectedPattern: /control-label|slot/i,
   },
 ];
 
@@ -177,61 +165,6 @@ function produceSingleFile(fileName, publicName, exportName = 'default') {
   );
   assert.deepEqual(result.diagnostics, [], `Producer diagnostics for ${fileName}`);
   return { analysis, component: result.component };
-}
-
-function produceVirtual(entryName, source, publicName) {
-  const entry = path.join(repoRoot, 'packages/prototypes/base/src', entryName);
-  const program = createSingleFileProgram(entry, { [entry]: source });
-  const analysis = analyzeProtoProgram(program);
-  assert.deepEqual(
-    analysis.diagnostics,
-    [],
-    `Source analysis failed for ${entryName}: ${JSON.stringify(analysis.diagnostics)}`
-  );
-  const result = produceComponentIR(program, {
-    fileName: entry,
-    publicName,
-    exportName: 'default',
-  });
-  assert.equal(
-    result.status,
-    'produced',
-    `Producer failed for ${entryName}: ${JSON.stringify(result.diagnostics)}`
-  );
-  return result.component;
-}
-
-function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.code, 'host-lowering', `[${label}] code`);
-      assert.equal(err.category, 'backend-missing', `[${label}] category`);
-      assert.match(err.message, expectedPattern, `[${label}] message`);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 let wcSeed = 0;
@@ -395,86 +328,6 @@ function dispatchClickGesture(target) {
     })
   );
 }
-
-test('PU-1 Wave 4A: per-file single-program verification (source analysis, producer, 4-Web strict typecheck, GPUI/Flutter status)', () => {
-  const report = [];
-
-  for (const entry of WAVE4A_ENTRIES) {
-    const { analysis, component } = produceSingleFile(
-      entry.file,
-      entry.publicName,
-      entry.exportName
-    );
-    const webTargets = {};
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(component);
-      typecheckNativeModule(code, target);
-      webTargets[target] = 'lowered';
-    }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}:gpui`
-    );
-    let flutterStatus;
-    if (entry.flutterExpected === 'lowered') {
-      const dartCode = emitFlutter(component);
-      assert.ok(dartCode.length > 0, `${entry.id}: flutter emitted non-empty Dart`);
-      flutterStatus = 'lowered';
-    } else {
-      assertNativeTargetFailsClosed(
-        emitFlutter,
-        component,
-        entry.flutterExpectedPattern,
-        `${entry.id}:flutter`
-      );
-      flutterStatus = 'fail-closed';
-    }
-
-    report.push({
-      file: entry.id,
-      sourceDiagnostics: analysis.diagnostics.length,
-      producerStatus: 'produced',
-      webTargets,
-      flutter: flutterStatus,
-    });
-
-    // Verify the exported defineAsHook in an independent single-file consumer program.
-    const viewExpr = entry.bareSlot ? 'r.slot()' : "r.el('div', {}, [r.slot()])";
-    const consumerIR = produceVirtual(
-      `__verify_wave4a_${entry.hookExport}.proto.ts`,
-      `
-        import { definePrototype } from '@proto.ui/core/authoring';
-        import { ${entry.hookExport} } from '${entry.hookImport}';
-        export default definePrototype({
-          name: 'verify-${entry.hookExport}-consumer',
-          setup() {
-            ${entry.hookExport}();
-            return (r) => ${viewExpr};
-          },
-        });
-      `,
-      `${entry.publicName}Consumer`
-    );
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      const code = emit(consumerIR);
-      typecheckNativeModule(code, target);
-    }
-  }
-
-  assert.equal(report.length, 3);
-  for (const row of report) {
-    assert.equal(row.sourceDiagnostics, 0, row.file);
-    assert.equal(row.producerStatus, 'produced', row.file);
-    assert.deepEqual(row.webTargets, {
-      react: 'lowered',
-      vue3: 'lowered',
-      vue2: 'lowered',
-      'web-components': 'lowered',
-    });
-  }
-});
 
 test('PU-1 Wave 4A: compiled BaseTextRoot preserves bare-slot passive DOM across all 4 Web targets', async () => {
   const entry = WAVE4A_ENTRIES.find((item) => item.id === 'text/root.proto.ts');

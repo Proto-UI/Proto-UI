@@ -144,7 +144,7 @@ const gpui = {
   trigger: missing('There is no shared activation surface binding.'),
   'control-label': translated('Publish the label text through the shared reference.'),
   preferences: missing('There is no preference publisher.'),
-  anatomy: missing('There is no ordered role membership binding.'),
+  anatomy: translated('Register a part only when its module looks up the role.'),
   'style-rule': {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element'],
@@ -171,6 +171,7 @@ const flutter = {
   'text-control': {
     ...native,
     inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
+    metadata: [],
     callback: 'none',
   },
   'image-view': { ...native, callback: 'none' },
@@ -191,9 +192,10 @@ const flutter = {
       'valueText',
     ],
     hostLimits: { busy: 'Flutter Semantics has no busy property.' },
+    metadata: ['role', 'nameFromContent'],
     metadataValues: { role: ['button'] },
   },
-  trigger: missing('There is no shared activation surface binding.'),
+  trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {
     ...translated('Publish the label text through the shared reference.'),
     reservedProps: ['instanceAssociations'],

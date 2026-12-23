@@ -179,7 +179,7 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
     const seen = [],
       rendered = [],
       steps = [];
-    const appearance = ({ pair }) => {
+    const styleProjection = ({ pair }) => {
       rendered.push(pair);
       return {};
     };
@@ -198,7 +198,11 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       update = (props) =>
         flushSync(() =>
           root.render(
-            createElement(Component, { ...props, appearance, ref }, handle && createElement(Probe))
+            createElement(
+              Component,
+              { ...props, styleProjection, ref },
+              handle && createElement(Probe)
+            )
           )
         );
       update(inputs[0]);
@@ -208,7 +212,9 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       const { createApp, h, shallowRef, nextTick, watch } = sdk;
       const props = shallowRef(inputs[0]),
         ref = shallowRef();
-      const app = createApp({ render: () => h(Component, { ...props.value, appearance, ref }) });
+      const app = createApp({
+        render: () => h(Component, { ...props.value, styleProjection, ref }),
+      });
       app.mount(host);
       current = () => ref.value;
       const retained = current();
@@ -222,7 +228,7 @@ async function tracePairs({ runtime, inputs, fixedRoute }) {
       const vm = new sdk.Vue({
         data: () => ({ inputs: inputs[0] }),
         render(h) {
-          return h(Component, { ref: 'probe', props: { ...this.inputs, appearance } });
+          return h(Component, { ref: 'probe', props: { ...this.inputs, styleProjection } });
         },
       }).$mount();
       host.append(vm.$el);

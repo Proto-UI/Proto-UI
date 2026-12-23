@@ -210,7 +210,7 @@ type CompositeProbeView = {
 class CompositeProbe extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["gate", "leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok", "appearance"]);
+        upgradeProperties(this, ["gate", "leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_gate: string | undefined;
@@ -277,12 +277,12 @@ class CompositeProbe extends HTMLElement {
         this.#in_ok = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -294,7 +294,7 @@ class CompositeProbe extends HTMLElement {
         optA: string | undefined;
         optB: string | undefined;
         ok: boolean | undefined;
-        appearance: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "gate"))
             this.gate = $nextProps["gate"] as string | undefined;
@@ -344,10 +344,10 @@ class CompositeProbe extends HTMLElement {
             this.#in_ok = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -365,7 +365,7 @@ class CompositeProbe extends HTMLElement {
             optA: this.#in_optA as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optA, "CompositeProbe.optA")),
             optB: this.#in_optB as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optB, "CompositeProbe.optB")),
             ok: this.#in_ok as unknown === undefined ? true : readBool(this.#in_ok, "CompositeProbe.ok"),
-            appearance: readCallback(this.#in_appearance, "CompositeProbe.appearance")
+            styleProjection: readCallback(this.#in_styleProjection, "CompositeProbe.styleProjection")
         }), ($before, $after) => {
             if ($before.gate.kind !== $after.gate.kind)
                 throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
@@ -428,7 +428,7 @@ class CompositeProbe extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+            Object.assign(_root.style, $renderInputs.styleProjection?.(Object.freeze({
                 summary: summary($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome),
                 banner: banner($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome),
                 sameChip: sameChip($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),

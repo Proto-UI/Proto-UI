@@ -41,7 +41,7 @@ const SyncLeaf = defineComponent({
             type: String as unknown as PropType<string>,
             default: ""
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SyncLeafProjection) => CSSProperties>,
             default: undefined
         }
@@ -76,7 +76,7 @@ const SyncLeaf = defineComponent({
             const $renderInputs_2 = $owner_2.read();
             return h("span", {
                 class: "sync-leaf",
-                style: readCallback(props_2.appearance, "SyncLeaf.appearance")?.(Object.freeze({
+                style: readCallback(props_2.styleProjection, "SyncLeaf.styleProjection")?.(Object.freeze({
                     id: $renderInputs_2.id,
                     tone: context_tone(),
                     choice: context_branch_choice()
@@ -101,7 +101,7 @@ const SyncBranch = defineComponent({
             type: String as unknown as PropType<string>,
             default: ""
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SyncBranchProjection) => CSSProperties>,
             default: undefined
         }
@@ -145,7 +145,7 @@ const SyncBranch = defineComponent({
         return () => (() => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
-                style: readCallback(props_3.appearance, "SyncBranch.appearance")?.(Object.freeze({
+                style: readCallback(props_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
                     id: $renderInputs_3.id,
                     tone: context_tone_2(),
                     choice: choice.value

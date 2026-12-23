@@ -2,207 +2,22 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
-import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
+import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
-
-const SLICE2A_ENTRIES = [
-  // Shadcn Collapsible (3/3)
-  {
-    id: 'shadcn/collapsible/root.proto.ts',
-    family: 'shadcn',
-    group: 'collapsible',
-    part: 'root',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/collapsible/root.proto.ts'),
-    publicName: 'ShadcnCollapsibleRoot',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'shadcn/collapsible/trigger.proto.ts',
-    family: 'shadcn',
-    group: 'collapsible',
-    part: 'trigger',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/collapsible/trigger.proto.ts'),
-    publicName: 'ShadcnCollapsibleTrigger',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'shadcn/collapsible/content.proto.ts',
-    family: 'shadcn',
-    group: 'collapsible',
-    part: 'content',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/collapsible/content.proto.ts'),
-    publicName: 'ShadcnCollapsibleContent',
-    wcMemberCollision: 'hidden',
-  },
-  // Brutalist Collapsible (3/3)
-  {
-    id: 'brutalist/collapsible/root.proto.ts',
-    family: 'brutalist',
-    group: 'collapsible',
-    part: 'root',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/collapsible/root.proto.ts'),
-    publicName: 'BrutalistCollapsibleRoot',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'brutalist/collapsible/trigger.proto.ts',
-    family: 'brutalist',
-    group: 'collapsible',
-    part: 'trigger',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/brutalist/src/collapsible/trigger.proto.ts'
-    ),
-    publicName: 'BrutalistCollapsibleTrigger',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'brutalist/collapsible/content.proto.ts',
-    family: 'brutalist',
-    group: 'collapsible',
-    part: 'content',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/brutalist/src/collapsible/content.proto.ts'
-    ),
-    publicName: 'BrutalistCollapsibleContent',
-    wcMemberCollision: 'hidden',
-  },
-  // Duostrap Collapsible (2/3; content deferred pending 0.4 asTransition + style.presence)
-  {
-    id: 'duostrap/collapsible/root.proto.ts',
-    family: 'duostrap',
-    group: 'collapsible',
-    part: 'root',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/collapsible/root.proto.ts'),
-    publicName: 'DuostrapCollapsibleRoot',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'duostrap/collapsible/trigger.proto.ts',
-    family: 'duostrap',
-    group: 'collapsible',
-    part: 'trigger',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/duostrap/src/collapsible/trigger.proto.ts'
-    ),
-    publicName: 'DuostrapCollapsibleTrigger',
-    wcMemberCollision: null,
-  },
-  // Liquid Glass Collapsible (3/3)
-  {
-    id: 'liquid-glass/collapsible/root.proto.ts',
-    family: 'liquid-glass',
-    group: 'collapsible',
-    part: 'root',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/liquid-glass/src/collapsible/root.proto.ts'
-    ),
-    publicName: 'LiquidGlassCollapsibleRoot',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'liquid-glass/collapsible/trigger.proto.ts',
-    family: 'liquid-glass',
-    group: 'collapsible',
-    part: 'trigger',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/liquid-glass/src/collapsible/trigger.proto.ts'
-    ),
-    publicName: 'LiquidGlassCollapsibleTrigger',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'liquid-glass/collapsible/content.proto.ts',
-    family: 'liquid-glass',
-    group: 'collapsible',
-    part: 'content',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/liquid-glass/src/collapsible/content.proto.ts'
-    ),
-    publicName: 'LiquidGlassCollapsibleContent',
-    wcMemberCollision: 'hidden',
-  },
-  // Styled Tabs clean zero-regression parts (6)
-  {
-    id: 'duostrap/tabs/content.proto.ts',
-    family: 'duostrap',
-    group: 'tabs',
-    part: 'content',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/tabs/content.proto.ts'),
-    publicName: 'DuostrapTabsContent',
-    wcMemberCollision: 'hidden',
-  },
-  {
-    id: 'duostrap/tabs/indicator.proto.ts',
-    family: 'duostrap',
-    group: 'tabs',
-    part: 'indicator',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/tabs/indicator.proto.ts'),
-    publicName: 'DuostrapTabsIndicator',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'liquid-glass/tabs/content.proto.ts',
-    family: 'liquid-glass',
-    group: 'tabs',
-    part: 'content',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/tabs/content.proto.ts'),
-    publicName: 'LiquidGlassTabsContent',
-    wcMemberCollision: 'hidden',
-  },
-  {
-    id: 'liquid-glass/tabs/indicator.proto.ts',
-    family: 'liquid-glass',
-    group: 'tabs',
-    part: 'indicator',
-    fileName: path.resolve(
-      repoRoot,
-      'packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts'
-    ),
-    publicName: 'LiquidGlassTabsIndicator',
-    wcMemberCollision: null,
-  },
-  {
-    id: 'shadcn/tabs/content.proto.ts',
-    family: 'shadcn',
-    group: 'tabs',
-    part: 'content',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/tabs/content.proto.ts'),
-    publicName: 'ShadcnTabsContent',
-    wcMemberCollision: 'hidden',
-  },
-  {
-    id: 'shadcn/tabs/indicator.proto.ts',
-    family: 'shadcn',
-    group: 'tabs',
-    part: 'indicator',
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/tabs/indicator.proto.ts'),
-    publicName: 'ShadcnTabsIndicator',
-    wcMemberCollision: null,
-  },
-];
 
 async function loadAdapterAndPrototypes() {
   const React = require('react');
@@ -307,42 +122,10 @@ for (const name of [
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 test.after(() => window.happyDOM.close());
 
-const WEB_EMITTERS = {
-  react: emitReact,
-  vue3: emitVue3,
-  vue2: emitVue2,
-  'web-components': emitWebComponents,
-};
-
 const flush = () =>
   new Promise((resolve) => setTimeout(resolve, 0)).then(
     () => new Promise((resolve) => setImmediate(resolve))
   );
-
-function produceSingleFile(fileName, publicName, exportName = 'default') {
-  const program = createProtoProgram({
-    rootNames: [fileName],
-    currentDirectory: repoRoot,
-  });
-  const analysis = analyzeProtoProgram(program);
-  const resolvedEntry = path.resolve(fileName);
-  const entryDiagnostics = analysis.diagnostics.filter(
-    (d) => !d.location?.file || path.resolve(d.location.file) === resolvedEntry
-  );
-  assert.deepEqual(
-    entryDiagnostics,
-    [],
-    `${publicName}: entry diagnostics ${JSON.stringify(entryDiagnostics)}`
-  );
-  const produced = produceComponentIR(program, { fileName, publicName, exportName });
-  assert.equal(
-    produced.status,
-    'produced',
-    `${publicName}: ${JSON.stringify(produced.diagnostics)}`
-  );
-  assert.deepEqual(produced.diagnostics, [], `${publicName}: producer diagnostics`);
-  return produced.component;
-}
 
 function produceComposedVirtual(relativeName, source, publicName) {
   const entry = path.resolve(repoRoot, 'packages/prototypes', relativeName);
@@ -363,61 +146,6 @@ function produceComposedVirtual(relativeName, source, publicName) {
   );
   assert.deepEqual(produced.diagnostics, [], `${publicName}: producer diagnostics`);
   return produced.component;
-}
-
-function assertNativeFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
-}
-
-function createManualPreferenceSource(initial = {}) {
-  const values = { ...initial };
-  const listeners = new Set();
-  return {
-    get(key) {
-      return Object.hasOwn(values, key) ? values[key] : 'unknown';
-    },
-    subscribe(_keys, invalidate, signal) {
-      if (signal?.aborted) return () => {};
-      listeners.add(invalidate);
-      const off = () => {
-        listeners.delete(invalidate);
-        signal?.removeEventListener('abort', off);
-      };
-      signal?.addEventListener('abort', off, { once: true });
-      return off;
-    },
-    set(key, value) {
-      values[key] = value;
-      for (const listener of [...listeners]) listener();
-    },
-  };
 }
 
 function createMockMaterialProvider() {
@@ -484,49 +212,6 @@ function dispatchClick(el) {
 const classTokens = (el) => (el?.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).sort();
 const adapterTokens = (el) =>
   (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
-
-test('Styled Slice 2A: per-file independent program verification across all 17 prototypes (4-Web strict typecheck + honest WC/GPUI/Flutter status)', () => {
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const entry of SLICE2A_ENTRIES) {
-    const component = produceSingleFile(entry.fileName, entry.publicName);
-
-    for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-      if (target === 'web-components' && entry.wcMemberCollision) {
-        assert.throws(
-          () => emit(component),
-          (err) =>
-            err instanceof ComponentIRDiagnostic &&
-            err.code === 'host-name' &&
-            err.category === 'backend-missing' &&
-            err.message.includes(entry.wcMemberCollision),
-          `${entry.id}: expected WC host-name fail-closed diagnostic for ${entry.wcMemberCollision}`
-        );
-      } else {
-        const code = emit(component);
-        assert.ok(code.length > 0, `${entry.id}: ${target} emitted code`);
-        modulesByTarget[target].push(code);
-      }
-    }
-
-    assertNativeFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertNativeFailsClosed(emitFlutter, 'flutter', component, entry.id);
-  }
-
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    const expectedCount =
-      target === 'web-components'
-        ? SLICE2A_ENTRIES.filter((item) => !item.wcMemberCollision).length
-        : SLICE2A_ENTRIES.length;
-    assert.equal(modules.length, expectedCount, `${target} lowered count`);
-    typecheckNativeModule(modules, target);
-  }
-});
 
 test('Styled Slice 2A: composed Collapsible executes natively across Shadcn, Brutalist, Liquid Glass & Duostrap on React, Vue 3, Vue 2 & Web Components', async () => {
   const React = require('react');

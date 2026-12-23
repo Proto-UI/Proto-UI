@@ -1,6 +1,6 @@
 {
   "name": "@proto.ui/prototypes-base",
-  "version": "0.3.0",
+  "version": "0.4.0-alpha.0",
   "private": false,
   "type": "module",
   "sideEffects": false,
@@ -74,6 +74,12 @@
       "types": "./dist/checkbox/index.d.ts",
       "import": "./dist/checkbox/index.js",
       "default": "./dist/checkbox/index.js"
+    },
+    "./checkbox/indicator/proto": {
+      "proto": "./src/checkbox/indicator.proto.ts",
+      "types": "./dist/checkbox/indicator.proto.d.ts",
+      "import": "./dist/checkbox/indicator.proto.js",
+      "default": "./dist/checkbox/indicator.proto.js"
     },
     "./dialog": {
       "proto": "./src/dialog/index.ts",

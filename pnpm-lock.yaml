@@ -258,6 +258,9 @@ importers:
       '@proto.ui/core':
         specifier: workspace:*
         version: link:../../core
+      '@proto.ui/module-axis-input':
+        specifier: workspace:*
+        version: link:../../modules/axis-input
       '@proto.ui/module-base':
         specifier: workspace:*
         version: link:../../modules/base
@@ -267,6 +270,9 @@ importers:
       '@proto.ui/module-feedback':
         specifier: workspace:*
         version: link:../../modules/feedback
+      '@proto.ui/module-focus':
+        specifier: workspace:*
+        version: link:../../modules/focus
       '@proto.ui/module-positioning':
         specifier: workspace:*
         version: link:../../modules/positioning

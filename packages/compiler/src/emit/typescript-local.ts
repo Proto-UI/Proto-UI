@@ -10,6 +10,7 @@ import {
   viewNodes,
   lookupDataType,
   type AnatomyFamilyIR,
+  type ComponentIR,
   type AnatomyRole,
   type CapabilityUse,
   type Expr,
@@ -31,6 +32,7 @@ import {
   type BodyAnalysis,
   type LoweredUnit,
 } from '../middle.ts';
+import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
@@ -178,9 +180,29 @@ export interface LocalStorage {
   initialize(value: ts.Expression): readonly ts.Statement[];
   write(value: ts.Expression): readonly ts.Statement[];
 }
-export interface LocalHostContext {
+/** What a host needs to declare a Context key or an anatomy family of a module. */
+export interface DeclarationContext {
   names: NameAllocator;
   imports: ImportBag;
+  /** Module statements of the host's keys and families, in declaration order. */
+  declarations: ts.Statement[];
+}
+/** The value of a key, in parts. Each is lowered when a host asks, because lowering one adds
+ * its types and helpers to the module. */
+export interface ContextValue {
+  type(): ts.TypeNode;
+  check(): ts.Expression;
+  same(): ts.Expression;
+}
+/** The host's native identity for keys and families. `imported` names one that another
+ * module declares, so nothing is declared here. */
+export interface DeclarationHost {
+  contextKey(key: ContextKeyIR, value: ContextValue, imported?: string): ts.Expression;
+  family(table: string, channel: string, imported?: boolean): ts.Expression;
+}
+export type DeclarationBinding = (context: DeclarationContext) => DeclarationHost;
+
+export interface LocalHostContext extends DeclarationContext {
   localName: string;
   authoredName: string;
   propsName: string;
@@ -227,7 +249,7 @@ export interface ContextPublication {
   contexts: readonly number[];
 }
 export interface NativeAnatomyHost {
-  family(table: string, channel: string): ts.Expression;
+  family: DeclarationHost['family'];
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
   provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;
 }
@@ -275,12 +297,7 @@ export interface LocalHost {
     spec: NativeSignal,
     component: string
   ): ts.Expression | ((args: readonly ts.Expression[]) => ts.Expression) | undefined;
-  contextKey(
-    key: ContextKeyIR,
-    type: ts.TypeNode,
-    check: ts.Expression,
-    same: ts.Expression
-  ): ts.Expression;
+  contextKey: DeclarationHost['contextKey'];
   contextRead(
     key: ts.Expression,
     type: ts.TypeNode,
@@ -386,7 +403,7 @@ export interface LocalHost {
     readonly setup: readonly ts.Statement[];
     readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
   };
-  appearance(type: ts.TypeNode, origin: string): ts.Expression;
+  styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
   render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
@@ -426,28 +443,7 @@ interface BodyAnatomyClaim {
   readonly subs: readonly PartSubscription[];
 }
 
-export function lowerLocalModule(
-  unit: LoweredUnit,
-  bindHost: LocalHostBinding,
-  options: {
-    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
-    bindings?: EsmExternBindings;
-    identifierExports?: boolean;
-    publicName?: string;
-    localName?: string;
-    trustedHostTypes?: boolean;
-    reservedGlobals?: readonly string[];
-  } = {}
-): ts.SourceFile {
-  const ir = unit.ir;
-  const blocker = localModuleBlocker(unit);
-  if (blocker)
-    reject(
-      'host-lowering',
-      ir.source,
-      `The ${unit.target} target does not lower this component yet: ${blocker}.`,
-      [ir.id]
-    );
+function moduleNames(reserved: readonly string[] = []): NameAllocator {
   const names = new NameAllocator();
   for (const name of [
     'Object',
@@ -462,10 +458,187 @@ export function lowerLocalModule(
     'AbortSignal',
     'performance',
     'HTMLElement',
+    ...reserved,
   ])
     names.take(name);
-  for (const name of options.reservedGlobals ?? []) names.take(name);
+  return names;
+}
+
+function moduleData(ir: Pick<ComponentIR, 'types'>, names: NameAllocator, imports: ImportBag) {
+  const data: DataContext = {
+    ir,
+    dataUsage: allocDataUsage(ir, names),
+    needSameTokens: false,
+    sameTokensName: names.take('sameTokens'),
+  };
+  const support = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  return {
+    data,
+    typeOf: (type: ValueType) => tsTypeNode(data, type),
+    readValue: moduleValueReader(data, support),
+  };
+}
+
+function contextValue(
+  key: ContextKeyIR,
+  { data, typeOf, readValue }: ReturnType<typeof moduleData>
+): ContextValue {
+  const closure = (parameters: readonly string[], body: ts.Expression) =>
+    f.createArrowFunction(
+      undefined,
+      undefined,
+      parameters.map((name) => param(name)),
+      undefined,
+      undefined,
+      body
+    );
+  const origin = `Context ${JSON.stringify(key.debugName)}`;
+  return {
+    type: () => typeOf(key.binding.type),
+    check: () =>
+      closure(
+        ['$contextValue'],
+        readValue(key.binding.type, id('$contextValue'), f.createStringLiteral(origin))
+      ),
+    same: () =>
+      closure(
+        ['$contextLeft', '$contextRight'],
+        lowerEquality(data, key.binding.type, id('$contextLeft'), id('$contextRight'), true)
+      ),
+  };
+}
+
+function familyNames(family: AnatomyFamilyIR): { parts: string; domain: string } {
+  const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
+  const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
+  return { parts: `${title}Parts`, domain: `${title}Domain` };
+}
+
+function partsInterface(
+  family: AnatomyFamilyIR,
+  table: string,
+  typeOf: (type: ValueType) => ts.TypeNode,
+  imports: ImportBag
+): ts.Statement {
+  return f.createInterfaceDeclaration(
+    undefined,
+    table,
+    undefined,
+    undefined,
+    family.roles.map((role) =>
+      readonlyField(
+        role.name,
+        f.createTypeLiteralNode([
+          ...role.states.map((state) =>
+            readonlyField(state.name, f.createFunctionTypeNode(undefined, [], typeOf(state.type)))
+          ),
+          ...role.actions.map((action) =>
+            readonlyField(
+              action.name,
+              f.createFunctionTypeNode(
+                undefined,
+                action.params.map((type, index) => param(`a${index}`, typeOf(type))),
+                f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+              )
+            )
+          ),
+          ...(role.focusSelf
+            ? [
+                readonlyField(
+                  'focusSelf',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [
+                      f.createParameterDeclaration(
+                        undefined,
+                        undefined,
+                        'options',
+                        f.createToken(ts.SyntaxKind.QuestionToken),
+                        f.createTypeReferenceNode(
+                          imports.add(
+                            '@proto.ui/compiler/support/traits',
+                            'FocusRequestOptions',
+                            'FocusRequestOptions',
+                            true
+                          )
+                        )
+                      ),
+                    ],
+                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                  )
+                ),
+              ]
+            : []),
+        ])
+      )
+    )
+  );
+}
+
+/** Print the module that declares one Context key or anatomy family for its users. */
+export function lowerSharedModule(
+  ir: ComponentIR,
+  declaration: string,
+  bindHost: DeclarationBinding,
+  fileExtension: string,
+  reservedGlobals?: readonly string[]
+): ts.SourceFile {
+  const { types, key, family } = sharedDeclaration(ir, declaration);
+  const names = moduleNames(reservedGlobals);
   const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
+  const host = bindHost({ names, imports, declarations });
+  const module = moduleData({ types }, names, imports);
+  if (key) host.contextKey(key, contextValue(key, module));
+  else {
+    const { parts, domain } = familyNames(family);
+    const table = names.take(parts);
+    const channel = names.take(domain);
+    declarations.push(partsInterface(family, table, module.typeOf, imports));
+    host.family(table, channel);
+    const exported = (local: string, name: string, typeOnly: boolean) =>
+      f.createExportSpecifier(typeOnly, local === name ? undefined : id(local), id(name));
+    declarations.push(
+      f.createExportDeclaration(
+        undefined,
+        false,
+        f.createNamedExports([exported(channel, domain, false), exported(table, parts, true)])
+      )
+    );
+  }
+  return sourceFile(
+    [...imports.declarations(), ...declarations, ...lowerDataDeclarations(module.data)],
+    `${key?.binding.name ?? family!.debugName}${fileExtension}`
+  );
+}
+
+export function lowerLocalModule(
+  unit: LoweredUnit,
+  bindHost: LocalHostBinding,
+  options: {
+    validate?: (ir: LoweredUnit['ir'], analysis: BodyAnalysis) => void;
+    bindings?: EsmExternBindings;
+    identifierExports?: boolean;
+    publicName?: string;
+    localName?: string;
+    trustedHostTypes?: boolean;
+    reservedGlobals?: readonly string[];
+    shared?: SharedModules;
+  } = {}
+): ts.SourceFile {
+  const ir = unit.ir;
+  const blocker = localModuleBlocker(unit);
+  if (blocker)
+    reject(
+      'host-lowering',
+      ir.source,
+      `The ${unit.target} target does not lower this component yet: ${blocker}.`,
+      [ir.id]
+    );
+  const names = moduleNames(options.reservedGlobals);
+  const imports = new ImportBag(names);
+  const declarations: ts.Statement[] = [];
   const claim = moduleExports(unit);
   const componentBodies = [ir, ...ir.components];
   const components = componentBodies.map((body) => {
@@ -501,7 +674,9 @@ export function lowerLocalModule(
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material') ||
       capabilityOf(body.capabilities, 'overlay') ||
-      capabilityOf(body.capabilities, 'scroll')
+      capabilityOf(body.capabilities, 'scroll') ||
+      // The native click of a drag would still commit the press.
+      capabilityOf(body.capabilities, 'axis')?.policies?.activation === 'directional'
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -509,11 +684,17 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
+    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCmd = focusCap?.meta?.command;
     const blurCmd = focusCap?.meta?.blurCommand;
     const hasHandle = Boolean(
-      body.projections.length || body.actions.length || resetCmd || focusCmd || blurCmd
+      body.projections.length ||
+      body.actions.length ||
+      resetCmd ||
+      textResetCmd ||
+      focusCmd ||
+      blurCmd
     );
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
@@ -527,6 +708,7 @@ export function lowerLocalModule(
     const host = bindHost({
       names,
       imports,
+      declarations,
       localName,
       authoredName: body.name,
       propsName,
@@ -559,16 +741,7 @@ export function lowerLocalModule(
   )
     throw new TypeError('A material root needs a host that commits its view.');
   const root = components[0]!;
-  const data: DataContext = {
-    ir,
-    dataUsage: allocDataUsage(ir, names),
-    needSameTokens: false,
-    sameTokensName: names.take('sameTokens'),
-  };
-  const typeOf = (type: ValueType) => tsTypeNode(data, type);
-  const support = (name: string) =>
-    id(imports.add('@proto.ui/compiler/support/values', name, name));
-  const readValue = moduleValueReader(data, support);
+  const { data, typeOf, readValue } = moduleData(ir, names, imports);
   const externs = bindTaskExterns(
     unit,
     data,
@@ -603,99 +776,27 @@ export function lowerLocalModule(
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
     if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
-    const raw = id('$contextValue'),
-      left = id('$contextLeft'),
-      right = id('$contextRight'),
-      origin = f.createStringLiteral(`Context ${JSON.stringify(key.debugName)}`),
-      check = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextValue')],
-        undefined,
-        undefined,
-        readValue(key.binding.type, raw, origin)
-      ),
-      same = f.createArrowFunction(
-        undefined,
-        undefined,
-        [param('$contextLeft'), param('$contextRight')],
-        undefined,
-        undefined,
-        lowerEquality(data, key.binding.type, left, right, true)
-      );
+    const module = options.shared?.get(key.binding.id);
     contextKeys.set(
       key.binding.id,
-      root.host.contextKey(key, typeOf(key.binding.type), check, same)
+      root.host.contextKey(
+        key,
+        contextValue(key, { data, typeOf, readValue }),
+        module && imports.add(module, key.binding.name)
+      )
     );
   }
   const anatomyFamilies = new Map<string, ModuleAnatomyFamily>();
   const anatomyDeclarations: ts.Statement[] = [];
   for (const family of ir.families ?? []) {
     if (!root.host.anatomy) throw new TypeError('Expected an admitted native anatomy host.');
-    const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
-    const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
-    const table = names.take(`${title}Parts`);
-    const channelName = names.take(`${title}Domain`);
+    const module = options.shared?.get(family.id);
+    const { parts, domain } = familyNames(family);
+    const table = module ? imports.add(module, parts, parts, true) : names.take(parts);
+    const channelName = module ? imports.add(module, domain) : names.take(domain);
     const slot = `part_${family.id.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-    const channel = root.host.anatomy.family(table, channelName);
-    anatomyDeclarations.push(
-      f.createInterfaceDeclaration(
-        undefined,
-        table,
-        undefined,
-        undefined,
-        family.roles.map((role) =>
-          readonlyField(
-            role.name,
-            f.createTypeLiteralNode([
-              ...role.states.map((state) =>
-                readonlyField(
-                  state.name,
-                  f.createFunctionTypeNode(undefined, [], typeOf(state.type))
-                )
-              ),
-              ...role.actions.map((action) =>
-                readonlyField(
-                  action.name,
-                  f.createFunctionTypeNode(
-                    undefined,
-                    action.params.map((type, index) => param(`a${index}`, typeOf(type))),
-                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                  )
-                )
-              ),
-              ...(role.focusSelf
-                ? [
-                    readonlyField(
-                      'focusSelf',
-                      f.createFunctionTypeNode(
-                        undefined,
-                        [
-                          f.createParameterDeclaration(
-                            undefined,
-                            undefined,
-                            'options',
-                            f.createToken(ts.SyntaxKind.QuestionToken),
-                            f.createTypeReferenceNode(
-                              imports.add(
-                                '@proto.ui/compiler/support/traits',
-                                'FocusRequestOptions',
-                                'FocusRequestOptions',
-                                true
-                              )
-                            )
-                          ),
-                        ],
-                        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
-                      )
-                    ),
-                  ]
-                : []),
-            ])
-          )
-        )
-      )
-    );
+    const channel = root.host.anatomy.family(table, channelName, module !== undefined);
+    if (!module) anatomyDeclarations.push(partsInterface(family, table, typeOf, imports));
     anatomyFamilies.set(family.id, { family, table, channel, slot });
   }
   const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
@@ -740,6 +841,7 @@ export function lowerLocalModule(
     [
       ...imports.declarations(),
       ...anatomyDeclarations,
+      ...declarations,
       ...hostDeclarations,
       ...lowerDataDeclarations(data),
       ...partAliases,
@@ -892,7 +994,10 @@ function lowerLocalBody({
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
-            defaultFactory: input.default.kind === 'tokens' || input.default.kind === 'numbers',
+            defaultFactory:
+              input.default.kind === 'tokens' ||
+              input.default.kind === 'texts' ||
+              input.default.kind === 'numbers',
           }
         : {}),
     });
@@ -998,9 +1103,13 @@ function lowerLocalBody({
     listeners.push(property(key, callback));
   }
   const readsListener = listeners.length > 0;
-  const appearance = () =>
-    host.appearance(f.createTypeReferenceNode(projectionName), `${publicName}.appearance`);
-  if (fixed.length && ir.projections.length) listeners.push(property('appearance', appearance()));
+  const styleProjection = () =>
+    host.styleProjection(
+      f.createTypeReferenceNode(projectionName),
+      `${publicName}.styleProjection`
+    );
+  if (fixed.length && ir.projections.length)
+    listeners.push(property('styleProjection', styleProjection()));
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -1101,6 +1210,23 @@ function lowerLocalBody({
   const bodyParts = new Map<string, ts.Expression>(
     claims.map((claim) => [claim.family.family.id, id(claim.partName)])
   );
+  /** Reads the connected elements that hold one role of a family this body has joined. */
+  const surfacesOf = (family: string, role: string) => {
+    const domain = member(bodyParts.get(family)!, 'domain');
+    return arrow(
+      block([
+        f.createReturnStatement(
+          f.createConditionalExpression(
+            domain,
+            undefined,
+            call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
+            undefined,
+            f.createArrayLiteralExpression([])
+          )
+        ),
+      ])
+    );
+  };
   const fnParts = (fnId: string) => {
     const ops = info.behaviors.get(fnId)?.capOps;
     return ops ? claims.filter((claim) => ops.has(`anatomy:${claim.family.family.id}`)) : [];
@@ -1629,6 +1755,7 @@ function lowerLocalBody({
     presenceGate: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
+  const textResetCmd = capabilityOf(ir.capabilities, 'text-control')?.meta?.reset;
   const nativeRealization = nativeCap ? unit.description.realizations[nativeCap.kind] : undefined;
   const nativeControlTag =
     nativeCap && nativeRealization && nativeRealization.role !== 'unsupported'
@@ -2141,7 +2268,6 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
-    const hitParticipationCap = capabilityOf(ir.capabilities, 'hitParticipation');
     const positioningCap = capabilityOf(ir.capabilities, 'positioning');
     const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
     const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
@@ -2151,20 +2277,125 @@ function lowerLocalBody({
     );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
-    let publishHitParticipation: ts.Identifier | undefined;
-    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
-    let attachHitParticipation:
-      | ((root: string, signal: string) => readonly ts.Statement[])
-      | undefined;
-    let commitHitParticipation: (() => readonly ts.Statement[]) | undefined;
-    let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitPresence: (() => readonly ts.Statement[]) | undefined;
-    let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitViewInputs: (() => readonly ts.Statement[]) | undefined;
-    let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
-    let commitAxis: (() => readonly ts.Statement[]) | undefined;
+    /** Attached with each view, then synced after each commit. */
+    interface ViewFollower {
+      publish?: ts.Identifier;
+      attach(root: string, signal: string): readonly ts.Statement[];
+      commit(): readonly ts.Statement[];
+    }
+    const rootSyncs: ViewFollower[] = [];
+    let presenceFollower: ViewFollower | undefined;
+    let geometryFollower: ViewFollower | undefined;
+    let viewInputsFollower: ViewFollower | undefined;
+    let axisFollower: ViewFollower | undefined;
     let presenceGeometry: ts.Identifier | undefined;
+    const viewCommitFor = (cap: CapabilityUse): NativeViewCommit =>
+      host.viewCommit ??
+      reject(
+        'host-lowering',
+        cap.source,
+        `${unit.description.name} host binding has no view-commit realization for ${cap.kind}.`,
+        [ir.id]
+      );
+    /** A controller of `support/<module>` the component keeps for its whole life. */
+    const controller = (
+      hint: string,
+      module: string,
+      type: string,
+      args: readonly ts.Expression[] = []
+    ): ts.Identifier => {
+      const name = names.take(hint);
+      const constructor = id(imports.add(`@proto.ui/compiler/support/${module}`, type));
+      body.push(host.stable(name, f.createNewExpression(constructor, undefined, args)));
+      return id(name);
+    };
+    const viewGeometry = (mode?: string) =>
+      controller(
+        '$geometry',
+        'view-geometry',
+        'ViewGeometry',
+        mode ? [f.createStringLiteral(mode)] : []
+      );
+    /** The listener that hands a native sample to an authored callback. */
+    const reporter = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const run = (args: ts.Expression[]) =>
+        block([
+          exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(callback)!), args)])),
+        ]);
+      if (functions.get(callback)!.params.length === 0) return arrow(run([]));
+      const sample = names.scope().take('$sample');
+      return functionArrow([param(sample)], run([id(sample)]));
+    };
+    /**
+     * Capability inputs a controller follows. `send` passes it their values. They are read from
+     * the committed state when a view attaches and after a field write, and from the render at
+     * each commit.
+     */
+    const follow = (
+      inputs: readonly CapabilityUse['inputs'][number][],
+      send: (values: ts.Expression[]) => ts.Statement
+    ) => {
+      const values = (environment: Environment) =>
+        inputs.map((input) => read(input.fn, environment));
+      const sent = (environment: Environment) => [send(values(environment))];
+      const fresh = (): ts.Statement[] =>
+        inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+          ? [variable(current, readOwner())]
+          : [];
+      const latest = () => [...fresh(), ...sent(snapshot)];
+      return {
+        values,
+        sent,
+        fresh,
+        latest,
+        /** Declares the function a field write calls. */
+        publisher(hint: string): ts.Identifier | undefined {
+          if (!info.writtenFields.size) return undefined;
+          const name = id(names.take(hint));
+          body.push(
+            f.createFunctionDeclaration(
+              undefined,
+              undefined,
+              name,
+              undefined,
+              [],
+              f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+              block(latest())
+            )
+          );
+          return name;
+        },
+      };
+    };
+    const followGeometry = (
+      geometry: ts.Identifier,
+      inputs: readonly CapabilityUse['inputs'][number][],
+      method = 'publishInputs'
+    ) => {
+      const followed = follow(inputs, (values) => exprStmt(call(member(geometry, method), values)));
+      return {
+        ...followed,
+        attach: (rootName: string, signalName: string, report: ts.Expression = id('undefined')) => [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), report])),
+          ...followed.latest(),
+        ],
+        commit(
+          viewCommit: NativeViewCommit,
+          before: readonly ts.Statement[] = [],
+          revision = (): ts.Expression =>
+            call(member(geometry, 'revisionFor'), followed.values(rendered))
+        ) {
+          const name = names.take('$revision');
+          return viewCommit.commit(
+            followed.sent(rendered),
+            [...before, exprStmt(call(member(geometry, 'commit'), [id(name)]))],
+            { name, render: revision },
+            followed.sent(live)
+          );
+        },
+      };
+    };
     if (presenceCap && !compositeOverlay) {
       const viewCommit = host.viewCommit;
       if (!viewCommit?.refresh)
@@ -2176,428 +2407,167 @@ function lowerLocalBody({
         );
       const refresh = viewCommit.refresh();
       const combinedGeometry = geometryCap !== undefined;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      presenceGeometry = geometry;
-      const presenceName = names.take('$presence');
-      const presence = id(presenceName);
-      const viewGeometry = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      const structuralPresence = id(
-        imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
-      );
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            viewGeometry,
-            undefined,
-            combinedGeometry && geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-          )
-        ),
-        host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
-        ...refresh.setup
-      );
-      const presenceReadsInputs = presenceCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      const presenceValues = (environment: Environment) =>
-        presenceCap.inputs.map((input) => read(input.fn, environment));
-      const publishInputsStmt = (environment: Environment) =>
-        exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
-      if (info.writtenFields.size > 0 && !combinedGeometry) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-              publishInputsStmt(snapshot),
+      const geometry = (presenceGeometry = viewGeometry(geometryCap?.mode));
+      const presence = controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...refresh.setup);
+      const followed = followGeometry(geometry, presenceCap.inputs);
+      if (!combinedGeometry) publishView = followed.publisher('$publishView');
+      presenceFollower = {
+        attach: (rootName, signalName) => {
+          const attach = exprStmt(
+            call(member(presence, 'attach'), [
+              geometry,
+              id(signalName),
+              f.createStringLiteral(presenceCap.mode ?? ''),
+              arrow(
+                block([
+                  ...followed.fresh(),
+                  f.createReturnStatement(
+                    f.createObjectLiteralExpression(
+                      presenceCap.inputs.map((input) =>
+                        property(input.name, read(input.fn, snapshot))
+                      )
+                    )
+                  ),
+                ])
+              ),
+              refresh.trigger,
+              reporter(presenceCap.callback),
             ])
-          )
-        );
-      }
-      attachPresence = (rootName, signalName) => {
-        const readOptions = block([
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          f.createReturnStatement(
-            f.createObjectLiteralExpression(
-              presenceCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
-            )
-          ),
-        ]);
-        let reportSample: ts.Expression = id('undefined');
-        if (presenceCap.callback) {
-          const callbackFn = functions.get(presenceCap.callback)!;
-          const callbackId = id(fnNames.get(presenceCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        const attach = exprStmt(
-          call(member(presence, 'attach'), [
-            geometry,
-            id(signalName),
-            f.createStringLiteral(presenceCap.mode ?? ''),
-            arrow(readOptions),
-            refresh.trigger,
-            reportSample,
-          ])
-        );
-        if (combinedGeometry) return [attach];
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
-          publishInputsStmt(snapshot),
-          attach,
-        ];
-      };
-      if (!combinedGeometry) {
-        commitPresence = () => {
-          const revisionName = names.take('$revision');
-          return viewCommit.commit(
-            [publishInputsStmt(rendered)],
-            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-            {
-              name: revisionName,
-              render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
-            },
-            [publishInputsStmt(live)]
           );
-        };
-      }
+          return combinedGeometry ? [attach] : [...followed.attach(rootName, signalName), attach];
+        },
+        commit: () => (combinedGeometry ? [] : followed.commit(viewCommit)),
+      };
       const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
       presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
     }
     if (geometryCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          geometryCap.source,
-          `${unit.description.name} host binding has no view-commit realization for geometry.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      let geometry: ts.Identifier;
-      if (presenceGeometry) geometry = presenceGeometry;
-      else {
-        const geometryName = names.take('$geometry');
-        geometry = id(geometryName);
-        body.push(
-          host.stable(
-            geometryName,
-            f.createNewExpression(
-              id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-              undefined,
-              geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
-            )
-          )
-        );
-      }
-      const geometryInputs = ['revision', 'request'].flatMap((name) => {
-        const input = geometryCap.inputs.find((item) => item.name === name);
-        return input ? [input] : [];
-      });
-      const geometryValues = (environment: Environment) =>
-        geometryInputs.map((input) => read(input.fn, environment));
-      const geometryReadsInputs = geometryInputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
+      const viewCommit = viewCommitFor(geometryCap);
+      const geometry = presenceGeometry ?? viewGeometry(geometryCap.mode);
+      const followed = followGeometry(
+        geometry,
+        ['revision', 'request'].flatMap(
+          (name) => geometryCap.inputs.find((input) => input.name === name) ?? []
+        ),
+        'publish'
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachGeometry = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (geometryCap.callback) {
-          const callbackFn = functions.get(geometryCap.callback)!;
-          const callbackId = id(fnNames.get(geometryCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-                ),
-              ])
-            );
-          }
-        }
-        return [
-          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])),
-          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
-        ];
-      };
-      commitGeometry = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => geometryValues(rendered)[0]!,
-          },
-          [exprStmt(call(member(geometry, 'publish'), geometryValues(live)))]
-        );
+      publishView = followed.publisher('$publishView');
+      geometryFollower = {
+        attach: (rootName, signalName) =>
+          followed.attach(rootName, signalName, reporter(geometryCap.callback)),
+        commit: () => followed.commit(viewCommit, [], () => followed.values(rendered)[0]!),
       };
     }
     if (viewInputsCap && !compositeOverlay) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          viewInputsCap.source,
-          `${unit.description.name} host binding has no view-commit realization for ${viewInputsCap.kind}.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const viewInputs = viewInputsCap.inputs;
-      const viewInputsValues = (environment: Environment) =>
-        viewInputs.map((input) => read(input.fn, environment));
-      const viewInputsRead = viewInputs.some((input) => info.behaviors.get(input.fn)!.readsInputs);
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(viewInputsRead ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachViewInputs = (rootName, signalName) => [
-        exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
-        ...(viewInputsRead ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
-      ];
-      commitViewInputs = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), viewInputsValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(live)))]
-        );
-      };
+      const viewCommit = viewCommitFor(viewInputsCap);
+      const followed = followGeometry(viewGeometry(), viewInputsCap.inputs);
+      publishView = followed.publisher('$publishView');
+      viewInputsFollower = { attach: followed.attach, commit: () => followed.commit(viewCommit) };
     }
-    if (hitParticipationCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          hitParticipationCap.source,
-          `${unit.description.name} host binding has no view-commit realization for hitParticipation.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const hitName = names.take('$hit');
-      const hitTarget = id(hitName);
-      const hitClass = id(
-        imports.add('@proto.ui/compiler/support/hit-participation', 'HitParticipationTarget')
-      );
-      body.push(host.stable(hitName, f.createNewExpression(hitClass, undefined, [])));
-      const modeInput = hitParticipationCap.inputs.find((input) => input.name === 'mode')!;
-      const hitReads = info.behaviors.get(modeInput.fn)!.readsInputs;
-      if (info.writtenFields.size > 0) {
-        publishHitParticipation = id(names.take('$publishHit'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishHitParticipation,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(hitReads ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-            ])
-          )
-        );
-      }
-      attachHitParticipation = (rootName, signalName) => [
-        exprStmt(call(member(hitTarget, 'attach'), [id(rootName), id(signalName)])),
-        ...(hitReads ? [variable(current, readOwner())] : []),
-        exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
-      ];
-      commitHitParticipation = () =>
-        viewCommit.commit(
-          [],
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, rendered)]))],
-          undefined,
-          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, live)]))]
-        );
+    const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
+    const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
+    for (const { cap, input, name, publisher, module, type, args } of [
+      {
+        cap: hitParticipation,
+        input: 'mode',
+        name: '$hit',
+        publisher: '$publishHit',
+        module: 'hit-participation',
+        type: 'HitParticipationTarget',
+        args: undefined,
+      },
+      {
+        cap: focusEntry,
+        input: 'disabled',
+        name: '$focusEntry',
+        publisher: '$publishFocusEntry',
+        module: 'focus-entry',
+        type: 'FocusEntryTarget',
+        args: ['strategy', 'fallback'].map((policy) => {
+          const value = focusEntry?.policies?.[policy];
+          return value ? f.createStringLiteral(value) : id('undefined');
+        }),
+      },
+    ]) {
+      if (!cap) continue;
+      const viewCommit = viewCommitFor(cap);
+      const target = controller(name, module, type, args);
+      const inputs = cap.inputs.filter((item) => item.name === input);
+      const followed = inputs.length
+        ? follow(inputs, (values) => exprStmt(call(member(target, 'sync'), values)))
+        : undefined;
+      const publish = followed?.publisher(publisher);
+      rootSyncs.push({
+        ...(publish ? { publish } : {}),
+        attach: (rootName, signalName) => [
+          exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
+          ...(followed?.latest() ?? []),
+        ],
+        commit: () =>
+          followed
+            ? viewCommit.commit([], followed.sent(rendered), undefined, followed.sent(live))
+            : [],
+      });
     }
+    const publishRoot = (): ts.Statement[] =>
+      rootSyncs.flatMap(({ publish }) => (publish ? [exprStmt(call(publish))] : []));
     if (axisCap) {
-      if (!host.viewCommit)
-        reject(
-          'host-lowering',
-          axisCap.source,
-          `${unit.description.name} host binding has no view-commit realization for axis.`,
-          [ir.id]
-        );
-      const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      const geometryClass = id(
-        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
-      );
-      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
-      const axisValues = (environment: Environment) =>
-        axisCap.inputs.map((input) => read(input.fn, environment));
-      const axisReadsInputs = axisCap.inputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-            ])
-          )
-        );
-      }
-      attachAxis = (rootName, signalName) => {
-        let reportSample: ts.Expression = id('undefined');
-        if (axisCap.callback) {
-          const callbackFn = functions.get(axisCap.callback)!;
-          const callbackId = id(fnNames.get(axisCap.callback)!);
-          if (callbackFn.params.length === 0) {
-            reportSample = arrow(
-              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-            );
-          } else {
-            const sampleParam = names.scope().take('$sample');
-            reportSample = functionArrow(
-              [param(sampleParam)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+      const viewCommit = viewCommitFor(axisCap);
+      const geometry = viewGeometry();
+      const followed = followGeometry(geometry, axisCap.inputs);
+      publishView = followed.publisher('$publishView');
+      axisFollower = {
+        attach: (rootName, signalName) => {
+          const policy = Object.entries(axisCap.policies ?? {}).map(([name, value]) =>
+            property(name, f.createStringLiteral(value))
+          );
+          const regions = axisCap.meta?.regions;
+          if (regions?.travelRole)
+            policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
+          return [
+            ...followed.attach(rootName, signalName),
+            exprStmt(
+              call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
+                geometry,
+                id(rootName),
+                id(signalName),
+                f.createStringLiteral(axisCap.mode ?? ''),
+                arrow(
+                  block([
+                    ...followed.fresh(),
+                    f.createReturnStatement(
+                      f.createObjectLiteralExpression(
+                        axisCap.inputs.map((input) =>
+                          property(input.name, read(input.fn, snapshot))
+                        )
+                      )
+                    ),
+                  ])
                 ),
+                reporter(axisCap.callback),
+                ...(policy.length ? [f.createObjectLiteralExpression(policy)] : []),
               ])
-            );
-          }
-        }
-        const axisOptionEntries = axisCap.inputs
-          .filter((input) => input.name === 'reverse' || input.name === 'disabled')
-          .map((input) => property(input.name, read(input.fn, snapshot)));
-        const readAxisOptions = arrow(
-          block([
-            ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-            f.createReturnStatement(f.createObjectLiteralExpression(axisOptionEntries)),
-          ])
-        );
-        return [
-          exprStmt(
-            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
-          ),
-          ...(axisReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
-          exprStmt(
-            call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
-              geometry,
-              id(rootName),
-              id(signalName),
-              f.createStringLiteral(axisCap.mode ?? ''),
-              readAxisOptions,
-              reportSample,
-            ])
-          ),
-        ];
-      };
-      commitAxis = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(rendered)))],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), axisValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(live)))]
-        );
+            ),
+          ];
+        },
+        commit: () => followed.commit(viewCommit),
       };
     }
+    /** As `reporter`, always declaring the facts and reading through `snapshot`. */
+    const reportFacts = (callback: string | undefined): ts.Expression => {
+      if (!callback) return id('undefined');
+      const facts = names.scope().take('$facts');
+      const args = functions.get(callback)?.params.length === 1 ? [id(facts)] : [];
+      return functionArrow(
+        [param(facts)],
+        block([exprStmt(call(actions('observeNativeAction'), [invoke(callback, args, snapshot)]))])
+      );
+    };
     if (scroll && scrollGeometryName) {
       const geometry = id(scrollGeometryName);
       const hasInputValues = ir.props.length > 0 || ir.consumes.length > 0;
-      const reportScope = names.scope();
-      const facts = reportScope.take('$facts');
-      const callback = scroll.callback;
-      const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-      const report = callback
-        ? functionArrow(
-            [param(facts)],
-            block([
-              exprStmt(
-                call(actions('observeNativeAction'), [
-                  invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                ])
-              ),
-            ])
-          )
-        : id('undefined');
+      const report = reportFacts(scroll.callback);
       const readScrollInputs = functionArrow(
         [],
         block([
@@ -2633,22 +2603,7 @@ function lowerLocalBody({
       );
       if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
         const windowId = id(windowName);
-        const callback = windowCap.callback;
-        const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
-        const reportScope = names.scope();
-        const facts = reportScope.take('$facts');
-        const reportWindow = callback
-          ? functionArrow(
-              [param(facts)],
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [
-                    invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
-                  ])
-                ),
-              ])
-            )
-          : id('undefined');
+        const reportWindow = reportFacts(windowCap.callback);
         const readEnv = new Map(live);
         for (const input of ir.props) readEnv.set(input.id, member(id(current), input.name));
         const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
@@ -2699,7 +2654,7 @@ function lowerLocalBody({
           ...publish(keys, values),
           ...synced,
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-          ...(publishHitParticipation ? [exprStmt(call(publishHitParticipation))] : []),
+          ...publishRoot(),
           ...provided.notify(keys),
         ];
         if (!observed.length) return [...provided.capture, ...commit];
@@ -2890,6 +2845,14 @@ function lowerLocalBody({
     }
     const elements = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
     const presses: ts.PropertyAssignment[] = [];
+    const overlaySurface = (portal: NativePortalView) => {
+      const geometry = viewGeometry();
+      const surface = controller('$overlay', 'overlay', 'OverlaySurface');
+      const owner = portal.owner
+        ? portal.owner(surface)
+        : f.createAsExpression(member(surface, 'owner'), f.createTypeReferenceNode('HTMLElement'));
+      return { geometry, surface, owner };
+    };
     if (overlay && !compositeOverlay) {
       const portalHost = host.portal,
         viewCommit = host.viewCommit;
@@ -2901,29 +2864,9 @@ function lowerLocalBody({
           [ir.id]
         );
       const portal = portalHost();
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...portal.setup
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      body.push(...portal.setup);
+      const followed = followGeometry(geometry, overlay.inputs);
       const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
       const openInput = findInput('open')!,
         portalInput = findInput('portal'),
@@ -2949,17 +2892,11 @@ function lowerLocalBody({
           )
         ),
       ];
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
@@ -2969,36 +2906,13 @@ function lowerLocalBody({
           ])
         )
       );
-      // Initial host setup runs before the render closure on Vue. Read the
-      // admitted live values here; the owner-backed callback above supplies
-      // current props on every later projection.
-      const renderValues = overlay.inputs.map((input) => read(input.fn, rendered));
-      const liveValues = overlay.inputs.map((input) => read(input.fn, live));
-      const publish = [exprStmt(call(member(geometry, 'publishInputs'), renderValues))];
-      const livePublish = [exprStmt(call(member(geometry, 'publishInputs'), liveValues))];
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          publish,
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () =>
-              call(
-                member(geometry, 'revisionFor'),
-                overlay.inputs.map((input) => read(input.fn, rendered))
-              ),
-          },
-          livePublish
-        )
-      );
+      // Initial host setup runs before the render closure on Vue, so the commit reads the
+      // admitted live values. The owner-backed callback above supplies current props on
+      // every later projection.
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (compositeOverlay && overlay) {
       const portalHost = host.portal,
@@ -3012,49 +2926,10 @@ function lowerLocalBody({
         );
       const portal = portalHost();
       const refresh = presenceCap ? viewCommit.refresh!() : undefined;
-      const geometryName = names.take('$geometry'),
-        geometry = id(geometryName),
-        overlayName = names.take('$overlay'),
-        overlayController = id(overlayName);
-      const presenceName = presenceCap ? names.take('$presence') : undefined;
-      const presence = presenceName ? id(presenceName) : undefined;
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            []
-          )
-        ),
-        host.stable(
-          overlayName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
-            undefined,
-            []
-          )
-        ),
-        ...(presenceName
-          ? [
-              host.stable(
-                presenceName,
-                f.createNewExpression(
-                  id(
-                    imports.add(
-                      '@proto.ui/compiler/support/structural-presence',
-                      'StructuralPresence'
-                    )
-                  ),
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
-        ...portal.setup,
-        ...(refresh?.setup ?? [])
-      );
+      const { geometry, surface, owner: overlayOwner } = overlaySurface(portal);
+      const presence =
+        presenceCap && controller('$presence', 'structural-presence', 'StructuralPresence');
+      body.push(...portal.setup, ...(refresh?.setup ?? []));
       const presentationCaps = ir.capabilities.filter(
         (cap) =>
           cap.kind === 'overlay' ||
@@ -3063,13 +2938,10 @@ function lowerLocalBody({
           cap.kind === 'focusScope' ||
           cap.kind === 'boundary'
       );
-      const inputValues = (environment: Environment) =>
-        presentationCaps.flatMap((cap) => cap.inputs.map((input) => read(input.fn, environment)));
-      const presentationReadsInputs = presentationCaps.some((cap) =>
-        cap.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+      const followed = followGeometry(
+        geometry,
+        presentationCaps.flatMap((cap): CapabilityUse['inputs'][number][] => [...cap.inputs])
       );
-      const readFresh = (): readonly ts.Statement[] =>
-        presentationReadsInputs ? [variable(current, readOwner())] : [];
       const findOverlayInput = (name: string) =>
         overlay.inputs.find((input) => input.name === name);
       const openInput = findOverlayInput('open')!;
@@ -3091,23 +2963,9 @@ function lowerLocalBody({
           ],
           true
         );
-      const report = (cap: CapabilityUse | undefined): ts.Expression => {
-        const callback = cap?.callback;
-        if (!callback) return id('undefined');
-        const fn = functions.get(callback);
-        if (!fn) return id('undefined');
-        const callbackId = id(fnNames.get(callback)!);
-        if (fn.params.length === 0)
-          return arrow(block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))]));
-        const sample = names.scope().take('$sample');
-        return functionArrow(
-          [param(sample)],
-          block([exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sample)])]))])
-        );
-      };
       const readOverlayInputs = arrow(
         block([
-          ...readFresh(),
+          ...followed.fresh(),
           f.createReturnStatement(
             f.createObjectLiteralExpression(
               [
@@ -3128,56 +2986,25 @@ function lowerLocalBody({
           ),
         ])
       );
-      const overlayOwner = portal.owner
-        ? portal.owner(overlayController)
-        : f.createAsExpression(
-            member(overlayController, 'owner'),
-            f.createTypeReferenceNode('HTMLElement')
-          );
       const regionParts: ts.PropertyAssignment[] = [];
       const regions = overlay.meta?.regions;
-      if (regions && typeof regions === 'object' && !Array.isArray(regions)) {
-        const familyId = (regions as Record<string, unknown>).family;
-        const participant = typeof familyId === 'string' ? bodyParts.get(familyId) : undefined;
-        const domain = participant ? member(participant, 'domain') : undefined;
-        if (domain) {
-          for (const key of ['trigger', 'anchor'] as const) {
-            const role = (regions as Record<string, unknown>)[key];
-            if (typeof role !== 'string') continue;
-            regionParts.push(
-              property(
-                key,
-                arrow(
-                  block([
-                    f.createReturnStatement(
-                      f.createConditionalExpression(
-                        domain,
-                        undefined,
-                        call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
-                        undefined,
-                        f.createArrayLiteralExpression([])
-                      )
-                    ),
-                  ])
-                )
-              )
-            );
-          }
-        }
-      }
+      if (regions && bodyParts.has(regions.family))
+        for (const key of ['trigger', 'anchor'] as const)
+          if (regions[key])
+            regionParts.push(property(key, surfacesOf(regions.family, regions[key])));
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
-          call(member(overlayController, 'attach'), [
+          call(member(surface, 'attach'), [
             geometry,
             id(root),
             overlayOwner,
             id(signal),
             readOverlayInputs,
             f.createObjectLiteralExpression(regionParts, true),
-            report(boundaryCap),
-            report(positioningCap),
+            reporter(boundaryCap?.callback),
+            reporter(positioningCap?.callback),
           ])
         ),
         ...(presence && presenceCap && refresh
@@ -3189,7 +3016,7 @@ function lowerLocalBody({
                   f.createStringLiteral(presenceCap.mode ?? ''),
                   arrow(
                     block([
-                      ...readFresh(),
+                      ...followed.fresh(),
                       f.createReturnStatement(
                         f.createObjectLiteralExpression(
                           presenceCap.inputs.map((input) =>
@@ -3201,49 +3028,17 @@ function lowerLocalBody({
                     ])
                   ),
                   refresh.trigger,
-                  report(presenceCap),
+                  reporter(presenceCap.callback),
                 ])
               ),
             ]
           : [])
       );
-      if (info.writtenFields.size > 0) {
-        publishView = id(names.take('$publishView'));
-        body.push(
-          f.createFunctionDeclaration(
-            undefined,
-            undefined,
-            publishView,
-            undefined,
-            [],
-            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-            block([
-              ...readFresh(),
-              exprStmt(call(member(geometry, 'publishInputs'), inputValues(snapshot))),
-            ])
-          )
-        );
-      }
-      const revisionName = names.take('$revision');
-      const revision = id(revisionName);
-      body.push(
-        ...viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(rendered)))],
-          [
-            exprStmt(call(member(overlayController, 'project'), [])),
-            exprStmt(call(member(geometry, 'commit'), [revision])),
-          ],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), inputValues(rendered)),
-          },
-          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(live)))]
-        )
-      );
+      body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       if (presence && presentInput) presenceGate = keepsExpr(rendered);
       else overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+      overlayWrap = (view) => portal.wrap(view, surface, track);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
@@ -3334,6 +3129,18 @@ function lowerLocalBody({
         )
       );
     }
+    /** A contact the axis took as a movement ends without committing the press. */
+    const press = (phase: string, handler: ts.Expression) =>
+      property(
+        phase,
+        f.createArrayLiteralExpression([
+          phase === 'commit' && axisCap?.policies?.activation === 'directional'
+            ? call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'unlessDragged')), [
+                handler,
+              ])
+            : handler,
+        ])
+      );
     if (inputGroups) {
       for (const group of inputGroups.values()) {
         const scope = names.scope();
@@ -3358,8 +3165,7 @@ function lowerLocalBody({
           }
         );
         if (binding.listen) viewGroups.push(binding.listen);
-        else
-          presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
+        else presses.push(press(binding.phase, binding.handler));
       }
     }
     if (
@@ -3367,17 +3173,15 @@ function lowerLocalBody({
       !ir.connections?.some((connection) => connection.event === 'press.commit')
     )
       presses.push(
-        property(
+        press(
           'commit',
-          f.createArrayLiteralExpression([
-            arrow(
-              block([
-                exprStmt(
-                  call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
-                ),
-              ])
-            ),
-          ])
+          arrow(
+            block([
+              exprStmt(
+                call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
+              ),
+            ])
+          )
         )
       );
     if (presses.length || (triggerRoute && publicOwner)) {
@@ -3444,11 +3248,14 @@ function lowerLocalBody({
         )
       );
     }
-    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
-    if (attachHitParticipation) viewGroups.push(...attachHitParticipation(root, signal));
-    if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
-    if (attachAxis) viewGroups.push(...attachAxis(root, signal));
-    if (attachPresence) viewGroups.push(...attachPresence(root, signal));
+    const followers = [
+      geometryFollower,
+      ...rootSyncs,
+      viewInputsFollower,
+      axisFollower,
+      presenceFollower,
+    ].filter((follower) => follower !== undefined);
+    for (const follower of followers) viewGroups.push(...follower.attach(root, signal));
     if (focusRovingCap && focusRovingProvider) {
       viewGroups.push(
         exprStmt(
@@ -3753,24 +3560,7 @@ function lowerLocalBody({
       });
       body.push(...viewCommit.setup);
       const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
-      let materialReport: ts.Expression = id('undefined');
-      if (material.callback) {
-        const callbackFn = functions.get(material.callback)!;
-        const callbackId = id(fnNames.get(material.callback)!);
-        if (callbackFn.params.length === 0) {
-          materialReport = arrow(
-            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-          );
-        } else {
-          const sampleParam = names.scope().take('$sample');
-          materialReport = functionArrow(
-            [param(sampleParam)],
-            block([
-              exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])),
-            ])
-          );
-        }
-      }
+      const materialReport = reporter(material.callback);
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
@@ -3845,8 +3635,8 @@ function lowerLocalBody({
       );
     if (ir.projections.length)
       publicAppearance = fixed.length
-        ? member(published ?? id(renderInputs), 'appearance')
-        : appearance();
+        ? member(published ?? id(renderInputs), 'styleProjection')
+        : styleProjection();
     for (const fn of functions.values()) {
       if (fn.phase !== 'action') continue;
       const key = fn.binding.id,
@@ -3959,19 +3749,15 @@ function lowerLocalBody({
                       publish: (keys: readonly string[]) => [
                         ...syncNativeControl(keys),
                         ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                        ...(publishHitParticipation
-                          ? [exprStmt(call(publishHitParticipation))]
-                          : []),
+                        ...publishRoot(),
                         ...(provided?.notify(keys) ?? []),
                       ],
                     }
-                  : viewPublisher || publishHitParticipation || provided?.capture.length
+                  : viewPublisher || publishRoot().length || provided?.capture.length
                     ? {
                         publish: (keys: readonly string[]) => [
                           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                          ...(publishHitParticipation
-                            ? [exprStmt(call(publishHitParticipation))]
-                            : []),
+                          ...publishRoot(),
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
@@ -4059,6 +3845,46 @@ function lowerLocalBody({
               exprStmt(call(member(nativeControlVar, 'reset'))),
             ])
           )
+        )
+      );
+    }
+    if (textResetCmd && nativeControlVar) {
+      const valueParam = f.createParameterDeclaration(
+        undefined,
+        undefined,
+        'value',
+        f.createToken(ts.SyntaxKind.QuestionToken),
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)
+      );
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(textResetCmd),
+          undefined,
+          undefined,
+          [valueParam],
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+          block([
+            f.createIfStatement(
+              f.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                call(member(owner, 'active'))
+              ),
+              f.createReturnStatement(f.createFalse())
+            ),
+            f.createReturnStatement(call(member(nativeControlVar, 'resetValue'), [id('value')])),
+          ])
         )
       );
     }
@@ -4152,11 +3978,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
-    if (commitGeometry) body.push(...commitGeometry());
-    if (commitHitParticipation) body.push(...commitHitParticipation());
-    if (commitViewInputs) body.push(...commitViewInputs());
-    if (commitAxis) body.push(...commitAxis());
-    if (commitPresence) body.push(...commitPresence());
+    for (const follower of followers) body.push(...follower.commit());
   }
   if (accessible && partRelationsName) {
     const module = '@proto.ui/compiler/support/anatomy',
@@ -4167,7 +3989,10 @@ function lowerLocalBody({
       captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
     if (captureInRender || (host.reactiveInputSync && publicOwner)) {
       for (const input of ir.props) {
-        const value = inputReads.get(input.id);
+        const value =
+          admitsInputs && publicOwner
+            ? member(call(member(publicOwner.expression, 'read')), input.name)
+            : inputReads.get(input.id);
         if (value) partRelSyncEnv.set(input.id, value);
       }
     }
@@ -4282,16 +4107,12 @@ function lowerLocalBody({
     if (hasDynamicLabelOptions) {
       const labelSyncEnv =
         captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
-      if (host.reactiveInputSync && publicOwner && admitsInputs) {
+      if (captureInRender || (host.reactiveInputSync && publicOwner)) {
         for (const input of ir.props) {
-          labelSyncEnv.set(
-            input.id,
-            member(call(member(publicOwner.expression, 'read')), input.name)
-          );
-        }
-      } else if (captureInRender || (host.reactiveInputSync && publicOwner)) {
-        for (const input of ir.props) {
-          const value = inputReads.get(input.id);
+          const value =
+            admitsInputs && publicOwner
+              ? member(call(member(publicOwner.expression, 'read')), input.name)
+              : inputReads.get(input.id);
           if (value) labelSyncEnv.set(input.id, value);
         }
       }
@@ -4439,6 +4260,7 @@ function lowerLocalBody({
           cap.kind === 'preferences' ||
           cap.kind === 'geometry' ||
           cap.kind === 'hitParticipation' ||
+          cap.kind === 'focusEntry' ||
           cap.kind === 'presence' ||
           cap.kind === 'positioning' ||
           cap.kind === 'focusScope' ||

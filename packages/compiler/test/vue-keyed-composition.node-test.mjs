@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'vue-keyed-composition.proto.ts', start: 0, end: 1 };
@@ -346,23 +346,6 @@ function dynamicContextOwnerIR() {
       children: [{ kind: 'child', component: leaf.id, key: 'child_key', props: [], source }],
     },
   };
-}
-
-function loadModule(code, dependencies) {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 function installDom(t) {

@@ -46,7 +46,6 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
     }
   };
 }
-export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
 /**
  * View epoch for a host ref that can detach and reattach within one instance (React).
  * StrictMode replays a detach and reattaches the same root synchronously; a hidden
@@ -140,6 +139,17 @@ export const keyFacts = ({
   metaKey,
   shiftKey,
 }: KeyboardEvent) => ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
+
+export function pressCommitFacts(e: Event) {
+  const k = e as KeyboardEvent & MouseEvent;
+  return {
+    key: typeof k.key === 'string' ? k.key : '',
+    altKey: Boolean(k.altKey),
+    ctrlKey: Boolean(k.ctrlKey),
+    metaKey: Boolean(k.metaKey),
+    shiftKey: Boolean(k.shiftKey),
+  };
+}
 
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;

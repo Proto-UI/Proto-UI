@@ -40,14 +40,14 @@ fn bind(reference: &ControlLabelRef) -> InstanceAssociations {
 fn label(app: &mut gpui::App, reference: &ControlLabelRef, text: &str) -> Entity<FieldLabel> {
     app.new(|cx| {
         FieldLabel::new(FieldLabelProps { text: text.into(), ..FieldLabelProps::new() })
-            .with_appearance(|_, style| row(style))
+            .with_style_projection(|_, style| row(style))
             .with_instance_associations(bind(reference), cx)
     })
 }
 fn button(app: &mut gpui::App, reference: &ControlLabelRef) -> Entity<LabelledButton> {
     app.new(|cx| {
         LabelledButton::new(LabelledButtonProps::new())
-            .with_appearance(|_, style| row(style))
+            .with_style_projection(|_, style| row(style))
             .with_instance_associations(bind(reference), cx)
     })
 }

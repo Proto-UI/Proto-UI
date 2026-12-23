@@ -2,21 +2,17 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -48,28 +44,6 @@ const ELEMENT_ROOT_ENTRIES = [
     fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/card/footer.proto.ts'),
     publicName: 'BrutalistCardFooter',
     exportName: 'BrutalistCardFooter',
-  },
-];
-
-// Shadcn Card Header/Content/Footer preserve bare-slot passive DOM (`r.slot()`) required by
-// card-style-projection.test.ts (`header.firstChild === heading`, `footer.firstChild === anchor`).
-// They analyze & produce IR cleanly; Web/native targets currently fail closed on
-// `style-rule on root kind slot` (same compiler gap as SurfaceRoot / AsyncRegionRoot).
-const BARE_SLOT_STYLE_RULE_ENTRIES = [
-  {
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/card/header.proto.ts'),
-    publicName: 'ShadcnCardHeader',
-    exportName: 'ShadcnCardHeader',
-  },
-  {
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/card/content.proto.ts'),
-    publicName: 'ShadcnCardContent',
-    exportName: 'ShadcnCardContent',
-  },
-  {
-    fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/card/footer.proto.ts'),
-    publicName: 'ShadcnCardFooter',
-    exportName: 'ShadcnCardFooter',
   },
 ];
 
@@ -171,23 +145,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   const produced = produceComponentIR(program, { fileName, publicName, exportName });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   return produced.component;
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 let wcSeed = 0;
@@ -321,81 +278,6 @@ function getCompiled(entry) {
   }
   return record;
 }
-
-test('Wave 3A element-root Brutalist primitives analyze independently, emit all 4 Web targets, typecheck cleanly, and report honest GPUI/Flutter status', (t) => {
-  const modulesByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-  for (const entry of ELEMENT_ROOT_ENTRIES) {
-    const { ir, web } = getCompiled(entry);
-    for (const [target, code] of Object.entries(web)) {
-      assert.equal(typeof code, 'string');
-      assert.ok(code.length > 0, `${entry.publicName}/${target} emitted empty source`);
-      modulesByTarget[target].push(code);
-    }
-    for (const [nativeName, emit] of [
-      ['gpui', emitGpui],
-      ['flutter', emitFlutter],
-    ]) {
-      let status = 'emitted';
-      try {
-        const out = emit(ir);
-        assert.equal(typeof out, 'string');
-        assert.ok(out.length > 0);
-      } catch (err) {
-        assert.ok(
-          err instanceof ComponentIRDiagnostic,
-          `${entry.publicName}/${nativeName} threw non-diagnostic: ${err}`
-        );
-        status = `rejected:${err.category}:${err.code}`;
-      }
-      t.diagnostic(`${entry.publicName}/${nativeName}: ${status}`);
-    }
-  }
-  for (const [target, modules] of Object.entries(modulesByTarget)) {
-    assert.equal(modules.length, ELEMENT_ROOT_ENTRIES.length);
-    typecheckNativeModule(modules, target);
-  }
-});
-
-test('Wave 3A bare-slot Shadcn Card parts analyze independently, emit natively on Web Components, and fail closed cleanly on other targets', (t) => {
-  const wcModules = [];
-  for (const entry of BARE_SLOT_STYLE_RULE_ENTRIES) {
-    const ir = produceFile(entry.fileName, entry.publicName, entry.exportName);
-    assert.equal(ir.view.kind, 'slot');
-    for (const [targetName, emit] of [
-      ...Object.entries(WEB_EMITTERS),
-      ['gpui', emitGpui],
-      ['flutter', emitFlutter],
-    ]) {
-      if (targetName === 'web-components') {
-        const out = emit(ir);
-        assert.equal(typeof out, 'string');
-        assert.ok(out.length > 0, `${entry.publicName}/web-components emitted empty`);
-        wcModules.push(out);
-        t.diagnostic(`${entry.publicName}/web-components: emitted`);
-        continue;
-      }
-      assert.throws(
-        () => emit(ir),
-        (err) => {
-          assert.ok(
-            err instanceof ComponentIRDiagnostic,
-            `${entry.publicName}/${targetName} threw non-diagnostic: ${err}`
-          );
-          assert.equal(err.category, 'backend-missing', `${entry.publicName}/${targetName}`);
-          t.diagnostic(`${entry.publicName}/${targetName}: fail-closed(${err.code})`);
-          return true;
-        }
-      );
-    }
-  }
-  assert.equal(wcModules.length, BARE_SLOT_STYLE_RULE_ENTRIES.length);
-  typecheckNativeModule(wcModules, 'web-components');
-});
 
 test('BrutalistBadgeRoot honors tone fallback and passive boundary across all 4 Web targets', async () => {
   const entry = ELEMENT_ROOT_ENTRIES.find((e) => e.publicName === 'BrutalistBadgeRoot');

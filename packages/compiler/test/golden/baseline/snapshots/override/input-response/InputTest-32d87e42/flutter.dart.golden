@@ -1,0 +1,143 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class InputTest extends StatefulWidget {
+  const InputTest({super.key});
+
+  @override
+  State<InputTest> createState() => InputTestState();
+}
+
+class InputTestState extends State<InputTest> {
+  bool _viewRetiring = false;
+  bool _inputsAttached = false;
+  final GlobalKey _viewKey = GlobalKey();
+  bool _viewMounted = false;
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _detachInputs();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _endView(errors);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _beginView() {
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (!_inputsAttached) {
+      _inputsAttached = true;
+      ProtoKeys.add(_globalKey);
+    }
+    if (_viewMounted) {
+      return;
+    }
+    _viewMounted = true;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    if (!_viewMounted) {
+      return;
+    }
+    _viewMounted = false;
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _detachInputs();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    if (parentErrors == null) {
+      for (final error in errors) {
+        FlutterError.reportError(error);
+      }
+    }
+  }
+
+  void _detachInputs() {
+    if (!_inputsAttached) {
+      return;
+    }
+    _inputsAttached = false;
+    ProtoKeys.remove(_globalKey);
+  }
+
+  bool _globalKey(KeyEvent event) {
+    if (!mounted || _viewRetiring || !_inputsAttached) {
+      return false;
+    }
+    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+      final prevented = true;
+      _run();
+      return prevented;
+    }
+    return false;
+  }
+
+  void _run() {
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoViewEpoch(
+      key: _viewKey,
+      onMounted: _beginView,
+      onUnmounted: _endView,
+      onDetached: _detachInputs,
+      child: Text('Test'),
+    );
+  }
+}

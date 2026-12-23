@@ -27,14 +27,14 @@ export interface SelectorProps {
 }
 export interface GroupProps {
     readonly wrap?: boolean;
-    readonly appearance?: (projection: GroupProjection) => CSSProperties;
+    readonly styleProjection?: (projection: GroupProjection) => CSSProperties;
     readonly ref?: Ref<GroupHandle>;
     readonly children?: ReactNode;
 }
 export interface ChoiceProps {
     readonly label?: string;
     readonly disabled?: boolean;
-    readonly appearance?: (projection: ChoiceProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ChoiceProjection) => CSSProperties;
     readonly ref?: Ref<ChoiceHandle>;
 }
 export interface IndicatorProps {
@@ -193,7 +193,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
         value: contextValue
     }, createElement("section", {
         ref: $bindView,
-        style: readCallback(props.appearance, "Group.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
             active: active,
             orderChanges: orderChanges
         }))
@@ -347,7 +347,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     }), [$owner_3], createElement("button", {
         ref: $bindView_2,
         type: "button",
-        style: readCallback(props_2.appearance, "Choice.appearance")?.(Object.freeze({
+        style: readCallback(props_2.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             marks: marks,
             index: index,
             label: label,

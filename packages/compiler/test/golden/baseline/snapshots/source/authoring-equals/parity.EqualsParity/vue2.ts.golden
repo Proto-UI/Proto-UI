@@ -138,7 +138,7 @@ const EqualsParity = Vue.extend({
             type: null as unknown as PropType<boolean>,
             default: true
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: EqualsParityProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -153,7 +153,7 @@ const EqualsParity = Vue.extend({
             optA: $vm.optA,
             optB: $vm.optB,
             ok: $vm.ok,
-            appearance: $vm.appearance
+            styleProjection: $vm.styleProjection
         });
         const publishedProps = Vue.observable({
             value: $readProps()
@@ -173,7 +173,7 @@ const EqualsParity = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: readCallback(publishedProps.value.appearance, "EqualsParity.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.styleProjection, "EqualsParity.styleProjection")?.(Object.freeze({
                             records: records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
                             presence: presence($renderInputs.optA, $renderInputs.optB),
                             outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),

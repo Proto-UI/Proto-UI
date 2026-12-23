@@ -39,7 +39,7 @@ fn original_parameter_is_first_read_after_two_awaits_and_a_jump() {
     let zone = cx.new(|_| PAIR_ZONE.provider("left".to_owned()));
     let scope = ContextScope::default().with(PAIR_ZONE, zone);
     let reader = cx.update(|app| PairReader::mount(PairReaderProps::default(), &scope, app)).unwrap();
-    reader.update(&mut cx, |reader, cx| reader.set_appearance(|_, style| {
+    reader.update(&mut cx, |reader, cx| reader.set_style_projection(|_, style| {
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));
@@ -85,7 +85,7 @@ fn superseded_second_read_cannot_publish_its_prefix_on_the_same_reader() {
     let zone = cx.new(|_| PAIR_ZONE.provider("left".to_owned()));
     let scope = ContextScope::default().with(PAIR_ZONE, zone);
     let reader = cx.update(|app| PairReader::mount(PairReaderProps::default(), &scope, app)).unwrap();
-    reader.update(&mut cx, |reader, cx| reader.set_appearance(|_, style| {
+    reader.update(&mut cx, |reader, cx| reader.set_style_projection(|_, style| {
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));

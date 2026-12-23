@@ -408,25 +408,28 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI rejects unsupported slot view nodes with exact authored spans', () => {
-  for (const [name, declaration] of [
-    ['OnlyContent', /slot view nodes/],
-    ['Wrapper', /slot view nodes/],
-  ]) {
-    const unit = checked(name);
-    const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
+test('GPUI draws caller content and rejects a slot that a button name or a root fact would need', () => {
+  for (const name of ['Wrapper', 'OnlyContent'])
+    assert.match(emitGpui(checked(name)), /with_content/);
+  const rejected = (unit, source, message) =>
     assert.throws(
       () => emitGpui(unit),
-      (err) => {
-        assert.equal(err.code, 'host-lowering', err.message);
-        assert.equal(err.category, 'backend-missing');
-        assert.deepEqual(err.source, site.source);
-        assert.ok(err.bindings.includes(unit.id));
-        assert.match(err.message, declaration);
+      (error) => {
+        assert.equal(error.code, 'host-lowering', error.message);
+        assert.deepEqual(error.source, source);
+        assert.ok(error.bindings.includes(unit.id));
+        assert.match(error.message, message);
         return true;
       }
     );
-  }
+  const button = checked('Wrapper');
+  button.view.children[1].tag = 'button';
+  rejected(button, button.view.children[1].children[0].source, /name of its button/);
+  const root = checked('OnlyContent');
+  root.capabilities = [
+    { kind: 'accessible', inputs: [], meta: { role: 'group' }, source: root.source },
+  ];
+  rejected(root, root.source, /slot/);
 });
 
 test('GPUI lowers static and dynamic SVG feedback views', () => {

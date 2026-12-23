@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CreatedProps {
-    readonly appearance?: (projection: CreatedProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CreatedProjection) => CSSProperties;
     readonly ref?: Ref<CreatedHandle>;
 }
 export interface CreatedProjection {
@@ -39,7 +39,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((_props, ref) => {
         alias1: act,
         alias2: act
     }), [$owner], createElement("div", {
-        style: readCallback(_props.appearance, "Created.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Created.styleProjection")?.(Object.freeze({
             phase: phase
         }))
     }, phase));

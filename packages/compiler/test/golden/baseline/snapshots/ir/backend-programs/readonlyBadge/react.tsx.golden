@@ -4,7 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface DeliveryBadgeProps {
     readonly connected: boolean;
     readonly caption: string;
-    readonly appearance?: (projection: DeliveryBadgeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: DeliveryBadgeProjection) => CSSProperties;
     readonly ref?: Ref<DeliveryBadgeHandle>;
 }
 function suffix(labelArg: string): string {
@@ -37,7 +37,7 @@ const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>((props
             return $inputs.connected;
         }
     }), [$owner], createElement("span", {
-        style: readCallback(props.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
             available: connected
         }))
     }, badgeLabel(connected, caption)));

@@ -17,7 +17,7 @@ interface Inputs {
   readonly active: boolean | undefined;
   readonly defaultActive: boolean;
   readonly disabled: boolean;
-  readonly appearance: Appearance | undefined;
+  readonly styleProjection: Appearance | undefined;
 }
 
 interface View {
@@ -39,7 +39,7 @@ export class ControlledToggle extends HTMLElement {
   #in_active: boolean | undefined;
   #in_defaultActive: boolean | undefined;
   #in_disabled: boolean | undefined;
-  #in_appearance: Appearance | undefined;
+  #in_styleProjection: Appearance | undefined;
   #view: View | undefined;
   #root: HTMLElement | undefined;
   #epoch = 0;
@@ -68,11 +68,11 @@ export class ControlledToggle extends HTMLElement {
     this.#view?.invalidate();
   }
 
-  get appearance(): Appearance | undefined {
-    return this.#in_appearance;
+  get styleProjection(): Appearance | undefined {
+    return this.#in_styleProjection;
   }
-  set appearance(value: Appearance | undefined) {
-    this.#in_appearance = value;
+  set styleProjection(value: Appearance | undefined) {
+    this.#in_styleProjection = value;
     this.#view?.invalidate();
   }
 
@@ -84,7 +84,7 @@ export class ControlledToggle extends HTMLElement {
     active: this.#in_active,
     defaultActive: this.#in_defaultActive ?? false,
     disabled: this.#in_disabled ?? false,
-    appearance: this.#in_appearance,
+    styleProjection: this.#in_styleProjection,
   });
 
   #open(): View {
@@ -144,7 +144,7 @@ export class ControlledToggle extends HTMLElement {
       });
       root.className = 'authoring-toggle';
       root.removeAttribute('style');
-      const style = input.appearance?.(state);
+      const style = input.styleProjection?.(state);
       if (style) Object.assign(root.style, style);
       text.data = state.active ? 'On' : 'Off';
     };

@@ -14,13 +14,12 @@ import {
   viewNodes,
   type CapabilityUse,
   type MaterialSlot,
-  type ProtoTarget,
   type RootView,
   type SvgTag,
   type ValueType,
   type ViewNode,
 } from './ir.ts';
-import { DOM_CONTROLS, TARGET_DESCRIPTIONS } from './target-description.ts';
+import { DOM_CONTROLS } from './target-description.ts';
 
 export type CapabilityInputKind =
   | 'bool'
@@ -178,12 +177,21 @@ const CAPABILITY_ROWS = {
       disabled: 'bool',
       readOnly: 'bool',
       placeholder: 'text',
+      required: 'bool',
+      autoComplete: 'text',
+      minLength: 'number',
       maxLength: 'number',
       name: 'text',
+      inputMode: 'text',
+      enterKeyHint: 'text',
+      rows: 'number',
+      cols: 'number',
+      wrap: 'text',
     },
     modes: ['single', 'multiline'],
     modeOption: 'lineMode',
     callbackKey: 'onEdit',
+    metadata: { reset: 'text' },
   },
   'image-view': {
     category: 'native',
@@ -300,11 +308,6 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityKind, CapabilitySpec
     ])
   ) as Record<CapabilityKind, CapabilitySpec>
 );
-
-export function capabilitySupported(kind: CapabilityKind, target: ProtoTarget): boolean {
-  const { realizations } = TARGET_DESCRIPTIONS[target];
-  return Object.hasOwn(realizations, kind) && realizations[kind].role !== 'unsupported';
-}
 
 /** Portable input presence rules are shared by source recording and direct-IR validation. */
 export function capabilityInputIssue(

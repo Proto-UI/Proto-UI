@@ -9,7 +9,7 @@ export interface PanelProps {
     readonly label?: string;
     readonly size?: number;
     readonly onMade?: (value: string) => void;
-    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 export interface KidProps {
@@ -75,7 +75,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         on: on
     }), [$owner], createElement("span", {
         ref: $bindView,
-        style: readCallback(props.appearance, "Panel.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             bagged: a
         })),
         tabIndex: 0

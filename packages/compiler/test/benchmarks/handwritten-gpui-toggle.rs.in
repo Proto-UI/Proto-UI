@@ -75,7 +75,7 @@ enum ToggleCommand {
 
 pub struct ControlledToggle {
     props: ControlledToggleProps,
-    appearance: Option<Box<dyn Fn(&ControlledToggleProjection, &mut g::StyleRefinement)>>,
+    style_projection: Option<Box<dyn Fn(&ControlledToggleProjection, &mut g::StyleRefinement)>>,
     local_active: bool,
     publishing: bool,
     queue: VecDeque<ToggleCommand>,
@@ -101,7 +101,7 @@ impl ControlledToggle {
         let local_active = props.defaultActive;
         Self {
             props,
-            appearance: None,
+            style_projection: None,
             local_active,
             publishing: false,
             queue: VecDeque::new(),
@@ -109,11 +109,11 @@ impl ControlledToggle {
         }
     }
 
-    pub fn with_appearance(
+    pub fn with_style_projection(
         mut self,
-        appearance: impl Fn(&ControlledToggleProjection, &mut g::StyleRefinement) + 'static,
+        style_projection: impl Fn(&ControlledToggleProjection, &mut g::StyleRefinement) + 'static,
     ) -> Self {
-        self.appearance = Some(Box::new(appearance));
+        self.style_projection = Some(Box::new(style_projection));
         self
     }
 
@@ -226,8 +226,8 @@ impl g::Render for ControlledToggle {
             .aria_label(label.clone())
             .tab_index(0);
         (self.resolve_token)("authoring-toggle", node.style());
-        if let Some(appearance) = &self.appearance {
-            appearance(&self.projection(), node.style());
+        if let Some(style_projection) = &self.style_projection {
+            style_projection(&self.projection(), node.style());
         }
         node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
             view.submit(ToggleCommand::Activate, cx);

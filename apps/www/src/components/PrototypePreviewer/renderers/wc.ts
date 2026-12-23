@@ -26,8 +26,11 @@ import {
   isCompiledPreviewWc,
 } from '../wc-registry';
 import {
+  attachCardDensityBridge,
   attachShadcnStyleScopeBridge,
+  disposeCardDensityBridge,
   disposeShadcnStyleScopeBridge,
+  updateCardDensityBridge,
   updateShadcnStyleScopeBridge,
 } from '../shadcn-style-scope-bridge';
 import {
@@ -49,6 +52,7 @@ const wcSurfaceProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const wcRawProps = new WeakMap<HTMLElement, Record<string, unknown>>();
 const compiledWcIds = new WeakMap<HTMLElement, string>();
 const compiledWcAssociations = new WeakMap<HTMLElement, InstanceAssociations | undefined>();
+const compiledWcPublicInstances = new WeakMap<HTMLElement, DemoPublicInstance>();
 
 export function renderDemoNodeWc(
   node: DemoChild,
@@ -103,6 +107,9 @@ export function renderDemoNodeWc(
     const resolvedAssociations = associations.resolve(node.associations);
     compiledWcIds.set(el, node.prototypeId);
     compiledWcAssociations.set(el, resolvedAssociations);
+    if (node.prototypeId === 'brutalist-card-root') {
+      attachCardDensityBridge(el, 'brutalist-card-density', node.props ?? {});
+    }
     applyCompiledPreviewWcProps(
       el,
       node.prototypeId,
@@ -113,6 +120,8 @@ export function renderDemoNodeWc(
   } else {
     if (node.prototypeId === 'shadcn-style-scope') {
       attachShadcnStyleScopeBridge(el, node.props ?? {});
+    } else if (node.prototypeId === 'shadcn-card-root') {
+      attachCardDensityBridge(el, 'shadcn-card-density-04', node.props ?? {});
     }
     setElementAssociations(el, associations.resolve(node.associations) ?? {});
     setElementProps(el, {
@@ -263,6 +272,7 @@ export async function renderDemoWc(
         const instance = instances[index];
         if (instance) {
           cleanupSteps.push(() => disposeShadcnStyleScopeBridge(instance));
+          cleanupSteps.push(() => disposeCardDensityBridge(instance));
           cleanupSteps.push(() => instance.remove());
         }
       }
@@ -306,7 +316,17 @@ export async function renderDemoWc(
     getPublicInstance(ref) {
       if (!ownsLease(opt, lease)) return;
       const el = refs[ref] as (DemoInstance & HTMLElement) | undefined;
-      if (!el || !wcRawProps.has(el) || typeof el.getExposes !== 'function') return;
+      if (!el || !wcRawProps.has(el)) return;
+      const compiledId = compiledWcIds.get(el);
+      if (compiledId) {
+        let handle = compiledWcPublicInstances.get(el);
+        if (!handle) {
+          handle = { getExposes: () => getCompiledPreviewWcExposes(el, compiledId) };
+          compiledWcPublicInstances.set(el, handle);
+        }
+        return handle;
+      }
+      if (typeof el.getExposes !== 'function') return;
       return el as DemoPublicInstance;
     },
     getExposes(ref) {
@@ -359,6 +379,7 @@ export async function renderDemoWc(
       Object.assign(current, patch);
       const compiledId = compiledWcIds.get(el);
       if (compiledId) {
+        updateCardDensityBridge(el, current);
         applyCompiledPreviewWcProps(
           el,
           compiledId,
@@ -374,6 +395,7 @@ export async function renderDemoWc(
       // a synchronous props watcher before this ownership check.
       setElementProps(el, { ...current, ...(wcSurfaceProps.get(el) ?? {}) });
       updateShadcnStyleScopeBridge(el, current);
+      updateCardDensityBridge(el, current);
       const keys = Object.keys(patch);
       // onX registration is owned by callbacks.patch above. Preserve the full
       // raw snapshot and Props notifications without forcing unrelated Template
@@ -422,6 +444,7 @@ export async function renderDemoWc(
           compiledWcAssociations.delete(element);
           clearCompiledPreviewWcSurface(element);
           disposeShadcnStyleScopeBridge(element);
+          disposeCardDensityBridge(element);
           const index = instances.indexOf(element);
           if (index >= 0) instances.splice(index, 1);
         });
@@ -462,6 +485,9 @@ export async function renderDemoWc(
         const resolvedAssociations = associations.resolve(authored.associations);
         compiledWcIds.set(element, authored.prototypeId);
         compiledWcAssociations.set(element, resolvedAssociations);
+        if (authored.prototypeId === 'brutalist-card-root') {
+          attachCardDensityBridge(element, 'brutalist-card-density', authored.props ?? {});
+        }
         applyCompiledPreviewWcProps(
           element,
           authored.prototypeId,
@@ -472,6 +498,8 @@ export async function renderDemoWc(
       } else {
         if (authored.prototypeId === 'shadcn-style-scope') {
           attachShadcnStyleScopeBridge(element, authored.props ?? {});
+        } else if (authored.prototypeId === 'shadcn-card-root') {
+          attachCardDensityBridge(element, 'shadcn-card-density-04', authored.props ?? {});
         }
         setElementAssociations(element, associations.resolve(authored.associations) ?? {});
         setElementProps(element, { ...(authored.props ?? {}), ...surface });
@@ -605,12 +633,14 @@ export async function renderDemoWc(
       if (compiledId) {
         const resolvedAssociations = associations.resolve(next.associations);
         compiledWcAssociations.set(element, resolvedAssociations);
+        updateCardDensityBridge(element, props);
         applyCompiledPreviewWcProps(element, compiledId, props, surface, resolvedAssociations);
       } else {
         setElementAssociations(element, nextAssociations);
         if (!current()) return record;
         setElementProps(element, { ...props, ...surface });
         updateShadcnStyleScopeBridge(element, props);
+        updateCardDensityBridge(element, props);
         // setChildren is a keyed author-value commit, not a forced render API.
         // Keep delivery, association/style synchronization and descendant patching;
         // omit only this redundant host update intent. Explicit public update/call

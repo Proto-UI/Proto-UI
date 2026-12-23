@@ -22,7 +22,7 @@ function render(options: Options) {
         key={name}
         ref={name === 'outer' ? owner : null}
         wrap={options.wrap}
-        appearance={groupStyle}
+        styleProjection={groupStyle}
       >
         <div id={`${name}-rows`}>
           {rows.map((label) => (
@@ -30,7 +30,7 @@ function render(options: Options) {
               key={label}
               label={label}
               disabled={options.disabled.includes(label)}
-              appearance={choiceStyle}
+              styleProjection={choiceStyle}
             />
           ))}
         </div>
@@ -40,7 +40,7 @@ function render(options: Options) {
         {name === 'outer' &&
           options.portal &&
           createPortal(
-            <Choice label="Z" appearance={choiceStyle} />,
+            <Choice label="Z" styleProjection={choiceStyle} />,
             document.getElementById('portal')!
           )}
         {name === 'outer' && options.nested && group('inner', inner)}

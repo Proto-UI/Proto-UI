@@ -6,6 +6,7 @@
  */
 import {
   capabilityOf,
+  hasSlot,
   viewNodes,
   type CapabilityUse,
   type ComponentBody,
@@ -14,7 +15,15 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
-import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
+import {
+  path,
+  type Bound,
+  type Expr,
+  type Field,
+  type Param,
+  type Stmt,
+  type Type,
+} from '../emit/rust-ast.ts';
 import {
   rBin,
   rBorrow,
@@ -37,9 +46,9 @@ export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name
 export const gpuiCx = rPath('cx');
 export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
 export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
-export const gpuiFnBound = (params: Type[]) => ({
+export const gpuiFnBound = (params: Type[], ret?: Type) => ({
   kind: 'path' as const,
-  path: { segments: [{ name: 'Fn', fn: { params } }] },
+  path: { segments: [{ name: 'Fn', fn: { params, ret } }] },
 });
 
 export const gpuiClosure = (params: string[], body: Expr, move = false): Expr => ({
@@ -189,9 +198,49 @@ export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt
 }
 
 /** Entity struct fields and constructor bindings for GPUI storage and capabilities. */
+/** A closure the embedding application hands to the view. The view owns it until it is released. */
+export interface HostCapture {
+  readonly name: 'style_projection' | 'content';
+  readonly param: string;
+  readonly bounds: readonly Bound[];
+}
+
+export const gpuiCaptures = (body: ComponentBody, appearance: readonly Bound[]): HostCapture[] => [
+  // A slot root draws no element of its own to style.
+  ...(body.view.kind === 'slot'
+    ? []
+    : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
+  ...(hasSlot(body.view)
+    ? [
+        {
+          name: 'content' as const,
+          param: 'content',
+          bounds: [
+            gpuiFnBound(
+              [
+                { kind: 'ref', mut: true, to: rType('g::Window') },
+                { kind: 'ref', mut: true, to: rType('g::App') },
+              ],
+              rType('g::AnyElement')
+            ),
+          ],
+        },
+      ]
+    : []),
+];
+
+export const captureFields = (captures: readonly HostCapture[]): Field[] =>
+  captures.map(({ name, bounds }) => ({
+    name,
+    type: rType('Option', [rType('Box', [{ kind: 'dyn', bounds: [...bounds] }])]),
+  }));
+
+export const captureInits = (captures: readonly HostCapture[]) =>
+  captures.map(({ name }) => ({ name, value: rPath('None') }));
+
 export function gpuiEntityStorage(
   b: RustBody,
-  appearance: Type,
+  captures: readonly HostCapture[],
   caps: GpuiCapabilities
 ): {
   fields: Field[];
@@ -204,7 +253,7 @@ export function gpuiEntityStorage(
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },
-    { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+    ...captureFields(captures),
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...b.observerFields,
     ...(queued
@@ -246,7 +295,7 @@ export function gpuiEntityStorage(
   ];
   const ctorFields: { name: string; value?: Expr }[] = [
     { name: 'props' },
-    { name: 'appearance', value: rPath('None') },
+    ...captureInits(captures),
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
@@ -330,29 +379,35 @@ export function gpuiDisabledFn(
   return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
 }
 
-function applyGpuiTokens(tokens: Expr): Stmt[] {
-  return [
+/** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
+function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
+  const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
       kind: 'for',
       pat: rIdent('t'),
       iter: rMethod(rPath('tokens'), 'iter'),
       body: {
-        stmts: [
-          gpuiStmt(
-            rCall(rField(rPath('self'), 'resolve_token'), [
-              rMethod(rPath('t'), 'as_str'),
-              rMethod(node, 'style'),
-            ])
-          ),
-        ],
+        stmts: [gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]))],
       },
+    }),
+  ];
+  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
+  return [
+    gpuiStmt({
+      kind: 'if',
+      cond: {
+        kind: 'let',
+        pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('r')] },
+        expr: rBorrow(rField(rField(rPath('self'), 'scope'), 'resolve_token')),
+      },
+      then: { stmts: resolve(rPath('r')) },
     }),
   ];
 }
 
 /** Bind the root's accessible state and name; a name comes from the element's own text otherwise. */
-export function applyGpuiAccessible(
+function applyGpuiAccessible(
   b: RustBody,
   root: boolean,
   label: readonly string[],
@@ -451,18 +506,19 @@ export function applyGpuiPreChildCapabilities(
   el: HtmlView,
   root: boolean,
   label: readonly string[],
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  scoped: boolean
 ): Stmt[] {
   const self = rPath('self');
   const lines = applyGpuiAccessible(b, root, label, caps);
-  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e));
+  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped));
   if (root) {
     for (const rule of caps.styleRules) {
       lines.push(
         gpuiStmt({
           kind: 'if',
           cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e) },
+          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped) },
         })
       );
     }
@@ -499,7 +555,7 @@ export function applyGpuiPreChildCapabilities(
         cond: {
           kind: 'let',
           pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-          expr: rBorrow(rField(self, 'appearance')),
+          expr: rBorrow(rField(self, 'style_projection')),
         },
         then: {
           stmts: [

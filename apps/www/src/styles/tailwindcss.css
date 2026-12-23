@@ -7,7 +7,12 @@
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-heading: var(--pui-font-heading, ui-sans-serif, system-ui, sans-serif);
   --radius: var(--pui-radius);
+  --radius-base: var(--pui-radius);
+  --radius-4xl: var(--pui-radius-4xl);
+  --radius-3xl: var(--pui-radius-3xl);
+  --radius-2xl: var(--pui-radius-2xl);
   --radius-xl: var(--pui-radius-xl);
   --radius-lg: var(--pui-radius-lg);
   --radius-md: var(--pui-radius-md);
@@ -28,6 +33,21 @@
   --color-accent-foreground: var(--pui-accent-foreground);
   --color-destructive: var(--pui-destructive);
   --color-destructive-foreground: var(--pui-destructive-foreground);
+  --color-destructive-ink: var(--pui-destructive-ink);
+  --color-main: var(--pui-main);
+  --color-main-foreground: var(--pui-main-foreground);
+  --color-secondary-background: var(--pui-secondary-background);
+  --color-overlay: var(--pui-overlay);
+  --color-canary: var(--pui-canary);
+  --color-canary-foreground: var(--pui-canary-foreground);
+  --color-mint: var(--pui-mint);
+  --color-mint-foreground: var(--pui-mint-foreground);
+  --color-lavender: var(--pui-lavender);
+  --color-lavender-foreground: var(--pui-lavender-foreground);
+  --color-coral: var(--pui-coral);
+  --color-coral-foreground: var(--pui-coral-foreground);
+  --color-sky: var(--pui-sky);
+  --color-sky-foreground: var(--pui-sky-foreground);
   --color-border: var(--pui-border);
   --color-input: var(--pui-input);
   --color-ring: var(--pui-ring);
@@ -52,6 +72,12 @@
   --color-code-number: var(--pui-code-number);
   --color-selection: var(--pui-selection);
   --color-selection-foreground: var(--pui-selection-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+  }
 }
 
 /* Self-hosted unmodified DM Sans; provenance and SIL OFL in assets/font/dm-sans/. */

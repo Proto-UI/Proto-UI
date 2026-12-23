@@ -60,7 +60,6 @@ const usesSuper = (n: ts.Node): boolean =>
       c.kind === ts.SyntaxKind.SuperKeyword ||
       (!(ts.isFunctionLike(c) && !ts.isArrowFunction(c)) && !ts.isClassLike(c) && usesSuper(c))
   );
-const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
 // own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
 // written: the compiler reads data at other times and other counts than the runtime does. An accessor of a trusted
@@ -84,6 +83,8 @@ console = new Proxy({}, { get: () => () => undefined });
 `;
 
 export class SetupRun {
+  /** Wall time, so it only ends a setup that never returns: a loaded machine can hold a valid one for seconds. */
+  static limitMs = 30_000;
   /** Current author call and callee. */
   site?: ts.CallExpression;
   callee?: unknown;
@@ -158,9 +159,7 @@ export class SetupRun {
       __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
       // The code writing a descriptor, not the code calling it: a runtime facade such as `__asHooks` is written by
       // its own module while author code installs a hook.
-      __pui_runtime: this.fn(
-        () => this.site !== undefined && !authoredAccessor(this.site)
-      ),
+      __pui_runtime: this.fn(() => this.site !== undefined && !authoredAccessor(this.site)),
       __pui_e: this.fn(() => {
         this.ended = true;
       }),
@@ -237,7 +236,7 @@ export class SetupRun {
       const result = vm.runInContext(
         '(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()',
         this.ctx,
-        { timeout: LIMIT_MS }
+        { timeout: SetupRun.limitMs }
       );
       returned = true;
       return result;
@@ -252,7 +251,7 @@ export class SetupRun {
           const own = vm.runInContext(
             '__pui_t(__pui_a)',
             Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }),
-            { timeout: LIMIT_MS }
+            { timeout: SetupRun.limitMs }
           ) as object[];
           for (let i = 0; i < own.length; i++) pending.delete(own[i]!);
         }

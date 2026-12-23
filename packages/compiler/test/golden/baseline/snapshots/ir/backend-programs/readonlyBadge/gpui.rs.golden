@@ -45,22 +45,22 @@ mod __pui_generated {
 
     pub struct DeliveryBadge {
         props: DeliveryBadgeProps,
-        appearance: Option<Box<dyn Fn(&DeliveryBadgeProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&DeliveryBadgeProjection, &mut Sty)>>,
     }
 
     impl DeliveryBadge {
         pub fn new(props: DeliveryBadgeProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&DeliveryBadgeProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -104,7 +104,7 @@ mod __pui_generated {
                 self.props.connected,
             ));
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(

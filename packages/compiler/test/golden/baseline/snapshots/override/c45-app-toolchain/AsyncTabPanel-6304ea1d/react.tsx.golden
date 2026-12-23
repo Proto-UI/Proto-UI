@@ -10,7 +10,7 @@ const WORKSPACE_CTXId = Symbol();
 const WORKSPACE_CTX = createNativeContext<Data0, typeof WORKSPACE_CTXId>(WORKSPACE_CTXId, "c45-workspace-context", $contextValue => readData0($contextValue, "Context \"c45-workspace-context\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
 export { WORKSPACE_CTX as WORKSPACE_CTX };
 export interface AsyncTabPanelProps {
-    readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
 type Data0 = {
@@ -214,7 +214,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner], createElement("section", {
-        style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))

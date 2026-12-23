@@ -54,7 +54,7 @@ type globalThis_2View = {
 class globalThis_2 extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_active: boolean | undefined;
@@ -75,19 +75,19 @@ class globalThis_2 extends HTMLElement {
         this.#in_disabled = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        appearance: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "active"))
             this.active = $nextProps["active"] as boolean | undefined;
@@ -107,10 +107,10 @@ class globalThis_2 extends HTMLElement {
             this.#in_disabled = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: globalThisProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -123,7 +123,7 @@ class globalThis_2 extends HTMLElement {
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "globalThis_2.active")),
             defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "globalThis_2.defaultActive"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "globalThis_2.disabled"),
-            appearance: readCallback(this.#in_appearance, "globalThis.appearance")
+            styleProjection: readCallback(this.#in_styleProjection, "globalThis.styleProjection")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "globalThis_2.active");
@@ -177,7 +177,7 @@ class globalThis_2 extends HTMLElement {
             const $renderInputs = $owner.read();
             _root.className = "authoring-toggle";
             _root.removeAttribute("style");
-            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+            Object.assign(_root.style, $renderInputs.styleProjection?.(Object.freeze({
                 active: active($renderInputs.active, localActive),
                 disabled: $renderInputs.disabled
             })));

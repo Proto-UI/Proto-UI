@@ -148,7 +148,7 @@ type BrutalistButtonView = {
 class BrutalistButton extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["disabled", "variant", "color", "size", "wrap", "puiTriggerParent", "preferenceSource", "appearance", "instanceAssociations"]);
+        upgradeProperties(this, ["disabled", "variant", "color", "size", "wrap", "puiTriggerParent", "preferenceSource", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -218,12 +218,12 @@ class BrutalistButton extends HTMLElement {
         this.#in_preferenceSource = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     #in_instanceAssociations: InstanceAssociations | undefined;
@@ -242,7 +242,7 @@ class BrutalistButton extends HTMLElement {
         wrap: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
-        appearance: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
@@ -296,10 +296,10 @@ class BrutalistButton extends HTMLElement {
             this.#in_preferenceSource = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "instanceAssociations"))
@@ -602,7 +602,7 @@ class BrutalistButton extends HTMLElement {
             this.#sync?.();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["group/brutalist-button", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-sans", "font-medium", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-all"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-main", "text-main-foreground"]) : []), ...(when_6($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-main", "text-main-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-mint", "text-mint-foreground"]) : []), ...(when_8($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-mint", "text-mint-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-lavender", "text-lavender-foreground"]) : []), ...(when_10($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-lavender", "text-lavender-foreground", "shadow-none"]) : []), ...(when_11($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-coral", "text-coral-foreground"]) : []), ...(when_12($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-coral", "text-coral-foreground", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-sky", "text-sky-foreground"]) : []), ...(when_14($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-sky", "text-sky-foreground", "shadow-none"]) : []), ...(when_15($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-secondary-background", "text-foreground"]) : []), ...(when_16($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-destructive", "text-destructive-foreground"]) : []), ...(when_17($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-10", "px-4", "text-sm", "whitespace-nowrap"]) : []), ...(when_18($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-10", "h-auto", "px-4", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_19($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-6", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_20($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-6", "h-auto", "px-2.5", "py-0.5", "text-xs", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_21($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-9", "px-3", "text-sm", "whitespace-nowrap"]) : []), ...(when_22($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-9", "h-auto", "px-3", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_23($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-11", "px-8", "text-sm", "whitespace-nowrap"]) : []), ...(when_24($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-11", "h-auto", "px-8", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_25($renderInputs.size) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_26($renderInputs.size) ? Object.freeze(["h-6", "w-6", "whitespace-nowrap"]) : []), ...(when_27($renderInputs.size) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_28($renderInputs.size) ? Object.freeze(["h-11", "aspect-square", "whitespace-nowrap"]) : []), ...(when_29($renderInputs.variant, hovered) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none", "relative", "hit-envelope-translate-1"]) : []), ...(when_30($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-none", "relative", "hit-envelope-translate-1"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BrutalistButton.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,

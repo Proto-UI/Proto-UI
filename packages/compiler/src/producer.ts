@@ -67,8 +67,20 @@ export interface ComponentEntry {
   exportName?: string;
   publicName?: string;
 }
+/** The module-level constant that declares a Context key or anatomy family. The component
+ * records only a shortened file name, which two packages can share. */
+export interface DeclarationSite {
+  fileName: string;
+  name: string;
+}
 export type ComponentProduction = { sourceClosure: ProtoSourceClosure } & (
-  | { status: 'produced'; component: IR.ComponentIR; diagnostics: ProtoDiagnostic[] }
+  | {
+      status: 'produced';
+      component: IR.ComponentIR;
+      /** By the id of a key or family. One made anywhere else has no entry. */
+      declarations: ReadonlyMap<string, DeclarationSite>;
+      diagnostics: ProtoDiagnostic[];
+    }
   | { status: 'unavailable'; component?: undefined; diagnostics: ProtoDiagnostic[] }
 );
 
@@ -272,6 +284,7 @@ type HandleValue =
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
+  | { kind: 'text-reset'; cap: IR.CapabilityUse<'text-control'> }
   | {
       kind: 'sub-cancel';
       subs: { role: string; fn: string }[];
@@ -355,6 +368,7 @@ class ModuleProducer {
   readonly types: IR.DataType[] = [];
   readonly typeKeys = new Map<string, IR.DataRef>();
   readonly keys: IR.ContextKeyIR[] = [];
+  readonly declarations = new Map<string, DeclarationSite>();
   readonly externs: IR.ExternIR[] = [];
   readonly families: IR.AnatomyFamilyIR[] = [];
   readonly components: IR.ComponentBody[] = [];
@@ -392,6 +406,14 @@ class ModuleProducer {
   ownerName(call: ts.CallExpression): ts.Identifier | undefined {
     const cur = unwrapParent(call).parent;
     return cur && ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name) ? cur.name : undefined;
+  }
+
+  /** Remember a key or family that is the value of a module-level constant. */
+  declare(id: string, call: ts.CallExpression): string {
+    const name = this.ownerName(call);
+    if (name && ts.isSourceFile(name.parent.parent.parent.parent))
+      this.declarations.set(id, { fileName: call.getSourceFile().fileName, name: name.text });
+    return id;
   }
 
   exportNameOf(call: ts.CallExpression): string | undefined {
@@ -979,7 +1001,7 @@ class ModuleProducer {
         exportName = this.exportNameOf(call);
       return {
         binding: {
-          id: `ctxk:${this.keys.length}`,
+          id: this.declare(`ctxk:${this.keys.length}`, call),
           name: this.ownerName(call)?.text ?? debugName,
           type: vt,
           source: this.spanOf(call),
@@ -1185,7 +1207,7 @@ class ModuleProducer {
         };
       });
       return {
-        id: `fam:${this.families.length}`,
+        id: this.declare(`fam:${this.families.length}`, call),
         debugName,
         roles,
         ...(relationsV !== undefined ? { relations } : {}),
@@ -1239,11 +1261,13 @@ class ModuleProducer {
         type:
           value.kind === 'numbers'
             ? this.internNumberList(this.spanOf(this.entryFile))
-            : value.kind !== 'text'
-              ? value.kind
-              : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
-                ? expected
-                : 'text',
+            : value.kind === 'texts'
+              ? this.internTextList(this.spanOf(this.entryFile))
+              : value.kind !== 'text'
+                ? value.kind
+                : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
+                  ? expected
+                  : 'text',
       }
     );
   }
@@ -3963,12 +3987,12 @@ class ModuleProducer {
             this.at(pv, 'options', at),
             `Prop ${name} requires enum options only for the enum type.`
           );
-        if (optional && (pt === 'enum' || pt === 'string-list' || d !== undefined))
+        if (optional && (pt === 'enum' || d !== undefined))
           rejectSource(
             'PUI_PROP_SCHEMA',
             'props',
             at,
-            `Optional prop ${name} must be a scalar or number-list with no default.`
+            `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
           );
         let constraints: NumberConstraints | NumberListConstraints | undefined;
         if (rawConstraints !== undefined) {
@@ -4026,20 +4050,24 @@ class ModuleProducer {
               `Prop ${name}.empty cannot be combined with optional.`
             );
           }
-          if (pt === 'string-list') {
-            rejectSource(
-              'PUI_PROP_SCHEMA',
-              'props',
-              eAt,
-              `Prop ${name}.empty is not supported on string-list props.`
-            );
-          }
           if (d === undefined) {
             rejectSource(
               'PUI_PROP_SCHEMA',
               'props',
               eAt,
               `Prop ${name} with empty: 'fallback' requires a default.`
+            );
+          }
+          if (
+            pt === 'string-list' &&
+            (!Array.isArray(d) ||
+              d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
+          ) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              this.at(pv, 'default', at),
+              `Prop ${name} with empty: 'fallback' requires a string list default.`
             );
           }
           if (pt === 'number' && (typeof d !== 'number' || !Number.isFinite(d))) {
@@ -4085,11 +4113,30 @@ class ModuleProducer {
         const options = pt === 'enum' ? o : undefined;
         if (optional)
           vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
+        if (
+          pt === 'string-list' &&
+          d !== undefined &&
+          (!Array.isArray(d) ||
+            d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
+        ) {
+          rejectSource(
+            'PUI_PROP_SCHEMA',
+            'props',
+            this.at(pv, 'default', at),
+            `Prop ${name} default must be a string list.`
+          );
+        }
         const defVal =
           d === undefined
             ? undefined
-            : (literal(d) ??
-              fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`));
+            : pt === 'string-list'
+              ? ({ kind: 'texts', values: [...(d as readonly string[])] } as IR.LiteralValue)
+              : (literal(d) ??
+                fail(
+                  'producer/props',
+                  at,
+                  `The compiler cannot carry the default of prop ${name}.`
+                ));
         const id = `prop:${name}`;
         comp.props.push({
           id,
@@ -4175,7 +4222,10 @@ class ModuleProducer {
       else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
       else if (
         method === 'method' &&
-        (x.kind === 'focus-cmd' || x.kind === 'blur-cmd' || x.kind === 'picker-reset')
+        (x.kind === 'focus-cmd' ||
+          x.kind === 'blur-cmd' ||
+          x.kind === 'picker-reset' ||
+          x.kind === 'text-reset')
       ) {
         const m = (x.cap.meta ??= {}) as {
             command?: string;
@@ -4459,9 +4509,23 @@ class ModuleProducer {
     }
     if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method)) {
       const cap = this.lowerCap(comp, NATIVE_CAPS[method]!, site, a[0]);
+      if (
+        cap.kind === 'text-control' &&
+        cap.mode === 'single' &&
+        cap.inputs.some((inp) => inp.name === 'rows' || inp.name === 'cols' || inp.name === 'wrap')
+      ) {
+        rejectSource(
+          'PUI_TEXT_CONTROL_OPTIONS',
+          'native',
+          site,
+          'native.textControl rows, cols, and wrap require lineMode "multiline".'
+        );
+      }
       return cap.kind === 'file-picker'
         ? this.run.obj({ reset: this.handle({ kind: 'picker-reset', cap }) })
-        : undefined;
+        : cap.kind === 'text-control'
+          ? this.run.obj({ resetValue: this.handle({ kind: 'text-reset', cap }) })
+          : undefined;
     }
     if (ns === 'anatomy' && (method === 'claim' || method === 'subscribeParts')) {
       const fam = this.familyOf(a[0], site.arguments[0] ?? site);
@@ -4671,9 +4735,11 @@ class ModuleProducer {
               t ??
               (value?.kind === 'numbers'
                 ? this.internNumberList(this.spanOf(v.node))
-                : value?.kind === 'text'
-                  ? 'text'
-                  : value?.kind);
+                : value?.kind === 'texts'
+                  ? this.internTextList(this.spanOf(v.node))
+                  : value?.kind === 'text'
+                    ? 'text'
+                    : value?.kind);
           if (!type)
             fail('producer/options', v.node, 'The compiler cannot infer this option value.');
           return this.readOf(comp, n, this.asHandle(v.value), type, v.node);
@@ -5275,7 +5341,13 @@ export function produceComponentIR(
         ],
       };
     }
-    return { status: 'produced', sourceClosure, component, diagnostics: [] };
+    return {
+      status: 'produced',
+      sourceClosure,
+      component,
+      declarations: prod.declarations,
+      diagnostics: [],
+    };
   } catch (error) {
     if (error instanceof ProducerIssue) {
       return {

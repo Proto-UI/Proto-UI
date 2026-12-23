@@ -8,7 +8,7 @@ export interface CustomEventProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: CustomEventProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CustomEventProjection) => CSSProperties;
     readonly ref?: Ref<CustomEventHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const CustomEvent = forwardRef<CustomEventHandle, CustomEventProps>((props, ref)
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "CustomEvent.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "CustomEvent.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "CustomEvent.onActiveChange"),
-        appearance: readCallback(props.appearance, "CustomEvent.appearance")
+        styleProjection: readCallback(props.styleProjection, "CustomEvent.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "CustomEvent.active");
@@ -82,7 +82,7 @@ const CustomEvent = forwardRef<CustomEventHandle, CustomEventProps>((props, ref)
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

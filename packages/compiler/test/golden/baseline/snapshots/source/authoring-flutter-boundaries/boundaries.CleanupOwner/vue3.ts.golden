@@ -11,7 +11,7 @@ export interface CleanupOwnerHandle extends CleanupOwnerProjection {
 const CleanupOwner = defineComponent({
     name: "CleanupOwner",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CleanupOwnerProjection) => CSSProperties>,
             default: undefined
         }
@@ -70,7 +70,7 @@ const CleanupOwner = defineComponent({
         });
         return () => h("span", {
             ref: $bindView,
-            style: readCallback(_props.appearance, "CleanupOwner.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
                 value: value.value
             }))
         }, ["cleanup"]);

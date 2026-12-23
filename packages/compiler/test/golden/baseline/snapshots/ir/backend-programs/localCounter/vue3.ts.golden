@@ -14,7 +14,7 @@ const LocalCounter = defineComponent({
             type: Number as unknown as PropType<number>,
             default: 0
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: LocalCounterProjection) => CSSProperties>,
             default: undefined
         }
@@ -44,7 +44,7 @@ const LocalCounter = defineComponent({
         return () => (() => {
             const $renderInputs = $owner.read();
             return h("span", {
-                style: readCallback(props.appearance, "LocalCounter.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                     count: count.value
                 }))
             }, []);

@@ -144,7 +144,9 @@ export function createAccessiblePartRelations() {
       for (const fact of matching) {
         let tokens: string[] = [];
         if (fact.kind === 'id') {
-          if (fact.targetId) tokens = [fact.targetId];
+          if (fact.targetId) {
+            tokens = fact.targetId.split(/\s+/).filter((token) => token.length > 0);
+          }
         } else if (fact.targetKey) {
           const domain = domainsByFamily.get(fact.family);
           const owners = domain

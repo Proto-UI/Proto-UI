@@ -27,7 +27,7 @@ const readStateNamesOwner = (vm: object) => (vm as {
 const StateNames = Vue.extend({
     name: "StateNames",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: StateNamesProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -74,7 +74,7 @@ const StateNames = Vue.extend({
         Object.defineProperty($vm, StateNamesKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "StateNames.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "StateNames.styleProjection")?.(Object.freeze({
                         left: stateCell.value["st_value:1"],
                         right: stateCell.value["st_value:3"]
                     }))

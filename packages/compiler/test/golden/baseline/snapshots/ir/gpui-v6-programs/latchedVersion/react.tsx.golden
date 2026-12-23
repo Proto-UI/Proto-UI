@@ -4,7 +4,7 @@ import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface LatchedVersionProps {
     readonly initial?: number;
-    readonly appearance?: (projection: LatchedVersionProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LatchedVersionProjection) => CSSProperties;
     readonly ref?: Ref<LatchedVersionHandle>;
 }
 export interface LatchedVersionProjection {
@@ -43,7 +43,7 @@ const LatchedVersion = forwardRef<LatchedVersionHandle, LatchedVersionProps>((pr
         },
         verify: verify
     }), [$owner], createElement("span", {
-        style: readCallback(props.appearance, "LatchedVersion.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "LatchedVersion.styleProjection")?.(Object.freeze({
             count: count
         }))
     }));

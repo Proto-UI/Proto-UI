@@ -116,7 +116,8 @@ function reservedInput(
   { reservedProps }: BodyAnalysis
 ) {
   return (
-    (name === 'appearance' && projections.length > 0) || reservedProps.some((prop) => prop === name)
+    (name === 'styleProjection' && projections.length > 0) ||
+    reservedProps.some((prop) => prop === name)
   );
 }
 export function validateReactProps(

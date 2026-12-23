@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -77,12 +77,6 @@ type Data2 = {
     readonly orientation: string;
     readonly value: string;
 };
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ activationMode: readText(ownMember(o, "activationMode", $o), $o + ".activationMode"), activeValue: readText(ownMember(o, "activeValue", $o), $o + ".activeValue"), controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), orientation: readText(ownMember(o, "orientation", $o), $o + ".orientation"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
-}
 function init_value(value_3: Data0, defaultValue_2: string): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : defaultValue_2;
@@ -127,7 +121,7 @@ type BaseTabsRootView = {
 class BaseTabsRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "orientation", "activationMode", "appearance"]);
+        upgradeProperties(this, ["value", "defaultValue", "orientation", "activationMode", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_value: string | undefined;
@@ -160,12 +154,12 @@ class BaseTabsRoot extends HTMLElement {
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_appearance: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -173,7 +167,7 @@ class BaseTabsRoot extends HTMLElement {
         defaultValue: string | undefined;
         orientation: ("horizontal" | "vertical") | undefined;
         activationMode: ("automatic" | "manual") | undefined;
-        appearance: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -206,10 +200,10 @@ class BaseTabsRoot extends HTMLElement {
             this.#provider0.publish();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -491,7 +485,7 @@ class BaseTabsRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseTabsRoot.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
                 orientation: $renderInputs.orientation,

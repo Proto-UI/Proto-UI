@@ -10,7 +10,7 @@ export interface PairHandle extends PairProjection {
 const Pair = defineComponent({
     name: "Pair",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PairProjection) => CSSProperties>,
             default: undefined
         }
@@ -33,7 +33,7 @@ const Pair = defineComponent({
             }
         });
         return () => h("div", {
-            style: readCallback(_props.appearance, "Pair.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Pair.styleProjection")?.(Object.freeze({
                 left: left_2,
                 right: right_2
             }))

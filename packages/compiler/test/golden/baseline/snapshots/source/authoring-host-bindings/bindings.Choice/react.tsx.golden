@@ -7,7 +7,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEf
 export interface ChoiceProps {
     readonly label?: string;
     readonly disabled?: boolean;
-    readonly appearance?: (projection: ChoiceProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ChoiceProjection) => CSSProperties;
     readonly ref?: Ref<ChoiceHandle>;
 }
 export interface ChoiceProjection {
@@ -73,7 +73,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props, ref) => {
         }
     }), [$owner], createElement("div", {
         ref: $bindView,
-        style: readCallback(props.appearance, "Choice.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Choice.styleProjection")?.(Object.freeze({
             checked: checked,
             mounts: mounts
         })),

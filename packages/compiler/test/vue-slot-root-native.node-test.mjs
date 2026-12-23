@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'vue-slot-root-native.proto.ts', start: 0, end: 1 };
@@ -197,22 +197,7 @@ function connectedSlotProgram() {
   };
 }
 
-function load(sourceText, Vue, modules = {}) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (name === 'vue' ? Vue : Object.hasOwn(modules, name) ? modules[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
+const load = (text, Vue, modules) => loadGenerated(text, { ...modules, vue: Vue });
 
 function mountEpochVue3(Vue, window, Component, events, errors) {
   const host = window.document.createElement('main');
@@ -521,7 +506,7 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
           t.after(() => badHost.remove());
           if (target === 'vue3') {
             const badApp = Vue.createApp({
-              render: () => Vue.h(SlotController, { selection: 'A', appearance: 123 }),
+              render: () => Vue.h(SlotController, { selection: 'A', styleProjection: 123 }),
             });
             badApp.config.errorHandler = (error) => badErrors.push(error);
             try {
@@ -538,7 +523,8 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
             let badVm;
             try {
               badVm = new Vue({
-                render: (h) => h(SlotController, { props: { selection: 'A', appearance: 123 } }),
+                render: (h) =>
+                  h(SlotController, { props: { selection: 'A', styleProjection: 123 } }),
               }).$mount(badPoint);
             } catch (error) {
               badErrors.push(error);
@@ -549,7 +535,7 @@ test('Vue 3 and Vue 2 lower owned slot-root components natively', async (t) => {
           }
           assert.equal(badErrors.length, 1, target);
           assert.equal(badErrors[0].code, 'invalid-host-value', target);
-          assert.equal(badErrors[0].origin, 'SlotController.appearance', target);
+          assert.equal(badErrors[0].origin, 'SlotController.styleProjection', target);
         }
       );
 
