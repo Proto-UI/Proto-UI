@@ -32,8 +32,15 @@ impl FocusEvents {
             }
         };
         let (gain, lose) = (report.clone(), report.clone());
-        let gained = cx.on_focus(handle, window, move |view, window, cx| gain(view, true, window, cx));
-        let lost = cx.on_blur(handle, window, move |view, window, cx| lose(view, false, window, cx));
+        // GPUI calls these while it still draws, when a change cannot ask for the next frame.
+        let gained = cx.on_focus(handle, window, move |_, window, cx| {
+            let gain = gain.clone();
+            cx.defer_in(window, move |view, window, cx| gain(view, true, window, cx));
+        });
+        let lost = cx.on_blur(handle, window, move |_, window, cx| {
+            let lose = lose.clone();
+            cx.defer_in(window, move |view, window, cx| lose(view, false, window, cx));
+        });
         let (view, focus) = (cx.weak_entity(), handle.clone());
         let typed = cx.intercept_keystrokes(move |_, window, app| {
             let here = window.window_handle() == shown_in && focus.is_focused(window);

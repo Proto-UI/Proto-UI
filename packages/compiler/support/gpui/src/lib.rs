@@ -193,8 +193,12 @@ pub mod context {
 }
 
 // GPUI has no builder for these AccessKit properties, so each wraps the element and adds its own.
+/// Marks a control unavailable. It also forgets the press that it holds.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
-    let el = input_boundary::disabled_press(el, disabled);
+    accessible_disabled(input_boundary::disabled_press(el, disabled), disabled)
+}
+/// Marks the element's accessibility node disabled.
+pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
     flag(el, disabled, ak::Node::set_disabled)
 }
 /// Marks the element's accessibility node busy.

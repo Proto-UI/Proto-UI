@@ -1,0 +1,143 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const TONE = Symbol("tone");
+export { TONE as TONE };
+type Data0 = "warm";
+type Data1 = {
+    readonly tone: Data0;
+};
+type Data2 = {};
+type Data3 = {
+    readonly kind: "flat";
+    readonly tone: Data0;
+} | {
+    readonly kind: "none";
+};
+function init_paint(): Data3 {
+    return Object.freeze({ kind: "none" as const });
+}
+function warm(tone_2: Data0): boolean {
+    return tone_2 === "warm";
+}
+export interface TonePickerProjection {
+    readonly tone: Data0;
+    readonly paint: Data3;
+    readonly label: string;
+    readonly warm: boolean;
+    readonly fixed: Data0;
+}
+export interface TonePickerHandle extends TonePickerProjection {
+    pick(next: Data0): ActionDispatch<string>;
+}
+const TonePickerKey = Symbol();
+const readTonePickerOwner = (vm: object) => (vm as {
+    [TonePickerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: TonePickerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[TonePickerKey];
+const TonePicker = Vue.extend({
+    name: "TonePicker",
+    props: {
+        styleProjection: {
+            type: null as unknown as PropType<(projection: TonePickerProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const tone: Data0 = "warm";
+        const paint: Data3 = init_paint();
+        const label: string = tone;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_tone:1": tone, "st_paint:3": paint, "st_label:5": label }) as {
+                readonly "st_tone:1": Data0;
+                readonly "st_paint:3": Data3;
+                readonly "st_label:5": string;
+            }
+        });
+        function pick(next: Data0): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            next = readEnum(next, ["warm"], "TonePicker.pick.next");
+            return dispatchAction($owner, (): ActionResult<string> => {
+                let tone_2: Data0 = stateCell.value["st_tone:1"];
+                let paint_2: Data3 = stateCell.value["st_paint:3"];
+                let label_2: string = stateCell.value["st_label:5"];
+                tone_2 = next;
+                paint_2 = Object.freeze({ kind: "flat" as const, tone: next });
+                label_2 = "very " + next;
+                const operand = next;
+                const operand_2 = next;
+                stateCell.value = Object.freeze({ "st_tone:1": tone_2, "st_paint:3": paint_2, "st_label:5": label_2 });
+                return actionValue(sendSignals($owner, () => {
+                    $vm.$emit("picked", operand);
+                }), operand_2);
+            });
+        }
+        Object.defineProperty($vm, TonePickerKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    style: readCallback($vm.styleProjection, "TonePicker.styleProjection")?.(Object.freeze({
+                        tone: stateCell.value["st_tone:1"],
+                        paint: stateCell.value["st_paint:3"],
+                        label: stateCell.value["st_label:5"],
+                        warm: warm(stateCell.value["st_tone:1"]),
+                        fixed: "warm"
+                    }))
+                }, [stateCell.value["st_tone:1"], ...$vm.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [TONE]: () => stateCell.value["st_tone:1"]
+                    };
+                },
+                handle: Object.freeze({
+                    get tone(): Data0 {
+                        $owner.read();
+                        return stateCell.value["st_tone:1"];
+                    },
+                    get paint(): Data3 {
+                        $owner.read();
+                        return stateCell.value["st_paint:3"];
+                    },
+                    get label(): string {
+                        $owner.read();
+                        return stateCell.value["st_label:5"];
+                    },
+                    get warm(): boolean {
+                        $owner.read();
+                        return warm(stateCell.value["st_tone:1"]);
+                    },
+                    get fixed(): Data0 {
+                        $owner.read();
+                        return "warm";
+                    },
+                    pick: pick
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readTonePickerOwner(this).render(h);
+    },
+    computed: {
+        handle(): TonePickerHandle {
+            return readTonePickerOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readTonePickerOwner(this).provide();
+    },
+    beforeDestroy() {
+        readTonePickerOwner(this).beforeDestroy();
+    }
+});
+export { TonePicker };
