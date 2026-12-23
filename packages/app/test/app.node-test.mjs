@@ -340,13 +340,24 @@ export default definePrototype({ name: '${name}', setup(def) { ${body} } });
     'level-owner',
     `def.context.provide(LEVEL, () => ({ label: 'one' })); return view => view.el('div', {}, [view.slot()]);`
   );
-  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+  const sources = {
     'src/level.ts': `import { createContextKey } from '@proto.ui/core/authoring';
 export const LEVEL = createContextKey<{ label: string }>('level');
 `,
     'src/owner.proto.ts': owner,
     'src/reader.proto.ts': reader,
-  });
+  };
+  const rust = createProject(t, `{ target: 'gpui' }`, sources);
+  assert.ok((await build(await loadProject(rust.root))).ok);
+  const module = readdirSync(rust.at('src/generated')).find((file) => /^LEVEL_\w+\.rs$/.test(file));
+  assert.ok(module, 'a crate can declare the file as a module');
+  for (const output of ['Owner.rs', 'Reader.rs'])
+    assert.ok(
+      rust.read(`src/generated/${output}`).includes(`super::${path.parse(module).name}::Key`),
+      output
+    );
+
+  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, sources);
   const project = await loadProject(root);
   const first = await build(project);
   assert.ok(first.ok, JSON.stringify(first.units));

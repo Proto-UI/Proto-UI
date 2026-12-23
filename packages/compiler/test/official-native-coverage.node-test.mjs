@@ -53,11 +53,15 @@ const targets = {
     emit: emitGpui,
     compiles: gpui,
   },
-  // A root that looks up its parts needs the family as a module they all name.
-  'gpui with shared families': {
+  // As in the project build: every Context key and family is a module that its users name.
+  'gpui with shared modules': {
     emit: (component) =>
       emitGpui(component, {
-        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+        shared: new Map(
+          [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
+            ({ id }, index) => [id, `super::shared_${index}`]
+          )
+        ),
       }),
     compiles: [
       ...gpui,

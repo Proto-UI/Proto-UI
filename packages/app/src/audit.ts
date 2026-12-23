@@ -89,7 +89,7 @@ export async function auditUnit(
         {
           name: 'shared-declarations',
           setup({ onResolve, onLoad }) {
-            const texts = new Map(shared.map(({ name, text }) => [`./${name}`, text]));
+            const texts = new Map(shared.map(({ specifier, text }) => [specifier, text]));
             onResolve({ filter: /^\.\// }, ({ path: specifier }) =>
               texts.has(specifier) ? { path: specifier, namespace: 'shared' } : undefined
             );

@@ -11,7 +11,7 @@ export interface TargetEmitOptions {
   readonly minimumReact?: string | undefined;
   /** Trusted host type mode, forwarded only to TypeScript targets. */
   readonly trustedHostTypes: boolean;
-  /** Module specifiers for shared Context keys and anatomy families, forwarded to TypeScript targets. */
+  /** Where the module of each shared Context key and anatomy family is, by the declaration's id. */
   readonly shared?: SharedModules;
 }
 
@@ -22,10 +22,20 @@ export interface TargetErrorDescriptor {
   readonly message: string;
 }
 
+/** A declaration module beside the components that share it. */
+export interface DeclarationModule {
+  /** File name without extension. */
+  readonly name: string;
+  /** What a component names the module by. */
+  readonly specifier: string;
+}
+
 interface TargetEmitBinding {
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
   /** Loads the target's declaration-module printer, when the target prints declaration modules. */
   readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
+  /** Names a declaration module that is written beside its users. By default `./<name>`. */
+  readonly declarationModule?: (name: string) => DeclarationModule;
   /** Descriptor for an external generator executable missing at launch (`ENOENT`). */
   readonly missingGenerator?: TargetErrorDescriptor;
 }
@@ -46,10 +56,17 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
   },
   gpui: {
-    emit: async (component, { bindings }) =>
+    emit: async (component, { bindings, shared }) =>
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
+        shared,
       }),
+    loadDeclaration: async () => (await import('./targets/gpui.ts')).emitGpuiDeclaration,
+    // The crate declares each file as a module of its own name, all below one parent.
+    declarationModule: (name) => {
+      const module = name.replace(/[^A-Za-z0-9_]/g, '_');
+      return { name: module, specifier: `super::${module}` };
+    },
     missingGenerator: Object.freeze({
       code: 'generator',
       category: 'host-unavailable',
@@ -107,6 +124,11 @@ export async function loadTargetDeclarationEmitter(
   target: ProtoTarget
 ): Promise<((component: ComponentIR, id: string) => string) | undefined> {
   return TARGET_EMIT_BINDINGS[target].loadDeclaration?.();
+}
+
+/** The file and specifier of the declaration module `name`, spelled for `target`. */
+export function targetDeclarationModule(target: ProtoTarget, name: string): DeclarationModule {
+  return TARGET_EMIT_BINDINGS[target].declarationModule?.(name) ?? { name, specifier: `./${name}` };
 }
 
 /** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */

@@ -17,6 +17,7 @@ import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
 import {
   emitTargetComponent,
   loadTargetDeclarationEmitter,
+  targetDeclarationModule,
   targetErrorDescriptor,
 } from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
@@ -81,6 +82,8 @@ export interface SharedModule {
   /** File name without extension. Two packages can use one constant name, and two targets
    * can write one directory, so it ends in a hash of the source path and target. */
   name: string;
+  /** What the target's units name the module by. */
+  specifier: string;
   text: string;
 }
 
@@ -110,7 +113,7 @@ async function sharedModules(
     modules.set(id, {
       source,
       exportName: name,
-      name: `${name}-${hash}`,
+      ...targetDeclarationModule(target, `${name}-${hash}`),
       text: emit(component, id),
     });
   }
@@ -200,7 +203,7 @@ export async function compileUnit(
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
-      shared: new Map([...shared].map(([id, { name }]) => [id, `./${name}`])),
+      shared: new Map([...shared].map(([id, { specifier }]) => [id, specifier])),
     });
     const boundExterns =
       audit && component.externs.length

@@ -30,11 +30,11 @@ export function authoredSource(fileName, publicName, exportName = 'default') {
   return compileSource(new URL(fileName, examples), publicName, exportName);
 }
 
-export function authoredContextSource() {
+export function authoredContextSource(publicName = 'LevelOwner', exportName = 'default') {
   return compileSource(
     new URL('./authoring-context/owner.proto.ts.txt', import.meta.url),
-    'LevelOwner',
-    'default'
+    publicName,
+    exportName
   );
 }
 

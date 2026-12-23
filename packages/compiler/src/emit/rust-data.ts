@@ -46,6 +46,13 @@ const derive = (...names: string[]) => [
   { meta: { path: path('derive'), args: names.map((name) => ({ path: path(name) })) } },
 ];
 
+/** Where a shared module declares a data type: `SharedData<index>` below `module`. */
+export interface SharedData {
+  readonly module: string;
+  readonly index: number;
+}
+export const SHARED_ROOT = 'Shared';
+
 /** Data and scalar types of one unit, named after its root body. */
 export class RustTypes {
   readonly names: readonly string[];
@@ -55,13 +62,20 @@ export class RustTypes {
   readonly reachedExterns: readonly number[];
   /** Path of the part type an anatomy role has in this module. */
   readonly partType?: (family: string, role: string) => string;
+  /** Data types that shared modules declare, by index. */
+  readonly #imported: ReadonlyMap<number, SharedData>;
+  /** Other modules import these declarations. */
+  readonly #exported: boolean;
   constructor(
     ir: ComponentIR,
     root: string,
     reachedExterns: readonly number[] = [],
-    partType?: (family: string, role: string) => string
+    partType?: (family: string, role: string) => string,
+    { imported, exported }: { imported?: ReadonlyMap<number, SharedData>; exported?: boolean } = {}
   ) {
     this.partType = partType;
+    this.#imported = imported ?? new Map();
+    this.#exported = exported ?? false;
     this.ir = ir;
     this.reachedExterns = reachedExterns;
     const stem = rawStem(root);
@@ -126,6 +140,19 @@ export class RustTypes {
       r = rPath('r');
     this.ir.types.forEach((dt, i) => {
       const name = this.names[i]!;
+      const from = this.#imported.get(i);
+      if (from) {
+        const use = (item: string, alias: string): Item => ({
+          kind: 'use',
+          vis: 'pub',
+          tree: { path: [...from.module.split('::'), item], alias },
+        });
+        out.push(
+          use(`${SHARED_ROOT}Data${from.index}`, name),
+          use(`__pui_changed_${from.index}`, `__pui_changed_${i}`)
+        );
+        return;
+      }
       let changed: Expr = rBool(false);
       if (dt.kind === 'part' || dt.kind === 'parts') return;
       if (dt.kind === 'text-list') {
@@ -182,7 +209,16 @@ export class RustTypes {
           vis: 'pub',
           attrs: derive('Clone', 'Copy', 'Debug', 'Default', 'PartialEq', 'Eq'),
           name,
-          fields: { kind: 'named', fields: [{ name: '_p', type: { kind: 'tuple', items: [] } }] },
+          fields: {
+            kind: 'named',
+            fields: [
+              {
+                ...(this.#exported ? { vis: 'pub' } : {}),
+                name: '_p',
+                type: { kind: 'tuple', items: [] },
+              },
+            ],
+          },
         });
         out.push({
           kind: 'impl',
@@ -322,6 +358,7 @@ export class RustTypes {
       }
       out.push({
         kind: 'fn',
+        ...(this.#exported ? { vis: 'pub' } : {}),
         name: `__pui_changed_${i}`,
         params: [
           { kind: 'param', pat: rIdent('l'), type: rRef(rType(name)) },

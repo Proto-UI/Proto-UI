@@ -13,61 +13,67 @@ import {
 } from './gpui-bindings.ts';
 
 const self = rPath('self');
-const domains = rType('an::Domains');
-const anatomyOf = (scope: Expr) => rField(scope, 'anatomy');
+const sharedType = rType('pc::Shared');
+const sharedOf = (scope: Expr) => rField(scope, 'shared');
 const nearest = (scope: Expr, role: RustPartRole): Expr => ({
   kind: 'method',
-  on: anatomyOf(scope),
+  on: sharedOf(scope),
   name: 'get',
   args: [],
-  generics: [rType(role.part)],
+  generics: [rType('an::Parts', [rType(role.part)])],
 });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
 
-/** The roles in reach, carried by the scope of a module that registers parts. */
-export function anatomyScope(mod: RustModule) {
-  const used = mod.partRoles.length > 0;
-  const empty = rCall('an::Domains::default');
-  const methods: Item[] = mod.partRoles.some((role) => role.shared)
-    ? [
-        {
-          kind: 'fn',
-          vis: 'pub',
-          name: 'anatomy',
-          params: [{ kind: 'self', ref: true }],
-          ret: rBorrowed(domains),
-          body: { stmts: [], tail: rBorrow(anatomyOf(self)) },
-        },
-        {
-          kind: 'fn',
-          vis: 'pub',
-          name: 'with_anatomy',
-          params: [
-            { kind: 'self', mut: true },
-            { kind: 'param', pat: rIdent('anatomy'), type: rBorrowed(domains) },
-          ],
-          ret: rType('Self'),
-          body: {
-            stmts: [assign(anatomyOf(self), rMethod(rPath('anatomy'), 'clone'))],
-            tail: self,
+/** What a scope shares with other modules: the parts in reach, and providers of shared keys. */
+export function sharedScope(mod: RustModule) {
+  const keys = [...mod.shared.keys.keys()];
+  const used = keys.length > 0 || mod.partRoles.length > 0;
+  const empty = rCall('pc::Shared::default');
+  const other = rPath('shared');
+  const methods: Item[] =
+    keys.length || mod.partRoles.some((role) => role.shared)
+      ? [
+          {
+            kind: 'fn',
+            vis: 'pub',
+            name: 'shared',
+            params: [{ kind: 'self', ref: true }],
+            ret: rBorrowed(sharedType),
+            body: { stmts: [], tail: rBorrow(sharedOf(self)) },
           },
-        },
-      ]
-    : [];
+          {
+            kind: 'fn',
+            vis: 'pub',
+            name: 'with_shared',
+            params: [
+              { kind: 'self', mut: true },
+              { kind: 'param', pat: rIdent('shared'), type: rBorrowed(sharedType) },
+            ],
+            ret: rType('Self'),
+            body: {
+              stmts: [
+                ...keys.map((k) => assign(rField(self, `provider_${k}`), rMethod(other, 'get'))),
+                assign(sharedOf(self), rMethod(other, 'clone')),
+              ],
+              tail: self,
+            },
+          },
+        ]
+      : [];
   return {
-    fields: used ? [{ name: 'anatomy', type: domains }] : [],
-    inits: used ? [{ name: 'anatomy', value: empty }] : [],
+    fields: used ? [{ name: 'shared', type: sharedType }] : [],
+    inits: used ? [{ name: 'shared', value: empty }] : [],
     same: used
       ? [
           {
             kind: 'binary' as const,
             op: '==' as const,
-            left: anatomyOf(self),
-            right: anatomyOf(rPath('o')),
+            left: sharedOf(self),
+            right: sharedOf(rPath('o')),
           },
         ]
       : [],
-    withdraw: used ? [assign(anatomyOf(self), empty)] : [],
+    withdraw: used ? [assign(sharedOf(self), empty)] : [],
     methods,
   };
 }
@@ -226,19 +232,26 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           ]
     ),
     release: watches.map((_, i) => assign(rField(self, `watch_${i}`), rPath('None'))),
-    childScope: mod.partRoles.length
-      ? [
-          {
-            name: 'anatomy',
-            value: owns.reduce<Expr>(
-              (scope, { slot }) => rMethod(scope, 'with', [rBorrow(rField(self, slot))]),
-              owns.length
-                ? anatomyOf(rField(self, 'scope'))
-                : rMethod(anatomyOf(rField(self, 'scope')), 'clone')
-            ),
-          },
-        ]
-      : [],
+    childScope:
+      mod.partRoles.length || mod.shared.keys.size
+        ? [
+            {
+              name: 'shared',
+              value: b.provides
+                .filter(({ key }) => mod.shared.keys.has(key))
+                .reduce<Expr>(
+                  (scope, { key }) =>
+                    rMethod(scope, 'with_some', [rBorrow(rField(self, `provider_${key}`))]),
+                  owns.reduce<Expr>(
+                    (scope, { slot }) => rMethod(scope, 'with', [rBorrow(rField(self, slot))]),
+                    owns.length
+                      ? sharedOf(rField(self, 'scope'))
+                      : rMethod(sharedOf(rField(self, 'scope')), 'clone')
+                  )
+                ),
+            },
+          ]
+        : [],
     publish: joins.flatMap((join): Stmt[] =>
       join.states.length
         ? [

@@ -324,7 +324,7 @@ macro_rules! ordered_parts {
 }
 
 ordered_parts!(separate_modules, list_part, row_part, |scope| {
-    row::ContextScope::default().with_anatomy(scope.anatomy())
+    row::ContextScope::default().with_shared(scope.shared())
 });
 ordered_parts!(one_module, rows, rows, Clone::clone);
 

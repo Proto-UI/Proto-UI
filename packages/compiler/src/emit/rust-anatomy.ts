@@ -61,18 +61,6 @@ const partName = (family: AnatomyFamilyIR, role: AnatomyRole): string => {
   return `${name}Part${taken ? family.roles.indexOf(role) : ''}`;
 };
 
-/** A part type that several modules name cannot use the data types one component declares. */
-const SHARED_STATES = new Set<ValueType>(['bool', 'number', 'text']);
-function admitSharedStates(family: AnatomyFamilyIR, role: AnatomyRole): void {
-  const structured = role.states.find((state) => !SHARED_STATES.has(state.type));
-  if (structured)
-    reject(
-      'host-lowering',
-      structured.source,
-      'GPUI: a shared anatomy family exposes only text, number and boolean states.',
-      [family.id]
-    );
-}
 const states = (role: AnatomyRole, read = role.states) =>
   read.map(({ name, type, source }) => {
     return { name, field: publicIdent(name, role.name, source), type };
@@ -98,10 +86,7 @@ const partStruct = (name: string, fields: RustPartRole['states'], types: RustTyp
 
 /** The module of one family: a part type for every role, whether or not a part joins yet. */
 export function sharedPartItems(family: AnatomyFamilyIR, types: RustTypes): Item[] {
-  return family.roles.map((role) => {
-    admitSharedStates(family, role);
-    return partStruct(partName(family, role), states(role), types);
-  });
+  return family.roles.map((role) => partStruct(partName(family, role), states(role), types));
 }
 
 /** The roles whose parts register. Any role of a shared family can be looked up elsewhere; a
@@ -125,7 +110,6 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
     const module = shared?.get(family.id);
     return family.roles.flatMap((role, r): RustPartRole[] => {
       if (!module && !unit.readRoles.get(family.id)?.has(role.name)) return [];
-      if (module) admitSharedStates(family, role);
       return [
         {
           family: family.id,
@@ -230,10 +214,10 @@ export function rustLookups(
         : orFail(
             {
               kind: 'method',
-              on: rField(rField(rPath('self'), 'scope'), 'anatomy'),
+              on: rField(rField(rPath('self'), 'scope'), 'shared'),
               name: 'get',
               args: [],
-              generics: [rType(role.part)],
+              generics: [rType('an::Parts', [rType(role.part)])],
             },
             'parts',
             read(rPath('parts')),

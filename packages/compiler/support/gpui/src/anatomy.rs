@@ -382,32 +382,6 @@ pub fn matching<P: Clone>(parts: &[P], keep: impl Fn(&P) -> bool) -> Rc<[P]> {
     parts.iter().filter(|part| keep(part)).cloned().collect()
 }
 
-/// The roles in reach of a view: those of the nearest root of each family.
-#[derive(Clone, PartialEq)]
-pub struct Domains(Rc<[AnyEntity]>);
-
-impl Default for Domains {
-    fn default() -> Self {
-        Self(Rc::new([]))
-    }
-}
-
-impl Domains {
-    pub fn get<P: 'static>(&self) -> Option<Entity<Parts<P>>> {
-        self.0.iter().find_map(|role| role.clone().downcast().ok())
-    }
-
-    /// The same roles with a nearer root's parts in place of an outer root's.
-    pub fn with<P: 'static>(&self, parts: &Entity<Parts<P>>) -> Self {
-        let near = AnyEntity::from(parts.clone());
-        let outer = self
-            .0
-            .iter()
-            .filter(|role| role.entity_type() != near.entity_type());
-        Self(outer.cloned().chain([near.clone()]).collect())
-    }
-}
-
 /// Keeps a part joined while GPUI keeps its rendered element.
 struct Lease<P: Clone + PartialEq + 'static> {
     mounts: Rc<Cell<usize>>,
