@@ -1,21 +1,16 @@
-import type { FieldsetPartProps, FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
-
-export default definePrototype<FieldsetPartProps, FieldsetRootExposes>({
+export default definePrototype({
   name: 'duostrap-fieldset-legend',
-  modules: asFieldsetLegend.modules,
   setup(def) {
     const inherited = asFieldsetLegend();
-    def.feedback.style.use(
-      tw(
-        'block w-full m-0 mb-[20px] p-0 border-0 border-b border-border text-[21px] font-normal leading-[40px] text-foreground'
-      )
-    );
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      when: () => true,
+      style: tw(
+        'block w-full m-0 mb-[20px] p-0 border-0 border-b border-border text-[21px] font-normal leading-[40px] text-foreground'
+      ),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('opacity-50') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

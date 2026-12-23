@@ -78,6 +78,7 @@ const slotRoots = [
   'shadcn/surface/root',
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
+    `${library}/fieldset/root`,
     `${library}/tabs/root`,
   ]),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
@@ -100,7 +101,9 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        'base/fieldset/root',
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/fieldset/root`
+        ),
       ],
     },
   },

@@ -1,33 +1,25 @@
-import type { FieldsetPartProps, FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
+import type { FieldsetPartProps } from '@proto.ui/prototypes-base/fieldset';
 
-export type BrutalistFieldsetLegendProps = FieldsetPartProps & {
-  variant?: 'legend' | 'label';
-};
+export type BrutalistFieldsetLegendProps = FieldsetPartProps & { variant?: 'legend' | 'label' };
 
-export default definePrototype<BrutalistFieldsetLegendProps, FieldsetRootExposes>({
+export default definePrototype({
   name: 'brutalist-fieldset-legend',
-  modules: asFieldsetLegend.modules,
   setup(def) {
     const inherited = asFieldsetLegend();
-    def.props.define({
-      variant: { type: 'enum', options: ['legend', 'label'], empty: 'fallback' },
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['legend', 'label'] as const,
+        default: 'legend',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ variant: 'legend' });
-    def.feedback.style.use(tw('mb-1.5 font-heading font-bold text-foreground'));
-    def.rule({
-      when: (w) => w.prop('variant').eq('legend'),
-      intent: (i) => i.feedback.style.use(tw('text-base')),
-    });
-    def.rule({
-      when: (w) => w.prop('variant').eq('label'),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
-    });
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
-    });
-    return inherited.render;
+    def.rule({ when: () => true, style: tw('mb-1.5 font-heading font-bold text-foreground') });
+    def.rule({ when: (read) => read.get(props.variant) === 'legend', style: tw('text-base') });
+    def.rule({ when: (read) => read.get(props.variant) === 'label', style: tw('text-sm') });
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('opacity-50') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
