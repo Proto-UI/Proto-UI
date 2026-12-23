@@ -17,10 +17,10 @@ describe('Field package/CLI closure', () => {
       for (const language of ['ts', 'js'] as const) {
         const code = renderHostIndex(host, ['base-field'], { sourceMode: 'workspace', language });
         expect(code).toContain('fieldTextarea');
-        expect(code).toContain("from '@proto.ui/prototypes-base/field'");
+        expect(code).toContain('from "@proto.ui/prototypes-base/field"');
         if (host === 'wc') {
           expect(code).toContain(
-            "export const BaseFieldTextareaElement = AdaptToWebComponent(fieldTextarea, { registerAs: 'proto-ui-base-field-textarea' });"
+            'export const BaseFieldTextareaElement = AdaptToWebComponent(fieldTextarea, { registerAs: "proto-ui-base-field-textarea" });'
           );
         } else {
           expect(code).toContain('export const BaseFieldTextarea = adapt(fieldTextarea);');
@@ -36,7 +36,7 @@ describe('Field package/CLI closure', () => {
       expect(() => renderHostIndex(host, ['brutalist-field'])).toThrow(/workspace-source-only/);
       const code = renderHostIndex(host, ['brutalist-field'], { sourceMode: 'workspace' });
       expect(code).toContain('fieldTextarea');
-      expect(code).toContain("from '@proto.ui/prototypes-brutalist/field'");
+      expect(code).toContain('from "@proto.ui/prototypes-brutalist/field"');
       expect(code).toContain(
         host === 'wc' ? 'BrutalistFieldTextareaElement' : 'BrutalistFieldTextarea'
       );
@@ -48,7 +48,7 @@ describe('Field package/CLI closure', () => {
       for (const host of ['react', 'vue', 'vue2', 'wc']) {
         expect(() => renderHostIndex(host, [`${family}-field`])).toThrow(/workspace-source-only/);
         const code = renderHostIndex(host, [`${family}-field`], { sourceMode: 'workspace' });
-        expect(code).toContain(`from '@proto.ui/prototypes-${family}/field'`);
+        expect(code).toContain(`from "@proto.ui/prototypes-${family}/field"`);
         for (const role of ['Root', 'Label', 'Control', 'Description', 'Error', 'Validity'])
           expect(code).toContain(`field${role}`);
         if (['base', 'shadcn', 'brutalist'].includes(family)) {

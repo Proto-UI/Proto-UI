@@ -265,9 +265,9 @@ describe('@proto.ui/cli', () => {
     });
 
     const react = renderHostIndex('react', ['base-textarea', 'brutalist-textarea']);
-    expect(react).toContain("import { textareaRoot } from '@proto.ui/prototypes-base/textarea';");
+    expect(react).toContain('import { textareaRoot } from "@proto.ui/prototypes-base/textarea";');
     expect(react).toContain(
-      "import { brutalistTextareaRoot } from '@proto.ui/prototypes-brutalist/textarea';"
+      'import { brutalistTextareaRoot } from "@proto.ui/prototypes-brutalist/textarea";'
     );
     expect(react).toContain('export const BaseTextareaRoot = adapt(textareaRoot);');
     expect(react).toContain('export const BrutalistTextareaRoot = adapt(brutalistTextareaRoot);');
@@ -311,7 +311,7 @@ describe('@proto.ui/cli', () => {
 
     for (const adapter of ['react', 'vue', 'vue2', 'wc'] as const) {
       const source = renderHostIndex(adapter, ['shadcn-radio-group']);
-      expect(source).toContain("from '@proto.ui/prototypes-shadcn/radio-group'");
+      expect(source).toContain('from "@proto.ui/prototypes-shadcn/radio-group"');
       for (const part of entry.items) expect(source).toContain(part.prototypeImport);
       expect(source).not.toContain('default-indicator');
     }
@@ -338,7 +338,7 @@ describe('@proto.ui/cli', () => {
 
     for (const adapter of ['react', 'vue', 'wc'] as const) {
       const source = renderHostIndex(adapter, ['shadcn-scroll-area']);
-      expect(source).toContain("from '@proto.ui/prototypes-shadcn/scroll-area'");
+      expect(source).toContain('from "@proto.ui/prototypes-shadcn/scroll-area"');
       for (const prototypeImport of [
         'shadcnScrollAreaRoot',
         'shadcnScrollAreaViewport',
@@ -368,10 +368,10 @@ describe('@proto.ui/cli', () => {
 
     for (const host of ['react', 'vue', 'vue2', 'wc'] as const) {
       const source = renderHostIndex(host, ['base-image']);
-      expect(source).toContain("import { imageRoot } from '@proto.ui/prototypes-base/image';");
+      expect(source).toContain('import { imageRoot } from "@proto.ui/prototypes-base/image";');
       expect(source).toContain(
         host === 'wc'
-          ? "export const BaseImageRootElement = AdaptToWebComponent(imageRoot, { registerAs: 'proto-ui-base-image' });"
+          ? 'export const BaseImageRootElement = AdaptToWebComponent(imageRoot, { registerAs: "proto-ui-base-image" });'
           : 'export const BaseImageRoot = adapt(imageRoot);'
       );
     }
@@ -434,7 +434,7 @@ describe('@proto.ui/cli', () => {
 
     for (const host of ['react', 'vue', 'vue2', 'wc'] as const) {
       const source = renderHostIndex(host, ['base-table']);
-      expect(source).toContain("from '@proto.ui/prototypes-base/table'");
+      expect(source).toContain('from "@proto.ui/prototypes-base/table"');
       for (const prototypeImport of [
         'tableRoot',
         'tableCaption',
@@ -462,7 +462,7 @@ describe('@proto.ui/cli', () => {
 
     for (const adapter of ['react', 'vue', 'vue2', 'wc'] as const) {
       const source = renderHostIndex(adapter, ['shadcn-tooltip']);
-      expect(source).toContain("from '@proto.ui/prototypes-shadcn/tooltip'");
+      expect(source).toContain('from "@proto.ui/prototypes-shadcn/tooltip"');
       for (const prototypeImport of [
         'shadcnTooltipGroup',
         'shadcnTooltipRoot',
@@ -542,10 +542,10 @@ describe('@proto.ui/cli', () => {
     for (const host of ['react', 'vue', 'vue2'] as const) {
       const source = renderHostIndex(host, componentIds);
       expect(source).toContain(
-        `import { liveRegionRoot } from '@proto.ui/prototypes-base/live-region';`
+        'import { liveRegionRoot } from "@proto.ui/prototypes-base/live-region";'
       );
       expect(source).toContain(
-        `import { asyncRegionRoot } from '@proto.ui/prototypes-base/async-region';`
+        'import { asyncRegionRoot } from "@proto.ui/prototypes-base/async-region";'
       );
       expect(source).toContain('export const BaseLiveRegionRoot = adapt(liveRegionRoot);');
       expect(source).toContain('export const BaseAsyncRegionRoot = adapt(asyncRegionRoot);');
@@ -553,10 +553,10 @@ describe('@proto.ui/cli', () => {
 
     const wc = renderHostIndex('wc', componentIds);
     expect(wc).toContain(
-      `export const BaseLiveRegionRootElement = AdaptToWebComponent(liveRegionRoot, { registerAs: 'proto-ui-base-live-region' });`
+      'export const BaseLiveRegionRootElement = AdaptToWebComponent(liveRegionRoot, { registerAs: "proto-ui-base-live-region" });'
     );
     expect(wc).toContain(
-      `export const BaseAsyncRegionRootElement = AdaptToWebComponent(asyncRegionRoot, { registerAs: 'proto-ui-base-async-region' });`
+      'export const BaseAsyncRegionRootElement = AdaptToWebComponent(asyncRegionRoot, { registerAs: "proto-ui-base-async-region" });'
     );
 
     const root = renderRootIndex({
@@ -599,7 +599,7 @@ describe('@proto.ui/cli', () => {
     expect(vue).toContain('child.type === ShadcnSwitchThumb');
 
     const vue2 = renderHostIndex('vue2', ['shadcn-switch']);
-    expect(vue2).toContain("import { createVue2Adapter } from '@proto.ui/adapter-vue2';");
+    expect(vue2).toContain('import { createVue2Adapter } from "@proto.ui/adapter-vue2";');
     expect(vue2).toContain('extend: Vue.extend.bind(Vue)');
     expect(vue2).toContain('export const ShadcnSwitch = {');
     expect(vue2).toContain('child.componentOptions?.Ctor === ShadcnSwitchThumb');
@@ -608,10 +608,10 @@ describe('@proto.ui/cli', () => {
 
     const wc = renderHostIndex('wc', ['shadcn-switch']);
     expect(wc).toContain('export class ShadcnSwitchElement extends ShadcnSwitchRootElement');
-    expect(wc).toContain("!this.hasAttribute('data-pui-no-default-thumb')");
-    expect(wc).toContain("document.createElement('proto-ui-shadcn-switch-thumb')");
+    expect(wc).toContain('!this.hasAttribute("data-pui-no-default-thumb")');
+    expect(wc).toContain('document.createElement("proto-ui-shadcn-switch-thumb")');
     expect(wc.indexOf('ShadcnSwitchRootElement.prototype as unknown')).toBeLessThan(
-      wc.indexOf("document.createElement('proto-ui-shadcn-switch-thumb')")
+      wc.indexOf('document.createElement("proto-ui-shadcn-switch-thumb")')
     );
 
     const root = renderRootIndex({
@@ -646,9 +646,9 @@ describe('@proto.ui/cli', () => {
     expect(wc).toContain(
       'export class ShadcnDialogContentElement extends ShadcnDialogContentRawElement'
     );
-    expect(wc).toContain("!this.hasAttribute('data-pui-no-default-close')");
+    expect(wc).toContain('!this.hasAttribute("data-pui-no-default-close")');
     expect(wc.indexOf('ShadcnDialogContentRawElement.prototype as unknown')).toBeLessThan(
-      wc.indexOf("document.createElement('proto-ui-shadcn-dialog-close-icon')")
+      wc.indexOf('document.createElement("proto-ui-shadcn-dialog-close-icon")')
     );
   });
 
@@ -839,13 +839,13 @@ describe('@proto.ui/cli', () => {
     const config = JSON.parse(await fs.readFile(path.join(cwd, 'proto-ui/config.json'), 'utf8'));
 
     expect(reactIndex).toContain(`createReactAdapter`);
-    expect(reactIndex).toContain(`import { createPortal } from 'react-dom';`);
+    expect(reactIndex).toContain('import { createPortal } from "react-dom";');
     expect(reactIndex).toContain(`createReactAdapter({ ...React, createPortal })`);
     expect(reactIndex).toContain(`shadcnButton`);
     expect(reactIndex).toContain(
-      `import { shadcnButton } from '@proto.ui/prototypes-shadcn/button';`
+      'import { shadcnButton } from "@proto.ui/prototypes-shadcn/button";'
     );
-    expect(reactIndex).not.toContain(`from '@proto.ui/prototypes-shadcn';`);
+    expect(reactIndex).not.toContain('from "@proto.ui/prototypes-shadcn";');
     expect(reactIndex).toContain(`export const ShadcnButton = adapt(shadcnButton);`);
     expect(rootIndex).toContain(
       `export { ShadcnButton as ReactShadcnButton } from "./react/index.js";`
@@ -1056,7 +1056,7 @@ describe('@proto.ui/cli', () => {
     const rootIndex = await fs.readFile(path.join(cwd, 'proto-ui/components/index.js'), 'utf8');
     const config = JSON.parse(await fs.readFile(path.join(cwd, 'proto-ui/config.json'), 'utf8'));
 
-    expect(vue2Index).toContain(`import { createVue2Adapter } from '@proto.ui/adapter-vue2';`);
+    expect(vue2Index).toContain('import { createVue2Adapter } from "@proto.ui/adapter-vue2";');
     expect(vue2Index).toContain(`extend: Vue.extend.bind(Vue)`);
     expect(vue2Index).toContain(`export const ShadcnButton = adapt(shadcnButton);`);
     expect(vue2Index).toContain(`export const ShadcnSwitch = {`);
@@ -1216,7 +1216,7 @@ describe('@proto.ui/cli', () => {
     );
     const config = JSON.parse(await fs.readFile(path.join(cwd, 'proto-ui/config.json'), 'utf8'));
 
-    expect(reactIndex).toContain(`from '@proto.ui/prototypes-shadcn/select';`);
+    expect(reactIndex).toContain('from "@proto.ui/prototypes-shadcn/select";');
     for (const part of ['Root', 'Trigger', 'Value', 'Content', 'Item']) {
       expect(reactIndex).toContain(
         `export const ShadcnSelect${part} = adapt(shadcnSelect${part});`
@@ -1244,9 +1244,9 @@ describe('@proto.ui/cli', () => {
 
     expect(wcIndex).toContain(`AdaptToWebComponent`);
     expect(wcIndex).toContain(`dialogRoot`);
-    expect(wcIndex).toContain(`from '@proto.ui/prototypes-base/dialog';`);
+    expect(wcIndex).toContain('from "@proto.ui/prototypes-base/dialog";');
     expect(wcIndex).toContain(`export const BaseDialogRootElement = AdaptToWebComponent`);
-    expect(wcIndex).toContain(`registerAs: 'proto-ui-base-dialog-root'`);
+    expect(wcIndex).toContain('registerAs: "proto-ui-base-dialog-root"');
     expect(rootIndex).toContain(`export { BaseDialogRootElement } from "./wc/index.js";`);
     expect(config.components.wc).toEqual(['base-dialog']);
   });
@@ -1267,7 +1267,7 @@ describe('@proto.ui/cli', () => {
     const wcIndex = await fs.readFile(path.join(cwd, 'proto-ui/components/wc/index.js'), 'utf8');
     const rootIndex = await fs.readFile(path.join(cwd, 'proto-ui/components/index.js'), 'utf8');
 
-    expect(wcIndex).toContain(`from '@proto.ui/prototypes-shadcn/button';`);
+    expect(wcIndex).toContain('from "@proto.ui/prototypes-shadcn/button";');
     expect(wcIndex).toContain(`export const ShadcnButtonElement = AdaptToWebComponent`);
     expect(rootIndex).toContain(`export { ShadcnButtonElement } from "./wc/index.js";`);
   });

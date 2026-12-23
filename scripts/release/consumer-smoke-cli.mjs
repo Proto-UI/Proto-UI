@@ -431,14 +431,14 @@ function verifyGeneratedConsumer(root) {
     assert(tokensCss.includes(expected), `generated token CSS is missing ${expected}`);
   }
   for (const expected of [
-    "import { createPortal } from 'react-dom'",
+    'import { createPortal } from "react-dom"',
     'createReactAdapter({ ...React, createPortal })',
     'export const ShadcnButton = adapt(shadcnButton)',
     'export const BaseButton = adapt(button)',
     'export const ShadcnSwitch = React.forwardRef',
     'export const ShadcnDialogContent = React.forwardRef',
-    "from '@proto.ui/prototypes-shadcn/button'",
-    "from '@proto.ui/prototypes-base/button'",
+    'from "@proto.ui/prototypes-shadcn/button"',
+    'from "@proto.ui/prototypes-base/button"',
   ]) {
     assert(react.includes(expected), `generated React facade is missing ${expected}`);
   }

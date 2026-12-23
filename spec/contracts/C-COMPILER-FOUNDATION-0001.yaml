@@ -368,4 +368,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Define the public-event dispatch failure boundary, distinguishing exceptions propagated to the command from listener exceptions reported by the host without relaxing state publication or queued-reentry guarantees.
+  - version: 0.4.0
+    change: revised
+    summary: Extend 0.4 emission requirements uniformly to legacy @proto.ui/cli TS/JS facades, presets and root entries while retaining the @proto.ui/cli package identity.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]
