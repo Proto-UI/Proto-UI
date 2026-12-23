@@ -1,69 +1,78 @@
-import type { FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
-import { setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
-import type { ShadcnFieldsetLegendProps } from './types';
-
-/** Pinned .cn-field-legend; variant controls paint, never the Base legend relation. */
-export default definePrototype<ShadcnFieldsetLegendProps, FieldsetRootExposes>({
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+export default definePrototype({
   name: 'shadcn-fieldset-legend',
-  modules: asFieldsetLegend.modules,
   setup(def) {
     const inherited = asFieldsetLegend();
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.props.define({
-      variant: { type: 'enum', options: ['legend', 'label'], empty: 'fallback' },
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['legend', 'label'] as const,
+        default: 'legend',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ variant: 'legend' });
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              profile === 'nova'
-                ? 'mb-1.5 font-medium'
-                : profile === 'lyra'
-                  ? 'mb-2.5 font-medium'
-                  : profile === 'mira'
-                    ? 'mb-2 font-medium'
-                    : profile === 'sera'
-                      ? 'mb-3 font-semibold uppercase'
-                      : 'mb-3 font-medium'
-            )
-          ),
-      });
-      def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('legend')),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              profile === 'sera'
-                ? 'text-xs'
-                : profile === 'lyra' || profile === 'mira'
-                  ? 'text-sm'
-                  : 'text-base'
-            )
-          ),
-      });
-      def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.prop('variant').eq('label')),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              profile === 'mira'
-                ? 'text-xs leading-relaxed'
-                : profile === 'lyra' || profile === 'sera'
-                  ? 'text-xs'
-                  : 'text-sm'
-            )
-          ),
-      });
-    }
+    def.rule({ when: (read) => read.get(style) === 'nova', style: tw('mb-1.5 font-medium') });
+    def.rule({ when: (read) => read.get(style) === 'lyra', style: tw('mb-2.5 font-medium') });
+    def.rule({ when: (read) => read.get(style) === 'mira', style: tw('mb-2 font-medium') });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      when: (read) => read.get(style) === 'sera',
+      style: tw('mb-3 font-semibold uppercase'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'vega' ||
+        read.get(style) === 'maia' ||
+        read.get(style) === 'luma' ||
+        read.get(style) === 'rhea' ||
+        read.get(style) === 'new-york-v4',
+      style: tw('mb-3 font-medium'),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'legend' && read.get(style) === 'sera',
+      style: tw('text-xs'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'legend' &&
+        (read.get(style) === 'lyra' || read.get(style) === 'mira'),
+      style: tw('text-sm'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'legend' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'nova' ||
+          read.get(style) === 'maia' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'rhea' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('text-base'),
+    });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'label' && read.get(style) === 'mira',
+      style: tw('text-xs leading-relaxed'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'label' &&
+        (read.get(style) === 'lyra' || read.get(style) === 'sera'),
+      style: tw('text-xs'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'label' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'nova' ||
+          read.get(style) === 'maia' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'rhea' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('text-sm'),
+    });
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('opacity-50') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

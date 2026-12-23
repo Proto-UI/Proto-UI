@@ -73,14 +73,7 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-Flutter joins each part to its root through an inherited scope and orders a role by the element tree. A keyed reorder tells no widget, so a root that subscribes compares the order after each frame. The handle of a part throws after disposal.
-
-Inputs change during a build, while parts still move. An action that reads or calls parts and is asked for then runs at the end of the frame, whoever asks. Later entries of the same component wait behind it. The result shows one frame later, and a chain adds one frame for each component. Subscriptions run last, so they see parts after their own updates. [SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
-
-- `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell` diagnose, as do roving focus, focus entry and the axis region. Tabs list, trigger and content and the Switch root wait for those.
-- `onUnmounted` cannot call another part, a second `accessible.part` has no identifier left, and a relation needs a claim in its family. Each diagnoses.
-- `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
-- A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
+Flutter keeps the same families and roles. [Flutter host](flutter-host.md) says how it orders parts and when their actions run.
 
 On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
@@ -105,9 +98,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 ### Parts in separate files
 
-The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter needs this more than the Web: a Dart type from another file is another type. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
-
-For the same reason a Flutter component cannot use two shared declarations that carry the same record type. The second one diagnoses.
+The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter also needs it for the type, because Dart types are nominal. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
 **Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
 
@@ -161,6 +152,16 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 ### Root bindings on the native hosts
 
 [One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
+
+[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins two known differences:
+
+- Compiled React sets no relation between parts, such as `aria-controls`, `aria-labelledby` or `aria-describedby`. It attaches the relation before the family domain is bound. Vue 2 and Vue 3 set it.
+- A hidden compiled part has the `hidden` class and `aria-hidden`. The Adapter also sets the `hidden` attribute.
+
+Two more differences are known, and the table does not reach them:
+
+- An empty accessible name gives a compiled part `aria-label=""`. The Adapter removes the attribute.
+- A part that is disabled while it has focus reports `focused` again when it is enabled. Its element keeps `tabindex="-1"` and stays focused. The Adapter removes `tabindex`.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |

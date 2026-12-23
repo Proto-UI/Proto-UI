@@ -121,13 +121,13 @@ final class ProtoActionDispatcher {
     bool reportQueuedErrors = true,
   }) {
     if (!alive) return ProtoActionDispatch<T>.ended();
+    if (_waiting > 0 && !_inPlace && _building) {
+      return _afterFrame(body, reportQueuedErrors);
+    }
     if (_running) {
       final (dispatch, entry) = _entry(body, reportQueuedErrors);
       _queue.add(entry);
       return dispatch;
-    }
-    if (_waiting > 0 && !_inPlace && _building) {
-      return _afterFrame(body, reportQueuedErrors);
     }
     _running = true;
     try {

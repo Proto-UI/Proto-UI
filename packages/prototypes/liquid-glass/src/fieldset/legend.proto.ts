@@ -1,33 +1,23 @@
-import type { FieldsetPartProps, FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetLegend } from '@proto.ui/prototypes-base/fieldset';
-
-export type LiquidGlassFieldsetLegendProps = FieldsetPartProps & {
-  variant?: 'legend' | 'label';
-};
-
-export default definePrototype<LiquidGlassFieldsetLegendProps, FieldsetRootExposes>({
+import type { FieldsetPartProps } from '@proto.ui/prototypes-base/fieldset';
+export type LiquidGlassFieldsetLegendProps = FieldsetPartProps & { variant?: 'legend' | 'label' };
+export default definePrototype({
   name: 'liquid-glass-fieldset-legend',
-  modules: asFieldsetLegend.modules,
   setup(def) {
     const inherited = asFieldsetLegend();
-    def.props.define({
-      variant: { type: 'enum', options: ['legend', 'label'], empty: 'fallback' },
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['legend', 'label'] as const,
+        default: 'legend',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ variant: 'legend' });
-    def.feedback.style.use(tw('font-semibold text-foreground'));
-    def.rule({
-      when: (w) => w.prop('variant').eq('legend'),
-      intent: (i) => i.feedback.style.use(tw('text-base')),
-    });
-    def.rule({
-      when: (w) => w.prop('variant').eq('label'),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
-    });
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-muted-foreground')),
-    });
-    return inherited.render;
+    def.rule({ when: () => true, style: tw('font-semibold text-foreground') });
+    def.rule({ when: (read) => read.get(props.variant) === 'legend', style: tw('text-base') });
+    def.rule({ when: (read) => read.get(props.variant) === 'label', style: tw('text-sm') });
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('text-muted-foreground') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

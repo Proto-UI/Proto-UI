@@ -1,19 +1,17 @@
-import type { FieldsetPartProps, FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetDescription } from '@proto.ui/prototypes-base/fieldset';
 
-export default definePrototype<FieldsetPartProps, FieldsetRootExposes>({
+export default definePrototype({
   name: 'brutalist-fieldset-description',
-  modules: asFieldsetDescription.modules,
   setup(def) {
     const inherited = asFieldsetDescription();
-    def.feedback.style.use(
-      tw('text-left font-sans text-sm font-medium leading-normal text-foreground break-words')
-    );
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      when: () => true,
+      style: tw(
+        'text-left font-sans text-sm font-medium leading-normal text-foreground break-words'
+      ),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('opacity-50') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

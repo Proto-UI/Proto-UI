@@ -10,6 +10,7 @@ import {
   type ReservedHostProp,
   type TargetDescription,
 } from './target-description.ts';
+import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
@@ -190,11 +191,17 @@ export interface BodyAnalysis {
    * inputs. Projections, observers and responses are excluded; a host whose handle and observers
    * read state directly repaints only on this set. */
   renderReads: ReadonlySet<string>;
+  /** Inputs of presentation capabilities that read a field or context the drawn view may not
+   * read. A host that renders only for what its render reads must read these there too, or it
+   * never commits a change to them. */
+  undrawnInputs: readonly string[];
   needsSyncRecord: boolean;
   /** Some entry may re-enter while its own publication is delivered, so every entry and input
    * publication of the body runs behind one publication queue. Entries are actions, lifecycle
    * hooks, observers, input connections, capability callbacks and view activations. */
   serialized: boolean;
+  /** Some reached behavior commits an effect, whichever entry reaches it. */
+  commitsEffects: boolean;
   /** Actions that look up related parts, or call one, themselves or through an observer their
    * writes wake or a task they start. A host runs them only while the parts are in place. */
   partActions: ReadonlyMap<string, 'reads' | 'calls'>;
@@ -1145,6 +1152,44 @@ function selectBody(
   // Input acceptance is its own publication, even when no action writes the local.
   // Keep behavior write sets specific to their actual segments.
   for (const pair of controlled) writtenFields.add(pair.local);
+  const drawnReads = new Set<string>();
+  const drawExpr = (expr: Expr): void => {
+    if (expr.kind === 'state' || expr.kind === 'context') drawnReads.add(expr.id);
+    else if (expr.kind === 'derived') drawBehavior(expr.id);
+    else if (expr.kind === 'call') drawBehavior(expr.fn);
+    if (expr.kind === 'cond') drawExpr(expr.test);
+    else if (expr.kind === 'bin' && (expr.op === 'and' || expr.op === 'or')) drawExpr(expr.left);
+    else childExprs(expr).forEach(drawExpr);
+  };
+  /** Only what every evaluation reads: the values up to the first branch. */
+  const drawBehavior = (id: string): void => {
+    for (const stmt of byId.get(id)?.body ?? []) {
+      if ((stmt.kind === 'let' || stmt.kind === 'return') && stmt.value) drawExpr(stmt.value);
+      if (stmt.kind !== 'let') return;
+    }
+  };
+  const gate =
+    capabilityOf(body.capabilities, 'overlay')?.inputs.find((input) => input.name === 'open') ??
+    capabilityOf(body.capabilities, 'presence')?.inputs.find((input) => input.name === 'present');
+  // A closed gate draws no child, so only the gate itself is always read.
+  for (const node of body.view.kind === 'element' ? body.view.children : []) {
+    if (gate) drawBehavior(gate.fn);
+    else if (node.kind === 'text') drawBehavior(node.value);
+  }
+  const contexts = new Set(body.consumes.map((read) => read.binding.id));
+  const undrawnInputs = body.capabilities.flatMap((use) => {
+    if (CAPABILITY_REGISTRY[use.kind].category !== 'presentation' && use.kind !== 'material-rule')
+      return [];
+    // A field write applies these two at once, so only a Context change waits for a render.
+    const immediate = use.kind === 'hitParticipation' || use.kind === 'focusEntry';
+    return use.inputs.flatMap(({ fn }) => {
+      const waits = (id: string) =>
+        !drawnReads.has(id) && (contexts.has(id) || (!immediate && writtenFields.has(id)));
+      if (![...(rawMap.get(fn)?.reads ?? [])].some(waits)) return [];
+      drawBehavior(fn);
+      return [fn];
+    });
+  });
   const needsSyncRecord =
     body.tasks.some((task) => reachedBehaviors.has(task.fn)) ||
     obsList.length > 0 ||
@@ -1167,6 +1212,11 @@ function selectBody(
       n.kind === 'element' && n.activate ? [n.activate] : []
     ),
   ].some((id) => behaviors.get(id)?.execution.reenter);
+  let commitsEffects = false;
+  for (const id of reachedBehaviors)
+    walkStmts(byId.get(id)!.body, (stmt) => {
+      if (stmt.kind === 'commit' && stmt.effects.length) commitsEffects = true;
+    });
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -1206,8 +1256,10 @@ function selectBody(
     observedFields,
     viewReads,
     renderReads,
+    undrawnInputs,
     needsSyncRecord,
     serialized,
+    commitsEffects,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'
