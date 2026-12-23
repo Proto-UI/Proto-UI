@@ -2,7 +2,7 @@ import { BASE_COMPONENT_ENTRIES } from './entries/base.js';
 import { BRUTALIST_COMPONENT_ENTRIES } from './entries/brutalist.js';
 import { DRAFT_FAMILY_COMPONENT_ENTRIES } from './entries/draft-families.js';
 import { SHADCN_COMPONENT_ENTRIES } from './entries/shadcn.js';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from './finf-components.js';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from './workspace-delivery-entries.js';
 import type { ComponentEntry } from './types.js';
 
 export type { ComponentEntry, ComponentItem, ComponentPreset } from './types.js';
@@ -116,7 +116,7 @@ function mergeOrderedEntries(
 }
 
 const ALL_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
-  ...FINF_WORKSPACE_COMPONENT_ENTRIES,
+  ...WORKSPACE_DELIVERY_COMPONENT_ENTRIES,
   ...mergeOrderedEntries(
     {
       ...BASE_COMPONENT_ENTRIES,

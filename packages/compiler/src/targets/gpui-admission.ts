@@ -25,7 +25,7 @@ import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
-export const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
+const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
 const LOCAL_EVENTS = new Set([
   'press.commit',
   'press.cancel',
@@ -37,7 +37,7 @@ const LOCAL_EVENTS = new Set([
   'pointer.cancel',
 ]);
 /** Expression capability operations with a native binding. */
-const CAP_OPS = new Set(['text.contains', 'clock.now']);
+const CAP_OPS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',

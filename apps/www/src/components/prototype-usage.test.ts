@@ -314,7 +314,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         const zh = locale === 'zh-cn';
         const built = buildPrototypeUsage(def, locale);
         expect(built.layout).toBe('browser');
-        expect(Object.keys(built.files).sort()).toEqual([...HOSTS].sort());
+        expect(Object.keys(built.files).sort()).toEqual([...HOSTS, 'gpui', 'flutter'].sort());
 
         for (const host of HOSTS) {
           const files = built.files[host]!;
@@ -420,7 +420,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
             );
             expect(built.commands[host]).toBeUndefined();
             expect(mapping.steps.length).toBe(4);
-            expect(facadeFile.hint).toContain('workspace');
+            expect(facadeFile.hint).toMatch(zh ? /工作区/ : /Workspace/i);
           } else {
             expect(files.some((f) => f.name.startsWith('proto-ui/components/'))).toBe(false);
             expect(built.commands[host]).toBeUndefined();
@@ -429,15 +429,38 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           }
         }
 
-        expect(Object.keys(built.commands).length).toBe(spec.mode === 'cli' ? 4 : 0);
+        expect(Object.keys(built.commands).length).toBe(spec.mode === 'cli' ? 6 : 2);
+        expect(built.pendingHosts).toEqual([]);
+        expect('qt' in built.files).toBe(false);
+        expect('qt' in built.commands).toBe(false);
+        expect('qt' in built.mappings).toBe(false);
 
-        for (const id of ['gpui', 'qt', 'flutter'] as const) {
-          const pending = built.pendingHosts.find((entry) => entry.id === id);
-          expect(pending?.message.trim()).toBeTruthy();
-          expect(/[\u4e00-\u9fff]/.test(pending!.message)).toBe(zh);
-          expect(id in built.files).toBe(false);
-          expect(id in built.commands).toBe(false);
-          expect(id in built.mappings).toBe(false);
+        for (const id of ['gpui', 'flutter'] as const) {
+          const targetFiles = built.files[id]!;
+          expect(targetFiles.length).toBe(1 + (def.prototypeSources?.length ?? 0));
+          expect(targetFiles[0]!.name).toBe(def.prototypeFileName);
+          expect(targetFiles[0]!.code).toBe(def.prototypeCode);
+          const cmd = built.commands[id]!;
+          expect(cmd.label).toBe(zh ? '终端' : 'Terminal');
+          expect(cmd.heading).toBe(zh ? '编译命令' : 'Compile');
+          expect(cmd.code).toContain(
+            `node packages/compiler/src/cli-entry.mjs compile ${def.prototypeSourcePath} --target ${id} --name `
+          );
+          expect(cmd.code).toMatch(
+            id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/
+          );
+          const targetMapping = built.mappings[id]!;
+          expect(targetMapping.steps.length).toBe(3);
+          expect(targetMapping.steps[0]!.fileName).toBe(def.prototypeFileName);
+          expect(targetMapping.steps[1]!.commandAnchor).toBe(true);
+          expect(/[\u4e00-\u9fff]/.test(targetMapping.summary)).toBe(zh);
+          expect(built.guidance[id]?.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(built.guidance[id]!)).toBe(zh);
+          for (const term of targetMapping.concepts ?? []) {
+            expect(getConcept(term.slug)).toBeDefined();
+            expect(term.summary!.length).toBeGreaterThan(30);
+            expect(/[\u4e00-\u9fff]/.test(term.summary!)).toBe(zh);
+          }
         }
 
         for (const value of Object.values(built.labels)) {
@@ -463,8 +486,8 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         );
       }
     }
-    // Unsupported native targets never normalize to a runnable host.
-    for (const target of ['gpui', 'qt', 'flutter']) expect(normalizeHost(target)).toBeNull();
+    // Compiled native targets are not Web runtime adapter hosts.
+    for (const target of ['gpui', 'flutter']) expect(normalizeHost(target)).toBeNull();
   });
 
   it('CLI-installed add pages write the exact displayed facade through writeGeneratedIndexes', async () => {
@@ -531,14 +554,13 @@ const inlineHtml = (value: string) =>
 
 function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
   const built = buildPrototypeUsage(usage!, 'zh-cn');
-  const hostOrder: CodeExampleHostId[] = [...HOSTS, 'gpui', 'qt', 'flutter'];
-  const labelFor: Record<string, string> = {
+  const hostOrder: CodeExampleHostId[] = [...HOSTS, 'gpui', 'flutter'];
+  const labelFor: Record<CodeExampleHostId, string> = {
     wc: 'Web Components',
     react: 'React',
     vue: 'Vue',
     vue2: 'Vue 2',
     gpui: 'GPUI',
-    qt: 'Qt',
     flutter: 'Flutter',
   };
   const panelId = (h: string) => `${idPrefix}-${h}-panel`;
@@ -550,8 +572,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
         ${hostOrder
           .map((h, i) => {
             const active = h === 'wc';
-            const pending = built.pendingHosts.find((p) => p.id === h);
-            return `<a id="${idPrefix}-host-tab-${i}" href="#${panelId(h)}" data-code-host-tab data-code-host="${h}" aria-controls="${panelId(h)}" aria-selected="${active}" tabindex="${active ? 0 : -1}" ${pending ? `data-code-host-availability="开发中"` : ''}>${labelFor[h]}${pending ? `<span data-code-host-status> · 开发中</span>` : ''}</a>`;
+            return `<a id="${idPrefix}-host-tab-${i}" href="#${panelId(h)}" data-code-host-tab data-code-host="${h}" aria-controls="${panelId(h)}" aria-selected="${active}" tabindex="${active ? 0 : -1}">${labelFor[h]}</a>`;
           })
           .join('')}
       </nav>
@@ -559,17 +580,14 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
     ${hostOrder
       .map((h) => {
         const active = h === 'wc';
-        const pendingHost = built.pendingHosts.find((p) => p.id === h);
-        if (pendingHost) {
-          return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-            <div class="code-example__wip" data-code-example-wip><p><strong>WIP · ${esc(pendingHost.label)}</strong></p><p>${esc(pendingHost.message)}</p></div>
-          </section>`;
-        }
-        const files = built.files[h as 'wc']!;
-        const mapping = built.mappings[h as 'wc']!;
-        const command = built.commands[h as 'wc'];
+        const files = built.files[h]!;
+        const mapping = built.mappings[h]!;
+        const command = built.commands[h];
+        const commandHeading =
+          command?.heading ??
+          (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
         return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(built.labels.install)} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
+          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(commandHeading ?? '')} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
           <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
           <section class="code-example__mapping" data-code-example-mapping data-mapping-host="${h}" aria-label="${esc(`${built.labels.mapping}: ${mapping.title}`)}">
             <p class="code-example__mapping-title">${esc(mapping.title)}</p>
@@ -603,7 +621,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
               )
               .join('')}</div>
           </section>
-          <p data-code-example-guidance>${inlineHtml(built.guidance[h as 'wc']!)}</p>
+          <p data-code-example-guidance>${inlineHtml(built.guidance[h]!)}</p>
           <div class="code-file-browser" data-code-file-browser>
             <aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="相关文件">
               ${files
@@ -662,7 +680,7 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     const hostTab = (host: string) =>
       root.querySelector<HTMLElement>(`[data-code-host-tab][data-code-host="${host}"]`)!;
 
-    // Host tab order is wc, react, vue, vue2, gpui, qt, flutter.
+    // Host tab order is wc, react, vue, vue2, gpui, flutter (no qt).
     hostTab('wc').focus();
     hostTab('wc').dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
@@ -786,19 +804,21 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     hostTab('vue2').click();
     expect(selectedFileName(root, 'vue2')).toBe('trigger.proto.ts');
 
-    // WIP targets stay honest and localized: zero code panels, mappings, or commands.
-    for (const id of ['gpui', 'qt', 'flutter'] as const) {
+    // GPUI and Flutter show real compiler commands and prototype source (no WIP, no Qt).
+    expect(root.querySelector('[data-code-host="qt"]')).toBeNull();
+    for (const id of ['gpui', 'flutter'] as const) {
       hostTab(id).click();
-      const wipPanel = root.querySelector<HTMLElement>(
+      const targetPanel = root.querySelector<HTMLElement>(
         `[data-code-host-panel][data-code-host="${id}"]`
       )!;
-      expect(wipPanel.hidden).toBe(false);
-      expect(wipPanel.querySelector('[data-code-example-wip]')).not.toBeNull();
-      expect(
-        wipPanel.querySelectorAll(
-          '[data-code-file-panel], [data-code-mapping-jump], pre, [data-code-example-command]'
-        ).length
-      ).toBe(0);
+      expect(targetPanel.hidden).toBe(false);
+      expect(targetPanel.querySelector('[data-code-example-wip]')).toBeNull();
+      const cmdPre = targetPanel.querySelector('[data-code-example-command] pre');
+      expect(cmdPre?.textContent).toContain(`--target ${id}`);
+      expect(cmdPre?.textContent).toContain(usage.prototypeSourcePath);
+      const visibleSource = visiblePanels(targetPanel, '[data-code-file-panel]');
+      expect(visibleSource).toHaveLength(1);
+      expect(visibleSource[0]!.querySelector('pre')!.textContent).toBe(usage.prototypeCode);
     }
 
     // Keyboard navigation inside nested file tablist stays inside that host.
@@ -816,14 +836,21 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(selectedFileName(root, 'react')).toBe(reactFileTabs[1]!.dataset.codeFilePath);
   });
 
-  it('keeps workspace-source and package-mode pages honest in the DOM (no add commands, real source links)', () => {
-    // Workspace-source page: no terminal add command in any host panel; source and part chips work.
+  it('keeps workspace-source and package-mode pages honest in the DOM (no Web add commands, real compiler commands for GPUI/Flutter)', () => {
+    // Workspace-source page: no terminal add command on Web hosts; GPUI/Flutter expose compile commands.
     const wsUsage = getPrototypeUsage('duostrap/select');
     document.body.innerHTML = usageMarkup(wsUsage, 'ws');
     initCodeExamples(document);
     const wsRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
     expect(wsRoot.dataset.usageMode).toBe('workspace-source');
-    expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    for (const h of HOSTS) {
+      expect(
+        wsRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
+      ).toBe(0);
+    }
+    expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     wsRoot
       .querySelector<HTMLAnchorElement>(
         '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="proto-ui/components/react/index.ts"]'
@@ -835,22 +862,27 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     )!;
     const wsVisible = visiblePanels(wsReactPanel, '[data-code-file-panel]');
     expect(wsVisible.length).toBe(1);
-    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain(
-      'workspace'
-    );
+    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain('工作区');
     expect(wsVisible[0]!.querySelector('pre')!.textContent).toBe(
       wsUsage.hosts.find((h) => h.host === 'react')!.facadeCode
     );
 
     document.dispatchEvent(new Event('astro:before-swap'));
 
-    // Package-mode page (Lucide): no facade file, chain is Proto source -> Package+Adapter -> App file.
+    // Package-mode page (Lucide): no facade file, no Web add command; GPUI/Flutter expose compile commands.
     const pkgUsage = getPrototypeUsage('lucide/index');
     document.body.innerHTML = usageMarkup(pkgUsage, 'pkg');
     initCodeExamples(document);
     const pkgRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
     expect(pkgRoot.dataset.usageMode).toBe('package');
-    expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    for (const h of HOSTS) {
+      expect(
+        pkgRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
+      ).toBe(0);
+    }
+    expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     expect(
       pkgRoot.querySelectorAll('[data-code-mapping-jump="proto-ui/components/react/index.ts"]')
         .length

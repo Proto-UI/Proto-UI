@@ -5270,6 +5270,15 @@
       ]
     },
     {
+      "file": "packages/prototypes/shadcn/src/style-scope/scope04.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-style-scope-04"
+        }
+      ]
+    },
+    {
       "file": "packages/prototypes/shadcn/src/toast/action.proto.ts",
       "entries": [
         {

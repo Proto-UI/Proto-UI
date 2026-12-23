@@ -151,7 +151,8 @@ describe('Base Input explicit editing reset', () => {
         armed = false;
         expect(f.reset('newer')).toBe(true);
       });
-      expect(f.reset('older')).toBe(false);
+      // 0.4 atomic reset accepts the outer reset before the composing observer triggers the newer reset.
+      expect(f.reset('older')).toBe(true);
       expect(f.x.value.get()).toBe('newer');
       expect(f.target.value).toBe('newer');
       stop();

@@ -297,6 +297,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     ]);
     return call(member(stripped, 'toLowerCase'));
   },
+  'text.fromNumber': ([value]) => call(identifier('String'), [value!]),
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

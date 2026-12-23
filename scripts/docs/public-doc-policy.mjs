@@ -6,8 +6,8 @@ export const publicDocPolicy = {
   },
   release: {
     versionEntities: 'spec/versions',
-    // Set to a semver prerelease newer than the active stable version during an active RC train.
-    currentReleaseCandidate: null,
+    // Current 0.4.0-alpha.0 prerelease train documented across apps/www.
+    currentReleaseCandidate: '0.4.0-alpha.0',
     additionalCurrentProjections: ['README.md', 'README.zh-CN.md'],
     archivedRoutes: [],
     pendingMarkers: [
@@ -177,6 +177,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base TabsIndicator and asTabsIndicator used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
+        },
+        './input/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base InputRoot and asInputRoot used by closed-world compiler consumers; the component family is documented at ./input.',
+        },
+        './textarea/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TextareaRoot and asTextareaRoot used by closed-world compiler consumers; the component family is documented at ./textarea.',
         },
         './fieldset/root/proto': {
           kind: 'non-component',

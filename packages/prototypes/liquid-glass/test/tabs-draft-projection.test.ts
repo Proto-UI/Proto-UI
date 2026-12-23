@@ -261,6 +261,17 @@ describe('Liquid Glass Tabs draft projection', () => {
       expect(port.exportMaterialFrame().candidates).toEqual([
         { intent: 'liquid-glass', variant: 'regular' },
       ]);
+      raw = { material: 'auto', prominence: 'prominent' };
+      list.controller.applyRawProps(raw);
+      expect(port.exportMaterialFrame().candidates).toEqual([
+        { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
+      ]);
+      expect(styles.at(-1)?.tokens).toContain('bg-muted');
+      raw = { material: 'auto', variant: 'line' };
+      list.controller.applyRawProps(raw);
+      expect(port.exportMaterialFrame().candidates).toEqual([]);
+      expect(styles.at(-1)?.tokens).toContain('bg-transparent');
+      expect(styles.at(-1)?.tokens).not.toContain('bg-secondary');
       raw = { material: 'auto', appearance: 'underline' };
       list.controller.applyRawProps(raw);
       expect(port.exportMaterialFrame().candidates).toEqual([]);
@@ -273,5 +284,34 @@ describe('Liquid Glass Tabs draft projection', () => {
       await list.dispose();
       await root.dispose();
     }
+  });
+
+  it('propagates List variant=line to Triggers in both horizontal and vertical orientations', async () => {
+    const { root, list, a, b } = make();
+    await flush();
+    expect(styleContains(list, 'bg-secondary')).toBe(true);
+    expect(styleContains(a, 'bg-background')).toBe(true);
+    expect(styleContains(a, 'border-b-2')).toBe(false);
+
+    setElementProps(list, { variant: 'line' });
+    await flush();
+    expect(styleContains(list, 'bg-transparent')).toBe(true);
+    expect(styleContains(list, 'bg-secondary')).toBe(false);
+    expect(styleContains(a, 'border-b-2')).toBe(true);
+    expect(styleContains(a, 'border-primary')).toBe(true);
+    expect(styleContains(a, 'bg-background')).toBe(false);
+    expect(styleContains(b, 'border-b-2')).toBe(true);
+    expect(styleContains(b, 'border-primary')).toBe(false);
+
+    setElementProps(root, {
+      defaultValue: 'a',
+      orientation: 'vertical',
+      activationMode: 'manual',
+    });
+    await flush();
+    expect(styleContains(list, 'flex-col')).toBe(true);
+    expect(styleContains(a, 'border-l-2')).toBe(true);
+    expect(styleContains(a, 'border-b-2')).toBe(false);
+    expect(styleContains(a, 'border-primary')).toBe(true);
   });
 });
