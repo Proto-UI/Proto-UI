@@ -17,6 +17,11 @@
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/compiler/support/react": ["packages/compiler/src/support/react/index.ts"],
       "@proto.ui/compiler/support/*": ["packages/compiler/src/support/*.ts"],
+      "@proto.ui/module-base/web/*": ["packages/modules/base/src/web/*.ts"],
+      "@proto.ui/module-*/web": [
+        "packages/modules/*/src/web/index.ts",
+        "packages/modules/*/src/web.ts"
+      ],
       "@proto.ui/module-*": ["packages/modules/*/src"],
       "@proto.ui/adapter-*": ["packages/adapters/*/src"],
       "@proto.ui/prototypes-base": ["packages/prototypes/base/src/index.ts"],
