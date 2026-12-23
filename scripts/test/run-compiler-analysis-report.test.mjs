@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
+  chmodSync,
   closeSync,
   copyFileSync,
   existsSync,
@@ -5446,5 +5447,385 @@ test(
       'JSON error.code harness must match native byte-for-value'
     );
     assert.equal(readFileSync(runnerHarnessJson, 'utf8'), nativeHarnessJsonRaw);
+  }
+);
+
+test(
+  'P2-1 unwritable outputDir still overwrites existing report.json in place with final failed state',
+  { skip: LINUX_RUNNER_SKIP, timeout: 30000 },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    mkdirSync(fakeRoot, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), JSON.stringify({ type: 'module' }) + '\n');
+    writeFileSync(
+      path.join(fakeRoot, 'lock-out.node-test.mjs'),
+      "import test from 'node:test';\nimport fs from 'node:fs';\n" +
+        "test('make outputDir read-only after test passes', () => {\n" +
+        '  fs.chmodSync(process.env.TARGET_OUT, 0o500);\n' +
+        '});\n'
+    );
+    const rel = 'lock-out.node-test.mjs';
+
+    // In-process run: child chmods outputDir to 0o500 (r-x, no write) then passes.
+    const outDirInProc = path.join(base, 'inproc-out');
+    let inProcRejected = false;
+    try {
+      await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        concurrency: 1,
+        outputDir: outDirInProc,
+        env: { ...compilerTestChildEnv(), TARGET_OUT: outDirInProc },
+        log: () => {},
+      });
+    } catch (err) {
+      inProcRejected = true;
+      assert.equal(err && err.code, 'EACCES', String(err));
+    } finally {
+      chmodSync(outDirInProc, 0o700);
+    }
+    assert.equal(inProcRejected, true, 'in-process run must reject on persist failure');
+    const diskInProc = readJson(path.join(outDirInProc, 'report.json'));
+    assert.notEqual(diskInProc.status, 'running');
+    assert.equal(diskInProc.status, 'failed');
+    assert.equal(diskInProc.passed, false);
+    assert.ok(Number.isInteger(diskInProc.exitCode) && diskInProc.exitCode !== 0);
+    assertIsoPair(diskInProc);
+    assert.equal(diskInProc.summary.running, 0);
+    assert.equal(diskInProc.summary.pending, 0);
+    for (const rec of diskInProc.results) {
+      assert.notEqual(rec.status, 'running');
+      assert.ok(rec.finishedAt !== null);
+    }
+    assert.deepEqual(readdirSync(outDirInProc).sort(), ['files', 'report.json']);
+
+    // CLI subprocess run: CLI must exit non-zero and disk report.json matches that failure.
+    const inRepoTmp = mkdtempSync(path.join(repoRoot, 'scripts/test/.tmp-p2-lock-'));
+    t.after(() => rmSync(inRepoTmp, { recursive: true, force: true }));
+    const cliFile = path.join(inRepoTmp, 'lock-out.node-test.mjs');
+    writeFileSync(
+      cliFile,
+      'import test from "node:test";\nimport fs from "node:fs";\n' +
+        'test("lock", () => { fs.chmodSync(process.env.TARGET_OUT, 0o500); });\n'
+    );
+    const cliRel = path.relative(repoRoot, cliFile).split(path.sep).join('/');
+    const outDirCli = path.join(base, 'cli-out');
+    let cliStatus = null;
+    let cliOutput = '';
+    try {
+      const cli = spawnSync(
+        process.execPath,
+        [runnerPath, '--only', cliRel, '--output-dir', outDirCli],
+        {
+          cwd: repoRoot,
+          encoding: 'utf8',
+          env: { ...compilerTestChildEnv(), TARGET_OUT: outDirCli },
+          timeout: 20000,
+        }
+      );
+      cliStatus = cli.status;
+      cliOutput = cli.stdout + cli.stderr;
+    } finally {
+      if (existsSync(outDirCli)) chmodSync(outDirCli, 0o700);
+    }
+    assert.ok(cliStatus !== null && cliStatus !== 0, 'CLI must exit non-zero: ' + cliOutput);
+    const diskCli = readJson(path.join(outDirCli, 'report.json'));
+    assert.notEqual(diskCli.status, 'running');
+    assert.equal(diskCli.status, 'failed');
+    assert.equal(diskCli.passed, false);
+    assert.ok(Number.isInteger(diskCli.exitCode) && diskCli.exitCode !== 0);
+    assert.equal(diskCli.exitCode, cliStatus, 'report exitCode matches non-zero CLI exit code');
+    assertIsoPair(diskCli);
+    assert.equal(diskCli.summary.running, 0);
+    assert.equal(diskCli.summary.pending, 0);
+    assert.deepEqual(readdirSync(outDirCli).sort(), ['files', 'report.json']);
+  }
+);
+
+test(
+  'P2-2 addonDir 0o000 subdirs clean safely without touching external symlink targets',
+  { skip: LINUX_RUNNER_SKIP, timeout: 30000 },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const tdir = path.join(fakeRoot, 'tests');
+    mkdirSync(tdir, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), JSON.stringify({ type: 'commonjs' }) + '\n');
+    copyFileSync(fixtureLightningAddonSourcePath(), path.join(tdir, 'real-addon.node'));
+
+    // External negative-control directory outside addonDir with restrictive modes
+    // and files that must NEVER be chmodded, followed, or deleted.
+    const externalDir = path.join(base, 'external-untouched');
+    mkdirSync(externalDir, { mode: 0o755 });
+    writeFileSync(path.join(externalDir, 'sentinel.txt'), 'DO_NOT_TOUCH_SENTINEL\n');
+    const extSub = path.join(externalDir, 'ext-sub');
+    mkdirSync(extSub, { mode: 0o700 });
+    writeFileSync(path.join(extSub, 'inner.txt'), 'EXTERNAL_INNER_INTACT\n');
+    chmodSync(extSub, 0o500);
+    chmodSync(externalDir, 0o555);
+    const extDirMode = lstatSync(externalDir).mode & 0o777;
+    const extSubMode = lstatSync(extSub).mode & 0o777;
+
+    writeFileSync(
+      path.join(tdir, 'plant.cjs'),
+      "const test = require('node:test');\nconst fs = require('node:fs');\nconst path = require('node:path');\n" +
+        "const m = require('./real-addon.node');\n" +
+        "test('plant locked subdirs and external symlinks in private addonDir', (t) => {\n" +
+        "  const addonFile = require.resolve('./real-addon.node');\n" +
+        '  const addonDir = path.dirname(path.dirname(addonFile));\n' +
+        "  t.assert.ok(path.basename(addonDir).startsWith('pui-bound-addons-'), addonDir);\n" +
+        "  const sub = path.join(addonDir, 'locked-subdir');\n" +
+        '  fs.mkdirSync(sub, { mode: 0o700 });\n' +
+        "  fs.writeFileSync(path.join(sub, 'inner.txt'), 'locked');\n" +
+        '  fs.chmodSync(sub, 0o000);\n' +
+        "  const deepB = path.join(addonDir, 'deep', 'a', 'b');\n" +
+        '  fs.mkdirSync(deepB, { recursive: true });\n' +
+        "  fs.writeFileSync(path.join(deepB, 'leaf.txt'), 'leaf');\n" +
+        '  fs.chmodSync(deepB, 0o000);\n' +
+        "  fs.symlinkSync(process.env.EXTERNAL_DIR, path.join(addonDir, 'link-to-external-dir'), 'dir');\n" +
+        "  fs.symlinkSync(path.join(process.env.EXTERNAL_DIR, 'sentinel.txt'), path.join(addonDir, 'link-to-external-file'));\n" +
+        "  t.assert.equal(typeof m.transform, 'function');\n" +
+        '});\n'
+    );
+
+    const addonBefore = snapshotBoundAddonDirs();
+    try {
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: ['tests/plant.cjs'],
+        concurrency: 1,
+        outputDir: path.join(base, 'out-clean'),
+        env: { ...compilerTestChildEnv(), EXTERNAL_DIR: externalDir },
+        log: () => {},
+      });
+      assert.equal(run.exitCode, 0, JSON.stringify(run.report.results));
+      assert.equal(run.report.status, 'passed');
+      assert.equal(run.report.passed, true);
+      assertIsoPair(run.report);
+      assert.deepEqual(readJson(path.join(run.outputDir, 'report.json')), run.report);
+      assertNoNewBoundAddonDirs(addonBefore);
+
+      // External directory and files must be 100% untouched (modes, content, existence).
+      assert.equal(
+        lstatSync(externalDir).mode & 0o777,
+        extDirMode,
+        'external dir mode must not change'
+      );
+      assert.equal(
+        lstatSync(extSub).mode & 0o777,
+        extSubMode,
+        'external subdir mode must not change'
+      );
+      assert.equal(lstatSync(externalDir).isDirectory(), true);
+      assert.equal(lstatSync(externalDir).isSymbolicLink(), false);
+      assert.equal(
+        readFileSync(path.join(externalDir, 'sentinel.txt'), 'utf8'),
+        'DO_NOT_TOUCH_SENTINEL\n'
+      );
+      assert.equal(readFileSync(path.join(extSub, 'inner.txt'), 'utf8'), 'EXTERNAL_INNER_INTACT\n');
+    } finally {
+      // Restore modes in case assertions failed so makeTempDir cleanup never fails.
+      try {
+        chmodSync(externalDir, 0o700);
+      } catch {}
+      try {
+        chmodSync(extSub, 0o700);
+      } catch {}
+    }
+  }
+);
+
+test(
+  'P2-2 unrecoverable addonDir cleanup failure makes runner reject and report failed exitCode non-zero',
+  { skip: LINUX_RUNNER_SKIP, timeout: 30000 },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    mkdirSync(fakeRoot, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), JSON.stringify({ type: 'module' }) + '\n');
+    writeFileSync(
+      path.join(fakeRoot, 'pass.mjs'),
+      "import test from 'node:test';\ntest('ok', (t) => t.assert.ok(true));\n"
+    );
+    const outDir = path.join(base, 'out-cleanup-fail');
+    const harnessPath = path.join(base, 'cleanup-fail-harness.mjs');
+    writeFileSync(
+      harnessPath,
+      [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "import { syncBuiltinESMExports } from 'node:module';",
+        'const tmp = os.tmpdir();',
+        "const before = new Set(fs.readdirSync(tmp).filter((n) => n.startsWith('pui-bound-addons-')));",
+        'const origRmSync = fs.rmSync;',
+        'fs.rmSync = function (target, ...rest) {',
+        "  if (path.basename(String(target)).startsWith('pui-bound-addons-')) {",
+        "    const err = new Error('injected persistent addonDir rmSync EACCES');",
+        "    err.code = 'EACCES';",
+        '    throw err;',
+        '  }',
+        '  return origRmSync.call(fs, target, ...rest);',
+        '};',
+        'syncBuiltinESMExports();',
+        'const { runCompilerAnalysisReport } = await import(' +
+          JSON.stringify(pathToFileURL(runnerPath).href) +
+          ');',
+        'let rejected = false; let errCode = null;',
+        'try {',
+        '  await runCompilerAnalysisReport({ root: ' +
+          JSON.stringify(fakeRoot) +
+          ", only: ['pass.mjs'], outputDir: " +
+          JSON.stringify(outDir) +
+          ', log: () => {} });',
+        '} catch (e) { rejected = true; errCode = e && e.code; }',
+        '// Restore native rmSync and remove dirs leaked ONLY because of our injected mock.',
+        'fs.rmSync = origRmSync;',
+        'syncBuiltinESMExports();',
+        "const leakedDuringRun = fs.readdirSync(tmp).filter((n) => n.startsWith('pui-bound-addons-') && !before.has(n));",
+        'for (const n of leakedDuringRun) origRmSync(path.join(tmp, n), { recursive: true, force: true });',
+        'const disk = JSON.parse(fs.readFileSync(path.join(' +
+          JSON.stringify(outDir) +
+          ", 'report.json'), 'utf8'));",
+        "process.stdout.write('CLEANUP_FAIL_JSON:' + JSON.stringify({ rejected, errCode, leakedCountDuringRun: leakedDuringRun.length, report: disk }) + '\\n');",
+      ].join('\n')
+    );
+
+    const addonBefore = snapshotBoundAddonDirs();
+    const proc = spawnSync(process.execPath, [harnessPath], {
+      encoding: 'utf8',
+      timeout: 60000,
+      env: compilerTestChildEnv(),
+    });
+    assert.equal(proc.status, 0, 'harness failed: ' + proc.stderr);
+    const line = proc.stdout.split('\n').find((l) => l.startsWith('CLEANUP_FAIL_JSON:'));
+    assert.ok(line, 'missing CLEANUP_FAIL_JSON: ' + proc.stdout);
+    const r = JSON.parse(line.slice('CLEANUP_FAIL_JSON:'.length));
+    assert.equal(r.rejected, true, 'runner must reject when cleanup persistently fails');
+    assert.equal(r.errCode, 'EACCES');
+    assert.ok(r.leakedCountDuringRun >= 1, 'mock really blocked addonDir deletion');
+    const rep = r.report;
+    assert.equal(rep.status, 'failed');
+    assert.equal(rep.passed, false);
+    assert.ok(Number.isInteger(rep.exitCode) && rep.exitCode !== 0);
+    assert.notEqual(rep.status, 'running');
+    assertIsoPair(rep);
+    assert.equal(rep.summary.running, 0);
+    assert.equal(rep.summary.pending, 0);
+    assertNoNewBoundAddonDirs(addonBefore);
+  }
+);
+
+test(
+  'P2-2 transient and persistent final renameSync failure never persist passed:true or running on rejecting run',
+  { skip: LINUX_RUNNER_SKIP, timeout: 60000 },
+  async (t) => {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    mkdirSync(fakeRoot, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), JSON.stringify({ type: 'module' }) + '\n');
+    writeFileSync(
+      path.join(fakeRoot, 'pass.mjs'),
+      "import test from 'node:test';\ntest('ok', (t) => t.assert.ok(true));\n"
+    );
+
+    const runMode = (mode) => {
+      const outDir = path.join(base, 'out-' + mode);
+      const reportPath = path.join(outDir, 'report.json');
+      const harnessPath = path.join(base, 'rename-fail-' + mode + '.mjs');
+      writeFileSync(
+        harnessPath,
+        [
+          "import fs from 'node:fs';",
+          "import path from 'node:path';",
+          "import { syncBuiltinESMExports } from 'node:module';",
+          'const reportPath = ' + JSON.stringify(reportPath) + ';',
+          'const mode = ' + JSON.stringify(mode) + ';',
+          'const origRename = fs.renameSync;',
+          'let reportRenames = 0; let injected = false;',
+          'fs.renameSync = function (from, to) {',
+          '  if (String(to) === reportPath) {',
+          '    reportRenames += 1;',
+          "    const shouldFail = mode === 'transient' ? reportRenames === 4 && !injected : reportRenames >= 4;",
+          '    if (shouldFail) {',
+          '      injected = true;',
+          "      const err = new Error('injected rename EIO mode=' + mode);",
+          "      err.code = 'EIO';",
+          '      throw err;',
+          '    }',
+          '  }',
+          '  return origRename.call(fs, from, to);',
+          '};',
+          'syncBuiltinESMExports();',
+          'const { runCompilerAnalysisReport } = await import(' +
+            JSON.stringify(pathToFileURL(runnerPath).href) +
+            ');',
+          'let rejected = false; let errCode = null;',
+          'try {',
+          '  await runCompilerAnalysisReport({ root: ' +
+            JSON.stringify(fakeRoot) +
+            ", only: ['pass.mjs'], outputDir: " +
+            JSON.stringify(outDir) +
+            ', log: () => {} });',
+          '} catch (e) { rejected = true; errCode = e && e.code; }',
+          "const diskRaw = fs.readFileSync(reportPath, 'utf8');",
+          'const disk = JSON.parse(diskRaw);',
+          "process.stdout.write('RENAME_FAIL_JSON:' + JSON.stringify({ rejected, errCode, reportRenames, injected, disk, outDirEntries: fs.readdirSync(" +
+            JSON.stringify(outDir) +
+            ").sort() }) + '\\n');",
+        ].join('\n')
+      );
+      const addonBefore = snapshotBoundAddonDirs();
+      const proc = spawnSync(process.execPath, [harnessPath], {
+        encoding: 'utf8',
+        timeout: 60000,
+        env: compilerTestChildEnv(),
+      });
+      assert.equal(proc.status, 0, mode + ' harness failed: ' + proc.stderr);
+      const line = proc.stdout.split('\n').find((l) => l.startsWith('RENAME_FAIL_JSON:'));
+      assert.ok(line, mode + ' missing RENAME_FAIL_JSON: ' + proc.stdout);
+      const parsed = JSON.parse(line.slice('RENAME_FAIL_JSON:'.length));
+      assertNoNewBoundAddonDirs(addonBefore);
+      return parsed;
+    };
+
+    for (const mode of ['transient', 'persistent']) {
+      const r = runMode(mode);
+      assert.equal(
+        r.injected,
+        true,
+        mode + ': fault injection must actually fire on 4th report rename'
+      );
+      assert.ok(
+        r.reportRenames >= 5,
+        mode + ': final rename failed at least once (got ' + r.reportRenames + ')'
+      );
+      assert.equal(
+        r.rejected,
+        true,
+        mode + ': run must reject when final persist fails (' + mode + ')'
+      );
+      assert.equal(r.errCode, 'EIO');
+      const d = r.disk;
+      assert.notEqual(d.status, 'running');
+      assert.notEqual(d.status, 'passed');
+      assert.equal(d.status, 'failed');
+      assert.equal(d.passed, false, mode + ': never write passed:true on a rejecting run');
+      assert.ok(Number.isInteger(d.exitCode) && d.exitCode !== 0, mode + ': non-zero exitCode');
+      assertIsoPair(d);
+      assert.equal(d.summary.running, 0);
+      assert.equal(d.summary.pending, 0);
+      // Completed per-file record is preserved even though run-level persist failed.
+      assert.equal(d.results.length, 1);
+      assert.equal(d.results[0].file, 'pass.mjs');
+      assert.equal(d.results[0].status, 'passed');
+      assert.equal(d.results[0].passed, true);
+      assert.deepEqual(
+        r.outDirEntries,
+        ['files', 'report.json'],
+        mode + ': no leftover .tmp files'
+      );
+    }
   }
 );

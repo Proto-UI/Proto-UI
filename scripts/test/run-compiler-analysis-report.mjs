@@ -75,6 +75,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   constants,
+  chmodSync,
   closeSync,
   createWriteStream,
   existsSync,
@@ -92,6 +93,7 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -1111,7 +1113,10 @@ Lifecycle and failure semantics:
   written. A setup failure after outputDir creation writes a final "failed"
   report.json (never left at "running") and rejects with the original error.
 - report.json is never left at status "running" / finishedAt null once the run
-  settles or CLI exits after outputDir creation; selected file failure records
+  settles or CLI exits after outputDir creation (if atomic temp+rename fails on
+  a non-writable directory, an already-existing report.json is retried in place
+  and any rejecting run writes failed/non-passed status with non-zero exitCode);
+  selected file failure records
   keep their real per-file child exitCode and signal.
 
 Exit status: 0 when every selected file passes; 1 if any selected child fails or
@@ -1521,6 +1526,70 @@ function atomicWriteJson(targetPath, value) {
   }
 }
 
+// Non-atomic in-place overwrite of an ALREADY existing JSON file (no O_CREAT, so
+// never creates files in a missing or unwritable directory). Used only as the
+// fallback when atomic temp+rename persistence fails (e.g. directory became 0o500
+// while the existing report.json file itself remains owner-writable).
+function writeExistingJsonInPlace(targetPath, value) {
+  const bytes = Buffer.from(JSON.stringify(value, null, 2) + '\n', 'utf8');
+  const fd = openSync(targetPath, constants.O_WRONLY | constants.O_TRUNC);
+  try {
+    let written = 0;
+    while (written < bytes.length) {
+      written += writeSync(fd, bytes, written, bytes.length - written);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function persistJsonWithInPlaceFallback(targetPath, value) {
+  try {
+    atomicWriteJson(targetPath, value);
+    return true;
+  } catch {}
+  try {
+    writeExistingJsonInPlace(targetPath, value);
+    return true;
+  } catch {}
+  return false;
+}
+
+// Restore owner rwx on real directories inside runner-owned addonDir so EACCES
+// from test-created 0o000 subdirectories cannot block rmSync. Uses lstat only and
+// never chmods or descends into symbolic links (so symlink targets outside
+// addonDir are never touched). Bounded to depth 64 and only ever called on
+// runner-created addonDir paths (never on repository root paths).
+function makeAddonTreeOwnerWritable(rootDir) {
+  const stack = [{ dirPath: rootDir, depth: 0 }];
+  while (stack.length > 0) {
+    const { dirPath, depth } = stack.pop();
+    const st = lstatSync(dirPath);
+    if (st.isSymbolicLink() || !st.isDirectory()) continue;
+    if ((st.mode & 0o700) !== 0o700) chmodSync(dirPath, 0o700);
+    if (depth >= 64) continue;
+    for (const name of readdirSync(dirPath)) {
+      stack.push({ dirPath: path.join(dirPath, name), depth: depth + 1 });
+    }
+  }
+}
+
+// Removes runner-owned addonDir, recovering from test-planted non-writable
+// subdirectories. Retries a bounded number of times; throws only if removal
+// still fails after retries so callers record a cleanup failure (and retry).
+function removeAddonDirSafely(dir) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 25 });
+      return;
+    } catch {}
+    try {
+      makeAddonTreeOwnerWritable(dir);
+    } catch {}
+  }
+  rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 25 });
+}
+
 function artifactPaths(index, file) {
   const digest = createHash('sha256').update(file).digest('hex').slice(0, 12);
   const base = path.posix.basename(file).replace(/[^A-Za-z0-9._-]/g, '_');
@@ -1639,18 +1708,14 @@ export async function runCompilerAnalysisReport({
     atomicWriteJson(reportPath, report);
   };
   const safePersistReport = () => {
-    try {
-      persistReport();
-    } catch {}
+    updateSummary();
+    return persistJsonWithInPlaceFallback(reportPath, report);
   };
   const persistRecord = (record) => {
     atomicWriteJson(path.join(outputDirAbs, record.resultPath), record);
   };
-  const safePersistRecord = (record) => {
-    try {
-      persistRecord(record);
-    } catch {}
-  };
+  const safePersistRecord = (record) =>
+    persistJsonWithInPlaceFallback(path.join(outputDirAbs, record.resultPath), record);
 
   const finishRecord = (record, startHr, { code, signal, errors, timedOut }) => {
     record.finishedAt = new Date().toISOString();
@@ -2059,47 +2124,72 @@ export async function runCompilerAnalysisReport({
     }
 
     await terminateAllActiveChildren(abortState !== null ? 1000 : 250);
+
+    // Clean snapshot fd and addonDir BEFORE computing and persisting the final
+    // report status. Cleanup failures are recorded in fatalError so final
+    // report.json never claims passed:true / exitCode:0 when the run rejects.
+    try {
+      closeSnapshotOnce();
+    } catch (cleanupErr) {
+      if (fatalError === null) fatalError = cleanupErr;
+    }
+    if (addonDir !== null) {
+      try {
+        removeAddonDirSafely(addonDir);
+        // Only clear the pointer after removal actually succeeded so failure
+        // paths below and finally can retry with the real path.
+        addonDir = null;
+      } catch (cleanupErr) {
+        if (fatalError === null) fatalError = cleanupErr;
+      }
+    }
+
     if (abortState !== null && abortState.type === 'signal') {
-      finalizeIncompleteRecords(`Run aborted by signal ${abortState.signal}`, false);
+      finalizeIncompleteRecords('Run aborted by signal ' + abortState.signal, true);
     } else if (fatalError !== null) {
-      finalizeIncompleteRecords(fatalError.message || 'Runner internal failure', false);
+      finalizeIncompleteRecords(
+        (fatalError && fatalError.message) || 'Runner internal failure',
+        true
+      );
     }
     applyFinalReportState();
     persistReport();
+    // Only mark finalized after final report.json persist actually succeeded.
     finalizedReport = true;
-
-    // Close snapshot fd and remove addonDir before resolving or rejecting.
-    closeSnapshotOnce();
-    if (addonDir !== null) {
-      const dirToRemove = addonDir;
-      addonDir = null;
-      rmSync(dirToRemove, {
-        recursive: true,
-        force: true,
-        maxRetries: 5,
-        retryDelay: 50,
-      });
-    }
 
     if (fatalError !== null) throw fatalError;
     return { report, reportPath, outputDir: outputDirAbs, exitCode: report.exitCode };
   } catch (err) {
-    await terminateAllActiveChildren(1000);
-    if (!finalizedReport) {
-      const reason =
-        abortState !== null && abortState.type === 'signal'
-          ? `Run aborted by signal ${abortState.signal}`
-          : err instanceof Error
-            ? err.message
-            : String(err);
-      finalizeIncompleteRecords(reason, true);
-      applyFinalReportState();
-      safePersistReport();
-      finalizedReport = true;
-    }
+    // First action in failure handling: record fatalError so applyFinalReportState
+    // can never recompute passed:true / exitCode:0 for a rejecting run.
+    if (fatalError === null) fatalError = err;
+    try {
+      await terminateAllActiveChildren(1000);
+    } catch {}
     try {
       closeSnapshotOnce();
     } catch {}
+    if (addonDir !== null) {
+      try {
+        removeAddonDirSafely(addonDir);
+        addonDir = null;
+      } catch {}
+    }
+    if (!finalizedReport) {
+      const reason =
+        abortState !== null && abortState.type === 'signal'
+          ? 'Run aborted by signal ' + abortState.signal
+          : fatalError && fatalError.message
+            ? String(fatalError.message)
+            : err instanceof Error
+              ? err.message
+              : String(err);
+      try {
+        finalizeIncompleteRecords(reason, true);
+      } catch {}
+      applyFinalReportState();
+      finalizedReport = safePersistReport();
+    }
     throw err;
   } finally {
     if (terminatingPgids.size > 0) {
@@ -2115,20 +2205,16 @@ export async function runCompilerAnalysisReport({
       try {
         closeSync(snapshotFd);
       } catch {}
-      snapshotFd = null;
     }
+    snapshotFd = null;
+    // Final best-effort cleanup retry for any residual addonDir; release the
+    // pointer unconditionally after retry so no runner reference lingers.
     if (addonDir !== null) {
-      const dirToRemove = addonDir;
-      addonDir = null;
       try {
-        rmSync(dirToRemove, {
-          recursive: true,
-          force: true,
-          maxRetries: 5,
-          retryDelay: 50,
-        });
+        removeAddonDirSafely(addonDir);
       } catch {}
     }
+    addonDir = null;
   }
 }
 
