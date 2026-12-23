@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    用例来自诊断及单源合同，预期不由旧 parser、Adapter 结果或现有扫描器决定。 所列完整分析、编辑器/CLI 一致性及迁移清单路线尚无完整可执行证据，保留 missing 和 draft。
+    用例来自诊断及单源合同，预期不由旧 parser、Adapter 结果或现有扫描器决定。 所列完整分析、编辑器/CLI 一致性及迁移清单路线尚无完整可执行证据，保留 missing 和 draft。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    Cases derive from the diagnostic and shared-source contracts rather than the old parser, Adapter results or an existing scanner. Complete analysis, editor/CLI consistency and migration-inventory routes lack complete executable evidence and remain missing under a draft entity.
+    Cases derive from the diagnostic and shared-source contracts rather than the old parser, Adapter results or an existing scanner. Complete analysis, editor/CLI consistency and migration-inventory routes lack complete executable evidence and remain missing under a draft entity. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Verify stable diagnostic identity, honest analysis states, semantic rule boundaries and safe shared-source migration.
@@ -183,14 +183,17 @@ references:
 sources:
   - path: spec/contracts/C-COMPILER-LINT-0001.yaml
 revisions:
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: introduced
     summary: Add independent diagnostic, rule, migration and denominator cases with absent implementation routes reported honestly.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Add the persistent-capture case for proto/persistent-capture-state and the composite-value case for proto/composite-value-semantics.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     breaking: true
     summary: Replace the admitted-equality expectation in CASE-COERCION with the foundation's == and != operand rule.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, lint, diagnostics, migration, conformance]

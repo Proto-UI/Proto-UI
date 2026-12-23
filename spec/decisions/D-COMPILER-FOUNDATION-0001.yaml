@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已确定新语言、编译架构及执行模型，并授权在同一起始 PR 中清除旧实现和旧实现导向测试。 draft 记录新编译器及其独立可执行证据尚未交付，不表示这些方向需要再次批准。
+    维护者已确定新语言、编译架构及执行模型，并授权在同一起始 PR 中清除旧实现和旧实现导向测试。 draft 记录新编译器及其独立可执行证据尚未交付，不表示这些方向需要再次批准。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    The maintainer has selected the language, architecture and execution model and authorized removal of the old implementation and implementation-shaped tests in the same foundation PR. Draft records missing implementation and independent executable evidence, not an unsettled decision or a request for renewed approval.
+    The maintainer has selected the language, architecture and execution model and authorized removal of the old implementation and implementation-shaped tests in the same foundation PR. Draft records missing implementation and independent executable evidence, not an unsettled decision or a request for renewed approval. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Establish a new compiler with an independent Proto language, existing TypeScript tooling, domain and behavior IR, target ASTs and real host capabilities.
@@ -131,26 +131,29 @@ sources:
   - path: https://github.com/Proto-UI/Proto-UI/issues/1809
   - path: https://github.com/Proto-UI/Proto-UI/pull/1915#issuecomment-7170144913
 revisions:
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: introduced
     breaking: true
     summary: Record the maintainer-selected new-language foundation and retirement of the old implementation as a compatibility or correctness authority.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Bind shared-source migration and versioned frontend diagnostics to the accepted language without restoring legacy compatibility or claiming implementation evidence.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Name the authoring contract and its cases as the normative owner of 0.4 authoring spellings and their boundary behavior, with the foundation governing any disagreement.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Record why the compiler exists, zero-overhead native output that approaches each host's best handwritten practice, and that shared domain-level optimization passes with data-described hosts are the way to reach it.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: State that the middle end is Proto UI's own and leaves generic low-level optimization to host toolchains, with LLVM reserved for a future machine-code or WebAssembly backend; attach the rationale and rejected alternatives as notes.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Note why host state on React keeps a per-instance record of published values and why the action queue is a separate decision.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Select event-scoped responses, declared observers, controlledness policy metadata and portable traits for the official library.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, language, foundation, architecture]

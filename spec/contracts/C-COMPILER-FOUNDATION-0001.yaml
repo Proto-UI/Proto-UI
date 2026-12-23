@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    本合同记录维护者已接受的新编译器语义。前端、中端、后端和独立规范轨迹尚未实现并验收，因此保持 draft； 不将旧实现或旧测试的通过迁移为本合同证据，也不据此重新请求语义决定。
+    本合同记录维护者已接受的新编译器语义。前端、中端、后端和独立规范轨迹尚未实现并验收，因此保持 draft； 不将旧实现或旧测试的通过迁移为本合同证据，也不据此重新请求语义决定。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    This contract records the maintainer-accepted new compiler semantics. The frontend, middle end, backends and independent conformance traces remain unimplemented and unverified, so it stays draft. Old implementation results do not provide evidence for this contract and the status does not reopen the accepted direction.
+    This contract records the maintainer-accepted new compiler semantics. The frontend, middle end, backends and independent conformance traces remain unimplemented and unverified, so it stays draft. Old implementation results do not provide evidence for this contract and the status does not reopen the accepted direction. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Define an independent Proto language authored in valid TS, real semantic lowering, automatic reactivity, synchronous-segment transactions, owned async and five-target delivery.
@@ -340,32 +340,35 @@ references:
 sources:
   - path: internal/compiler/README.md
 revisions:
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: introduced
     breaking: true
     summary: Define the accepted new-language compiler and execution semantics without inheriting the old implementation or its tests.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Require one migrated authored source closure for Adapter and compiler execution, independently checked behavior and explicit missing capability accounting.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     breaking: true
     summary: Require declared state for mutable data that outlives a segment instead of transactional writable captures, so Adapter execution and compilation can share one source; clarify that Proto checks extend rather than re-implement the TypeScript checker, that atomicity is per segment at explicit commit boundaries, and that state handles may cross await while segment views may not.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     breaking: true
     summary: State that every source-valid construct means the same when the unchanged source runs under the Adapter; make composite operator equality and member or element assignment on composite values source-invalid, with structural comparison through an explicit authoring operation; list public events in PUBLIC and scope SUPPORT's no-interpretation rule to compiled output.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     breaking: true
     summary: Define == and != as valid only where both operand types share one scalar domain, where they mean === and !==, replacing the undefined notion of an admitted ==; state that null and undefined belong to no Proto value domain; reference the authoring contract as owner of the spellings EQUALITY and RESULTS rely on.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Add NATIVE, under which generated output approaches the best handwritten host component through host mechanisms and a host-conventional surface; assign analysis and semantic elimination to target-independent passes with a target description; restate TRANSACTIONS, FAILURE, REENTRY, CONTROLLED, PUBLIC, STYLE, LIFETIME and SUPPORT as observable results realized at compile time or through host mechanisms.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Define publication-time reservation of change-observer order before effect-triggered reentry while retaining execution after all effects of the publishing segment.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Define the public-event dispatch failure boundary, distinguishing exceptions propagated to the command from listener exceptions reported by the host without relaxing state publication or queued-reentry guarantees.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

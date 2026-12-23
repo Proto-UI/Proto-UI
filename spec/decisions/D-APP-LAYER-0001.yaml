@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    维护者已确定应用层方向，并将共享范围扩展至可移植的功能、页面组合、状态和用户流程。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，在各自的宿主应用中运行生成的组件，并完成相应功能轨迹验证。宿主命令编排不代表集合、页面组合或完整应用能力已经交付。
+    维护者已确定应用层方向，并将共享范围扩展至可移植的功能、页面组合、状态和用户流程。此决策保持 draft，直至 Shenko（React）和 Verdant（GPUI）将编译单元迁入清单，在各自的宿主应用中运行生成的组件，并完成相应功能轨迹验证。宿主命令编排不代表集合、页面组合或完整应用能力已经交付。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    The maintainer chose an application layer whose shared scope includes portable features, screen composition, state and user workflows. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest, run the generated components in their host applications and execute the corresponding feature traces. Host command orchestration does not establish delivered collections, screen composition or complete application support.
+    The maintainer chose an application layer whose shared scope includes portable features, screen composition, state and user workflows. The decision stays draft until Shenko (React) and Verdant (GPUI) move their compile units onto the manifest, run the generated components in their host applications and execute the corresponding feature traces. Host command orchestration does not establish delivered collections, screen composition or complete application support. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Share feature state and workflows through native components and use pui to orchestrate host builds, runs and packages.
@@ -92,13 +92,16 @@ sources:
   - path: apps/www/src/content/docs/en/whitepaper/3-component-boundary.md
   - path: apps/www/src/content/docs/en/whitepaper/7-evolving-within-boundaries.md
 revisions:
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: introduced
     summary: Record the application layer, its boundary with the Component-level protocol and the order of its steps.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Keep keyed collections and Smart Blocks in compiler IR and assign screens, navigation and application queries to the host.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Include portable feature state, screen composition and workflows in application scope; orchestrate existing host build, run and package commands while retaining draft status and separate consumer evidence.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [application, cli, compiler, architecture]

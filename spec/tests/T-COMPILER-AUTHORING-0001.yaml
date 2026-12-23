@@ -5,11 +5,11 @@ status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
   zh-CN: >-
-    本用例将作者面映射到已接受的独立语义预期。完整作者面、共同源码 Adapter 执行和消费迁移仍缺少完整证据，因此保持 draft。hook 身份的有界实现单独记录已执行的正反用例，不将语法解析或该子集推广为完整路线通过。
+    本用例将作者面映射到已接受的独立语义预期。完整作者面、共同源码 Adapter 执行和消费迁移仍缺少完整证据，因此保持 draft。hook 身份的有界实现单独记录已执行的正反用例，不将语法解析或该子集推广为完整路线通过。因 0.4.0-alpha.0 是首个包含此项工作的版本，引入版本由 0.4.0 改为该版本。
 
 
   en: >-
-    These cases map the authoring surface to accepted independent semantic expectations. Complete authoring support, common-source Adapter execution and consumer migration still lack full evidence, so the entity remains draft. The bounded hook-identity implementation records its executed positive and negative cases separately; neither parsing nor that subset establishes a complete route.
+    These cases map the authoring surface to accepted independent semantic expectations. Complete authoring support, common-source Adapter execution and consumer migration still lack full evidence, so the entity remains draft. The bounded hook-identity implementation records its executed positive and negative cases separately; neither parsing nor that subset establishes a complete route. The introduction is dated at 0.4.0-alpha.0 instead of 0.4.0, because that alpha is the first version that contains this work.
 
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
@@ -193,17 +193,20 @@ sources:
   - path: internal/compiler/examples/controlled-toggle.proto.ts.txt
   - path: internal/compiler/examples/context-owned-async-tabs.proto.ts.txt
 revisions:
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: introduced
     summary: Record independent authoring, ownership and async traces with all Adapter/compiler execution routes missing.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     breaking: true
     summary: Align CASE-ACTION-VIEW with the revised CAPTURES rule requiring def.state.define for persistent mutable bindings instead of transactional writable captures.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: State CASE-BINDINGS in terms of the foundation's == operand rule instead of an undefined admitted spelling.
-  - version: 0.4.0-alpha.0
+  - version: 0.4.0
     change: revised
     summary: Add executable compiler hook-identity coverage for aliases, independent instances and explicit public-name collision diagnostics while retaining the full-route evidence gap.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
 tags: [compiler, authoring, conformance, controlled, context, async]
