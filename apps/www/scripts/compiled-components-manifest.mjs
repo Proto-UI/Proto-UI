@@ -1020,6 +1020,20 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'compiled-interactive-ready',
   },
   {
+    id: 'liquid-glass-tabs-list',
+    source: 'packages/prototypes/liquid-glass/src/tabs/list.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTabsList',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-tabs-trigger',
+    source: 'packages/prototypes/liquid-glass/src/tabs/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTabsTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
     id: 'liquid-glass-tabs-indicator',
     source: 'packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts',
     exportName: 'default',
@@ -1052,6 +1066,13 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/scroll-area/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-scroll-area-scrollbar',
+    source: 'packages/prototypes/shadcn/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnScrollAreaScrollbar',
     surface: 'compiled-interactive-ready',
   },
   {
