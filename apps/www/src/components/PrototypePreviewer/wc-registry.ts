@@ -22,6 +22,10 @@ import { BrutalistSkeletonRoot } from '../../generated/compiled/wc/brutalist-ske
 import { BrutalistSpinnerRoot } from '../../generated/compiled/wc/brutalist-spinner-root';
 import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
 import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
+import { BrutalistSeparatorRoot } from '../../generated/compiled/wc/brutalist-separator-root';
+import { DuostrapTextRoot } from '../../generated/compiled/wc/duostrap-text-root';
+import { DuostrapLiveRegionRoot } from '../../generated/compiled/wc/duostrap-live-region-root';
+import { DuostrapSeparatorRoot } from '../../generated/compiled/wc/duostrap-separator-root';
 import { BrutalistToggle } from '../../generated/compiled/wc/brutalist-toggle';
 import { DuostrapAsyncRegionRoot } from '../../generated/compiled/wc/duostrap-async-region-root';
 import { DuostrapLabelRoot } from '../../generated/compiled/wc/duostrap-label-root';
@@ -30,11 +34,18 @@ import { DuostrapToggle } from '../../generated/compiled/wc/duostrap-toggle';
 import { LiquidGlassAsyncRegionRoot } from '../../generated/compiled/wc/liquid-glass-async-region-root';
 import { LiquidGlassLabelRoot } from '../../generated/compiled/wc/liquid-glass-label-root';
 import { LiquidGlassLiveRegionRoot } from '../../generated/compiled/wc/liquid-glass-live-region-root';
+import { LiquidGlassTextRoot } from '../../generated/compiled/wc/liquid-glass-text-root';
+import { LiquidGlassSeparatorRoot } from '../../generated/compiled/wc/liquid-glass-separator-root';
+import { LiquidGlassImageRoot } from '../../generated/compiled/wc/liquid-glass-image-root';
 import { ShadcnAsyncRegionRoot } from '../../generated/compiled/wc/shadcn-async-region-root';
 import { ShadcnCardContent } from '../../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../../generated/compiled/wc/shadcn-card-header';
 import { ShadcnSurfaceRoot } from '../../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
+import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
+import { ShadcnInputShellRoot } from '../../generated/compiled/wc/shadcn-input-shell-root';
+import { ShadcnImageRoot } from '../../generated/compiled/wc/shadcn-image-root';
 import { ShadcnToggle } from '../../generated/compiled/wc/shadcn-toggle';
 import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
 import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
@@ -92,11 +103,21 @@ const TEXT_PROP_KEYS = [
   'emphasis',
   'decoration',
 ] as const;
+const SHADCN_TEXT_PROP_KEYS = [...TEXT_PROP_KEYS, 'actionProfile'] as const;
 const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
 const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
+const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
+const SHADCN_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS, 'styleProfile'] as const;
+const SHADCN_INPUT_SHELL_PROP_KEYS = [
+  'styleProfile',
+  'focusVisible',
+  'disabled',
+  'invalid',
+  'focusIndicator',
+] as const;
 const BADGE_PROP_KEYS = ['tone'] as const;
 const CARD_ROOT_PROP_KEYS = ['size'] as const;
 const CARD_DIVIDER_PROP_KEYS = ['divider'] as const;
@@ -248,6 +269,66 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     ctor: BrutalistTextRoot,
     propKeys: TEXT_PROP_KEYS,
     defaultDisplay: 'inline-block',
+  },
+  'shadcn-text-root': {
+    ctor: ShadcnTextRoot,
+    propKeys: SHADCN_TEXT_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'duostrap-text-root': {
+    ctor: DuostrapTextRoot,
+    propKeys: TEXT_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'liquid-glass-text-root': {
+    ctor: LiquidGlassTextRoot,
+    propKeys: TEXT_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+  },
+  'shadcn-live-region-root': {
+    ctor: ShadcnLiveRegionRoot,
+    propKeys: LIVE_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'duostrap-live-region-root': {
+    ctor: DuostrapLiveRegionRoot,
+    propKeys: LIVE_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'shadcn-input-shell-root': {
+    ctor: ShadcnInputShellRoot,
+    propKeys: SHADCN_INPUT_SHELL_PROP_KEYS,
+    defaultDisplay: 'block',
+  },
+  'shadcn-image-root': {
+    ctor: ShadcnImageRoot,
+    propKeys: SHADCN_IMAGE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['source', 'loadingStatus', 'fit'],
+  },
+  'brutalist-separator-root': {
+    ctor: BrutalistSeparatorRoot,
+    propKeys: SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'duostrap-separator-root': {
+    ctor: DuostrapSeparatorRoot,
+    propKeys: SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'liquid-glass-separator-root': {
+    ctor: LiquidGlassSeparatorRoot,
+    propKeys: SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'liquid-glass-image-root': {
+    ctor: LiquidGlassImageRoot,
+    propKeys: LIQUID_GLASS_IMAGE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['source', 'loadingStatus', 'fit'],
   },
   'brutalist-live-region-root': {
     ctor: BrutalistLiveRegionRoot,
