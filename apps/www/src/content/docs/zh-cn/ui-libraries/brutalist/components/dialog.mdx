@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -32,49 +34,14 @@ Brutalist Dialog 在完整继承 [Base Dialog](/zh-cn/ui-libraries/base/dialog/)
 
 ## 用法
 
-```tsx
-import {
-  BrutalistButton,
-  BrutalistDialogClose,
-  BrutalistDialogCloseIcon,
-  BrutalistDialogContent,
-  BrutalistDialogDescription,
-  BrutalistDialogFooter,
-  BrutalistDialogHeader,
-  BrutalistDialogMask,
-  BrutalistDialogRoot,
-  BrutalistDialogTitle,
-  BrutalistDialogTrigger,
-} from '@/components/proto-ui/brutalist';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BrutalistDialogExample() {
-  return (
-    <BrutalistDialogRoot>
-      <BrutalistDialogTrigger>Edit Profile</BrutalistDialogTrigger>
-      <BrutalistDialogMask />
-      <BrutalistDialogContent>
-        <div className="min-w-0 pe-12">
-          <BrutalistDialogHeader>
-            <BrutalistDialogTitle>Edit profile</BrutalistDialogTitle>
-            <BrutalistDialogDescription>
-              Make changes to your profile here. Click save when you&apos;re done.
-            </BrutalistDialogDescription>
-          </BrutalistDialogHeader>
-        </div>
-        <BrutalistDialogFooter>
-          <BrutalistDialogClose>
-            <BrutalistButton variant="neutral">Cancel</BrutalistButton>
-          </BrutalistDialogClose>
-          <BrutalistDialogClose>
-            <BrutalistButton>Save changes</BrutalistButton>
-          </BrutalistDialogClose>
-        </BrutalistDialogFooter>
-        <BrutalistDialogCloseIcon />
-      </BrutalistDialogContent>
-    </BrutalistDialogRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Dialog 原型与目标代码映射"
+/>
 
 ### 组合结构
 

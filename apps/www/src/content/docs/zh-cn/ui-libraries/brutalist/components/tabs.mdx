@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,25 +33,14 @@ Brutalist Tabs 将关联内容组织在可切换的面板区域内，遵循 5px 
 
 ## 用法
 
-```tsx
-import {
-  BrutalistTabsContent,
-  BrutalistTabsList,
-  BrutalistTabsRoot,
-  BrutalistTabsTrigger,
-} from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<BrutalistTabsRoot defaultValue="account">
-  <BrutalistTabsList>
-    <BrutalistTabsTrigger value="account">Account</BrutalistTabsTrigger>
-    <BrutalistTabsTrigger value="password">Password</BrutalistTabsTrigger>
-  </BrutalistTabsList>
-  <BrutalistTabsContent value="account">Make changes to your account here.</BrutalistTabsContent>
-  <BrutalistTabsContent value="password">Change your password here.</BrutalistTabsContent>
-</BrutalistTabsRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/tabs')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Tabs 原型与目标代码映射"
+/>
 
 ### 组件结构
 

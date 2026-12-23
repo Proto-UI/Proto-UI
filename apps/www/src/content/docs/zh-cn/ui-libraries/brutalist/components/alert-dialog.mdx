@@ -6,6 +6,8 @@ description: '用于关键操作确认的 Brutalist 模态确认弹窗，默认�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist AlertDialog 用于需要用户明确确认的关键或破坏性操作，默认锁定焦点、禁止点击遮罩关闭，并在打开时优先将焦点落在安全取消按钮上。
 
@@ -23,41 +25,16 @@ Brutalist AlertDialog 用于需要用户明确确认的关键或破坏性操作�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistAlertDialogRoot,
-  BrutalistAlertDialogTrigger,
-  BrutalistAlertDialogMask,
-  BrutalistAlertDialogContent,
-  BrutalistAlertDialogHeader,
-  BrutalistAlertDialogTitle,
-  BrutalistAlertDialogDescription,
-  BrutalistAlertDialogFooter,
-  BrutalistAlertDialogCancel,
-  BrutalistAlertDialogAction,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistAlertDialogRoot>
-      <BrutalistAlertDialogTrigger>Open</BrutalistAlertDialogTrigger>
-      <BrutalistAlertDialogMask />
-      <BrutalistAlertDialogContent>
-        <BrutalistAlertDialogHeader>
-          <BrutalistAlertDialogTitle>Are you absolutely sure?</BrutalistAlertDialogTitle>
-          <BrutalistAlertDialogDescription>
-            This action cannot be undone. This will permanently delete your account.
-          </BrutalistAlertDialogDescription>
-        </BrutalistAlertDialogHeader>
-        <BrutalistAlertDialogFooter>
-          <BrutalistAlertDialogCancel>Cancel</BrutalistAlertDialogCancel>
-          <BrutalistAlertDialogAction>Continue</BrutalistAlertDialogAction>
-        </BrutalistAlertDialogFooter>
-      </BrutalistAlertDialogContent>
-    </BrutalistAlertDialogRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/alert-dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="AlertDialog 原型与目标代码映射"
+/>
 
 ### 部件组成
 

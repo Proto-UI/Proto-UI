@@ -6,6 +6,8 @@ description: 'A Duostrap date picker combining Popover and Calendar for single, 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Date Picker pairs the classic `.btn` gradient trigger and `.popover` container with `Calendar` for single, range, and multiple date selection, preserving independent controlled or uncontrolled state for popup visibility, selection, and visible month.
 
@@ -23,55 +25,16 @@ Available from workspace source only (not published on npm). `Date Picker` compo
 
 ## Usage
 
-```tsx
-import {
-  DuostrapDatePickerRoot,
-  DuostrapDatePickerTrigger,
-  DuostrapDatePickerValue,
-  DuostrapDatePickerContent,
-  DuostrapDatePickerDay,
-  DuostrapCalendarCaption,
-  DuostrapCalendarPrevious,
-  DuostrapCalendarHeading,
-  DuostrapCalendarNext,
-  DuostrapCalendarGrid,
-  DuostrapCalendarWeekdays,
-  DuostrapCalendarWeekday,
-  DuostrapCalendarRow,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BootstrapDatePickerExample() {
-  return (
-    <DuostrapDatePickerRoot defaultMonth="2026-10">
-      <DuostrapDatePickerTrigger className="w-56">
-        <DuostrapDatePickerValue placeholder="Pick a date" />
-        <span aria-hidden="true">▾</span>
-      </DuostrapDatePickerTrigger>
-      <DuostrapDatePickerContent side="bottom" align="start" sideOffset={10}>
-        <DuostrapCalendarCaption>
-          <DuostrapCalendarPrevious a11yLabel="Previous month">‹</DuostrapCalendarPrevious>
-          <DuostrapCalendarHeading />
-          <DuostrapCalendarNext a11yLabel="Next month">›</DuostrapCalendarNext>
-        </DuostrapCalendarCaption>
-        <DuostrapCalendarGrid>
-          <DuostrapCalendarWeekdays>
-            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
-              <DuostrapCalendarWeekday key={offset} offset={offset} />
-            ))}
-          </DuostrapCalendarWeekdays>
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <DuostrapCalendarRow key={row} index={row}>
-              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                <DuostrapDatePickerDay key={col} offset={row * 7 + col} />
-              ))}
-            </DuostrapCalendarRow>
-          ))}
-        </DuostrapCalendarGrid>
-      </DuostrapDatePickerContent>
-    </DuostrapDatePickerRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker prototype-to-target code mapping"
+/>
 
 - **Classic Duostrap chrome**: The trigger uses the `.btn` top-to-bottom gradient, bevel highlight, and pressed inset shadow; the popup uses `.popover` `6px` corners, `14px / 9px` inner padding, and a `150ms` opacity fade; selected days use `.btn-primary` blue gradient fills.
 - **Range and multiple modes**: Pass `mode="range"` with `range` / `defaultRange`, or `mode="multiple"` with `values` / `defaultValues`. All date eligibility, count, and night rules match [Calendar](/en/ui-libraries/duostrap/calendar/).

@@ -6,6 +6,8 @@ description: 'A Brutalist-styled tree view with explicit hierarchy keys, branch 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Tree renders an expandable, single-select hierarchy styled with Brutalist 5px corners, 2px black borders, zero-blur hard shadows, and DM Sans typography, paired with arrow-key, `Home`/`End`, first-letter typeahead, and LTR/RTL keyboard navigation.
 
@@ -27,23 +29,16 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ## Usage
 
-```tsx
-<BrutalistTreeRoot defaultValue="button" defaultExpandedKeys={['src', 'components']}>
-  <div className="flex items-center gap-2">
-    <BrutalistTreeToggle nodeKey="src" size="icon">
-      ▾
-    </BrutalistTreeToggle>
-    <BrutalistTreeItem nodeKey="src" textValue="src" className="flex-1">
-      src/
-    </BrutalistTreeItem>
-  </div>
-  <BrutalistTreeGroup nodeKey="src">
-    <BrutalistTreeItem nodeKey="button" parentKey="src" textValue="button.tsx">
-      button.tsx
-    </BrutalistTreeItem>
-  </BrutalistTreeGroup>
-</BrutalistTreeRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree prototype-to-target code mapping"
+/>
 
 ### Structure, Keyboard Navigation & Visual Depth
 

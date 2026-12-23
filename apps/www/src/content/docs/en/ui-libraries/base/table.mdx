@@ -6,6 +6,8 @@ description: 'A structural table component with deterministic 2D spans and multi
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled structural table that computes deterministic 2D row/column coordinates, cell spans (`rowSpan` / `columnSpan`), and accessible relationships between cells and single or layered headers.
 
@@ -24,6 +26,15 @@ An unstyled structural table that computes deterministic 2D row/column coordinat
 Available in `0.3.0` and later releases (CLI target: `base-table`; subpath export: `@proto.ui/prototypes-base/table`).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table prototype-to-target code mapping"
+/>
 
 ### Parts
 

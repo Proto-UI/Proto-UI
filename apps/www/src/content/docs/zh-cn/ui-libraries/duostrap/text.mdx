@@ -6,6 +6,8 @@ description: '保留经典字号比例与 20/14 行高节奏的 Duostrap 纯展�
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全部八项独立排版属性，使用经典的 Helvetica Neue / Arial 正文与 Monaco / Menlo 等宽字体栈，并保留归档版本的 `2xl` 标题刻度与 `20/14` 正文行高比例。
 
@@ -23,23 +25,16 @@ Duostrap Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全部八
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { duostrapTextRoot } from '@proto.ui/prototypes-duostrap/text';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const Text = createReactAdapter(React)(duostrapTextRoot, { rootTag: 'span' });
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function PageHeading() {
-  return (
-    <h2>
-      <Text size="2xl" font="heading" weight="bold" leading="relaxed">
-        Overview
-      </Text>
-    </h2>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text 原型与目标代码映射"
+/>
 
 ### Duostrap 排版指标与语义边界
 

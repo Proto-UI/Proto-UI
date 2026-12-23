@@ -6,6 +6,8 @@ description: '支持悬浮液态玻璃导航控件、连续拖动吸附、响应
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Carousel 将清晰通透的内容滑块与悬浮其上的圆形液态玻璃翻页控制分层组合：内容区保持实体与高对比度，前后按钮作为浮动导航层使用 Liquid Glass 材质（支持 `regular` / `prominent` 层级与 `material="opaque"` 回退），不在玻璃之上叠放玻璃。
 
@@ -23,29 +25,16 @@ Liquid Glass Carousel 将清晰通透的内容滑块与悬浮其上的圆形液�
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassCarouselRoot,
-  LiquidGlassCarouselViewport,
-  LiquidGlassCarouselSlide,
-  LiquidGlassCarouselPrevious,
-  LiquidGlassCarouselNext,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <LiquidGlassCarouselRoot className="mx-auto w-full max-w-md">
-      <LiquidGlassCarouselViewport>
-        <LiquidGlassCarouselSlide>1</LiquidGlassCarouselSlide>
-        <LiquidGlassCarouselSlide>2</LiquidGlassCarouselSlide>
-        <LiquidGlassCarouselSlide>3</LiquidGlassCarouselSlide>
-      </LiquidGlassCarouselViewport>
-      <LiquidGlassCarouselPrevious aria-label="Previous slide">‹</LiquidGlassCarouselPrevious>
-      <LiquidGlassCarouselNext aria-label="Next slide">›</LiquidGlassCarouselNext>
-    </LiquidGlassCarouselRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/carousel')}
+  layout="browser"
+  initialHost="wc"
+  label="Carousel 原型与目标代码映射"
+/>
 
 - **材质与层级**：`Previous` / `Next` 默认采用 `variant="regular"` 圆形液态玻璃控件悬浮在内容边缘，按需可为主要推进操作设置 `variant="prominent"`；当系统启用降低透明度、提高对比度或设置 `material="opaque"` 时自动回退为高可读性不透明表面。
 - **同心圆角与响应式容量**：视口采用 `rounded-xl` 与卡片内边距形成同心圆角关系；通过 `slidesPerView` 与 `minSlideSize` 控制响应式可见项数。

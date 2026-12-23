@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Collapsible 用于控制单个内容区块的展开与收起，采用 `rounded-base` 圆角、2px 粗边框与按压即落位的硬阴影设计，并完整继承 [Base Collapsible](/zh-cn/ui-libraries/base/collapsible/) 的交互语义。
 
@@ -36,24 +38,14 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  BrutalistCollapsibleRoot,
-  BrutalistCollapsibleTrigger,
-  BrutalistCollapsibleContent,
-} from '@/components/ui/collapsible';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistCollapsibleRoot>
-      <BrutalistCollapsibleTrigger>Product details</BrutalistCollapsibleTrigger>
-      <BrutalistCollapsibleContent>
-        This panel expands and collapses to reveal additional content.
-      </BrutalistCollapsibleContent>
-    </BrutalistCollapsibleRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible 原型与目标代码映射"
+/>
 
 ### 部件结构与视觉规范
 

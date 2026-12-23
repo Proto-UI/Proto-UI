@@ -18,6 +18,8 @@ import 'package:flutter/services.dart'
         kWebToPhysicalKey;
 import 'package:flutter/widgets.dart';
 
+import 'proto_async.dart';
+
 export 'proto_async.dart';
 
 /// Observe the native render attachment, independently of the retained State.
@@ -203,6 +205,7 @@ final class ProtoParts<T extends Object> {
   final int _id = ++_families;
   final Map<T, ({BuildContext at, String? Function()? key})> _members = {};
   List<T>? _afterFrame;
+  Map<String, int>? _keys;
 
   /// [key] is the accessibility key while the part shows in the semantics tree.
   void join(BuildContext at, T part, {String? Function()? key}) =>
@@ -266,10 +269,20 @@ final class ProtoParts<T extends Object> {
   String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
 
   /// The identifier for a part that controls [key]: none unless exactly one part shows with it.
-  String? controlled(String key) =>
-      _members.values.where((member) => member.key?.call() == key).length == 1
-      ? idOf(key)
-      : null;
+  String? controlled(String key) => _shown[key] == 1 ? idOf(key) : null;
+
+  /// How many parts show with each key, for the checks after one frame.
+  Map<String, int> get _shown {
+    if (_keys case final keys?) return keys;
+    scheduleMicrotask(() => _keys = null);
+    final keys = <String, int>{};
+    for (final member in _members.values) {
+      if (member.key?.call() case final key?) {
+        keys[key] = (keys[key] ?? 0) + 1;
+      }
+    }
+    return _keys = keys;
+  }
 }
 
 /// Provides one root's parts to the components below it.
@@ -340,6 +353,7 @@ void _afterEachFrame(State owner, void Function() check) {
   void run(Duration _) {
     if (!owner.mounted) return;
     WidgetsBinding.instance.addPostFrameCallback(run);
+    protoFinishFrame();
     check();
   }
 

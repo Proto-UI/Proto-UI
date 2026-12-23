@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Radio Group lets users choose one option from a mutually exclusive set, with full `radiogroup` / `radio` accessibility semantics, roving focus, and focus-ring/disabled styling. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,33 +30,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 
 ## Usage
 
-```tsx
-import {
-  ShadcnLabelRoot,
-  ShadcnRadioGroupIndicator,
-  ShadcnRadioGroupItem,
-  ShadcnRadioGroupRoot,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function RadioGroupUsage() {
-  return (
-    <ShadcnRadioGroupRoot styleProfile="rhea" defaultValue="option-one" a11yLabel="Options">
-      <div className="flex items-center gap-3">
-        <ShadcnRadioGroupItem styleProfile="rhea" value="option-one">
-          <ShadcnRadioGroupIndicator styleProfile="rhea" />
-        </ShadcnRadioGroupItem>
-        <ShadcnLabelRoot styleProfile="rhea">Option One</ShadcnLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <ShadcnRadioGroupItem styleProfile="rhea" value="option-two">
-          <ShadcnRadioGroupIndicator styleProfile="rhea" />
-        </ShadcnRadioGroupItem>
-        <ShadcnLabelRoot styleProfile="rhea">Option Two</ShadcnLabelRoot>
-      </div>
-    </ShadcnRadioGroupRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Radio Group prototype-to-target code mapping"
+/>
 
 ### Composition
 

@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -40,35 +42,14 @@ import {
 
 ## Usage
 
-```html
-<div class="w-full overflow-x-auto">
-  <brutalist-table-root>
-    <brutalist-table-caption>A list of your recent invoices.</brutalist-table-caption>
-    <brutalist-table-row section="header" last-in-section>
-      <brutalist-table-header-cell header-key="invoice" header-kind="column" style="width: 100px">
-        Invoice
-      </brutalist-table-header-cell>
-      <brutalist-table-header-cell header-key="status" header-kind="column"
-        >Status</brutalist-table-header-cell
-      >
-      <brutalist-table-header-cell header-key="method" header-kind="column"
-        >Method</brutalist-table-header-cell
-      >
-      <brutalist-table-header-cell header-key="amount" header-kind="column" style="text-align: end">
-        Amount
-      </brutalist-table-header-cell>
-    </brutalist-table-row>
-    <brutalist-table-row section="body" last-in-section>
-      <brutalist-table-header-cell header-key="inv001" header-kind="row"
-        >INV001</brutalist-table-header-cell
-      >
-      <brutalist-table-cell>Paid</brutalist-table-cell>
-      <brutalist-table-cell>Credit Card</brutalist-table-cell>
-      <brutalist-table-cell style="text-align: end">$250.00</brutalist-table-cell>
-    </brutalist-table-row>
-  </brutalist-table-root>
-</div>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table prototype-to-target code mapping"
+/>
 
 ### Composition
 

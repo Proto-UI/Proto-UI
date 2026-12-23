@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -32,28 +34,16 @@ import { transition } from '@proto.ui/prototypes-duostrap/transition';
 
 ## 用法
 
-```html
-<wc-duostrap-transition default-open appear class="bs-fade-host">
-  <div class="rounded-[4px] border border-[#bce8f1] bg-[#d9edf7] px-4 py-3.5 text-[#3a87ad]">
-    <strong>Workspace synced</strong> — Your classic alert surface stays mounted until leaving ends.
-  </div>
-</wc-duostrap-transition>
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-<style>
-  .bs-fade-host > * {
-    transition: opacity 0.15s linear;
-  }
-  .bs-fade-host[data-transition-state='leaving'] > *,
-  .bs-fade-host[data-transition-state='closed'] > * {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .bs-fade-host > * {
-      transition: none;
-    }
-  }
-</style>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Transition 原型与目标代码映射"
+/>
 
 - **保持透明插槽**：`duostrap-transition` 不注入默认样式 token，也不覆盖 Base 默认时长，避免与业务自定义的 `.fade` 或 `.collapse` 轨迹冲突。
 - **经典视觉搭配**：配合 4px 圆角、14px/20px 像素排版与 `#d9edf7` / `#f5f5f5` 经典表面即可呈现地道的 Duostrap 过渡体验。

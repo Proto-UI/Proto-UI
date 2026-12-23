@@ -79,6 +79,8 @@ const targets = {
       ),
       ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
       'base/checkbox/indicator',
+      'base/fieldset/description',
+      'base/fieldset/legend',
       'base/tabs/root',
     ],
   },
@@ -120,6 +122,7 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
+        'base/fieldset/root',
       ],
     },
   },

@@ -7,6 +7,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 For sighted users to preview rich content available behind a link or handle, with configurable open/close delays and collision-aware placement. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -30,24 +32,14 @@ Replace `wc` with `react` or `vue` to generate the local facade for your framewo
 
 ## Usage
 
-```tsx
-import {
-  ShadcnHoverCardRoot,
-  ShadcnHoverCardTrigger,
-  ShadcnHoverCardContent,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnHoverCardRoot openDelay={150} closeDelay={200}>
-      <ShadcnHoverCardTrigger>@proto-ui</ShadcnHoverCardTrigger>
-      <ShadcnHoverCardContent side="bottom" align="center">
-        Host-neutral interaction protocols for adaptable UI components.
-      </ShadcnHoverCardContent>
-    </ShadcnHoverCardRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/hover-card')}
+  layout="browser"
+  initialHost="wc"
+  label="Hover Card prototype-to-target code mapping"
+/>
 
 ### Composition
 

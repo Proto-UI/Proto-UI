@@ -1,14 +1,24 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
-export const FIELDSET_CONTEXT = createContextKey<{ disabled: boolean }>('base-fieldset');
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
+
+export type FieldsetContextValue = { readonly disabled: boolean };
+
+export const FIELDSET_CONTEXT = createContextKey<FieldsetContextValue>('base-fieldset');
+
 export const FIELDSET_FAMILY = createAnatomyFamily('base-fieldset', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    legend: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
+  roles: { root: {}, legend: {}, description: {} },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    legend: { min: 0, max: 1 },
+    description: { min: 0, max: 1 },
   },
-  relations: ['legend', 'description'].map((child) => ({
-    kind: 'contains' as const,
-    parent: 'root',
-    child,
-  })),
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'legend' },
+    { kind: 'contains', parent: 'root', child: 'description' },
+  ],
 });
+
+export type FieldsetFamily = typeof FIELDSET_FAMILY extends AnatomyFamily<infer R> ? R : never;

@@ -6,6 +6,8 @@ description: 'A one-time password input with paste support, live caret highlight
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A segmented one-time password input backed by a single real text control so pasting, deletion, caret selection, and `one-time-code` autofill work naturally. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,33 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  ShadcnInputOtpRoot,
-  ShadcnInputOtpInput,
-  ShadcnInputOtpSlot,
-  ShadcnInputOtpSeparator,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function VerificationCode() {
-  return (
-    <ShadcnInputOtpRoot styleProfile="rhea" length={6}>
-      <ShadcnInputOtpInput styleProfile="rhea" placeholder="123456" />
-      <div className="inline-flex items-center">
-        <ShadcnInputOtpSlot styleProfile="rhea" index={0} first />
-        <ShadcnInputOtpSlot styleProfile="rhea" index={1} />
-        <ShadcnInputOtpSlot styleProfile="rhea" index={2} last />
-      </div>
-      <ShadcnInputOtpSeparator styleProfile="rhea">–</ShadcnInputOtpSeparator>
-      <div className="inline-flex items-center">
-        <ShadcnInputOtpSlot styleProfile="rhea" index={3} first />
-        <ShadcnInputOtpSlot styleProfile="rhea" index={4} />
-        <ShadcnInputOtpSlot styleProfile="rhea" index={5} last />
-      </div>
-    </ShadcnInputOtpRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/input-otp')}
+  layout="browser"
+  initialHost="wc"
+  label="Input OTP prototype-to-target code mapping"
+/>
 
 ```text
 InputOtpRoot

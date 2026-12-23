@@ -27,6 +27,7 @@ import {
   checkDartName,
   CLASS_RESERVED,
   DATA_MEMBERS,
+  OBJECT_MEMBERS,
   dartMemberName,
   KEYWORDS,
   WIDGET_MEMBERS,
@@ -335,7 +336,7 @@ export function admitFlutter(
       const checkHandle = (exposed: string, fnId: string) => {
         const name = dartMemberName(exposed);
         const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
-        checkDartName(name, DATA_MEMBERS, 'Reserved Dart member.', source, [fnId]);
+        checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
         if (seenHandle.has(name))
           unsupportedHostName('Flutter', name, source, 'Duplicate Handle member.', [fnId]);
         seenHandle.add(name);

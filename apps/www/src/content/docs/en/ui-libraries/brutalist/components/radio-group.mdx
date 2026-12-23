@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -33,39 +35,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate framework facades, or im
 
 ## Usage
 
-```tsx
-import {
-  BrutalistLabelRoot,
-  BrutalistRadioGroupIndicator,
-  BrutalistRadioGroupItem,
-  BrutalistRadioGroupRoot,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function RadioGroupUsage() {
-  return (
-    <BrutalistRadioGroupRoot defaultValue="comfortable" a11yLabel="Display density">
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="default">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Default</BrutalistLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="comfortable">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Comfortable</BrutalistLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="compact">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Compact</BrutalistLabelRoot>
-      </div>
-    </BrutalistRadioGroupRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Radio Group prototype-to-target code mapping"
+/>
 
 ### Anatomy & Interaction
 

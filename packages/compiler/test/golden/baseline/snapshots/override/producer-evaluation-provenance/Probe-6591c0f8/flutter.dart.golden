@@ -150,7 +150,7 @@ class ProbeState extends State<Probe> {
   }
 
   ProtoActionDispatch<double> _exercise() {
-    return _actions.run<double>(() {
+    return _actions.runWithParts<double>(() {
       final options = ProbeData1(
         reason: _reason(protoNow()),
         preventScroll: false,

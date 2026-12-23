@@ -11,6 +11,16 @@ import { prepareDemoRuntime } from './PrototypePreviewer/demo-renderer';
 import { createProjectionScopeController } from './PrototypePreviewer/projection-scope';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
+
+const readTypographyTokens = (el: Element): string => {
+  const legacy = el.getAttribute('data-pui-style');
+  if (legacy !== null) return legacy;
+  const child = el.firstElementChild;
+  if (child && !child.hasAttribute('data-site-typography-slot') && child.className) {
+    return child.className;
+  }
+  return el.className;
+};
 const preparation = vi.hoisted(() => ({
   hold: null as null | { reached(): void; gate: Promise<void> },
   readRefresh: vi.fn(),
@@ -212,10 +222,9 @@ describe('independent typography owner review', () => {
       candidates.push(first);
       first.activate();
       const tokens = () =>
-        heading
-          .querySelector('[data-typography-prototype]')!
-          .getAttribute('data-pui-style')!
-          .split(/\s+/);
+        readTypographyTokens(heading.querySelector('[data-typography-prototype]')!)
+          .split(/\s+/)
+          .filter(Boolean);
       expect(tokens()).toEqual(
         expect.arrayContaining(['font-semibold', 'tracking-tight', 'leading-tight'])
       );

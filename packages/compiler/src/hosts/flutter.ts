@@ -35,7 +35,7 @@ import {
   CLASS_RESERVED,
   dartMemberName,
   LOCAL_RESERVED,
-  DATA_MEMBERS,
+  OBJECT_MEMBERS,
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
 import { eventPropName } from '../targets/host-props.ts';
@@ -48,7 +48,12 @@ import {
 import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import type { SharedModules } from '../shared-declarations.ts';
-import { camelCase, contextKeyDecls, flutterDeclarations } from './flutter-parts.ts';
+import {
+  camelCase,
+  checkHiddenTypes,
+  contextKeyDecls,
+  flutterDeclarations,
+} from './flutter-parts.ts';
 import { FLUTTER_SVG_NAMES, lowerFlutterSvg } from './flutter-svg.ts';
 
 const EMPTY_ADMISSION: FlutterAdmission = {
@@ -618,7 +623,7 @@ export function lowerFlutterLibrary(
     };
 
     // Handle: projections, then actions, guarded by the State's lifetime.
-    const seen = new Set<string>();
+    const seen = new Map<string, { source: SourceSpan; bindings: string[] }>();
     const roleMembers = new Set(
       joined.flatMap(({ family, role }) => {
         const spec = family.ir.roles.find(({ name: n }) => family.roles.get(n) === role)!;
@@ -633,9 +638,9 @@ export function lowerFlutterLibrary(
     const claim = (exposed: string, fn: string) => {
       const n = dartMemberName(exposed);
       const source = body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-      checkDartName(n, DATA_MEMBERS, 'Reserved Dart member.', source, [fn]);
+      checkDartName(n, OBJECT_MEMBERS, 'Reserved Object member.', source, [fn]);
       if (seen.has(n)) unsupportedHostName('Flutter', n, source, 'Duplicate Handle member.', [fn]);
-      seen.add(n);
+      seen.set(n, { source, bindings: [fn] });
       return { name: n, ...(roleMembers.has(n) ? { override: true } : {}) };
     };
     const state = name('_state');
@@ -726,6 +731,7 @@ export function lowerFlutterLibrary(
         ],
       });
     }
+    checkHiddenTypes(handleMembers, seen);
     const partTypes = joined.map(({ role }): Type => ({ name: role.type }));
 
     // State: storage, behaviors and the widget tree.
@@ -1537,16 +1543,18 @@ export function lowerFlutterLibrary(
         ),
       });
     }
-    const afterFrame = (then: Stmt[]): Stmt => ({
-      kind: 'expr',
-      expr: call(member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'), [
-        {
-          kind: 'closure',
-          params: [{ name: '_' }],
-          body: [{ kind: 'if', cond: name('mounted'), then }],
-        },
-      ]),
-    });
+    const afterFrame = (then: Stmt[]): Stmt => {
+      const body: Stmt[] = [{ kind: 'if', cond: name('mounted'), then }];
+      // A part shares the queue that runs before the checks on its family.
+      return {
+        kind: 'expr',
+        expr: joined.length
+          ? call(name(host.support('protoAfterFrame')), [{ kind: 'closure', body }])
+          : call(member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'), [
+              { kind: 'closure', params: [{ name: '_' }], body },
+            ]),
+      };
+    };
     if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
     if (hasCreated)
       depStmts.push({
@@ -1630,7 +1638,12 @@ export function lowerFlutterLibrary(
                   })),
                   ...(body.unmounted ?? []).map((fnId) => ({
                     kind: 'expr' as const,
-                    expr: lowered.actionCall(fnId),
+                    expr:
+                      dispatcher && info.partActions.size
+                        ? call(member(name(dispatcher), 'inPlace'), [
+                            { kind: 'arrow', value: lowered.actionCall(fnId) },
+                          ])
+                        : lowered.actionCall(fnId),
                   })),
                 ],
                 errors,
@@ -1857,17 +1870,12 @@ export function lowerFlutterLibrary(
           });
           for (const [id, cache] of observerCache)
             runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
-          // Inputs change during a build, when parts still move and none may repaint. An action that
-          // needs them waits for the end of the frame, and so do those after it.
-          const waits = checks.findIndex(({ fn }) => info.partActions.has(fn));
-          checks.forEach(({ changed, fn }, i) => {
-            const run: Stmt = { kind: 'expr', expr: lowered.actionCall(fn) };
+          for (const { changed, fn } of checks)
             runBody.push({
               kind: 'if',
               cond: name(changed),
-              then: [waits >= 0 && i >= waits ? afterFrame([run]) : run],
+              then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
             });
-          });
           return {
             kind: 'method',
             ret: { name: 'void' },

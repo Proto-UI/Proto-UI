@@ -44,7 +44,7 @@ class PanelState extends State<Panel> implements _ProviderPartsRootPart {
     _contextKey0.depend(context, 'Panel.provider parts count');
     if (!_created) {
       _created = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      protoAfterFrame(() {
         if (mounted) {
           _readCount();
         }
