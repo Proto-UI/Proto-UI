@@ -65,6 +65,7 @@ const targets = {
 };
 /** React and Vue have no element for a rule or a role on a bare-slot root. */
 const slotRoots = [
+  'base/native-file-input/root',
   'brutalist/surface/root',
   'duostrap/live-region/root',
   'duostrap/surface/root',
@@ -93,6 +94,7 @@ const webTargets = {
     emit: emitWebComponents,
     rejects: {
       'host-lowering': [
+        'base/native-file-input/root',
         'brutalist/image/root',
         'shadcn/label/root',
         ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
