@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
 import { validateComponent } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
@@ -193,11 +194,6 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('portal', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
     { kind: 'accessible', meta: { role: 'checkbox' } },
-    {
-      kind: 'presence',
-      mode: 'immediate',
-      inputs: [input('present', 'enabled'), input('duration', 'offset')],
-    },
   ]) {
     const ir = component(declaration);
     missing(ir, 'flutter', /does not implement/);
@@ -207,6 +203,15 @@ test('Flutter does not accept scroll, portal, control or accessibility options t
   namedControl.view.tag = 'native-control';
   missing(namedControl, 'flutter', /text-control input name/);
   selected(namedControl, 'react');
+  // Immediate presence ends at once on the Web whatever its duration, so Flutter ignores nothing.
+  const immediate = component({
+    kind: 'presence',
+    mode: 'immediate',
+    inputs: [input('present', 'enabled'), input('duration', 'offset')],
+  });
+  selected(immediate, 'react');
+  selected(immediate, 'flutter');
+  assert.doesNotMatch(emitFlutter(immediate), /ProtoPresenceTransition/);
 });
 
 test('style rules require a root that receives the selected host style binding', () => {
