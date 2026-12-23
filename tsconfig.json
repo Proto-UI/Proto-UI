@@ -94,6 +94,15 @@
       "@proto.ui/prototypes-base/tabs/indicator/proto": [
         "packages/prototypes/base/src/tabs/indicator.proto.ts"
       ],
+      "@proto.ui/prototypes-base/fieldset/root/proto": [
+        "packages/prototypes/base/src/fieldset/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/fieldset/legend/proto": [
+        "packages/prototypes/base/src/fieldset/legend.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/fieldset/description/proto": [
+        "packages/prototypes/base/src/fieldset/description.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
