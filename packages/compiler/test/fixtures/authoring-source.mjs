@@ -192,3 +192,11 @@ export function authoredHostBinding(name) {
     name
   );
 }
+
+export function authoredLiteral() {
+  return compileSource(
+    new URL('./authoring-literal/tone.proto.ts.txt', import.meta.url),
+    'TonePicker',
+    'default'
+  );
+}
