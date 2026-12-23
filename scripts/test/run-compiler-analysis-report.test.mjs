@@ -3397,6 +3397,310 @@ test('ESM exact snapshot directory import throws ERR_UNSUPPORTED_DIR_IMPORT matc
   }
 });
 
+test('ESM encoded path separators %2F and %5C throw ERR_INVALID_MODULE_SPECIFIER matching native without touching disk', async (t) => {
+  for (const flavor of ['darwin', 'linux']) {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    mkdirSync(path.join(testDir, 'foo'), { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(path.join(testDir, 'foo/bar.mjs'), 'export const x = 1;\n');
+
+    const specs = [
+      './foo%2Fbar.mjs',
+      './foo%5Cbar.mjs',
+      './foo%2fbar.mjs',
+      './foo%5cbar.mjs',
+      './foo%252Fbar.mjs',
+      './foo%ZZbar.mjs',
+    ];
+    const rel = 'packages/compiler/test/encoded-sep.mjs';
+    writeFileSync(
+      path.join(fakeRoot, rel),
+      "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+        "test('encoded separator codes', async () => {\n  const out = {};\n" +
+        '  const specs = ' +
+        JSON.stringify(specs) +
+        ';\n' +
+        '  for (const s of specs) { try { await import(s); out[s] = "OK"; } catch (e) { out[s] = e.code || ("NAME:" + e.name); } }\n' +
+        '  const fileUrl = new URL("./foo%2Fbar.mjs", import.meta.url).href;\n' +
+        '  try { await import(fileUrl); out.fileUrlSep = "OK"; } catch (e) { out.fileUrlSep = e.code || ("NAME:" + e.name); }\n' +
+        '  writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+    );
+
+    const nativeJson = path.join(base, 'native.json');
+    const nativeRun = spawnSync(process.execPath, ['--test', path.join(fakeRoot, rel)], {
+      cwd: fakeRoot,
+      env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+      encoding: 'utf8',
+    });
+    assert.equal(nativeRun.status, 0, nativeRun.stdout + nativeRun.stderr);
+    const expected = readFileSync(nativeJson, 'utf8');
+    const parsedExpected = JSON.parse(expected);
+    for (const key of [
+      './foo%2Fbar.mjs',
+      './foo%5Cbar.mjs',
+      './foo%2fbar.mjs',
+      './foo%5cbar.mjs',
+      'fileUrlSep',
+    ]) {
+      assert.equal(parsedExpected[key], 'ERR_INVALID_MODULE_SPECIFIER', key + ' native code');
+    }
+    assert.equal(parsedExpected['./foo%252Fbar.mjs'], 'ERR_MODULE_NOT_FOUND');
+
+    const runnerJson = path.join(base, 'runner.json');
+    const run = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [rel],
+      platform: flavor,
+      outputDir: path.join(base, 'out-' + flavor),
+      env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+      log: () => {},
+    });
+    assert.equal(run.exitCode, 0);
+    assert.equal(readFileSync(runnerJson, 'utf8'), expected);
+  }
+});
+
+test('win32 and darwin flavors model case-insensitive FS lookup with native exact-case differential and deterministic collision refusal', async (t) => {
+  // Positive case differential: case-mismatched lookups in win32 and darwin flavors
+  // must yield byte-identical module results to native Node resolving the exact-case
+  // file on disk; case-sensitive linux flavor must keep returning MODULE_NOT_FOUND.
+  {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    mkdirSync(path.join(testDir, 'SubDir'), { recursive: true });
+    mkdirSync(path.join(testDir, 'PkgDir'), { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(path.join(testDir, 'package.json'), '{"type":"commonjs"}\n');
+    writeFileSync(path.join(testDir, 'helper.js'), "module.exports = { tag: 'HELPER_CJS' };\n");
+    writeFileSync(
+      path.join(testDir, 'SubDir/Nested.cjs'),
+      "module.exports = { tag: 'NESTED_CJS' };\n"
+    );
+    writeFileSync(path.join(testDir, 'PkgDir/package.json'), '{"main":"./MainEntry.cjs"}\n');
+    writeFileSync(
+      path.join(testDir, 'PkgDir/MainEntry.cjs'),
+      "module.exports = { tag: 'MAIN_ENTRY' };\n"
+    );
+    writeFileSync(path.join(testDir, 'esmMod.mjs'), "export const tag = 'ESM_MOD';\n");
+
+    const mismatchSpecs = [
+      './HELPER',
+      './HELPER.js',
+      './SUBDIR/NESTED.cjs',
+      './PKGDIR',
+      './NO_SUCH_FILE',
+    ];
+    const exactSpecs = [
+      './helper',
+      './helper.js',
+      './subdir/nested.cjs',
+      './pkg-dir',
+      './no_such_file',
+    ];
+    // Note exactSpecs lowercase won't all exist (SubDir/PkgDir uppercase on disk):
+    const realExactSpecs = [
+      './helper',
+      './helper.js',
+      './SubDir/Nested.cjs',
+      './PkgDir',
+      './no_such_file',
+    ];
+
+    const relCjs = 'packages/compiler/test/case-cjs.cjs';
+    writeFileSync(
+      path.join(fakeRoot, relCjs),
+      "const test = require('node:test');\nconst fs = require('node:fs');\n" +
+        "test('case cjs specs', () => {\n  const out = [];\n" +
+        '  const specs = ' +
+        JSON.stringify(mismatchSpecs) +
+        ';\n' +
+        "  for (const s of specs) { try { out.push(s + ':' + require(s).tag); } catch (e) { out.push(s + ':' + (e.code || 'NO_CODE')); } }\n" +
+        '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+    );
+    const relExactCjs = 'packages/compiler/test/exact-cjs.cjs';
+    writeFileSync(
+      path.join(fakeRoot, relExactCjs),
+      "const test = require('node:test');\nconst fs = require('node:fs');\n" +
+        "test('exact cjs specs', () => {\n  const out = [];\n" +
+        '  const specs = ' +
+        JSON.stringify(realExactSpecs) +
+        ';\n' +
+        "  for (const s of specs) { try { out.push(require(s).tag); } catch (e) { out.push(e.code || 'NO_CODE'); } }\n" +
+        '  fs.writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+    );
+
+    // Native exact-case results on Linux FS.
+    const nativeCjsJson = path.join(base, 'native-exact-cjs.json');
+    const nativeExactCjs = spawnSync(
+      process.execPath,
+      ['--test', path.join(fakeRoot, relExactCjs)],
+      {
+        cwd: fakeRoot,
+        env: { ...compilerTestChildEnv(), RESULT_JSON: nativeCjsJson },
+        encoding: 'utf8',
+      }
+    );
+    assert.equal(nativeExactCjs.status, 0, nativeExactCjs.stdout + nativeExactCjs.stderr);
+    const nativeExactTags = JSON.parse(readFileSync(nativeCjsJson, 'utf8'));
+    assert.deepEqual(nativeExactTags, [
+      'HELPER_CJS',
+      'HELPER_CJS',
+      'NESTED_CJS',
+      'MAIN_ENTRY',
+      'MODULE_NOT_FOUND',
+    ]);
+
+    // Native ESM exact-case import result.
+    const relExactEsm = 'packages/compiler/test/exact-esm.mjs';
+    writeFileSync(
+      path.join(fakeRoot, relExactEsm),
+      "import test from 'node:test';\nimport { tag } from './esmMod.mjs';\nimport { writeFileSync } from 'node:fs';\n" +
+        "test('exact esm', () => writeFileSync(process.env.RESULT_JSON, JSON.stringify({ tag })));\n"
+    );
+    const nativeEsmJson = path.join(base, 'native-exact-esm.json');
+    const nativeExactEsm = spawnSync(
+      process.execPath,
+      ['--test', path.join(fakeRoot, relExactEsm)],
+      {
+        cwd: fakeRoot,
+        env: { ...compilerTestChildEnv(), RESULT_JSON: nativeEsmJson },
+        encoding: 'utf8',
+      }
+    );
+    assert.equal(nativeExactEsm.status, 0, nativeExactEsm.stdout + nativeExactEsm.stderr);
+
+    const relMismatchEsm = 'packages/compiler/test/mismatch-esm.mjs';
+    writeFileSync(
+      path.join(fakeRoot, relMismatchEsm),
+      "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\n" +
+        "test('mismatch esm', async () => {\n  const out = {};\n" +
+        "  for (const s of ['./ESMMOD.MJS', './Helper.mjs', './missing.mjs']) { try { const m = await import(s); out[s] = m.tag; } catch (e) { out[s] = e.code; } }\n" +
+        '  writeFileSync(process.env.RESULT_JSON, JSON.stringify(out));\n});\n'
+    );
+    writeFileSync(path.join(testDir, 'Helper.mjs'), "export const tag = 'HELPER_MJS_ESM';\n");
+
+    for (const flavor of ['win32', 'darwin']) {
+      const cjsOut = path.join(base, 'cjs-' + flavor + '.json');
+      const r1 = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [relCjs],
+        platform: flavor,
+        outputDir: path.join(base, 'out-cjs-' + flavor),
+        env: { ...compilerTestChildEnv(), RESULT_JSON: cjsOut },
+        log: () => {},
+      });
+      assert.equal(r1.exitCode, 0);
+      assert.deepEqual(
+        JSON.parse(readFileSync(cjsOut, 'utf8')).map((s) => s.split(':').slice(1).join(':')),
+        nativeExactTags,
+        flavor + ' case-insensitive results must match native exact-case results'
+      );
+
+      const esmOut = path.join(base, 'esm-' + flavor + '.json');
+      const r2 = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [relMismatchEsm],
+        platform: flavor,
+        outputDir: path.join(base, 'out-esm-' + flavor),
+        env: { ...compilerTestChildEnv(), RESULT_JSON: esmOut },
+        log: () => {},
+      });
+      assert.equal(r2.exitCode, 0);
+      const parsedEsm = JSON.parse(readFileSync(esmOut, 'utf8'));
+      assert.equal(parsedEsm['./ESMMOD.MJS'], 'ESM_MOD');
+      assert.equal(parsedEsm['./Helper.mjs'], 'HELPER_MJS_ESM');
+      assert.equal(parsedEsm['./missing.mjs'], 'ERR_MODULE_NOT_FOUND');
+    }
+
+    // Case-sensitive linux flavor must not fold case.
+    const linuxOut = path.join(base, 'linux-cjs.json');
+    const rLin = await runCompilerAnalysisReport({
+      root: fakeRoot,
+      only: [relCjs],
+      platform: 'linux',
+      outputDir: path.join(base, 'out-linux'),
+      env: { ...compilerTestChildEnv(), RESULT_JSON: linuxOut },
+      log: () => {},
+    });
+    assert.equal(rLin.exitCode, 0);
+    assert.deepEqual(JSON.parse(readFileSync(linuxOut, 'utf8')), [
+      './HELPER:MODULE_NOT_FOUND',
+      './HELPER.js:MODULE_NOT_FOUND',
+      './SUBDIR/NESTED.cjs:MODULE_NOT_FOUND',
+      './PKGDIR:MODULE_NOT_FOUND',
+      './NO_SUCH_FILE:MODULE_NOT_FOUND',
+    ]);
+  }
+
+  // Collision semantics: ambiguous case-fold buckets fail closed deterministically
+  // (MODULE_NOT_FOUND / ERR_MODULE_NOT_FOUND) without executing either candidate.
+  for (const flavor of ['win32', 'darwin']) {
+    const base = makeTempDir(t);
+    const fakeRoot = path.join(base, 'repo');
+    const testDir = path.join(fakeRoot, 'packages/compiler/test');
+    const colDir = path.join(testDir, 'col');
+    mkdirSync(colDir, { recursive: true });
+    writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"module"}\n');
+    const lowMark = path.join(base, 'low-executed.marker');
+    const capMark = path.join(base, 'cap-executed.marker');
+    writeFileSync(
+      path.join(colDir, 'dup.js'),
+      "require('node:fs').writeFileSync(" +
+        JSON.stringify(lowMark) +
+        ", 'low'); module.exports = { tag: 'LOW' };\n"
+    );
+    writeFileSync(
+      path.join(colDir, 'DUP.js'),
+      "require('node:fs').writeFileSync(" +
+        JSON.stringify(capMark) +
+        ", 'cap'); module.exports = { tag: 'CAP' };\n"
+    );
+    writeFileSync(path.join(testDir, 'solo.mjs'), "export const tag = 'SOLO_OK';\n");
+
+    const rel = 'packages/compiler/test/collision-entry.mjs';
+    writeFileSync(
+      path.join(fakeRoot, rel),
+      "import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\nimport { createRequire } from 'node:module';\n" +
+        'const require = createRequire(import.meta.url);\n' +
+        "test('collision fail closed and solo still works', async () => {\n" +
+        '  const codes = [];\n' +
+        "  for (const s of ['./col/dup.js', './col/DUP.js', './col/Dup.js', './col/Dup']) {\n" +
+        '    try { require(s); codes.push("LOADED"); } catch (e) { codes.push(e.code); }\n' +
+        '  }\n' +
+        '  const esmCodes = [];\n' +
+        "  for (const s of ['./col/dup.js', './col/DUP.js', './col/Dup.js']) {\n" +
+        '    try { await import(s); esmCodes.push("LOADED"); } catch (e) { esmCodes.push(e.code); }\n' +
+        '  }\n' +
+        "  const solo = await import('./SOLO.mjs');\n" +
+        '  writeFileSync(process.env.RESULT_JSON, JSON.stringify({ codes, esmCodes, solo: solo.tag }));\n' +
+        '});\n'
+    );
+
+    for (let round = 0; round < 2; round += 1) {
+      const outJson = path.join(base, 'out-' + round + '.json');
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [rel],
+        platform: flavor,
+        outputDir: path.join(base, 'out-dir-' + round),
+        env: { ...compilerTestChildEnv(), RESULT_JSON: outJson },
+        log: () => {},
+      });
+      assert.equal(run.exitCode, 0);
+      assert.deepEqual(JSON.parse(readFileSync(outJson, 'utf8')), {
+        codes: ['MODULE_NOT_FOUND', 'MODULE_NOT_FOUND', 'MODULE_NOT_FOUND', 'MODULE_NOT_FOUND'],
+        esmCodes: ['ERR_MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND'],
+        solo: 'SOLO_OK',
+      });
+      assert.equal(existsSync(lowMark), false, 'low-collision module must never execute');
+      assert.equal(existsSync(capMark), false, 'cap-collision module must never execute');
+    }
+  }
+});
+
 test(
   'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
   { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },

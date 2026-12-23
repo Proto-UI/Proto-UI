@@ -130,6 +130,7 @@ const BOUND_CALLER_OPTIONS_ENV = 'PUI_COMPILER_REPORT_BOUND_CALLER_OPTIONS';
 const BOUND_WIN32_ENV = 'PUI_COMPILER_REPORT_BOUND_WIN32';
 const BOUND_ADDON_DIR_ENV = 'PUI_COMPILER_REPORT_BOUND_ADDON_DIR';
 const BOUND_ENTRY_REL_ENV = 'PUI_COMPILER_REPORT_BOUND_ENTRY_REL';
+const BOUND_CASE_INSENSITIVE_ENV = 'PUI_COMPILER_REPORT_BOUND_CASE_INSENSITIVE';
 
 // Format kinds shared by the snapshot writer and the child loader hook.
 const KIND_MODULE = 0;
@@ -162,6 +163,7 @@ const cfg = {
   addonDir: process.env.${BOUND_ADDON_DIR_ENV},
   entryRel: process.env.${BOUND_ENTRY_REL_ENV},
   isWindows: process.env.${BOUND_WIN32_ENV} === '1',
+  caseInsensitiveFs: process.env.${BOUND_CASE_INSENSITIVE_ENV} === '1',
 };
 const callerOptions = process.env.${BOUND_CALLER_OPTIONS_ENV} || '';
 cfg.canonicalEntryUrl = pathToFileURL(path.join(cfg.root, ...cfg.entryRel.split('/'))).href;
@@ -263,9 +265,56 @@ function getDirSet() {
   return set;
 }
 
+let lowerFileMapCache = null;
+function getLowerFileMap() {
+  if (lowerFileMapCache !== null) return lowerFileMapCache;
+  const m = new Map();
+  for (const key of getIndex().keys()) {
+    const lc = key.toLowerCase();
+    const list = m.get(lc);
+    if (list === undefined) m.set(lc, [key]);
+    else list.push(key);
+  }
+  lowerFileMapCache = m;
+  return m;
+}
+
+// Cross-platform filesystem case behavior:
+// - Case-sensitive model (linux flavor): exact snapshot key only.
+// - Case-insensitive model (darwin APFS/HFS and win32 NTFS default flavors):
+//   a request matches when exactly one snapshot file key equals it under
+//   Unicode lower-case folding, returning that snapshot key's real casing.
+//   Collision rule: if a lowercase bucket holds more than one distinct snapshot
+//   file key, every lookup into that bucket fails closed (returns null, never
+//   picking one side and never executing either candidate), because case-fold
+//   sibling collisions are inconsistent with case-insensitive filesystem state.
+function lookupSnapshotFileKey(relKey) {
+  if (!cfg.caseInsensitiveFs) return getIndex().has(relKey) ? relKey : null;
+  const bucket = getLowerFileMap().get(relKey.toLowerCase());
+  if (bucket === undefined || bucket.length !== 1) return null;
+  return bucket[0];
+}
+
+let lowerDirMapCache = null;
+function lookupSnapshotDirExists(relKey) {
+  if (!cfg.caseInsensitiveFs) return getDirSet().has(relKey);
+  if (lowerDirMapCache === null) {
+    const m = new Map();
+    for (const d of getDirSet()) {
+      const lc = d.toLowerCase();
+      const list = m.get(lc);
+      if (list === undefined) m.set(lc, [d]);
+      else if (!list.includes(d)) list.push(d);
+    }
+    lowerDirMapCache = m;
+  }
+  const bucket = lowerDirMapCache.get(relKey.toLowerCase());
+  return bucket !== undefined && bucket.length === 1;
+}
+
 function statSnapshotRel(relKey) {
-  if (relKey !== '' && getIndex().has(relKey)) return 0;
-  if (getDirSet().has(relKey)) return 1;
+  if (lookupSnapshotFileKey(relKey) !== null) return 0;
+  if (lookupSnapshotDirExists(relKey)) return 1;
   return -1;
 }
 
@@ -273,7 +322,7 @@ function statSnapshotRel(relKey) {
 const CJS_EXTENSIONS = ['.js', '.json', '.node'];
 
 function tryFileRel(relKey) {
-  return statSnapshotRel(relKey) === 0 ? relKey : false;
+  return lookupSnapshotFileKey(relKey) || false;
 }
 
 function tryExtensionsRel(baseRel, exts) {
@@ -309,7 +358,8 @@ function parseValidatedPackageJson(text) {
 function readMainField(relDir) {
   if (pkgMainCache.has(relDir)) return pkgMainCache.get(relDir);
   const pkgKey = relDir === '' ? 'package.json' : relDir + '/package.json';
-  const entry = getIndex().get(pkgKey);
+  const pkgLookupKey = lookupSnapshotFileKey(pkgKey);
+  const entry = pkgLookupKey === null ? undefined : getIndex().get(pkgLookupKey);
   let main = null;
   if (entry !== undefined) {
     const text = preadExact(cfg.snapshotFd, entry.offset, entry.length).toString('utf8');
@@ -382,7 +432,7 @@ function findCjsInSnapshot(baseRel, request) {
   const rc = statSnapshotRel(baseRel);
   let filename = false;
   if (!trailing) {
-    if (rc === 0) filename = baseRel;
+    if (rc === 0) filename = lookupSnapshotFileKey(baseRel);
     if (!filename) filename = tryExtensionsRel(baseRel, CJS_EXTENSIONS);
   }
   if (!filename && rc === 1) filename = tryPackageRel(baseRel, CJS_EXTENSIONS);
@@ -469,6 +519,12 @@ function moduleNotFoundError(spec) {
   return err;
 }
 
+function invalidModuleSpecifierError(spec) {
+  const err = new Error('Invalid module specifier "' + spec + '": encoded path separator is not allowed.');
+  err.code = 'ERR_INVALID_MODULE_SPECIFIER';
+  return err;
+}
+
 function unknownExtensionError(spec) {
   const err = new Error('Unknown file extension: ' + spec);
   err.code = 'ERR_UNKNOWN_FILE_EXTENSION';
@@ -507,11 +563,16 @@ function resolve(specifier, context, nextResolve) {
     (parentRel !== null && getIndex().has(parentRel));
 
   if (!isRequire) {
-    const entryCandidateUrl = spec.startsWith('file:')
-      ? pathToFileURL(fileURLToPath(new URL(spec))).href
-      : path.isAbsolute(spec)
-        ? pathToFileURL(spec).href
-        : null;
+    let entryCandidateUrl = null;
+    try {
+      entryCandidateUrl = spec.startsWith('file:')
+        ? pathToFileURL(fileURLToPath(new URL(spec))).href
+        : path.isAbsolute(spec)
+          ? pathToFileURL(spec).href
+          : null;
+    } catch {
+      entryCandidateUrl = null;
+    }
     if (entryCandidateUrl !== null && ENTRY_URLS.has(entryCandidateUrl)) {
       return { url: cfg.canonicalEntryUrl, shortCircuit: true };
     }
@@ -546,12 +607,14 @@ function resolve(specifier, context, nextResolve) {
 
   if (isRelative && parentIsBound) {
     const resolved = new URL(spec, context.parentURL);
+    if (/%2f|%5c/i.test(resolved.pathname)) throw invalidModuleSpecifierError(spec);
     relKey = insideRelKey(fileURLToPath(resolved));
     suffix = resolved.search + resolved.hash;
     mustBind = true;
   } else if (spec.startsWith('file:')) {
     const resolved = new URL(spec);
-    relKey = fileUrlRelKey(spec);
+    if (/%2f|%5c/i.test(resolved.pathname)) throw invalidModuleSpecifierError(spec);
+    relKey = insideRelKey(fileURLToPath(resolved));
     suffix = resolved.search + resolved.hash;
     mustBind = relKey !== null;
   } else if (path.isAbsolute(spec) && parentIsBound) {
@@ -563,8 +626,9 @@ function resolve(specifier, context, nextResolve) {
     if (relKey === null) {
       throw new Error('Bound relative import escapes repository root: ' + spec);
     }
-    if (!getIndex().has(relKey)) {
-      if (statSnapshotRel(relKey) === 1) {
+    const foundKey = lookupSnapshotFileKey(relKey);
+    if (foundKey === null) {
+      if (lookupSnapshotDirExists(relKey)) {
         const err = new Error('Directory import "' + spec + '" is not supported.');
         err.code = 'ERR_UNSUPPORTED_DIR_IMPORT';
         throw err;
@@ -573,8 +637,8 @@ function resolve(specifier, context, nextResolve) {
       err.code = 'ERR_MODULE_NOT_FOUND';
       throw err;
     }
-    if (path.posix.extname(relKey) === '.node') return snapshotAddonResolution(relKey);
-    return { url: canonicalUrl(relKey) + suffix, shortCircuit: true };
+    if (path.posix.extname(foundKey) === '.node') return snapshotAddonResolution(foundKey);
+    return { url: canonicalUrl(foundKey) + suffix, shortCircuit: true };
   }
   return nextResolve(spec, context);
 }
@@ -607,9 +671,11 @@ function load(url, context, nextLoad) {
   }
   const relKey = fileUrlRelKey(url);
   if (relKey !== null) {
-    const entry = getIndex().get(relKey);
+    const entryKey = getIndex().has(relKey) ? relKey : lookupSnapshotFileKey(relKey);
+    const entry = entryKey === null ? undefined : getIndex().get(entryKey);
     if (entry !== undefined) {
-      const kind = isRequire ? cjsKindFor(relKey, entry.kind) : entry.kind;
+      const keyForKind = entryKey || relKey;
+      const kind = isRequire ? cjsKindFor(keyForKind, entry.kind) : entry.kind;
       return serveKind(preadExact(cfg.snapshotFd, entry.offset, entry.length), kind, isRequire);
     }
   }
@@ -1509,6 +1575,7 @@ export async function runCompilerAnalysisReport({
         [BOUND_WIN32_ENV]: platform === 'win32' ? '1' : '0',
         [BOUND_ADDON_DIR_ENV]: addonDir,
         [BOUND_ENTRY_REL_ENV]: record.file,
+        [BOUND_CASE_INSENSITIVE_ENV]: platform === 'linux' ? '0' : '1',
       };
       options.stdio = ['ignore', 'pipe', 'pipe', bound.fd, snapshotFd];
       child = spawnFn(execPath, args, options);
