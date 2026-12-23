@@ -772,6 +772,10 @@ void main() {
     'Tab enters at the active tab and leaves to the panel',
     'a panel is no tab stop while it holds one',
     'arrow keys skip a disabled tab and stop at the ends',
+    'arrow keys follow the orientation of the root',
+  ]);
+  assert.deepEqual(run.mutant("orientation?.call() ?? 'both'", "'horizontal'"), [
+    'arrow keys follow the orientation of the root',
   ]);
   assert.deepEqual(run.mutant('!hasPrimaryFocus && traversalDescendants.isNotEmpty', 'false'), [
     'a panel is no tab stop while it holds one',

@@ -41,6 +41,17 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'override/flutter-anatomy/Views',
+    kind: 'source',
+    origin: 'flutter-anatomy.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-anatomy/tsconfig.json',
+    source:
+      "import { asAccessible, definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'views', setup(def) {\n  const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });\n  const accessible = asAccessible();\n  accessible.role('tablist');\n  accessible.state('orientation', orientation);\n  return (view) => view.el('div', {}, [view.slot()]);\n} });\n",
+    publicName: 'Views',
+    exportName: 'default',
+  },
+  {
     id: 'override/c45-app-toolchain/AsyncTabPanel-6304ea1d',
     kind: 'source',
     origin: 'c45-app-toolchain.node-test.mjs',

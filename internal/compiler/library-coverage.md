@@ -171,5 +171,15 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 | Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
+| Accessible `orientation` | Diagnoses | A `tablist` compiles without it and warns; any other role diagnoses. |
+| `labelledBy` relation | Diagnoses | A `tabpanel` compiles without it and warns; any other role diagnoses. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
+
+Flutter `Semantics` has no orientation property and no `labelledBy` relation. The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
+
+- `pui` and the compiler CLIs print the warning and still succeed.
+- `pui` and `lint` print one line per fact and position.
+- An emitter passes it to `onWarning`, and throws it when the caller gives no handler.
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

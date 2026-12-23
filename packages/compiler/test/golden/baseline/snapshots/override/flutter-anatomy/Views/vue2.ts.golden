@@ -1,0 +1,29 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const ViewsKey = Symbol();
+const readViewsOwner = (vm: object) => (vm as {
+    [ViewsKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[ViewsKey];
+const Views = Vue.extend({
+    name: "Views",
+    data() {
+        const $vm = this;
+        const orientation: string = "vertical";
+        Object.defineProperty($vm, ViewsKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    attrs: {
+                        role: "tablist",
+                        "aria-orientation": ((v: string) => v !== "" ? v : undefined)(orientation)
+                    }
+                }, [...$vm.$slots.default ?? []])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readViewsOwner(this).render(h);
+    }
+});
+export { Views };
