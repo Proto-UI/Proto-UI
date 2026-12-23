@@ -167,7 +167,7 @@ const Panel = (Vue as VueConstructor<Vue & {
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     $renderInputs = $owner.read();
-                    return Object.is(Object.is(Object.is(undefined, context_open()), true), $renderInputs.destination), h("span", {
+                    return h("span", {
                         style: {
                             display: "contents"
                         }

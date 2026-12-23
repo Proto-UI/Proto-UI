@@ -23,6 +23,8 @@ import { BrutalistSpinnerRoot } from '../../generated/compiled/wc/brutalist-spin
 import { BrutalistSurfaceRoot } from '../../generated/compiled/wc/brutalist-surface-root';
 import { BrutalistTextRoot } from '../../generated/compiled/wc/brutalist-text-root';
 import { BrutalistSeparatorRoot } from '../../generated/compiled/wc/brutalist-separator-root';
+import { DuostrapImageRoot } from '../../generated/compiled/wc/duostrap-image-root';
+import { BaseLiveRegionRoot } from '../../generated/compiled/wc/base-live-region-root';
 import { DuostrapTextRoot } from '../../generated/compiled/wc/duostrap-text-root';
 import { DuostrapLiveRegionRoot } from '../../generated/compiled/wc/duostrap-live-region-root';
 import { DuostrapSeparatorRoot } from '../../generated/compiled/wc/duostrap-separator-root';
@@ -109,6 +111,7 @@ const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
+const DUOSTRAP_IMAGE_PROP_KEYS = ['appearance', ...IMAGE_PROP_KEYS] as const;
 const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
 const SHADCN_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS, 'styleProfile'] as const;
 const SHADCN_INPUT_SHELL_PROP_KEYS = [
@@ -192,6 +195,17 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     propKeys: SEPARATOR_PROP_KEYS,
     defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
+  },
+  'duostrap-image-root': {
+    ctor: DuostrapImageRoot,
+    propKeys: DUOSTRAP_IMAGE_PROP_KEYS,
+    defaultDisplay: 'inline-block',
+    exposeReadKeys: ['source', 'loadingStatus', 'fit'],
+  },
+  'base-live-region-root': {
+    ctor: BaseLiveRegionRoot,
+    propKeys: LIVE_REGION_PROP_KEYS,
+    defaultDisplay: 'block',
   },
   'base-image-root': {
     ctor: BaseImageRoot,

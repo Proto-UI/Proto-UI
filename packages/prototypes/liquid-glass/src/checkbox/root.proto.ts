@@ -1,99 +1,104 @@
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox/root/proto';
 import {
   COMMAND_BLOCKED,
   COMMAND_FOCUS,
   COMMAND_HOVER,
   COMMAND_PRESS,
 } from '../interactive-surface';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox';
-import type { LiquidGlassCheckboxRootExposes, LiquidGlassCheckboxRootProps } from './types';
+
+const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 // Proto design-language projection guided by public Apple HIG checkmark
 // selection and controlled optical material, not an Apple-native checkbox
 // implementation. Base remains the only checked/mixed, activation, focus,
 // cancellation and disabled owner; the Indicator stays a passive context part.
-export default definePrototype<LiquidGlassCheckboxRootProps, LiquidGlassCheckboxRootExposes>({
+const checkboxRoot = definePrototype({
   name: 'liquid-glass-checkbox-root',
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const { checked, indeterminate, disabled, hovered, pressed, focusVisible } = asCheckboxRoot();
+    const material = def.props.define({
+      material: {
+        type: 'enum',
+        options: MATERIAL_MODES,
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ material: 'auto' });
-    const inherited = asCheckboxRoot();
-    const state = inherited.stateHandles;
-    if (!state) throw new Error('[liquid-glass-checkbox-root] Base Checkbox states are required.');
-    const { checked, indeterminate, disabled, hovered, pressed, focusVisible } = state;
-
-    // Material V2 uses this Root's border box for geometry. Keep the full hit
-    // frame while the ordinary and optical surfaces share that box.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex size-5 shrink-0 items-center justify-center rounded-[4px] border border-border bg-secondary-background text-foreground shadow-sm outline-none select-none cursor-pointer'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(disabled).eq(false),
-          w.any(w.state(checked).eq(true), w.state(indeterminate).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-primary bg-primary text-primary-foreground')),
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      when: (r) => !r.get(disabled) && (r.get(checked) || r.get(indeterminate)),
+      style: tw('border-primary bg-primary text-primary-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+      when: (r) => r.get(hovered) && !r.get(pressed) && !r.get(disabled) && !r.get(focusVisible),
+      style: tw(COMMAND_HOVER),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    // Selection requests a style-fill tint; the same-state opaque pair above
-    // remains the complete readable fallback for explicit opaque, disabled
-    // and unsupported hosts.
-    for (const selected of [false, true])
-      for (const phase of [false, true])
-        def.rule({
-          when: (w) =>
-            w.all(
-              w.prop('material').eq('auto'),
-              w.state(disabled).eq(false),
-              selected
-                ? w.any(w.state(checked).eq(true), w.state(indeterminate).eq(true))
-                : w.all(w.state(checked).eq(false), w.state(indeterminate).eq(false)),
-              w.state(pressed).eq(phase)
-            ),
-          intent: (i) =>
-            i.feedback.material.use({
-              intent: 'liquid-glass',
-              variant: 'regular',
-              ...(selected ? { tint: 'style-fill' as const } : {}),
-              deformation: { kind: 'press', phase: phase ? 'pressed' : 'rest', contact: 'pointer' },
-            }),
-        });
+    def.rule({ when: (r) => r.get(pressed) && !r.get(disabled), style: tw(COMMAND_PRESS) });
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+      when: (r) =>
+        r.get(material.material) === 'auto' &&
+        !r.get(disabled) &&
+        !r.get(checked) &&
+        !r.get(indeterminate) &&
+        !r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      // Whole-host opacity would make the fallback depend on the backdrop.
-      // Distinct opaque muted surface keeps disabled visually quiet with >= 4.5:1 contrast.
-      intent: (i) =>
-        i.feedback.style.use(tw(`${COMMAND_BLOCKED} border-border bg-muted text-muted-foreground`)),
+      when: (r) =>
+        r.get(material.material) === 'auto' &&
+        !r.get(disabled) &&
+        !r.get(checked) &&
+        !r.get(indeterminate) &&
+        r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
     });
-    // The inherited render is preserved; the Root does not paint its own glyph.
-    return inherited.render;
+    def.rule({
+      when: (r) =>
+        r.get(material.material) === 'auto' &&
+        !r.get(disabled) &&
+        (r.get(checked) || r.get(indeterminate)) &&
+        !r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        tint: 'style-fill',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (r) =>
+        r.get(material.material) === 'auto' &&
+        !r.get(disabled) &&
+        (r.get(checked) || r.get(indeterminate)) &&
+        r.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        tint: 'style-fill',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
+    });
+    def.rule({ when: (r) => r.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({
+      when: (r) => r.get(disabled),
+      style: tw(COMMAND_BLOCKED, 'border-border bg-muted text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+export default checkboxRoot;

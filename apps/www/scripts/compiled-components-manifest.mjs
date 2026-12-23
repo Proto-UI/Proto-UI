@@ -27,6 +27,12 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  */
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
   {
+    id: 'base-fieldset-root',
+    source: 'packages/prototypes/base/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetRoot',
+  },
+  {
     id: 'base-switch-root',
     source: 'packages/prototypes/base/src/switch/root.proto.ts',
     exportName: 'default',
@@ -514,7 +520,6 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
   ...[
     ['shadcn-text-root', 'shadcn/src/text/root.proto.ts', 'ShadcnTextRoot'],
     ['shadcn-live-region-root', 'shadcn/src/live-region/root.proto.ts', 'ShadcnLiveRegionRoot'],
-    ['shadcn-card-root', 'shadcn/src/card/root.proto.ts', 'ShadcnCardRoot'],
     ['shadcn-input-shell-root', 'shadcn/src/input-shell/root.proto.ts', 'ShadcnInputShellRoot'],
     ['duostrap-text-root', 'duostrap/src/text/root.proto.ts', 'DuostrapTextRoot'],
     [
@@ -540,12 +545,61 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'previewer-wc',
   })),
 
+  {
+    id: 'duostrap-image-root',
+    source: 'packages/prototypes/duostrap/src/image/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapImageRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-checkbox-root',
+    source: 'packages/prototypes/base/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-fieldset-legend',
+    source: 'packages/prototypes/base/src/fieldset/legend.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetLegend',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-fieldset-description',
+    source: 'packages/prototypes/base/src/fieldset/description.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetDescription',
+    surface: 'compiled-interactive-ready',
+  },
+  ...[
+    ['brutalist-tabs-list', 'brutalist/src/tabs/list.proto.ts', 'BrutalistTabsList'],
+    ['brutalist-tabs-trigger', 'brutalist/src/tabs/trigger.proto.ts', 'BrutalistTabsTrigger'],
+    ['duostrap-tabs-list', 'duostrap/src/tabs/list.proto.ts', 'DuostrapTabsList'],
+    ['duostrap-tabs-trigger', 'duostrap/src/tabs/trigger.proto.ts', 'DuostrapTabsTrigger'],
+    ['shadcn-tabs-list', 'shadcn/src/tabs/list.proto.ts', 'ShadcnTabsList'],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: 'compiled-interactive-ready',
+  })),
+
   // ── Staged: compiled & drift-guarded (0 B production bundle leak) (46) ─────
   {
     id: 'base-checkbox-indicator',
     source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
     exportName: 'default',
     componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-card-root',
+    source: 'packages/prototypes/shadcn/src/card/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardRoot',
     surface: 'compiled-interactive-ready',
   },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
@@ -589,7 +643,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/base/src/live-region/root.proto.ts',
     exportName: 'default',
     componentName: 'BaseLiveRegionRoot',
-    surface: 'compiled-interactive-ready',
+    surface: 'previewer-wc',
   },
   {
     id: 'shadcn-style-scope',

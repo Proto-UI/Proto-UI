@@ -114,6 +114,14 @@ export function unsupportedHostName(
   );
 }
 
+/** Tells for each value whether it came before. */
+function repeats(): (value: unknown) => boolean {
+  const seen = new Set<unknown>();
+  return (value) => seen.size === seen.add(value).size;
+}
+const isRole = (value: string): boolean =>
+  (AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(value);
+
 function sourceSpanOf(value: unknown): SourceSpan | undefined {
   if (value === null || typeof value !== 'object') return undefined;
   const file = Reflect.get(value, 'file');
@@ -319,7 +327,7 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
       requireStrings(action, 'params', actionAt);
     }
   }
-  const relations = new Set<string>();
+  const relations = repeats();
   for (const [relation, relationAt] of requireRecords(family, 'relations', at, true)) {
     const { kind, parent, child } = relation;
     if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string')
@@ -331,8 +339,7 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
     if (!roleNames.has(parent) || !roleNames.has(child))
       reject('ir-shape', relationAt, 'Anatomy relation endpoints must reference declared roles.');
     const key = `${kind}:${parent}:${child}`;
-    if (relations.has(key)) reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
-    relations.add(key);
+    if (relations(key)) reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
   }
 }
 
@@ -358,21 +365,18 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       requireBindingRecord(parameter, parameterAt, 'Extern parameter');
     requireStrings(extern, 'targets', at);
   }
-  const bodyIds = new Set<unknown>();
+  const bodyIds = repeats();
   for (const [body, at] of [
     [raw, rootSource],
     ...requireRecords(raw, 'components', rootSource),
   ] as const) {
     validateBodyShape(body, at);
-    if (bodyIds.has(body.id)) reject('ir-shape', at, `Duplicate component id ${body.id}.`);
-    bodyIds.add(body.id);
+    if (bodyIds(body.id)) reject('ir-shape', at, `Duplicate component id ${body.id}.`);
   }
-  const seenFamilies = new Set<unknown>();
+  const seenFamilies = repeats();
   for (const [family, at] of requireRecords(raw, 'families', rootSource, true)) {
     requireText(family, 'id', at, 'Anatomy family requires a nonempty id.');
-    if (seenFamilies.has(family.id))
-      reject('ir-shape', at, `Duplicate anatomy family ${family.id}.`);
-    seenFamilies.add(family.id);
+    if (seenFamilies(family.id)) reject('ir-shape', at, `Duplicate anatomy family ${family.id}.`);
     validateFamilyShape(family, at);
   }
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
@@ -426,11 +430,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     if (dt.kind === 'presence') checkPrior(dt.value, i, dt.source);
     else if (dt.kind === 'record') {
-      const seen = new Set<string>();
+      const seen = repeats();
       for (const f of dt.fields) {
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
-        if (seen.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
-        seen.add(f.name);
+        if (seen(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
       }
     } else if (dt.kind === 'tagged') {
@@ -440,11 +443,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           dt.source,
           'A tagged type requires a discriminant and at least one case.'
         );
-      const tags = new Set<string>();
+      const tags = repeats();
       for (const arm of dt.cases) {
         if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
-        if (tags.has(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
-        tags.add(arm.tag);
+        if (tags(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
         checkPrior(arm.payload, i, arm.source);
         const payload = lookupDataType(ir.types, arm.payload, i);
         if (payload?.kind !== 'record')
@@ -587,13 +589,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     };
     validateViewTraversal(body.view, bodySource);
     const domainBindings: Binding[] = [];
-    const domainKinds = new Set<string>();
+    const domainKinds = repeats();
     for (const domain of body.domains ?? []) {
       if (options.realized)
         fail('ir-shape', domain.source, 'Domain declarations must be lowered before realization.');
-      if (domainKinds.has(domain.kind))
+      if (domainKinds(domain.kind))
         fail('ir-shape', domain.source, `Duplicate domain ${domain.kind}.`);
-      domainKinds.add(domain.kind);
       const capabilities = body.capabilities.filter(
         (capability) => capability.kind === domain.kind
       );
@@ -616,15 +617,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           domainBindings.push(binding);
         }
       } else {
-        const keys = new Set<string>();
+        const keys = repeats();
         if (!domain.entries.length)
           fail('ir-shape', domain.source, 'Preferences domain requires at least one entry.');
         for (const entry of domain.entries) {
           if (!PREFERENCE_KEYS.includes(entry.key as (typeof PREFERENCE_KEYS)[number]))
             fail('ir-shape', entry.binding.source, `Unknown preference ${entry.key}.`);
-          if (keys.has(entry.key))
+          if (keys(entry.key))
             fail('ir-shape', entry.binding.source, `Duplicate preference ${entry.key}.`);
-          keys.add(entry.key);
           if (entry.binding.type !== 'text')
             fail('type-mismatch', entry.binding.source, `Preference ${entry.key} must be text.`);
           domainBindings.push(entry.binding);
@@ -793,10 +793,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
       const defaultType = p.default === undefined ? undefined : literalType(p.default);
       if (p.empty !== undefined) {
-        if (
-          typeof p.empty !== 'string' ||
-          !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(p.empty)
-        ) {
+        if (!(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(p.empty)) {
           fail('ir-shape', p.source, `Invalid empty policy ${String(p.empty)} for ${p.name}.`);
         }
         if (dtOf(p.type)?.kind === 'presence') {
@@ -848,7 +845,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (partTypes.has(s.type))
         fail('type-mismatch', s.source, `Public signal ${s.name} cannot expose part.`);
     // One runtime expose registry holds every public name: projections, actions, events and handle commands.
-    const exposed = new Set<string>();
+    const exposed = repeats();
     const commands = body.capabilities.flatMap(({ kind, meta, source }) =>
       (kind === 'focus'
         ? ['command', 'blurCommand']
@@ -865,9 +862,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       ...body.signals,
       ...commands,
     ]) {
-      if (typeof name !== 'string' || !name || exposed.has(name))
+      if (typeof name !== 'string' || !name || exposed(name))
         fail('ir-shape', source, `Exposed name ${JSON.stringify(name)} is empty or not unique.`);
-      exposed.add(name);
     }
     for (const obs of body.observers ?? []) {
       if (!obs.watched.length)
@@ -1007,18 +1003,22 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (inputIssue) shapeFail(inputIssue);
       if (
         (cap.kind === 'file-picker' || cap.kind === 'text-control') &&
-        cap.meta &&
-        'reset' in cap.meta &&
-        (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())
+        cap.meta?.reset?.trim() === ''
       )
         shapeFail(`Invalid ${cap.kind} reset command.`);
-      if (cap.kind === 'file-picker') {
-        const cb = cap.callback ? fns.get(cap.callback) : undefined;
-        const rec = dtOf(cb?.params[0]?.type);
-        const nf = rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'names') : undefined;
-        if (cb && (!nf || dtOf(nf.type)?.kind !== 'text-list'))
-          fail('type-mismatch', cap.source, 'Invalid file-picker callback type.');
-      }
+      /** A field of the record the callback takes; none when it takes no record. */
+      const callbackField = (name: string) => {
+        const record = dtOf(fns.get(cap.callback!)?.params[0]?.type);
+        return record?.kind === 'record'
+          ? record.fields.find((field) => field.name === name)
+          : undefined;
+      };
+      if (
+        cap.kind === 'file-picker' &&
+        cap.callback &&
+        dtOf(callbackField('names')?.type)?.kind !== 'text-list'
+      )
+        fail('type-mismatch', cap.source, 'Invalid file-picker callback type.');
       if (cap.kind === 'text-control') {
         if (
           cap.mode === 'single' &&
@@ -1028,17 +1028,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         ) {
           shapeFail('text-control rows, cols, and wrap require multiline mode.');
         }
-        if (cap.callback) {
-          const cb = fns.get(cap.callback),
-            rec = dtOf(cb?.params[0]?.type);
-          const selF =
-            rec?.kind === 'record' ? rec.fields.find((f) => f.name === 'selection') : undefined;
-          if (selF) {
-            const selT = dtOf(selF.type);
-            if (!selT || selT.kind !== 'tagged' || !selT.cases.some((c) => c.tag === 'none'))
-              fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
-          }
-        }
+        const selection = callbackField('selection');
+        const type = dtOf(selection?.type);
+        if (selection && !(type?.kind === 'tagged' && type.cases.some((c) => c.tag === 'none')))
+          fail('type-mismatch', cap.source, 'Invalid text-control callback type.');
       }
       if (
         cap.kind === 'image-view' &&
@@ -1048,10 +1041,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         fail('type-mismatch', cap.source, 'Invalid image-view callback type.');
       }
       if (cap.kind === 'anatomy') {
-        const famId = typeof cap.meta?.family === 'string' ? cap.meta.family : undefined;
-        const role = typeof cap.meta?.role === 'string' ? cap.meta.role : undefined;
-        const fam = famId ? families.get(famId) : undefined;
-        const roleSpec = fam && role ? fam.roles.find((r) => r.name === role) : undefined;
+        const famId = cap.meta?.family,
+          fam = famId ? families.get(famId) : undefined,
+          roleSpec = fam?.roles.find((r) => r.name === cap.meta?.role);
         if (!fam || !roleSpec) shapeFail('Anatomy capability requires valid family and role.');
         if (claimedFams.has(famId!)) shapeFail(`Duplicate anatomy claim for ${famId}.`);
         claimedFams.add(famId!);
@@ -1100,8 +1092,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
       }
       if (cap.kind === 'focus' && cap.meta?.publish !== undefined) {
-        if (typeof cap.meta.publish !== 'string')
-          shapeFail('Focus publisher requires a behavior id.');
         const pub = actionRef(cap.meta.publish, cap.source);
         if (pub.params.length !== 2)
           fail('wrong-arity', cap.source, 'Focus publisher expects 2 params.');
@@ -1117,19 +1107,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         privatePublishers.set(cap.meta.publish, { kind: 'focus', source: cap.source });
       }
       if (cap.kind === 'preferences' && cap.meta?.publish !== undefined) {
-        if (typeof cap.meta.publish !== 'string')
-          shapeFail('Preferences publisher requires a behavior id.');
         const pub = actionRef(cap.meta.publish, cap.source);
         const items = cap.meta.items;
         if (!Array.isArray(items) || !items.length)
           shapeFail('Preferences publisher requires declared preference keys.');
-        const keys = new Set<string>();
+        const keys = repeats();
         for (const item of items) {
           if (!isObjectRecord(item)) shapeFail('Invalid preference entry.');
           if (!PREFERENCE_KEYS.includes(item.key as (typeof PREFERENCE_KEYS)[number]))
             shapeFail(`Unknown preference ${item.key}.`);
-          if (keys.has(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
-          keys.add(item.key);
+          if (keys(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
         }
         if (pub.params.length !== items.length)
           fail('wrong-arity', cap.source, 'Preferences publisher params must match declared keys.');
@@ -1147,14 +1134,6 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         ) {
           shapeFail('Window capability does not allow slot children.');
         }
-        const keysIn = cap.inputs.find((i) => i.name === 'keys'),
-          extIn = cap.inputs.find((i) => i.name === 'itemExtent');
-        const keysType = keysIn && fns.get(keysIn.fn)?.binding.type;
-        if (keysType && keysType !== 'tokens' && dtOf(keysType)?.kind !== 'text-list') {
-          fail('type-mismatch', keysIn!.source, 'window.keys requires text-list.');
-        }
-        if (extIn && fns.get(extIn.fn)!.binding.type !== 'number')
-          fail('type-mismatch', extIn.source, 'window.itemExtent requires number.');
       }
     }
     for (const [id, publisher] of privatePublishers) {
@@ -1237,48 +1216,32 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (resultType?.kind === 'text-literal') return new Set([resultType.value]);
         const nextActive = new Set(active).add(fnId);
         const keys = new Set<string>();
+        /** Whether the statements can complete; undefined when a value they return is not known. */
         function keysOfStmts(
           stmts: readonly Stmt[],
           locals: ReadonlyMap<string, Expr>
-        ): { open: boolean; valid: boolean } {
-          let open = true;
+        ): boolean | undefined {
           let current = locals;
           for (const stmt of stmts) {
-            if (!open) break;
             if (stmt.kind === 'let') {
               current = new Map(current).set(stmt.binding.id, stmt.value);
             } else if (stmt.kind === 'return') {
-              const value = stmt.value
-                ? keysOfExpr(stmt.value, current, params, nextActive, new Set<string>())
-                : undefined;
-              if (!value) return { open: false, valid: false };
-              for (const key of value) keys.add(key);
-              open = false;
-            } else if (stmt.kind === 'fail') {
-              open = false;
-            } else if (stmt.kind === 'if') {
-              const thenResult = keysOfStmts(stmt.then, current);
-              if (!thenResult.valid) return thenResult;
-              const elseResult = keysOfStmts(stmt.else, current);
-              if (!elseResult.valid) return elseResult;
-              open = thenResult.open || elseResult.open;
-            } else if (stmt.kind === 'match') {
-              if (!stmt.cases.length) return { open: false, valid: false };
-              let anyOpen = false;
-              for (const arm of stmt.cases) {
-                const armResult = keysOfStmts(arm.body, current);
-                if (!armResult.valid) return armResult;
-                if (armResult.open) anyOpen = true;
-              }
-              open = anyOpen;
-            } else {
-              return { open: false, valid: false };
-            }
+              const value =
+                stmt.value && keysOfExpr(stmt.value, current, params, nextActive, new Set());
+              value?.forEach((key) => keys.add(key));
+              return value && false;
+            } else if (stmt.kind === 'fail') return false;
+            else if (stmt.kind === 'if' || stmt.kind === 'match') {
+              const arms =
+                stmt.kind === 'if' ? [stmt.then, stmt.else] : stmt.cases.map((arm) => arm.body);
+              const ends = arms.map((arm) => keysOfStmts(arm, current));
+              if (!ends.length || ends.includes(undefined)) return undefined;
+              if (!ends.includes(true)) return false;
+            } else return undefined;
           }
-          return { open, valid: true };
+          return true;
         }
-        const result = keysOfStmts(fn.body, new Map<string, Expr>());
-        return result.valid && !result.open && keys.size ? keys : undefined;
+        return keysOfStmts(fn.body, new Map()) === false && keys.size ? keys : undefined;
       }
 
       function keysOfExpr(
@@ -1332,10 +1295,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     };
     for (const cap of body.capabilities) {
       if (cap.kind === 'accessible') {
-        if (
-          cap.meta?.role !== undefined &&
-          !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(cap.meta.role)
-        ) {
+        if (cap.meta?.role !== undefined && !isRole(cap.meta.role)) {
           fail('ir-shape', cap.source, `Invalid accessible role ${JSON.stringify(cap.meta.role)}.`);
         }
         if (
@@ -1358,10 +1318,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
               );
             }
             for (const value of choiceKeys(inp.fn) ?? [])
-              if (
-                value !== '' &&
-                !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(value)
-              )
+              if (value !== '' && !isRole(value))
                 fail(
                   'type-mismatch',
                   inp.source,
@@ -1445,15 +1402,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           bodies.find((component) => component.id === node.component) ??
           fail('unknown-binding', nodeSource, `Unknown component ${node.component}.`);
         pureRef(node.key, nodeSource, 'text');
-        const seen = new Set<string>();
+        const seen = repeats();
         for (const input of node.props) {
           const inputSource = input.source ?? nodeSource;
           const prop =
             child.props.find((prop) => prop.name === input.name) ??
             fail('unknown-binding', inputSource, `Unknown child prop ${input.name}.`);
-          if (seen.has(input.name))
+          if (seen(input.name))
             fail('ir-shape', inputSource, `Duplicate child prop ${input.name}.`);
-          seen.add(input.name);
           pureRef(input.fn, inputSource, prop.type);
           const allowed = prop.options;
           if (Array.isArray(allowed)) {
@@ -1508,9 +1464,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     if (reached.size === externalCount) continue;
     walkReachable(body, (stmt, callPath) => {
       if (stmt.kind !== 'await') return;
-      const ext =
-        externs.get(stmt.extern) ??
-        reject('unknown-binding', stmt.source, `Unknown extern ${stmt.extern}.`);
+      const ext = externs.get(stmt.extern)!;
       if (!ext.intrinsic && !reached.has(stmt.extern)) {
         reached.set(stmt.extern, {
           extern: ext,

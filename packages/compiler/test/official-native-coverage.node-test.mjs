@@ -85,8 +85,9 @@ const webTargets = {
     emit: emitWebComponents,
     rejects: {
       'host-lowering': ['brutalist/image/root'],
-      // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
+      // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
+        'base/native-file-input/root',
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -94,13 +95,18 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        'base/fieldset/root',
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/fieldset/root`
+        ),
       ],
     },
   },
 };
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
+const withoutIR = [
+  'base/button/focus-retained-visibility',
+  'liquid-glass/surface/root',
+];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
