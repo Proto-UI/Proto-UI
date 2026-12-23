@@ -46,15 +46,15 @@ const source = `
       const pointerdown = def.expose.event<void>('pointerdown');
       def.event.on('press.commit', def.action('commit', (run) => {
         run.set(log, run.get(log) + 'C');
-        run.emit(click);
+        run.emit(click, undefined);
       }));
       def.event.on('key.down', def.action('key', (run) => {
         run.set(log, run.get(log) + 'K');
-        run.emit(keydown);
+        run.emit(keydown, undefined);
       }));
       def.event.on('pointer.down', def.action('pointer', (run) => {
         run.set(log, run.get(log) + 'P');
-        run.emit(pointerdown);
+        run.emit(pointerdown, undefined);
       }));
       return (r) => r.el('div', {}, [r.slot()]);
     },
@@ -68,6 +68,8 @@ const parts = {
 };
 const facts = {};
 let browser, page;
+// A component that hears its own event commits again without end.
+const limit = { timeout: 120_000 };
 
 before(async () => {
   const program = createProtoProgram({
@@ -146,7 +148,7 @@ before(async () => {
 });
 after(() => browser?.close());
 
-test('the Adapter and the compiler agree on which root is the custom element', async () => {
+test('the Adapter and the compiler agree on which root is the custom element', limit, async () => {
   const drawn = (kind) =>
     page.evaluate(
       async ([kind, names]) => {
@@ -196,116 +198,125 @@ test('the Adapter and the compiler agree on which root is the custom element', a
   assert.deepEqual(await box('compiled'), runtime);
 });
 
-test('a retired view returns the element to its caller, and a new one takes it again', async () => {
-  const seen = await page.evaluate(async () => {
-    const el = await window.mount(
-      '<compiled-button class="mine relative" id="b" role="link" tabindex="5" aria-disabled="mixed" title="t" style="color: red; width: 90px">Go</compiled-button>'
-    );
-    el.styleProjection = () => ({ width: '120px', opacity: '0.5' });
-    await window.settle();
-    const main = el.parentNode;
-    const read = () => ({
-      class: el.className,
-      facts: Object.fromEntries([...el.attributes].map((a) => [a.name, a.value])),
-    });
-    let clicks = 0;
-    el.addEventListener('click', (e) => (clicks += e instanceof CustomEvent ? 1 : 0));
-    const press = () => {
-      clicks = 0;
-      el.click();
-      return clicks;
-    };
-    const held = read();
-    const out = { held, committed: press() };
-    // Moved within one task: the same view, so nothing may be withdrawn or doubled.
-    const other = main.appendChild(document.createElement('section'));
-    other.append(el);
-    out.moved = read();
-    await window.settle();
-    out.movedLater = read();
-    out.movedCommits = press();
-    el.remove();
-    await window.settle();
-    out.retired = read();
-    out.retiredCommits = press();
-    main.append(el);
-    await window.settle();
-    out.again = read();
-    out.againCommits = press();
-    el.focus();
-    out.focused = document.activeElement === el;
-    return out;
-  });
-  const own = {
-    class: 'mine relative',
-    id: 'b',
-    role: 'link',
-    tabindex: '5',
-    'aria-disabled': 'mixed',
-    title: 't',
-    style: 'color: red; width: 90px;',
-  };
-  assert.deepEqual(seen.retired.facts, own);
-  assert.equal(seen.retiredCommits, 0);
-  const { held } = seen;
-  assert.equal(held.facts.role, 'button');
-  assert.equal(held.facts.tabindex, '0');
-  assert.equal(held.facts['aria-disabled'], 'false');
-  assert.equal(held.facts.title, 't');
-  assert.equal(held.facts.style, 'color: red; width: 120px; opacity: 0.5;');
-  assert.ok(held.class.startsWith('mine relative ') && held.class.includes('inline-flex'));
-  for (const later of ['moved', 'movedLater', 'again']) assert.deepEqual(seen[later], held, later);
-  assert.deepEqual([seen.committed, seen.movedCommits, seen.againCommits], [1, 1, 1]);
-  assert.equal(seen.focused, true);
-});
-
-test('a component does not take its own events, or those of its content, as input', async () => {
-  await page.evaluate(async () => {
-    window.outer = await window.mount(
-      '<compiled-echo tabindex="0">outer <compiled-echo tabindex="0">inner</compiled-echo></compiled-echo>'
-    );
-    window.inner = window.outer.querySelector('compiled-echo');
-    window.heard = [];
-    for (const type of ['click', 'keydown', 'pointerdown'])
-      window.outer.addEventListener(type, (e) =>
-        window.heard.push(`${e instanceof CustomEvent ? 'public' : 'dom'} ${type}`)
+test(
+  'a retired view returns the element to its caller, and a new one takes it again',
+  limit,
+  async () => {
+    const seen = await page.evaluate(async () => {
+      const el = await window.mount(
+        '<compiled-button class="mine relative" id="b" role="link" tabindex="5" aria-disabled="mixed" title="t" style="color: red; width: 90px">Go</compiled-button>'
       );
-  });
-  const after = async (act) => {
-    const before = await page.evaluate(() => {
-      window.heard.length = 0;
-      return [window.outer.log, window.inner.log];
+      el.styleProjection = () => ({ width: '120px', opacity: '0.5' });
+      await window.settle();
+      const main = el.parentNode;
+      const read = () => ({
+        class: el.className,
+        facts: Object.fromEntries([...el.attributes].map((a) => [a.name, a.value])),
+      });
+      let clicks = 0;
+      el.addEventListener('click', (e) => (clicks += e instanceof CustomEvent ? 1 : 0));
+      const press = () => {
+        clicks = 0;
+        el.click();
+        return clicks;
+      };
+      const held = read();
+      const out = { held, committed: press() };
+      // Moved within one task: the same view, so nothing may be withdrawn or doubled.
+      const other = main.appendChild(document.createElement('section'));
+      other.append(el);
+      out.moved = read();
+      await window.settle();
+      out.movedLater = read();
+      out.movedCommits = press();
+      el.remove();
+      await window.settle();
+      out.retired = read();
+      out.retiredCommits = press();
+      main.append(el);
+      await window.settle();
+      out.again = read();
+      out.againCommits = press();
+      el.focus();
+      out.focused = document.activeElement === el;
+      return out;
     });
-    await act();
-    return page.evaluate(
-      (before) => ({
-        outer: window.outer.log.slice(before[0].length),
-        inner: window.inner.log.slice(before[1].length),
-        heard: window.heard,
-      }),
-      before
+    const own = {
+      class: 'mine relative',
+      id: 'b',
+      role: 'link',
+      tabindex: '5',
+      'aria-disabled': 'mixed',
+      title: 't',
+      style: 'color: red; width: 90px;',
+    };
+    assert.deepEqual(seen.retired.facts, own);
+    assert.equal(seen.retiredCommits, 0);
+    const { held } = seen;
+    assert.equal(held.facts.role, 'button');
+    assert.equal(held.facts.tabindex, '0');
+    assert.equal(held.facts['aria-disabled'], 'false');
+    assert.equal(held.facts.title, 't');
+    assert.equal(held.facts.style, 'color: red; width: 120px; opacity: 0.5;');
+    assert.ok(held.class.startsWith('mine relative ') && held.class.includes('inline-flex'));
+    for (const later of ['moved', 'movedLater', 'again'])
+      assert.deepEqual(seen[later], held, later);
+    assert.deepEqual([seen.committed, seen.movedCommits, seen.againCommits], [1, 1, 1]);
+    assert.equal(seen.focused, true);
+  }
+);
+
+test(
+  'a component does not take its own events, or those of its content, as input',
+  limit,
+  async () => {
+    await page.evaluate(async () => {
+      window.outer = await window.mount(
+        '<compiled-echo tabindex="0">outer <compiled-echo tabindex="0">inner</compiled-echo></compiled-echo>'
+      );
+      window.inner = window.outer.querySelector('compiled-echo');
+      window.heard = [];
+      for (const type of ['click', 'keydown', 'pointerdown'])
+        window.outer.addEventListener(type, (e) =>
+          window.heard.push(`${e instanceof CustomEvent ? 'public' : 'dom'} ${type}`)
+        );
+    });
+    const after = async (act) => {
+      const before = await page.evaluate(() => {
+        window.heard.length = 0;
+        return [window.outer.log, window.inner.log];
+      });
+      await act();
+      return page.evaluate(
+        (before) => ({
+          outer: window.outer.log.slice(before[0].length),
+          inner: window.inner.log.slice(before[1].length),
+          heard: window.heard,
+        }),
+        before
+      );
+    };
+    const one = (type) => [`public ${type}`, `dom ${type}`];
+
+    assert.deepEqual(await after(() => page.evaluate(() => window.outer.click())), {
+      outer: 'C',
+      inner: '',
+      heard: one('click'),
+    });
+    await page.evaluate(() => window.outer.focus());
+    const enter = await after(() => page.keyboard.press('Enter'));
+    assert.equal(enter.outer, 'KC');
+    assert.deepEqual(enter.heard, [...one('keydown'), 'public click']);
+    const pointer = await after(() => page.mouse.click(12, 20));
+    assert.equal(pointer.outer, 'PC');
+    assert.deepEqual(pointer.heard, [...one('pointerdown'), 'public click', 'dom click']);
+
+    // Only the public event of the inner component reaches the outer one here.
+    const nested = await after(() =>
+      page.evaluate(() =>
+        window.inner.dispatchEvent(new CustomEvent('click', { detail: null, bubbles: true }))
+      )
     );
-  };
-  const one = (type) => [`public ${type}`, `dom ${type}`];
-
-  assert.deepEqual(await after(() => page.evaluate(() => window.outer.click())), {
-    outer: 'C',
-    inner: '',
-    heard: one('click'),
-  });
-  await page.evaluate(() => window.outer.focus());
-  const enter = await after(() => page.keyboard.press('Enter'));
-  assert.equal(enter.outer, 'KC');
-  assert.deepEqual(enter.heard, [...one('keydown'), 'public click']);
-  const pointer = await after(() => page.mouse.click(12, 20));
-  assert.equal(pointer.outer, 'PC');
-  assert.deepEqual(pointer.heard, [...one('pointerdown'), 'public click', 'dom click']);
-
-  // Only the public event of the inner component reaches the outer one here.
-  const nested = await after(() =>
-    page.evaluate(() =>
-      window.inner.dispatchEvent(new CustomEvent('click', { detail: null, bubbles: true }))
-    )
-  );
-  assert.deepEqual(nested, { outer: '', inner: '', heard: ['public click'] });
-});
+    assert.deepEqual(nested, { outer: '', inner: '', heard: ['public click'] });
+  }
+);
