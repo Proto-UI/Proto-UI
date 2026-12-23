@@ -417,6 +417,23 @@ function initCodeExample(root: HTMLElement): void {
           { signal: lifetime.signal }
         );
       }
+      for (const link of panel.querySelectorAll<HTMLElement>('[data-code-command-jump]')) {
+        link.addEventListener(
+          'click',
+          (event) => {
+            if (!ownsRoot()) return;
+            const commandSection = panel.querySelector<HTMLElement>('[data-code-example-command]');
+            const controls = link.getAttribute('aria-controls');
+            if (!commandSection || !controls || commandSection.id !== controls) return;
+            event.preventDefault();
+            if (typeof commandSection.scrollIntoView === 'function') {
+              commandSection.scrollIntoView({ block: 'nearest' });
+            }
+            commandSection.focus({ preventScroll: true });
+          },
+          { signal: lifetime.signal }
+        );
+      }
     }
     installHorizontalActivation(
       hostList,

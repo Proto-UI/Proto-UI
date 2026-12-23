@@ -1581,3 +1581,40 @@ test('malformed capability, anatomy, view and behavior shapes fail closed', () =
       error.source?.file === source.file
   );
 });
+
+test('the range of a deep selector chain reads each selector once', () => {
+  const depth = 20;
+  /** Selectors that return the one before in both branches, down to `first`. */
+  const chain = (first) => {
+    let reads = 0;
+    const previous = (level) => returns({ kind: 'derived', id: `level${level - 1}` });
+    const levels = Array.from({ length: depth }, (_, level) =>
+      behavior(
+        `level${level}`,
+        'text',
+        'pure',
+        level === 0
+          ? [returns(first)]
+          : [stmt('if', { test: bool(true), then: [previous(level)], else: [previous(level)] })]
+      )
+    );
+    const { body } = levels[0];
+    Object.defineProperty(levels[0], 'body', { get: () => (reads++, body) });
+    const ir = fixture();
+    ir.props.push({ ...binding('free', 'text'), default: { kind: 'text', value: '' } });
+    ir.behaviors.push(...levels);
+    ir.capabilities.push({
+      kind: 'accessible',
+      inputs: [{ name: 'role', fn: `level${depth - 1}`, source }],
+      source,
+    });
+    return { ir, reads: () => reads };
+  };
+  const known = chain(text('button'));
+  validateComponent(known.ir);
+  const wrong = chain(text('no-role'));
+  assert.throws(() => validateComponent(wrong.ir), /Accessible role received invalid value/);
+  const unknown = chain({ kind: 'prop', id: 'free' });
+  validateComponent(unknown.ir);
+  for (const { reads } of [known, wrong, unknown]) assert.ok(reads() < 10, `${reads()} reads`);
+});

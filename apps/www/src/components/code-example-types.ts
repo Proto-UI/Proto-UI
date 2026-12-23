@@ -25,6 +25,8 @@ export type CodeExampleMappingStep = Readonly<{
   value: string;
   /** Name of a file in this target's `files` list; renders a link selecting that file tab. */
   fileName?: string;
+  /** When this target has a terminal command, renders a link jumping to that command. */
+  commandAnchor?: boolean;
 }>;
 
 /** Additional file link (for example a part prototype source) in the mapping card. */

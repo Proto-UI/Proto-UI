@@ -750,11 +750,11 @@ function buildTargetMapping(
         : `${h.host === 'wc' ? `registers custom element \`<${h.elementTag}>\`` : `produces local component \`${h.targetExport}\``}`
       : h.elementTag
         ? zh
-          ? `导出自定义元素注册项 \`${h.targetExport}\`（标签 \`<${h.elementTag}>\`）`
-          : `exports \`${h.targetExport}\` (registering \`<${h.elementTag}>\`)`
+          ? `导出自定义元素注册项 \`${h.targetExport}\`（标签 \`<${h.elementTag}>\`）等部件入口`
+          : `exports \`${h.targetExport}\` (registering \`<${h.elementTag}>\`) and sibling part entries`
         : zh
-          ? `导出组件 \`${h.targetExport}\``
-          : `exports \`${h.targetExport}\``;
+          ? `导出组件 \`${h.targetExport}\` 等目标入口`
+          : `exports \`${h.targetExport}\` and sibling target entries`;
 
   const sourceClause = zh
     ? `\`${def.packageImport}\` 以 \`${def.prototypeExport}\` 导出原型定义（下方展示 \`${def.prototypeFileName}\` 的真实源码）`
@@ -763,19 +763,24 @@ function buildTargetMapping(
   let summary: string;
   if (mode === 'cli') {
     summary = zh
-      ? `${sourceClause}。运行 \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` 后，CLI 安装原型与 \`${h.adapterPackage}\` 并生成 \`${h.facadePath}\`，其中用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。点选上方任意文件步骤可在下方文件树中直接对照。`
-      : `${sourceClause}. Running \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` installs the prototype and \`${h.adapterPackage}\` and writes \`${h.facadePath}\`, which calls \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} and ${chainRole}. Select any file step above to inspect it in the file list below.`;
+      ? `${sourceClause}。运行 \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` 后，\`@proto.ui/cli\` 安装原型包与 \`${h.adapterPackage}\` 并生成 \`${h.facadePath}\`（下方封装文件由工作区 \`renderHostIndex\` 实时生成，遵循 0.4 源码发射契约），其中用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。\`.proto.ts\` 也可由 \`@proto.ui/compiler\` 静态降低为目标代码；当前页面展示已发布的 0.3.0 CLI 本地封装接入路径，浏览器内在线重编译尚未在文档页开放。点击文件步骤或适配步骤即可逐项对照。`
+      : `${sourceClause}. Running \`npx @proto.ui/cli@${version} add ${h.host} ${def.cliComponent}\` installs the prototype package and \`${h.adapterPackage}\` and writes \`${h.facadePath}\` (the file below is rendered live by workspace \`renderHostIndex\` under the 0.4 source emission contract), which calls \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} (${chainRole}). The \`.proto.ts\` prototype can also be statically lowered by \`@proto.ui/compiler\`; this page shows the published 0.3.0 CLI local-facade path, and in-browser online recompilation is not yet enabled on these docs pages. Select any file step or the adapter step above to compare them one by one.`;
   } else if (mode === 'workspace-source') {
     summary = zh
-      ? `${sourceClause}。该组件属于 workspace-source-only 包，安装版 \`@proto.ui/cli@${version} add\` 不支持此组件，因此这里不展示 \`add\` 命令；下方 \`${h.facadePath}\` 来自 CLI \`renderHostIndex\` 的 workspace 模式真实生成结果，用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。`
-      : `${sourceClause}. This component is workspace-source-only, so the installed \`@proto.ui/cli@${version} add\` command does not support it and no add command is shown; \`${h.facadePath}\` below is the real output of CLI \`renderHostIndex\` in workspace mode, calling \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} (${chainRole}).`;
+      ? `${sourceClause}。该组件属于 workspace-source-only 包，安装版 \`@proto.ui/cli@${version} add\` 不支持此组件，因此这里不展示 \`add\` 命令；下方 \`${h.facadePath}\` 来自 \`@proto.ui/cli\` \`renderHostIndex\` 的 workspace 模式真实生成结果，用 \`${h.adapterFactory}\` 把原型适配为 ${h.targetLabel} 入口（${chainRole}）。\`.proto.ts\` 也可由 \`@proto.ui/compiler\` 静态降低为目标代码；点击源码、封装或应用文件步骤可在下方文件树中直接对照。`
+      : `${sourceClause}. This component is workspace-source-only, so the installed \`@proto.ui/cli@${version} add\` command does not support it and no add command is shown; \`${h.facadePath}\` below is the real output of \`@proto.ui/cli\` \`renderHostIndex\` in workspace mode, calling \`${h.adapterFactory}\` to adapt the prototype for ${h.targetLabel} (${chainRole}). The \`.proto.ts\` prototype can also be statically lowered by \`@proto.ui/compiler\`; select the source, facade, or app file steps to compare them in the file tree below.`;
   } else {
     summary = zh
-      ? `${sourceClause}。此原型直接从包入口导入，不经过独立 CLI \`add\` 目标；应用代码用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 将它适配为 ${h.targetLabel} 代码（${chainRole}）。点击步骤或部件源码标签即可在文件树中对照查看。`
-      : `${sourceClause}. This prototype is imported directly from its package entry rather than a dedicated CLI add target; the app code adapts it for ${h.targetLabel} with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` (${chainRole}). Select steps or part source labels to compare them in the file tree.`;
+      ? `${sourceClause}。此原型直接从包入口导入，不经过独立 CLI \`add\` 目标；应用代码用 \`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 将它适配为 ${h.targetLabel} 代码（${chainRole}）。这种包导入加 Adapter 运行时适配与 \`@proto.ui/compiler\` 对 \`.proto.ts\` 的静态降低是两条目标生成路径；点击源码、应用文件步骤或部件源码标签即可在文件树中对照查看。`
+      : `${sourceClause}. This prototype is imported directly from its package entry rather than a dedicated CLI add target; the app code adapts it for ${h.targetLabel} with \`${h.adapterFactory}\` from \`${h.adapterPackage}\` (${chainRole}). This package-plus-Adapter runtime binding and static lowering of \`.proto.ts\` by \`@proto.ui/compiler\` are two distinct target paths; select the source, app file steps, or part source labels to compare them in the file tree.`;
   }
 
-  const steps: { label: string; value: string; fileName?: string }[] = [
+  const steps: {
+    label: string;
+    value: string;
+    fileName?: string;
+    commandAnchor?: boolean;
+  }[] = [
     {
       label: zh ? '原型源码' : 'Proto source',
       value: def.prototypeFileName,
@@ -793,6 +798,7 @@ function buildTargetMapping(
               ? '包 + Adapter'
               : 'Package + Adapter',
       value: `${h.adapterPackage} (${h.adapterFactory})`,
+      ...(mode === 'cli' ? { commandAnchor: true } : {}),
     },
   ];
   if (mode !== 'package' && h.facadePath) {
@@ -826,9 +832,27 @@ function buildTargetMapping(
     steps,
     ...(sourceFiles.length > 0 ? { sourceFiles } : {}),
     concepts: [
-      { slug: 'prototype', label: zh ? 'Prototype（原型）' : 'Prototype' },
-      { slug: 'adapter', label: zh ? 'Adapter（适配器）' : 'Adapter' },
-      { slug: 'host', label: zh ? 'Host（宿主）' : 'Host' },
+      {
+        slug: 'prototype',
+        label: zh ? 'Prototype（原型）' : 'Prototype',
+        summary: zh
+          ? `\`${def.prototypeFileName}\` 中的原型定义（导出 \`${def.prototypeExport}\`）只声明一次结构、props 与交互，在 ${h.targetLabel} 页签中对应 \`${h.targetExport}\` 等目标入口。`
+          : `The prototype defined in \`${def.prototypeFileName}\` (exporting \`${def.prototypeExport}\`) declares structure, props, and interactions once and maps to target entries such as \`${h.targetExport}\` in ${h.targetLabel}.`,
+      },
+      {
+        slug: 'adapter',
+        label: zh ? 'Adapter（适配器）' : 'Adapter',
+        summary: zh
+          ? `\`${h.adapterPackage}\` 的 \`${h.adapterFactory}\` 负责把原型协议翻译成 ${h.targetLabel} 的 props、事件与挂载方式；切换上方目标页签可比较不同 Adapter 的生成结果。`
+          : `\`${h.adapterFactory}\` from \`${h.adapterPackage}\` translates prototype contracts into ${h.targetLabel} props, events, and mounting; switch target tabs above to compare adapters.`,
+      },
+      {
+        slug: 'host',
+        label: zh ? 'Host（宿主）' : 'Host',
+        summary: zh
+          ? `当前目标宿主为 ${h.targetLabel}：应用代码使用 \`${h.targetExport}\` 等入口${h.elementTag ? `，对应自定义元素标签 \`<${h.elementTag}>\`` : ''}。`
+          : `The selected target host is ${h.targetLabel}: application code consumes \`${h.targetExport}\` and its sibling entries${h.elementTag ? `, rendered through custom element tags such as \`<${h.elementTag}>\`` : ''}.`,
+      },
     ],
     sourceHref: def.prototypeSourceHref,
   };
@@ -908,8 +932,8 @@ export function buildPrototypeUsage(
 
     const hostFiles: CodeExampleFile[] = [
       ...appFiles,
-      ...(facadeFile ? [facadeFile] : []),
       sourceFile,
+      ...(facadeFile ? [facadeFile] : []),
       ...extraSources,
     ];
     const names = new Set<string>();
