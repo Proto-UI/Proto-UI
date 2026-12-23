@@ -1,5 +1,5 @@
 import { defineAsHook, definePrototype } from '@proto.ui/core';
-import { asTextareaRoot, setupTextareaRoot } from './textarea-legacy.proto';
+import { setupTextareaRoot, textareaRootModules } from './textarea-setup';
 import type {
   TextareaRootProps,
   TextareaRootExposes,
@@ -24,7 +24,7 @@ export const asFieldTextarea = defineAsHook<
   FieldTextareaAsHookContract
 >({
   name: 'as-field-textarea',
-  modules: asTextareaRoot.modules,
+  modules: textareaRootModules,
   setup: (def) => setupTextareaRoot(def, { fieldBinding: true }),
 });
 export default definePrototype<FieldTextareaProps, FieldTextareaExposes>({

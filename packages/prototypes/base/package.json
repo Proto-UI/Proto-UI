@@ -738,7 +738,7 @@
     "src/field/select-trigger.proto.ts",
     "src/field/shared.ts",
     "src/field/switch.proto.ts",
-    "src/field/textarea-legacy.proto.ts",
+    "src/field/textarea-setup.ts",
     "src/field/textarea.proto.ts",
     "src/field/types.ts",
     "src/field/validity.proto.ts",
