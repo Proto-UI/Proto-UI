@@ -1,0 +1,15 @@
+import 'package:flutter/widgets.dart';
+
+class Sample extends StatefulWidget {
+  const Sample({super.key});
+
+  @override
+  State<Sample> createState() => SampleState();
+}
+
+class SampleState extends State<Sample> {
+  @override
+  Widget build(BuildContext context) {
+    return Text('ok');
+  }
+}

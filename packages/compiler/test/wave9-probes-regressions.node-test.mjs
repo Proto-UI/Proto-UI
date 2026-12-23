@@ -39,16 +39,12 @@ export default definePrototype({
 });
 `;
 
-const ANATOMY_PROTO = `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
-
-const FAMILY = createAnatomyFamily('wave9-probe-family', {
-  roles: { root: {} },
-});
+const HIT_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
-  name: 'anatomy-box',
+  name: 'hit-box',
   setup(def) {
-    def.anatomy.claim(FAMILY, { role: 'root' });
+    def.view.hitParticipation({ mode: 'passthrough' });
     return (view) => view.el('div', {}, ['ok']);
   },
 });
@@ -65,13 +61,13 @@ export default definePrototype({
 `;
 
 test('Flutter target refuses unsupported capabilities and tabIndex instead of silently dropping them', (t) => {
-  for (const [label, ir] of [
-    ['anatomy', produce(t, ANATOMY_PROTO)],
-    ['view.tabIndex', produce(t, TABINDEX_PROTO)],
+  for (const [label, ir, message] of [
+    ['view.hitParticipation', produce(t, HIT_PROTO), /hitParticipation/],
+    ['view.tabIndex', produce(t, TABINDEX_PROTO), /tabIndex/i],
   ]) {
     assert.throws(
       () => emitFlutter(ir),
-      (err) => err?.code === 'host-lowering',
+      (err) => err?.code === 'host-lowering' && message.test(err.message),
       `emitFlutter should refuse ${label}`
     );
   }

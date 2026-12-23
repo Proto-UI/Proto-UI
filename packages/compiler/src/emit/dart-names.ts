@@ -23,7 +23,7 @@ export const DATA_MEMBERS = wordSet(
   OBJECT_MEMBERS
 );
 export const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoContextSource ControlLabelRef InstanceAssociations ProtoControlLabel ProtoControlTarget ProtoViewEpoch ProtoFocus ProtoKeys ProtoPress OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue sameNumber sameOptNumber protoStepInvalid protoKey protoKeyCode protoCurrentColor protoSvgColor protoSvgFill protoSvgStroke protoSvgViewBox protoSvgWidth',
+  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoContextSource ControlLabelRef InstanceAssociations ProtoControlLabel ProtoControlTarget ProtoViewEpoch ProtoPart ProtoPartScope ProtoParts protoWatchParts protoWatchControls protoAfterFrame protoFinishFrame ProtoFocus ProtoKeys ProtoPress OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue sameNumber sameOptNumber protoStepInvalid protoKey protoKeyCode protoCurrentColor protoSvgColor protoSvgFill protoSvgStroke protoSvgViewBox protoSvgWidth',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 export const LOCAL_RESERVED = [
@@ -34,6 +34,10 @@ export const LOCAL_RESERVED = [
   'mounted',
   'setState',
 ];
+
+/** Authoring marks an exposed member that only related parts call with `__`. Dart keeps a name with
+ * a leading underscore inside its library, so the handle spells it without. */
+export const dartMemberName = (name: string): string => name.replace(/^__+/, '');
 
 export function checkDartName(
   name: string,
