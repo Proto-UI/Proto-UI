@@ -65,7 +65,11 @@ The module compiler uses checked execution, commit, task and storage plans for o
 
 `emit/typescript-input.ts` builds the native event listener. A response captures committed dependencies before reading native facts. Nested pure calls use the same values even when a getter reenters the component. The action runs after any cancellation and reads current state. Retiring the view during sampling or cancellation stops delivery.
 
-`supportsLocalModule` still selects a whole-module route. A task extern that does not declare the target is admitted and rejected by the shared binding as `extern-unbound`. Logical children, anatomy families, capabilities and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
+### What the TypeScript targets lower
+
+`targets/typescript-admission.ts` decides which components a TypeScript target lowers. One table lists, per capability kind, the kinds a root may carry beside it and whether the root may compose children. Validation and `selectCapability` run first.
+
+A target whose slot root can own a view sets `slotRootOwner`; `roots` lists what it carries. A task extern that does not declare the target reaches the shared binding, which rejects it as `extern-unbound`. Any other component gets a `host-lowering` diagnostic naming the reason.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
@@ -77,7 +81,7 @@ React also composes native modules across static keyed, prop-free element-root l
 
 The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key and supplied props without rebuilding child lifetime logic.
 
-Prop-bearing child signals, slots, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
+Prop-bearing child signals, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
 
 ## Synchronous action realization
 
@@ -129,6 +133,8 @@ React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the sync
 
 ## Shared facts and host publication
 
+`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A private family registers parts of those roles only.
+
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 
 `BodyAnalysis.localOnly` proves a bounded local path for all four Web targets: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. These components use host state and input mechanisms without compiler support imports. Public handles retain their current-value and retirement mechanisms.
@@ -147,7 +153,7 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 | Ownership discipline        | Rust last-use analysis                              |
 | Capability bindings         | Host admission and synchronous-storage requirements |
 
-Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals; it does not depend on Rust move analysis. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
+Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
@@ -157,7 +163,7 @@ A successful publication reserves affected observer actions in registration orde
 
 Vue can run synchronous watchers during assignment. The middle end groups mutually published observed fields into `publicationCells`, and Vue publishes each cell through one record update. React's general path retains synchronously readable state because public handles and callbacks can run before React renders again.
 
-`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact need not be consumed by every printer. It must describe a checked semantic requirement rather than let a printer invent transaction order.
+`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact must describe a checked semantic requirement rather than let a printer invent transaction order.
 
 ## Owned tasks and runtime boundaries
 

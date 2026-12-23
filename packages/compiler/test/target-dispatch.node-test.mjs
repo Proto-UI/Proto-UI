@@ -6,17 +6,21 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { emitTargetComponent, targetErrorDescriptor } from '@proto.ui/compiler/target-dispatch';
+import {
+  emitTargetComponent,
+  loadTargetDeclarationEmitter,
+  targetErrorDescriptor,
+} from '@proto.ui/compiler/target-dispatch';
 import { compileUnit, exitStatus } from '../../app/src/compile.ts';
 import { PROTO_TARGETS } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
-import { emitReact } from '../src/targets/react.ts';
-import { emitVue2 } from '../src/targets/vue2.ts';
-import { emitVue3 } from '../src/targets/vue3.ts';
-import { emitWebComponents } from '../src/targets/web-components.ts';
+import { emitReact, emitReactDeclaration } from '../src/targets/react.ts';
+import { emitVue2, emitVue2Declaration } from '../src/targets/vue2.ts';
+import { emitVue3, emitVue3Declaration } from '../src/targets/vue3.ts';
+import { emitWebComponents, emitWebComponentsDeclaration } from '../src/targets/web-components.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 
 const examplesDir = fileURLToPath(new URL('../../../internal/compiler/examples/', import.meta.url));
@@ -48,7 +52,7 @@ function produceIn(root, relativeFile, text, options = {}) {
   const program = createProtoProgram({ rootNames: [source], currentDirectory: root });
   const produced = produceComponentIR(program, { fileName: source, ...options });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-  return { source, component: produced.component };
+  return { source, component: produced.component, declarations: produced.declarations };
 }
 
 function bindingsFor(target, component) {
@@ -62,21 +66,23 @@ function bindingsFor(target, component) {
   return { [target]: table };
 }
 
-function directEmit(target, component, { bindings, minimumReact, trustedHostTypes }) {
+function directEmit(target, component, { bindings, minimumReact, trustedHostTypes, shared }) {
   switch (target) {
     case 'react':
       return emitReact(component, {
         bindings: bindings.react,
+        shared,
         trustedHostTypes,
         ...(minimumReact === undefined ? {} : { minimumReact }),
       });
     case 'vue3':
-      return emitVue3(component, { bindings: bindings.vue3, trustedHostTypes });
+      return emitVue3(component, { bindings: bindings.vue3, shared, trustedHostTypes });
     case 'vue2':
-      return emitVue2(component, { bindings: bindings.vue2, trustedHostTypes });
+      return emitVue2(component, { bindings: bindings.vue2, shared, trustedHostTypes });
     case 'web-components':
       return emitWebComponents(component, {
         bindings: bindings['web-components'],
+        shared,
         trustedHostTypes,
       });
     case 'gpui':
@@ -85,6 +91,21 @@ function directEmit(target, component, { bindings, minimumReact, trustedHostType
       return emitFlutter(component, { bindings: bindings.flutter });
     default:
       throw new Error(`Unexpected test target ${target}`);
+  }
+}
+
+function directDeclaration(target, component, id) {
+  switch (target) {
+    case 'react':
+      return emitReactDeclaration(component, id);
+    case 'vue3':
+      return emitVue3Declaration(component, id);
+    case 'vue2':
+      return emitVue2Declaration(component, id);
+    case 'web-components':
+      return emitWebComponentsDeclaration(component, id);
+    default:
+      throw new Error(`Unexpected declaration target ${target}`);
   }
 }
 
@@ -120,9 +141,14 @@ test('target-dispatch package subpath resolves to the source module without a sh
   const sourceModule = await import('../src/target-dispatch.ts');
   const packageModule = await import('@proto.ui/compiler/target-dispatch');
   assert.equal(packageModule.emitTargetComponent, sourceModule.emitTargetComponent);
+  assert.equal(
+    packageModule.loadTargetDeclarationEmitter,
+    sourceModule.loadTargetDeclarationEmitter
+  );
   assert.equal(packageModule.targetErrorDescriptor, sourceModule.targetErrorDescriptor);
   assert.deepEqual(Object.keys(packageModule).sort(), [
     'emitTargetComponent',
+    'loadTargetDeclarationEmitter',
     'targetErrorDescriptor',
   ]);
 });
@@ -243,6 +269,90 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
     }),
     (error) => error instanceof ComponentIRDiagnostic && error.code === 'extern-unbound'
   );
+});
+
+test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
+  const root = makeWorkspace(t);
+  const {
+    source,
+    component: tabs,
+    declarations,
+  } = produceIn(root, 'tabs.proto.ts', tabsSource, {
+    exportName: 'AsyncTabPanel',
+  });
+  const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
+  assert.ok(declarations.size > 0, 'tabs fixture declares shared Context keys');
+  const ids = [...declarations.keys()];
+
+  for (const target of PROTO_TARGETS) {
+    const loadDeclaration = await loadTargetDeclarationEmitter(target);
+    if (target === 'gpui' || target === 'flutter') {
+      assert.equal(loadDeclaration, undefined, `${target} has no declaration module emitter`);
+      assert.equal(
+        await emitTargetComponent(target, badge, {
+          bindings: bindingsFor(target, badge),
+          trustedHostTypes: true,
+          shared: new Map([['ctxk:unused', './unused']]),
+        }),
+        directEmit(target, badge, {
+          bindings: bindingsFor(target, badge),
+          trustedHostTypes: true,
+        })
+      );
+      continue;
+    }
+
+    assert.equal(typeof loadDeclaration, 'function', `${target} loads a declaration emitter`);
+    for (const id of ids) {
+      assert.equal(loadDeclaration(tabs, id), directDeclaration(target, tabs, id));
+    }
+
+    const bindings = bindingsFor(target, tabs);
+    const probeSpecifiers = new Map(ids.map((id, index) => [id, `./probe-shared-${index}`]));
+    const forwarded = await emitTargetComponent(target, tabs, {
+      bindings,
+      minimumReact: '19.2',
+      trustedHostTypes: false,
+      shared: probeSpecifiers,
+    });
+    assert.equal(
+      forwarded,
+      directEmit(target, tabs, {
+        bindings,
+        minimumReact: '19.2',
+        trustedHostTypes: false,
+        shared: probeSpecifiers,
+      }),
+      `${target} forwards shared specifiers`
+    );
+    assert.notEqual(
+      forwarded,
+      directEmit(target, tabs, { bindings, minimumReact: '19.2', trustedHostTypes: false }),
+      `${target} shared specifiers change emitted imports`
+    );
+
+    const unit = await compileUnit(
+      projectFor(root, target, { bindings, minimumReact: '19.2' }),
+      unitFor(source, target, { exportName: 'AsyncTabPanel' }),
+      false
+    );
+    assert.equal(unit.ok, true, `${target} compileUnit: ${JSON.stringify(unit)}`);
+    assert.equal(unit.shared.length, ids.length, `${target} shared module count`);
+    for (const [index, id] of ids.entries()) {
+      assert.equal(unit.shared[index].text, directDeclaration(target, tabs, id));
+    }
+    const emittedSpecifiers = new Map(ids.map((id, index) => [id, `./${unit.shared[index].name}`]));
+    assert.equal(
+      unit.text,
+      directEmit(target, tabs, {
+        bindings,
+        minimumReact: '19.2',
+        trustedHostTypes: false,
+        shared: emittedSpecifiers,
+      }),
+      `${target} compileUnit text matches direct emitter with shared specifiers`
+    );
+  }
 });
 
 test('targetErrorDescriptor classifies generator-missing and generic errors by target', () => {

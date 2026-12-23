@@ -193,8 +193,12 @@ describe('batched real typography adapters and stable native semantic owners', (
       expect(heading.querySelector('[data-typography-prototype]')).not.toBe(surface);
       expect(heading.textContent).toBe('组件可以独立于框架或设计体系');
       const replacement = heading.querySelector<HTMLElement>('[data-typography-prototype]')!;
-      expect(replacement.getAttribute('data-pui-style')).toContain('font-bold');
-      expect(replacement.getAttribute('data-pui-style')).toContain('font-heading');
+      const replacementTokens =
+        replacement.getAttribute('data-pui-style') ||
+        replacement.firstElementChild?.className ||
+        replacement.className;
+      expect(replacementTokens).toContain('font-bold');
+      expect(replacementTokens).toContain('font-heading');
       expect(replacement.style.getPropertyValue('--pui-font-sans')).not.toContain('Geist');
       expect(first.host.textContent).toBe('');
       await first.dispose();
@@ -630,11 +634,14 @@ describe('Shadcn document reading composition', () => {
     </div>`;
     return document.querySelector<HTMLElement>('[data-site-family-scope]')!;
   };
-  const tokens = (root: HTMLElement, id: string) =>
-    root
-      .querySelector(`#${id} [data-typography-prototype]`)!
-      .getAttribute('data-pui-style')!
-      .split(/\s+/);
+  const tokens = (root: HTMLElement, id: string) => {
+    const el = root.querySelector(`#${id} [data-typography-prototype]`)!;
+    return (
+      el.getAttribute('data-pui-style') ||
+      el.firstElementChild?.className ||
+      el.className
+    ).split(/\s+/);
+  };
 
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     it(`${runtime}: changes document Text inputs, preserves notice/chrome owners and survives family round-trip`, async () => {

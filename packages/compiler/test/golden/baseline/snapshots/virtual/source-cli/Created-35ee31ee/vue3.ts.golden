@@ -11,7 +11,7 @@ export interface CreatedHandle extends CreatedProjection {
 const Created = defineComponent({
     name: "Created",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: CreatedProjection) => CSSProperties>,
             default: undefined
         }
@@ -37,7 +37,7 @@ const Created = defineComponent({
             alias1: act
         });
         return () => h("div", {
-            style: readCallback(_props.appearance, "Created.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "Created.styleProjection")?.(Object.freeze({
                 phase: phase.value
             }))
         }, [phase.value]);

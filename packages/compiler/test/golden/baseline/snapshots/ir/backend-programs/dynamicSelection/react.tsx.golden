@@ -6,7 +6,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface DynamicSelectionProps {
     readonly selection?: string;
     readonly onRequest?: (value: string) => void;
-    readonly appearance?: (projection: DynamicSelectionProjection) => CSSProperties;
+    readonly styleProjection?: (projection: DynamicSelectionProjection) => CSSProperties;
     readonly ref?: Ref<DynamicSelectionHandle>;
 }
 type Data0 = {
@@ -73,7 +73,7 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         choose: choose,
         discard: discard
     }), [$owner], createElement("span", {
-        style: readCallback(props.appearance, "DynamicSelection.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
             current: accepted
         }))
     }, accepted));

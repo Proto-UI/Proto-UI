@@ -96,5 +96,25 @@ export function createFocusTarget() {
       if (enabled?.() === false || !focusElement(target, options)) return;
       observe?.();
     },
+    blurSelf(): void {
+      if (!target) return;
+      target.blur();
+      observe?.();
+    },
   };
 }
+
+export {
+  FocusEntryTarget,
+  isWebNativelyFocusable,
+  projectWebFocusable,
+  resolveWebFocusEntryTarget,
+} from './entry.ts';
+export { createFocusRovingMember, createRegisteredFocusRovingProvider } from './roving.ts';
+export type {
+  RovingConfig,
+  RovingEntry,
+  RovingMemberStatus,
+  RovingNavigation,
+  RovingOrientation,
+} from './roving.ts';

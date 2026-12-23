@@ -12,16 +12,16 @@ export { WORKSPACE_CTX as WORKSPACE_CTX };
 export interface RecordsWorkspaceProps {
     readonly initialSelected?: string;
     readonly initialTab?: string;
-    readonly appearance?: (projection: RecordsWorkspaceProjection) => CSSProperties;
+    readonly styleProjection?: (projection: RecordsWorkspaceProjection) => CSSProperties;
     readonly ref?: Ref<RecordsWorkspaceHandle>;
 }
 export interface AsyncTabPanelProps {
-    readonly appearance?: (projection: AsyncTabPanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: AsyncTabPanelProjection) => CSSProperties;
     readonly ref?: Ref<AsyncTabPanelHandle>;
 }
 export interface RecordEditorProps {
     readonly recordId?: string;
-    readonly appearance?: (projection: RecordEditorProjection) => CSSProperties;
+    readonly styleProjection?: (projection: RecordEditorProjection) => CSSProperties;
     readonly ref?: Ref<RecordEditorHandle>;
 }
 type Data0 = {};
@@ -463,7 +463,7 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
     }), [$owner], createElement(WORKSPACE_CTX.Provider, {
         value: contextValue
     }, createElement("div", {
-        style: readCallback(props.appearance, "RecordsWorkspace.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "RecordsWorkspace.styleProjection")?.(Object.freeze({
             rows: rows,
             selectedId: selectedId,
             screen: screen,
@@ -599,7 +599,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         reload: reload,
         cancel: cancel
     }), [$owner_2], createElement("section", {
-        style: readCallback(_props.appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "AsyncTabPanel.styleProjection")?.(Object.freeze({
             panel: panel,
             label: label(panel)
         }))
@@ -1009,7 +1009,7 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_2,
         submitSave: submitSave,
         cancelPending: cancelPending
     }), [$owner_3], createElement("section", {
-        style: readCallback(props_2.appearance, "RecordEditor.appearance")?.(Object.freeze({
+        style: readCallback(props_2.styleProjection, "RecordEditor.styleProjection")?.(Object.freeze({
             mode: mode,
             committed: committed,
             draftTitle: draftTitle,

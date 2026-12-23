@@ -30,7 +30,7 @@ const Panel = defineComponent({
             type: Number as unknown as PropType<number>,
             default: 2
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
             default: undefined
         }
@@ -104,7 +104,7 @@ const Panel = defineComponent({
             const $renderInputs = $owner.read();
             return h("span", {
                 ref: $bindView,
-                style: readCallback(props.appearance, "Panel.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                     bagged: a
                 })),
                 tabindex: String(0)

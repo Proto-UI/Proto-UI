@@ -191,7 +191,7 @@ function keyboard(target: HTMLElement, key: string) {
 }
 // Actual renderer feedback-token projection; CSS pixels remain a native evidence boundary.
 const hasToken = (element: HTMLElement, token: string) =>
-  (element.getAttribute('data-pui-style') ?? '').split(/\s+/).includes(token);
+  (element.getAttribute('data-pui-style') || element.className).split(/\s+/).includes(token);
 const frame = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => {
@@ -381,7 +381,8 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
       for (const { off } of old.subscriptions) expect(off).toHaveBeenCalledTimes(1);
       old.writes.mockClear();
       next.writes.mockClear();
-      const nextPaint = next.refs.closeAppearance!.getAttribute('data-pui-style');
+      const readPaint = (el: HTMLElement) => el.getAttribute('data-pui-style') || el.className;
+      const nextPaint = readPaint(next.refs.closeAppearance!);
       // Artificial late delivery of the actual callbacks that were registered
       // on the old real state handles. No state or renderer is replaced.
       for (const { callback } of old.subscriptions) {
@@ -393,7 +394,7 @@ describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => 
       await frame();
       expect(old.writes).not.toHaveBeenCalled();
       expect(next.writes).not.toHaveBeenCalled();
-      expect(next.refs.closeAppearance!.getAttribute('data-pui-style')).toBe(nextPaint);
+      expect(readPaint(next.refs.closeAppearance!)).toBe(nextPaint);
       pointer(next.refs.close!, 'pointerenter');
       await vi.waitFor(() =>
         expect(hasToken(next.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(

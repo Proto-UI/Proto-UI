@@ -68,7 +68,7 @@ const readNestedTaggedProbeOwner = (vm: object) => (vm as {
 const NestedTaggedProbe = Vue.extend({
     name: "NestedTaggedProbe",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -91,7 +91,7 @@ const NestedTaggedProbe = Vue.extend({
         Object.defineProperty($vm, NestedTaggedProbeKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
                         value: value(outcome.value),
                         error: error(outcome.value),
                         aliasedValue: aliasedValue(outcome.value),

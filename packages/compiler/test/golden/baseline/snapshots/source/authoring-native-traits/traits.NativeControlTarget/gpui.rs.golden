@@ -1,0 +1,134 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct NativeControlTargetProps {}
+
+    impl NativeControlTargetProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for NativeControlTargetProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct NativeControlTargetProjection {}
+
+    impl NativeControlTargetProjection {}
+
+    pub struct NativeControlTarget {
+        props: NativeControlTargetProps,
+        style_projection: Option<Box<dyn Fn(&NativeControlTargetProjection, &mut Sty)>>,
+        control_label: p::control_label::ControlLabel,
+    }
+
+    impl NativeControlTarget {
+        pub fn new(props: NativeControlTargetProps) -> Self {
+            Self {
+                props,
+                style_projection: None,
+                control_label: p::control_label::ControlLabel::default(),
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&NativeControlTargetProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> NativeControlTargetProjection {
+            NativeControlTargetProjection {}
+        }
+
+        pub fn set_props(
+            &mut self,
+            props: NativeControlTargetProps,
+            cx: &mut Cx<Self>,
+        ) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_0(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            ActionOutcome::Committed
+        }
+
+        pub fn with_instance_associations(
+            mut self,
+            associations: p::control_label::InstanceAssociations,
+            cx: &mut Cx<Self>,
+        ) -> Self {
+            self.control_label.associate(associations, cx);
+            self
+        }
+
+        pub fn set_instance_associations(
+            &mut self,
+            associations: p::control_label::InstanceAssociations,
+            cx: &mut Cx<Self>,
+        ) {
+            self.control_label.associate(associations, cx);
+        }
+    }
+
+    impl g::Render for NativeControlTarget {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("Target");
+            let mut node = g::div()
+                .id(("NativeControlTarget", cx.entity_id()))
+                .role(g::Role::Group);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("NativeControlTarget/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            self.control_label.target(
+                node,
+                false,
+                Some(std::rc::Rc::new(cx.listener(|view, _: &(), window, cx| {
+                    p::dispatch_action(
+                        true,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c),
+                        |_, _| {},
+                    );
+                }))),
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -1,9 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import {
-  asAsyncRegionRoot,
-  type AsyncRegionRootExposes,
-  type AsyncRegionRootProps,
-} from '@proto.ui/prototypes-base/async-region';
+import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/proto';
 
 /** Proto extension: Shadcn has no Async Region recipe. Busy is not loading UI. */
 export const asyncRegionRoot = definePrototype({

@@ -39,7 +39,7 @@ async function measure(
   return root.evaluate(
     (root, { family, expectedPadding }) => {
       const surfaces = root.querySelectorAll<HTMLElement>(
-        '.pui-runtime-preview-surface[data-pui-style]'
+        '.pui-runtime-preview-surface:is([data-pui-style],[data-projection-prototype])'
       );
       const frame = surfaces[0]!;
       // Resolve the declared radius variable through an independent length probe;
@@ -93,7 +93,7 @@ async function measure(
         surfaceCount: surfaces.length,
         surfaceWidth: rect.width,
         surfaceHeight: rect.height,
-        tokens: (frame.getAttribute('data-pui-style') ?? '').split(/\s+/),
+        tokens: (frame.getAttribute('data-pui-style') || frame.className).split(/\s+/),
         radius: [
           style.borderTopLeftRadius,
           style.borderTopRightRadius,
@@ -177,7 +177,9 @@ async function ready(root: Locator, runtime: string) {
       };
       return (
         owner?.__previewer__?.getCurrentRuntime() === runtime &&
-        !!root?.querySelector('.pui-runtime-preview-surface[data-pui-style]')
+        !!root?.querySelector(
+          '.pui-runtime-preview-surface:is([data-pui-style],[data-projection-prototype])'
+        )
       );
     },
     { id: await root.getAttribute('data-previewer-id'), runtime },

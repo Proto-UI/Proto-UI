@@ -6,15 +6,24 @@
  */
 import {
   capabilityOf,
+  hasSlot,
   viewNodes,
   type CapabilityUse,
   type ComponentBody,
   type EventConnection,
   type HtmlView,
 } from '../ir.ts';
-import type { BodyAnalysis } from '../middle.ts';
+import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import { gpuiRole, isActivationSurface } from '../targets/gpui-admission.ts';
-import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
+import {
+  path,
+  type Bound,
+  type Expr,
+  type Field,
+  type Param,
+  type Stmt,
+  type Type,
+} from '../emit/rust-ast.ts';
 import {
   rBin,
   rBorrow,
@@ -28,6 +37,7 @@ import {
   rType,
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
+import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
 
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
@@ -36,9 +46,9 @@ export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name
 export const gpuiCx = rPath('cx');
 export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
 export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
-export const gpuiFnBound = (params: Type[]) => ({
+export const gpuiFnBound = (params: Type[], ret?: Type) => ({
   kind: 'path' as const,
-  path: { segments: [{ name: 'Fn', fn: { params } }] },
+  path: { segments: [{ name: 'Fn', fn: { params, ret } }] },
 });
 
 export const gpuiClosure = (params: string[], body: Expr, move = false): Expr => ({
@@ -84,6 +94,7 @@ export const gpuiStorage: RustStorageBinding = {
 /** Resolved native GPUI capability declarations for one component body. */
 export interface GpuiCapabilities {
   readonly focus: boolean;
+  readonly controlLabel: ControlLabelFact | undefined;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
@@ -124,6 +135,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   );
   return {
     focus: info.realizations.has('focus'),
+    controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
     accessibleName: capInput(accessible, 'name'),
@@ -186,9 +198,49 @@ export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt
 }
 
 /** Entity struct fields and constructor bindings for GPUI storage and capabilities. */
+/** A closure the embedding application hands to the view. The view owns it until it is released. */
+export interface HostCapture {
+  readonly name: 'style_projection' | 'content';
+  readonly param: string;
+  readonly bounds: readonly Bound[];
+}
+
+export const gpuiCaptures = (body: ComponentBody, appearance: readonly Bound[]): HostCapture[] => [
+  // A slot root draws no element of its own to style.
+  ...(body.view.kind === 'slot'
+    ? []
+    : [{ name: 'style_projection' as const, param: 'style', bounds: appearance }]),
+  ...(hasSlot(body.view)
+    ? [
+        {
+          name: 'content' as const,
+          param: 'content',
+          bounds: [
+            gpuiFnBound(
+              [
+                { kind: 'ref', mut: true, to: rType('g::Window') },
+                { kind: 'ref', mut: true, to: rType('g::App') },
+              ],
+              rType('g::AnyElement')
+            ),
+          ],
+        },
+      ]
+    : []),
+];
+
+export const captureFields = (captures: readonly HostCapture[]): Field[] =>
+  captures.map(({ name, bounds }) => ({
+    name,
+    type: rType('Option', [rType('Box', [{ kind: 'dyn', bounds: [...bounds] }])]),
+  }));
+
+export const captureInits = (captures: readonly HostCapture[]) =>
+  captures.map(({ name }) => ({ name, value: rPath('None') }));
+
 export function gpuiEntityStorage(
   b: RustBody,
-  appearance: Type,
+  captures: readonly HostCapture[],
   caps: GpuiCapabilities
 ): {
   fields: Field[];
@@ -201,13 +253,14 @@ export function gpuiEntityStorage(
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },
-    { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+    ...captureFields(captures),
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...b.observerFields,
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
     ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...(caps.controlLabel ? [controlLabelField] : []),
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
@@ -242,11 +295,12 @@ export function gpuiEntityStorage(
   ];
   const ctorFields: { name: string; value?: Expr }[] = [
     { name: 'props' },
-    { name: 'appearance', value: rPath('None') },
+    ...captureInits(captures),
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -269,7 +323,7 @@ export function gpuiNeedsStatefulId(
   return (
     isActivationSurface(el, root ? caps.accessible : undefined, presses) ||
     gpuiElementRole(el, root, presses, caps) !== undefined ||
-    (root && (caps.focus || Boolean(caps.boundary)))
+    (root && (caps.focus || Boolean(caps.boundary) || Boolean(caps.controlLabel)))
   );
 }
 
@@ -278,12 +332,18 @@ export const gpuiElementRole = (
   root: boolean,
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
-) => gpuiRole(el, root ? caps.accessible : undefined, presses);
+) => {
+  const role = gpuiRole(el, root ? caps.accessible : undefined, presses);
+  // An association names or presents its root, so that root needs a role like any accessible fact.
+  if (!root || !caps.controlLabel || caps.accessible?.meta?.role || (role && role !== 'Group'))
+    return role;
+  return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
+};
 
 /** Text under a button, or under a root that asks for it, names the element. */
 export const gpuiNamedByContent = (
   root: boolean,
-  role: ReturnType<typeof gpuiRole>,
+  role: ReturnType<typeof gpuiElementRole>,
   caps: GpuiCapabilities
 ): boolean =>
   role === 'Button' ||
@@ -319,29 +379,35 @@ export function gpuiDisabledFn(
   return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
 }
 
-function applyGpuiTokens(tokens: Expr): Stmt[] {
-  return [
+/** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
+function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
+  const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
       kind: 'for',
       pat: rIdent('t'),
       iter: rMethod(rPath('tokens'), 'iter'),
       body: {
-        stmts: [
-          gpuiStmt(
-            rCall(rField(rPath('self'), 'resolve_token'), [
-              rMethod(rPath('t'), 'as_str'),
-              rMethod(node, 'style'),
-            ])
-          ),
-        ],
+        stmts: [gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]))],
       },
+    }),
+  ];
+  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
+  return [
+    gpuiStmt({
+      kind: 'if',
+      cond: {
+        kind: 'let',
+        pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('r')] },
+        expr: rBorrow(rField(rField(rPath('self'), 'scope'), 'resolve_token')),
+      },
+      then: { stmts: resolve(rPath('r')) },
     }),
   ];
 }
 
 /** Bind the root's accessible state and name; a name comes from the element's own text otherwise. */
-export function applyGpuiAccessible(
+function applyGpuiAccessible(
   b: RustBody,
   root: boolean,
   label: readonly string[],
@@ -440,18 +506,19 @@ export function applyGpuiPreChildCapabilities(
   el: HtmlView,
   root: boolean,
   label: readonly string[],
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  scoped: boolean
 ): Stmt[] {
   const self = rPath('self');
   const lines = applyGpuiAccessible(b, root, label, caps);
-  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e));
+  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped));
   if (root) {
     for (const rule of caps.styleRules) {
       lines.push(
         gpuiStmt({
           kind: 'if',
           cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e) },
+          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped) },
         })
       );
     }
@@ -488,7 +555,7 @@ export function applyGpuiPreChildCapabilities(
         cond: {
           kind: 'let',
           pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-          expr: rBorrow(rField(self, 'appearance')),
+          expr: rBorrow(rField(self, 'style_projection')),
         },
         then: {
           stmts: [
@@ -703,15 +770,16 @@ export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
   disabledFn: string | undefined,
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  present: (available: Expr) => Expr = (available) => available
 ): Expr {
   const announced: Expr =
     root && caps.accessibleBusy
       ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
       : node;
-  const available: Expr = disabledFn
-    ? rCall('p::button_availability', [announced, rPath('disabled')])
-    : announced;
+  const available: Expr = present(
+    disabledFn ? rCall('p::button_availability', [announced, rPath('disabled')]) : announced
+  );
   const portal = caps.overlay?.portal;
   if (!root || !portal) return available;
   return {

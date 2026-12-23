@@ -1,0 +1,85 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct OnlyContentProps {}
+
+    impl OnlyContentProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for OnlyContentProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct OnlyContentProjection {}
+
+    impl OnlyContentProjection {}
+
+    pub struct OnlyContent {
+        props: OnlyContentProps,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+    }
+
+    impl OnlyContent {
+        pub fn new(props: OnlyContentProps) -> Self {
+            Self {
+                props,
+                content: None,
+            }
+        }
+
+        pub fn with_content(
+            mut self,
+            c: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+        ) -> Self {
+            self.content = Some(Box::new(c));
+            self
+        }
+
+        pub fn projection(&self) -> OnlyContentProjection {
+            OnlyContentProjection {}
+        }
+
+        pub fn set_props(&mut self, props: OnlyContentProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+    }
+
+    impl g::Render for OnlyContent {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.content
+                .as_ref()
+                .map(|content| content(window, cx))
+                .unwrap_or_else(|| g::Empty.into_any_element())
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

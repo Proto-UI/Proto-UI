@@ -35,7 +35,7 @@ const readProbeOwner = (vm: object) => (vm as {
 const Probe = Vue.extend({
     name: "Probe",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ProbeProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -65,7 +65,7 @@ const Probe = Vue.extend({
         Object.defineProperty($vm, ProbeKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {
-                    style: readCallback($vm.appearance, "Probe.appearance")?.(Object.freeze({
+                    style: readCallback($vm.styleProjection, "Probe.styleProjection")?.(Object.freeze({
                         count: count
                     }))
                 }, []),

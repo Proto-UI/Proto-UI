@@ -11,9 +11,10 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
+import { openPage } from './fixtures/browser-page.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -242,23 +243,6 @@ async function buildConsumer(t, moduleSource) {
   return { original, mutants };
 }
 
-async function openPage(t, browser, origin, script) {
-  const page = await browser.newPage();
-  page.setDefaultTimeout(15_000);
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  t.after(async () => {
-    try {
-      assert.deepEqual(errors, []);
-    } finally {
-      await page.close();
-    }
-  });
-  await page.goto(origin);
-  await page.addScriptTag({ content: script });
-  return page;
-}
-
 async function enqueue(page, key, resource, cancellable = true) {
   await page.evaluate(
     ({ key, path, cancellable }) => window.dynamicTrace.enqueue(key, path, cancellable),
@@ -300,13 +284,13 @@ async function afterDelivery(page, path) {
 test('dynamic keyed prop-free children lower through the native React AST path', async (t) => {
   const component = await authored(t, tabsSource, 'DynamicTabOwner');
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit, true), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(TabPanel, \{\s*key:\s*selected\s*\}\)/);
 
   const withProps = await authored(t, tabsWithPropsSource, 'DynamicTabPropsOwner');
-  assert.equal(supportsLocalModule(analyzeComponent(withProps, 'react'), true), true);
+  assert.equal(localModuleBlocker(analyzeComponent(withProps, 'react')), undefined);
   const propOutput = emitReact(withProps);
   assert.doesNotMatch(propOutput, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(

@@ -4,6 +4,15 @@ library;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart'
+    show
+        HardwareKeyboard,
+        KeyDownEvent,
+        KeyEvent,
+        LogicalKeyboardKey,
+        kWebLocationMap,
+        kWebToLogicalKey,
+        kWebToPhysicalKey;
 import 'package:flutter/widgets.dart';
 
 export 'proto_async.dart';
@@ -231,6 +240,137 @@ String protoPointerType(PointerDeviceKind kind) => switch (kind) {
   _ => 'unknown',
 };
 
+final _keyNames = {
+  for (final MapEntry(:key, :value) in kWebToLogicalKey.entries) value: key,
+  for (final MapEntry(:key, :value) in kWebLocationMap.entries)
+    for (final located in value)
+      if (located != null) located: key,
+};
+final _keyCodes = {
+  for (final MapEntry(:key, :value) in kWebToPhysicalKey.entries) value: key,
+};
+
+/// The W3C `key` value of a native key event.
+String protoKey(KeyEvent event) {
+  final character = event.character;
+  if (character != null && character.isNotEmpty) {
+    final unit = character.codeUnitAt(0);
+    if (unit > 0x1f && unit != 0x7f) return character;
+  }
+  final named = _keyNames[event.logicalKey];
+  if (named != null) return named;
+  // A key release, or a key held with a modifier, carries no character.
+  final label = event.logicalKey.keyLabel;
+  if (label.isEmpty) return 'Unidentified';
+  return HardwareKeyboard.instance.isShiftPressed ? label : label.toLowerCase();
+}
+
+/// The W3C `code` value of a native key event.
+String protoKeyCode(KeyEvent event) => _keyCodes[event.physicalKey] ?? '';
+
+/// The node of a portable key listener. [ProtoKeys] finds it on the focus path.
+class ProtoFocus extends Focus {
+  const ProtoFocus({
+    super.key,
+    super.focusNode,
+    super.canRequestFocus,
+    super.onKeyEvent,
+    required super.child,
+  });
+}
+
+/// Global key listeners. They run before the focus tree, which is the last point where Flutter
+/// lets a listener drop a key's default: a shortcut, traversal or text input.
+abstract final class ProtoKeys {
+  static final _listeners = <bool Function(KeyEvent)>[];
+
+  static void add(bool Function(KeyEvent) listener) {
+    if (_listeners.isEmpty) {
+      FocusManager.instance.addEarlyKeyEventHandler(_route);
+    }
+    _listeners.add(listener);
+  }
+
+  static void remove(bool Function(KeyEvent) listener) {
+    if (_listeners.remove(listener) && _listeners.isEmpty) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_route);
+    }
+  }
+
+  static KeyEventResult _route(KeyEvent event) {
+    var prevented = false;
+    for (final listener in [..._listeners]) {
+      _guard(() {
+        if (listener(event)) prevented = true;
+      });
+    }
+    if (!prevented) return KeyEventResult.ignored;
+    // The focus tree will not see this event. Portable listeners and presses are not defaults,
+    // so they still run.
+    final focus = FocusManager.instance.primaryFocus;
+    for (final node in [if (focus != null) focus, ...?focus?.ancestors]) {
+      if (node.context?.widget is ProtoFocus) {
+        _guard(() => node.onKeyEvent?.call(node, event));
+      }
+    }
+    final context = focus?.context;
+    if (context != null &&
+        event is KeyDownEvent &&
+        _presses(event.logicalKey)) {
+      final Object? action = Actions.maybeFind<ActivateIntent>(context);
+      if (action is _PressAction<ActivateIntent>)
+        _guard(() => action.onPress?.call());
+    }
+    return KeyEventResult.handled;
+  }
+
+  static bool _presses(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.space ||
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter;
+
+  static void _guard(void Function() run) {
+    try {
+      run();
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+  }
+}
+
+final class _PressAction<T extends Intent> extends Action<T> {
+  _PressAction(this.onPress);
+  final VoidCallback? onPress;
+
+  @override
+  bool isEnabled(T intent) => onPress != null;
+
+  @override
+  void invoke(T intent) => onPress?.call();
+}
+
+/// Presses a focused surface with the keys the app maps to activation.
+final class ProtoPress extends StatelessWidget {
+  const ProtoPress({super.key, required this.onPress, required this.child});
+  final VoidCallback? onPress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      ActivateIntent: _PressAction<ActivateIntent>(onPress),
+      ButtonActivateIntent: _PressAction<ButtonActivateIntent>(onPress),
+    },
+    child: child,
+  );
+}
+
 Duration protoTransitionDuration(double milliseconds) {
   final microseconds = milliseconds * 1000;
   if (!microseconds.isFinite ||
@@ -306,6 +446,224 @@ void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
   });
+}
+
+/// Associations that a consumer supplies to one instance, apart from its inputs.
+final class InstanceAssociations {
+  const InstanceAssociations({this.controlLabel});
+  final ControlLabelRef? controlLabel;
+}
+
+/// Associates one label with one target in the same view. Only render objects
+/// that are attached take part, so a move or a disposal needs no release call.
+final class ControlLabelRef {
+  final Set<_RenderControlLabel> _labels = {};
+  final Set<_RenderControlTarget> _targets = {};
+
+  /// Each side has to be the only one: a second label or target is ambiguous,
+  /// so neither gets an effect.
+  (_RenderControlLabel, _RenderControlTarget)? get _pair {
+    if (_labels.length != 1 || _targets.length != 1) return null;
+    final label = _labels.single;
+    final target = _targets.single;
+    return label.owner == target.owner ? (label, target) : null;
+  }
+
+  /// Runs the target's own activation for a tap on the label. An assistive
+  /// technology's tap has no pointer, and its key chord is not a modifier.
+  void activate(TapUpDetails details) {
+    final keys = HardwareKeyboard.instance;
+    if (details.kind != PointerDeviceKind.unknown &&
+        (keys.isAltPressed ||
+            keys.isControlPressed ||
+            keys.isMetaPressed ||
+            keys.isShiftPressed)) {
+      return;
+    }
+    _pair?.$2.onActivate?.call();
+  }
+
+  void _changed() {
+    for (final target in _targets) target.markNeedsSemanticsUpdate();
+  }
+}
+
+final class ProtoControlLabel extends SingleChildRenderObjectWidget {
+  const ProtoControlLabel({
+    super.key,
+    required this.controlLabel,
+    required this.naming,
+    this.authoredName = '',
+    required this.text,
+    required super.child,
+  });
+  final ControlLabelRef? controlLabel;
+  final bool naming;
+  final String authoredName;
+  final String text;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderControlLabel(controlLabel, _name);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderControlLabel)
+      ..reference = controlLabel
+      ..name = _name;
+  }
+
+  String get _name =>
+      !naming ? '' : (authoredName.isEmpty ? text : authoredName);
+}
+
+final class _RenderControlLabel extends RenderProxyBox {
+  _RenderControlLabel(this._reference, this._name);
+  ControlLabelRef? _reference;
+  String _name;
+
+  set reference(ControlLabelRef? next) {
+    if (identical(_reference, next)) return;
+    if (attached) _leave();
+    _reference = next;
+    if (attached) _join();
+  }
+
+  set name(String next) {
+    if (_name == next) return;
+    _name = next;
+    if (attached) _reference?._changed();
+  }
+
+  void _join() => _reference
+    ?.._labels.add(this)
+    .._changed();
+  void _leave() => _reference
+    ?.._labels.remove(this)
+    .._changed();
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+}
+
+/// Presents the control's content. Flutter has no labelled-by relation, so the
+/// label's current text becomes the control's own semantic label.
+final class ProtoControlTarget extends SingleChildRenderObjectWidget {
+  const ProtoControlTarget({
+    super.key,
+    required this.controlLabel,
+    this.authoredName = '',
+    this.replacesContent = false,
+    this.onActivate,
+    required super.child,
+  });
+  final ControlLabelRef? controlLabel;
+  final String authoredName;
+  final bool replacesContent;
+  final VoidCallback? onActivate;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderControlTarget(
+    controlLabel,
+    authoredName.isNotEmpty,
+    replacesContent,
+    onActivate,
+    Directionality.maybeOf(context) ?? TextDirection.ltr,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderControlTarget)
+      ..reference = controlLabel
+      ..hasAuthoredName = authoredName.isNotEmpty
+      ..replacesContent = replacesContent
+      ..onActivate = onActivate
+      ..direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+  }
+}
+
+final class _RenderControlTarget extends RenderProxyBox {
+  _RenderControlTarget(
+    this._reference,
+    this._hasAuthoredName,
+    this.replacesContent,
+    this.onActivate,
+    this._direction,
+  );
+  ControlLabelRef? _reference;
+  bool _hasAuthoredName;
+  bool replacesContent;
+  VoidCallback? onActivate;
+  TextDirection _direction;
+
+  set reference(ControlLabelRef? next) {
+    if (identical(_reference, next)) return;
+    if (attached) _leave();
+    _reference = next;
+    if (attached) _join();
+    markNeedsSemanticsUpdate();
+  }
+
+  set hasAuthoredName(bool next) {
+    if (_hasAuthoredName == next) return;
+    _hasAuthoredName = next;
+    markNeedsSemanticsUpdate();
+  }
+
+  set direction(TextDirection next) {
+    if (_direction == next) return;
+    _direction = next;
+    markNeedsSemanticsUpdate();
+  }
+
+  void _join() => _reference
+    ?.._targets.add(this)
+    .._changed();
+  void _leave() => _reference
+    ?.._targets.remove(this)
+    .._changed();
+
+  /// An authored name keeps precedence. Naming never depends on availability.
+  String get _name =>
+      _hasAuthoredName ? '' : (_reference?._pair?.$1._name ?? '');
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    final name = _name;
+    if (name.isEmpty) return;
+    config
+      ..label = name
+      ..textDirection = _direction;
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (!replacesContent || _name.isEmpty) {
+      super.visitChildrenForSemantics(visitor);
+    }
+  }
 }
 
 /// The color `currentColor` names here: that of the nearest text or icon theme

@@ -1,0 +1,53 @@
+id: V-PROTO-UI-0016
+type: version
+title: Proto UI 0.4.0-alpha.0
+status: draft
+since: 0.4.0-alpha.0
+summary: First 0.4 alpha, opening the train for the authoring API and the compiler foundation across the existing 47-package release set.
+statement:
+  en: Proto UI 0.4.0-alpha.0 is the exact draft version for all 47 public @proto.ui packages and the corresponding spec snapshot. Its target npm dist-tag is next.
+  zh-CN: Proto UI 0.4.0-alpha.0 是全部 47 个公开 @proto.ui 包与对应规范快照的精确草案版本，目标 npm dist-tag 为 next。
+release:
+  version: 0.4.0-alpha.0
+  channel: prerelease
+  gitTag: v0.4.0-alpha.0
+  npmDistTag: next
+  packageVersionPolicy: exact
+  packageScope: public-@proto.ui
+dependsOn:
+  decisions:
+    - D-GLOBAL-RELEASE-VERSION-0001
+    - D-PRERELEASE-STAGE-0001
+criteria:
+  - id: V-PROTO-UI-0016-DRAFT-BOUNDARY
+    text:
+      en: This draft governs the 0.4.0-alpha.0 manifests, release assets and catalog references. It claims no npm publication, Git tag, GitHub prerelease or snapshot evidence.
+      zh-CN: 本草案定义 0.4.0-alpha.0 的包清单、发行资产和目录引用，不声称已有 npm 发布、Git 标签、GitHub 预发布或快照证据。
+  - id: V-PROTO-UI-0016-IDENTITY
+    text:
+      en: VERSION, all 47 public package manifests, staged internal dependencies and the release snapshot must use 0.4.0-alpha.0 exactly.
+      zh-CN: VERSION、全部 47 个公开包的清单、打包后的内部依赖与发行快照必须精确使用 0.4.0-alpha.0。
+  - id: V-PROTO-UI-0016-ALPHA-SCOPE
+    text:
+      en: This train may carry reviewed architecture, top-level API and new prototype changes. It must be presented as alpha, not as a release candidate or a compatibility promise.
+      zh-CN: 本发行序列可以包含经过评审的架构、顶层 API 与新 Prototype 变化，必须以 alpha 呈现，不能描述为候选版本或兼容性承诺。
+  - id: V-PROTO-UI-0016-PUBLICATION
+    text:
+      en: Activation requires verification of all 47 packages at 0.4.0-alpha.0 on npm next, the v0.4.0-alpha.0 tag at the release commit and the GitHub prerelease with its immutable snapshot.
+      zh-CN: 激活前须核验 npm next 上全部 47 个包的精确版本、v0.4.0-alpha.0 标签指向的发行提交，以及 GitHub 预发布与对应的不可变快照。
+sources:
+  - path: internal/releases/0.4.0-alpha.0/package-bom.json
+  - path: internal/releases/0.4.0-alpha.0/release-notes.md
+  - path: internal/releases/0.4.0-alpha.0/release-notes.zh-CN.md
+  - path: internal/releases/0.4.0-alpha.0/lifecycle-dispositions.json
+  - path: internal/governance/release-workflow.md
+openQuestions: []
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Opened the first 0.4 alpha for the existing 47 public packages while publication evidence stays pending.
+tags:
+  - release
+  - prerelease
+  - alpha
+  - global-version

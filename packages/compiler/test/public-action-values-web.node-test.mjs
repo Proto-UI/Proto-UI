@@ -10,7 +10,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
 import { readBaseline } from './golden/archive.mjs';
@@ -291,18 +291,18 @@ const latchedMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
-      const root = createRoot(host), appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      flushSync(() => root.render(createElement(LatchedVersion, { ref, initial: 2, appearance })));
+      const root = createRoot(host), styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      flushSync(() => root.render(createElement(LatchedVersion, { ref, initial: 2, styleProjection })));
       return { host, handle: ref.current, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, ref } from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref();
-      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      const app = createApp({ render: () => h(LatchedVersion, { ref: handle, initial: 2, appearance }) }); app.mount(host);
+      const styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      const app = createApp({ render: () => h(LatchedVersion, { ref: handle, initial: 2, styleProjection }) }); app.mount(host);
       return { host, handle: handle.value, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
-      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      const vm = new Vue({ render: h => h(LatchedVersion, { ref: 'probe', props: { initial: 2, appearance } }) }).$mount(); host.append(vm.$el);
+      const styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      const vm = new Vue({ render: h => h(LatchedVersion, { ref: 'probe', props: { initial: 2, styleProjection } }) }).$mount(); host.append(vm.$el);
       return { host, handle: vm.$refs.probe.handle, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
 
@@ -335,19 +335,19 @@ const multiInputMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
-      const root = createRoot(host), appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      const render = (marker, initial) => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial, marker, appearance })));
+      const root = createRoot(host), styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      const render = (marker, initial) => flushSync(() => root.render(createElement(LatchedVersion, { ref, initial, marker, styleProjection })));
       render('first', 2);
       return { host, handle: ref.current, update(value) { render(value, 99); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, nextTick, ref } from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), marker = ref('first'), initial = ref(2);
-      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: initial.value, marker: marker.value, appearance }) }); app.mount(host);
+      const styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      const app = createApp({ setup: () => () => h(LatchedVersion, { ref: handle, initial: initial.value, marker: marker.value, styleProjection }) }); app.mount(host);
       return { host, handle: handle.value, update(value) { marker.value = value; initial.value = 99; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
-      const appearance = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
-      const vm = new Vue({ data: () => ({ marker: 'first', initial: 2 }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: this.initial, marker: this.marker, appearance } }); } }).$mount(); host.append(vm.$el);
+      const styleProjection = projection => ({ color: Object.isFrozen(projection) && projection.count === 2 ? 'red' : 'blue' });
+      const vm = new Vue({ data: () => ({ marker: 'first', initial: 2 }), render(h) { return h(LatchedVersion, { ref: 'probe', props: { initial: this.initial, marker: this.marker, styleProjection } }); } }).$mount(); host.append(vm.$el);
       return { host, handle: vm.$refs.probe.handle, update(value) { vm.marker = value; vm.initial = 99; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
 
@@ -369,19 +369,19 @@ const controlMount = {
   react: `import { createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
     function mount() { const host = document.body.appendChild(document.createElement('main')), ref = createRef();
-      const root = createRoot(host), appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
-      const render = disabled => flushSync(() => root.render(createElement(NativeControlCounter, { ref, initial: 0, disabled, appearance })));
+      const root = createRoot(host), styleProjection = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const render = disabled => flushSync(() => root.render(createElement(NativeControlCounter, { ref, initial: 0, disabled, styleProjection })));
       render(false);
       return { host, handle: ref.current, update(value) { render(value); }, dispose() { flushSync(() => root.unmount()); host.remove(); } }; }`,
   vue3: `import { createApp, h, nextTick, ref } from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main')), handle = ref(), disabled = ref(false);
-      const appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
-      const app = createApp({ setup: () => () => h(NativeControlCounter, { ref: handle, initial: 0, disabled: disabled.value, appearance }) }); app.mount(host);
+      const styleProjection = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const app = createApp({ setup: () => () => h(NativeControlCounter, { ref: handle, initial: 0, disabled: disabled.value, styleProjection }) }); app.mount(host);
       return { host, handle: handle.value, update(value) { disabled.value = value; return nextTick(); }, dispose() { app.unmount(); host.remove(); } }; }`,
   vue2: `import Vue from 'vue';
     function mount() { const host = document.body.appendChild(document.createElement('main'));
-      const appearance = projection => ({ color: projection.count ? 'green' : 'blue' });
-      const vm = new Vue({ data: () => ({ disabled: false }), render(h) { return h(NativeControlCounter, { ref: 'probe', props: { initial: 0, disabled: this.disabled, appearance } }); } }).$mount(); host.append(vm.$el);
+      const styleProjection = projection => ({ color: projection.count ? 'green' : 'blue' });
+      const vm = new Vue({ data: () => ({ disabled: false }), render(h) { return h(NativeControlCounter, { ref: 'probe', props: { initial: 0, disabled: this.disabled, styleProjection } }); } }).$mount(); host.append(vm.$el);
       return { host, handle: vm.$refs.probe.handle, update(value) { vm.disabled = value; return vm.$nextTick(); }, dispose() { vm.$destroy(); host.remove(); } }; }`,
 };
 
@@ -709,7 +709,7 @@ test('the shared native module compiler owns a scalar public action and retained
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(analyzeComponent(complex, target)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(complex, target)), undefined);
       const generated = emit(ir);
       assert.match(generated, /ScalarPublicValuesHandle/);
       typecheckScalar(generated, target);
@@ -764,7 +764,7 @@ test('the shared native module compiler owns a readonly public verification tran
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /LatchedVersionHandle/);
       typecheckLatched(generated, target);
@@ -859,7 +859,7 @@ test('native public transactions retain the newest accepted multi-input props', 
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /marker/);
       typecheckLatched(generated, target);
@@ -1256,7 +1256,7 @@ test('native public transactions preserve activation, disabled state, class toke
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, target === 'vue2' ? /\bon:/ : /onClick/);
       assert.match(generated, /class(?:Name)?/);
@@ -1308,7 +1308,7 @@ test('scalar public modules route view activation through the transaction owner'
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       const bundle = await bundleGenerated(target, generated, {
           mount: scalarActivationMount,
@@ -1346,7 +1346,7 @@ test('native context consumers read and refresh an external provider', async (t)
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       typecheckNativeModule(generated, target);
       const bundle = await bundleGenerated(target, generated, {
@@ -1378,7 +1378,7 @@ test('native context providers publish changing values through a slot', async (t
     await t.test(target, async () => {
       const unit = analyzeComponent(ir, target);
       assert.equal(unit.bodies.get(ir.id).localOnly, false);
-      assert.equal(supportsLocalModule(unit), true);
+      assert.equal(localModuleBlocker(unit), undefined);
       const generated = emit(ir);
       assert.match(generated, /LEVEL/);
       assert.match(generated, target === 'react' ? /useProvidedContext/ : /provide/);
@@ -1511,14 +1511,12 @@ test('a Context key cannot replace a public handle export', () => {
     );
 });
 
-test('public view lifetimes require an element even when a provider wraps a slot', () => {
+test('a React view lifetime requires an element even when a provider wraps a slot', () => {
   const ir = lifecycleCounter();
   ir.view = { kind: 'slot', source: ir.source };
   ir.keys = contextProvider().keys;
   ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
-  for (const target of Object.keys(modernTargets))
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false);
-  assert.throws(() => emitReact(ir), /no legacy fallback/);
+  assert.throws(() => emitReact(ir), /does not lower this component/);
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {
@@ -1528,7 +1526,7 @@ test('native lifecycle actions run on mount and dispose', async (t) => {
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(
         generated +
           '\ndeclare const instance: LifecycleCounterHandle; const count: string = instance.count;',
@@ -1562,7 +1560,7 @@ test('native task continuation publishes and retires with its owner', async (t) 
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(
         generated +
           '\ndeclare const instance: NativeTaskCounterHandle; const status: string = instance.status; instance.begin();',
@@ -1581,7 +1579,7 @@ test('native task continuations carry typed parameters and results', async (t) =
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       assert.throws(() => modernTargets[runtime](unbound), {
         code: 'extern-unbound',
         message: /Register extern "native\.delay"/,
@@ -1598,7 +1596,7 @@ test('native tasks resume across sequential awaits and supersede stale work', as
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, runtime)), undefined);
       typecheckNativeModule(generated, runtime);
       await exerciseTask(browser, runtime, generated, ir.name, [7, 8], true);
     });
@@ -1612,7 +1610,7 @@ test('React earlier floors preserve native Context provider updates', async (t) 
     await t.test(minimumReact, async () => {
       const generated = emitReact(ir, { minimumReact });
       assert.match(generated, /useProvidedContext/);
-      assert.equal(supportsLocalModule(analyzeComponent(ir, 'react')), true);
+      assert.equal(localModuleBlocker(analyzeComponent(ir, 'react')), undefined);
       const bundle = await bundleGenerated('react', generated, {
           mount: contextProviderMount,
           client: contextProviderClient,
@@ -1743,25 +1741,25 @@ function serialViewCounter() {
 
 const serialTaskMount = {
   vue2: `import Vue from 'vue';
-    function mount(listener, appearance) {
-      const vm=new Vue({data:()=>({visible:true,listener}),render(h){return h('keep-alive',this.visible?[h(NativeTaskCounter,{ref:'task',props:{appearance},on:{finished:this.listener}})]:[]);}}).$mount();
+    function mount(listener, styleProjection) {
+      const vm=new Vue({data:()=>({visible:true,listener}),render(h){return h('keep-alive',this.visible?[h(NativeTaskCounter,{ref:'task',props:{styleProjection},on:{finished:this.listener}})]:[]);}}).$mount();
       document.body.append(vm.$el);
       return {current:()=>vm.$refs.task.handle,dispose:()=>vm.$destroy(),render(visible,next){vm.visible=visible;vm.listener=next;return vm.$nextTick();}};
     }`,
   react: `import { Activity, createElement, createRef } from 'react';
     import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
-    function mount(listener, appearance) {
+    function mount(listener, styleProjection) {
       const root = createRoot(document.body.appendChild(document.createElement('main'))), ref = createRef();
       const render = (visible, onFinished) => flushSync(() => root.render(createElement(Activity,
-        { mode: visible ? 'visible' : 'hidden' }, createElement(NativeTaskCounter, { ref, appearance, onFinished }))));
+        { mode: visible ? 'visible' : 'hidden' }, createElement(NativeTaskCounter, { ref, styleProjection, onFinished }))));
       render(true, listener);
       return { current: () => ref.current, render, dispose: () => flushSync(() => root.unmount()) };
     }`,
   vue3: `import { createApp, h, KeepAlive, nextTick, shallowRef } from 'vue';
-    function mount(listener, appearance) {
+    function mount(listener, styleProjection) {
       const handle = shallowRef(), shown = shallowRef(true), onFinished = shallowRef(listener);
       const app = createApp({ setup: () => () => h(KeepAlive, null, () => shown.value
-        ? h(NativeTaskCounter, { ref: handle, appearance, onFinished: onFinished.value }) : null) });
+        ? h(NativeTaskCounter, { ref: handle, styleProjection, onFinished: onFinished.value }) : null) });
       app.mount(document.body.appendChild(document.createElement('main')));
       return { current: () => handle.value, dispose: () => app.unmount(),
         render(visible, next) { shown.value = visible; onFinished.value = next; return nextTick(); } };
@@ -2440,10 +2438,15 @@ async function compositeTrace(mount = window.mountComposite) {
     gate: 'open',
     leftText: 'kept',
     optA: 'x',
-    appearance: () => ({ color: 'green' }),
+    styleProjection: () => ({ color: 'green' }),
   });
   const accepted = read();
-  await probe.update({ leftText: 'a', optA: 'x', optB: 'x', appearance: () => ({ color: 'red' }) });
+  await probe.update({
+    leftText: 'a',
+    optA: 'x',
+    optB: 'x',
+    styleProjection: () => ({ color: 'red' }),
+  });
   const rejected = read(),
     ready = await apply({ kind: 'ok', value: chip }),
     failed = await apply({ kind: 'err', error: 'boom' });
@@ -2452,7 +2455,7 @@ async function compositeTrace(mount = window.mountComposite) {
     leftText: 'a',
     optA: 'x',
     optB: 'x',
-    appearance: () => ({ color: 'blue' }),
+    styleProjection: () => ({ color: 'blue' }),
   });
   const recovered = read(),
     locked = await apply({ kind: 'ok', value: chip });
@@ -2469,7 +2472,7 @@ function compositeReference(ir) {
       handle: instance.handle,
       view: () => [instance.text, color],
       dispose: instance.dispose,
-      update({ leftText, optA, optB, gate, appearance }) {
+      update({ leftText, optA, optB, gate, styleProjection }) {
         const publish = () =>
           instance.updateProps({
             'prop:leftText': leftText,
@@ -2479,7 +2482,7 @@ function compositeReference(ir) {
           });
         if (gate === undefined) return assert.throws(publish, TypeError);
         publish();
-        color = appearance().color;
+        color = styleProjection().color;
       },
     };
   });

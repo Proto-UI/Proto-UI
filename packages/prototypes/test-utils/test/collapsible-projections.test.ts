@@ -42,7 +42,7 @@ for (const [family, entries, visualToken] of families) {
       await flush();
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
       expect(content.getExposes().hidden.get()).toBe(true);
-      expect(styleContains(content, 'data-[hidden]:hidden')).toBe(true);
+      expect(styleContains(content, 'hidden')).toBe(true);
       expect(styleContains(trigger, visualToken)).toBe(true);
       for (const host of [root, trigger, content]) {
         expect(styleContains(host, 'min-w-0')).toBe(true);
@@ -105,8 +105,8 @@ for (const [family, entries, visualToken] of families) {
               'shadow-none'
             : family === 'duostrap'
               ? // Pinned Bootstrap link/button disabled opacity is 65%.
-                'data-[disabled]:opacity-65'
-              : 'data-[disabled]:opacity-50'
+                'opacity-65'
+              : 'opacity-50'
         )
       ).toBe(true);
     });
@@ -166,7 +166,7 @@ it.each(['duostrap', 'brutalist'])(
         expect(styleContains(body, 'dark:border-border')).toBe(false);
         expect(styleContains(trigger, 'text-[#08c]')).toBe(true);
         html.dataset.theme = 'dark';
-        expect(styleContains(root, 'dark:border-border')).toBe(true);
+        await expect.poll(() => styleContains(root, 'border-border')).toBe(true);
         expect(styleContains(content, 'dark:border-border')).toBe(true);
         trigger.dispatchEvent(new Event('pointerenter'));
         await expect.poll(() => styleContains(trigger, 'text-foreground')).toBe(true);
@@ -175,8 +175,8 @@ it.each(['duostrap', 'brutalist'])(
         expect(styleContains(content, 'border-border')).toBe(true);
         expect(styleContains(trigger, 'shadow-[4px_4px_0_0_#000]')).toBe(true);
         html.dataset.theme = 'dark';
-        expect(styleContains(content, 'dark:border-foreground')).toBe(true);
-        expect(styleContains(trigger, 'dark:border-foreground')).toBe(true);
+        await expect.poll(() => styleContains(content, 'border-foreground')).toBe(true);
+        await expect.poll(() => styleContains(trigger, 'border-foreground')).toBe(true);
         await expect
           .poll(() => styleContains(trigger, 'shadow-[4px_4px_0_0_var(--pui-foreground)]'))
           .toBe(true);

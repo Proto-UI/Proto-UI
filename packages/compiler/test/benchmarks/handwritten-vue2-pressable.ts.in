@@ -19,7 +19,7 @@ type Handle = {
 };
 type Vm = {
   readonly disabled: boolean;
-  readonly appearance: ((projection: Projection) => Partial<CSSStyleDeclaration>) | undefined;
+  readonly styleProjection: ((projection: Projection) => Partial<CSSStyleDeclaration>) | undefined;
   $emit(event: string, payload: LeftPayload): void;
 };
 type Owner = {
@@ -52,7 +52,7 @@ export const Pressable = Vue.extend({
   name: 'Pressable',
   props: {
     disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: {
+    styleProjection: {
       type: null as unknown as PropType<(projection: Projection) => Partial<CSSStyleDeclaration>>,
       default: undefined,
     },
@@ -140,12 +140,12 @@ export const Pressable = Vue.extend({
           // Reading the declared disabled input mirrors Vue 2 observation when
           // only that prop changes.
           void (vm.disabled === true);
-          const appearance = vm.appearance;
+          const styleProjection = vm.styleProjection;
           return h(
             'button',
             {
               class: 'pressable',
-              style: appearance?.(projection()),
+              style: styleProjection?.(projection()),
               attrs: { type: 'button' },
               on: {
                 pointerenter: enter,

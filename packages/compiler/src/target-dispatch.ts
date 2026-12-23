@@ -1,6 +1,7 @@
 /** Compiler-owned target emission dispatch and generic target error descriptors. */
 import type { ComponentIR, ProtoTarget } from './ir.ts';
 import type { ExternBindingDocument } from './targets/extern-bindings.ts';
+import type { SharedModules } from './shared-declarations.ts';
 
 /** Per-target inputs needed to print one checked component. */
 export interface TargetEmitOptions {
@@ -10,6 +11,8 @@ export interface TargetEmitOptions {
   readonly minimumReact?: string | undefined;
   /** Trusted host type mode, forwarded only to TypeScript targets. */
   readonly trustedHostTypes: boolean;
+  /** Module specifiers for shared Context keys and anatomy families, forwarded to TypeScript targets. */
+  readonly shared?: SharedModules;
 }
 
 /** Public diagnostic fields describing an unexpected target emission failure. */
@@ -21,6 +24,8 @@ export interface TargetErrorDescriptor {
 
 interface TargetEmitBinding {
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
+  /** Loads the target's declaration-module printer, when the target prints declaration modules. */
+  readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
   /** Descriptor for an external generator executable missing at launch (`ENOENT`). */
   readonly missingGenerator?: TargetErrorDescriptor;
 }
@@ -31,12 +36,14 @@ interface TargetEmitBinding {
 // single target binding table rather than component or prototype names.
 const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
   react: {
-    emit: async (component, { bindings, minimumReact, trustedHostTypes }) =>
+    emit: async (component, { bindings, minimumReact, shared, trustedHostTypes }) =>
       (await import('./targets/react.ts')).emitReact(component, {
         bindings: bindings.react,
+        shared,
         trustedHostTypes,
         ...(minimumReact === undefined ? {} : { minimumReact }),
       }),
+    loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
   },
   gpui: {
     emit: async (component, { bindings }) =>
@@ -51,25 +58,32 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     }),
   },
   vue2: {
-    emit: async (component, { bindings, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/vue2.ts')).emitVue2(component, {
         bindings: bindings.vue2,
+        shared,
         trustedHostTypes,
       }),
+    loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
   },
   vue3: {
-    emit: async (component, { bindings, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/vue3.ts')).emitVue3(component, {
         bindings: bindings.vue3,
+        shared,
         trustedHostTypes,
       }),
+    loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
   },
   'web-components': {
-    emit: async (component, { bindings, trustedHostTypes }) =>
+    emit: async (component, { bindings, shared, trustedHostTypes }) =>
       (await import('./targets/web-components.ts')).emitWebComponents(component, {
         bindings: bindings['web-components'],
+        shared,
         trustedHostTypes,
       }),
+    loadDeclaration: async () =>
+      (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
   },
   flutter: {
     emit: async (component, { bindings }) =>
@@ -86,6 +100,13 @@ export function emitTargetComponent(
   options: TargetEmitOptions
 ): Promise<string> {
   return TARGET_EMIT_BINDINGS[target].emit(component, options);
+}
+
+/** Load the declaration-module printer for `target`, or undefined when `target` emits none. */
+export async function loadTargetDeclarationEmitter(
+  target: ProtoTarget
+): Promise<((component: ComponentIR, id: string) => string) | undefined> {
+  return TARGET_EMIT_BINDINGS[target].loadDeclaration?.();
 }
 
 /** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */

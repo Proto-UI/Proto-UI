@@ -107,9 +107,9 @@ export class TextControlModuleImpl extends ModuleBase {
     this.sys.ensureCallback('textControl.sync');
     if (
       this.declaration?.lineMode === 'single' &&
-      (typeof next.rows === 'number' || next.wrap !== undefined)
+      (typeof next.rows === 'number' || typeof next.cols === 'number' || next.wrap !== undefined)
     ) {
-      throw new Error('[TextControl] rows/wrap are not compatible with single-line mode');
+      throw new Error('[TextControl] rows/cols/wrap are not compatible with single-line mode');
     }
 
     if (!this.initialized) {

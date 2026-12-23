@@ -31,7 +31,7 @@ export function LevelOwner(props: LevelOwnerProps) {
   }));
   useImperativeHandle(props.ref, () => handle, [handle]);
   return <Other.Provider value="other"><Level.Provider value={value}>
-    <div style={props.appearance?.(Object.freeze({ value }))}>
+    <div style={props.styleProjection?.(Object.freeze({ value }))}>
       <LevelReader key="stable" />
     </div>
   </Level.Provider></Other.Provider>;

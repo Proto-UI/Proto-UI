@@ -23,7 +23,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -33,6 +32,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { lowerReference } from './reference/lower.mjs';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const window = new Window({ url: 'http://localhost/' });
@@ -294,23 +294,6 @@ const EMITTERS = Object.freeze({
   vue2: emitVue2,
   'web-components': emitWebComponents,
 });
-
-function loadModule(sourceText, dependencies = {}) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 function assertExport(target, Component, name, Vue, message) {
   if (target === 'react') {

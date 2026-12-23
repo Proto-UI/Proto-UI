@@ -6,7 +6,7 @@ import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 export interface NativeTaskCounterProps {
     readonly onFinished?: (value: string) => void;
-    readonly appearance?: (projection: NativeTaskCounterProjection) => CSSProperties;
+    readonly styleProjection?: (projection: NativeTaskCounterProjection) => CSSProperties;
     readonly ref?: Ref<NativeTaskCounterHandle>;
 }
 type loadView = {
@@ -69,7 +69,7 @@ const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterP
     }), [$owner], createElement("button", {
         ref: $bindView,
         type: "button",
-        style: readCallback(_props.appearance, "NativeTaskCounter.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "NativeTaskCounter.styleProjection")?.(Object.freeze({
             status: status
         })),
         onClick: () => {

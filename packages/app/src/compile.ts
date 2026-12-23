@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   createProtoProgram,
@@ -6,10 +7,18 @@ import {
   type ProtoDiagnostic,
   type ProtoSourceClosure,
 } from '@proto.ui/compiler/frontend';
-import { produceComponentIR } from '@proto.ui/compiler/producer';
+import {
+  produceComponentIR,
+  type ComponentProduction,
+  type DeclarationSite,
+} from '@proto.ui/compiler/producer';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
-import { emitTargetComponent, targetErrorDescriptor } from '@proto.ui/compiler/target-dispatch';
+import {
+  emitTargetComponent,
+  loadTargetDeclarationEmitter,
+  targetErrorDescriptor,
+} from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
 import type { Project, Unit } from './project.ts';
 
@@ -51,9 +60,29 @@ export type Compilation = {
    * with what the compile saw there. */
   dependencies: Map<string, Seen>;
 } & (
-  | { ok: true; name: string; text: string; boundExterns?: string[] }
+  | {
+      ok: true;
+      name: string;
+      text: string;
+      boundExterns?: string[];
+      /** Modules this one imports for its Context keys and anatomy families. */
+      shared?: SharedModule[];
+    }
   | { ok: false; failure: FailureKind; diagnostics: UnitDiagnostic[] }
 );
+
+/** A module that declares one Context key or anatomy family. Every unit that uses the
+ * declaration imports this module, so parts compiled into separate files find each other. */
+export interface SharedModule {
+  /** Absolute path of the source file with the declaration. */
+  source: string;
+  /** The constant that holds it there. */
+  exportName: string;
+  /** File name without extension. Two packages can use one constant name, and two targets
+   * can write one directory, so it ends in a hash of the source path and target. */
+  name: string;
+  text: string;
+}
 
 /** The extension of the host source each target prints. */
 export const OUTPUT_EXTENSIONS = Object.fromEntries(
@@ -62,6 +91,31 @@ export const OUTPUT_EXTENSIONS = Object.fromEntries(
     description.fileExtension.slice(1),
   ])
 ) as Record<ProtoTarget, string>;
+
+type Component = Extract<ComponentProduction, { status: 'produced' }>['component'];
+
+async function sharedModules(
+  project: Project,
+  target: ProtoTarget,
+  component: Component,
+  declarations: ReadonlyMap<string, DeclarationSite>
+): Promise<Map<string, SharedModule>> {
+  const modules = new Map<string, SharedModule>();
+  const emit = declarations.size ? await loadTargetDeclarationEmitter(target) : undefined;
+  if (!emit) return modules;
+  for (const [id, { fileName, name }] of declarations) {
+    const source = path.normalize(fileName);
+    const from = path.relative(project.root, source).split(path.sep).join('/');
+    const hash = createHash('sha256').update(`${from}@${target}`).digest('hex').slice(0, 8);
+    modules.set(id, {
+      source,
+      exportName: name,
+      name: `${name}-${hash}`,
+      text: emit(component, id),
+    });
+  }
+  return modules;
+}
 
 function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
   const at = diagnostic.location;
@@ -141,10 +195,12 @@ export async function compileUnit(
       return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
     }
     const component = result.component;
+    const shared = await sharedModules(project, unit.target, component, result.declarations);
     const text = await emitTargetComponent(unit.target, component, {
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
+      shared: new Map([...shared].map(([id, { name }]) => [id, `./${name}`])),
     });
     const boundExterns =
       audit && component.externs.length
@@ -156,7 +212,14 @@ export async function compileUnit(
             ),
           ].sort()
         : undefined;
-    return { ...paths, ok: true, name: component.name, text, boundExterns };
+    return {
+      ...paths,
+      ok: true,
+      name: component.name,
+      text,
+      boundExterns,
+      shared: [...shared.values()],
+    };
   } catch (error) {
     if (error instanceof ProtoProjectError) {
       return {
@@ -196,7 +259,9 @@ export async function compileUnit(
       // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const unavailable =
-        error.category === 'extern-unbound' || error.category === 'backend-missing';
+        error.category === 'compiler-missing' ||
+        error.category === 'extern-unbound' ||
+        error.category === 'backend-missing';
       return {
         ...paths,
         ok: false,

@@ -30,6 +30,7 @@ import {
   type Expr,
   type ProtoTarget,
   type SourceSpan,
+  type ViewNode,
   type Stmt,
   type ValueType,
 } from './ir.ts';
@@ -104,6 +105,69 @@ export interface InputPublication {
   /** Inputs and local fields whose observers compare across this publication. */
   bindings: readonly string[];
 }
+/**
+ * A body's part in a control-label association. The partner is whichever participant holds the
+ * same reference at run time; everything else about the part is decided here, once.
+ */
+export interface ControlLabelFact {
+  readonly source: SourceSpan;
+  /** Only a declared label labels. Every other participant is a target. */
+  readonly role: 'label' | 'target';
+  /** What a label does for its target: fixed, or decided by a behavior. Never set on a target. */
+  readonly naming: boolean | { readonly fn: string };
+  readonly activation: boolean | { readonly fn: string };
+  /** The target entry that a label's activation runs. */
+  readonly activate?: string;
+  /** The body's authored accessible name. It wins over an associated one when it is not empty. */
+  readonly authoredName?: string;
+  /** The text that the body itself renders, in order. */
+  readonly text: readonly Extract<ViewNode, { kind: 'text' }>[];
+  /** The first view node whose text another component or the caller supplies. */
+  readonly opaqueText?: ViewNode;
+  /** The first descendant, or own press input, that takes a press before the label would. */
+  readonly ownPress?: SourceSpan;
+  readonly nestedPress?: SourceSpan;
+}
+
+function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
+  const cap = capabilityOf(body.capabilities, 'control-label');
+  if (!cap) return undefined;
+  const label = cap.meta?.kind === 'label';
+  const input = (use: CapabilityUse | undefined, name: string) =>
+    use?.inputs.find((entry) => entry.name === name)?.fn;
+  const option = (name: 'naming' | 'activation') => {
+    const fn = label ? input(cap, name) : undefined;
+    return fn ? { fn } : label && cap.meta?.[name] === true;
+  };
+  const nodes = [...viewNodes(body.view)];
+  const root = body.view.kind === 'element' ? body.view : undefined;
+  return {
+    source: cap.source,
+    role: label ? 'label' : 'target',
+    naming: option('naming'),
+    activation: option('activation'),
+    activate: cap.callback,
+    authoredName: input(capabilityOf(body.capabilities, 'accessible'), 'name'),
+    text: nodes.filter((node) => node.kind === 'text'),
+    opaqueText: nodes.find((node) => node.kind === 'child' || node.kind === 'slot'),
+    ownPress:
+      root && (root.activate || root.tag === 'button')
+        ? root.source
+        : (
+            body.connections?.find((use) => !use.scope && use.event.startsWith('press.')) ??
+            body.capabilities?.find((use) => use.kind === 'accessible' && use.callback)
+          )?.source,
+    nestedPress: nodes.find(
+      (node) =>
+        node !== root &&
+        (node.kind === 'child' ||
+          node.kind === 'slot' ||
+          (node.kind === 'element' &&
+            (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control')))
+    )?.source,
+  };
+}
+
 export interface BodyAnalysis {
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
@@ -134,6 +198,7 @@ export interface BodyAnalysis {
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
+  controlLabel?: ControlLabelFact;
 }
 /** A context key a mounted body needs from its scope: its own read, or one of a composed
  * descendant's reads that the body does not provide itself. */
@@ -149,6 +214,49 @@ export interface LoweredUnit extends CheckedComponent {
   bodies: ReadonlyMap<string, BodyAnalysis>;
   /** Per body, in first-need order: own reads, then each child site's unprovided needs. */
   contextRequirements: ReadonlyMap<string, readonly ContextRequirement[]>;
+  /** Per anatomy family, the roles some body of this module looks up. A part of any other role
+   * has to register only when another module can look it up. */
+  readRoles: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+function readRoles(
+  ir: ComponentIR,
+  bodies: ReadonlyMap<string, BodyAnalysis>
+): Map<string, Set<string>> {
+  const roles = new Map((ir.families ?? []).map((family) => [family.id, new Set<string>()]));
+  const text = (expr?: Expr) =>
+    expr?.kind === 'lit' && expr.value.kind === 'text' ? expr.value.value : undefined;
+  for (const body of componentBodies(ir)) {
+    const read = (family: string | undefined, role: string | undefined) => {
+      if (family && role) roles.get(family)?.add(role);
+    };
+    const own = (family: string | undefined) =>
+      body.capabilities.find((cap) => cap.kind === 'anatomy' && cap.meta?.family === family)?.meta;
+    for (const cap of body.capabilities) {
+      if (cap.kind === 'anatomy')
+        for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
+      else if (cap.kind === 'overlay' || cap.kind === 'axis') {
+        const { family, ...regions } = cap.meta?.regions ?? {};
+        for (const role of Object.values(regions)) read(family, role);
+      } else if (cap.kind === 'accessible')
+        for (const { target } of cap.meta?.relations ?? [])
+          if (typeof target === 'object' && 'kind' in target) read(target.family, target.role);
+    }
+    for (const facts of bodies.get(body.id)!.behaviors.values())
+      for (const { cap, op, args } of facts.capOpSites) {
+        if (cap !== 'anatomy') continue;
+        const family = text(args[0]);
+        if (op === 'partsOf') read(family, text(args[1]));
+        else if (op === 'indexOfSelf' || op === 'idOfSelf') {
+          const claim = own(family);
+          if (claim && 'role' in claim) read(family, claim.role);
+        } else if (op === 'tableCell') {
+          read(family, text(args[1]));
+          read(family, text(args[2]));
+        }
+      }
+  }
+  return roles;
 }
 
 /** Context needs propagated bottom-up across child links until no body gains a key. */
@@ -238,24 +346,6 @@ export { expandActionHelpers } from './segments.ts';
 
 const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
   body.controlled?.filter((pair): pair is DynamicPair => pair.local !== undefined) ?? [];
-
-function planInputPublication(
-  inputs: readonly string[],
-  controlled: readonly DynamicPair[]
-): InputPublication {
-  return {
-    controlled,
-    bindings: controlled.length ? [...inputs, ...controlled.map((pair) => pair.local)] : inputs,
-  };
-}
-
-/** A host property setter publishes only that input and its own accepted local writes. */
-export function propPublication(plan: InputPublication, prop: string): InputPublication {
-  return planInputPublication(
-    [prop],
-    plan.controlled.filter((pair) => pair.prop === prop)
-  );
-}
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
@@ -636,16 +726,6 @@ export const affectedObservers = (
     );
     return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
   });
-/** Whether running a behavior that writes `writes` reads host inputs, itself or through an observer it wakes. */
-export const runReadsInputs = (
-  analysis: BodyAnalysis,
-  facts: BehaviorFacts | undefined,
-  writes: readonly string[]
-): boolean =>
-  Boolean(facts?.readsInputs) ||
-  affectedObservers(analysis.observers, writes).some((o) =>
-    o.watched.some((id) => analysis.behaviors.get(id)?.readsInputs)
-  );
 
 const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
@@ -1092,7 +1172,10 @@ function selectBody(
     behaviors,
     reachedBehaviors,
     writtenFields,
-    inputPublication: planInputPublication(observers.inputDependencies, controlled),
+    inputPublication: {
+      controlled,
+      bindings: [...observers.inputDependencies, ...controlled.map((pair) => pair.local)],
+    },
     emittedSignals,
     observedFields,
     viewReads,
@@ -1105,6 +1188,7 @@ function selectBody(
         ? publicationCells(body, behaviors, observedFields, controlled)
         : [],
     observers,
+    controlLabel: controlLabelFact(body),
   };
 }
 
@@ -1115,8 +1199,7 @@ function checkComposedRootInput(
   description: TargetDescription
 ): void {
   const routing = description.composedRootInput;
-  // The native targets have separate, more restrictive input bindings today.
-  if (routing === 'native' || (bodies.length === 1 && !children.get(bodies[0]!.id)!.length)) return;
+  if (bodies.length === 1 && !children.get(bodies[0]!.id)!.length) return;
   const byId = new Map(bodies.map((body) => [body.id, body]));
   const hasTrigger = (body: ComponentBody) => capabilityOf(body.capabilities, 'trigger');
   const nextTrigger = (body: ComponentBody) =>
@@ -1130,6 +1213,18 @@ function checkComposedRootInput(
     cap?.inputs.some((input) => input.name === name) ?? false;
   for (const body of bodies) {
     if (!children.get(body.id)!.length) continue;
+    // The native targets have separate, more restrictive input bindings today.
+    if (routing === 'native') {
+      const inner = nextTrigger(body);
+      if (inner)
+        reject(
+          'host-lowering',
+          hasTrigger(body)!.source,
+          `The ${description.name} target needs a shared activation route for a trigger that composes a trigger.`,
+          [body.id, inner.id]
+        );
+      continue;
+    }
     const childTrigger = routing === 'verified-trigger' ? nextTrigger(body) : undefined;
     if (childTrigger) {
       let leaf = childTrigger;
@@ -1387,6 +1482,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     description,
     bodies,
     contextRequirements: contextRequirements(result.ir),
+    readRoles: readRoles(result.ir, bodies),
   };
   if (contentKey !== undefined) {
     const entry = { contentKey, unit };

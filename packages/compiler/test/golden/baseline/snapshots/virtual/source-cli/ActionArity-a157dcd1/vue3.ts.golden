@@ -31,7 +31,7 @@ export interface ActionArityHandle extends ActionArityProjection {
 const ActionArity = defineComponent({
     name: "ActionArity",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ActionArityProjection) => CSSProperties>,
             default: undefined
         }
@@ -89,7 +89,7 @@ const ActionArity = defineComponent({
             act3: act3
         });
         return () => h("div", {
-            style: readCallback(_props.appearance, "ActionArity.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "ActionArity.styleProjection")?.(Object.freeze({
                 last: last.value
             }))
         }, []);

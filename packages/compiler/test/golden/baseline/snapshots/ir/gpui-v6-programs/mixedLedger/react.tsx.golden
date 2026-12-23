@@ -9,7 +9,7 @@ export interface LedgerProps {
     readonly initial: string;
     readonly onChanged?: (value: string) => void;
     readonly onAudit?: (value: number) => void;
-    readonly appearance?: (projection: LedgerProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LedgerProjection) => CSSProperties;
     readonly ref?: Ref<LedgerHandle>;
 }
 export interface LedgerProjection {
@@ -215,7 +215,7 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
     }), [$owner], createElement("button", {
         type: "button",
         className: tone.join(" "),
-        style: readCallback(props.appearance, "Ledger.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Ledger.styleProjection")?.(Object.freeze({
             value: value,
             count: count
         })),

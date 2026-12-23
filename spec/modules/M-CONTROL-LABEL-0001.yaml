@@ -21,7 +21,7 @@ criteria:
       en: Compatible Module and native compiler implementations share the v1 same-realm pair service by exact admitted reference. Its participant record carries owner, kind, ref, semanticRef, view, options, name, activate and diagnostic; bind returns refresh, requestActivation and dispose. The name operation receives the opaque Label semantic identity and its current identity/scope view, leaving local semantic-source translation and physical projection to the target A11y owner. Pair currentness, duplicate arbitration, callback epochs and obsolete cleanup guards apply across implementation boundaries exactly as within one bundle.
   - id: M-CONTROL-LABEL-0001-GPUI
     text:
-      en: The private compiled GPUI slice keeps nominal references, weak participants and exact pair leases in one content-compatible shared native SDK. Typed instance associations never enter portable data. Every request enters the target-owned callback with an exact currentness capability; no registration-order winner or host-generated target operation substitutes for authored behavior. Detach retains association intent while retiring pending pointer work; disposal releases exact participant ownership without strong reference cycles. Derived naming remains independent of activation and consumer names. This Rust implementation does not implement the ECMAScript registry service or a mixed compiled/Adapter association ABI.
+      en: Compiled GPUI and Flutter components share one native support library per target. It holds nominal references that keep no participant alive, and typed instance associations that never enter portable data. The current pair is resolved at each use from the participants that one window or view shows, so a second Label or target, a rebinding, a detach or a disposal withdraws both effects without a stored request. Activation runs the target's authored entry in the same turn; no registration-order winner or host-generated operation substitutes for it. Derived naming follows C-CONTROL-LABEL-0001-NATIVE-NAME and stays independent of activation. This implementation does not implement the ECMAScript registry service or a mixed compiled and Adapter association.
   - id: M-CONTROL-LABEL-0001-REQUEST
     text:
       en: A qualifying label request enters the target callback scope and shares its existing internal operation. Missing host or callback capability is diagnostic; the module never mutates a checked/editor value.
@@ -64,6 +64,9 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Retire deleted compiler evidence and retain commit-bound historical sources without changing independent behavior.
+  - version: 0.4.0
+    change: clarified
+    summary: Bounded the compiled GPUI criterion to live pairing with synchronous activation and extended it to Flutter; the Label text is published as the derived name.
 tags:
   - module
   - label

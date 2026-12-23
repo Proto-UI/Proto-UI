@@ -1,6 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region';
-import type { BrutalistAsyncRegionRootExposes, BrutalistAsyncRegionRootProps } from './types';
+import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region/root/proto';
 
 // Semantic-only Proto extension; there is no upstream Neo async-region component
 // to pin. Base owns the governed busy fact, its aria-busy projection, and the

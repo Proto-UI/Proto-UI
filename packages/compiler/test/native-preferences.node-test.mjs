@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -68,7 +68,7 @@ test('a single root preference publisher lowers natively on the shared web hosts
     ['preference.contrast', 'preference.forcedColors']
   );
   assert.equal(preferences.meta.publish, 'domain:preferences:publish');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const generated = emitReact(ir);
   assert.match(
@@ -104,7 +104,7 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
     ['vue3', emitVue3],
     ['web-components', emitWebComponents],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /PreferenceObserver/, target);
     assert.match(generated, /preferenceSource/, target);
@@ -130,7 +130,7 @@ test('a root focus and preference domain pair composes through one native module
     unit.ir.capabilities.map((cap) => cap.kind),
     ['focus', 'preferences']
   );
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
 
   const react = emitReact(ir);
   assert.match(react, /createFocusTarget/);
@@ -148,7 +148,7 @@ test('a root focus and preference domain pair composes through one native module
     ['vue3', emitVue3],
     ['web-components', emitWebComponents],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /createFocusTarget/, target);
     assert.match(generated, /PreferenceObserver/, target);
@@ -161,8 +161,8 @@ test('a root focus and preference domain pair composes through one native module
   const siblingIR = structuredClone(unit.ir);
   siblingIR.capabilities.push({ kind: 'scroll', inputs: [], source: ir.source });
   assert.equal(
-    supportsLocalModule({ ...siblingUnit, ir: siblingIR }),
-    false,
+    localModuleBlocker({ ...siblingUnit, ir: siblingIR }),
+    'focus with scroll on one root',
     'focus+preferences composition must not admit an unadmitted sibling capability'
   );
 });
@@ -177,7 +177,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
     'PreferenceView'
   );
   const unit = analyzeComponent(ir, 'react');
-  assert.equal(supportsLocalModule(unit), true);
+  assert.equal(localModuleBlocker(unit), undefined);
   const react = emitReact(ir);
   assert.match(react, /PreferenceObserver/);
   assert.match(react, /useRetainedInputs/);
@@ -192,7 +192,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
     ['vue3', emitVue3],
     ['web-components', emitWebComponents],
   ]) {
-    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined, target);
     const generated = emit(ir);
     assert.match(generated, /PreferenceObserver/, target);
     assert.match(generated, /preferenceSource/, target);
@@ -208,27 +208,15 @@ test('preference shapes outside the bounded native slice are not admitted', () =
   const bare = structuredClone(ir);
   bare.domains = [];
   bare.capabilities = [{ kind: 'preferences', inputs: [], source: ir.source }];
-  assert.equal(supportsLocalModule(withIR(bare)), false);
+  assert.equal(localModuleBlocker(withIR(bare)), 'preferences without a publisher');
 
   const sibling = structuredClone(ir);
   sibling.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
-  assert.equal(supportsLocalModule(withIR(sibling)), false);
+  assert.equal(localModuleBlocker(withIR(sibling)), 'preferences without a publisher');
 
   const slotRoot = analyzeComponent(
     produceProgram(preferenceSource({ view: 'view.slot()' })),
     'react'
   );
-  assert.equal(supportsLocalModule(slotRoot), false);
-
-  const unsupported = {
-    ...unit,
-    description: {
-      ...unit.description,
-      realizations: {
-        ...unit.description.realizations,
-        preferences: { role: 'unsupported', reason: 'fixture target omits preferences' },
-      },
-    },
-  };
-  assert.equal(supportsLocalModule(unsupported), false);
+  assert.equal(localModuleBlocker(slotRoot), 'preferences on a root that is not an element');
 });

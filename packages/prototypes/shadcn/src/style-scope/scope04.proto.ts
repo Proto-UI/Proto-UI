@@ -1,0 +1,13 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+import { setupShadcnStyleScope04 } from './authoring';
+
+/** Pure 0.4 style-scope carrier for closed-world compiler consumers. */
+export const styleScope04 = definePrototype({
+  name: 'shadcn-style-scope',
+  setup(def) {
+    setupShadcnStyleScope04(def);
+    return (r) => r.slot();
+  },
+});
+
+export default styleScope04;

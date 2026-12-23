@@ -5,7 +5,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface StateEditorProps {
-    readonly appearance?: (projection: StateEditorProjection) => CSSProperties;
+    readonly styleProjection?: (projection: StateEditorProjection) => CSSProperties;
     readonly ref?: Ref<StateEditorHandle>;
 }
 export interface StateEditorProjection {
@@ -51,7 +51,7 @@ const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref
         changeInitial: changeInitial
     }), [$owner], createElement("input", {
         ref: $bindView,
-        style: readCallback(_props.appearance, "StateEditor.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "StateEditor.styleProjection")?.(Object.freeze({
             initial: initial
         }))
     }));

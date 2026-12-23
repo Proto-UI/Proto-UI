@@ -71,7 +71,7 @@ const SyncLeaf = (Vue as VueConstructor<Vue & {
             type: String as unknown as PropType<string>,
             default: ""
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SyncLeafProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -102,7 +102,7 @@ const SyncLeaf = (Vue as VueConstructor<Vue & {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("span", {
                         class: "sync-leaf",
-                        style: readCallback($vm_2.appearance, "SyncLeaf.appearance")?.(Object.freeze({
+                        style: readCallback($vm_2.styleProjection, "SyncLeaf.styleProjection")?.(Object.freeze({
                             id: $renderInputs_2.id,
                             tone: context_tone(),
                             choice: context_branch_choice()
@@ -169,7 +169,7 @@ const SyncBranch = (Vue as VueConstructor<Vue & {
             type: String as unknown as PropType<string>,
             default: ""
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: SyncBranchProjection) => Partial<CSSStyleDeclaration>>,
             default: undefined
         }
@@ -205,7 +205,7 @@ const SyncBranch = (Vue as VueConstructor<Vue & {
                 render: (h_3: CreateElement): VNode => (() => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {
-                        style: readCallback($vm_3.appearance, "SyncBranch.appearance")?.(Object.freeze({
+                        style: readCallback($vm_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
                             id: $renderInputs_3.id,
                             tone: context_tone_3(),
                             choice: choice.value

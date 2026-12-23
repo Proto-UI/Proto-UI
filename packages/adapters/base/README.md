@@ -8,8 +8,14 @@ Provides lifecycle/view-epoch ownership (`createAdapterHost`, `createViewEpochOw
 
 ## Install
 
+<!-- proto-ui-release-status:start -->
+
+> **Unpublished release preparation:** `0.4.0-alpha.0` has not been published. The command below is an example for use after publication; it is not currently an installable version.
+
+<!-- proto-ui-release-status:end -->
+
 ```bash
-npm install @proto.ui/adapter-base@0.3.0
+npm install @proto.ui/adapter-base@0.4.0-alpha.0
 ```
 
 ## Key capabilities
@@ -39,6 +45,9 @@ npm install @proto.ui/adapter-base@0.3.0
 - `@proto.ui/module-positioning`
 - `@proto.ui/runtime`
 - `@proto.ui/types`
+- `@proto.ui/module-axis-input`
+- `@proto.ui/module-base`
+- `@proto.ui/module-focus`
 
 ## License
 

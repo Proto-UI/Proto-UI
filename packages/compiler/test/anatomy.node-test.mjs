@@ -331,18 +331,20 @@ test('the shared receiver rejects malformed declarations, foreign operands and p
   }
 });
 
-test('GPUI rejects unsupported anatomy lowering at authored claim span', () => {
-  const unit = checked();
-  const b = group(unit),
-    c = claim(b);
+test('GPUI prints no registration for a role its module never looks up and rejects a lookup at its claim', () => {
+  const unit = checked(original, 'Group');
+  const c = claim(unit);
   assert.throws(
     () => emitGpui(unit),
     (err) => {
       assert.equal(err.code, 'host-lowering', err.message);
       assert.deepEqual(err.source, c.source);
-      assert.ok(err.bindings.includes(b.id));
+      assert.ok(err.bindings.includes(unit.id));
       assert.match(err.message, /anatomy/);
       return true;
     }
   );
+  const alone = checked(original, 'Indicator');
+  assert.equal(claims(alone).length, 1);
+  assert.equal(emitGpui(alone), emitGpui({ ...alone, capabilities: [] }));
 });

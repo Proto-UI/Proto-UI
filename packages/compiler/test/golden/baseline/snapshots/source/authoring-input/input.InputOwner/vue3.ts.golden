@@ -41,7 +41,7 @@ export interface InputOwnerHandle extends InputOwnerProjection {
 const InputOwner = defineComponent({
     name: "InputOwner",
     props: {
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: InputOwnerProjection) => CSSProperties>,
             default: undefined
         }
@@ -293,7 +293,7 @@ const InputOwner = defineComponent({
         return () => h("button", {
             ref: $bindView,
             type: "button",
-            style: readCallback(_props.appearance, "InputOwner.appearance")?.(Object.freeze({
+            style: readCallback(_props.styleProjection, "InputOwner.styleProjection")?.(Object.freeze({
                 eligible: stateCell.value["st_eligible:1"]
             }))
         }, ["Input"]);

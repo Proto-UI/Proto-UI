@@ -62,6 +62,8 @@
     "./support/context": "./src/support/context.ts",
     "./support/elements": "./src/support/elements.ts",
     "./support/anatomy": "./src/support/anatomy.ts",
+    "./support/focus-entry": "./src/support/focus-entry.ts",
+    "./support/focus-roving": "./src/support/focus-roving.ts",
     "./support/hit-participation": "./src/support/hit-participation.ts",
     "./support/overlay": "./src/support/overlay.ts",
     "./support/view-geometry": "./src/support/view-geometry.ts",

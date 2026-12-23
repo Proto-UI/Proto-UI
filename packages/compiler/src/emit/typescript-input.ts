@@ -288,9 +288,7 @@ export function lowerInputRead(
         ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
         : raw;
     const present = own ?? f.createStrictInequality(check, id('undefined'));
-    const prevValue = prev
-      ? call(support('prevProp'), [prev, str(input.name)])
-      : id('undefined');
+    const prevValue = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
     const fallbackDefault = literalNode(input.default!);
     if (input.options) {
       return call(support('readFallbackEnum'), [
@@ -315,6 +313,9 @@ export function lowerInputRead(
     }
     if (inner === 'text') {
       return call(support('readFallbackText'), [present, raw, prevValue, fallbackDefault]);
+    }
+    if (lookupDataType(ir.types, inner)?.kind === 'text-list') {
+      return call(support('readFallbackTextList'), [present, raw, prevValue, fallbackDefault]);
     }
     if (lookupDataType(ir.types, inner)?.kind === 'number-list') {
       return call(support('readFallbackNumberList'), [
@@ -437,7 +438,13 @@ export function lowerDomConnection(
   const predicates = group.flatMap((c) => (c.response ? [functions.get(c.response.when)!] : []));
   const tests = predicates.length ? responses(predicates, args, steps) : [];
   if (payload) {
-    const read = elements(event.startsWith('key.') ? 'keyFacts' : 'pointerFacts');
+    const read = elements(
+      event.startsWith('key.')
+        ? 'keyFacts'
+        : event === 'press.commit'
+          ? 'pressCommitFacts'
+          : 'pointerFacts'
+    );
     steps.push(tsVariable(facts[0]!, call(read, [sample])), stop());
   }
   // An earlier registration may throw or retire its view. Keep the DOM's per-listener

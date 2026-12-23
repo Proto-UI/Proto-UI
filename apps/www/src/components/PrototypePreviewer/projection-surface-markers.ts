@@ -235,7 +235,11 @@ export function createProjectionSurfaceStamper(params: {
         // its logical WC boundary. Identity remains on that Proto root;
         // never copy visual classes/styles to the infrastructure wrapper.
         let boundary: Element | null = element;
-        while (boundary && !boundary.hasAttribute('data-pui-root')) {
+        while (
+          boundary &&
+          !boundary.hasAttribute('data-pui-root') &&
+          !boundary.tagName.startsWith('WC-')
+        ) {
           boundary =
             boundary.assignedSlot ??
             boundary.parentElement ??

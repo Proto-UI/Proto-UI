@@ -192,7 +192,10 @@ for (const runtime of RUNTIMES) {
       void context.close().catch(() => {});
     }, 85_000);
     let failure: string | null = null;
-    const subject = (ref: string) => previewer.locator(`.host [data-demo-ref="${ref}"]`);
+    const subject = (ref: string) =>
+      previewer.locator(
+        `.host [data-demo-ref="${ref}"][role="button"], .host [data-demo-ref="${ref}"] [role="button"]`
+      );
     const receipt: unknown[] = [];
     const capture = async (scheme: string, state: string) => {
       if (!output) return;

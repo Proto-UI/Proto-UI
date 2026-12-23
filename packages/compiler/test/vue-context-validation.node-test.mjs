@@ -3,14 +3,14 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const { MissingProviderError } = require('@proto.ui/compiler/support/context');
@@ -85,22 +85,7 @@ function compileIR(sourceText, publicName) {
   return result.component;
 }
 
-function loadModule(code, Vue) {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (name === 'vue' ? Vue : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
+const loadModule = (text, Vue) => loadGenerated(text, { vue: Vue });
 
 function makeCell(target, Vue, initial) {
   if (target === 'vue3') {
@@ -267,8 +252,8 @@ test('native Vue Context readers validate host values and eagerly enforce requir
     ['vue2', emitVue2],
   ]) {
     await t.test(target, async () => {
-      assert.equal(supportsLocalModule(analyzeComponent(readersIR, target)), true);
-      assert.equal(supportsLocalModule(analyzeComponent(actionIR, target)), true);
+      assert.equal(localModuleBlocker(analyzeComponent(readersIR, target)), undefined);
+      assert.equal(localModuleBlocker(analyzeComponent(actionIR, target)), undefined);
 
       const readersCode = emit(readersIR);
       const actionCode = emit(actionIR);

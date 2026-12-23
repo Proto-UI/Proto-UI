@@ -26,6 +26,8 @@ The decision stays draft until Shenko and Verdant adopt the manifest, execute ge
 
 **Why one file per unit, named after the component.** The application imports generated source by a path it can predict from the manifest. Two units that would write one file are refused, and the message names both sources: silently letting the later one win would change which component an import means.
 
+**Why a shared declaration gets a file of its own.** Parts of one library find each other through a Context key or an anatomy family, and a host matches these by object identity. If each unit declared its own copy, a part compiled in one file could not find a provider from another. Joining the parts into one file would break the predictable path above, and matching by debug name would connect unrelated keys that happen to share one. The file is named after the constant and a hash of its source path and target, because two libraries may each declare a `FAMILY`. Only generated files import it.
+
 **Why the tool records what it wrote.** `outDir` belongs to the application, which may keep its own files there. The record `.pui-outputs.json` lists the tool's files, so a unit that leaves the project loses exactly its own output. A file the record does not list is never deleted.
 
 **Why a file the record does not list is not replaced.** A unit whose output path holds such a file is refused. Overwriting the file would make it the tool's own, and removing the unit later would delete it. A file that already holds the bytes the unit would write is adopted, which keeps a project working after its record is lost.

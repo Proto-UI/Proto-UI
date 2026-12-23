@@ -25,7 +25,7 @@ export const Pressable = defineComponent({
   name: 'Pressable',
   props: {
     disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: {
+    styleProjection: {
       type: null as unknown as PropType<(projection: Projection) => CSSProperties>,
       default: undefined,
     },
@@ -116,7 +116,7 @@ export const Pressable = defineComponent({
         {
           type: 'button',
           class: 'pressable',
-          style: props.appearance?.(projection()),
+          style: props.styleProjection?.(projection()),
           onPointerenter: () => {
             enter();
           },

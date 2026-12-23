@@ -12,7 +12,7 @@ export interface ToggleProps {
     readonly active?: boolean;
     readonly puiTriggerParent?: TriggerRoute;
     readonly onRequest?: (value: boolean) => void;
-    readonly appearance?: (projection: ToggleProjection) => CSSProperties;
+    readonly styleProjection?: (projection: ToggleProjection) => CSSProperties;
     readonly instanceAssociations?: InstanceAssociations;
     readonly ref?: Ref<ToggleHandle>;
 }
@@ -209,7 +209,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         ref: $bindView.view,
         type: "button",
         className: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
-        style: readCallback(props.appearance, "Toggle.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,
             ended: ended,

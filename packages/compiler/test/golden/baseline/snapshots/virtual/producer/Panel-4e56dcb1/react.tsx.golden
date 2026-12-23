@@ -13,7 +13,7 @@ export interface PanelProps {
     readonly onMethod?: (value: string) => void;
     readonly onMore?: (value: string) => void;
     readonly onHook?: (value: string) => void;
-    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
 function m(a_2: number): number {
@@ -60,7 +60,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         value: $part_fam_0.domain
     }, createElement("i", {
         ref: $bindView,
-        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             ma: m(a)
         }))
     }, text())));

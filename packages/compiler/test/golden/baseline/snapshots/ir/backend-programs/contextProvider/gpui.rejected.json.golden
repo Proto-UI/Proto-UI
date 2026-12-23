@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/backend-programs.ts:0-0: GPUI does not yet support native lowering for slot view nodes."
-}

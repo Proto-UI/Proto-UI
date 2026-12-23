@@ -22,7 +22,7 @@ type BaseAsyncRegionRootView = {
 class BaseAsyncRegionRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["busy", "appearance"]);
+        upgradeProperties(this, ["busy", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_busy: boolean | undefined;
@@ -33,17 +33,17 @@ class BaseAsyncRegionRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_appearance: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         busy: boolean | undefined;
-        appearance: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "busy"))
             this.busy = $nextProps["busy"] as boolean | undefined;
@@ -53,10 +53,10 @@ class BaseAsyncRegionRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseAsyncRegionRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -112,7 +112,7 @@ class BaseAsyncRegionRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "BaseAsyncRegionRoot.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy
             })));
             _root.setAttribute("aria-busy", busy ? "true" : "false");

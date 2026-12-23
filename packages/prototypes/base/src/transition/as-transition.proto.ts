@@ -27,6 +27,18 @@ function requireProjectedHandle<T>(value: T | undefined, name: string): T {
   return value;
 }
 
+function unwrapAuthoringContextValue(value: unknown): unknown {
+  if (
+    value &&
+    typeof value === 'object' &&
+    Object.prototype.hasOwnProperty.call(value, 'value') &&
+    !Object.prototype.hasOwnProperty.call(value, 'open')
+  ) {
+    return (value as { value: unknown }).value;
+  }
+  return value;
+}
+
 /**
  * Installs perceptual transition governance once per prototype setup chain.
  * Repeated calls return the exact same projected handle object.
@@ -214,8 +226,10 @@ export const asTransition = defineAsHook<
       run: RunHandle<TransitionProps>,
       source: NonNullable<typeof openContextSource>
     ) => {
-      const value = run.context.read(source.context);
-      const target = value[source.field];
+      const value = unwrapAuthoringContextValue(run.context.read(source.context));
+      if (!value || typeof value !== 'object')
+        throw new Error('[asTransition] open context must be an object.');
+      const target = (value as Record<string, unknown>)[source.field];
       if (!Object.hasOwn(value, source.field) || typeof target !== 'boolean')
         throw new Error('[asTransition] open context field must be a required boolean.');
       return target;
@@ -261,8 +275,10 @@ export const asTransition = defineAsHook<
       if (openContextSource) {
         open = contextOpen(run, openContextSource);
       } else if (!controlled && !run.props.isProvided('defaultOpen') && initialOpenSource) {
-        const value = run.context.read(initialOpenSource.context);
-        const initialOpen = value[initialOpenSource.field];
+        const value = unwrapAuthoringContextValue(run.context.read(initialOpenSource.context));
+        if (!value || typeof value !== 'object')
+          throw new Error('[asTransition] initial open context must be an object.');
+        const initialOpen = (value as Record<string, unknown>)[initialOpenSource.field];
         if (!Object.hasOwn(value, initialOpenSource.field) || typeof initialOpen !== 'boolean') {
           throw new Error('[asTransition] initial open context field must be a required boolean.');
         }
