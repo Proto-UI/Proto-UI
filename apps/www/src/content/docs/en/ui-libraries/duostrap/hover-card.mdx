@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -28,27 +30,16 @@ Use `@proto.ui/prototypes-duostrap/hover-card` and your host adapter from the sa
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import * as proto from '@proto.ui/prototypes-duostrap/hover-card';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const adapt = createReactAdapter(React);
-const BootstrapHoverCardRoot = adapt(proto.hoverCardRoot);
-const BootstrapHoverCardTrigger = adapt(proto.hoverCardTrigger);
-const BootstrapHoverCardContent = adapt(proto.hoverCardContent);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function Example() {
-  return (
-    <BootstrapHoverCardRoot openDelay={150} closeDelay={250}>
-      <BootstrapHoverCardTrigger>@proto-ui</BootstrapHoverCardTrigger>
-      <BootstrapHoverCardContent side="bottom" align="center" sideOffset={6}>
-        Host-neutral interaction protocols rendered with Duostrap popover chrome.
-      </BootstrapHoverCardContent>
-    </BootstrapHoverCardRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/hover-card')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Hover Card prototype-to-target code mapping"
+/>
 
 ### Composition and styling
 

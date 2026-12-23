@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -41,13 +43,14 @@ Included in `@proto.ui/prototypes-brutalist@0.3.0`. Add it via the CLI target `b
 
 ## Usage
 
-```tsx
-import { BrutalistSkeletonRoot } from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return <BrutalistSkeletonRoot className="h-5 w-48 rounded-full" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/skeleton')}
+  layout="browser"
+  initialHost="wc"
+  label="Skeleton prototype-to-target code mapping"
+/>
 
 - **Consumer-owned sizing**: Skeleton emits no width or height tokens of its own; pass layout utilities such as `h-4 w-48` or `h-12 w-12 rounded-full` to match the incoming content shape.
 - **Visual-only semantics**: Skeleton is contentless, non-focusable, and excluded from the accessibility tree (`aria-hidden="true"`). Let the parent loading region manage `aria-busy`, status announcements, replacement timing, and focus continuity.

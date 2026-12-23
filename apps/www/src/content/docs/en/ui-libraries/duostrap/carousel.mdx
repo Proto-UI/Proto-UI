@@ -6,6 +6,8 @@ description: 'A Duostrap carousel with continuous scrolling, snap points, respon
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Carousel preserves the classic 40×40px circular `#222` translucent navigation controls (`‹` / `›`) and dark caption bar while inheriting Base Carousel's continuous drag/scroll engine, snap alignment, responsive slide sizing, and keyboard navigation.
 
@@ -23,28 +25,16 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-```tsx
-import {
-  DuostrapCarouselRoot,
-  DuostrapCarouselViewport,
-  DuostrapCarouselSlide,
-  DuostrapCarouselPrevious,
-  DuostrapCarouselNext,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <DuostrapCarouselRoot className="mx-auto w-full max-w-lg">
-      <DuostrapCarouselViewport>
-        <DuostrapCarouselSlide>Slide 1</DuostrapCarouselSlide>
-        <DuostrapCarouselSlide>Slide 2</DuostrapCarouselSlide>
-      </DuostrapCarouselViewport>
-      <DuostrapCarouselPrevious aria-label="Previous slide">‹</DuostrapCarouselPrevious>
-      <DuostrapCarouselNext aria-label="Next slide">›</DuostrapCarouselNext>
-    </DuostrapCarouselRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/carousel')}
+  layout="browser"
+  initialHost="wc"
+  label="Carousel prototype-to-target code mapping"
+/>
 
 - **Classic glyph controls**: `Previous` and `Next` are sized for single `‹` / `›` glyphs (`60px` light typography inside `40×40px` rings); always pair them with `sr-only` text or `aria-label` instead of visible multi-word strings.
 - **Responsive sizing and snapping**: Configure `slidesPerView` (default `1`) and `minSlideSize` (default `0`) to show multiple equal-width slides; set an explicit bounded height on `Viewport` for `orientation="vertical"`.

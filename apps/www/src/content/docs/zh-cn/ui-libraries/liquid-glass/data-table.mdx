@@ -6,6 +6,8 @@ description: '支持稳定排序、全局与按列筛选、列显隐、分页及
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Data Table 将语义化表格内容层与浮动玻璃控制层清晰分离：高密度数据行与单元格保持高可读性的内容表面（不叠加玻璃套玻璃），筛选工具栏与胶囊形 `Previous`/`Next` 翻页控件则通过 `liquid-glass` 材质与层级（`regular` / `prominent`）悬浮呈现，并在降低透明度或高对比度偏好下自动回退到清晰的实色方案。
 
@@ -23,55 +25,16 @@ Liquid Glass Data Table 将语义化表格内容层与浮动玻璃控制层清�
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassDataTableCaption,
-  LiquidGlassDataTableCell,
-  LiquidGlassDataTableHeader,
-  LiquidGlassDataTableHeaderRow,
-  LiquidGlassDataTableNext,
-  LiquidGlassDataTablePrevious,
-  LiquidGlassDataTableRoot,
-  LiquidGlassDataTableRow,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const rows = [
-  { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },
-  { id: '3u1reuv4', status: 'Success', email: 'abe45@example.com', amount: 242 },
-];
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function Example() {
-  return (
-    <LiquidGlassDataTableRoot rows={rows} pageSize={4}>
-      <LiquidGlassDataTableCaption>Recent payments.</LiquidGlassDataTableCaption>
-      <LiquidGlassDataTableHeaderRow>
-        <LiquidGlassDataTableHeader headerKey="status">Status</LiquidGlassDataTableHeader>
-        <LiquidGlassDataTableHeader headerKey="email">Email</LiquidGlassDataTableHeader>
-        <LiquidGlassDataTableHeader headerKey="amount" className="text-right">
-          Amount
-        </LiquidGlassDataTableHeader>
-      </LiquidGlassDataTableHeaderRow>
-      {[0, 1].map((index) => (
-        <LiquidGlassDataTableRow key={index} index={index}>
-          <LiquidGlassDataTableCell columnKey="status" headers={['status']} />
-          <LiquidGlassDataTableCell columnKey="email" headers={['email']} />
-          <LiquidGlassDataTableCell
-            columnKey="amount"
-            headers={['amount']}
-            className="text-right"
-          />
-        </LiquidGlassDataTableRow>
-      ))}
-      <div className="table-caption caption-bottom">
-        <div className="flex justify-end gap-2 pt-3">
-          <LiquidGlassDataTablePrevious>Previous</LiquidGlassDataTablePrevious>
-          <LiquidGlassDataTableNext variant="prominent">Next</LiquidGlassDataTableNext>
-        </div>
-      </div>
-    </LiquidGlassDataTableRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/data-table')}
+  layout="browser"
+  initialHost="wc"
+  label="Data Table 原型与目标代码映射"
+/>
 
 ### 层级与材质说明
 

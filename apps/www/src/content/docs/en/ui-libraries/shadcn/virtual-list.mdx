@@ -6,6 +6,8 @@ description: 'A variable-height virtualized list that renders only items in the 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Virtual List decouples a complete logical key sequence from physical DOM nodes, creating item views only for the visible window and overscan buffer so large, variable-height lists stay responsive. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -25,47 +27,12 @@ Available in `0.3.0` and later releases. Import the prototypes from `@proto.ui/p
 
 Virtual List is composed of `Root`, `Viewport`, and `Content`: `Root` tracks the ordered `itemKeys` sequence and provides the family style scope, `Viewport` handles scrolling and keyboard focus, and `Content` hosts the materialized row elements.
 
-```ts
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  virtualListRoot,
-  virtualListViewport,
-  virtualListContent,
-} from '@proto.ui/prototypes-shadcn/virtual-list';
-import { attachWebVirtualList } from '@proto.ui/prototypes-base/virtual-list/web';
-
-AdaptToWebComponent(virtualListRoot);
-AdaptToWebComponent(virtualListViewport);
-AdaptToWebComponent(virtualListContent);
-
-const list = document.querySelector('shadcn-virtual-list-root')!;
-const viewport = document.querySelector('shadcn-virtual-list-viewport')!;
-const content = document.querySelector('shadcn-virtual-list-content')!;
-
-setElementProps(list, {
-  styleProfile: 'rhea',
-  itemKeys: Array.from({ length: 1000 }, (_, i) => `event-${i + 1}`),
-  overscanItems: 3,
-  maxMaterializedItems: 60,
-});
-
-const host = attachWebVirtualList({
-  viewport,
-  content,
-  collection: list.getExposes().getCollection(),
-  estimateSize: 64,
-  renderItem(key) {
-    const row = document.createElement('div');
-    row.className = 'border-b border-border/60 px-4 py-3 text-sm';
-    row.textContent = key;
-    return row;
-  },
-});
-
-// Programmatically scroll to a key and dispose on teardown
-host.ensureVisible('event-250', 'center');
-// host.dispose();
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/virtual-list')}
+  layout="browser"
+  initialHost="wc"
+  label="Virtual List prototype-to-target code mapping"
+/>
 
 ### Anatomy & Accessibility
 

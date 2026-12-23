@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Collapsible expands and collapses a single content section with `rounded-base` geometry, crisp 2px borders, and press-only hard-shadow snap, built on the [Base Collapsible](/en/ui-libraries/base/collapsible/) protocol.
 
@@ -36,24 +38,14 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  BrutalistCollapsibleRoot,
-  BrutalistCollapsibleTrigger,
-  BrutalistCollapsibleContent,
-} from '@/components/ui/collapsible';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <BrutalistCollapsibleRoot>
-      <BrutalistCollapsibleTrigger>Product details</BrutalistCollapsibleTrigger>
-      <BrutalistCollapsibleContent>
-        This panel expands and collapses to reveal additional content.
-      </BrutalistCollapsibleContent>
-    </BrutalistCollapsibleRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible prototype-to-target code mapping"
+/>
 
 ### Parts and Depth Grammar
 

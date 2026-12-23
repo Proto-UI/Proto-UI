@@ -6,6 +6,8 @@ description: 'A date picker combining Popover and Calendar with single, multiple
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A date picker that composes `Popover` and `Calendar` with single, multiple, and range selection while keeping `open`, selection value, and visible `month` independently controllable. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,55 +25,16 @@ Available in `0.3.0` and later releases. `Date Picker` is composed from [Popover
 
 ## Usage
 
-```tsx
-import {
-  ShadcnDatePickerRoot,
-  ShadcnDatePickerTrigger,
-  ShadcnDatePickerValue,
-  ShadcnDatePickerContent,
-  ShadcnDatePickerDay,
-  ShadcnCalendarCaption,
-  ShadcnCalendarPrevious,
-  ShadcnCalendarHeading,
-  ShadcnCalendarNext,
-  ShadcnCalendarGrid,
-  ShadcnCalendarWeekdays,
-  ShadcnCalendarWeekday,
-  ShadcnCalendarRow,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function DatePickerExample() {
-  return (
-    <ShadcnDatePickerRoot defaultMonth="2026-10" styleProfile="rhea">
-      <ShadcnDatePickerTrigger className="w-56">
-        <ShadcnDatePickerValue placeholder="Pick a date" />
-        <span aria-hidden="true">▾</span>
-      </ShadcnDatePickerTrigger>
-      <ShadcnDatePickerContent side="bottom" align="start" sideOffset={6}>
-        <ShadcnCalendarCaption>
-          <ShadcnCalendarPrevious a11yLabel="Previous month">‹</ShadcnCalendarPrevious>
-          <ShadcnCalendarHeading />
-          <ShadcnCalendarNext a11yLabel="Next month">›</ShadcnCalendarNext>
-        </ShadcnCalendarCaption>
-        <ShadcnCalendarGrid>
-          <ShadcnCalendarWeekdays>
-            {[0, 1, 2, 3, 4, 5, 6].map((offset) => (
-              <ShadcnCalendarWeekday key={offset} offset={offset} />
-            ))}
-          </ShadcnCalendarWeekdays>
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <ShadcnCalendarRow key={row} index={row}>
-              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                <ShadcnDatePickerDay key={col} offset={row * 7 + col} />
-              ))}
-            </ShadcnCalendarRow>
-          ))}
-        </ShadcnCalendarGrid>
-      </ShadcnDatePickerContent>
-    </ShadcnDatePickerRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker prototype-to-target code mapping"
+/>
 
 ### Composition
 

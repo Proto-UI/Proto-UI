@@ -6,6 +6,8 @@ description: 'A content-layer Liquid Glass label pairing accessible naming and c
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass `Label` inherits the Base Label protocol as content-layer typography paired with translucent Liquid Glass controls, separating accessible naming (`naming`) from click activation (`activation`) with `primary` and `secondary` ink hierarchy.
 
@@ -30,6 +32,17 @@ import { labelRoot } from '@proto.ui/prototypes-liquid-glass/label';
 ```
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/label')}
+  layout="browser"
+  initialHost="wc"
+  label="Label prototype-to-target code mapping"
+/>
 
 Create one stable reference per pair with `createControlLabelRef()` from `@proto.ui/core` and pass it through the adapter association channel:
 

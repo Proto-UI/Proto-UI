@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Accordion 用于在一组可折叠面板之间展开或收起内容，基于 Base Accordion 语义并搭配 5px 圆角、2px 粗边框与随主题自适应的 4px 硬偏移阴影。
 
@@ -26,30 +28,14 @@ Brutalist Accordion 用于在一组可折叠面板之间展开或收起内容，
 
 ## 用法
 
-```tsx
-import {
-  BrutalistAccordionRoot,
-  BrutalistAccordionItem,
-  BrutalistAccordionHeading,
-  BrutalistAccordionTrigger,
-  BrutalistAccordionContent,
-} from '@/components/proto-ui/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BrutalistAccordionUsage() {
-  return (
-    <BrutalistAccordionRoot defaultOpenItems={['item-1']}>
-      <BrutalistAccordionItem value="item-1">
-        <BrutalistAccordionHeading level={3}>
-          <BrutalistAccordionTrigger>Is it accessible?</BrutalistAccordionTrigger>
-        </BrutalistAccordionHeading>
-        <BrutalistAccordionContent>
-          Yes. It adheres to the WAI-ARIA design pattern.
-        </BrutalistAccordionContent>
-      </BrutalistAccordionItem>
-    </BrutalistAccordionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Accordion 原型与目标代码映射"
+/>
 
 ### 部件结构
 

@@ -6,6 +6,8 @@ description: 'A passive visual surface container with standardized variant, radi
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A passive visual container that standardizes surface variants, corner radius, borders, elevation, and visual interaction states while letting styled components own the actual paint.
 
@@ -25,21 +27,14 @@ Available in `0.3.0` and later releases (CLI target: `base-surface`). Import `su
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-base/surface';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Surface = createReactAdapter(React)(surfaceRoot);
-
-export function Summary() {
-  return (
-    <Surface variant="muted" radius="md" border="none">
-      <div style={{ padding: '1rem' }}>Saved locally</div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('base/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface prototype-to-target code mapping"
+/>
 
 ### Passive visual inputs
 

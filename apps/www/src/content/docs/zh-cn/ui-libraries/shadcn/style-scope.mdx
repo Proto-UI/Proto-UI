@@ -6,6 +6,8 @@ description: '通过逻辑 Context 树为一组 Shadcn 组件统一配置并实�
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Style Scope 通过逻辑 Context 树向下传递 Shadcn 视觉预设（`styleProfile`），让你在一组后代组件间统一配置或实时切换外观，而无需在每个子部件上重复传参。本页默认示例采用 **Shadcn Rhea** 风格。
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## 用法
+
+下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/style-scope')}
+  layout="browser"
+  initialHost="wc"
+  label="Style Scope 原型与目标代码映射"
+/>
 
 使用与子组件相同的 Adapter 适配 `styleScope`（别名 `shadcnStyleScope`），并将其包裹在需要统一外观的子树外层：
 

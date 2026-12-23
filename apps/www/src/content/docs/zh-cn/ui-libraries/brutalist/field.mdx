@@ -6,6 +6,8 @@ description: '统一管理标签关联、输入值桥接、内置约束与异步
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Field 将表单控件与其标签、帮助说明、错误提示与校验状态组合为一体，支持垂直与水平布局、同步内置校验与外部异步校验，并遵循 5px 圆角（`rounded-base`）、2px 边框与 DM Sans 排版规范。
 
@@ -38,26 +40,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  FieldRoot,
-  FieldLabel,
-  FieldControl,
-  FieldDescription,
-  FieldError,
-} from '@proto.ui/prototypes-brutalist/field';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ProfileField() {
-  return (
-    <FieldRoot required>
-      <FieldLabel>Name</FieldLabel>
-      <FieldControl placeholder="Jane Doe" />
-      <FieldDescription>Displayed on your public profile.</FieldDescription>
-      <FieldError />
-    </FieldRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/field')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Field 原型与目标代码映射"
+/>
 
 ### 部件组成与校验
 

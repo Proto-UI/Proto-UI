@@ -6,6 +6,8 @@ description: 'Liquid Glass 风格的被动视觉表面容器，支持同心圆�
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Surface 基于 [Base Surface](/zh-cn/ui-libraries/base/surface/) 提供被动视觉容器，默认使用 `12px` 同心圆角（`rounded-xl`）与高可读性不透明绘制，并允许功能外壳通过 `material="auto"` 显式请求玻璃材质。交互逻辑与无障碍语义继续由外层控件负责。
 
@@ -23,25 +25,16 @@ Liquid Glass Surface 基于 [Base Surface](/zh-cn/ui-libraries/base/surface/) �
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-liquid-glass/surface';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const Surface = createReactAdapter(React)(surfaceRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function FloatingPanel() {
-  return (
-    <Surface variant="outline" material="auto" elevation="raised">
-      <div className="p-1">
-        <Surface variant="secondary" material="opaque" radius="lg" border="none">
-          <div className="p-3">Opaque content nested with concentric corners</div>
-        </Surface>
-      </div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface 原型与目标代码映射"
+/>
 
 ### 玻璃材质与层级原则
 

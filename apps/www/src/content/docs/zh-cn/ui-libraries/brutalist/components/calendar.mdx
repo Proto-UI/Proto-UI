@@ -6,6 +6,8 @@ description: '支持单选、多选与日期范围选择的 Brutalist 公历日�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Calendar 是支持单选（`single`）、多选（`multiple`）与日期范围（`range`）的公历控件，采用 36px 日期格、28px 翻月按钮、2px 硬边框与亮暗自适应 4px 硬阴影面板设计。
 
@@ -23,46 +25,16 @@ Brutalist Calendar 是支持单选（`single`）、多选（`multiple`）与日�
 
 ## 用法
 
-```tsx
-import {
-  CalendarRoot,
-  CalendarCaption,
-  CalendarPrevious,
-  CalendarHeading,
-  CalendarNext,
-  CalendarGrid,
-  CalendarWeekdays,
-  CalendarWeekday,
-  CalendarRow,
-  CalendarDay,
-} from '@proto.ui/prototypes-brutalist/calendar';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BrutalistCalendarExample() {
-  return (
-    <CalendarRoot mode="single" defaultMonth="2026-10" defaultValue="2026-10-12" today="2026-10-08">
-      <CalendarCaption>
-        <CalendarPrevious a11yLabel="Previous month" />
-        <CalendarHeading />
-        <CalendarNext a11yLabel="Next month" />
-      </CalendarCaption>
-      <CalendarGrid>
-        <CalendarWeekdays>
-          {Array.from({ length: 7 }, (_, offset) => (
-            <CalendarWeekday key={offset} offset={offset} />
-          ))}
-        </CalendarWeekdays>
-        {Array.from({ length: 6 }, (_, row) => (
-          <CalendarRow key={row} index={row}>
-            {Array.from({ length: 7 }, (_, col) => (
-              <CalendarDay key={col} offset={row * 7 + col} />
-            ))}
-          </CalendarRow>
-        ))}
-      </CalendarGrid>
-    </CalendarRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/calendar')}
+  layout="browser"
+  initialHost="wc"
+  label="Calendar 原型与目标代码映射"
+/>
 
 ### 结构、键盘导航与年月组合
 

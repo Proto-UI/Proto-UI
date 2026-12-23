@@ -6,6 +6,8 @@ description: 'A searchable dropdown that keeps committed option values distinct 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A searchable dropdown that separates the committed option key (`value`) from the editable query string (`inputValue`). The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,29 +25,16 @@ Combobox is available in `0.3.0` and later releases (`@proto.ui/prototypes-shadc
 
 ## Usage
 
-```tsx
-import {
-  comboboxRoot,
-  comboboxInput,
-  comboboxTrigger,
-  comboboxContent,
-  comboboxItem,
-  comboboxEmpty,
-} from '@proto.ui/prototypes-shadcn/combobox';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<shadcn-combobox-root a11y-label="Framework">
-  <shadcn-combobox-input placeholder="Select a framework..."></shadcn-combobox-input>
-  <shadcn-combobox-trigger>▾</shadcn-combobox-trigger>
-  <shadcn-combobox-content>
-    <shadcn-combobox-item value="next.js" text-value="Next.js">Next.js</shadcn-combobox-item>
-    <shadcn-combobox-item value="sveltekit" text-value="SvelteKit">SvelteKit</shadcn-combobox-item>
-    <shadcn-combobox-item value="astro" text-value="Astro">Astro</shadcn-combobox-item>
-    <shadcn-combobox-empty>No frameworks found.</shadcn-combobox-empty>
-  </shadcn-combobox-content>
-</shadcn-combobox-root>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/combobox')}
+  layout="browser"
+  initialHost="wc"
+  label="Combobox prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

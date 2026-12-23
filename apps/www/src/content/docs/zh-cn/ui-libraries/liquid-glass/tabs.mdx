@@ -6,6 +6,8 @@ description: '采用胶囊同心圆角分段玻璃材质、支持 prominence 层
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Tabs 基于 [Base Tabs](/zh-cn/ui-libraries/base/tabs/) 语义协议构建，将 Liquid Glass 半透明材质限定在导航层 `TabsList` 上（不在 `TabsTrigger` 或 `TabsContent` 上重复叠加玻璃层），提供胶囊同心圆角分段外观、`regular` / `prominent` 视觉层级以及 `material="opaque"` 显式不透明回退。
 
@@ -33,16 +35,16 @@ import {
 
 ## 用法
 
-```html
-<wc-liquid-glass-tabs-root default-value="overview">
-  <wc-liquid-glass-tabs-list>
-    <wc-liquid-glass-tabs-trigger value="overview">Overview</wc-liquid-glass-tabs-trigger>
-    <wc-liquid-glass-tabs-trigger value="analytics">Analytics</wc-liquid-glass-tabs-trigger>
-  </wc-liquid-glass-tabs-list>
-  <wc-liquid-glass-tabs-content value="overview">Overview content.</wc-liquid-glass-tabs-content>
-  <wc-liquid-glass-tabs-content value="analytics">Analytics content.</wc-liquid-glass-tabs-content>
-</wc-liquid-glass-tabs-root>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/tabs')}
+  layout="browser"
+  initialHost="wc"
+  label="Tabs 原型与目标代码映射"
+/>
 
 ### 组件结构
 

@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,27 +28,16 @@ Liquid Glass Scroll Area 当前以 Proto UI 工作区源码提供（`@proto.ui/p
 
 ## 用法
 
-```ts
-import {
-  LiquidGlassScrollAreaRoot,
-  LiquidGlassScrollAreaViewport,
-  LiquidGlassScrollAreaScrollbar,
-  LiquidGlassScrollAreaThumb,
-} from '@proto.ui/prototypes-liquid-glass/scroll-area';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<liquid-glass-scroll-area-root
-  class="h-56 w-full rounded-xl border border-border/60 bg-background/90"
->
-  <liquid-glass-scroll-area-viewport>
-    <div class="p-4">Scrollable content here.</div>
-  </liquid-glass-scroll-area-viewport>
-  <liquid-glass-scroll-area-scrollbar orientation="vertical">
-    <liquid-glass-scroll-area-thumb></liquid-glass-scroll-area-thumb>
-  </liquid-glass-scroll-area-scrollbar>
-</liquid-glass-scroll-area-root>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Scroll Area 原型与目标代码映射"
+/>
 
 ### 组件结构与材质原则
 
