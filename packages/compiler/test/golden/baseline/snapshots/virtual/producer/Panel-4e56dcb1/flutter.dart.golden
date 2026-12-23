@@ -1,0 +1,56 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.onNs, this.onMethod, this.onMore, this.onHook});
+
+  final ValueChanged<String>? onNs;
+  final ValueChanged<String>? onMethod;
+  final ValueChanged<String>? onMore;
+  final ValueChanged<String>? onHook;
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final PanelHandle handle = PanelHandle._(this);
+  final double _a = 1.0;
+
+  double _m() {
+    return _a * 2.0;
+  }
+
+  double _depth(double n) {
+    if (n <= 0.0) {
+      return 0.0;
+    }
+    final rest = _depth(n - 1.0);
+    return rest + 1.0;
+  }
+
+  double _depthOf(double n) {
+    return _depth(n);
+  }
+
+  String _text() {
+    return _depthOf(3.0) > 2.0 ? 'deep' : 'shallow';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}
+
+class PanelHandle {
+  PanelHandle._(this._state);
+
+  final PanelState _state;
+
+  double get ma {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._m();
+  }
+}

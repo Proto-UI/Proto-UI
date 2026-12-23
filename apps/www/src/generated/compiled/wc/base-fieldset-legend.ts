@@ -131,8 +131,8 @@ class BaseFieldsetLegend extends HTMLElement {
         };
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
-            $part_fam_0.attach(_root_2, $signal, {});
-            $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "legend", _root_2, $signal);
+            $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
+            $partRelations.attach({ family: "fam:0", role: "legend" }, _root_2, $signal);
         });
         let $created = false;
         this.#hostRoot.classes("");

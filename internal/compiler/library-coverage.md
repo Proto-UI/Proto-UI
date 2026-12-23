@@ -73,6 +73,17 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
+An accessible relation such as `controls` or `labelledBy` names another part of the family by its key. [Four-host check](../../packages/compiler/test/part-relations-hosts.node-test.mjs)
+
+- It follows the family's domain, so it holds whether the host binds the domain before or after the view attaches.
+- Each domain keeps one slot per role and key. A change reaches only the followers of that slot, and only when the id they hold changes.
+- The author's own value of the attribute stays, or returns when the relation ends.
+- When the author changes the target's id or rewrites the attribute, one `MutationObserver` per part corrects the relation before the next frame. A script that always changes the attribute back wins, so the page does not hang.
+- A key that two parts publish, or an id with white space, gives no relation.
+- **Known gaps:** an id that the author uses twice in the document is still adopted, although the contract asks for no relation then. A target in another shadow root is not detected.
+
+Flutter keeps the same families and roles. [Flutter host](flutter-host.md) says how it orders parts and when their actions run.
+
 On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
 ## Native controls and owned timeouts
@@ -92,13 +103,15 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.geometry` samples a plain HTML root after a host commit. If the host skips revision 1 and commits revision 2, an `exact` request for 1 receives `superseded`. An `at-least` request for 1 receives `acknowledged` with revision 2. Hidden roots report zero dimensions. A detached root reports `host-unavailable` to outstanding requests. The other view declarations can use an implicit revision. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt)
 
+An implicit revision follows the declaration's inputs. A write that is undone before the next render returns to the committed revision, so nothing waits for a commit that the host does not make.
+
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
 ### Parts in separate files
 
-The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
+The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter also needs it for the type, because Dart types are nominal. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
-**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there have to be compiled into one module. An anatomy family is private in the same way: on GPUI no other module can find a part, and Flutter rejects the claim.
+**Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
 
 ### Scroll and other geometry
 
@@ -155,18 +168,16 @@ A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store o
 
 [One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
-[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins two known differences:
-
-- Compiled React sets no relation between parts, such as `aria-controls`, `aria-labelledby` or `aria-describedby`. It attaches the relation before the family domain is bound. Vue 2 and Vue 3 set it.
-- A hidden compiled part has the `hidden` class and `aria-hidden`. The Adapter also sets the `hidden` attribute.
+[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins one known difference: a hidden compiled part has the `hidden` class and `aria-hidden`, and the Adapter also sets the `hidden` attribute.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
-| Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
+| Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` and `group` |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
 | `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
 | Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
 | Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

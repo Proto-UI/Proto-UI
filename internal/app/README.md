@@ -104,7 +104,7 @@ With several failures the status is 64 before 1 before 2.
 - `.pui-outputs.json` limits replacement and deletion to managed files.
 - Output paths cannot overwrite a unit's source closure.
 
-On the Web targets, a Context key or anatomy family that units use gets a file of its own, such as `TABS_FAMILY-1bd9de15.ts`, and those units import it. It leaves with its last user. The hash covers the declaring source path and target. Results mark it `shared: true`.
+On every target but GPUI, a Context key or anatomy family in use gets its own file, such as `TABS_FAMILY-1bd9de15.ts`, and those units import it. It leaves with its last user. The hash covers the declaring source path and target. Results mark it `shared: true`.
 
 Commit `.pui-outputs.json` with generated source. An unrecorded file with identical bytes is adopted; different content is preserved and refused. Move it or give the unit another `name`.
 

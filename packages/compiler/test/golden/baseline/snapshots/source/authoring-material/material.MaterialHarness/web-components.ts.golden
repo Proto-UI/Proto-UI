@@ -576,7 +576,7 @@ class PressMaterialButton extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
     }>): void {
@@ -784,7 +784,7 @@ class BlurPanel extends HTMLElement {
         this.#in_materialProvider = value;
         this.#invalidate?.();
     }
-    setProps_3($nextProps_3: Partial<{
+    setProps($nextProps_3: Partial<{
         mode: ("auto" | "opaque") | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
@@ -975,7 +975,7 @@ class SceneSurface extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
-    setProps_4($nextProps_4: Partial<{
+    setProps($nextProps_4: Partial<{
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
     }>): void {

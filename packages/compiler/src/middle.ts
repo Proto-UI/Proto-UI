@@ -14,6 +14,7 @@ import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
+  capabilityActionIds,
   capabilityOf,
   componentBodies,
   lookupDataType,
@@ -236,6 +237,11 @@ export interface BodyAnalysis {
    * publication of the body runs behind one publication queue. Entries are actions, lifecycle
    * hooks, observers, input connections, capability callbacks and view activations. */
   serialized: boolean;
+  /** Some reached behavior commits an effect, whichever entry reaches it. */
+  commitsEffects: boolean;
+  /** Actions that look up related parts, or call one, themselves or through an observer their
+   * writes wake or a task they start. A host runs them only while the parts are in place. */
+  partActions: ReadonlyMap<string, 'reads' | 'calls'>;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
@@ -771,6 +777,28 @@ export const affectedObservers = (
     return matched.length > 0 ? [{ ...obs, watched: matched }] : [];
   });
 
+function planPartActions(
+  behaviors: ReadonlyMap<string, BehaviorFacts>,
+  observers: ObserverPlan
+): BodyAnalysis['partActions'] {
+  const actions = new Map<string, 'reads' | 'calls'>();
+  for (const id of behaviors.keys()) {
+    const run = new Set([id]);
+    // Set iteration also visits what is added here.
+    for (const next of run) {
+      const facts = behaviors.get(next);
+      for (const woken of affectedObservers(observers, [...(facts?.writes ?? [])]))
+        run.add(woken.fn);
+      // A task runs in place up to its first wait.
+      facts?.starts.forEach((task) => run.add(task));
+    }
+    const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
+    if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
+    else if (ops.some((op) => op.startsWith('anatomy.'))) actions.set(id, 'reads');
+  }
+  return actions;
+}
+
 const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.parts',
@@ -1218,11 +1246,16 @@ function selectBody(
     ...(body.unmounted ?? []),
     ...obsList.map((o) => o.fn),
     ...(body.connections?.map((c) => c.fn) ?? []),
-    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
+    ...body.capabilities.flatMap(capabilityActionIds),
     ...[...viewNodes(body.view)].flatMap((n) =>
       n.kind === 'element' && n.activate ? [n.activate] : []
     ),
   ].some((id) => behaviors.get(id)?.execution.reenter);
+  let commitsEffects = false;
+  for (const id of reachedBehaviors)
+    walkStmts(byId.get(id)!.body, (stmt) => {
+      if (stmt.kind === 'commit' && stmt.effects.length) commitsEffects = true;
+    });
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -1265,12 +1298,14 @@ function selectBody(
     undrawnInputs,
     needsSyncRecord,
     serialized,
+    commitsEffects,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'
         ? publicationCells(body, behaviors, observedFields, controlled)
         : [],
     observers,
+    partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
     hostRoot: description.hostRoot === true && standsForHost(body, localOnly),
   };
@@ -1479,6 +1514,28 @@ interface CachedAnalysis {
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
+/** An immediate presence ends at once on every target, so nothing reads its duration. */
+function dropUnreadInputs(ir: ComponentIR): ComponentIR {
+  const unread = (cap: CapabilityUse) =>
+    cap.kind === 'presence' &&
+    cap.mode === 'immediate' &&
+    cap.inputs.some((input) => input.name === 'duration');
+  const trim = <T extends ComponentBody>(body: T): T =>
+    body.capabilities.some(unread)
+      ? {
+          ...body,
+          capabilities: body.capabilities.map((cap) =>
+            unread(cap)
+              ? { ...cap, inputs: cap.inputs.filter((input) => input.name !== 'duration') }
+              : cap
+          ),
+        }
+      : body;
+  return componentBodies(ir).some((body) => body.capabilities.some(unread))
+    ? { ...trim(ir), components: ir.components.map(trim) }
+    : ir;
+}
+
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
   // Validate before cache lookup, matching runComponentPasses' initial boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
@@ -1494,7 +1551,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       id: 'domains',
       requires: ['semantic'],
       produces: 'domains',
-      run: ({ ir }) => lowerDomains(ir),
+      run: ({ ir }) => lowerDomains(dropUnreadInputs(ir)),
     },
     {
       id: 'expression-occurrences',

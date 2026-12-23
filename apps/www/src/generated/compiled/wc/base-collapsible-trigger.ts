@@ -494,8 +494,8 @@ class BaseCollapsibleTrigger extends HTMLElement {
                     }] }, () => {
                 return !disabled;
             });
-            $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), expanded: () => expanded, disabled: () => disabled, focused: () => focused }, undefined, () => $triggerRoute.surface);
-            $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
+            $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), expanded: () => expanded, disabled: () => disabled, focused: () => focused }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
+            $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
         this.#hostRoot.classes("");

@@ -2352,7 +2352,6 @@ export function webComponentsLocalBinding({
           : []),
         ...(publishers.has(name) ? [stmt(memberIfSet(opened, publishers.get(name)![0]))] : []),
       ];
-      const setPropsName = inputs.length ? names.take('setProps') : '';
       const nextPropsName = inputs.length ? names.take('$nextProps') : '';
       const inputRecordType = f.createTypeReferenceNode('Partial', [
         f.createTypeLiteralNode(
@@ -2366,7 +2365,7 @@ export function webComponentsLocalBinding({
             f.createMethodDeclaration(
               undefined,
               undefined,
-              setPropsName,
+              'setProps',
               undefined,
               undefined,
               [param(nextPropsName, inputRecordType)],

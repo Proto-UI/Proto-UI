@@ -1036,19 +1036,14 @@ const adapted = await adaptParts([...irs.keys()], (id) => {
 });
 
 /**
- * What the Adapter shows, without two known differences of the compiled parts. The comparison is
- * exact, so it fails when a difference goes away: remove it here then.
+ * What the Adapter shows, without one known difference of the compiled parts. The comparison is
+ * exact, so it fails when the difference goes away: remove this then.
  */
-function withoutKnownDifferences({ nodes, events }, target) {
-  const absent = [
-    // A compiled hidden part has the `hidden` class and aria-hidden, not the attribute.
-    'hidden',
-    // Compiled React attaches part relations before the family domain is bound.
-    ...(target === 'react' ? ['aria-controls', 'aria-labelledby', 'aria-describedby'] : []),
-  ];
+function withoutKnownDifference({ nodes, events }) {
   const entries = Object.entries(nodes).map(([name, node]) => {
-    const attributes = Object.entries(node.attributes).filter(([key]) => !absent.includes(key));
-    return [name, { ...node, attributes: Object.fromEntries(attributes) }];
+    // A compiled hidden part has the `hidden` class and aria-hidden, not the attribute.
+    const { hidden, ...attributes } = node.attributes;
+    return [name, { ...node, attributes }];
   });
   return { nodes: Object.fromEntries(entries), events };
 }
@@ -1069,11 +1064,7 @@ async function compare({ targets = all, ...spec }, uses, ir) {
     for (const name of Object.keys(uses)) components[name][target] = module[name];
     const actual = await trace(target, spec, components, states);
     for (const [index, seen] of actual.entries())
-      assert.deepEqual(
-        seen,
-        withoutKnownDifferences(expected[index], target),
-        `${target}, step ${index}`
-      );
+      assert.deepEqual(seen, withoutKnownDifference(expected[index]), `${target}, step ${index}`);
   }
 }
 

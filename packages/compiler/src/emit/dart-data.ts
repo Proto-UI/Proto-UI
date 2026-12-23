@@ -29,8 +29,15 @@ const override = (ret: string, n: string, body: Expr, getter = false): Member =>
   body,
 });
 
+/** Data classes another library declares, and the interfaces of anatomy parts. */
+export interface DartTypeSource {
+  type?(t: ValueType): Type | undefined;
+  variant?(t: ValueType, tag: string): Type | undefined;
+  part?(dt: Extract<DataType, { kind: 'part' | 'parts' }>): Type;
+}
+
 export class DartData {
-  readonly #ir: ComponentIR;
+  readonly #ir: Pick<ComponentIR, 'types'>;
   readonly #root: string;
   readonly #names = new Map<number, string>();
   readonly #variants = new Map<string, string>();
@@ -40,17 +47,20 @@ export class DartData {
   readonly #sameDecls: Fn[] = [];
   readonly #scalar: (t: ValueType) => Type;
   readonly #support: (n: string) => string;
+  readonly #foreign: DartTypeSource;
 
   /** `scalar` spells the non-data value types; `taken` holds the library's other top names;
-   * `support` names a support library symbol. */
+   * `support` names a support library symbol; `foreign` spells types declared elsewhere. */
   constructor(
-    ir: ComponentIR,
+    ir: Pick<ComponentIR, 'types'>,
     root: string,
     taken: Iterable<string>,
     scalar: (t: ValueType) => Type,
-    support: (n: string) => string
+    support: (n: string) => string,
+    foreign: DartTypeSource = {}
   ) {
     this.#ir = ir;
+    this.#foreign = foreign;
     this.#root = root;
     this.#scalar = scalar;
     this.#support = support;
@@ -94,16 +104,22 @@ export class DartData {
   type(t: ValueType): Type {
     const dt = this.data(t);
     if (!dt) return this.#scalar(t);
+    if (dt.kind === 'part') return this.#foreign.part!(dt);
+    if (dt.kind === 'parts') return { name: 'List', args: [this.#foreign.part!(dt)] };
     if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
+    const foreign = this.#foreign.type?.(t);
+    if (foreign) return foreign;
     this.#use(t);
     return { name: this.#names.get(index(t))! };
   }
 
   /** The subclass of a tagged type's case. */
   variant(t: ValueType, tag: string): Type {
+    const foreign = this.#foreign.variant?.(t, tag);
+    if (foreign) return foreign;
     this.#use(t);
     return { name: this.#variants.get(`${index(t)}\0${tag}`)! };
   }

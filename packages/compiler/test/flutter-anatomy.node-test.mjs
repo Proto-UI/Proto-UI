@@ -1,0 +1,603 @@
+// Parts compiled into separate Dart libraries find each other through the library that declares their
+// anatomy family. The real SDK runs the widgets; each mutant fails exactly the cases it breaks.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { emitFlutter, emitFlutterDeclaration } from '../src/targets/flutter.ts';
+import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
+
+const root = path.resolve(import.meta.dirname, '../../..');
+const official = (id) =>
+  path.join(root, 'packages/prototypes', `${id.replace('/', '/src/')}.proto.ts`);
+
+/** Libraries of `[name, file, exportName]` parts and of the declarations they share. */
+function compile(parts, { sources = {}, share = true } = {}) {
+  const program = createProtoProgram({
+    rootNames: [...new Set(parts.map(([, file]) => file))],
+    project: path.join(root, 'tsconfig.json'),
+    sourceOverrides: sources,
+  });
+  const files = {};
+  for (const [publicName, fileName, exportName] of parts) {
+    const result = produceComponentIR(program, { fileName, exportName, publicName });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    const shared = new Map();
+    for (const [id, site] of share ? result.declarations : []) {
+      const file = `${site.name.toLowerCase()}.dart`;
+      const text = emitFlutterDeclaration(result.component, id);
+      // Every part has to print the same library for one declaration.
+      assert.equal(files[file] ?? text, text);
+      files[file] = text;
+      shared.set(id, file);
+    }
+    files[`${publicName.toLowerCase()}.dart`] = emitFlutter(result.component, { shared });
+  }
+  return files;
+}
+
+function project(t, name, compiled, source) {
+  const env = sdk(t);
+  if (!env) return undefined;
+  const write = (files) => {
+    for (const [file, text] of Object.entries(files))
+      writeFileSync(path.join(env.dir, 'lib', file), text);
+  };
+  write(compiled);
+  const libraries = Object.keys(compiled).map((file) => `lib/${file}`);
+  env.ok(env.dart, [
+    'format',
+    '--language-version=latest',
+    '--output=none',
+    '--set-exit-if-changed',
+    ...libraries,
+  ]);
+  env.ok(env.dart, ['analyze', '--fatal-infos', ...libraries, 'lib/proto_support.dart']);
+  const imports = libraries
+    .map((file) => `import 'package:ledger_probe/${file.slice('lib/'.length)}';`)
+    .join('\n');
+  writeFileSync(
+    path.join(env.dir, `test/${name}_test.dart`),
+    `import 'package:flutter/widgets.dart';\nimport 'package:flutter_test/flutter_test.dart';\n${imports}\n${source}`
+  );
+  const run = () =>
+    env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', `test/${name}_test.dart`]);
+  const passed = run();
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  t.diagnostic(passed.stdout.trim().split('\n').at(-1));
+  /** The names of the cases that fail with some libraries replaced. */
+  const failing = (files) => {
+    write(files);
+    const failed = run();
+    write(compiled);
+    return [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))];
+  };
+  const support = readFileSync(path.join(env.dir, 'lib/proto_support.dart'), 'utf8');
+  const mutant = (from, to) => {
+    const text = support.replace(from, to);
+    assert.notEqual(text, support, `${from} mutant applies`);
+    const names = failing({ 'proto_support.dart': text });
+    write({ 'proto_support.dart': support });
+    return names;
+  };
+  return { failing, mutant };
+}
+
+test('the official Collapsible parts work from separate Dart libraries in the SDK', async (t) => {
+  const parts = ['root', 'trigger', 'content'].map((part) => [
+    `Collapsible${part[0].toUpperCase()}${part.slice(1)}`,
+    official(`base/collapsible/${part}`),
+  ]);
+  const files = compile(parts);
+  const run = project(
+    t,
+    'collapsible',
+    files,
+    `
+void main() {
+  late List<String> log;
+  setUp(() => log = []);
+
+  Widget collapsible(String name, {bool second = false}) => CollapsibleRoot(
+    onOpenChange: (change) => log.add('$name \${change.open} \${change.reason}'),
+    child: Column(
+      children: [
+        CollapsibleTrigger(child: Text('$name trigger')),
+        if (second) CollapsibleTrigger(child: Text('$name second')),
+        CollapsibleContent(child: Text('$name content')),
+      ],
+    ),
+  );
+  Widget app(List<Widget> children) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Column(children: children),
+  );
+
+  testWidgets('a trigger opens the content of its own root', (tester) async {
+    await tester.pumpWidget(app([collapsible('a'), collapsible('b')]));
+    await tester.pump();
+    expect(find.text('b content'), findsNothing);
+    await tester.tap(find.text('b trigger'));
+    await tester.pumpAndSettle();
+    expect(log, ['b true pointer']);
+    expect(find.text('a content'), findsNothing);
+    expect(find.text('b content'), findsOneWidget);
+    await tester.tap(find.text('b trigger'));
+    await tester.pumpAndSettle();
+    expect(log, ['b true pointer', 'b false pointer']);
+    expect(find.text('b content'), findsNothing);
+  });
+  testWidgets('a root refuses a second trigger that joins later', (tester) async {
+    await tester.pumpWidget(app([collapsible('a')]));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final errors = <String>[];
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add('\${details.exception}');
+    await tester.pumpWidget(app([collapsible('a', second: true)]));
+    FlutterError.onError = report;
+    // The root hears of it, and the second trigger looks when it is created.
+    expect(errors, hasLength(2));
+    expect(errors.toSet().single, contains('permits only one trigger'));
+  });
+  testWidgets('a trigger names the content it controls', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app([collapsible('a')]));
+    await tester.pump();
+    // Closed content is not in the tree, so the trigger is the only part with an identifier.
+    final trigger = tester.getSemantics(find.bySemanticsIdentifier(RegExp('^proto-'))).identifier;
+    Set<String>? controls() =>
+        tester.getSemantics(find.bySemanticsIdentifier(trigger)).getSemanticsData().controlsNodes;
+    expect(controls(), anyOf(isNull, isEmpty));
+    await tester.tap(find.text('a trigger'));
+    await tester.pumpAndSettle();
+    final content = tester.getSemantics(find.text('a content')).getSemanticsData();
+    expect(content.identifier, isNotEmpty);
+    expect(controls(), {content.identifier});
+    semantics.dispose();
+  });
+}
+`
+  );
+  if (!run) return;
+  // Without the shared libraries each part joins a family of its own, and finds no root.
+  assert.deepEqual(run.failing(compile(parts, { share: false })), [
+    'a trigger opens the content of its own root',
+    'a root refuses a second trigger that joins later',
+    'a trigger names the content it controls',
+  ]);
+  assert.deepEqual(run.mutant('changed(parts);', '{}'), [
+    'a root refuses a second trigger that joins later',
+  ]);
+});
+
+const PICKER = `import { asAccessible, asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
+  roles: {
+    root: { actions: { pick: ['string'] } },
+    item: {
+      states: { label: 'string', disabled: 'boolean', seen: 'number' },
+      actions: { mark: ['number'] },
+      focusSelf: true,
+    },
+  },
+});
+export const Picker = definePrototype({
+  name: 'picker',
+  setup(def) {
+    def.anatomy.claim(PICKER_FAMILY, { role: 'root' });
+    const order = def.expose.event<string>('order');
+    const found = def.expose.event<number>('found');
+    const first = def.expose.event<number>('first');
+    def.anatomy.subscribeParts(PICKER_FAMILY, 'item', (run, items) => {
+      if (items.length > 0) run.emit(first, items.at(0).get('seen'));
+      run.emit(order, items.length === 0 ? '' : items.at(items.length - 1).get('label'));
+    });
+    def.expose.action('last', def.action('last', (run) => {
+      const items = run.anatomy.order.partsOf(PICKER_FAMILY, 'item').where('disabled', false);
+      if (items.length === 0) return;
+      const target = items.at(items.length - 1);
+      run.emit(found, items.indexOfState('label', target.get('label')));
+      target.call('mark', items.length);
+      target.focusSelf({ preventScroll: true });
+    }));
+    const picked = def.state.define<string>('picked', { initialize: () => '' });
+    def.expose.action('pick', def.action('pick', (run, label: string) => run.set(picked, label)));
+    const accessible = asAccessible();
+    accessible.role('group');
+    accessible.name(picked);
+    for (const key of ['a', 'b'])
+      accessible.relation('controls', {
+        target: { kind: 'part', family: PICKER_FAMILY, role: 'item', key },
+      });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+export const Item = definePrototype({
+  name: 'item',
+  setup(def) {
+    def.anatomy.claim(PICKER_FAMILY, { role: 'item' });
+    const props = def.props.define({
+      label: { type: 'string', default: '' },
+      disabled: { type: 'boolean', default: false },
+      change: { type: 'number', default: 0 },
+    });
+    const marks = def.state.define<number>('marks', { initialize: () => 0 });
+    const index = def.state.define<number>('index', { initialize: () => -1 });
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', props.disabled);
+    def.expose.state('marks', marks);
+    def.expose.state('index', index);
+    const seen = def.state.define<number>('seen', { initialize: () => 0 });
+    def.expose.state('seen', seen);
+    const scheme = def.meta.preference('preference.colorScheme');
+    const themed = def.state.define<string>('themed', { initialize: () => '' });
+    def.expose.state('themed', themed);
+    def.observe([scheme], def.action('theme', (run) => {
+      run.set(themed, run.get(scheme));
+      run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
+    }));
+    def.expose.action('mark', def.action('mark', (run, by: number) => run.set(marks, by)));
+    def.expose.action('locate', def.action('locate', (run) => {
+      run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
+    }));
+    const order = def.state.define<string>('order', { initialize: () => '' });
+    def.expose.state('order', order);
+    def.observe([props.change], def.action('sync', (run) => {
+      run.set(order, run.get(order) + '1');
+      run.set(seen, run.get(props.change));
+      run.set(index, run.anatomy.order.indexOfSelf(PICKER_FAMILY));
+      run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
+    }));
+    def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
+    asAccessible().part(PICKER_FAMILY, { key: props.label });
+    const focus = asFocusable();
+    def.expose.method('focusSelf', focus.focusSelf);
+    def.expose.state('focused', focus.focused);
+    return (view) => view.el('div', {}, [view.get(props.label)]);
+  },
+});
+`;
+
+test('Flutter orders parts by the tree and reaches them across libraries in the SDK', async (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+  const parts = [
+    ['Picker', file, 'Picker'],
+    ['Item', file, 'Item'],
+  ];
+  const files = compile(parts, { sources: { [file]: PICKER } });
+  const run = project(
+    t,
+    'picker',
+    files,
+    `
+void main() {
+  late List<String> log;
+  late List<double> changes;
+  setUp(() {
+    log = [];
+    changes = [];
+  });
+
+  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed}) =>
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Picker(
+          onOrder: (last) => log.add('order $last'),
+          onFound: (index) => log.add('found $index'),
+          onFirst: (seen) => changes.add(seen),
+          child: Column(
+            children: [
+              for (final label in labels)
+                Padding(
+                  key: label == 'm' && keyed != null ? keyed : ValueKey(label),
+                  padding: EdgeInsets.zero,
+                  child: Item(label: label, disabled: disabled.contains(label), change: change),
+                ),
+              if (nested != null) nested,
+            ],
+          ),
+        ),
+      );
+  ItemHandle item(WidgetTester tester, String label) => tester
+      .stateList<ItemState>(find.byType(Item))
+      .map((state) => state.handle)
+      .firstWhere((handle) => handle.label == label);
+  PickerHandle root(WidgetTester tester) =>
+      tester.state<PickerState>(find.byType(Picker).first).handle;
+
+  testWidgets('an action and focus reach the last enabled part', (tester) async {
+    await tester.pumpWidget(picker(['a', 'b', 'c'], disabled: {'c'}));
+    root(tester).last();
+    await tester.pump();
+    expect(log, ['found 1.0']);
+    expect([for (final l in ['a', 'b', 'c']) item(tester, l).marks], [0, 2, 0]);
+    expect(item(tester, 'b').focused, isTrue);
+  });
+  testWidgets('a keyed reorder keeps parts and follows the tree', (tester) async {
+    await tester.pumpWidget(picker(['a', 'b', 'c']));
+    final kept = item(tester, 'c');
+    await tester.pumpWidget(picker(['c', 'a', 'b']));
+    expect(item(tester, 'c'), same(kept));
+    kept.locate();
+    expect(kept.index, 0);
+    root(tester).last();
+    expect(item(tester, 'b').marks, 3);
+  });
+  testWidgets('a root hears of each new order once', (tester) async {
+    await tester.pumpWidget(picker(['a', 'b']));
+    await tester.pumpWidget(picker(['a', 'b']));
+    expect(log, isEmpty);
+    await tester.pumpWidget(picker(['b', 'a']));
+    await tester.pumpWidget(picker(['b', 'a']));
+    expect(log, ['order a']);
+    await tester.pumpWidget(picker(['b']));
+    expect(log, ['order a', 'order b']);
+  });
+  testWidgets('a nested root keeps its own parts', (tester) async {
+    await tester.pumpWidget(picker(['a'], nested: picker(['x', 'y'])));
+    root(tester).last();
+    expect(item(tester, 'a').marks, 1);
+    expect(item(tester, 'y').marks, 0);
+  });
+  testWidgets('one frame moves parts and changes what they watch', (tester) async {
+    List<double> indexes(String labels) => [for (final l in labels.split('')) item(tester, l).index];
+    await tester.pumpWidget(picker(['a', 'b', 'c']));
+    await tester.pumpWidget(picker(['c', 'a', 'b'], change: 1));
+    expect(indexes('cab'), [0, 1, 2]);
+    await tester.pumpWidget(picker(['x', 'c', 'a', 'b'], change: 2));
+    expect(indexes('cab'), [1, 2, 3]);
+    await tester.pumpWidget(picker(['b'], change: 3));
+    expect(item(tester, 'b').index, 0);
+    // The root hears of the order after the parts took that frame's change; x is new, so it has none.
+    expect(changes, [1, 0, 3]);
+  });
+  testWidgets('observers of one input keep their order when only the first needs parts', (tester) async {
+    await tester.pumpWidget(picker(['a'], change: 1));
+    await tester.pumpWidget(picker(['a'], change: 2));
+    expect(item(tester, 'a').order, '12');
+  });
+  testWidgets('a preference and a reorder arrive in one frame', (tester) async {
+    Widget app(Brightness scheme, List<String> labels) => MediaQuery(
+      data: MediaQueryData(platformBrightness: scheme),
+      child: picker(labels),
+    );
+    List<Object> themes() => [
+      for (final l in ['a', 'b']) (item(tester, l).themed, item(tester, l).index),
+    ];
+    await tester.pumpWidget(app(Brightness.light, ['a', 'b']));
+    expect(themes(), [('light', 0), ('light', 1)]);
+    await tester.pumpWidget(app(Brightness.dark, ['b', 'a']));
+    expect(themes(), [('dark', 1), ('dark', 0)]);
+  });
+  testWidgets('a call from a watched input repaints the root the part is in now', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final moving = GlobalKey();
+    Widget both(List<String> first, List<String> second, double change) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        children: [
+          picker(first, keyed: moving, change: change),
+          picker(second, keyed: moving, change: change),
+        ],
+      ),
+    );
+    String name(int at) => tester.getSemantics(find.byType(Picker).at(at)).label;
+    await tester.pumpWidget(both(['m'], [], 0));
+    await tester.pumpWidget(both([], ['m'], 1));
+    await tester.pump();
+    expect([name(0), name(1)], ['', 'm']);
+    semantics.dispose();
+  });
+  testWidgets('a root names each controlled part while exactly one shows', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<Set<String>?> controls(List<String> labels, {Widget? nested}) async {
+      await tester.pumpWidget(picker(labels, nested: nested));
+      await tester.pump();
+      return tester.getSemantics(find.byType(Picker)).getSemanticsData().controlsNodes;
+    }
+
+    String id(String label) =>
+        tester.getSemantics(find.text(label)).getSemanticsData().identifier;
+    expect(await controls(['c']), anyOf(isNull, isEmpty));
+    expect(await controls(['a', 'b', 'c']), {id('a'), id('b')});
+    expect(await controls(['b', 'c'], nested: const Item(label: 'b')), anyOf(isNull, isEmpty));
+    expect(await controls(['b', '']), {id('b')});
+    semantics.dispose();
+  });
+  testWidgets('a callback inside a build reaches the parts after the frame', (tester) async {
+    await tester.pumpWidget(picker(['a', 'b']));
+    final handle = root(tester);
+    await tester.pumpWidget(
+      picker(['b', 'a'], nested: Builder(builder: (_) {
+        handle.last();
+        return const SizedBox.shrink();
+      })),
+    );
+    expect(tester.takeException(), isNull);
+    expect([item(tester, 'a').marks, item(tester, 'b').marks], [2, 0]);
+  });
+  testWidgets('a part that left refuses calls', (tester) async {
+    await tester.pumpWidget(picker(['a']));
+    final left = item(tester, 'a');
+    await tester.pumpWidget(picker([]));
+    expect(() => left.label, throwsStateError);
+    root(tester).last();
+    expect(log, ['order ']);
+  });
+}
+`
+  );
+  if (!run) return;
+  assert.deepEqual(run.mutant('if (_members.length < 2) ', ''), [
+    'a keyed reorder keeps parts and follows the tree',
+    'a root hears of each new order once',
+    'one frame moves parts and changes what they watch',
+    'a callback inside a build reaches the parts after the frame',
+  ]);
+  assert.deepEqual(run.mutant('    protoFinishFrame();\n', ''), [
+    'one frame moves parts and changes what they watch',
+  ]);
+  assert.deepEqual(run.mutant('_shown[key] == 1', '_shown[key] != null'), [
+    'a root names each controlled part while exactly one shows',
+  ]);
+  // Without the wait, an action in a build finds the tree half built.
+  const now = files['item.dart'].replace(/(_sync\(\) \{\s+return _actions\.)runWithParts/, '$1run');
+  assert.notEqual(now, files['item.dart']);
+  assert.deepEqual(run.failing({ 'item.dart': now }), [
+    'one frame moves parts and changes what they watch',
+    'observers of one input keep their order when only the first needs parts',
+    'a call from a watched input repaints the root the part is in now',
+  ]);
+  assert.deepEqual(run.mutant('role(parts).leave(part);', '{}'), [
+    'a root hears of each new order once',
+    'one frame moves parts and changes what they watch',
+    'a root names each controlled part while exactly one shows',
+    'a part that left refuses calls',
+  ]);
+});
+
+const AUTHORING = `import { asAccessible, asFocusable, createAnatomyFamily, createContextKey, definePrototype } from '@proto.ui/core/authoring';`;
+const family = (roles, name = 'fam') =>
+  `export const FAM = createAnatomyFamily('${name}', { roles: ${roles} });`;
+const ITEM = "{ root: {}, item: { states: { open: 'boolean' }, actions: { mark: ['number'] } } }";
+const part = (body, declarations = family(ITEM)) => `${AUTHORING}
+${declarations}
+export const Probe = definePrototype({ name: 'probe', setup(def) { ${body}
+  return (view) => view.el('div', {}, [view.slot()]);
+} });`;
+const claim = (role, name = 'FAM') => `def.anatomy.claim(${name}, { role: '${role}' });`;
+
+test('Flutter stops at anatomy that it cannot print, at its source', () => {
+  const relation = `asAccessible().relation('controls', {
+    target: { kind: 'part', family: FAM, role: 'item', key: 'a' } });`;
+  const role = (states) => [
+    part(
+      `${claim('root')} const on = def.state.define('on', { initialize: () => false });
+        def.expose.action('go', def.action('go', (run) => {
+        run.set(on, run.anatomy.order.partsOf(FAM, 'item').at(0).get('other')); }));`,
+      family(`{ root: {}, item: { states: { other: 'boolean', ${states} } } }`)
+    ),
+  ];
+  for (const [source, message, at] of [
+    [part(relation), /claims none here/, 'asAccessible()'],
+    [...role("__other: 'string'"), /Duplicate role member/, '__other'],
+    [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
+    [
+      part(
+        `${claim('root')} ${claim('root', 'OTHER')} const a = asAccessible();
+        a.part(FAM, { key: 'a' }); a.part(OTHER, { key: 'b' });`,
+        `${family(ITEM)} export const OTHER = createAnatomyFamily('other', { roles: ${ITEM} });`
+      ),
+      /one identifier/,
+      'asAccessible()',
+    ],
+    [
+      part(`${claim('item')} def.expose.state('open', def.state.define('open', { initialize: () => false }));
+        def.expose.action('mark', def.action('mark', (_run, _by: number) => {}));
+        def.lifecycle.onUnmounted(def.action('leave', (run) => {
+          run.anatomy.order.partsOf(FAM, 'item').at(0).call('mark', 1); }));`),
+      /cannot call another part from onUnmounted/,
+      '(run) =>',
+    ],
+    [
+      part(
+        'def.context.provide(A, () => ({ on: true })); def.context.provide(B, () => ({ on: true }));',
+        ['A', 'B']
+          .map(
+            (key) => `export const ${key} = createContextKey<{ readonly on: boolean }>('${key}');`
+          )
+          .join('\n')
+      ),
+      /Two shared declarations carry this data type/,
+      "createContextKey<{ readonly on: boolean }>('A')",
+    ],
+  ]) {
+    const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+    assert.throws(
+      () => compile([['Probe', file, 'Probe']], { sources: { [file]: source } }),
+      (error) => {
+        assert.equal(error.name, 'ComponentIRDiagnostic', error.stack);
+        assert.match(error.message, message);
+        assert.equal(source.slice(error.source.start).startsWith(at), true, error.message);
+        return true;
+      }
+    );
+  }
+});
+
+test('names that Dart would hide still work across libraries in the SDK', (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+  const source = `${AUTHORING}
+${family("{ root: {}, '2nd-item': { states: { off: 'boolean' }, actions: { mark: ['number'] } } }", '3d-tabs')}
+export const LEAF_FAMILY = createAnatomyFamily('leaf-of-a-family', { roles: { root: {}, leaf: { states: { shared: 'string' } } } });
+export const _3D = createContextKey<{ readonly on: boolean }>('d');
+export const Probe = definePrototype({ name: 'probe', setup(def) {
+  ${claim('root')} ${claim('leaf', 'LEAF_FAMILY')}
+  def.context.provide(_3D, () => ({ on: true }));
+  const a = asAccessible();
+  for (const [key, mode] of [['a', 'append'], ['b', 'replace']] as const)
+    a.relation('controls', { mode, target: { kind: 'part', family: FAM, role: '2nd-item', key } });
+  def.expose.state('shared', def.state.define('shared', { initialize: () => '' }));
+  const on = def.state.define<{ readonly on: boolean }>('on', { initialize: () => ({ on: true }) });
+  def.expose.state('on', on);
+  // A field, a focus method and a type name are members too, and none may hide a name of the library.
+  const tagged = def.state.define<{ readonly shared: string; readonly by: { readonly on: boolean } }>(
+    'tagged', { initialize: () => ({ shared: '', by: { on: true } }) });
+  def.expose.state('tagged', tagged);
+  def.expose.method('shared_2', asFocusable().focusSelf);
+  def.expose.state('Type', def.state.define('named', { initialize: () => '' }));
+  def.expose.action('go', def.action('go', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').where('off', false).at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const Listener = definePrototype({ name: 'listener', setup(def) {
+  ${claim('root')}
+  const seen = def.expose.event<number>('seen');
+  const wait = def.state.define<number>('wait', { initialize: () => 300 });
+  def.anatomy.subscribeParts(FAM, '2nd-item', (run, items) => run.emit(seen, items.length));
+  const shown = def.state.define<boolean>('shown', { initialize: () => true });
+  def.expose.state('shown', shown);
+  def.view.presence({ present: shown, mode: 'immediate', duration: wait });
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+// A part call is the only effect of these.
+export const PressCaller = definePrototype({ name: 'press-caller', setup(def) {
+  ${claim('root')}
+  def.event.on('press.commit', def.action('press', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const CreatedCaller = definePrototype({ name: 'created-caller', setup(def) {
+  ${claim('root')}
+  def.lifecycle.onCreated(def.action('created', (run) => {
+    run.anatomy.order.partsOf(FAM, '2nd-item').at(0).call('mark', 1); }));
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const PartsCaller = definePrototype({ name: 'parts-caller', setup(def) {
+  ${claim('root')}
+  def.anatomy.subscribeParts(FAM, '2nd-item', (_run, items) => {
+    if (items.length > 0) items.at(0).call('mark', items.length); });
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def) {
+  ${claim('root')} ${claim('root', 'LEAF_FAMILY')}
+  return (view) => view.el('div', {}, [view.slot()]);
+} });`;
+  const parts = [
+    ['Probe', file, 'Probe'],
+    ['ProbeWithALongerName', file, 'ProbeWithALongerName'],
+    ...['Listener', 'PressCaller', 'CreatedCaller', 'PartsCaller'].map((name) => [
+      name,
+      file,
+      name,
+    ]),
+  ];
+  const files = compile(parts, { sources: { [file]: source } });
+  assert.match(files['probe.dart'], /shared_\d\.n3dTabs/i);
+  // A relation that replaces drops the one before it.
+  assert.deepEqual(files['probe.dart'].match(/controlled\('.'\)/g), ["controlled('b')"]);
+  project(t, 'names', files, 'void main() => testWidgets("loads", (_) async {});');
+});

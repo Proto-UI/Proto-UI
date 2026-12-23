@@ -1,0 +1,199 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class ProbeData2 {
+  const ProbeData2();
+
+  @override
+  bool operator ==(Object other) => other is ProbeData2;
+
+  @override
+  int get hashCode => Object.hashAll([ProbeData2]);
+}
+
+abstract interface class _FocusEvaluationRootPart {
+  void focusSelf({bool preventScroll});
+}
+
+final class _FocusEvaluationParts {
+  final root = ProtoParts<_FocusEvaluationRootPart>();
+}
+
+class Probe extends StatefulWidget {
+  const Probe({super.key});
+
+  @override
+  State<Probe> createState() => ProbeState();
+}
+
+class ProbeState extends State<Probe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  bool _viewRetiring = false;
+  late final ProbeHandle handle = ProbeHandle._(this);
+  final FocusNode _focusNode = FocusNode();
+  final _focusEvaluation = _FocusEvaluationParts();
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+    _focusEvaluation.root.join(context, handle);
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      FocusManager.instance.removeListener(_syncFocus);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _focusNode.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _actions.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  String _reason(double value) {
+    return 'keyboard';
+  }
+
+  ProbeData2 _objectValue(String value_0) {
+    return ProbeData2();
+  }
+
+  _FocusEvaluationRootPart _focusValue(
+    _FocusEvaluationRootPart value_0,
+    ProbeData2 value_1,
+  ) {
+    return value_0;
+  }
+
+  ProtoActionDispatch<double> _exercise() {
+    return _actions.runWithParts<double>(() {
+      final operand = _focusValue(
+        _focusEvaluation.root.ordered.first,
+        _objectValue(_reason(protoNow())),
+      );
+      final operand_2 = protoNow();
+      _actions.effect(() {
+        operand.focusSelf();
+      });
+      return operand_2;
+    });
+  }
+
+  ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
+    return _actions.run<void>(() {
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPartScope(
+      parts: _focusEvaluation,
+      child: Focus(focusNode: _focusNode, child: const SizedBox.shrink()),
+    );
+  }
+}
+
+class ProbeHandle implements _FocusEvaluationRootPart {
+  ProbeHandle._(this._state);
+
+  final ProbeState _state;
+
+  ProtoActionDispatch<double> exercise() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._exercise();
+  }
+
+  @override
+  void focusSelf({bool preventScroll = false}) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    _state._focusNode.requestFocus();
+    _state._syncFocus();
+  }
+}
