@@ -503,9 +503,9 @@ export function defineAsHook<T>(declaration: {
       for (const mod of discoveredModules) probingModules.add(mod);
       return probeStub as T;
     }
-    if (installation) {
+    const ctx = tryGetActiveAsHookContext();
+    if (installation && (!ctx || bridgedOwners.get(ctx.def)?.owner !== installation)) {
       const owner = installation;
-      const ctx = tryGetActiveAsHookContext();
       if (owner.hooks.has(install)) {
         ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
         return owner.hooks.get(install) as T;
@@ -525,7 +525,6 @@ export function defineAsHook<T>(declaration: {
         owner.active.delete(install);
       }
     }
-    const ctx = tryGetActiveAsHookContext();
     if (!ctx) throw new Error(`[Authoring] ${declaration.name} requires setup`);
     ctx.rt.ensureSetup(`asHook(${declaration.name})`);
     const reg = ctx.rt.register(declaration.name, { privileged: false, mode: 'once' });
@@ -601,7 +600,12 @@ export function defineAsHook<T>(declaration: {
       const projected = declaration.projectHandle?.(captured, hookResult);
       const merged = (
         projected && typeof projected === 'object'
-          ? Object.assign(Object.create(null), captured, projected)
+          ? declaration.projectHandle &&
+            declaration.projectHandle.length <= 1 &&
+            hookResult &&
+            typeof hookResult === 'object'
+            ? Object.assign(Object.create(null), captured, hookResult, projected)
+            : Object.assign(Object.create(null), captured, projected)
           : hookResult && typeof hookResult === 'object'
             ? Object.assign(Object.create(null), captured, hookResult)
             : captured
@@ -615,7 +619,7 @@ export function defineAsHook<T>(declaration: {
         result: captured,
         handle: merged,
       });
-      if (!bridge.lifecycleInstalled) {
+      if (!prevInstallation && !bridge.lifecycleInstalled) {
         bridge.lifecycleInstalled = true;
         bridge.installLifecycle();
       }
@@ -2329,7 +2333,27 @@ function createAuthoringOwner(
         commands.set(resetValue, (next?: unknown) => {
           if (!handle) return false;
           if (next !== undefined && typeof next !== 'string') return false;
-          return handle.resetValue(next);
+          const accepted = handle.resetValue(next);
+          if (options.onEdit && alive) {
+            const snap = handle.snapshot();
+            if (snap)
+              observeDelivery(
+                submit(
+                  options.onEdit,
+                  Object.freeze({
+                    type: 'reset' as const,
+                    value: snap.value,
+                    composing: snap.composing,
+                    data: Object.freeze({ kind: 'none' as const }),
+                    inputType: Object.freeze({ kind: 'none' as const }),
+                    selection: snap.selection
+                      ? Object.freeze({ kind: 'some' as const, value: Object.freeze({ ...snap.selection }) })
+                      : Object.freeze({ kind: 'none' as const }),
+                  })
+                )
+              );
+          }
+          return accepted;
         });
         if (!handle) return Object.freeze({ resetValue });
         nativeControlHosted = true;

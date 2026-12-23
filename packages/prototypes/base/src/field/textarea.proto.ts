@@ -1,5 +1,5 @@
 import { defineAsHook, definePrototype } from '@proto.ui/core';
-import { asTextareaRoot, setupTextareaRoot } from '../textarea/root.proto';
+import { asTextareaRoot, setupTextareaRoot } from './textarea-legacy.proto';
 import type {
   TextareaRootProps,
   TextareaRootExposes,

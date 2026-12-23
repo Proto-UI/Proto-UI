@@ -178,6 +178,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base TabsIndicator and asTabsIndicator used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
         },
+        './input/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base InputRoot and asInputRoot used by closed-world compiler consumers; the component family is documented at ./input.',
+        },
+        './textarea/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base TextareaRoot and asTextareaRoot used by closed-world compiler consumers; the component family is documented at ./textarea.',
+        },
         './fieldset/root/proto': {
           kind: 'non-component',
           reason:

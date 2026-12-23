@@ -125,6 +125,8 @@ const webTargets = {
       ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
+        'base/input/root',
+        'base/textarea/root',
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -140,7 +142,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 132;
+const partCount = 134;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

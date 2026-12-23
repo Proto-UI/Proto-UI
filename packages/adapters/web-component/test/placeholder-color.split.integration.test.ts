@@ -3,7 +3,7 @@ import { definePrototype, tw } from '@proto.ui/core';
 import {
   asTextareaRoot,
   type TextareaRootProps,
-} from '../../../prototypes/base/src/textarea/root.proto';
+} from '../../../prototypes/base/src/textarea';
 import { renderProtoShadowSplitStyleArtifact } from '../../../cli/src/services/proto-style-css';
 import { AdaptToWebComponent, setElementProps } from '../src';
 import {

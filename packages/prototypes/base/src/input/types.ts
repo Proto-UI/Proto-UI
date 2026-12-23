@@ -6,6 +6,7 @@ import type {
   FocusRequestOptions,
   State,
 } from '@proto.ui/core';
+import type { Option } from '@proto.ui/core/authoring';
 
 export interface InputRootProps {
   value?: string;
@@ -28,15 +29,15 @@ export interface InputRootProps {
 export type InputValueChangeDetail = Readonly<{
   value: string;
   composing: boolean;
-  data: string | null;
-  inputType: string | null;
+  data: Option<string>;
+  inputType: Option<string>;
 }>;
 
 export type InputChangeDetail = Readonly<{ value: string }>;
 
 export type InputCompositionDetail = Readonly<{
   value: string;
-  data: string | null;
+  data: Option<string>;
 }>;
 
 export type InputRootExposes = {
