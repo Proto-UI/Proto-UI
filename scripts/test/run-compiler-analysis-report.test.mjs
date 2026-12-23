@@ -1357,6 +1357,265 @@ test('non-Linux .js/.ts entry format follows package.json type and native syntax
   }
 });
 
+test('non-Linux typeless entry format matches native Node syntax detection differential', async (t) => {
+  const templates = [
+    {
+      name: 'top-level-await',
+      body:
+        'const v = await Promise.resolve(42);\n' +
+        "const { writeFileSync } = await import('node:fs');\n" +
+        "const test = (await import('node:test')).default;\n" +
+        "test('tla entry', (t) => { writeFileSync(process.env.ENTRY_MARK, 'tla:' + v); t.assert.equal(v, 42); });\n",
+    },
+    {
+      name: 'string-literal-import-meta',
+      body:
+        'const s = "import.meta";\n' +
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        'module.exports = { s };\n' +
+        "test('str meta entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'str-meta:' + s.length); t.assert.ok(s.length > 0); });\n",
+    },
+    {
+      name: 'dynamic-import-only-cjs',
+      body:
+        "const test = require('node:test');\n" +
+        "const fs = require('node:fs');\n" +
+        "test('dyn import cjs entry', async (t) => {\n" +
+        "  const m = await import('node:fs');\n" +
+        "  const ok = typeof m.readFileSync === 'function';\n" +
+        "  fs.writeFileSync(process.env.ENTRY_MARK, ok ? 'dyn-cjs-ok' : 'bad');\n" +
+        '  t.assert.equal(ok, true);\n' +
+        '});\n',
+    },
+    {
+      name: 'explicit-export-esm',
+      body:
+        "import test from 'node:test';\n" +
+        "import fs from 'node:fs';\n" +
+        'export const v = 5;\n' +
+        "test('esm export entry', (t) => { fs.writeFileSync(process.env.ENTRY_MARK, 'esm:' + v); t.assert.equal(v, 5); });\n",
+    },
+  ];
+
+  for (const scope of [
+    { name: 'no-package-json', pkgJson: null },
+    { name: 'typeless-package-json', pkgJson: '{"name":"typeless-fixture"}' },
+  ]) {
+    for (const ext of ['.js', '.ts']) {
+      for (const template of templates) {
+        await t.test(scope.name + ' ' + ext + ' ' + template.name, async (t) => {
+          const base = makeTempDir(t);
+          const fakeRoot = path.join(base, 'repo');
+          const testDir = path.join(fakeRoot, 'packages/compiler/test');
+          mkdirSync(testDir, { recursive: true });
+          if (scope.pkgJson !== null)
+            writeFileSync(path.join(fakeRoot, 'package.json'), scope.pkgJson + '\n');
+
+          const rel = 'packages/compiler/test/entry-under-test' + ext;
+          writeFileSync(path.join(fakeRoot, rel), template.body);
+
+          const nativeMarker = path.join(base, 'native-marker.txt');
+          const nativeRun = spawnSync(
+            process.execPath,
+            ['--test', '--test-concurrency=2', path.join(fakeRoot, rel)],
+            {
+              cwd: fakeRoot,
+              env: { ...compilerTestChildEnv(), ENTRY_MARK: nativeMarker },
+              encoding: 'utf8',
+            }
+          );
+          const nativeResult = {
+            passed: nativeRun.status === 0,
+            marker: existsSync(nativeMarker) ? readFileSync(nativeMarker, 'utf8') : null,
+          };
+
+          const entryMarker = path.join(base, 'runner-marker.txt');
+          const outDir = path.join(base, 'report-out');
+          const run = await runCompilerAnalysisReport({
+            root: fakeRoot,
+            only: [rel],
+            outputDir: outDir,
+            platform: 'darwin',
+            env: { ...compilerTestChildEnv(), ENTRY_MARK: entryMarker },
+            log: () => {},
+          });
+          const runnerResult = {
+            passed: run.exitCode === 0,
+            marker: existsSync(entryMarker) ? readFileSync(entryMarker, 'utf8') : null,
+          };
+
+          assert.deepEqual(
+            runnerResult,
+            nativeResult,
+            'runner result must match native Node result for ' + template.name + ext
+          );
+          assertIsoPair(run.report.results[0]);
+        });
+      }
+    }
+  }
+});
+
+test('non-Linux CJS preserves native require.cache, require.resolve.paths and dual-package condition', async (t) => {
+  const variants = [
+    { name: 'cjs entry .cjs', entryRel: 'packages/compiler/test/contract.cjs', fromEsm: false },
+    {
+      name: 'cjs entry .js in type commonjs',
+      entryRel: 'packages/compiler/test/contract.js',
+      fromEsm: false,
+    },
+    {
+      name: 'cjs module imported from ESM entry',
+      entryRel: 'packages/compiler/test/esm-entry.mjs',
+      fromEsm: true,
+    },
+  ];
+
+  for (const variant of variants) {
+    await t.test(variant.name, async (t) => {
+      const base = makeTempDir(t);
+      const fakeRoot = path.join(base, 'repo');
+      const testDir = path.join(fakeRoot, 'packages/compiler/test');
+      const pkgDir = path.join(fakeRoot, 'node_modules/dual-pkg');
+      mkdirSync(testDir, { recursive: true });
+      mkdirSync(pkgDir, { recursive: true });
+      writeFileSync(path.join(fakeRoot, 'package.json'), '{"type":"commonjs"}\n');
+      writeFileSync(
+        path.join(pkgDir, 'package.json'),
+        JSON.stringify({
+          name: 'dual-pkg',
+          exports: { require: './cjs.cjs', import: './esm.mjs' },
+        }) + '\n'
+      );
+      writeFileSync(
+        path.join(pkgDir, 'cjs.cjs'),
+        'module.exports = { kind: "CJS_REQUIRE_COND" };\n'
+      );
+      writeFileSync(
+        path.join(pkgDir, 'esm.mjs'),
+        'export const kind = "ESM_IMPORT_COND"; export default { kind: "ESM_IMPORT_COND" };\n'
+      );
+      writeFileSync(path.join(testDir, 'inner.cjs'), 'module.exports = { n: 6 };\n');
+      writeFileSync(
+        path.join(testDir, 'sibling.cjs'),
+        "const { n } = require('./inner.cjs');\nmodule.exports = { doubled: n * 2 };\n"
+      );
+
+      const cjsLibSource = [
+        "const fs = require('node:fs');",
+        "const Module = require('node:module');",
+        "const path = require('node:path');",
+        "const dual = require('dual-pkg');",
+        "const sibling = require('./sibling.cjs');",
+        'function runChecks(outFile) {',
+        "  const resolved = require.resolve('dual-pkg');",
+        "  const paths = require.resolve.paths('dual-pkg');",
+        '  const summary = {',
+        '    dualKind: dual.kind,',
+        '    resolvedName: path.basename(resolved),',
+        '    pathsIsArray: Array.isArray(paths),',
+        '    pathsNonEmpty: Array.isArray(paths) && paths.length > 0,',
+        '    pathsHasLocalNodeModules: Array.isArray(paths) && paths.includes(' +
+          JSON.stringify(path.join(fakeRoot, 'node_modules')) +
+          '),',
+        "    cacheIsObject: require.cache !== null && typeof require.cache === 'object',",
+        '    cacheMatchesModuleCache: require.cache === Module._cache,',
+        '    siblingValue: sibling.doubled,',
+        '  };',
+        '  fs.writeFileSync(outFile, JSON.stringify(summary));',
+        '  return summary;',
+        '}',
+        'module.exports = { runChecks };',
+        '',
+      ].join('\n');
+      writeFileSync(path.join(testDir, 'cjs-lib.cjs'), cjsLibSource);
+
+      let runnerRel;
+      if (!variant.fromEsm) {
+        runnerRel = variant.entryRel;
+        writeFileSync(
+          path.join(fakeRoot, runnerRel),
+          [
+            "const test = require('node:test');",
+            "const { runChecks } = require('./cjs-lib.cjs');",
+            "test('native cjs contract entry', (t) => {",
+            '  const summary = runChecks(process.env.RESULT_JSON);',
+            "  t.assert.equal(summary.dualKind, 'CJS_REQUIRE_COND');",
+            '  t.assert.equal(summary.siblingValue, 12);',
+            '});',
+            '',
+          ].join('\n')
+        );
+      } else {
+        runnerRel = variant.entryRel;
+        writeFileSync(
+          path.join(fakeRoot, runnerRel),
+          [
+            "import test from 'node:test';",
+            "import cjsLib from './cjs-lib.cjs';",
+            "test('native cjs contract from esm', (t) => {",
+            '  const summary = cjsLib.runChecks(process.env.RESULT_JSON);',
+            "  t.assert.equal(summary.dualKind, 'CJS_REQUIRE_COND');",
+            '  t.assert.equal(summary.siblingValue, 12);',
+            '});',
+            '',
+          ].join('\n')
+        );
+      }
+
+      const nativeJson = path.join(base, 'native-result.json');
+      const nativeRun = spawnSync(
+        process.execPath,
+        ['--test', '--test-concurrency=2', path.join(fakeRoot, runnerRel)],
+        {
+          cwd: fakeRoot,
+          env: { ...compilerTestChildEnv(), RESULT_JSON: nativeJson },
+          encoding: 'utf8',
+        }
+      );
+      assert.equal(
+        nativeRun.status,
+        0,
+        'native baseline must pass: ' + nativeRun.stdout + nativeRun.stderr
+      );
+      const nativeSummary = readFileSync(nativeJson, 'utf8');
+      assert.deepEqual(JSON.parse(nativeSummary), {
+        dualKind: 'CJS_REQUIRE_COND',
+        resolvedName: 'cjs.cjs',
+        pathsIsArray: true,
+        pathsNonEmpty: true,
+        pathsHasLocalNodeModules: true,
+        cacheIsObject: true,
+        cacheMatchesModuleCache: true,
+        siblingValue: 12,
+      });
+
+      const runnerJson = path.join(base, 'runner-result.json');
+      const outDir = path.join(base, 'report-out');
+      const run = await runCompilerAnalysisReport({
+        root: fakeRoot,
+        only: [runnerRel],
+        outputDir: outDir,
+        platform: 'darwin',
+        env: { ...compilerTestChildEnv(), RESULT_JSON: runnerJson },
+        log: () => {},
+      });
+
+      assert.equal(run.exitCode, 0, 'non-Linux runner must pass CJS contract');
+      assert.equal(
+        existsSync(runnerJson) ? readFileSync(runnerJson, 'utf8') : null,
+        nativeSummary,
+        'CJS API/condition summary must match native byte-for-byte'
+      );
+      const record = run.report.results[0];
+      assert.equal(record.status, 'passed');
+      assertIsoPair(record);
+      assert.match(readFileSync(path.join(outDir, record.stdoutPath), 'utf8'), /\bpass 1\b/);
+    });
+  }
+});
+
 test(
   'fstatSync failure on nextDirFd closes the directory descriptor without leaking',
   { skip: process.platform !== 'linux' ? 'Linux /proc/self/fd descriptor check' : false },

@@ -16,7 +16,7 @@
 //   verified. On Linux the child receives `/proc/<runner-pid>/fd/<fd>` (kept open
 //   until child close); on non-Linux the verified descriptor is inherited as child
 //   fd 3 and a pre-launch in-root module snapshot as unlinked read-only fd 4, with
-//   a preloaded ESM hook serving the entry from fd 3 and the relative import graph
+//   a preloaded sync hook serving the entry from fd 3 and the relative import graph
 //   from snapshot bytes (--test-isolation=none) instead of reopening paths.
 //   Replacing the directory entry, an ancestor, or a relative helper directory
 //   with a symlink after validation/snapshot cannot redirect code execution.
@@ -81,6 +81,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -110,7 +111,7 @@ export function compilerTestChildEnv(env = process.env) {
 
 // Non-Linux descriptor transport: the child inherits the verified open entry file
 // as fd 3 and an unlinked read-only pre-launch module snapshot as fd 4. A data:
-// URL preload registers ESM hooks that serve the entry from fd 3 and all relative
+// URL preload registers sync hooks that serve the entry from fd 3 and all relative
 // imports (and in-root file URLs) of bound modules from snapshot bytes via
 // positional pread. /dev/fd/<n> is avoided (on macOS it symlinks to a mutable
 // path), and relative imports never fall back to path-based nextResolve/nextLoad.
@@ -129,17 +130,26 @@ const KIND_JSON = 2;
 const KIND_TS_MODULE = 3;
 const KIND_TS_COMMONJS = 4;
 
-const BOUND_HOOKS_SOURCE = `
+const { containsModuleSyntax } = process.binding('contextify');
+
+// Single preload module running synchronously on the immediate child's main
+// thread. registerHooks (sync hooks, not module.register worker hooks) keeps CJS
+// on Node's native CJS loader contract (require.cache, require.resolve.paths,
+// native require conditions) while sourcing bound code from fds 3 and 4.
+const BOUND_PRELOAD_SOURCE = `
 import fs from 'node:fs';
 import path from 'node:path';
-import { stripTypeScriptTypes } from 'node:module';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-let cfg = null;
-
-export function initialize(data) {
-  cfg = data;
-}
+const cfg = {
+  entryUrl: process.env.${BOUND_URL_ENV},
+  entryFd: Number(process.env.${BOUND_FD_ENV}),
+  snapshotFd: ${NON_LINUX_SNAPSHOT_FD},
+  entryKind: Number(process.env.${BOUND_KIND_ENV}),
+  root: process.env.${BOUND_ROOT_ENV},
+};
+const callerOptions = process.env.${BOUND_CALLER_OPTIONS_ENV} || '';
 
 function preadExact(fd, position, length) {
   const out = Buffer.allocUnsafe(length);
@@ -205,8 +215,26 @@ function canonicalUrl(relKey) {
   return pathToFileURL(path.join(cfg.root, ...relKey.split('/'))).href;
 }
 
-export async function resolve(specifier, context, nextResolve) {
+// ESM requires exact paths; only CJS require() gets native CJS candidate suffixes
+// looked up inside the snapshot map (never on the filesystem).
+function resolveSnapshotKey(relKey, isRequire) {
+  const map = getIndex();
+  if (map.has(relKey)) return relKey;
+  if (!isRequire) return null;
+  const candidates = [
+    relKey + '.js', relKey + '.cjs', relKey + '.json',
+    relKey + '/index.js', relKey + '/index.cjs', relKey + '/index.json',
+  ];
+  for (const candidate of candidates) {
+    if (map.has(candidate)) return candidate;
+  }
+  return null;
+}
+
+function resolve(specifier, context, nextResolve) {
   const spec = typeof specifier === 'string' ? specifier : String(specifier);
+  const isRequire =
+    Array.isArray(context.conditions) && context.conditions.includes('require');
   const parentRel = fileUrlRelKey(context.parentURL);
   const parentIsBound =
     context.parentURL === cfg.entryUrl ||
@@ -219,8 +247,6 @@ export async function resolve(specifier, context, nextResolve) {
   let mustBind = false;
 
   if (isRelative && parentIsBound) {
-    // WHATWG URL resolution is pure lexical URL math (no filesystem or realpath);
-    // preserve ?query/#hash so cache-busting imports keep distinct identities.
     const resolved = new URL(spec, context.parentURL);
     relKey = insideRelKey(fileURLToPath(resolved));
     suffix = resolved.search + resolved.hash;
@@ -239,18 +265,18 @@ export async function resolve(specifier, context, nextResolve) {
     if (relKey === null) {
       throw new Error('Bound relative import escapes repository root: ' + spec);
     }
-    // Exact path match only (like native ESM): no extension or index guessing.
-    if (!getIndex().has(relKey)) {
+    const found = resolveSnapshotKey(relKey, isRequire);
+    if (found === null) {
       const err = new Error('Bound module missing from pre-launch snapshot: ' + spec);
       err.code = 'ERR_MODULE_NOT_FOUND';
       throw err;
     }
-    return { url: canonicalUrl(relKey) + suffix, shortCircuit: true };
+    return { url: canonicalUrl(found) + suffix, shortCircuit: true };
   }
   return nextResolve(spec, context);
 }
 
-export async function load(url, context, nextLoad) {
+function load(url, context, nextLoad) {
   if (url === cfg.entryUrl) {
     const size = fs.fstatSync(cfg.entryFd).size;
     return moduleResult(preadExact(cfg.entryFd, 0, size), cfg.entryKind);
@@ -264,43 +290,27 @@ export async function load(url, context, nextLoad) {
   }
   return nextLoad(url, context);
 }
+
+registerHooks({ resolve, load });
+
+// Immediate child keeps its already-parsed startup flags, but nested node
+// processes spawned by tests must see only the caller's original environment.
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith('PUI_COMPILER_REPORT_BOUND_')) delete process.env[key];
+}
+if (callerOptions) process.env.NODE_OPTIONS = callerOptions; else delete process.env.NODE_OPTIONS;
 `;
-const toDataModuleUrl = (source) =>
-  `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
-// Preload runs in the immediate child main thread, hands config to hooks via
-// register data, then removes our --import, --test-isolation and BOUND_* env vars
-// from process.env before any test code runs. The immediate child keeps its
-// already-parsed startup options, while nested node processes spawned by tests
-// inherit only the caller's original environment and never touch fds 3/4.
-const BOUND_PRELOAD_URL = toDataModuleUrl(
-  [
-    "import { register } from 'node:module';",
-    'const cfg = {',
-    '  entryUrl: process.env.' + BOUND_URL_ENV + ',',
-    '  entryFd: Number(process.env.' + BOUND_FD_ENV + '),',
-    '  snapshotFd: ' + NON_LINUX_SNAPSHOT_FD + ',',
-    '  entryKind: Number(process.env.' + BOUND_KIND_ENV + '),',
-    '  root: process.env.' + BOUND_ROOT_ENV + ',',
-    '};',
-    'const callerOptions = process.env.' + BOUND_CALLER_OPTIONS_ENV + ' || ' + "'';",
-    'register(' + JSON.stringify(toDataModuleUrl(BOUND_HOOKS_SOURCE)) + ', { data: cfg });',
-    'for (const key of Object.keys(process.env)) {',
-    "  if (key.startsWith('PUI_COMPILER_REPORT_BOUND_')) delete process.env[key];",
-    '}',
-    'if (callerOptions) process.env.NODE_OPTIONS = callerOptions; else delete process.env.NODE_OPTIONS;',
-  ].join('\n')
-);
+
+const BOUND_PRELOAD_URL =
+  'data:text/javascript;base64,' + Buffer.from(BOUND_PRELOAD_SOURCE, 'utf8').toString('base64');
 
 let boundSnapshotCounter = 0;
 
-function hasModuleSyntax(text) {
-  return /(?:^|\n)\s*(?:import\s*(?:[\w*{]|['"])|export\b)|\bimport\.meta\b/.test(text);
-}
-
 // Shared by snapshot modules and non-Linux entries so both follow native Node's
-// package scope ("type" from nearest package.json, syntax detection only when
-// no package.json in scope declares type).
-function moduleKindFor(key, data, packageTypeForDir) {
+// package scope ("type" from nearest package.json) and native syntax detection
+// (contextify.containsModuleSyntax, V8-backed, never text regexes). Typeless .ts
+// strips types before detection just like Node's getFileProtocolModuleFormat.
+function moduleKindFor(key, data, packageTypeForDir, rootAbs) {
   const ext = path.posix.extname(key);
   const dir = path.posix.dirname(key);
   if (ext === '.mjs') return KIND_MODULE;
@@ -308,18 +318,24 @@ function moduleKindFor(key, data, packageTypeForDir) {
   if (ext === '.json') return KIND_JSON;
   if (ext === '.mts') return KIND_TS_MODULE;
   if (ext === '.cts') return KIND_TS_COMMONJS;
-  if (ext === '.js' || ext === '.ts') {
-    const pkgType = packageTypeForDir(dir);
-    const isModule =
-      pkgType !== null ? pkgType === 'module' : hasModuleSyntax(data.toString('utf8'));
+  const pkgType = packageTypeForDir(dir);
+  if (pkgType !== null) {
+    const isModule = pkgType === 'module';
     if (ext === '.ts') return isModule ? KIND_TS_MODULE : KIND_TS_COMMONJS;
     return isModule ? KIND_MODULE : KIND_COMMONJS;
   }
-  const pkgType = packageTypeForDir(dir);
-  if (pkgType === 'module') return KIND_MODULE;
-  if (pkgType === 'commonjs') return KIND_COMMONJS;
-  return hasModuleSyntax(data.toString('utf8')) ? KIND_MODULE : KIND_COMMONJS;
+  const absPath = path.join(rootAbs, ...key.split('/'));
+  const url = pathToFileURL(absPath);
+  let text = data.toString('utf8');
+  if (ext === '.ts') {
+    text = stripTypeScriptTypes(text, { mode: 'strip' });
+    const isModule = containsModuleSyntax(text, absPath, url);
+    return isModule ? KIND_TS_MODULE : KIND_TS_COMMONJS;
+  }
+  const isModule = containsModuleSyntax(text, absPath, url);
+  return isModule ? KIND_MODULE : KIND_COMMONJS;
 }
+
 /**
  * Build an unlinked, read-only snapshot descriptor containing every non-symlink
  * regular file inside rootAbs (excluding node_modules and .git), captured before
@@ -413,7 +429,7 @@ function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
     image.writeUInt32LE(dataOffset, tablePos + 4 + keyLen);
     image.writeUInt32LE(data.length, tablePos + 8 + keyLen);
     image.writeUInt32LE(
-      moduleKindFor(collected[i].key, data, packageTypeForDir),
+      moduleKindFor(collected[i].key, data, packageTypeForDir, rootAbs),
       tablePos + 12 + keyLen
     );
     data.copy(image, dataOffset);
@@ -458,7 +474,7 @@ O_NOFOLLOW and verified to be a regular file whose identity did not change. On
 Linux the child receives /proc/<runner-pid>/fd/<fd> (held open until child close)
 rather than the swappable directory entry. On other platforms the verified
 descriptor is inherited as fd 3 and a pre-launch in-root module snapshot as
-unlinked read-only fd 4; a preloaded ESM hook loads the entry from fd 3 and serves
+unlinked read-only fd 4; a preloaded sync hook loads the entry from fd 3 and serves
 its relative import graph from snapshot bytes (--test-isolation=none) without
 reopening directory entries. Relative imports outside root or absent from the
 pre-launch snapshot fail closed; bare package specifiers still use Node's package
@@ -1017,7 +1033,8 @@ export async function runCompilerAnalysisReport({
         const entryKind = moduleKindFor(
           record.file,
           entryBytes.subarray(0, entryRead),
-          boundSnapshot.packageTypeForDir
+          boundSnapshot.packageTypeForDir,
+          rootAbs
         );
         options.env = {
           ...childEnv,
