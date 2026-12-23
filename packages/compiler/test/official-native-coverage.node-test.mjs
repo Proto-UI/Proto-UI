@@ -82,6 +82,7 @@ const targets = {
       'base/fieldset/description',
       'base/fieldset/legend',
       'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/tabs/trigger`),
     ],
   },
 };
