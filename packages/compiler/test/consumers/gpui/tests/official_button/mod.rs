@@ -204,6 +204,19 @@ fn it_forgets_a_press_that_a_drag_or_its_window_or_disabling_took(cx: &mut TestA
     t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
     assert_eq!(t.clicks.get(), 0);
 
+    // The release never reaches the inactive window, so the next press is one elsewhere.
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, none);
+    t.ui.deactivate_window();
+    t.ui.update(|window, _| window.activate_window());
+    t.ui.run_until_parked();
+    t.ui.simulate_mouse_down(outside, MouseButton::Left, none);
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    t.disable(true);
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, none);
+    t.disable(false);
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    assert_eq!(t.clicks.get(), 0, "a press begins and ends on an enabled button");
+
     t.ui.simulate_click(inside, none);
     assert_eq!(t.clicks.get(), 1, "the next press is whole");
 }
@@ -229,6 +242,28 @@ fn it_shows_focus_after_a_key_and_loses_it_with_its_window(cx: &mut TestAppConte
     });
     t.ui.run_until_parked();
     assert!(!t.state().0, "the closed window had the focus");
+    assert!(t.key("space"), "Space goes to what has the focus");
+}
+
+#[gpui::test]
+fn it_reports_no_focus_while_it_is_hidden(cx: &mut TestAppContext) {
+    let mut t = Harness::new(cx);
+    t.ui.simulate_click(point(px(20.), px(20.)), Modifiers::default());
+    let app = t.app.clone();
+    let mut show = |t: &mut Harness, button| {
+        app.update(&mut t.ui, |app, cx| {
+            app.button = button;
+            cx.notify();
+        });
+        t.ui.run_until_parked();
+    };
+    show(&mut t, None);
+    t.key("a");
+    let other = t.other.clone();
+    t.ui.update(|window, app| window.focus(&other, app));
+    let button = t.button.clone();
+    show(&mut t, Some(button));
+    assert_eq!((t.state().0, t.state().1), (false, false));
     assert!(t.key("space"), "Space goes to what has the focus");
 }
 

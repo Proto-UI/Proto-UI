@@ -149,7 +149,7 @@ The Rust GPUI receiver and probes independently validate tampered preference tra
 
 The same authored ownership fixture runs in Chromium on React, Vue 3, Vue 2 and Web Components. Vue deactivation clears `pressed` while its handle stays live. A same-turn custom-element move preserves the view. [Generated Web consumer traces](../../packages/compiler/test/ownership-hosts.node-test.mjs) · [Authoring and IR cases](../../packages/compiler/test/ownership.node-test.mjs)
 
-GPUI also executes committed observers, mounted-epoch cleanup and dynamic controlled publication in its pinned native SDK consumer; unsupported capability and event slices retain located diagnostics. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
+GPUI also runs committed observers, mounted-epoch cleanup and dynamic controlled publication in its native consumer. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
 
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
@@ -157,14 +157,14 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 ### Root bindings on the native hosts
 
-[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter and those that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
-| Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
-| Changing role | A known set of roles with an AccessKit counterpart that do not take their name from content. Any other set diagnoses. | Diagnoses |
+| Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group. | `button` |
+| Changing role | One of a known set, each with an AccessKit counterpart and none named by its content. Any other set diagnoses. | Diagnoses |
 | Live region, orientation | Politeness, atomicity and orientation reach the AccessKit node | Diagnoses |
-| Hidden from assistive technology | The node and everything below it, unless it has the focus | `ExcludeSemantics` around the part |
+| Hidden from assistive technology | The node and everything below it, unless it has the focus | `ExcludeSemantics` for `tree({ hidden })`. The `hidden` state diagnoses. |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
 | `asTrigger` | As on Flutter, also behind components that are no trigger. A trigger in the slot joins the outer one for pointer presses. | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
 | Focus | `asFocusable` makes the root a tab stop with its own focus handle, unless `tabIndex` is negative. While disabled it is not focusable and gives up the focus it has. | `asFocusable` makes a `Focus` node with the same `disabled` rule. |
@@ -177,15 +177,15 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 On GPUI, a prevented global key that goes to the root still runs the app's key bindings, then the root's own listeners and its press. It then stops, so the platform makes no text of it. A binding that handles the key takes the press too, as with any GPUI button.
 
-Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. The compiler cannot see that view. It does see its own components: a root that takes presses or keys, or composes a component that does, has to be focusable to prevent a key.
+Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. The compiler cannot see that view. It does see its own components: a root that takes presses or keys, or composes a component that can, has to be focusable to prevent a key. A focusable component with a slot counts too.
 
 Input on GPUI differs from the Web targets in these ways:
 
 - **Nested triggers.** A pointer press on a trigger that the caller puts in a slot reaches both, as on the Web. Enter and Space reach only the inner one, where the Web targets press both.
-- **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a root that prevents Space leaves Shift+Space to the app.
+- **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a focused root leaves such a Space to the app, unless its `preventDefault` reads a modifier.
 - **Key names.** A chord with Ctrl, Cmd or Fn gives the character on the key cap, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
 - **Focus.** `focused` follows an active window only. `focusVisible` holds after keyboard input, and from the first key that the focused root receives. A view shown in two windows at once is not supported: it reports the focus of the window that drew it last.
-- **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. A press that began while the root was disabled counts if the root is enabled before the release.
+- **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [GPUI Button](../../packages/compiler/test/consumers/gpui/tests/official_button/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

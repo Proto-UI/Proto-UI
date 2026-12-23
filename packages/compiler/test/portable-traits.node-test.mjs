@@ -166,7 +166,7 @@ test('GPUI rejects input that it would route to the wrong place, at its source',
       /composes a trigger/,
       (body) => body.capabilities.find((cap) => cap.kind === 'trigger').source,
     ],
-    ['KeyThief', 'host-lowering', /composes something that does, must be focusable/, connection],
+    ['KeyThief', 'host-lowering', /composes something that can, must be focusable/, connection],
     ['CancelResponse', 'host-lowering', /press\.cancel has no default/, connection],
     ['Dial', 'host-name', /DialActions/, undefined],
   ]) {

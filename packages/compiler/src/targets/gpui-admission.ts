@@ -155,9 +155,9 @@ export function admitGpui(unit: LoweredUnit): void {
     }
     return found;
   };
-  /** Whether an element of this component can have the focus and act on a key. */
+  /** Whether this component, or what a caller puts in its focusable root, can act on a key. */
   const takesKeys = (body: ComponentBody): boolean =>
-    Boolean(capabilityOf(body.capabilities, 'focus')) ||
+    Boolean(capabilityOf(body.capabilities, 'focus') && hasSlot(body.view)) ||
     Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('key.'))) ||
     [...viewNodes(body.view)].some((view) =>
       view === body.view
@@ -187,7 +187,7 @@ export function admitGpui(unit: LoweredUnit): void {
       reject(
         'host-lowering',
         keys.source,
-        'GPUI: a root that takes presses or keys, or composes something that does, must be focusable to prevent window-global keys, or it would lose its own.',
+        'GPUI: a root that takes presses or keys, or composes something that can, must be focusable to prevent window-global keys, or it would lose its own.',
         [body.id, keys.fn]
       );
     const memberStatus = focus?.inputs.find(

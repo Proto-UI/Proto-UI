@@ -10,7 +10,8 @@ use generated_gpui_consumer::host_bindings::{
 };
 use generated_gpui_consumer::official::{live_region, separator, skeleton};
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, MouseButton, TestAppContext,
+    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, Keystroke, Modifiers,
+    MouseButton, PlatformInput, TestAppContext,
     VisualTestContext, Window,
 };
 
@@ -165,4 +166,15 @@ fn input_around_a_bare_or_portalled_root_reaches_its_listeners(cx: &mut TestAppC
         let state = view.projection();
         assert_eq!((state.closed(), state.created(), state.focused()), (1., true, false));
     });
+    // It names the chord itself, so it takes a Space that GPUI's click ignores.
+    let open = |ui: &mut VisualTestContext, key: &str| {
+        let keystroke = Keystroke::parse(key).unwrap();
+        let event = KeyDownEvent { keystroke, is_held: false, prefer_character_input: false };
+        ui.update(|window, app| window.dispatch_event(PlatformInput::KeyDown(event), app).propagate)
+    };
+    let shown = popup.clone();
+    ui.update(|window, app| shown.update(app, |view, cx| view.actions(cx).focusSelf(window)));
+    ui.run_until_parked();
+    assert!(popup.read_with(&ui, |view, _| view.projection().focused()));
+    assert!(!open(&mut ui, "ctrl-space") && open(&mut ui, "shift-space"));
 }

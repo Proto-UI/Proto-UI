@@ -21,48 +21,32 @@ export function textChoices(
       if (resultType?.kind === 'text-literal') return new Set([resultType.value]);
       const nextActive = new Set(active).add(fnId);
       const keys = new Set<string>();
+      /** Whether the statements can complete; undefined when a value they return is not known. */
       function keysOfStmts(
         stmts: readonly Stmt[],
         locals: ReadonlyMap<string, Expr>
-      ): { open: boolean; valid: boolean } {
-        let open = true;
+      ): boolean | undefined {
         let current = locals;
         for (const stmt of stmts) {
-          if (!open) break;
           if (stmt.kind === 'let') {
             current = new Map(current).set(stmt.binding.id, stmt.value);
           } else if (stmt.kind === 'return') {
-            const value = stmt.value
-              ? keysOfExpr(stmt.value, current, params, nextActive, new Set<string>())
-              : undefined;
-            if (!value) return { open: false, valid: false };
-            for (const key of value) keys.add(key);
-            open = false;
-          } else if (stmt.kind === 'fail') {
-            open = false;
-          } else if (stmt.kind === 'if') {
-            const thenResult = keysOfStmts(stmt.then, current);
-            if (!thenResult.valid) return thenResult;
-            const elseResult = keysOfStmts(stmt.else, current);
-            if (!elseResult.valid) return elseResult;
-            open = thenResult.open || elseResult.open;
-          } else if (stmt.kind === 'match') {
-            if (!stmt.cases.length) return { open: false, valid: false };
-            let anyOpen = false;
-            for (const arm of stmt.cases) {
-              const armResult = keysOfStmts(arm.body, current);
-              if (!armResult.valid) return armResult;
-              if (armResult.open) anyOpen = true;
-            }
-            open = anyOpen;
-          } else {
-            return { open: false, valid: false };
-          }
+            const value =
+              stmt.value && keysOfExpr(stmt.value, current, params, nextActive, new Set());
+            value?.forEach((key) => keys.add(key));
+            return value && false;
+          } else if (stmt.kind === 'fail') return false;
+          else if (stmt.kind === 'if' || stmt.kind === 'match') {
+            const arms =
+              stmt.kind === 'if' ? [stmt.then, stmt.else] : stmt.cases.map((arm) => arm.body);
+            const ends = arms.map((arm) => keysOfStmts(arm, current));
+            if (!ends.length || ends.includes(undefined)) return undefined;
+            if (!ends.includes(true)) return false;
+          } else return undefined;
         }
-        return { open, valid: true };
+        return true;
       }
-      const result = keysOfStmts(fn.body, new Map<string, Expr>());
-      return result.valid && !result.open && keys.size ? keys : undefined;
+      return keysOfStmts(fn.body, new Map()) === false && keys.size ? keys : undefined;
     }
 
     function keysOfExpr(

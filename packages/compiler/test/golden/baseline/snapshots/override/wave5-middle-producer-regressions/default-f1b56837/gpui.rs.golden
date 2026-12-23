@@ -121,8 +121,6 @@ mod __pui_generated {
                         |_, _| {},
                     );
                 }));
-            } else {
-                node = node.on_aux_click(|_, _, _| {});
             }
             p::button_availability(node, disabled)
         }

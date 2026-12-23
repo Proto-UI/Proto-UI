@@ -194,6 +194,7 @@ pub mod context {
 
 // GPUI has no builder for these AccessKit properties, so each wraps the element and adds its own.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
+    let el = input_boundary::disabled_press(el, disabled);
     flag(el, disabled, ak::Node::set_disabled)
 }
 /// Marks the element's accessibility node busy.
