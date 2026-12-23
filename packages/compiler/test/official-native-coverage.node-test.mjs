@@ -57,6 +57,7 @@ const gpui = [
   'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
+  'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
   'shadcn/tabs/indicator',
 ];
