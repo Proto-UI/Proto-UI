@@ -6,6 +6,8 @@ description: '支持可编辑搜索过滤与独立选项值提交的组合选择
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 结合单行搜索输入框与下拉选项列表的组合选择框，将已选选项标识（`value`）与当前输入查询文本（`inputValue`）分离管理。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,29 +25,16 @@ Combobox 已在 `0.3.0` 及后续版本中通过 `@proto.ui/prototypes-shadcn/co
 
 ## 用法
 
-```tsx
-import {
-  comboboxRoot,
-  comboboxInput,
-  comboboxTrigger,
-  comboboxContent,
-  comboboxItem,
-  comboboxEmpty,
-} from '@proto.ui/prototypes-shadcn/combobox';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<shadcn-combobox-root a11y-label="Framework">
-  <shadcn-combobox-input placeholder="Select a framework..."></shadcn-combobox-input>
-  <shadcn-combobox-trigger>▾</shadcn-combobox-trigger>
-  <shadcn-combobox-content>
-    <shadcn-combobox-item value="next.js" text-value="Next.js">Next.js</shadcn-combobox-item>
-    <shadcn-combobox-item value="sveltekit" text-value="SvelteKit">SvelteKit</shadcn-combobox-item>
-    <shadcn-combobox-item value="astro" text-value="Astro">Astro</shadcn-combobox-item>
-    <shadcn-combobox-empty>No frameworks found.</shadcn-combobox-empty>
-  </shadcn-combobox-content>
-</shadcn-combobox-root>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/combobox')}
+  layout="browser"
+  initialHost="wc"
+  label="Combobox 原型与目标代码映射"
+/>
 
 ### 部件结构
 

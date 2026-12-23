@@ -6,6 +6,8 @@ description: '遵循层级半透明与可读性分离原则的 Liquid Glass 五�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Accordion 由 Root、Item、Heading、Trigger、Content 五个部件组成。仅交互式标题（`Trigger`）承载 Liquid Glass 光学材质与按压形变，内容面板保持不透明高对比可读表面，避免玻璃叠玻璃。
 
@@ -36,32 +38,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassAccordionRoot,
-  LiquidGlassAccordionItem,
-  LiquidGlassAccordionHeading,
-  LiquidGlassAccordionTrigger,
-  LiquidGlassAccordionContent,
-} from '@/components/proto-ui/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function LiquidGlassAccordionUsage() {
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-      <LiquidGlassAccordionRoot defaultOpenItems={['item-1']}>
-        <LiquidGlassAccordionItem value="item-1">
-          <LiquidGlassAccordionHeading level={3}>
-            <LiquidGlassAccordionTrigger>How do I reset my password?</LiquidGlassAccordionTrigger>
-          </LiquidGlassAccordionHeading>
-          <LiquidGlassAccordionContent>
-            Click on 'Forgot Password' on the login page to receive a reset link.
-          </LiquidGlassAccordionContent>
-        </LiquidGlassAccordionItem>
-      </LiquidGlassAccordionRoot>
-    </div>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Accordion 原型与目标代码映射"
+/>
 
 ### 部件结构与材质层级
 

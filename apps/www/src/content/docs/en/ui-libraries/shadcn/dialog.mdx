@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A modal dialog built on [Base Dialog](../../base/dialog/) with focus trapping, dismissal handling, live accessible naming, and enter/leave transitions, styled with a centered panel, backdrop, and replaceable close icon. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -33,38 +35,14 @@ The previews below run against workspace source; keep your project's `@proto.ui/
 
 ## Usage
 
-```tsx
-import {
-  ShadcnButton,
-  ShadcnDialogContent,
-  ShadcnDialogDescription,
-  ShadcnDialogHeader,
-  ShadcnDialogMask,
-  ShadcnDialogRoot,
-  ShadcnDialogTitle,
-  ShadcnDialogTrigger,
-} from '@/components/proto-ui/shadcn';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function DialogExample() {
-  return (
-    <ShadcnDialogRoot>
-      <ShadcnDialogTrigger>
-        <ShadcnButton variant="outline">Open</ShadcnButton>
-      </ShadcnDialogTrigger>
-      <ShadcnDialogMask />
-      <ShadcnDialogContent>
-        <ShadcnDialogHeader>
-          <ShadcnDialogTitle>Are you absolutely sure?</ShadcnDialogTitle>
-          <ShadcnDialogDescription>
-            This action cannot be undone. This will permanently delete your account and remove your
-            data from our servers.
-          </ShadcnDialogDescription>
-        </ShadcnDialogHeader>
-      </ShadcnDialogContent>
-    </ShadcnDialogRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Dialog prototype-to-target code mapping"
+/>
 
 ### Composition
 

@@ -6,6 +6,8 @@ description: '用于展示任务完成比例或不确定状态的 Shadcn 进度�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Progress 用于直观展示任务在有界范围内的完成进度，并支持未知进度的不确定状态（`indeterminate`）。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/progress')}
+  layout="browser"
+  initialHost="wc"
+  label="Progress 原型与目标代码映射"
+/>
 
 最小组合包含 `Root`、`Track` 和 `Indicator`；需要标签与数值显示时，将 `Label` 与 `Value` 放在 `Track` 之前以自动对齐同一标题行：
 

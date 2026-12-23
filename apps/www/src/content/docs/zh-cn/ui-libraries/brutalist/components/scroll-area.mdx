@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -33,25 +35,14 @@ Scroll Area 在保留宿主原生滚动体验的同时，提供 5px 圆角纸面
 
 ## 用法
 
-```ts
-import {
-  BrutalistScrollAreaRoot,
-  BrutalistScrollAreaViewport,
-  BrutalistScrollAreaScrollbar,
-  BrutalistScrollAreaThumb,
-} from '@proto.ui/prototypes-brutalist/scroll-area';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```html
-<brutalist-scroll-area-root class="h-48 w-full max-w-80">
-  <brutalist-scroll-area-viewport>
-    <div class="p-4">Your scrollable content here.</div>
-  </brutalist-scroll-area-viewport>
-  <brutalist-scroll-area-scrollbar orientation="vertical">
-    <brutalist-scroll-area-thumb></brutalist-scroll-area-thumb>
-  </brutalist-scroll-area-scrollbar>
-</brutalist-scroll-area-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Scroll Area 原型与目标代码映射"
+/>
 
 ### 组件结构
 

@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 覆盖在主页面之上的模态对话框，基于 [Base Dialog](../../base/dialog/) 提供焦点陷阱、关闭策略、无障碍关联与进出场过渡动画，并附带居中面板、遮罩层与可替换的默认关闭按钮。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -33,38 +35,14 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnButton,
-  ShadcnDialogContent,
-  ShadcnDialogDescription,
-  ShadcnDialogHeader,
-  ShadcnDialogMask,
-  ShadcnDialogRoot,
-  ShadcnDialogTitle,
-  ShadcnDialogTrigger,
-} from '@/components/proto-ui/shadcn';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function DialogExample() {
-  return (
-    <ShadcnDialogRoot>
-      <ShadcnDialogTrigger>
-        <ShadcnButton variant="outline">Open</ShadcnButton>
-      </ShadcnDialogTrigger>
-      <ShadcnDialogMask />
-      <ShadcnDialogContent>
-        <ShadcnDialogHeader>
-          <ShadcnDialogTitle>Are you absolutely sure?</ShadcnDialogTitle>
-          <ShadcnDialogDescription>
-            This action cannot be undone. This will permanently delete your account and remove your
-            data from our servers.
-          </ShadcnDialogDescription>
-        </ShadcnDialogHeader>
-      </ShadcnDialogContent>
-    </ShadcnDialogRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Dialog 原型与目标代码映射"
+/>
 
 ### 组合结构
 

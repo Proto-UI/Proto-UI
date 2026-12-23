@@ -6,6 +6,8 @@ description: 'A controlled selectable row that separates selection proposals fro
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A controlled row primitive for lists, file browsers, and tables that handles press, keyboard, focus, and `row` accessibility semantics while keeping selection and activation distinct.
 
@@ -31,6 +33,17 @@ import { selectableRow, asSelectableRow } from '@proto.ui/prototypes-base/select
 This subpath also exports the default prototype, `SelectableRowProps`, `SelectableRowExposes`, and `SelectableRowAsHookContract`, while the package root re-exports the named entries. The prototype and hook share the same setup.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('base/selectable-row')}
+  layout="browser"
+  initialHost="wc"
+  label="Selectable Row prototype-to-target code mapping"
+/>
 
 ### Controlled selection and separate activation
 

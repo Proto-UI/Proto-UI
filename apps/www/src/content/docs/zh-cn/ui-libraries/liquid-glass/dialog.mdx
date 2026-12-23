@@ -6,6 +6,8 @@ description: '遵循半透明玻璃层次、同心圆角、显著性分级与无
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Dialog 基于 [Base Dialog](../../base/dialog/) 构建，在悬浮面板上应用 `liquid-glass` 材质、细微边缘高光环、同心胶囊操作按钮与流畅的进出场过渡，并在减少透明度或高对比度环境下自动回退为高可读性不透明表面。
 
@@ -26,39 +28,16 @@ Liquid Glass Dialog 基于 [Base Dialog](../../base/dialog/) 构建，在悬浮�
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import * as proto from '@proto.ui/prototypes-liquid-glass/dialog';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const adapt = createReactAdapter(React);
-const LiquidGlassDialogClose = adapt(proto.dialogClose);
-const LiquidGlassDialogContent = adapt(proto.dialogContent);
-const LiquidGlassDialogDescription = adapt(proto.dialogDescription);
-const LiquidGlassDialogMask = adapt(proto.dialogMask);
-const LiquidGlassDialogRoot = adapt(proto.dialogRoot);
-const LiquidGlassDialogTitle = adapt(proto.dialogTitle);
-const LiquidGlassDialogTrigger = adapt(proto.dialogTrigger);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function LiquidGlassDialogExample() {
-  return (
-    <LiquidGlassDialogRoot a11yLabel="Edit profile">
-      <LiquidGlassDialogTrigger>Open Dialog</LiquidGlassDialogTrigger>
-      <LiquidGlassDialogMask />
-      <LiquidGlassDialogContent>
-        <LiquidGlassDialogTitle>Edit profile</LiquidGlassDialogTitle>
-        <LiquidGlassDialogDescription>
-          Make changes to your profile here. Click save when you&apos;re done.
-        </LiquidGlassDialogDescription>
-        <div className="flex justify-end gap-2">
-          <LiquidGlassDialogClose prominence="regular">Cancel</LiquidGlassDialogClose>
-          <LiquidGlassDialogClose prominence="prominent">Save changes</LiquidGlassDialogClose>
-        </div>
-      </LiquidGlassDialogContent>
-    </LiquidGlassDialogRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Dialog 原型与目标代码映射"
+/>
 
 ### 组合结构
 

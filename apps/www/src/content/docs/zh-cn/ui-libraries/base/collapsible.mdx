@@ -6,6 +6,8 @@ description: '单个可展开/折叠内容面板的基础组件，支持受控�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Collapsible 表示单个可展开或折叠的内容面板。展开状态由 `Root` 统一管理，`Trigger` 负责触发切换，`Content` 负责控制内容的可见性与挂载周期。
 
@@ -32,6 +34,15 @@ proto-ui add react base-collapsible
 React / Vue / Vue 2 会生成 `BaseCollapsibleRoot`、`BaseCollapsibleTrigger`、`BaseCollapsibleContent`；Web Component 会注册 `proto-ui-base-collapsible-{root,trigger,content}`。也可以直接从 `@proto.ui/prototypes-base/collapsible` 导入 `collapsibleRoot`、`collapsibleTrigger`、`collapsibleContent` 及 `asCollapsible*` 钩子。
 
 ## 用法
+
+下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件，GPUI、Qt、Flutter 页签标明当前支持状态。
+
+<CodeExample
+  usage={getPrototypeUsage('base/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible 原型与目标代码映射"
+/>
 
 ### 组合结构
 

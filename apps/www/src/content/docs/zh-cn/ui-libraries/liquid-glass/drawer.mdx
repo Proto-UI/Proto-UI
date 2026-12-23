@@ -6,6 +6,8 @@ description: '采用半透明液态玻璃材质与柔和遮罩的 Liquid Glass �
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Drawer 将功能性液态玻璃材质、微弱内描边高光与柔和遮罩应用于四边缘滑出的模态抽屉面板，支持内容自适应高度、长内容滚动、多档位吸附以及不透明材质回退。
 
@@ -23,40 +25,16 @@ Liquid Glass Drawer 将功能性液态玻璃材质、微弱内描边高光与柔
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassDrawerRoot,
-  LiquidGlassDrawerTrigger,
-  LiquidGlassDrawerMask,
-  LiquidGlassDrawerContent,
-  LiquidGlassDrawerHandle,
-  LiquidGlassDrawerHeader,
-  LiquidGlassDrawerTitle,
-  LiquidGlassDrawerDescription,
-  LiquidGlassDrawerFooter,
-  LiquidGlassDrawerClose,
-} from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<LiquidGlassDrawerRoot>
-  <LiquidGlassDrawerTrigger variant="prominent">Open Drawer</LiquidGlassDrawerTrigger>
-  <LiquidGlassDrawerMask />
-  <LiquidGlassDrawerContent side="bottom">
-    <LiquidGlassDrawerHandle />
-    <LiquidGlassDrawerHeader>
-      <LiquidGlassDrawerTitle>Spatial Audio</LiquidGlassDrawerTitle>
-      <LiquidGlassDrawerDescription>
-        Adaptive head tracking and studio clarity for nearby devices.
-      </LiquidGlassDrawerDescription>
-    </LiquidGlassDrawerHeader>
-    <div className="flex-1 overflow-y-auto px-4">{/* Content */}</div>
-    <LiquidGlassDrawerFooter>
-      <LiquidGlassDrawerClose variant="prominent">Done</LiquidGlassDrawerClose>
-    </LiquidGlassDrawerFooter>
-  </LiquidGlassDrawerContent>
-</LiquidGlassDrawerRoot>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/drawer')}
+  layout="browser"
+  initialHost="wc"
+  label="Drawer 原型与目标代码映射"
+/>
 
 ### 部件结构与材质层次
 

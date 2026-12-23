@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -27,13 +29,16 @@ Duostrap Input 将经典 `forms.less` 视觉样式（4px 圆角、内阴影、�
 
 ## 用法
 
-```tsx
-import { DuostrapInputRoot } from '@/components/ui/duostrap-input';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return <DuostrapInputRoot placeholder="Type something..." ariaLabel="Basic input" />;
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/input')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Input 原型与目标代码映射"
+/>
 
 - **值与输入事件**：支持受控 `value` 与非受控 `defaultValue`，统一处理输入、提交与 IME 组合事件。
 - **只读与禁用**：`readOnly` 保持可聚焦与文本选中，`disabled` 阻止聚焦与编辑，两者均呈现经典的 `#eee` 背景与禁选光标。

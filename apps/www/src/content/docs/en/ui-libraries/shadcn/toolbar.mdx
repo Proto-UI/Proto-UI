@@ -6,6 +6,8 @@ description: 'An accessible Shadcn toolbar with command button variants, sizes, 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Toolbar groups related action buttons and dividers into a single accessible container with one `Tab` entry point and arrow-key navigation. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -27,26 +29,16 @@ import { toolbarRoot, toolbarButton, toolbarSeparator } from '@proto.ui/prototyp
 
 ## Usage
 
-```tsx
-import {
-  ShadcnToolbarRoot,
-  ShadcnToolbarButton,
-  ShadcnToolbarSeparator,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function EditorToolbar() {
-  return (
-    <ShadcnToolbarRoot styleProfile="rhea" a11yLabel="Document actions">
-      <ShadcnToolbarButton value="undo">Undo</ShadcnToolbarButton>
-      <ShadcnToolbarButton value="redo">Redo</ShadcnToolbarButton>
-      <ShadcnToolbarSeparator />
-      <ShadcnToolbarButton value="save" variant="default">
-        Save
-      </ShadcnToolbarButton>
-    </ShadcnToolbarRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/toolbar')}
+  layout="browser"
+  initialHost="wc"
+  label="Toolbar prototype-to-target code mapping"
+/>
 
 Toolbar is composed of `Root`, `Button`, and `Separator`:
 

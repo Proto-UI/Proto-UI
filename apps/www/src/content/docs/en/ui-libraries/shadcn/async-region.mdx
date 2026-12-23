@@ -6,6 +6,8 @@ description: 'Marks a content region as busy with aria-busy while keeping childr
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Marks a region of your UI with `aria-busy` semantics during asynchronous updates without imposing a built-in spinner or disturbing focus. While `shadcn-async-region-root` itself is a neutral semantic container, the accompanying controls on this page use the **Shadcn Rhea** style preset.
 
@@ -27,23 +29,16 @@ import { asyncRegionRoot } from '@proto.ui/prototypes-shadcn/async-region';
 
 ## Usage
 
-```tsx
-import { useState } from 'react';
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { asyncRegionRoot } from '@proto.ui/prototypes-shadcn/async-region';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const ShadcnAsyncRegionRoot = AdaptToReact(asyncRegionRoot);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function ActivityFeed() {
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <ShadcnAsyncRegionRoot busy={busy}>
-      <p>Existing feed items stay mounted while refreshing.</p>
-    </ShadcnAsyncRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region prototype-to-target code mapping"
+/>
 
 `Async Region` consists of a single `Root` (`shadcn-async-region-root`) part:
 

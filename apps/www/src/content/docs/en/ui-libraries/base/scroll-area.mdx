@@ -6,6 +6,8 @@ description: 'A host-neutral scroll container supporting native or custom scroll
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Models a logical scrolling container across hosts, supporting both native system scrollbars and custom composed scrollbars under one protocol.
 
@@ -23,6 +25,17 @@ Models a logical scrolling container across hosts, supporting both native system
 The `0.3.0` package exports `@proto.ui/prototypes-base/scroll-area` for direct subpath import. For a ready-made CLI styled component, see [Brutalist Scroll Area](/en/ui-libraries/brutalist/components/scroll-area/) (`brutalist-scroll-area`).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('base/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Scroll Area prototype-to-target code mapping"
+/>
 
 ### Parts
 

@@ -6,6 +6,7 @@ description: 'A searchable Lucide icon prototype library with per-icon loading a
 import LucideIconGallery from '@/components/LucideIconGallery.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 import { lucideIconFiles } from '@/content/docs/demo_components/lucideIconCode';
 
 Proto UI generates on-demand Lucide icon prototypes from `lucide-static`. Search icons directly below, open any card to inspect its import path, and copy an `asHook` or inline `render` snippet.
@@ -35,6 +36,15 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 - **Vue 2.6** (`>=2.6.0 <2.7`): use `@proto.ui/adapter-vue2@0.3.0`
 
 ## Usage
+
+Switch between Web Components, React, Vue 3, and Vue 2 target tabs below to compare how the shared Proto prototype source maps to each target file. Click mapping steps or part-source chips to jump straight to the displayed file.
+
+<CodeExample
+  usage={getPrototypeUsage('lucide/index')}
+  layout="browser"
+  initialHost="wc"
+  label="Lucide 图标库 prototype-to-target code mapping"
+/>
 
 Import a fixed icon from its subpath and wrap it with your framework's adapter. No theme or Tailwind setup is required:
 

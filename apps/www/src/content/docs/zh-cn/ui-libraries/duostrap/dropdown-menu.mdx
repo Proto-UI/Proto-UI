@@ -6,6 +6,8 @@ description: '支持操作分组、标题、分隔线、快捷键提示、危险
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Dropdown Menu 通过经典 Duostrap 斜面渐变按钮触发展开一组操作菜单，支持分组标题、分隔线、快捷键提示、危险操作样式与完整键盘导航。
 
@@ -23,36 +25,16 @@ Dropdown Menu 通过经典 Duostrap 斜面渐变按钮触发展开一组操作�
 
 ## 用法
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/duostrap/dropdown-menu';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Dropdown Menu 原型与目标代码映射"
+/>
 
 - **分组与装饰部件**：`Group` 与 `Label` 自动建立无障碍分组命名关联；`Separator` 与 `Shortcut` 均为被动展示部件，不进入键盘焦点队列，`Shortcut` 仅展示快捷键文本。
 - **经典视觉投射**：触发器保留 Duostrap 渐变斜面与内嵌下拉三角；菜单项悬停与激活时呈现经典蓝色（或危险操作红色）渐变高亮。

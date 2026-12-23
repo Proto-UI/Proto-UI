@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -22,6 +24,17 @@ Duostrap Scroll Area extends Base's host-owned scroll domain with a classic 4px 
 />
 
 ## Workspace source
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Scroll Area prototype-to-target code mapping"
+/>
 
 This private draft projection is not published on npm, and the installed Proto UI CLI cannot generate its facade. The interactive previews run from workspace source; there is no installed-consumer snippet to copy.
 

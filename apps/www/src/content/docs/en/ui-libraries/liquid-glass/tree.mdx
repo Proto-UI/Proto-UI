@@ -6,6 +6,8 @@ description: 'A Liquid Glass hierarchical tree view with concentric geometry, ne
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Tree manages an explicitly keyed hierarchy with single selection, expandable branches, and full keyboard and RTL navigation. Following Apple Liquid Glass HIG, tree content remains on a neutral legible surface rather than stacking glass-on-glass inside list rows, paired with concentric corner radii (`rounded-2xl` outer container, `p-2` inset, `rounded-lg` rows) and readable disabled contrast.
 
@@ -27,23 +29,16 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ## Usage
 
-```tsx
-<LiquidGlassTreeRoot defaultValue="button" defaultExpandedKeys={['src', 'components']}>
-  <div className="flex items-center gap-1.5">
-    <LiquidGlassTreeToggle nodeKey="src" size="icon">
-      ▾
-    </LiquidGlassTreeToggle>
-    <LiquidGlassTreeItem nodeKey="src" textValue="src" className="flex-1">
-      src/
-    </LiquidGlassTreeItem>
-  </div>
-  <LiquidGlassTreeGroup nodeKey="src">
-    <LiquidGlassTreeItem nodeKey="button" parentKey="src" textValue="button.tsx">
-      button.tsx
-    </LiquidGlassTreeItem>
-  </LiquidGlassTreeGroup>
-</LiquidGlassTreeRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree prototype-to-target code mapping"
+/>
 
 ### Layering & Interaction Semantics
 
