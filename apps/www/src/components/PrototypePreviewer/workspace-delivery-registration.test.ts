@@ -3,11 +3,11 @@ import { getDemoSourcePath, loadDemo } from './demo-modules';
 import { loadPrototype } from './prototype-modules';
 import { getPrototype } from './registry';
 import { assertDemoSpec, type DemoChild } from './demo-types';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../../../../../packages/cli/src/registry/finf-components';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from '../../../../../packages/cli/src/registry/workspace-delivery-entries';
 import chevronLeft from '../../../../../packages/prototypes/lucide/src/icons/chevron-left';
 import chevronRight from '../../../../../packages/prototypes/lucide/src/icons/chevron-right';
 
-// Bind the Finf entries to the current docs recipes, including those whose IDs
+// Bind the workspace delivery entries to the current docs recipes, including those whose IDs
 // differ from the CLI entry ID. Keep the exact checked-in source-path assertion.
 const dropdownRecipes: Readonly<Record<string, readonly [id: string, relativePath: string]>> = {
   'base-dropdown-composition': ['demo-base-dropdown-menu', 'zh-cn/demo-base-dropdown-menu.demo.ts'],
@@ -34,7 +34,7 @@ function prototypeIds(node: DemoChild): string[] {
   ];
 }
 
-describe('Finf source-only batch entry points', () => {
+describe('Workspace delivery source-only batch entry points', () => {
   it.each([
     ['lucide-chevron-left-icon', chevronLeft],
     ['lucide-chevron-right-icon', chevronRight],
@@ -44,7 +44,7 @@ describe('Finf source-only batch entry points', () => {
     expect(getPrototype(id)).toBe(prototype);
   });
 
-  for (const entry of Object.values(FINF_WORKSPACE_COMPONENT_ENTRIES)) {
+  for (const entry of Object.values(WORKSPACE_DELIVERY_COMPONENT_ENTRIES)) {
     it(`${entry.id} resolves the actual demo and every registered atom`, async () => {
       const [demoId, relativePath] = dropdownRecipes[entry.id] ?? [`demo-${entry.id}`];
       const demo = await loadDemo(demoId);

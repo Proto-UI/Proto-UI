@@ -20,11 +20,11 @@ import {
 } from './package-budget-evidence.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { json, finfDevelopment, requireClean, expectedSha } = parseBudgetArguments(
+const { json, developmentBudgetException, requireClean, expectedSha } = parseBudgetArguments(
   process.argv.slice(2)
 );
 const sourceBefore = captureBudgetSource(ROOT_DIR);
-const policy = resolveBudgetPolicy({ finfDevelopment, root: ROOT_DIR });
+const policy = resolveBudgetPolicy({ developmentBudgetException, root: ROOT_DIR });
 // Provenance makes a ceiling change reviewable per the #654 policy: a number
 // is only comparable with the Node/zlib/esbuild/platform environment and the
 // minified artifact hash that produced it.
@@ -35,7 +35,7 @@ const environment = {
   platform: process.platform,
   arch: process.arch,
 };
-// Whole-entry gzip ceilings (bytes); see internal/governance/finf-package-budgets.md.
+// Whole-entry gzip ceilings (bytes); see internal/governance/development-budget-exception.md.
 const cases = [
   ['lucide/icons/x', 'packages/prototypes/lucide/src/icons/x.ts', 3_000],
   ['lucide root', 'packages/prototypes/lucide/src/index.ts', 700_000],

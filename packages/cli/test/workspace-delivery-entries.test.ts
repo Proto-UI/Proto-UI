@@ -3,10 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderHostIndex } from '../src/services/codegen';
 import { listComponentChoices } from '../src/registry/components';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../src/registry/finf-components';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from '../src/registry/workspace-delivery-entries';
 
-describe('Finf workspace-source facade boundaries', () => {
-  for (const entry of Object.values(FINF_WORKSPACE_COMPONENT_ENTRIES)) {
+describe('Workspace delivery facade boundaries', () => {
+  for (const entry of Object.values(WORKSPACE_DELIVERY_COMPONENT_ENTRIES)) {
     it(`${entry.id} exposes each real atom without installed-release admission`, () => {
       for (const host of ['react', 'vue', 'vue2', 'wc'] as const) {
         expect(() => renderHostIndex(host, [entry.id])).toThrow(/workspace-source-only/);
@@ -39,7 +39,7 @@ describe('Finf workspace-source facade boundaries', () => {
         });
         // A published family may expose its authored entry for compiler source
         // resolution. Base does, and so does a published family that owns a
-        // workspace-source facade such as the Shadcn Finf components. When the
+        // workspace-source facade such as the source-only Shadcn components. When the
         // entry is present it must name the authored source and never the built
         // output; this condition still does not admit the workspace-only CLI
         // facade.

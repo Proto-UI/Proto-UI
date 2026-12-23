@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
-import { appendSliderPageError, type SliderPageErrorReceipt } from './finf-slider-error-receipt';
+import { appendSliderPageError, type SliderPageErrorReceipt } from './slider-error-receipt';
 it('preserves every original page error and snapshots its current interaction context', () => {
   const errors: string[] = [];
   const details: SliderPageErrorReceipt[] = [];

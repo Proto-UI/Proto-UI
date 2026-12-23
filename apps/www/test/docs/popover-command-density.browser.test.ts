@@ -56,7 +56,7 @@ beforeAll(async () => {
     references.proposal,
     'packages/prototypes/shadcn/src/popover/trigger.proto.ts',
     'packages/prototypes/shadcn/src/popover/close.proto.ts',
-    'apps/www/test/docs/finf-popover-command-density.browser.test.ts',
+    'apps/www/test/docs/popover-command-density.browser.test.ts',
     'apps/www/test/docs/popover-public-dom-probe.ts',
   ])
     sourceHashes[file] = createHash('sha256')

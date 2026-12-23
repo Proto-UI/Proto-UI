@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { prototypeModules } from '../../../apps/www/src/components/PrototypePreviewer/prototype-modules';
-import { FINF_WORKSPACE_COMPONENT_ENTRIES } from '../src/registry/finf-components';
+import { WORKSPACE_DELIVERY_COMPONENT_ENTRIES } from '../src/registry/workspace-delivery-entries';
 import { COMPONENT_REGISTRY } from '../src/registry/components';
 import * as baseCalendar from '../../prototypes/base/src/calendar';
 import * as shadcnCalendar from '../../prototypes/shadcn/src/calendar';
@@ -21,14 +21,14 @@ const families: [string, Record<string, unknown>, Record<string, unknown>][] = [
   ['liquid-glass', liquidCalendar, liquidDropdown],
 ];
 
-describe('quality-source entries preserve actual atom identities and admission boundaries', () => {
+describe('delivery quality entries preserve actual atom identities and admission boundaries', () => {
   it.each(families)(
     '%s wires genuine Calendar and Dropdown parts',
     (family, calendar, dropdown) => {
-      const calendarEntry = FINF_WORKSPACE_COMPONENT_ENTRIES[`${family}-calendar`];
+      const calendarEntry = WORKSPACE_DELIVERY_COMPONENT_ENTRIES[`${family}-calendar`];
       const passiveOnly = ['base', 'shadcn', 'brutalist'].includes(family);
       const dropdownId = `${family}-dropdown${passiveOnly ? '-composition' : ''}`;
-      const dropdownEntry = FINF_WORKSPACE_COMPONENT_ENTRIES[dropdownId];
+      const dropdownEntry = WORKSPACE_DELIVERY_COMPONENT_ENTRIES[dropdownId];
       for (const [entry, module, names] of [
         [calendarEntry, calendar, ['calendarCaption', 'calendarWeekdays', 'calendarWeekday']],
         [

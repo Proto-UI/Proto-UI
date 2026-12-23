@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { hasNoVisibleBoxShadow } from './finf-box-shadow-observation';
+import { hasNoVisibleBoxShadow } from './box-shadow-observation';
 
 // Exact selected.shadow observed in all four Runtime Tabs families at
 // 2a67cb6173020c487591724538ca56e03f14a1ea, after their real keyboard/focus journeys.

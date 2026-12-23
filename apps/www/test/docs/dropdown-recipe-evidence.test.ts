@@ -13,8 +13,8 @@ import {
   dropdownPreviewSelector,
   channelsClose,
   hasNamedDropdownGroup,
-} from './finf-dropdown-recipe-evidence';
-const file = 'apps/www/test/docs/finf-dropdown-recipes.browser.test.ts';
+} from './dropdown-recipe-evidence';
+const file = 'apps/www/test/docs/dropdown-recipes.browser.test.ts';
 const source = readFileSync(file, 'utf8');
 it('selects the intended second/third previewers by DemoID despite order or unrelated siblings', () => {
   const window = new Window();

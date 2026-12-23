@@ -78,7 +78,7 @@ beforeAll(async () => {
     'packages/adapters/react/src/adapt.ts',
     'packages/adapters/vue/src/adapt.ts',
     'packages/adapters/vue2/src/adapt.ts',
-    'apps/www/test/docs/finf-button-ghost-component.browser.test.ts',
+    'apps/www/test/docs/button-ghost-component.browser.test.ts',
     'apps/www/test/docs/ghost-paint-oracle.ts',
     'apps/www/test/helpers/browser-harness.ts',
   ])
