@@ -13,6 +13,7 @@ import {
   mount,
   openDom,
   partFile,
+  webEmitters,
 } from './fixtures/web-hosts.mjs';
 
 const { window, prefer, resetPreferences } = openDom();
@@ -31,6 +32,20 @@ const press = { act: dispatchPressCommit };
 const leave = { act: (on) => dispatchPointer(on, 'pointerleave') };
 const decoded = { act: () => decodes.splice(0).forEach((request) => request.resolve()) };
 const failed = { act: () => decodes.splice(0).forEach((r) => r.reject(new Error('decode'))) };
+/** Focuses the part, then sends a Space key that the part has to keep from the page. */
+const space = {
+  act(on) {
+    on.focus();
+    const init = { key: ' ', code: 'Space', bubbles: true, cancelable: true };
+    const event = new window.KeyboardEvent('keydown', init);
+    on.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true, 'Space does not scroll the page');
+    on.dispatchEvent(new window.KeyboardEvent('keyup', init));
+  },
+};
+const { classList } = window.document.documentElement;
+const darkClass = { act: () => classList.add('dark') };
+const noDarkClass = { act: () => classList.remove('dark') };
 const preferring = (values) => ({ act: () => prefer(values) });
 const noPreference = {
   'prefers-reduced-motion': 'no-preference',
@@ -50,8 +65,16 @@ const liveRegion = [
   { props: { politeness: 'assertive' }, is: { role: 'alert', 'aria-atomic': 'true' } },
   { props: {}, is: { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' } },
 ];
+/** For a part whose root is an element, with the tokens of its library. */
+const elementLiveRegion = (has) => [
+  { ...liveRegion[0], has, is: { ...liveRegion[0].is, tag: 'div' } },
+  ...liveRegion.slice(1),
+];
 const separator = (horizontal, vertical) => [
-  { has: [horizontal], is: { role: null, 'aria-hidden': 'true', 'aria-orientation': null } },
+  {
+    has: [horizontal],
+    is: { role: null, 'aria-hidden': 'true', 'aria-orientation': null, hidden: null },
+  },
   {
     props: { decorative: false, orientation: 'vertical' },
     has: [vertical],
@@ -61,11 +84,16 @@ const separator = (horizontal, vertical) => [
   { props: { decorative: false, orientation: 'horizontal' }, has: [horizontal] },
   { props: { decorative: true, orientation: 'horizontal' }, is: { role: null } },
 ];
-const scrollbar = (vertical, horizontal) =>
+const scrollbar = (vertical, horizontal, corner = {}) =>
   text({
     steps: [
-      { props: { orientation: 'vertical' }, has: vertical, lacks: horizontal },
-      { props: { orientation: 'horizontal' }, has: horizontal, lacks: vertical },
+      { props: { orientation: 'vertical' }, has: vertical, lacks: horizontal, is: corner.vertical },
+      {
+        props: { orientation: 'horizontal' },
+        has: horizontal,
+        lacks: vertical,
+        is: corner.horizontal,
+      },
     ],
   });
 const slotRoot = (steps) => ({ targets: ['web-components'], steps });
@@ -84,6 +112,7 @@ const parts = {
       { ...hover, state: { hovered: true } },
       { ...down, state: { pressed: true } },
       { ...press, state: { pressed: false }, events: 1 },
+      { ...space, state: { focused: true } },
       { props: { disabled: true }, is: { 'aria-disabled': 'true' }, state: { hovered: false } },
       { ...press, events: 0 },
     ],
@@ -92,8 +121,13 @@ const parts = {
     events: ['activeChange'],
     steps: [
       { props: { defaultActive: true }, is: { role: 'button', 'aria-pressed': 'true' } },
-      { ...press, is: { 'aria-pressed': 'false' }, state: { active: false }, events: 1 },
-      { ...press, is: { 'aria-pressed': 'true' }, events: 1 },
+      {
+        ...press,
+        is: { 'aria-pressed': 'false' },
+        state: { active: false },
+        events: [{ active: false }],
+      },
+      { ...press, is: { 'aria-pressed': 'true' }, events: [{ active: true }] },
       { props: { defaultActive: true, disabled: true }, is: { 'aria-disabled': 'true' } },
       { ...press, is: { 'aria-pressed': 'true' }, events: 0 },
       // The owner controls the value from here on.
@@ -109,7 +143,7 @@ const parts = {
       { props: {}, is: { 'aria-busy': 'false' } },
     ],
   }),
-  'base/live-region/root': text({ steps: liveRegion }),
+  'base/live-region/root': text({ steps: elementLiveRegion() }),
   'base/label/root': text({
     steps: [
       { has: ['select-none'], is: { role: null, tabindex: null } },
@@ -117,6 +151,7 @@ const parts = {
       { props: { activation: true, selection: 'text' }, has: ['select-text'] },
       { props: { activation: true, selection: 'auto' }, has: ['select-auto'] },
       { props: { activation: false, selection: 'none' }, has: ['select-none'] },
+      { props: { activation: false }, lacks: ['select-none'] },
       { props: {}, has: ['select-none'] },
     ],
   }),
@@ -173,6 +208,8 @@ const parts = {
         has: ['border-border'],
         lacks: ['border-input'],
       },
+      { ...darkClass, has: ['border-input', 'bg-input/30'] },
+      { ...noDarkClass, has: ['border-border'], lacks: ['border-input'] },
       { ...preferring({ 'prefers-color-scheme': 'dark' }), has: ['border-input', 'bg-input/30'] },
       { ...preferring({ 'prefers-reduced-motion': 'reduce' }), has: ['transition-none'] },
       { props: { disabled: true }, has: ['opacity-50', 'pointer-events-none'] },
@@ -278,7 +315,7 @@ const parts = {
         lacks: ['transition-shadow'],
       },
       {
-        props: { variant: 'prominent', size: 'lg', wrap: true },
+        props: { variant: 'prominent', size: 'lg', wrap: true, material: 'opaque' },
         has: ['bg-primary', 'whitespace-normal'],
       },
       { ...hover, has: ['shadow-md'] },
@@ -295,7 +332,10 @@ const parts = {
   'liquid-glass/toggle/toggle': text({
     events: ['activeChange'],
     steps: [
-      { has: ['bg-secondary', 'border-border', 'px-2', 'py-2', 'text-sm'], is: { check: '0' } },
+      {
+        has: ['bg-secondary', 'border-border', 'px-2', 'py-2', 'text-sm'],
+        is: { check: '0', checkHidden: 'true' },
+      },
       {
         ...press,
         has: ['bg-primary', 'border-ring'],
@@ -316,7 +356,10 @@ const parts = {
     steps: [{}, { props: { styleProfile: 'lyra' } }, { props: { styleProfile: 'vega' } }],
   },
   'brutalist/scroll-area/root': text({ steps: [{}] }),
-  'brutalist/scroll-area/scrollbar': scrollbar(['right-0'], ['bottom-0']),
+  'brutalist/scroll-area/scrollbar': scrollbar(['right-0'], ['bottom-0'], {
+    vertical: { filler: 'hidden' },
+    horizontal: { filler: 'pointer-events-none' },
+  }),
   'brutalist/scroll-area/thumb': { steps: [{}] },
   'duostrap/scroll-area/root': text({ steps: [{}] }),
   'duostrap/scroll-area/scrollbar': scrollbar(['w-[12px]'], ['h-[12px]', 'flex-col']),
@@ -376,8 +419,10 @@ const parts = {
       { props: { divider: true }, has: ['border-t-2', 'pt-6'] },
     ],
   }),
-  'brutalist/live-region/root': text({ steps: liveRegion }),
-  'liquid-glass/live-region/root': text({ steps: liveRegion }),
+  'brutalist/live-region/root': text({ steps: elementLiveRegion() }),
+  'liquid-glass/live-region/root': text({
+    steps: elementLiveRegion(['min-w-0', 'max-w-full', 'text-foreground']),
+  }),
   ...Object.fromEntries(
     ['brutalist', 'duostrap', 'liquid-glass'].map((library) => [
       `${library}/label/root`,
@@ -388,7 +433,11 @@ const parts = {
           { props: { selection: 'text' }, has: ['select-text'] },
           ...(library === 'liquid-glass'
             ? [
-                { props: { tone: 'secondary' }, has: ['text-muted-foreground'] },
+                {
+                  props: { tone: 'secondary' },
+                  has: ['text-muted-foreground'],
+                  lacks: ['text-foreground'],
+                },
                 { props: {}, has: ['text-foreground'], lacks: ['text-muted-foreground'] },
               ]
             : []),
@@ -398,7 +447,17 @@ const parts = {
   ),
   'brutalist/text/root': text({
     steps: [
-      { has: ['text-base', 'text-foreground', 'font-normal', 'font-sans', 'leading-normal'] },
+      {
+        has: [
+          'text-base',
+          'text-foreground',
+          'font-normal',
+          'font-sans',
+          'leading-normal',
+          'tracking-normal',
+        ],
+        is: { tag: 'span' },
+      },
       {
         props: {
           size: 'lg',
@@ -410,17 +469,32 @@ const parts = {
           emphasis: 'italic',
           decoration: 'underline',
         },
-        has: ['text-lg', 'text-muted-foreground', 'font-semibold', 'font-mono', 'leading-tight'],
+        has: [
+          'text-lg',
+          'text-muted-foreground',
+          'font-semibold',
+          'font-mono',
+          'leading-tight',
+          'tracking-tight',
+          'italic',
+          'underline',
+        ],
       },
+      { props: { size: '2xl', weight: 'bold' }, has: ['text-2xl', 'font-bold'] },
       { props: {}, has: ['text-base', 'not-italic', 'no-underline'] },
     ],
   }),
   'brutalist/skeleton/root': {
-    steps: [{ has: ['bg-secondary-background'], is: { 'aria-hidden': 'true', role: null } }],
+    steps: [
+      { has: ['bg-secondary-background'], is: { 'aria-hidden': 'true', role: null, hidden: null } },
+    ],
   },
   'brutalist/spinner/root': {
     steps: [
-      { has: ['h-6', 'w-6', 'animate-spin'], is: { 'aria-hidden': 'true', role: null } },
+      {
+        has: ['h-6', 'w-6', 'animate-spin'],
+        is: { 'aria-hidden': 'true', role: null, hidden: null },
+      },
       { props: { size: 'sm' }, has: ['h-4', 'w-4'] },
       { props: { size: 'lg' }, has: ['h-8', 'w-8'] },
       { props: {}, has: ['h-6'], lacks: ['h-8'] },
@@ -475,7 +549,11 @@ const parts = {
       `${library}/tabs/root`,
       slotRoot([
         { has: ['flex', 'flex-col'], is: { role: 'group' } },
-        { props: { orientation: 'vertical' }, lacks: ['flex-col'] },
+        {
+          props: { orientation: 'vertical' },
+          has: library === 'shadcn' ? [] : ['flex-row', 'items-start'],
+          lacks: ['flex-col'],
+        },
       ]),
     ])
   ),
@@ -497,7 +575,10 @@ const parts = {
       has: ['text-xl', 'font-mono', 'italic'],
     },
   ]),
-  'shadcn/live-region/root': slotRoot(liveRegion),
+  'shadcn/live-region/root': slotRoot([
+    { ...liveRegion[0], has: ['text-foreground'] },
+    ...liveRegion.slice(1),
+  ]),
   'duostrap/live-region/root': slotRoot(liveRegion),
   ...Object.fromEntries(
     ['header', 'content', 'footer'].map((part) => [
@@ -552,7 +633,7 @@ const collapsible = (library, { trigger, content = {}, root = {}, open, steps = 
     },
     ...steps,
     ...(content ? [{ at: 'Content', has: ['hidden'] }] : []),
-    { at: 'Trigger', ...press, is: { 'aria-expanded': 'true' }, events: 1 },
+    { at: 'Trigger', ...press, is: { 'aria-expanded': 'true' }, opens: true, events: 1 },
     ...(content ? [{ at: 'Content', has: open, lacks: ['hidden'] }] : []),
   ],
 });
@@ -589,6 +670,9 @@ const compositions = {
         ...preferring({ 'prefers-reduced-motion': 'reduce' }),
         has: ['animate-none'],
       },
+      { props: { styleProfile: 'maia' } },
+      { props: { styleProfile: 'lyra' } },
+      { at: 'Trigger', props: {}, has: ['rounded-none'] },
     ],
   }),
   'brutalist/collapsible': collapsible('brutalist', {
@@ -600,6 +684,7 @@ const compositions = {
         ...preferring({ 'prefers-color-scheme': 'dark' }),
         has: ['border-foreground'],
       },
+      { at: 'Trigger', props: {}, has: ['bg-main'] },
     ],
   }),
   'duostrap/collapsible': collapsible('duostrap', {
@@ -658,6 +743,7 @@ function readStates(handle, target, names) {
 
 /** What a user of the part can observe on its root element. */
 function snapshot(root, nameOfId) {
+  const isDisabled = root.getAttribute('aria-disabled') === 'true';
   return {
     tag: root.tagName,
     tokens: tokens(root),
@@ -668,10 +754,11 @@ function snapshot(root, nameOfId) {
         .sort()
         .map((name) => [name, nameOfId(root.getAttribute(name))])
         // A disabled compiled part has tabindex -1 and the Adapter none. Both leave the tab order.
-        .filter(([name, value]) => name !== 'tabindex' || value !== '-1')
+        .filter(([name, value]) => name !== 'tabindex' || value !== '-1' || !isDisabled)
     ),
     fit: root.style?.objectFit ?? '',
     text: root.textContent,
+    isEmpty: root.childNodes.length === 0,
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [
       el.tagName.toLowerCase(),
@@ -685,6 +772,7 @@ function snapshot(root, nameOfId) {
 /** Runs the steps of a tree on one host. Returns what each named node shows after each step. */
 async function trace(target, { tree, steps, find = {} }, components, stateNames = {}) {
   resetPreferences();
+  classList.remove('dark');
   decodes.length = 0;
   const log = [];
   const named = [];
@@ -727,8 +815,6 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       for (const [name, { root, slot }] of roots) {
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = { ...snapshot(root, nameOfId), states, ...(slot && { tag: 'host' }) };
-        if (slot && target !== 'adapter' && name === 'part')
-          assert.equal(root.firstElementChild?.tagName, 'P', 'a slotted child has no wrapper');
       }
       seen.push({ nodes, events: log.splice(0) });
     }
@@ -738,15 +824,27 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   }
 }
 
-function check(step, { attributes, tokens, states, fit, decorations }, events) {
+function check(step, { tag, attributes, tokens, states, fit, decorations }, events) {
   for (const token of step.has ?? []) assert.ok(tokens.includes(token), `has ${token}: ${tokens}`);
   for (const token of step.lacks ?? []) assert.ok(!tokens.includes(token), `lacks ${token}`);
-  const read = { fit, check: decorations.find(([tag]) => tag === 'svg')?.[2] };
+  const svg = decorations.find(([tag]) => tag === 'svg');
+  const read = {
+    fit,
+    tag: tag.toLowerCase(),
+    check: svg?.[2],
+    checkHidden: svg?.[3],
+    filler: decorations
+      .find(([tag]) => tag === 'span')?.[1]
+      .find((token) => ['hidden', 'pointer-events-none'].includes(token)),
+  };
   for (const [name, value] of Object.entries(step.is ?? {}))
     assert.equal(Object.hasOwn(read, name) ? read[name] : (attributes[name] ?? null), value, name);
   for (const [name, value] of Object.entries(step.state ?? {}))
     assert.equal(states[name], value, `state ${name}`);
-  if (step.events !== undefined) assert.equal(events.length, step.events, 'events');
+  const details = events.map(([, , detail]) => detail);
+  if (Array.isArray(step.events)) assert.deepEqual(details, step.events, 'events');
+  else if (step.events !== undefined) assert.equal(details.length, step.events, 'events');
+  if (step.opens !== undefined) assert.equal(details[0].open, step.opens, 'open');
 }
 
 /** A module that exports several official parts, so they share their Context keys and families. */
@@ -817,12 +915,16 @@ async function compare({ targets = all, ...spec }, uses, ir) {
     const module = loadCompiled(target, ir);
     for (const name of Object.keys(uses)) components[name][target] = module[name];
     const actual = await trace(target, spec, components, states);
-    for (const [index, seen] of actual.entries())
+    for (const [index, seen] of actual.entries()) {
+      for (const [name, node] of Object.entries(seen.nodes))
+        // The Adapter adds a plain child to some roots. A root that it leaves empty stays empty.
+        if (!expected[index].nodes[name].isEmpty) node.isEmpty = false;
       assert.deepEqual(
         seen,
         withoutKnownDifferences(expected[index], target),
         `${target}, step ${index}`
       );
+    }
   }
 }
 
@@ -837,16 +939,32 @@ for (const [id, { events, children, ...spec }] of Object.entries(parts))
 for (const [id, { uses, ...spec }] of Object.entries(compositions))
   test(`${id} composed`, () => compare(spec, uses, component(`${id}/live-shell`)));
 
-test('a bare-slot root adds no element in a framework', async () => {
+test('a bare-slot root adds no element', async () => {
   for (const id of ['base/text/root', 'base/surface/root'])
-    for (const target of frameworks) {
+    for (const target of all) {
       const child = { use: 'p', children: ['Text'] };
       const { part } = loadCompiled(target, component(id, 'part'));
       const mounted = await mount(target, { name: 'part', use: part, children: [child] });
-      assert.equal(mounted.host.innerHTML, '<p>Text</p>', `${id}, ${target}`);
+      const parent = target === 'web-components' ? mounted.handle('part') : mounted.host;
+      assert.equal(parent.innerHTML, '<p>Text</p>', `${id}, ${target}`);
+      assert.equal(parent.shadowRoot ?? null, null, `${id}, ${target}`);
       await mounted.setProps({ size: 'lg', variant: 'solid' });
-      assert.equal(mounted.host.innerHTML, '<p>Text</p>', `${id}, ${target}, updated`);
+      assert.equal(parent.innerHTML, '<p>Text</p>', `${id}, ${target}, updated`);
       await mounted.dispose();
+    }
+});
+
+test('Liquid Glass parts keep their material on every target', () => {
+  for (const id of ['liquid-glass/button/button', 'liquid-glass/collapsible/trigger'])
+    for (const [target, emit] of Object.entries(webEmitters)) {
+      const code = emit(irs.get(id));
+      for (const fact of [
+        /intent:\s*"liquid-glass"/,
+        /tint:\s*"style-fill"/,
+        /phase:\s*"pressed"/,
+        /kind:\s*"in-app-backdrop"/,
+      ])
+        assert.match(code, fact, `${id}, ${target}`);
     }
 });
 

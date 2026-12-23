@@ -104,6 +104,8 @@ const webTargets = {
     },
   },
 };
+/** Update this with the number of official parts that use the authoring entry. */
+const partCount = 112;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
@@ -146,6 +148,8 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     } else withoutComponent.push(id);
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
+  // A part that stops importing the authoring entry would leave the lists without a failure.
+  assert.equal(components.size, partCount);
   const tabs = components.get('base/tabs/root').families.find((f) => f.debugName === 'base-tabs');
   const { min, max } = tabs.roles.find((role) => role.name === 'root').cardinality;
   assert.deepEqual([min, max], [1, 1]);
