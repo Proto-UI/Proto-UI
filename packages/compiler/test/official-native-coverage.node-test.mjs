@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { createProtoProgram } from '../src/frontend.ts';
+import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
@@ -125,11 +125,23 @@ const webTargets = {
     },
   },
 };
+/** Update this with the number of official parts that use the authoring entry. */
+const partCount = 132;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'liquid-glass/checkbox/root',
   'liquid-glass/surface/root',
+];
+/** Sources with names that the source analysis does not resolve, such as `Map`. */
+const withUnresolvedNames = [
+  'base/src/collapsible/content.proto.ts',
+  'base/src/collapsible/shared.ts',
+  'base/src/fieldset/index.ts',
+  'base/src/label/index.ts',
+  'base/src/surface/index.ts',
+  'base/src/text/index.ts',
+  'base/src/transition/types.ts',
 ];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
@@ -143,6 +155,10 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     rootNames: files,
     project: path.join(root, 'tsconfig.json'),
   });
+  const unresolved = analyzeProtoProgram(program).diagnostics.map((diagnostic) =>
+    path.relative(prototypes, diagnostic.location.file).replaceAll(path.sep, '/')
+  );
+  assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);
   const components = new Map();
   const withoutComponent = [];
   for (const fileName of files) {
@@ -158,6 +174,8 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     } else withoutComponent.push(id);
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
+  // A part that stops importing the authoring entry would leave the lists without a failure.
+  assert.equal(components.size, partCount);
   const tabs = components.get('base/tabs/root').families.find((f) => f.debugName === 'base-tabs');
   const { min, max } = tabs.roles.find((role) => role.name === 'root').cardinality;
   assert.deepEqual([min, max], [1, 1]);

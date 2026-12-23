@@ -17,6 +17,7 @@ The catalog owns semantics. The foundation and authoring contracts remain draft 
 | [Package README](../../packages/compiler/README.md) | Current API, CLI, target limits and verification commands |
 | [Compatibility and migration](../../packages/compiler/docs/compatibility-and-migration.md) | Supported authoring API, 5-target ABI guarantees, toolchain version matrix, rejection policy, and 0.3-to-0.4 migration guide |
 | [Middle end](middle-end.md) | Implemented checked passes, commit representation and shared analyses |
+| [Native hosts](native-hosts.md) | What roles, names, focus and input become on GPUI and Flutter, and how they differ from the Web |
 | [Simplification plan](slim-90-plan.md) | Current architecture debt and outcome-based measurements |
 | [Authoring surface](authoring-surface.md) | Setup recording and runtime-function lowering boundaries |
 | [Review rules](review-rules.md) | Required reading for compiler changes: what must not drift, how a change is checked against the runtime, and the debt that may only fall |
