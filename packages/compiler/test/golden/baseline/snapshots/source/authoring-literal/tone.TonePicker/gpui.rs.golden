@@ -1,0 +1,486 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TonePickerData0;
+
+    impl TonePickerData0 {
+        pub const fn as_str(&self) -> &'static str {
+            "warm"
+        }
+    }
+
+    fn __pui_changed_0(l: &TonePickerData0, r: &TonePickerData0) -> bool {
+        false
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TonePickerData1 {
+        pub tone: TonePickerData0,
+    }
+
+    fn __pui_changed_1(l: &TonePickerData1, r: &TonePickerData1) -> bool {
+        __pui_changed_0(&l.tone, &r.tone)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TonePickerData2 {}
+
+    fn __pui_changed_2(l: &TonePickerData2, r: &TonePickerData2) -> bool {
+        false
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum TonePickerData3 {
+        Case0(TonePickerData1),
+        Case1(TonePickerData2),
+    }
+
+    impl TonePickerData3 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "flat",
+                Self::Case1(_) => "none",
+            }
+        }
+
+        pub fn flat(a0: TonePickerData0) -> Self {
+            Self::Case0(TonePickerData1 { tone: a0 })
+        }
+
+        pub fn as_flat(&self) -> Option<&TonePickerData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case1(TonePickerData2 {})
+        }
+
+        pub fn as_none(&self) -> Option<&TonePickerData2> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_3(l: &TonePickerData3, r: &TonePickerData3) -> bool {
+        match (l, r) {
+            (TonePickerData3::Case0(a), TonePickerData3::Case0(b)) => __pui_changed_1(a, b),
+            (TonePickerData3::Case1(a), TonePickerData3::Case1(b)) => __pui_changed_2(a, b),
+            _ => true,
+        }
+    }
+
+    pub type ToneValue = TonePickerData0;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = TonePickerData0;
+
+        fn changed(a: &TonePickerData0, b: &TonePickerData0) -> bool {
+            __pui_changed_0(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: TonePickerData0) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct TonePickerProps {}
+
+    impl TonePickerProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for TonePickerProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct TonePickerProjection {
+        tone: TonePickerData0,
+        paint: TonePickerData3,
+        label: String,
+        warm: bool,
+        fixed: TonePickerData0,
+    }
+
+    impl TonePickerProjection {
+        pub fn tone(&self) -> TonePickerData0 {
+            self.tone
+        }
+
+        pub fn paint(&self) -> &TonePickerData3 {
+            &self.paint
+        }
+
+        pub fn label(&self) -> &str {
+            self.label.as_str()
+        }
+
+        pub fn warm(&self) -> bool {
+            self.warm
+        }
+
+        pub fn fixed(&self) -> TonePickerData0 {
+            self.fixed
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum TonePickerSignal {
+        picked(TonePickerData0),
+    }
+
+    impl g::EventEmitter<TonePickerSignal> for TonePicker {}
+
+    pub struct TonePicker {
+        props: TonePickerProps,
+        style_projection: Option<Box<dyn Fn(&TonePickerProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: TonePickerData0,
+        field_1: TonePickerData3,
+        field_2: String,
+        publication: p::PublicationQueue<TonePickerCommand>,
+        scope: ContextScope,
+        provider_0: Prov<__PuiContextKey0>,
+    }
+
+    pub struct TonePickerActions<'a, 'app> {
+        owner: &'a mut TonePicker,
+        cx: &'a mut Cx<'app, TonePicker>,
+    }
+
+    impl TonePickerActions<'_, '_> {
+        pub fn pick(&mut self, arg_0: TonePickerData0) -> p::ValueOutcome<String> {
+            if !self.owner.publication.publishing && !p::is_delivering(self.cx) {
+                return self.owner.__pui_value_5(self.cx, arg_0).into();
+            }
+            p::queue_value(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |owner, cx, reply| owner.__pui_submit_value_5(cx, arg_0, reply),
+            )
+        }
+    }
+
+    enum TonePickerCommand {
+        Props(TonePickerProps),
+        Scope(ContextScope),
+        Value5(TonePickerData0, p::ValueReply<String>),
+    }
+
+    impl TonePicker {
+        pub fn mount(
+            props: TonePickerProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            Ok(app.new(|cx| {
+                let field_0 = TonePickerData0;
+                let field_1 = Self::__pui_fn_1();
+                let field_2 = String::from(field_0.as_str());
+                let provider_0 = cx.new(|_| __PuiContextKey0::KEY.provider(TonePickerData0));
+                Self {
+                    props,
+                    style_projection: None,
+                    content: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    provider_0,
+                }
+            }))
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&TonePickerProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: Some(self.provider_0.clone()),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            self.__pui_submit(TonePickerCommand::Scope(scope.clone()), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            self.publication.retire(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            p::begin_delivery(cx);
+            self.__pui_refresh(cx);
+            cx.notify();
+            self.publication.mark(cx, true, Self::__pui_resume);
+        }
+
+        fn __pui_refresh(&mut self, cx: &mut Cx<Self>) {
+            let value = TonePickerData0;
+            self.provider_0
+                .update(cx, |provider, cx| provider.publish(value, cx));
+        }
+
+        pub fn projection(&self) -> TonePickerProjection {
+            TonePickerProjection {
+                tone: TonePickerData0,
+                paint: (&self.field_1).clone(),
+                label: String::from(self.field_2.as_str()),
+                warm: Self::__pui_fn_3(self.field_0),
+                fixed: TonePickerData0,
+            }
+        }
+
+        pub fn set_props(&mut self, props: TonePickerProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(TonePickerCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> TonePickerActions<'a, 'app> {
+            TonePickerActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: TonePickerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: TonePickerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                TonePickerCommand::Props(props) => {
+                    self.props = props;
+                    ActionOutcome::Committed
+                }
+                TonePickerCommand::Scope(scope) => {
+                    self.__pui_rebind(scope, cx);
+                    ActionOutcome::Committed
+                }
+                TonePickerCommand::Value5(arg_0, reply) => {
+                    reply.complete(self.__pui_value_5(cx, arg_0));
+                    ActionOutcome::Committed
+                }
+            }
+        }
+
+        fn __pui_value_5(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: TonePickerData0,
+        ) -> p::ValueCompletion<String> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            pending_0.write(TonePickerData0);
+            pending_1.write(TonePickerData3::Case0(TonePickerData1 {
+                tone: TonePickerData0,
+            }));
+            pending_2.write(["very ", arg_0.as_str()].concat());
+            let local_1: TonePickerData0 = TonePickerData0;
+            let local_2: TonePickerData0 = TonePickerData0;
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= __pui_changed_0(&self.field_0, &next);
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= __pui_changed_3(&self.field_1, &next);
+                self.field_1 = next;
+            }
+            if let Some(next) = pending_2.finish() {
+                changed |= self.field_2 != next;
+                self.field_2 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(cx);
+                cx.notify();
+            }
+            cx.emit(TonePickerSignal::picked(TonePickerData0));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            p::ValueCompletion::Committed(String::from(local_2.as_str()))
+        }
+
+        fn __pui_submit_value_5(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: TonePickerData0,
+            reply: p::ValueReply<String>,
+        ) {
+            if self.publication.publishing {
+                self.publication
+                    .q
+                    .push_back(TonePickerCommand::Value5(arg_0, reply));
+                return;
+            }
+            reply.complete(self.__pui_value_5(cx, arg_0));
+        }
+
+        fn __pui_fn_1() -> TonePickerData3 {
+            TonePickerData3::Case1(TonePickerData2 {})
+        }
+
+        fn __pui_fn_3(f0: TonePickerData0) -> bool {
+            f0.as_str() == "warm"
+        }
+    }
+
+    impl g::Render for TonePicker {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_0.as_str());
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("TonePicker/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
+
+#[allow(non_upper_case_globals)]
+pub const TONE: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
