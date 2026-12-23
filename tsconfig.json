@@ -106,6 +106,9 @@
       "@proto.ui/prototypes-base/fieldset/description/proto": [
         "packages/prototypes/base/src/fieldset/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/native-file-input/proto": [
+        "packages/prototypes/base/src/native-file-input/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
