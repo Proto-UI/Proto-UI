@@ -6,6 +6,8 @@ description: 'An anchored non-modal popup for compact interactive content.'
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Popover displays rich non-modal content anchored to a trigger, suited for quick settings, compact forms, or lightweight navigation panels. Examples on this page use the **Shadcn Rhea** style preset.
 
@@ -34,15 +36,16 @@ import {
 
 ## Usage
 
-```tsx
-<Popover styleProfile="rhea">
-  <PopoverTrigger>Open Popover</PopoverTrigger>
-  <PopoverContent align="start">
-    <PopoverTitle>Dimensions</PopoverTitle>
-    <PopoverDescription>Set the dimensions for the layer.</PopoverDescription>
-  </PopoverContent>
-</Popover>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/popover')}
+  layout="browser"
+  initialHost="wc"
+  label="Popover prototype-to-target code mapping"
+/>
 
 ### Composition
 

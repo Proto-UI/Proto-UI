@@ -61,6 +61,10 @@ The full export denominator and remaining migration waves are listed in the [off
 
 React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default slot. Web Components move caller nodes between light-DOM anchors and restore them on disconnect. In Chromium, a typed input keeps the same DOM node, value and change listener through a style-rule toggle and a parent update. [Browser consumers](../../packages/compiler/test/feedback-hosts.node-test.mjs)
 
+Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
+
+GPUI rejects a slot inside a button that has no authored accessible name, because it takes the name from the button's own text. It also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
 ## Ordered parts and keyboard focus
@@ -69,7 +73,7 @@ A selector declares root, choice and indicator roles. The root reads each choice
 
 The React, Vue 3, Vue 2 and Web Components consumers keep keyed nodes through a reorder. Removing the selected part triggers an order notification. Disabling it triggers the author’s change observer. Both select the first remaining enabled part. The indicator and button tab stops follow the nearest root. [Chromium tests](../../packages/compiler/test/anatomy-hosts.node-test.mjs)
 
-The Rust receiver checks role membership, exposed signatures, subscribers and typed operands before reporting `host-lowering` at a valid claim. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
 ## Native controls and owned timeouts
 
@@ -90,7 +94,13 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
-**Known gap:** parts work together only when compiled into one module. The project build prints one module per file, and each module declares its own copy of a shared Context key and anatomy family. A separately compiled Base Switch thumb therefore fails to mount: its required Context has no matching provider.
+### Parts in separate files
+
+The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
+
+**Known gap:** GPUI and Flutter still print a private copy of each Context key, so parts there have to be compiled into one module. An anatomy family is private in the same way: on GPUI no other module can find a part, and Flutter rejects the claim.
+
+### Scroll and other geometry
 
 `def.view.scroll` measures the viewport and applies a normalized position.
 
@@ -135,14 +145,19 @@ GPUI also executes committed observers, mounted-epoch cleanup and dynamic contro
 
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
-GPUI supports ordered style rules and bounded focus/accessibility capabilities. Trigger retains a source-bound `host-lowering` diagnostic. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
+GPUI supports ordered style rules and bounded focus/accessibility capabilities. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
 
 ### Root bindings on the native hosts
+
+[One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
+| `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
+| Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
+| Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
-[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs)
+[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

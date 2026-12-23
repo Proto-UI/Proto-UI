@@ -75,6 +75,7 @@ export type LiteralValue =
   | { kind: 'number'; bits: string }
   | { kind: 'text'; value: string }
   | { kind: 'tokens'; values: readonly string[] }
+  | { kind: 'texts'; values: readonly string[] }
   | { kind: 'numbers'; values: readonly string[] };
 
 export interface InputBinding extends Binding {
@@ -290,6 +291,7 @@ export interface CapabilityMetaByKind {
   'control-label': { kind?: 'label'; naming?: boolean; activation?: boolean };
   focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
+  'text-control': { reset?: string };
   'file-picker': { reset?: string };
   overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
   axis: {
@@ -349,6 +351,14 @@ export function inputFields(
       key: 'text',
       code: 'text',
       repeat: 'bool',
+      altKey: 'bool',
+      ctrlKey: 'bool',
+      metaKey: 'bool',
+      shiftKey: 'bool',
+    };
+  if (event === 'press.commit')
+    return {
+      key: 'text',
       altKey: 'bool',
       ctrlKey: 'bool',
       metaKey: 'bool',

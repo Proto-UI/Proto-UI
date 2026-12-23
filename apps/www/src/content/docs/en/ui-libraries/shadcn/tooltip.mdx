@@ -9,6 +9,7 @@ import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { shadcnTooltipFiles } from '@/content/docs/demo_components/tooltip-usage';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Tooltip displays brief supplementary text when a user hovers or focuses a trigger, with shared open/close delay coordination across sibling tooltips in a group. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -30,27 +31,14 @@ Replace `wc` with `react`, `vue`, or `vue2` for those hosts. Import the generate
 
 ## Usage
 
-```tsx
-import {
-  ShadcnTooltipGroup,
-  ShadcnTooltipRoot,
-  ShadcnTooltipTrigger,
-  ShadcnTooltipContent,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnTooltipGroup>
-      <ShadcnTooltipRoot>
-        <ShadcnTooltipTrigger styleProfile="rhea">Hover</ShadcnTooltipTrigger>
-        <ShadcnTooltipContent side="top" styleProfile="rhea">
-          Add to library
-        </ShadcnTooltipContent>
-      </ShadcnTooltipRoot>
-    </ShadcnTooltipGroup>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/tooltip')}
+  layout="browser"
+  initialHost="wc"
+  label="Tooltip prototype-to-target code mapping"
+/>
 
 ### Composition
 

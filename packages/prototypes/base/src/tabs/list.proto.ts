@@ -51,7 +51,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
     def.expose.action('focusNext', focusNext);
     def.expose.action('focusPrev', focusPrev);
     def.expose.action('focusSelected', focusSelected);
-    return { focusFirst, focusLast, focusNext, focusPrev, focusSelected };
+    return { orientation, focusFirst, focusLast, focusNext, focusPrev, focusSelected };
   },
 });
 

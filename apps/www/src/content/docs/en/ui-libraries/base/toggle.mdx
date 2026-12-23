@@ -6,6 +6,8 @@ description: 'An unstyled two-state button with a persistent pressed active stat
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled button-like control that maintains a persistent binary `active` state, suited for modes such as pinning or text-format toggles.
 
@@ -23,6 +25,15 @@ An unstyled button-like control that maintains a persistent binary `active` stat
 The `0.3.0` package exports `@proto.ui/prototypes-base/toggle` (`base-toggle` and `asToggle()`), with CLI target `base-toggle`. For styled versions, see [Shadcn Toggle](/en/ui-libraries/shadcn/toggle/) or [Brutalist Toggle](/en/ui-libraries/brutalist/components/toggle/).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/toggle')}
+  layout="browser"
+  initialHost="wc"
+  label="Toggle prototype-to-target code mapping"
+/>
 
 - **Controlled and uncontrolled**: Use `defaultActive` for uncontrolled mode, where activation flips `active` locally. Pass `active` for controlled mode so activation emits `activeChange` with `{ active }` while external state stays authoritative.
 - **Single-control scope and accessibility**: `base-toggle` renders button semantics with pressed state on Web; place icons or labels directly as your children. `disabled` suppresses activation and clears transient press state. For grouped single or multiple toggles, use [Toggle Group](../toggle-group/).

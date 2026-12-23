@@ -18,6 +18,7 @@ import type {
   PartScalar,
   PartView,
   PointerFacts,
+  PressCommitFacts,
   PreferenceValues,
   TableCoordinates,
   TextEditFacts,
@@ -457,6 +458,22 @@ export function normalizeKeyFacts(raw: unknown): KeyFacts {
     key: typeof src.key === 'string' ? src.key : '',
     code: typeof src.code === 'string' ? src.code : '',
     repeat: Boolean(src.repeat),
+    altKey: Boolean(src.altKey),
+    ctrlKey: Boolean(src.ctrlKey),
+    metaKey: Boolean(src.metaKey),
+    shiftKey: Boolean(src.shiftKey),
+  });
+}
+
+export function normalizePressCommitFacts(raw: unknown): PressCommitFacts {
+  const outer = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const detail = outer.detail;
+  const src =
+    typeof outer.key !== 'string' && detail && typeof detail === 'object'
+      ? (detail as Record<string, unknown>)
+      : outer;
+  return Object.freeze({
+    key: typeof src.key === 'string' ? src.key : '',
     altKey: Boolean(src.altKey),
     ctrlKey: Boolean(src.ctrlKey),
     metaKey: Boolean(src.metaKey),

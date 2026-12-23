@@ -6,6 +6,8 @@ description: '结合悬浮胶囊导航栏、同心圆角 Liquid Glass 面板与�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Navigation Menu 将悬浮胶囊导航栏、仅作用于展开浮层的 Liquid Glass V2 材质（避免玻璃叠加玻璃）、同心圆角几何（外层 `rounded-2xl` + `p-1` 搭配内层 `rounded-xl`）与真实原生 `<a>` 链接结合在一起，同时保留完整的不透明无障碍回退配色。
 
@@ -33,33 +35,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  LiquidGlassNavigationMenuRoot,
-  LiquidGlassNavigationMenuTrigger,
-  LiquidGlassNavigationMenuContent,
-  LiquidGlassNavigationMenuItem,
-  LiquidGlassNavigationMenuLink,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function LiquidGlassSiteNav() {
-  return (
-    <LiquidGlassNavigationMenuRoot a11yLabel="Main navigation">
-      <LiquidGlassNavigationMenuTrigger value="getting-started" prominence="prominent">
-        Getting started
-      </LiquidGlassNavigationMenuTrigger>
-      <LiquidGlassNavigationMenuContent value="getting-started" a11yLabel="Getting started">
-        <LiquidGlassNavigationMenuLink href="/docs" current>
-          Introduction
-        </LiquidGlassNavigationMenuLink>
-        <LiquidGlassNavigationMenuItem value="quick-search" textValue="Quick search">
-          Quick search
-        </LiquidGlassNavigationMenuItem>
-      </LiquidGlassNavigationMenuContent>
-    </LiquidGlassNavigationMenuRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/navigation-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Navigation Menu 原型与目标代码映射"
+/>
 
 ### 结构组成
 

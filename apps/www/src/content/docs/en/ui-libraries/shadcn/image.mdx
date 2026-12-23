@@ -6,6 +6,8 @@ description: 'An image component with style-profile corner radii, explicit acces
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A responsive image component with profile-aware corner framing, explicit informative/decorative accessibility modes, `fit` sizing, and live loading status reporting. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,27 +25,16 @@ Available in `0.3.0` and later releases. Import `imageRoot` (aliased as `shadcnI
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { imageRoot } from '@proto.ui/prototypes-shadcn/image';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const ShadcnImage = createReactAdapter(React)(imageRoot);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function CoverPhoto() {
-  return (
-    <ShadcnImage
-      styleProfile="rhea"
-      source="/images/base-image/landscape.svg"
-      a11yMode="informative"
-      alternativeText="Mountain ridge bathed in morning sunlight"
-      fit="cover"
-      radius="default"
-      surfaceStyle={{ width: '100%', height: '220px' }}
-    />
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image prototype-to-target code mapping"
+/>
 
 `Image` consists of a single `Root` part (rendered as a native `<img>` on Web):
 

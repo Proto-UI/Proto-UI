@@ -6,6 +6,8 @@ description: '向屏幕阅读器自动播报动态内容更新的纯语义 ARIA 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于向辅助技术播报状态更新或紧急提示的 ARIA live region 组件，根据 `politeness` 与 `atomic` 自动同步无障碍角色与播报级别。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -27,20 +29,16 @@ import { liveRegionRoot } from '@proto.ui/prototypes-shadcn/live-region';
 
 ## 用法
 
-```tsx
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { liveRegionRoot } from '@proto.ui/prototypes-shadcn/live-region';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const LiveRegionRoot = AdaptToReact(liveRegionRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function StatusAnnouncement({ message }: { message: string }) {
-  return (
-    <LiveRegionRoot politeness="polite" atomic>
-      {message}
-    </LiveRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/live-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Live Region 原型与目标代码映射"
+/>
 
 `Live Region` 由单一 `Root` 部件组成，传入的子元素文本即为播报载荷——更新子元素即可触发播报：
 

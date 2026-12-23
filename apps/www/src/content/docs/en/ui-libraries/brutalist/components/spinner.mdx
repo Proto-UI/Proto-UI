@@ -9,6 +9,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -30,13 +32,14 @@ Available in `0.3.0` and later releases. Import the prototype from `@proto.ui/pr
 
 ## Usage
 
-```tsx
-import { BrutalistSpinnerRoot } from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return <BrutalistSpinnerRoot size="md" />;
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/spinner')}
+  layout="browser"
+  initialHost="wc"
+  label="Spinner prototype-to-target code mapping"
+/>
 
 - **Sizes**: `size` accepts `'sm'` (16px), `'md'` (24px, default), and `'lg'` (32px); removing the prop restores `'md'`.
 - **Reduced motion**: Rotates linearly once every 1000ms by default. Under `prefers-reduced-motion: reduce`, rotation stops while the open arc remains visible as a non-color orientation cue.

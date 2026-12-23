@@ -6,6 +6,8 @@ description: 'A passive Liquid Glass visual container with concentric corners, o
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Surface builds on [Base Surface](/en/ui-libraries/base/surface/) to provide a passive visual container with concentric `12px` (`rounded-xl`) default corners, readable opaque defaults, and explicit opt-in glass material (`material="auto"`) for functional floating shells. Interaction and semantic ownership remain with the enclosing control.
 
@@ -23,25 +25,16 @@ Available inside the workspace from `@proto.ui/prototypes-liquid-glass/surface` 
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-liquid-glass/surface';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Surface = createReactAdapter(React)(surfaceRoot);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function FloatingPanel() {
-  return (
-    <Surface variant="outline" material="auto" elevation="raised">
-      <div className="p-1">
-        <Surface variant="secondary" material="opaque" radius="lg" border="none">
-          <div className="p-3">Opaque content nested with concentric corners</div>
-        </Surface>
-      </div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface prototype-to-target code mapping"
+/>
 
 ### Optical material and layering
 

@@ -6,6 +6,8 @@ description: '提供统一字号、字重、色调、行高与字距词汇的被
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于包裹纯文本与行内内容的被动排版组件，统一规范字号、色调、字重、字体族、行高、字距、斜体与装饰线词汇，具体排版效果由各风格组件呈现。
 
@@ -23,23 +25,14 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { textRoot } from '@proto.ui/prototypes-base/text';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const Text = createReactAdapter(React)(textRoot, { rootTag: 'span' });
-
-export function SectionTitle() {
-  return (
-    <h1>
-      <Text size="4xl" font="heading" weight="semibold" leading="tight" tracking="tight">
-        Account settings
-      </Text>
-    </h1>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('base/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text 原型与目标代码映射"
+/>
 
 ### 语义包裹与属性规则
 

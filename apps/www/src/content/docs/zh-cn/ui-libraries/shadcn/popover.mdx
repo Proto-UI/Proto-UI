@@ -6,6 +6,8 @@ description: '用于呈现少量交互内容的非模态锚定弹层组件。'
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Popover 在触发元素附近展示非模态浮层，适合放置快捷设置、表单片段或轻量级导航内容。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -34,15 +36,16 @@ import {
 
 ## 用法
 
-```tsx
-<Popover styleProfile="rhea">
-  <PopoverTrigger>Open Popover</PopoverTrigger>
-  <PopoverContent align="start">
-    <PopoverTitle>Dimensions</PopoverTitle>
-    <PopoverDescription>Set the dimensions for the layer.</PopoverDescription>
-  </PopoverContent>
-</Popover>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/popover')}
+  layout="browser"
+  initialHost="wc"
+  label="Popover 原型与目标代码映射"
+/>
 
 ### 组件结构
 

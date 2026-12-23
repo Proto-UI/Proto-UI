@@ -334,6 +334,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'ExposeDefinition',
   'PointerFacts',
   'KeyFacts',
+  'PressCommitFacts',
   'InputReadContext',
   'InputResponse',
   'EventDefinition',

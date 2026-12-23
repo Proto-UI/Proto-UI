@@ -6,6 +6,8 @@ description: '采用系统光学字体与高对比度色阶的 Liquid Glass 被�
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全部八项独立排版控制轴，采用系统无衬线与等宽字体栈及清晰的前景层次，仅负责排版展示而不承载玻璃材质或交互语义。
 
@@ -23,23 +25,16 @@ Liquid Glass Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全�
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { liquidGlassTextRoot } from '@proto.ui/prototypes-liquid-glass/text';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const Text = createReactAdapter(React)(liquidGlassTextRoot, { rootTag: 'span' });
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function SheetHeading() {
-  return (
-    <h2>
-      <Text size="2xl" font="heading" weight="semibold" leading="tight" tracking="tight">
-        Display &amp; Clarity
-      </Text>
-    </h2>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text 原型与目标代码映射"
+/>
 
 ### Liquid Glass 材质层次与可读性规范
 

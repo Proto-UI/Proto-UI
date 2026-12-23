@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readEnum, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -22,12 +22,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function readData1($v: unknown, $o: string): Data1 {
-    return (o => Object.freeze({ family: readEnum(ownMember(o, "family", $o), ["base-scroll-area"], $o + ".family") }))(readObject($v, $o));
-}
-function sameData1(a: Data1, b: Data1): boolean {
-    return a.family === b.family;
-}
 type Data2 = {};
 type Data3 = {
     readonly value: string;

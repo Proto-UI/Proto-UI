@@ -6,6 +6,8 @@ description: 'A Liquid Glass message stream container pairing a neutral concentr
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Message Scroller separates the scrolling content layer from the floating navigation control: `Root` and `Viewport` remain clean, neutral surfaces with concentric corners (`rounded-2xl` outer frame with 4px inset around a `rounded-xl` viewport), while `Jump` floats above the transcript as a concentric capsule with `regular` and `prominent` prominence levels.
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## Usage
+
+This component is provided from workspace source and is not supported by the published CLI `add` command, so the mapping below shows workspace-generated facades and package entries without a published `add` command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller prototype-to-target code mapping"
+/>
 
 Place `Root` inside a height-constrained container so messages scroll cleanly beneath the floating capsule control:
 

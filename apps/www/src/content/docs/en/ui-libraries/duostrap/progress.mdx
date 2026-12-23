@@ -6,6 +6,8 @@ description: 'A classic Duostrap progress bar supporting contextual gradient var
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Progress preserves the classic 20px bar height, 4px corners, inset track shadow, vertical linear gradients, and 600ms width transition while reusing shared Base Progress semantics.
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## Usage
+
+This component is provided from workspace source and is not supported by the published CLI `add` command, so the mapping below shows workspace-generated facades and package entries without a published `add` command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/progress')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Progress prototype-to-target code mapping"
+/>
 
 Compose `Root`, `Label`, `Track`, `Indicator`, and `Value`. Place `Label` and `Value` before `Track` for an inline header row above the bar:
 

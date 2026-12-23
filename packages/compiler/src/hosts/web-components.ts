@@ -10,6 +10,7 @@ import {
   lowerLocalModule,
   type LocalHost,
   type LocalHostBinding,
+  type DeclarationBinding,
   type LocalHostContext,
   type NativeInput,
   type NativeSignal,
@@ -31,8 +32,8 @@ import {
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
-const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
-const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
+const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
+const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -115,6 +116,16 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   const resetCmd = picker?.meta?.reset;
   if (picker && resetCmd !== undefined)
     checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
+  const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
+  const textResetCmd = textCtrl?.meta?.reset;
+  if (textCtrl && textResetCmd !== undefined)
+    checkWebComponentsName(
+      textResetCmd,
+      hostReserved,
+      textCtrl.source,
+      body.id,
+      inputs.has(textResetCmd)
+    );
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)
@@ -140,6 +151,37 @@ const microtask = (statements: readonly ts.Statement[]) =>
   stmt(call(id('queueMicrotask'), [arrow(statements)]));
 const voidType = () => f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword);
 const thunk = () => f.createFunctionTypeNode(undefined, [], voidType());
+const optionalThunk = () => optional(f.createParenthesizedType(thunk()));
+/** `target?.(…)` */
+const callIfSet = (target: ts.Expression, ...args: ts.Expression[]) =>
+  f.createCallChain(target, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, args);
+/** `target?.name(…)` */
+const memberIfSet = (target: ts.Expression, name: string, ...args: ts.Expression[]) =>
+  f.createCallChain(
+    f.createPropertyAccessChain(target, f.createToken(ts.SyntaxKind.QuestionDotToken), name),
+    undefined,
+    undefined,
+    args
+  );
+/** Calls the cleanup a field or variable holds, then empties it. */
+const release = (place: ts.Expression, clear = true): ts.Statement[] => [
+  stmt(callIfSet(place)),
+  ...(clear ? [assign(place, id('undefined'))] : []),
+];
+/** Attributes whose value can be undefined at run time, which removes them. */
+const WITHDRAWABLE: ReadonlySet<string> = new Set([
+  'aria-rowcount',
+  'aria-colcount',
+  'aria-rowindex',
+  'aria-colindex',
+  'aria-rowspan',
+  'aria-colspan',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+  'aria-valuetext',
+  'aria-orientation',
+]);
 const method = (name: string, statements: readonly ts.Statement[]) =>
   f.createMethodDeclaration(
     undefined,
@@ -155,11 +197,6 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 const nativeButtonUnsupported = (): never => {
   throw new TypeError('Unexpected nonlocal custom element operation.');
 };
-const nativeButtonStmt = (value: ts.Expression) => f.createExpressionStatement(value);
-const nativeButtonSet = (place: ts.Expression, value: ts.Expression) =>
-  nativeButtonStmt(f.createAssignment(place, value));
-const nativeButtonArrow = (statements: readonly ts.Statement[]) =>
-  f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(statements));
 const nativeButtonMethod = (name: string, body: readonly ts.Statement[]) =>
   f.createMethodDeclaration(
     undefined,
@@ -184,8 +221,7 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
   const root = f.createPropertyAccessExpression(self, f.createPrivateIdentifier('#root'));
   const connected = member(self, 'isConnected');
   const stale = f.createStrictInequality(button, root);
-  const enqueue = (body: ts.Statement[]) =>
-    nativeButtonStmt(call(id('queueMicrotask'), [nativeButtonArrow(body)]));
+  const enqueue = (body: ts.Statement[]) => stmt(call(id('queueMicrotask'), [arrow(body)]));
   const setup: ts.Statement[] = [];
   return {
     inputAbsence: 'defined-value',
@@ -208,17 +244,17 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
         live: place,
         rendered: place,
         initialize: (value) => [variable(name, value, type, writable)],
-        write: (value) => [nativeButtonSet(place, value)],
+        write: (value) => [assign(place, value)],
       };
     },
-    notify: () => nativeButtonStmt(call(invalidate)),
+    notify: () => stmt(call(invalidate)),
     element(_tag, _svg, attributes, children) {
       const props = new Map(attributes);
       const click = props.get('onClick')!;
       const disabled = props.get('disabled');
       const update = [
-        ...(disabled ? [nativeButtonSet(member(button, 'disabled'), disabled)] : []),
-        nativeButtonSet(member(label, 'data'), children[0]!),
+        ...(disabled ? [assign(member(button, 'disabled'), disabled)] : []),
+        assign(member(label, 'data'), children[0]!),
       ];
       const doc = member(self, 'ownerDocument');
       setup.push(
@@ -227,28 +263,23 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
           call(member(doc, 'createElement'), [f.createStringLiteral('button')])
         ),
         variable(label.text, call(member(doc, 'createTextNode'), [f.createStringLiteral('')])),
-        nativeButtonSet(member(button, 'type'), props.get('type')!),
-        nativeButtonStmt(call(member(button, 'append'), [label])),
+        assign(member(button, 'type'), props.get('type')!),
+        stmt(call(member(button, 'append'), [label])),
         variable(pending.text, f.createFalse(), undefined, true),
-        variable(render.text, nativeButtonArrow(update)),
+        variable(render.text, arrow(update)),
         variable(
           invalidate.text,
-          nativeButtonArrow([
+          arrow([
             f.createIfStatement(pending, f.createReturnStatement()),
-            nativeButtonSet(pending, f.createTrue()),
+            assign(pending, f.createTrue()),
             enqueue([
-              nativeButtonSet(pending, f.createFalse()),
-              f.createIfStatement(
-                f.createStrictEquality(button, root),
-                nativeButtonStmt(call(render))
-              ),
+              assign(pending, f.createFalse()),
+              f.createIfStatement(f.createStrictEquality(button, root), stmt(call(render))),
             ]),
           ])
         ),
-        nativeButtonStmt(
-          call(member(button, 'addEventListener'), [f.createStringLiteral('click'), click])
-        ),
-        nativeButtonStmt(call(render))
+        stmt(call(member(button, 'addEventListener'), [f.createStringLiteral('click'), click])),
+        stmt(call(render))
       );
       return button;
     },
@@ -285,8 +316,8 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
               ),
               ...body,
               ...setup,
-              nativeButtonSet(root, view),
-              nativeButtonStmt(call(member(self, 'append'), [root])),
+              assign(root, view),
+              stmt(call(member(self, 'append'), [root])),
             ]),
             nativeButtonMethod('disconnectedCallback', [
               variable(id('$epoch'), f.createPrefixIncrement(priv('#epoch'))),
@@ -301,8 +332,8 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
                   ),
                   f.createReturnStatement()
                 ),
-                nativeButtonStmt(call(member(root, 'remove'))),
-                nativeButtonSet(root, id('undefined')),
+                stmt(call(member(root, 'remove'))),
+                assign(root, id('undefined')),
               ]),
             ]),
           ]
@@ -505,13 +536,60 @@ function eventDeclarations(
   ];
 }
 
+const partDomain = (imports: LocalHostContext['imports'], table: string) =>
+  f.createTypeReferenceNode(
+    id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
+    [typeRef(table)]
+  );
+
+export const webComponentsDeclarations: DeclarationBinding = ({ names, imports, declarations }) => {
+  const declare = (local: string, type: ts.TypeNode, debugName: string) =>
+    declarations.push(
+      variable(
+        local,
+        f.createCallExpression(
+          id(imports.add('@proto.ui/compiler/support/elements', 'createElementContext')),
+          [type],
+          [f.createStringLiteral(debugName)]
+        )
+      )
+    );
+  return {
+    contextKey(key, value, imported) {
+      const local = imported ?? names.take(key.exportName ?? key.binding.name);
+      if (!imported) declare(local, value.type(), key.debugName);
+      if (key.exportName)
+        declarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([
+              f.createExportSpecifier(
+                false,
+                local === key.exportName ? undefined : id(local),
+                id(key.exportName)
+              ),
+            ])
+          )
+        );
+      return id(local);
+    },
+    family(table, channel, imported) {
+      if (!imported) declare(channel, partDomain(imports, table), channel);
+      return id(channel);
+    },
+  };
+};
+
 export function webComponentsLocalBinding({
   names,
   imports,
+  declarations,
   localName,
   hasOwner,
   trustedHostTypes,
 }: LocalHostContext): LocalHost {
+  const declare = webComponentsDeclarations({ names, imports, declarations });
   const refuse = (subject: string): never => {
     throw new TypeError(`The local Web Components host does not admit ${subject}.`);
   };
@@ -557,7 +635,6 @@ export function webComponentsLocalBinding({
   const inputs: { name: string; type: ts.TypeNode; field: string; setField?: string }[] = [],
     fallbackSetFields = new Map<string, string>(),
     signals: NativeSignal[] = [],
-    keyDeclarations: ts.Statement[] = [],
     readers: {
       key: ts.Expression;
       type: ts.TypeNode;
@@ -699,7 +776,6 @@ export function webComponentsLocalBinding({
       return view;
     },
     declarations: () => [
-      ...keyDeclarations,
       ...(signals.length
         ? eventDeclarations(
             localName,
@@ -712,34 +788,9 @@ export function webComponentsLocalBinding({
     // Context follows the context-request protocol of the existing emitter: a key is an
     // element context, a reader subscribes on every connection, and a provider answers
     // from the element itself and notifies its subscribers when what it reads changes.
-    contextKey(key, type) {
-      const local = names.take(key.exportName ?? key.binding.name);
-      keyDeclarations.push(
-        variable(
-          local,
-          f.createCallExpression(
-            elements_('createElementContext'),
-            [type],
-            [f.createStringLiteral(key.debugName)]
-          )
-        )
-      );
-      if (key.exportName)
-        keyDeclarations.push(
-          f.createExportDeclaration(
-            undefined,
-            false,
-            f.createNamedExports([
-              f.createExportSpecifier(
-                false,
-                local === key.exportName ? undefined : id(local),
-                id(key.exportName)
-              ),
-            ])
-          )
-        );
-      const handle = id(local);
-      contextKeyTypes.set(handle, type);
+    contextKey(key, value, imported) {
+      const handle = declare.contextKey(key, value, imported);
+      contextKeyTypes.set(handle, value.type);
       return handle;
     },
     contextRead(key, type, debugName, origin, optional) {
@@ -776,7 +827,7 @@ export function webComponentsLocalBinding({
       providers.push({
         index,
         key,
-        type: contextKeyTypes.get(key) ?? refuse('a foreign Context key'),
+        type: contextKeyTypes.get(key)?.() ?? refuse('a foreign Context key'),
         // Without a public owner or Context reads, a provided value reads inputs
         // only and can answer before the connection.
         read: indirect ? undefined : read,
@@ -826,23 +877,9 @@ export function webComponentsLocalBinding({
       return handle;
     },
     anatomy: {
-      family(table, channel) {
-        const domainType = f.createTypeReferenceNode(
-          id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
-          [typeRef(table)]
-        );
-        keyDeclarations.push(
-          variable(
-            channel,
-            f.createCallExpression(
-              elements_('createElementContext'),
-              [domainType],
-              [f.createStringLiteral(channel)]
-            )
-          )
-        );
-        const handle = id(channel);
-        anatomyDomainTypes.set(handle, domainType);
+      family(table, channel, imported) {
+        const handle = declare.family(table, channel, imported);
+        anatomyDomainTypes.set(handle, () => partDomain(imports, table));
         return handle;
       },
       bind(channel, participant, _hint) {
@@ -855,7 +892,7 @@ export function webComponentsLocalBinding({
         anatomyProviders.push({
           index,
           channel,
-          type: anatomyDomainTypes.get(channel) ?? refuse('a foreign anatomy channel'),
+          type: anatomyDomainTypes.get(channel)?.() ?? refuse('a foreign anatomy channel'),
           domain: f.createNonNullExpression(domain),
         });
         return view;
@@ -976,7 +1013,7 @@ export function webComponentsLocalBinding({
                 undefined,
                 undefined,
                 [],
-                optional(f.createParenthesizedType(thunk())),
+                optionalThunk(),
                 undefined,
                 block([
                   leave(f.createLogicalNot(call(member(id(owner), 'active')))),
@@ -991,19 +1028,7 @@ export function webComponentsLocalBinding({
                 ])
               )
             ),
-            variable(
-              run,
-              arrow([
-                stmt(
-                  f.createCallChain(
-                    call(id(capture)),
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    undefined,
-                    []
-                  )
-                ),
-              ])
-            ),
+            variable(run, arrow([stmt(callIfSet(call(id(capture))))])),
             variable(reset, arrow([assign(last, id('undefined'))])),
           ];
         }
@@ -1179,6 +1204,27 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
+      /** Prints a role or ARIA attribute; false for any other. */
+      const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
+        const attribute = f.createStringLiteral(key);
+        const constant = key === 'role' || key === 'data-pui-a11y-actions';
+        if (WITHDRAWABLE.has(key) || (key === 'role' && !ts.isStringLiteral(value))) {
+          const next = names.take('$aria');
+          patch.push(
+            variable(next, value),
+            f.createIfStatement(
+              f.createStrictEquality(id(next), id('undefined')),
+              stmt(call(member(node, 'removeAttribute'), [attribute])),
+              stmt(call(member(node, 'setAttribute'), [attribute, call(id('String'), [id(next)])]))
+            )
+          );
+        } else if (constant || key.startsWith('aria-'))
+          (constant ? build : patch).push(
+            stmt(call(member(node, 'setAttribute'), [attribute, value]))
+          );
+        else return false;
+        return true;
+      };
       const create = (handle: ts.Expression, name: string) => {
         const { tag, svg, attributes, children } = elements.get(handle)!,
           node = id(name);
@@ -1241,42 +1287,7 @@ export function webComponentsLocalBinding({
                 ])
               )
             );
-          else if (
-            key === 'aria-rowcount' ||
-            key === 'aria-colcount' ||
-            key === 'aria-rowindex' ||
-            key === 'aria-colindex' ||
-            key === 'aria-rowspan' ||
-            key === 'aria-colspan' ||
-            key === 'aria-valuemin' ||
-            key === 'aria-valuemax' ||
-            key === 'aria-valuenow' ||
-            key === 'aria-valuetext' ||
-            key === 'aria-orientation' ||
-            (key === 'role' && !ts.isStringLiteral(value))
-          ) {
-            const tmp = names.take('$aria');
-            patch.push(
-              variable(tmp, value),
-              f.createIfStatement(
-                f.createBinaryExpression(
-                  id(tmp),
-                  ts.SyntaxKind.EqualsEqualsEqualsToken,
-                  id('undefined')
-                ),
-                stmt(call(member(node, 'removeAttribute'), [f.createStringLiteral(key)])),
-                stmt(
-                  call(member(node, 'setAttribute'), [
-                    f.createStringLiteral(key),
-                    call(id('String'), [id(tmp)]),
-                  ])
-                )
-              )
-            );
-          } else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-'))
-            (key === 'role' || key === 'data-pui-a11y-actions' ? build : patch).push(
-              stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
-            );
+          else if (setAria(node, key, value)) continue;
           // A whole replacement: properties the projection no longer sets are cleared.
           // When geometry hooks or native image-view own inline style properties (e.g. scroll
           // overflow or objectFit), clear only keys written by the previous appearance projection
@@ -1463,18 +1474,7 @@ export function webComponentsLocalBinding({
               const park = names.take('$park');
               build.push(variable(park, undefined, optional(global('DocumentFragment')), true));
               retireExtras.push(
-                stmt(
-                  f.createCallChain(
-                    f.createPropertyAccessChain(
-                      id(park),
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      'replaceChildren'
-                    ),
-                    undefined,
-                    undefined,
-                    []
-                  )
-                ),
+                stmt(memberIfSet(id(park), 'replaceChildren')),
                 assign(id(park), id('undefined'))
               );
               const gatedPatchStart = patch.length;
@@ -1647,66 +1647,17 @@ export function webComponentsLocalBinding({
                 ])
               )
             );
-          } else if (
-            key === 'aria-rowcount' ||
-            key === 'aria-colcount' ||
-            key === 'aria-rowindex' ||
-            key === 'aria-colindex' ||
-            key === 'aria-rowspan' ||
-            key === 'aria-colspan' ||
-            key === 'aria-valuemin' ||
-            key === 'aria-valuemax' ||
-            key === 'aria-valuenow' ||
-            key === 'aria-valuetext' ||
-            key === 'aria-orientation' ||
-            (key === 'role' && !ts.isStringLiteral(value))
-          ) {
-            const tmp = names.take('$aria');
-            patch.push(
-              variable(tmp, value),
-              f.createIfStatement(
-                f.createBinaryExpression(
-                  id(tmp),
-                  ts.SyntaxKind.EqualsEqualsEqualsToken,
-                  id('undefined')
-                ),
-                stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)])),
-                stmt(
-                  call(member(hostNode, 'setAttribute'), [
-                    f.createStringLiteral(key),
-                    call(id('String'), [id(tmp)]),
-                  ])
-                )
-              )
-            );
+          } else if (setAria(hostNode, key, value))
             rootSlotTeardown.push(
               stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
             );
-          } else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-')) {
-            (key === 'role' || key === 'data-pui-a11y-actions' ? build : patch).push(
-              stmt(call(member(hostNode, 'setAttribute'), [f.createStringLiteral(key), value]))
-            );
-            rootSlotTeardown.push(
-              stmt(call(member(hostNode, 'removeAttribute'), [f.createStringLiteral(key)]))
-            );
-          } else refuse(`the ${key} attribute on slot root`);
+          else refuse(`the ${key} attribute on slot root`);
         }
       }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
       if (hoistedRenderInputs.length || syncOnRender)
-        patch.splice(
-          renderSetup.length,
-          0,
-          stmt(
-            f.createCallChain(
-              synchronizer,
-              f.createToken(ts.SyntaxKind.QuestionDotToken),
-              undefined,
-              []
-            )
-          )
-        );
+        patch.splice(renderSetup.length, 0, stmt(callIfSet(synchronizer)));
       patch.push(...geometryAfterLayout);
       if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
@@ -1802,38 +1753,19 @@ export function webComponentsLocalBinding({
       // Readers subscribe per connection under the element's epoch, which a nested
       // connection or disconnection during delivery advances.
       const version = names.take('$epoch');
+      const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
       const superseded = () => f.createStrictInequality(id(version), epoch);
       const unsubscribe = (clear: boolean) =>
-        readers.flatMap((_, index) => [
-          stmt(
-            f.createCallChain(
-              priv(`#off${index}`),
-              f.createToken(ts.SyntaxKind.QuestionDotToken),
-              undefined,
-              []
-            )
-          ),
-          ...(clear ? [assign(priv(`#off${index}`), id('undefined'))] : []),
-        ]);
+        readers.flatMap((_, index) => release(priv(`#off${index}`), clear));
       const unsubscribeAnatomy = (clear: boolean) =>
-        anatomyBindings.flatMap(({ offField }) => [
-          stmt(
-            f.createCallChain(
-              priv(offField),
-              f.createToken(ts.SyntaxKind.QuestionDotToken),
-              undefined,
-              []
-            )
-          ),
-          ...(clear ? [assign(priv(offField), id('undefined'))] : []),
-        ]);
+        anatomyBindings.flatMap(({ offField }) => release(priv(offField), clear));
       const subscribe: ts.Statement[] = readers.length
         ? [variable(version, f.createPrefixIncrement(epoch))]
         : [];
       readers.forEach(({ key, missing, optional: isOptional, providers: dependents }, index) => {
         const off = priv(`#off${index}`),
           previous = names.take('$previous'),
-          release = names.take('$off'),
+          granted = names.take('$off'),
           obs = inputObserver?.captureName ? names.take('$obs') : undefined,
           wrapRead = (nextRead: ts.Expression) =>
             isOptional
@@ -1845,83 +1777,24 @@ export function webComponentsLocalBinding({
             leave(superseded()),
             assign(priv(`#context${index}`), nextValue),
             ...(obsVar
-              ? [
-                  variable(
-                    obsVar,
-                    f.createCallChain(
-                      f.createPropertyAccessChain(
-                        opened,
-                        f.createToken(ts.SyntaxKind.QuestionDotToken),
-                        'captureObserved'
-                      ),
-                      undefined,
-                      undefined,
-                      []
-                    )
-                  ),
-                  leave(superseded()),
-                ]
+              ? [variable(obsVar, memberIfSet(opened, 'captureObserved')), leave(superseded())]
               : []),
             ...(liveViewPublishes.length
-              ? [
-                  stmt(
-                    f.createCallChain(
-                      f.createPropertyAccessChain(
-                        opened,
-                        f.createToken(ts.SyntaxKind.QuestionDotToken),
-                        'publishView'
-                      ),
-                      undefined,
-                      undefined,
-                      []
-                    )
-                  ),
-                  leave(superseded()),
-                ]
+              ? [stmt(memberIfSet(opened, 'publishView')), leave(superseded())]
               : []),
-            ...(schedules
-              ? [
-                  stmt(
-                    f.createCallChain(
-                      scheduler,
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      undefined,
-                      []
-                    )
-                  ),
-                ]
-              : []),
+            ...(schedules ? [stmt(callIfSet(scheduler))] : []),
             ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
-            ...(obsVar
-              ? [
-                  stmt(
-                    f.createCallChain(
-                      id(obsVar),
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      undefined,
-                      []
-                    )
-                  ),
-                  leave(superseded()),
-                ]
-              : []),
+            ...(obsVar ? [stmt(callIfSet(id(obsVar))), leave(superseded())] : []),
           ];
         subscribe.push(
           block([
             variable(previous, off),
             assign(off, id('undefined')),
-            stmt(
-              f.createCallChain(
-                id(previous),
-                f.createToken(ts.SyntaxKind.QuestionDotToken),
-                undefined,
-                []
-              )
-            ),
+            stmt(callIfSet(id(previous))),
           ]),
           leave(superseded()),
           variable(
-            release,
+            granted,
             call(elements_('requestContext'), [
               f.createThis(),
               key,
@@ -1937,38 +1810,17 @@ export function webComponentsLocalBinding({
           ),
           f.createIfStatement(
             superseded(),
-            block([
-              stmt(
-                f.createCallChain(
-                  id(release),
-                  f.createToken(ts.SyntaxKind.QuestionDotToken),
-                  undefined,
-                  []
-                )
-              ),
-              f.createReturnStatement(),
-            ])
+            block([stmt(callIfSet(id(granted))), f.createReturnStatement()])
           ),
-          assign(off, id(release)),
+          assign(off, id(granted)),
           f.createIfStatement(
-            f.createStrictEquality(id(release), id('undefined')),
+            f.createStrictEquality(id(granted), id('undefined')),
             isOptional
               ? block(notifyUpdate(missing, obs ? names.take('$obs') : undefined))
               : inputObserver?.resetName
                 ? block([
                     assign(priv(`#context${index}`), missing),
-                    stmt(
-                      f.createCallChain(
-                        f.createPropertyAccessChain(
-                          opened,
-                          f.createToken(ts.SyntaxKind.QuestionDotToken),
-                          'resetObserved'
-                        ),
-                        undefined,
-                        undefined,
-                        []
-                      )
-                    ),
+                    stmt(memberIfSet(opened, 'resetObserved')),
                   ])
                 : assign(priv(`#context${index}`), missing)
           )
@@ -1984,18 +1836,12 @@ export function webComponentsLocalBinding({
           id(start),
           id(end),
         ]);
-      const clearSlot = (place: ts.Expression): readonly ts.Statement[] => [
-        stmt(
-          f.createCallChain(place, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [])
-        ),
-        assign(place, id('undefined')),
-      ];
       if (hasOwner) {
         // Like the existing emitter, a move detaches view listeners and view tasks at once
         // unless detaching runs authored cleanup, which waits for retirement.
         // Authored creation runs once per view, after a render that leaves the element
         // connected. A connection that a render undid retries on the next connection.
-        const release = [
+        const retireView = [
             stmt(call(member(id(owner), 'release'))),
             ...anatomyBindings.map(({ participant }) =>
               stmt(call(member(participant, 'bind'), [id('undefined')]))
@@ -2013,7 +1859,7 @@ export function webComponentsLocalBinding({
                   leave(id(done)),
                   ...ownerChildren,
                   ...(draws ? [f.createIfStatement(id(draw), stmt(call(id(render))))] : []),
-                  leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                  leave(disconnected()),
                   assign(id(done), f.createTrue()),
                   ...created,
                 ]
@@ -2064,27 +1910,7 @@ export function webComponentsLocalBinding({
                 ],
               ] as const)
             : []),
-          ...(bind
-            ? ([
-                [
-                  'bind',
-                  f.createFunctionTypeNode(
-                    undefined,
-                    [
-                      param(
-                        'root',
-                        f.createUnionTypeNode([
-                          typeRef('Element'),
-                          f.createLiteralTypeNode(f.createNull()),
-                        ])
-                      ),
-                    ],
-                    voidType()
-                  ),
-                  id(bind.name),
-                ],
-              ] as const)
-            : []),
+          ...(bind ? ([['bind', bindType(), id(bind.name)]] as const) : []),
           ...(slotMarkers && unslot
             ? ([
                 [
@@ -2100,7 +1926,7 @@ export function webComponentsLocalBinding({
                     ),
                   ]),
                 ],
-                ['unslot', thunk(), arrow(clearSlot(id(unslot)))],
+                ['unslot', thunk(), arrow(release(id(unslot)))],
               ] as const)
             : []),
           ...(anatomyBindings.length
@@ -2115,14 +1941,7 @@ export function webComponentsLocalBinding({
                         block([
                           variable(previous, priv(offField)),
                           assign(priv(offField), id('undefined')),
-                          stmt(
-                            f.createCallChain(
-                              id(previous),
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              undefined,
-                              []
-                            )
-                          ),
+                          stmt(callIfSet(id(previous))),
                         ]),
                         assign(
                           priv(offField),
@@ -2149,7 +1968,7 @@ export function webComponentsLocalBinding({
                 ],
               ] as const)
             : []),
-          ['retire', thunk(), arrow(release)],
+          ['retire', thunk(), arrow(retireView)],
           ...(liveViewPublishes.length
             ? ([
                 [
@@ -2167,11 +1986,7 @@ export function webComponentsLocalBinding({
             ? ([
                 [
                   'captureObserved',
-                  f.createFunctionTypeNode(
-                    undefined,
-                    [],
-                    optional(f.createParenthesizedType(thunk()))
-                  ),
+                  f.createFunctionTypeNode(undefined, [], optionalThunk()),
                   id(inputObserver.captureName),
                 ],
               ] as const)
@@ -2232,9 +2047,7 @@ export function webComponentsLocalBinding({
               ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
-              ...(unslot
-                ? [variable(unslot, undefined, optional(f.createParenthesizedType(thunk())), true)]
-                : []),
+              ...(unslot ? [variable(unslot, undefined, optionalThunk(), true)] : []),
               ...build,
               f.createReturnStatement(
                 f.createAssignment(
@@ -2386,21 +2199,7 @@ export function webComponentsLocalBinding({
           ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
         ];
         const deferDetach = Boolean(bind?.cleanup || bind?.deferDetach);
-        if (bind && !deferDetach)
-          detach.push(
-            stmt(
-              f.createCallChain(
-                f.createPropertyAccessChain(
-                  opened,
-                  f.createToken(ts.SyntaxKind.QuestionDotToken),
-                  'bind'
-                ),
-                undefined,
-                undefined,
-                [f.createNull()]
-              )
-            )
-          );
+        if (bind && !deferDetach) detach.push(stmt(memberIfSet(opened, 'bind', f.createNull())));
         // The retired view keeps serving its released handle until a new connection.
         // Failing authored cleanup must still remove the view and release its owner.
         const finish = [
@@ -2419,12 +2218,7 @@ export function webComponentsLocalBinding({
                 f.createTryStatement(
                   block([rebind(f.createNull())]),
                   undefined,
-                  block([
-                    f.createIfStatement(
-                      f.createLogicalNot(member(f.createThis(), 'isConnected')),
-                      block(finish)
-                    ),
-                  ])
+                  block([f.createIfStatement(disconnected(), block(finish))])
                 ),
               ]
             : finish),
@@ -2440,51 +2234,25 @@ export function webComponentsLocalBinding({
         )
           refuse('a lifecycle without a public owner');
         const unslot = slotMarkers ? priv('#unslot') : undefined;
-        if (unslot) shell.push(field('#unslot', optional(f.createParenthesizedType(thunk()))));
+        if (unslot) shell.push(field('#unslot', optionalThunk()));
         const binder = priv('#bind');
         if (bind) {
           shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
-          detach.push(
-            stmt(
-              f.createCallChain(binder, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [
-                f.createNull(),
-              ])
-            )
-          );
+          detach.push(stmt(callIfSet(binder, f.createNull())));
         }
         connect = [
           ...(bind
             ? [
                 f.createIfStatement(
                   mounted,
-                  block([
-                    stmt(
-                      f.createCallChain(
-                        binder,
-                        f.createToken(ts.SyntaxKind.QuestionDotToken),
-                        undefined,
-                        [mounted]
-                      )
-                    ),
-                    f.createReturnStatement(),
-                  ])
+                  block([stmt(callIfSet(binder, mounted)), f.createReturnStatement()])
                 ),
               ]
             : reconnectRender
               ? [
                   f.createIfStatement(
                     mounted,
-                    block([
-                      stmt(
-                        f.createCallChain(
-                          priv('#rerender'),
-                          f.createToken(ts.SyntaxKind.QuestionDotToken),
-                          undefined,
-                          []
-                        )
-                      ),
-                      f.createReturnStatement(),
-                    ])
+                    block([stmt(callIfSet(priv('#rerender'))), f.createReturnStatement()])
                   ),
                 ]
               : []),
@@ -2503,7 +2271,7 @@ export function webComponentsLocalBinding({
           ...clearSync,
           ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(reconnectRender ? [assign(priv('#rerender'), id('undefined'))] : []),
-          ...(unslot ? clearSlot(unslot) : []),
+          ...(unslot ? release(unslot) : []),
           ...rootSlotTeardown,
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
@@ -2518,7 +2286,7 @@ export function webComponentsLocalBinding({
             f.createFunctionTypeNode(undefined, [], type),
             missing
           ),
-          field(`#off${index}`, optional(f.createParenthesizedType(thunk()))),
+          field(`#off${index}`, optionalThunk()),
         ]),
         ...providers.flatMap(({ index, key, type, read }) => [
           ...(read
@@ -2551,9 +2319,7 @@ export function webComponentsLocalBinding({
             ])
           ),
         ]),
-        ...anatomyBindings.map(({ offField }) =>
-          field(offField, optional(f.createParenthesizedType(thunk())))
-        ),
+        ...anatomyBindings.map(({ offField }) => field(offField, optionalThunk())),
         ...anatomyProviders.flatMap(({ index, channel, type }) => [
           field(
             `#anatomyProvide${index}`,
@@ -2578,62 +2344,14 @@ export function webComponentsLocalBinding({
         ]),
       ];
       const inputEffects = (name: string): ts.Statement[] => [
-        ...(syncs.length && !hoistedRenderInputs.length
-          ? [
-              stmt(
-                f.createCallChain(
-                  synchronizer,
-                  f.createToken(ts.SyntaxKind.QuestionDotToken),
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
+        ...(syncs.length && !hoistedRenderInputs.length ? [stmt(callIfSet(synchronizer))] : []),
         ...(windowResets.length && name === 'renderItem'
-          ? [
-              stmt(
-                f.createCallChain(
-                  f.createPropertyAccessChain(
-                    opened,
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    'resetWindow'
-                  ),
-                  undefined,
-                  undefined,
-                  []
-                )
-              ),
-            ]
+          ? [stmt(memberIfSet(opened, 'resetWindow'))]
           : []),
         ...(liveViewPublishes.length && name !== 'styleProjection' && name !== 'renderItem'
-          ? [
-              stmt(
-                f.createCallChain(
-                  f.createPropertyAccessChain(
-                    opened,
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    'publishView'
-                  ),
-                  undefined,
-                  undefined,
-                  []
-                )
-              ),
-            ]
+          ? [stmt(memberIfSet(opened, 'publishView'))]
           : []),
-        ...(schedules
-          ? [
-              stmt(
-                f.createCallChain(
-                  scheduler,
-                  f.createToken(ts.SyntaxKind.QuestionDotToken),
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
+        ...(schedules ? [stmt(callIfSet(scheduler))] : []),
         ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
         ...(inputObserver &&
         name !== 'styleProjection' &&
@@ -2642,37 +2360,9 @@ export function webComponentsLocalBinding({
         name !== 'instanceAssociations' &&
         name !== 'puiTriggerParent' &&
         name !== 'renderItem'
-          ? [
-              stmt(
-                f.createCallChain(
-                  f.createPropertyAccessChain(
-                    opened,
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    'observe'
-                  ),
-                  undefined,
-                  undefined,
-                  []
-                )
-              ),
-            ]
+          ? [stmt(memberIfSet(opened, 'observe'))]
           : []),
-        ...(publishers.has(name)
-          ? [
-              stmt(
-                f.createCallChain(
-                  f.createPropertyAccessChain(
-                    opened,
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    publishers.get(name)![0]
-                  ),
-                  undefined,
-                  undefined,
-                  []
-                )
-              ),
-            ]
-          : []),
+        ...(publishers.has(name) ? [stmt(memberIfSet(opened, publishers.get(name)![0]))] : []),
       ];
       const setPropsName = inputs.length ? names.take('setProps') : '';
       const nextPropsName = inputs.length ? names.take('$nextProps') : '';
@@ -2763,13 +2453,9 @@ export function webComponentsLocalBinding({
                   ),
                 ]
               : []),
-            ...(schedules
-              ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
-              : []),
-            ...(reconnectRender
-              ? [field('#rerender', optional(f.createParenthesizedType(thunk())))]
-              : []),
-            ...(syncs.length ? [field('#sync', optional(f.createParenthesizedType(thunk())))] : []),
+            ...(schedules ? [field('#invalidate', optionalThunk())] : []),
+            ...(reconnectRender ? [field('#rerender', optionalThunk())] : []),
+            ...(syncs.length ? [field('#sync', optionalThunk())] : []),
             // A projection that shares an input's name reads the projection; writes set the input.
             ...inputs.flatMap(({ name, type, field: key, setField }) => [
               field(key, optional(type)),
@@ -2817,24 +2503,12 @@ export function webComponentsLocalBinding({
               anatomyBindings.length ||
               (hasOwner && (created.length || ownerChildren.length || ownerRerender)) ||
               reconnectRender
-                ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
+                ? [leave(disconnected()), ...subscribe]
                 : hasOwner
                   ? subscribe.length
-                    ? [
-                        leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
-                        ...subscribe,
-                        leave(mounted),
-                      ]
-                    : [
-                        leave(
-                          either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-                        ),
-                      ]
-                  : [
-                      leave(
-                        either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-                      ),
-                    ]),
+                    ? [leave(disconnected()), ...subscribe, leave(mounted)]
+                    : [leave(either(disconnected(), mounted))]
+                  : [leave(either(disconnected(), mounted))]),
               ...connect,
             ]),
             method('disconnectedCallback', [

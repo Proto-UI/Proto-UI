@@ -6,6 +6,8 @@ description: 'An unstyled on/off toggle switch with root-managed state and acces
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An unstyled on/off switch where `Root` manages checked state, focus, and activation, and an optional `Thumb` renders the visual indicator.
 
@@ -23,6 +25,15 @@ An unstyled on/off switch where `Root` manages checked state, focus, and activat
 The `0.3.0` package exports `switchRoot`, `switchThumb`, `asSwitchRoot()`, and `asSwitchThumb()` from `@proto.ui/prototypes-base/switch`, with CLI target `base-switch`. For styled versions, see [Shadcn Switch](/en/ui-libraries/shadcn/switch/) or [Brutalist Switch](/en/ui-libraries/brutalist/components/switch/).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Switch prototype-to-target code mapping"
+/>
 
 ### Parts
 

@@ -6,6 +6,7 @@ description: '可检索、按需加载并可直接复制代码片段的 Lucide �
 import LucideIconGallery from '@/components/LucideIconGallery.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 import { lucideIconFiles } from '@/content/docs/demo_components/lucideIconCode';
 
 Proto UI 基于 `lucide-static` 提供按需加载的 Lucide 图标原型。你可以在下方直接搜索图标，打开任意卡片查看导入路径，并复制 `asHook` 或内联 `render` 片段。
@@ -35,6 +36,15 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 - **Vue 2.6**（`>=2.6.0 <2.7`）：改用 `@proto.ui/adapter-vue2@0.3.0`
 
 ## 用法
+
+下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件。
+
+<CodeExample
+  usage={getPrototypeUsage('lucide/index')}
+  layout="browser"
+  initialHost="wc"
+  label="Lucide 图标库 原型与目标代码映射"
+/>
 
 从独立子路径导入固定图标，再通过对应框架的 Adapter API 挂载。此 SVG 图标不依赖主题配置或 Tailwind：
 

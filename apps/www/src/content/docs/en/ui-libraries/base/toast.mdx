@@ -6,6 +6,8 @@ description: 'Timed live notifications with pause on hover or focus, keyboard di
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A transient live notification with auto-dismiss timing, automatic pause on hover or focus, a viewport focus hotkey, and optional action triggers.
 
@@ -23,6 +25,17 @@ A transient live notification with auto-dismiss timing, automatic pause on hover
 Available in `0.3.0` and later releases.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/toast')}
+  layout="browser"
+  initialHost="wc"
+  label="Toast prototype-to-target code mapping"
+/>
 
 Compose `Root`, `Viewport`, `Title`, `Description`, `Action`, and `Close`:
 

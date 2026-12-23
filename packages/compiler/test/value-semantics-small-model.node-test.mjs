@@ -26,6 +26,8 @@
 // Limits: this is a bounded slice over one component and short schedules. It does not
 // establish arbitrary-program soundness or host input coercion behavior.
 import assert from 'node:assert/strict';
+import { allSequences } from './fixtures/operation-sequences.mjs';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -342,19 +344,12 @@ const PROJECTIONS = Object.freeze([
 const INITIAL_STATE = Object.freeze({ count: 0, label: 'a' });
 
 function modelEquals(left, right) {
-  if (
-    left === null ||
-    right === null ||
-    typeof left !== 'object' ||
-    typeof right !== 'object'
-  )
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object')
     return left === right;
   const leftKeys = Object.keys(left);
   const rightKeys = Object.keys(right);
   if (leftKeys.length !== rightKeys.length) return false;
-  return leftKeys.every(
-    (key) => Object.hasOwn(right, key) && modelEquals(left[key], right[key])
-  );
+  return leftKeys.every((key) => Object.hasOwn(right, key) && modelEquals(left[key], right[key]));
 }
 
 function transition(state, op) {
@@ -438,11 +433,9 @@ function snapshot(state) {
   else branch = 'inf';
 
   const pair = (value) => ({ count: value, label });
-  const firstResult =
-    count === 0 ? { kind: 'err', error: label } : { kind: 'ok', value: count };
+  const firstResult = count === 0 ? { kind: 'err', error: label } : { kind: 'ok', value: count };
   const secondResult = { kind: 'ok', value: count };
-  const firstPresence =
-    count === 0 ? { kind: 'present', value: label } : { kind: 'omitted' };
+  const firstPresence = count === 0 ? { kind: 'present', value: label } : { kind: 'omitted' };
   const secondPresence = { kind: 'present', value: label };
 
   return {
@@ -569,17 +562,6 @@ async function runSequence(unit, state, ops, label) {
   return current;
 }
 
-function allSequences(alphabet, maxLength) {
-  const traces = [];
-  const visit = (prefix) => {
-    traces.push(prefix);
-    if (prefix.length === maxLength) return;
-    for (const op of alphabet) visit([...prefix, op]);
-  };
-  visit([]);
-  return traces;
-}
-
 const NUMBER_EDGE_VALUES = Object.freeze([
   0,
   -0,
@@ -651,23 +633,6 @@ const TEXT_ALPHABET = Object.freeze([
   Object.freeze({ action: 'assignLabel', args: Object.freeze(['\u{10000}']) }),
   Object.freeze({ action: 'appendLabel', args: Object.freeze(['\uffff']) }),
 ]);
-
-function loadModule(sourceText, dependencies) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 const EMITTERS = {
   react: emitReact,
@@ -906,9 +871,7 @@ test('bounded value semantics model matches the reference and every generated ta
 
         for (let index = 0; index < textTraces.length; index += 1) {
           const trace = textTraces[index];
-          const label = `${runtime.name} text trace ${index} [${trace
-            .map(describeOp)
-            .join(', ')}]`;
+          const label = `${runtime.name} text trace ${index} [${trace.map(describeOp).join(', ')}]`;
           await resetUnit(unit, label);
           await runSequence(unit, INITIAL_STATE, trace, label);
         }
@@ -998,9 +961,7 @@ const SOURCE_NEGATIVES = [
     name: 'unpaired-surrogate-literal',
     code: 'PUI_UNICODE_LITERAL',
     count: 1,
-    source: forbiddenSource(
-      String.raw`const bad = def.derive<string>('bad', () => '\uD800');`
-    ),
+    source: forbiddenSource(String.raw`const bad = def.derive<string>('bad', () => '\uD800');`),
   },
 ];
 
@@ -1009,8 +970,7 @@ test('value semantics negative controls reject unadmitted source forms', async (
     const produced = await compileFixture(t, `negative-${entry.name}`, entry.source, 'Probe');
     assert.equal(produced.status, 'unavailable', `${entry.name}: source must be rejected`);
     const matches = produced.diagnostics.filter(
-      (diagnostic) =>
-        diagnostic.code === entry.code && diagnostic.category === 'source-invalid'
+      (diagnostic) => diagnostic.code === entry.code && diagnostic.category === 'source-invalid'
     );
     assert.equal(
       matches.length,

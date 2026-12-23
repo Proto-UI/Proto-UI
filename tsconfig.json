@@ -67,6 +67,9 @@
       "@proto.ui/prototypes-base/switch/thumb/proto": [
         "packages/prototypes/base/src/switch/thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox/indicator/proto": [
+        "packages/prototypes/base/src/checkbox/indicator.proto.ts"
+      ],
       "@proto.ui/prototypes-base/collapsible/root/proto": [
         "packages/prototypes/base/src/collapsible/root.proto.ts"
       ],
@@ -90,6 +93,15 @@
       ],
       "@proto.ui/prototypes-base/tabs/indicator/proto": [
         "packages/prototypes/base/src/tabs/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/fieldset/root/proto": [
+        "packages/prototypes/base/src/fieldset/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/fieldset/legend/proto": [
+        "packages/prototypes/base/src/fieldset/legend.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/fieldset/description/proto": [
+        "packages/prototypes/base/src/fieldset/description.proto.ts"
       ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],

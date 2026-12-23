@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,36 +33,14 @@ The published `0.3.0` CLI supports `wc`, `react`, `vue`, and `vue2` (for Vue 2.6
 
 ## Usage
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/brutalist/dropdown-menu';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start" className="w-44">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Dropdown Menu prototype-to-target code mapping"
+/>
 
 - **Groups & decorative parts**: `Group` and `Label` automatically wire accessible group naming, `Separator` divides sections, and `Shortcut` displays a visual keyboard hint without registering global keybindings.
 - **Anchored alignment**: `Content` defaults `excludeAnchorTranslation` to `true` so the popup anchors cleanly to the trigger's layout box without shifting when the trigger settles into its shadow.

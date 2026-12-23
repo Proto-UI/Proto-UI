@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt:215-226: flutter does not implement capability trigger. There is no shared activation surface binding."
-}

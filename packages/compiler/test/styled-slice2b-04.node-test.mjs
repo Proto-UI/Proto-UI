@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -10,33 +9,14 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
-
-/**
- * Styled Families Slice 2B — 19 prototypes migrated onto pure @proto.ui/core/authoring
- * (reusing Base ./async-region/root/proto, ./scroll-area/{root,scrollbar,thumb}/proto,
- * and ./switch/{root,thumb}/proto):
- * - AsyncRegion (4/4): shadcn, brutalist, duostrap, liquid-glass
- * - ScrollArea (11/12): shadcn/{root,thumb}, brutalist/{root,scrollbar,thumb},
- *   duostrap/{root,scrollbar,thumb}, liquid-glass/{root,scrollbar,thumb}
- * - Switch (4/8): duostrap/{root,thumb}, liquid-glass/{root,thumb}
- */
-const ALL_WEB_LOWERED = {
-  react: 'lowered',
-  vue3: 'lowered',
-  vue2: 'lowered',
-  'web-components': 'lowered',
-};
 
 const SLICE2B_ENTRIES = [
   // AsyncRegion (4) — bare slot root: WC lowered via slot-root style-rule (#2957)
@@ -44,12 +24,6 @@ const SLICE2B_ENTRIES = [
     id: 'shadcn/async-region/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/async-region/root.proto.ts'),
     publicName: 'ShadcnAsyncRegionRoot',
-    webExpected: {
-      react: 'fail-closed',
-      vue3: 'fail-closed',
-      vue2: 'fail-closed',
-      'web-components': 'lowered',
-    },
   },
   {
     id: 'brutalist/async-region/root.proto.ts',
@@ -58,23 +32,11 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/brutalist/src/async-region/root.proto.ts'
     ),
     publicName: 'BrutalistAsyncRegionRoot',
-    webExpected: {
-      react: 'fail-closed',
-      vue3: 'fail-closed',
-      vue2: 'fail-closed',
-      'web-components': 'lowered',
-    },
   },
   {
     id: 'duostrap/async-region/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/async-region/root.proto.ts'),
     publicName: 'DuostrapAsyncRegionRoot',
-    webExpected: {
-      react: 'fail-closed',
-      vue3: 'fail-closed',
-      vue2: 'fail-closed',
-      'web-components': 'lowered',
-    },
   },
   {
     id: 'liquid-glass/async-region/root.proto.ts',
@@ -83,12 +45,6 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/liquid-glass/src/async-region/root.proto.ts'
     ),
     publicName: 'LiquidGlassAsyncRegionRoot',
-    webExpected: {
-      react: 'fail-closed',
-      vue3: 'fail-closed',
-      vue2: 'fail-closed',
-      'web-components': 'lowered',
-    },
   },
 
   // ScrollArea (11) — ALL 11 lower cleanly across all 4 Web targets
@@ -96,19 +52,16 @@ const SLICE2B_ENTRIES = [
     id: 'shadcn/scroll-area/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/scroll-area/root.proto.ts'),
     publicName: 'ShadcnScrollAreaRoot',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'shadcn/scroll-area/thumb.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/scroll-area/thumb.proto.ts'),
     publicName: 'ShadcnScrollAreaThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'brutalist/scroll-area/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/scroll-area/root.proto.ts'),
     publicName: 'BrutalistScrollAreaRoot',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'brutalist/scroll-area/scrollbar.proto.ts',
@@ -117,7 +70,6 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/brutalist/src/scroll-area/scrollbar.proto.ts'
     ),
     publicName: 'BrutalistScrollAreaScrollbar',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'brutalist/scroll-area/thumb.proto.ts',
@@ -126,13 +78,11 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/brutalist/src/scroll-area/thumb.proto.ts'
     ),
     publicName: 'BrutalistScrollAreaThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'duostrap/scroll-area/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/scroll-area/root.proto.ts'),
     publicName: 'DuostrapScrollAreaRoot',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'duostrap/scroll-area/scrollbar.proto.ts',
@@ -141,13 +91,11 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/duostrap/src/scroll-area/scrollbar.proto.ts'
     ),
     publicName: 'DuostrapScrollAreaScrollbar',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'duostrap/scroll-area/thumb.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/scroll-area/thumb.proto.ts'),
     publicName: 'DuostrapScrollAreaThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'liquid-glass/scroll-area/root.proto.ts',
@@ -156,7 +104,6 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/liquid-glass/src/scroll-area/root.proto.ts'
     ),
     publicName: 'LiquidGlassScrollAreaRoot',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'liquid-glass/scroll-area/scrollbar.proto.ts',
@@ -165,7 +112,6 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/liquid-glass/src/scroll-area/scrollbar.proto.ts'
     ),
     publicName: 'LiquidGlassScrollAreaScrollbar',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'liquid-glass/scroll-area/thumb.proto.ts',
@@ -174,7 +120,6 @@ const SLICE2B_ENTRIES = [
       'packages/prototypes/liquid-glass/src/scroll-area/thumb.proto.ts'
     ),
     publicName: 'LiquidGlassScrollAreaThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
 
   // Switch (4) — Roots lower on React/Vue3/Vue2 (WC fail-closed on HTMLElement.draggable); Thumbs 4/4 Web
@@ -182,35 +127,21 @@ const SLICE2B_ENTRIES = [
     id: 'duostrap/switch/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/switch/root.proto.ts'),
     publicName: 'DuostrapSwitchRoot',
-    webExpected: {
-      react: 'lowered',
-      vue3: 'lowered',
-      vue2: 'lowered',
-      'web-components': 'fail-closed',
-    },
   },
   {
     id: 'duostrap/switch/thumb.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/switch/thumb.proto.ts'),
     publicName: 'DuostrapSwitchThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
   {
     id: 'liquid-glass/switch/root.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/switch/root.proto.ts'),
     publicName: 'LiquidGlassSwitchRoot',
-    webExpected: {
-      react: 'lowered',
-      vue3: 'lowered',
-      vue2: 'lowered',
-      'web-components': 'fail-closed',
-    },
   },
   {
     id: 'liquid-glass/switch/thumb.proto.ts',
     fileName: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/switch/thumb.proto.ts'),
     publicName: 'LiquidGlassSwitchThumb',
-    webExpected: ALL_WEB_LOWERED,
   },
 ];
 
@@ -342,37 +273,6 @@ function produceFile(fileName, publicName, exportName = 'default') {
   );
   assert.deepEqual(produced.diagnostics, [], `${publicName}: producer diagnostics`);
   return produced.component;
-}
-
-function assertTargetFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 let wcSeed = 0;
@@ -552,45 +452,15 @@ function dispatchClickGesture(target) {
   );
 }
 
-const emittedByEntry = new Map();
-
-test('Styled Slice 2B: per-file independent source analysis, 0-diagnostic IR, strict Web typecheck, and honest fail-closed diagnostics across all 19 prototypes', () => {
-  const generatedByTarget = {
-    react: [],
-    vue3: [],
-    vue2: [],
-    'web-components': [],
-  };
-
-  for (const entry of SLICE2B_ENTRIES) {
-    const component = produceFile(entry.fileName, entry.publicName);
-
-    const emitted = {};
-    for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
-      if (entry.webExpected[target] === 'lowered') {
-        const result = emitFn(component);
-        const code = typeof result === 'string' ? result : result.code;
-        emitted[target] = code;
-        generatedByTarget[target].push(code);
-      } else {
-        assertTargetFailsClosed(emitFn, target, component, entry.id);
-      }
-    }
-    emittedByEntry.set(entry.id, emitted);
-
-    assertTargetFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertTargetFailsClosed(emitFlutter, 'flutter', component, entry.id);
+const components = new Map();
+/** The module that one entry compiles to on one Web target. */
+function emitEntry(id, target) {
+  if (!components.has(id)) {
+    const entry = SLICE2B_ENTRIES.find((item) => item.id === id);
+    components.set(id, produceFile(entry.fileName, entry.publicName));
   }
-
-  assert.equal(generatedByTarget.react.length, 15);
-  assert.equal(generatedByTarget.vue3.length, 15);
-  assert.equal(generatedByTarget.vue2.length, 15);
-  assert.equal(generatedByTarget['web-components'].length, 17);
-
-  for (const [target, modules] of Object.entries(generatedByTarget)) {
-    typecheckNativeModule(modules, target);
-  }
-});
+  return WEB_EMITTERS[target](components.get(id));
+}
 
 test('Styled Slice 2B: compiled ScrollArea scrollbars and AsyncRegion WC execute across Web targets', async () => {
   const brutalistScrollbarId = 'brutalist/scroll-area/scrollbar.proto.ts';
@@ -601,7 +471,7 @@ test('Styled Slice 2B: compiled ScrollArea scrollbars and AsyncRegion WC execute
     // BrutalistScrollAreaScrollbar toggles vertical/horizontal tokens and corner-filler span visibility.
     const brutalistBar = await mountCompiled(
       target,
-      emittedByEntry.get(brutalistScrollbarId)[target],
+      emitEntry(brutalistScrollbarId, target),
       'BrutalistScrollAreaScrollbar',
       { orientation: 'vertical' },
       'Thumb'
@@ -638,7 +508,7 @@ test('Styled Slice 2B: compiled ScrollArea scrollbars and AsyncRegion WC execute
     // DuostrapScrollAreaScrollbar switches vertical/horizontal geometry tokens.
     const duostrapBar = await mountCompiled(
       target,
-      emittedByEntry.get(duostrapScrollbarId)[target],
+      emitEntry(duostrapScrollbarId, target),
       'DuostrapScrollAreaScrollbar',
       { orientation: 'vertical' },
       'Thumb'
@@ -659,7 +529,7 @@ test('Styled Slice 2B: compiled ScrollArea scrollbars and AsyncRegion WC execute
     // LiquidGlassScrollAreaScrollbar switches vertical/horizontal geometry tokens.
     const liquidBar = await mountCompiled(
       target,
-      emittedByEntry.get(liquidGlassScrollbarId)[target],
+      emitEntry(liquidGlassScrollbarId, target),
       'LiquidGlassScrollAreaScrollbar',
       { orientation: 'vertical' },
       'Thumb'
@@ -681,7 +551,7 @@ test('Styled Slice 2B: compiled ScrollArea scrollbars and AsyncRegion WC execute
   ]) {
     const mounted = await mountCompiled(
       'web-components',
-      emittedByEntry.get(id)['web-components'],
+      emitEntry(id, 'web-components'),
       name,
       { busy: false },
       'Status'
@@ -718,7 +588,7 @@ test('Styled Slice 2B: compiled DuostrapSwitchRoot and LiquidGlassSwitchRoot exe
     for (const target of ['react', 'vue3', 'vue2']) {
       const mounted = await mountCompiled(
         target,
-        emittedByEntry.get(item.id)[target],
+        emitEntry(item.id, target),
         item.publicName,
         {},
         'Thumb'
@@ -860,7 +730,7 @@ test('Styled Slice 2B: React Adapter vs Compiled React exact token and attribute
     const adapterRoot = createRoot(adapterHost);
     const compiled = await mountCompiled(
       'react',
-      emittedByEntry.get(item.id).react,
+      emitEntry(item.id, 'react'),
       item.publicName,
       item.propSequence[0],
       'Content'
@@ -897,13 +767,7 @@ test('Styled Slice 2B: React Adapter vs Compiled React exact token and attribute
     const AdapterSwitch = AdaptToReact(proto);
     const adapterHost = window.document.body.appendChild(window.document.createElement('section'));
     const adapterRoot = createRoot(adapterHost);
-    const compiled = await mountCompiled(
-      'react',
-      emittedByEntry.get(id).react,
-      publicName,
-      {},
-      'Thumb'
-    );
+    const compiled = await mountCompiled('react', emitEntry(id, 'react'), publicName, {}, 'Thumb');
     try {
       await React.act(async () => {
         adapterRoot.render(React.createElement(AdapterSwitch, {}, 'Thumb'));

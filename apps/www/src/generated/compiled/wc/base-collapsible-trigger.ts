@@ -31,9 +31,6 @@ type Data0 = {
     readonly disabled: boolean;
     readonly open: boolean;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), open: readBool(ownMember(o, "open", $o), $o + ".open") }))(readObject($v, $o));
-}
 function sameData0(a: Data0, b: Data0): boolean {
     return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
 }

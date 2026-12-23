@@ -87,6 +87,15 @@ function createProject(t, manifest, sources) {
   return { root, put, configure, read, at: (file) => path.join(root, file) };
 }
 
+/** The generated module of the shared declaration `name`. */
+function sharedFile(root, name) {
+  const files = readdirSync(path.join(root, 'src/generated')).filter((file) =>
+    file.startsWith(`${name}-`)
+  );
+  assert.equal(files.length, 1, `${name}: ${files}`);
+  return files[0];
+}
+
 function produce(root, file, options = {}) {
   const source = path.join(root, file);
   const program = createProtoProgram({ rootNames: [source], currentDirectory: root });
@@ -315,6 +324,53 @@ test('watch recompiles only the unit whose closure changed, keeps its output thr
   await new Promise(setImmediate);
   await new Promise(setImmediate);
   assert.equal(process.getActiveResourcesInfo().includes('FSEventWrap'), false);
+});
+
+test('units that use one Context import one module, which outlives a failed user and leaves with the last', async (t) => {
+  const part = (name, body) =>
+    `import { definePrototype } from '@proto.ui/core/authoring';
+import { LEVEL } from './level';
+export default definePrototype({ name: '${name}', setup(def) { ${body} } });
+`;
+  const reader = part(
+    'level-reader',
+    `const level = def.context.consume(LEVEL); return view => view.el('span', {}, [view.get(level).label]);`
+  );
+  const owner = part(
+    'level-owner',
+    `def.context.provide(LEVEL, () => ({ label: 'one' })); return view => view.el('div', {}, [view.slot()]);`
+  );
+  const { root, put, read, at } = createProject(t, `{ target: 'react' }`, {
+    'src/level.ts': `import { createContextKey } from '@proto.ui/core/authoring';
+export const LEVEL = createContextKey<{ label: string }>('level');
+`,
+    'src/owner.proto.ts': owner,
+    'src/reader.proto.ts': reader,
+  });
+  const project = await loadProject(root);
+  const first = await build(project);
+  assert.ok(first.ok, JSON.stringify(first.units));
+  const file = sharedFile(root, 'LEVEL');
+  assert.deepEqual(
+    first.units.map((unit) => path.basename(unit.output)),
+    ['Owner.ts', 'Reader.ts', file]
+  );
+  const specifier = `from "./${file.slice(0, -3)}"`;
+  for (const output of ['Owner.ts', 'Reader.ts'])
+    assert.ok(read(`src/generated/${output}`).includes(specifier), output);
+  assert.ok((await build(project)).units.every((unit) => unit.status === 'unchanged'));
+  assert.ok((await check(project)).ok);
+
+  // The Reader keeps its last output, which still imports the module.
+  rmSync(at('src/owner.proto.ts'));
+  put('src/reader.proto.ts', reader.replace('view.get(level)', 'missing'));
+  assert.equal((await build(await loadProject(root))).ok, false);
+  assert.ok(existsSync(at(`src/generated/${file}`)));
+  assert.equal(existsSync(at('src/generated/Owner.ts')), false);
+
+  put('src/reader.proto.ts', badge);
+  assert.ok((await build(await loadProject(root))).ok);
+  assert.deepEqual(readdirSync(at('src/generated')).sort(), ['.pui-outputs.json', 'Reader.ts']);
 });
 
 test('a removed unit loses its recorded output, in watch and in build, and a file the tool did not write is neither replaced nor deleted', async (t) => {
@@ -735,6 +791,7 @@ test('an unbound extern exits 2 with its position, and the manifest binding tabl
     bound.read('src/generated/AsyncTabPanel.ts'),
     emitReact(produce(bound.root, 'src/tabs.proto.ts', { exportName: 'AsyncTabPanel' }), {
       bindings,
+      shared: new Map([['ctxk:0', `./${sharedFile(bound.root, 'TAB_SELECTION').slice(0, -3)}`]]),
     })
   );
   assert.match(bound.read('src/generated/AsyncTabPanel.ts'), /from "\.\/tabs-loader"/);
