@@ -3,7 +3,11 @@ import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 
 import { isConstList, unwrap } from './ast-utils.js';
-import { createHookSourceModuleContext, type HookSourceModule } from './hook-source-module.js';
+import {
+  createHookSourceModuleContext,
+  isCoreSpecifier,
+  type HookSourceModule,
+} from './hook-source-module.js';
 import { constantModuleHasUnmodeledEffects } from './constant-module-effects.js';
 
 const outer = (node: ts.Node): ts.Node => {
@@ -343,7 +347,7 @@ function createTokenMapProof(
           safe = false;
           return;
         }
-        if (specifier.text === '@proto.ui/core') return;
+        if (isCoreSpecifier(specifier.text)) return;
         const target = modules.resolveModule(module.file, specifier.text);
         if (!target) {
           safe = false;
