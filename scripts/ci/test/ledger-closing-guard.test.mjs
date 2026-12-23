@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  GUARD_COMMENT_MARKER,
+  GUARD_COMMENT_MARKER_PREFIX,
   checkPullRequestEvent,
   evaluateLedgerClosePermission,
   findLedgerClosingKeywords,
@@ -37,10 +37,13 @@ function makeLedgerBody({ checkedIds, omitIds = [], extraRows = [] } = {}) {
   return `${lines.join('\n')}\n`;
 }
 
-function closedEvent(body, { number = 2519, action = 'closed' } = {}) {
+function closedEvent(
+  body,
+  { number = 2519, action = 'closed', closedAt = '2026-12-23T12:00:00Z' } = {}
+) {
   return {
     action,
-    issue: { number, state: 'closed', body },
+    issue: { number, state: 'closed', body, closed_at: closedAt },
     repository: { full_name: 'Proto-UI/Proto-UI', default_branch: 'main' },
   };
 }
@@ -317,10 +320,11 @@ test('handleLedgerCloseEvent reopens 44/60 once with exact API shape and posts m
   assert.equal(calls[0].headers['X-GitHub-Api-Version'], '2022-11-28');
   assert.equal(calls[0].headers['User-Agent'], 'proto-ui-ledger-close-guard');
 
+  const marker1 = '<!-- ledger-close-guard:2026-12-23T12:00:00Z -->';
   assert.equal(calls[1].method, 'GET');
   assert.equal(
     calls[1].url,
-    'https://api.github.test/repos/Proto-UI/Proto-UI/issues/2519/comments?per_page=30'
+    'https://api.github.test/repos/Proto-UI/Proto-UI/issues/2519/comments?per_page=100&page=1'
   );
   assert.equal(calls[1].body, undefined);
 
@@ -330,19 +334,19 @@ test('handleLedgerCloseEvent reopens 44/60 once with exact API shape and posts m
     'https://api.github.test/repos/Proto-UI/Proto-UI/issues/2519/comments'
   );
   const posted = JSON.parse(calls[2].body).body;
-  assert.ok(posted.includes(GUARD_COMMENT_MARKER));
-  assert.equal(GUARD_COMMENT_MARKER, '<!-- ledger-close-guard -->');
+  assert.ok(posted.includes(GUARD_COMMENT_MARKER_PREFIX));
+  assert.ok(posted.includes(marker1));
   assert.ok(posted.includes('44/60'));
   assert.ok(posted.includes('Refs #2519'));
   assert.ok(!posted.includes(baseDeps.token));
 
-  // Second close where our marker comment already exists: PATCH again (idempotent), GET comments, NO POST.
+  // Retry of the same close event (same closed_at): PATCH again, GET comments, NO POST.
   const second = makeFetchMock([
     { method: 'PATCH', includes: '/issues/2519', reply: okJson({ state: 'open' }) },
     {
       method: 'GET',
-      includes: '/issues/2519/comments',
-      reply: okJson([{ body: `previous note\n${GUARD_COMMENT_MARKER}` }]),
+      includes: 'per_page=100&page=1',
+      reply: okJson([{ body: `previous note\n${marker1}` }]),
     },
   ]);
   const res2 = await handleLedgerCloseEvent(closedEvent(body44), {
@@ -352,6 +356,58 @@ test('handleLedgerCloseEvent reopens 44/60 once with exact API shape and posts m
   assert.equal(res2.action, 'reopened');
   assert.equal(second.calls.length, 2);
   assert.ok(second.calls.every((c) => c.method !== 'POST'));
+
+  // A NEW close event (different closed_at) posts ONE fresh explanation even when the
+  // previous event's marker already exists.
+  const third = makeFetchMock([
+    { method: 'PATCH', includes: '/issues/2519', reply: okJson({ state: 'open' }) },
+    {
+      method: 'GET',
+      includes: 'per_page=100&page=1',
+      reply: okJson([{ body: `previous note\n${marker1}` }]),
+    },
+    { method: 'POST', includes: '/issues/2519/comments', reply: okJson({ id: 9 }) },
+  ]);
+  const res3 = await handleLedgerCloseEvent(
+    closedEvent(body44, { closedAt: '2026-12-23T12:05:00Z' }),
+    { ...baseDeps, fetchImpl: third.fetchImpl }
+  );
+  assert.equal(res3.action, 'reopened');
+  assert.equal(third.calls.filter((c) => c.method === 'POST').length, 1);
+  assert.ok(
+    JSON.parse(third.calls[2].body).body.includes(
+      '<!-- ledger-close-guard:2026-12-23T12:05:00Z -->'
+    )
+  );
+
+  // Malicious closed_at cannot inject HTML comment terminators.
+  const injectionTag = String(
+    'x--> <script>alert(1)</script>'.replace(/[^A-Za-z0-9:._-]/g, '') || 'unknown'
+  );
+  assert.ok(!injectionTag.includes('>'));
+  assert.ok(!injectionTag.includes('<'));
+
+  // Marker living on page 2 (after 100 other comments) is found via pagination (no duplicate POST).
+  const page2Mock = makeFetchMock([
+    { method: 'PATCH', includes: '/issues/2519', reply: okJson({ state: 'open' }) },
+    {
+      method: 'GET',
+      includes: 'per_page=100&page=1',
+      reply: okJson(Array.from({ length: 100 }, (_, i) => ({ body: `comment ${i}` }))),
+    },
+    {
+      method: 'GET',
+      includes: 'per_page=100&page=2',
+      reply: okJson([{ body: `late comment\n${marker1}` }]),
+    },
+  ]);
+  const res4 = await handleLedgerCloseEvent(closedEvent(body44), {
+    ...baseDeps,
+    fetchImpl: page2Mock.fetchImpl,
+  });
+  assert.equal(res4.action, 'reopened');
+  assert.ok(page2Mock.calls.some((c) => c.url.includes('per_page=100&page=2')));
+  assert.ok(page2Mock.calls.every((c) => c.method !== 'POST'));
 });
 
 test('handleLedgerCloseEvent throws with HTTP status when PATCH fails and never reports reopened', async () => {

@@ -18,7 +18,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_PROTECTED_ISSUES = Object.freeze([2519]);
-export const GUARD_COMMENT_MARKER = '<!-- ledger-close-guard -->';
+export const GUARD_COMMENT_MARKER_PREFIX = '<!-- ledger-close-guard:';
 export const EXPECTED_C_COUNT = 60;
 
 const CLOSING_KEYWORDS = Object.freeze([
@@ -155,9 +155,9 @@ function baseApiHeaders(token) {
   };
 }
 
-function buildReopenComment(num, checked) {
+function buildReopenComment(num, checked, marker) {
   return [
-    GUARD_COMMENT_MARKER,
+    marker,
     `本台账 issue 刚被关闭，但当前顶层验收项仅完成 ${checked}/60（未满足 60/60）。守卫已自动将其重新打开（reopen）。`,
     '',
     '常见触发原因：PR 正文或提交信息中出现 GitHub 自动关闭关键词（close / fix / resolve 及其变体）并紧邻本 issue 编号或链接。GitHub 会解析否定句（例如“does not …”里的关闭词加编号）和反引号代码片段中的关键词，字面写着“不会关闭”同样会触发自动关闭。',
@@ -218,24 +218,42 @@ export async function handleLedgerCloseEvent(event, options = {}) {
     );
   }
 
+  const eventTag =
+    String(event.issue.closed_at || event.issue.updated_at || 'unknown').replace(
+      /[^A-Za-z0-9:._-]/g,
+      ''
+    ) || 'unknown';
+  const eventMarker = `<!-- ledger-close-guard:${eventTag} -->`;
+
   try {
-    const commentsRes = await fetchImpl(`${issueUrl}/comments?per_page=30`, {
-      method: 'GET',
-      headers,
-    });
-    if (!commentsRes || !commentsRes.ok) {
-      throw new Error(`comments GET failed with HTTP ${commentsRes?.status ?? 'unknown'}`);
+    // GitHub returns issue comments oldest-first (page 1 = oldest). Paginate at per_page=100
+    // so markers beyond the first 100 comments are still found, and key the marker by this
+    // close event's timestamp so a retry of the same close never posts a duplicate comment
+    // while each new premature close gets one visible explanation.
+    let alreadyCommented = false;
+    for (let page = 1; page <= 20; page += 1) {
+      const commentsRes = await fetchImpl(`${issueUrl}/comments?per_page=100&page=${page}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!commentsRes || !commentsRes.ok) {
+        throw new Error(`comments GET failed with HTTP ${commentsRes?.status ?? 'unknown'}`);
+      }
+      const batch = await commentsRes.json();
+      if (!Array.isArray(batch)) {
+        throw new Error('unexpected comments payload');
+      }
+      if (batch.some((c) => typeof c?.body === 'string' && c.body.includes(eventMarker))) {
+        alreadyCommented = true;
+        break;
+      }
+      if (batch.length < 100) break;
     }
-    const comments = await commentsRes.json();
-    const list = Array.isArray(comments) ? comments : [];
-    const alreadyCommented = list.some(
-      (c) => typeof c?.body === 'string' && c.body.includes(GUARD_COMMENT_MARKER)
-    );
     if (!alreadyCommented) {
       const postRes = await fetchImpl(`${issueUrl}/comments`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: buildReopenComment(num, perm.checked) }),
+        body: JSON.stringify({ body: buildReopenComment(num, perm.checked, eventMarker) }),
       });
       if (!postRes || !postRes.ok) {
         throw new Error(`comment POST failed with HTTP ${postRes?.status ?? 'unknown'}`);
