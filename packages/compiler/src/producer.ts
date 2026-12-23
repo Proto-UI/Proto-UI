@@ -65,6 +65,7 @@ import {
 } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
+import { canonicalSpanFileName } from './sourcemap.ts';
 import { ComponentIRDiagnostic, validateComponent } from './targets/validate.ts';
 
 export { AUTHORING_DECLARATIONS };
@@ -457,16 +458,9 @@ class ModuleProducer {
     return sym ? this.entryExports.get(sym) : undefined;
   }
 
-  sourceName(file: string): string {
-    const rel = path.relative(this.rootDir, file);
-    return rel && !rel.startsWith('..') && !path.isAbsolute(rel)
-      ? rel.split(path.sep).join('/')
-      : path.basename(file);
-  }
-
   spanOf(node: ts.Node): IR.SourceSpan {
     return {
-      file: this.sourceName(node.getSourceFile().fileName),
+      file: canonicalSpanFileName(node.getSourceFile().fileName, this.rootDir),
       start: node.getStart(),
       end: node.getEnd(),
     };
@@ -4986,7 +4980,9 @@ export function produceComponentIR(
         diagnostic.category === 'invalid-ir' ? 'compiler-missing' : diagnostic.category;
       const span = diagnostic.source;
       const files = span
-        ? program.getSourceFiles().filter((file) => prod.sourceName(file.fileName) === span.file)
+        ? program
+            .getSourceFiles()
+            .filter((file) => canonicalSpanFileName(file.fileName, cwd) === span.file)
         : [];
       // External modules can share the same shortened name. Never attribute
       // their offsets to an arbitrary file with that basename.
