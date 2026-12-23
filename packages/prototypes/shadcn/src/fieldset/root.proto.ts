@@ -1,30 +1,33 @@
-import type { FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetRoot } from '@proto.ui/prototypes-base/fieldset';
-import { setupShadcnStyleScope, setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
-import type { ShadcnFieldsetRootProps } from './types';
-
-export default definePrototype<ShadcnFieldsetRootProps, FieldsetRootExposes>({
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import type { ShadcnStyleId } from '../style-scope/ids';
+export default definePrototype({
   name: 'shadcn-fieldset-root',
-  modules: asFieldsetRoot.modules,
   setup(def) {
     const inherited = asFieldsetRoot();
-    setupShadcnStyleScope(def);
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(profile === 'nova' || profile === 'lyra' || profile === 'mira' ? 'gap-4' : 'gap-6')
-          ),
-      });
-    }
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-not-allowed')),
+    const scope = setupShadcnStyleScope04(def);
+    const style = def.derive<ShadcnStyleId>('fieldsetRootResolvedStyle', (read) => {
+      const next = read.get(scope);
+      return next === 'inherit' ? 'nova' : next;
     });
-    return inherited.render;
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 flex-col text-foreground') });
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'nova' || read.get(style) === 'lyra' || read.get(style) === 'mira',
+      style: tw('gap-4'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'vega' ||
+        read.get(style) === 'maia' ||
+        read.get(style) === 'luma' ||
+        read.get(style) === 'sera' ||
+        read.get(style) === 'rhea' ||
+        read.get(style) === 'new-york-v4',
+      style: tw('gap-6'),
+    });
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
+    return (r) => r.slot();
   },
 });

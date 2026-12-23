@@ -695,6 +695,45 @@ const collapsible = (library, { trigger, content = {}, root = {}, open, steps = 
     ...(content ? [{ at: 'Content', has: open, lacks: ['hidden'] }] : []),
   ],
 });
+/** The styled roots are bare slots that no Web target compiles, so the Base root holds the parts. */
+const fieldset = (
+  library,
+  { legend = {}, has = [], description = [], whenDisabled = [[], []] } = {}
+) => ({
+  uses: {
+    Root: 'base/fieldset/root',
+    Legend: `${library}/fieldset/legend`,
+    Description: `${library}/fieldset/description`,
+  },
+  // The Web Components target rejects Root, which exposes `disabled`.
+  targets: frameworks,
+  tree: node('Root', { ariaLabel: 'Address' }, [
+    node('Legend', legend, ['Legend']),
+    node('Description', {}, ['Description']),
+  ]),
+  find: { Legend: '[role] div:has(+ div)', Description: '[role] div + div' },
+  steps: [
+    {
+      is: {
+        role: 'group',
+        'aria-label': 'Address',
+        'aria-labelledby': 'Legend',
+        'aria-describedby': 'Description',
+      },
+    },
+    { at: 'Legend', has, lacks: whenDisabled[0] },
+    { at: 'Description', has: description, lacks: whenDisabled[1] },
+    {
+      props: { ariaLabel: 'Billing', disabled: true },
+      is: { 'aria-disabled': 'true', 'aria-label': 'Billing' },
+      state: { disabled: true },
+    },
+    { at: 'Legend', has: whenDisabled[0], state: { disabled: true } },
+    { at: 'Description', has: whenDisabled[1], state: { disabled: true } },
+    { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
+    { at: 'Legend', lacks: whenDisabled[0], state: { disabled: false } },
+  ],
+});
 const tabs = (library, indicator, content = {}) => ({
   uses: {
     Root: 'base/tabs/root',
@@ -763,39 +802,30 @@ const compositions = {
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
   'shadcn/tabs': tabs('shadcn', true, { styleProfile: 'lyra' }),
-  'base/fieldset': {
-    uses: {
-      Root: 'base/fieldset/root',
-      Legend: 'base/fieldset/legend',
-      Description: 'base/fieldset/description',
-    },
-    // The Web Components target rejects Root, which exposes `disabled`.
-    targets: frameworks,
-    tree: node('Root', { ariaLabel: 'Address' }, [
-      node('Legend', {}, ['Legend']),
-      node('Description', {}, ['Description']),
-    ]),
-    find: { Legend: '[role] div:has(+ div)', Description: '[role] div + div' },
-    steps: [
-      {
-        is: {
-          role: 'group',
-          'aria-label': 'Address',
-          'aria-labelledby': 'Legend',
-          'aria-describedby': 'Description',
-        },
-      },
-      {
-        props: { ariaLabel: 'Billing', disabled: true },
-        is: { 'aria-disabled': 'true', 'aria-label': 'Billing' },
-        state: { disabled: true },
-      },
-      { at: 'Legend', state: { disabled: true } },
-      { at: 'Description', state: { disabled: true } },
-      { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
-      { at: 'Legend', state: { disabled: false } },
-    ],
-  },
+  'base/fieldset': fieldset('base'),
+  'brutalist/fieldset': fieldset('brutalist', {
+    legend: { variant: 'label' },
+    has: ['font-heading', 'text-sm'],
+    description: ['text-left', 'font-sans'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
+  'duostrap/fieldset': fieldset('duostrap', {
+    has: ['text-[21px]', 'mb-[20px]'],
+    description: ['text-[14px]', 'mb-[10px]'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
+  'liquid-glass/fieldset': fieldset('liquid-glass', {
+    legend: { variant: 'label' },
+    has: ['font-semibold', 'text-sm'],
+    description: ['text-sm', 'text-muted-foreground'],
+    whenDisabled: [['text-muted-foreground'], ['cursor-not-allowed']],
+  }),
+  'shadcn/fieldset': fieldset('shadcn', {
+    legend: { styleProfile: 'sera', variant: 'label' },
+    has: ['uppercase', 'mb-3', 'text-xs'],
+    description: ['text-sm', 'font-normal'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
   'brutalist/card': {
     uses: {
       Root: 'brutalist/card/root',
