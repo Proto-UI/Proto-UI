@@ -158,7 +158,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 146;
+const partCount = 148;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
