@@ -41,6 +41,7 @@ export type StyleTokens = StyleHandle;
 export interface TextOperations {
   fold(value: string): string;
   contains(value: string, query: string): boolean;
+  fromNumber(value: number): string;
 }
 
 export type PreferenceKey = AuthoringPreferenceKey;

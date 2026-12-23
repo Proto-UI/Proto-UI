@@ -305,6 +305,12 @@ export type { Prototype } from './prototype';
 export const text: TextOperations = Object.freeze({
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
+  fromNumber: (value: number) => {
+    if (typeof value !== 'number') {
+      throw new TypeError('[Authoring] text.fromNumber requires a number');
+    }
+    return String(value);
+  },
 });
 
 const OPTION_NONE = Object.freeze({ kind: 'none' as const });
@@ -2347,7 +2353,10 @@ function createAuthoringOwner(
                     data: Object.freeze({ kind: 'none' as const }),
                     inputType: Object.freeze({ kind: 'none' as const }),
                     selection: snap.selection
-                      ? Object.freeze({ kind: 'some' as const, value: Object.freeze({ ...snap.selection }) })
+                      ? Object.freeze({
+                          kind: 'some' as const,
+                          value: Object.freeze({ ...snap.selection }),
+                        })
                       : Object.freeze({ kind: 'none' as const }),
                   })
                 )

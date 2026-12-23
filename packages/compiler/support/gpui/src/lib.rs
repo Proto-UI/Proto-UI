@@ -32,6 +32,33 @@ pub fn diff_f64(a: f64, b: f64) -> bool {
     a.to_bits() != b.to_bits() && !(a.is_nan() && b.is_nan())
 }
 
+pub fn format_number(value: f64) -> String {
+    if value.is_nan() {
+        return String::from("NaN");
+    }
+    if value.is_infinite() {
+        return String::from(if value.is_sign_negative() {
+            "-Infinity"
+        } else {
+            "Infinity"
+        });
+    }
+    if value == 0.0 {
+        return String::from("0");
+    }
+    let abs = value.abs();
+    if !(1e-6..1e21).contains(&abs) {
+        let s = format!("{value:e}");
+        if let Some((mantissa, exp)) = s.split_once('e') {
+            if !exp.starts_with('-') {
+                return format!("{mantissa}e+{exp}");
+            }
+        }
+        return s;
+    }
+    value.to_string()
+}
+
 pub struct PendingWrite<'a, T>(&'a T, Option<T>);
 impl<'a, T> PendingWrite<'a, T> {
     pub fn new(v: &'a T) -> Self {
