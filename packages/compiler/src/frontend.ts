@@ -7,9 +7,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import {
+  DIAGNOSTIC_CODES,
+  DIAGNOSTIC_RULES,
+  type ProtoDiagnosticCategory,
+  typescriptDiagnosticCode,
+} from './diagnostic-catalog.ts';
 import { PROTO_TARGETS, type ProtoTarget } from './ir.ts';
 
 export { PROTO_TARGETS, type ProtoTarget };
+export type { ProtoDiagnosticCategory } from './diagnostic-catalog.ts';
+
 const LANGUAGE_VERSION = '0.4' as const;
 const RULE_SET_VERSION = '0.4.0';
 const COMPILER_VERSION = '0.4.0';
@@ -91,12 +99,6 @@ const SK = ts.SyntaxKind;
 const TF = ts.TypeFlags;
 const fnd = (suffix: string) => `C-COMPILER-FOUNDATION-0001-${suffix}`;
 
-type ProtoDiagnosticCategory =
-  | 'source-invalid'
-  | 'compiler-missing'
-  | 'backend-missing'
-  | 'extern-unbound'
-  | 'host-unavailable';
 interface ProtoSourceLocation {
   file: string;
   line: number;
@@ -104,6 +106,7 @@ interface ProtoSourceLocation {
   length: number;
 }
 export interface ProtoDiagnostic {
+  /** Static PUI_* codes are owned by diagnostic-catalog.ts; bridge and checked-IR codes stay open. */
   code: string;
   ruleId: string;
   criterion: string[];
@@ -1579,23 +1582,6 @@ function checkPureCallable(
   check(decl, site, [], []);
 }
 
-const DIAGNOSTIC_RULES = {
-  bool: ['PUI_BOOL_CONDITION', 'proto/explicit-bool-condition', ['VALUES']],
-  coer: ['PUI_IMPLICIT_COERCION', 'proto/no-implicit-coercion', ['VALUES', 'EQUALITY']],
-  text: ['PUI_TEXT_API', 'proto/text-api', ['TEXT']],
-  uni: ['PUI_UNICODE_LITERAL', 'proto/text-api', ['TEXT']],
-  pure: ['PUI_PURE_DERIVATION', 'proto/pure-derivation', ['PHASES']],
-  resp: ['PUI_INPUT_RESPONSE_EFFECT', 'proto/input-response', ['EFFECTS']],
-  cap: ['PUI_CAPABILITY_ASSERTION', 'proto/no-capability-assertion', ['LANGUAGE', 'VALUES']],
-  mut: ['PUI_COMPOSITE_MUTATION', 'proto/composite-value-semantics', ['VALUES', 'EQUALITY']],
-  eq: [
-    'PUI_COMPOSITE_OPERATOR_EQUALITY',
-    'proto/composite-value-semantics',
-    ['VALUES', 'EQUALITY'],
-  ],
-  pc: ['PUI_PERSISTENT_CAPTURE', 'proto/persistent-capture-state', ['CAPTURES']],
-} as const;
-
 const analysisCache = new WeakMap<
   ts.Program,
   Omit<ProtoAnalysis, 'analysisConfigurationHash' | 'selectedTarget'>
@@ -1685,7 +1671,7 @@ export function analyzeProtoProgram(
   ) => {
     if (node && isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
     diagnostics.push({
-      code: 'PUI_COMPILER_MISSING',
+      code: DIAGNOSTIC_CODES.compilerMissing,
       ruleId,
       criterion,
       category: 'compiler-missing',
@@ -1975,7 +1961,7 @@ export function analyzeProtoProgram(
     )
       isErr = false;
     diagnostics.push({
-      code: `PUI_TYPESCRIPT_${diag.code}`,
+      code: typescriptDiagnosticCode(diag.code),
       ruleId: syntactic.has(diag)
         ? 'proto/typescript-syntax'
         : isErr
@@ -1998,7 +1984,7 @@ export function analyzeProtoProgram(
       `${miss.from ?? ''}\0${miss.specifier ?? miss.path ?? ''}`
     );
     diagnostics.push({
-      code: 'PUI_COMPILER_MISSING',
+      code: DIAGNOSTIC_CODES.compilerMissing,
       ruleId: 'proto/source-closure',
       criterion: [fnd('LANGUAGE'), fnd('COMPLETE')],
       category: 'compiler-missing',
