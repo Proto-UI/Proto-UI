@@ -23,8 +23,7 @@ type ShadcnStylePropsDeclaration = {
 function declareChoice<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
   def: DefHandle<Props, Exposes>
 ) {
-  const props = def.props as ShadcnStylePropsDeclaration;
-  props.define({
+  (def.props as ShadcnStylePropsDeclaration).define({
     styleProfile: {
       type: 'enum',
       options: [...SHADCN_STYLE_IDS, 'new-york', 'inherit'],
@@ -32,7 +31,7 @@ function declareChoice<Props extends ShadcnStyleProps, Exposes = Record<string, 
     },
   });
   // Only a non-selecting sentinel may default: a concrete default would mask inheritance.
-  props.setDefaults({ styleProfile: 'inherit' });
+  (def.props as ShadcnStylePropsDeclaration).setDefaults({ styleProfile: 'inherit' });
 }
 
 /** Derives paint only. Does not own Base state or mutate host/editor instances. */

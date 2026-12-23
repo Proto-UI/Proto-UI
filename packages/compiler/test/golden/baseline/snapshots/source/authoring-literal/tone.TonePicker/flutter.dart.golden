@@ -1,0 +1,194 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class TonePickerData1 {
+  const TonePickerData1({required this.tone});
+
+  final String tone;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TonePickerData1 && tone == other.tone;
+
+  @override
+  int get hashCode => Object.hash(TonePickerData1, tone);
+}
+
+final class TonePickerData2 {
+  const TonePickerData2();
+
+  @override
+  bool operator ==(Object other) => other is TonePickerData2;
+
+  @override
+  int get hashCode => Object.hashAll([TonePickerData2]);
+}
+
+sealed class TonePickerData3 {
+  const TonePickerData3();
+
+  String get kind;
+}
+
+final class TonePickerData3_flat extends TonePickerData3 {
+  const TonePickerData3_flat(this.payload);
+
+  final TonePickerData1 payload;
+
+  @override
+  String get kind => 'flat';
+
+  @override
+  bool operator ==(Object other) =>
+      other is TonePickerData3_flat && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(TonePickerData3_flat, payload);
+}
+
+final class TonePickerData3_none extends TonePickerData3 {
+  const TonePickerData3_none(this.payload);
+
+  final TonePickerData2 payload;
+
+  @override
+  String get kind => 'none';
+
+  @override
+  bool operator ==(Object other) =>
+      other is TonePickerData3_none && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(TonePickerData3_none, payload);
+}
+
+final class TonePickerContext0 {
+  const TonePickerContext0._();
+}
+
+const TONE = ProtoContextKey<TonePickerContext0, String>('tone', sameValue);
+
+class TonePicker extends StatefulWidget {
+  const TonePicker({super.key, this.onPicked, this.child});
+
+  final ValueChanged<String>? onPicked;
+  final Widget? child;
+
+  @override
+  State<TonePicker> createState() => TonePickerState();
+}
+
+class TonePickerState extends State<TonePicker> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final TonePickerHandle handle = TonePickerHandle._(this);
+  String _tone = 'warm';
+  late TonePickerData3 _paint;
+  late String _label;
+
+  @override
+  void initState() {
+    super.initState();
+    _paint = _init_paint();
+    _label = _tone;
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  TonePickerData3 _init_paint() {
+    return TonePickerData3_none(TonePickerData2());
+  }
+
+  bool _warm() {
+    return _tone == 'warm';
+  }
+
+  ProtoActionDispatch<String> _pick(String next) {
+    return _actions.run<String>(() {
+      var tone = _tone;
+      var paint = _paint;
+      var label = _label;
+      tone = next;
+      paint = TonePickerData3_flat(TonePickerData1(tone: next));
+      label = 'very ' + next;
+      final operand = next;
+      final operand_2 = next;
+      _tone = tone;
+      _paint = paint;
+      _label = label;
+      setState(() {});
+      _actions.effect(() {
+        widget.onPicked?.call(operand);
+      });
+      return operand_2;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p0 = _tone;
+    return TONE.provideValue(
+      sourceToken: this,
+      value: p0,
+      read: () => mounted ? _tone : p0,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text(_tone), widget.child ?? const SizedBox.shrink()],
+      ),
+    );
+  }
+}
+
+class TonePickerHandle {
+  TonePickerHandle._(this._state);
+
+  final TonePickerState _state;
+
+  String get tone {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._tone;
+  }
+
+  TonePickerData3 get paint {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._paint;
+  }
+
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._label;
+  }
+
+  bool get warm {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._warm();
+  }
+
+  String get fixed {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return 'warm';
+  }
+
+  ProtoActionDispatch<String> pick(String next) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._pick(next);
+  }
+}

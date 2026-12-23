@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 import { unwrap } from './ast-utils.js';
-import { createHookSourceModuleContext } from './hook-source-module.js';
+import { createHookSourceModuleContext, isCoreSpecifier } from './hook-source-module.js';
 
 /** The constants loader does not execute a module. Only the specific Core
  * constructors proved below may initialize fresh data without touching rows.
@@ -74,8 +74,7 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
         imports++;
         canonical ||=
           ts.isStringLiteralLike(statement.moduleSpecifier) &&
-          (statement.moduleSpecifier.text === '@proto.ui/core' ||
-            statement.moduleSpecifier.text === '@proto.ui/core/authoring') &&
+          isCoreSpecifier(statement.moduleSpecifier.text) &&
           (element.propertyName ?? element.name).text === name;
       }
     }

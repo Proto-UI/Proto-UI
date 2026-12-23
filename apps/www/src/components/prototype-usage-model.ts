@@ -1,6 +1,17 @@
-import { getAdapter, type Adapter } from '../../../../packages/cli/src/registry/adapters';
+import ts from 'typescript';
+
+import { getAdapter } from '../../../../packages/cli/src/registry/adapters';
 import { getComponentEntry } from '../../../../packages/cli/src/registry/components';
 import { renderHostIndex } from '../../../../packages/cli/src/services/codegen';
+import {
+  createAppAdapterStatement,
+  createHostImportStatements,
+  getHostAdapterFactoryName,
+} from '../../../../packages/cli/src/services/emission/host-emission';
+import {
+  factory,
+  printSourceFile,
+} from '../../../../packages/cli/src/services/emission/typescript-printer';
 import type { PublicRuntimeId } from './PrototypePreviewer/runtimes/ids';
 import type {
   CodeExampleFile,
@@ -35,13 +46,6 @@ export interface BuiltPrototypeUsage {
   labels: NonNullable<CodeExampleProps['labels']>;
 }
 
-function adapterFactoryName(adapter: Adapter): string {
-  const match = /^import\s*\{\s*([A-Za-z0-9_$]+)/.exec(adapter.createImport);
-  if (!match)
-    throw new Error(`[PrototypeUsage] Cannot read adapter factory from "${adapter.createImport}".`);
-  return match[1];
-}
-
 function kebab(name: string): string {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
@@ -64,23 +68,152 @@ function indentBlock(value: string, pad = '  '): string {
     .join('\n');
 }
 
-function formatNamedImport(names: readonly string[], from: string): string {
-  if (names.length <= 4 && names.join(', ').length <= 72) {
-    return `import { ${names.join(', ')} } from '${from}';`;
-  }
-  return `import {\n${names.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`;
+const f = factory;
+
+function printStatements(statements: readonly ts.Statement[]): string {
+  return printSourceFile(
+    f.createSourceFile(
+      [...statements],
+      f.createToken(ts.SyntaxKind.EndOfFileToken),
+      ts.NodeFlags.None
+    )
+  );
 }
 
-function formatObjectLiteral(obj: Readonly<Record<string, unknown>>): string {
-  const entries = Object.entries(obj).filter(([, v]) => v !== undefined);
-  const body = entries.map(
-    ([k, v]) =>
-      `${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`
+function sideEffectImportStatement(importPath: string): ts.Statement {
+  return f.createImportDeclaration(undefined, undefined, f.createStringLiteral(importPath));
+}
+
+function namedImportStatement(importPath: string, names: readonly string[]): ts.Statement {
+  return f.createImportDeclaration(
+    undefined,
+    f.createImportClause(
+      undefined,
+      undefined,
+      f.createNamedImports(
+        names.map((name) => f.createImportSpecifier(false, undefined, f.createIdentifier(name)))
+      )
+    ),
+    f.createStringLiteral(importPath)
   );
-  const oneLine = `{ ${body.join(', ')} }`;
-  if (body.length === 0) return '{}';
-  if (oneLine.length <= 78 && !oneLine.includes('\n')) return oneLine;
-  return `{\n${body.map((line) => `  ${line},`).join('\n')}\n}`;
+}
+
+function jsonValueExpression(value: unknown): ts.Expression {
+  if (value === null) return f.createNull();
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (typeof value === 'string') return f.createStringLiteral(value);
+  if (typeof value === 'number') {
+    return value < 0
+      ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(-value))
+      : f.createNumericLiteral(value);
+  }
+  if (Array.isArray(value)) {
+    return f.createArrayLiteralExpression(value.map(jsonValueExpression), false);
+  }
+  if (typeof value === 'object') {
+    return f.createObjectLiteralExpression(
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined)
+        .map(([key, v]) => {
+          const name = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+            ? f.createIdentifier(key)
+            : f.createStringLiteral(key);
+          return f.createPropertyAssignment(name, jsonValueExpression(v));
+        }),
+      false
+    );
+  }
+  throw new Error(
+    `[PrototypeUsage] Cannot emit non-JSON prop value for setElementProps: ${typeof value}`
+  );
+}
+
+function constAdaptBindingStatement(localName: string, prototypeImport: string): ts.Statement {
+  return f.createVariableStatement(
+    undefined,
+    f.createVariableDeclarationList(
+      [
+        f.createVariableDeclaration(
+          f.createIdentifier(localName),
+          undefined,
+          undefined,
+          f.createCallExpression(f.createIdentifier('adapt'), undefined, [
+            f.createIdentifier(prototypeImport),
+          ])
+        ),
+      ],
+      ts.NodeFlags.Const
+    )
+  );
+}
+
+function wcRegistrationStatement(prototypeImport: string, elementName: string): ts.Statement {
+  return f.createExpressionStatement(
+    f.createCallExpression(f.createIdentifier(getHostAdapterFactoryName('wc')), undefined, [
+      f.createIdentifier(prototypeImport),
+      f.createObjectLiteralExpression(
+        [f.createPropertyAssignment('registerAs', f.createStringLiteral(elementName))],
+        false
+      ),
+    ])
+  );
+}
+
+function setElementPropsStatement(entry: {
+  id: string;
+  props: Record<string, unknown>;
+}): ts.Statement {
+  return f.createExpressionStatement(
+    f.createCallExpression(f.createIdentifier('setElementProps'), undefined, [
+      f.createNonNullExpression(
+        f.createCallExpression(
+          f.createPropertyAccessExpression(
+            f.createIdentifier('document'),
+            f.createIdentifier('getElementById')
+          ),
+          undefined,
+          [f.createStringLiteral(entry.id)]
+        )
+      ),
+      jsonValueExpression(entry.props),
+    ])
+  );
+}
+
+function mergeSetElementPropsImport(statement: ts.Statement): ts.Statement | null {
+  if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+    return null;
+  }
+  if (statement.moduleSpecifier.text !== '@proto.ui/adapter-web-component') return null;
+  const clause = statement.importClause;
+  if (!clause || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) return null;
+  return f.createImportDeclaration(
+    statement.modifiers,
+    f.createImportClause(
+      clause.isTypeOnly,
+      clause.name,
+      f.createNamedImports([
+        f.createImportSpecifier(false, undefined, f.createIdentifier('setElementProps')),
+        ...clause.namedBindings.elements,
+      ])
+    ),
+    statement.moduleSpecifier
+  );
+}
+
+function withSetElementPropsImport(setupStatements: readonly ts.Statement[]): ts.Statement[] {
+  for (let index = 0; index < setupStatements.length; index += 1) {
+    const merged = mergeSetElementPropsImport(setupStatements[index]!);
+    if (merged) {
+      const next = [...setupStatements];
+      next[index] = merged;
+      return next;
+    }
+  }
+  return [
+    namedImportStatement('@proto.ui/adapter-web-component', ['setElementProps']),
+    ...setupStatements,
+  ];
 }
 
 function collectUsedItemIndices(nodes: readonly PrototypeUsageTreeNode[], into: Set<number>): void {
@@ -191,8 +324,8 @@ function renderTemplateTree(
 function renderWcFiles(
   nodes: readonly PrototypeUsageTreeNode[],
   tagOf: (i: number) => string,
-  cssLine: string,
-  setupLines: readonly string[]
+  cssImportPath: string | null,
+  setupStatements: readonly ts.Statement[]
 ): readonly CodeExampleFile[] {
   const propsNodes: { id: string; props: Record<string, unknown> }[] = [];
   let counter = 0;
@@ -238,36 +371,19 @@ function renderWcFiles(
       .join('\n');
 
   const htmlBody = renderHtml(nodes);
-  const mainLines: string[] = [];
-  if (cssLine) mainLines.push(cssLine);
+  const statements: ts.Statement[] = [];
+  if (cssImportPath) statements.push(sideEffectImportStatement(cssImportPath));
   if (propsNodes.length > 0) {
-    const existingImportIndex = setupLines.findIndex(
-      (line) =>
-        line.startsWith('import { ') && line.includes("from '@proto.ui/adapter-web-component'")
-    );
-    if (existingImportIndex >= 0) {
-      const merged = [...setupLines];
-      merged[existingImportIndex] = merged[existingImportIndex]!.replace(
-        /^import \{ /,
-        'import { setElementProps, '
-      );
-      mainLines.push(...merged);
-    } else {
-      mainLines.push(`import { setElementProps } from '@proto.ui/adapter-web-component';`);
-      mainLines.push(...setupLines);
+    statements.push(...withSetElementPropsImport(setupStatements));
+    for (const entry of propsNodes) {
+      statements.push(setElementPropsStatement(entry));
     }
   } else {
-    mainLines.push(...setupLines);
-  }
-  if (propsNodes.length > 0) mainLines.push('');
-  for (const entry of propsNodes) {
-    mainLines.push(
-      `setElementProps(document.getElementById('${entry.id}')!, ${formatObjectLiteral(entry.props)});`
-    );
+    statements.push(...setupStatements);
   }
 
   return [
-    { name: 'src/main.ts', lang: 'typescript', code: `${mainLines.join('\n')}\n` },
+    { name: 'src/main.ts', lang: 'typescript', code: printStatements(statements) },
     {
       name: 'index.html',
       lang: 'html',
@@ -280,7 +396,7 @@ function renderWcFiles(
 export function renderPageAppFiles(
   spec: PrototypeUsagePageSpec
 ): Record<PublicRuntimeId, readonly CodeExampleFile[]> {
-  const cssLine = spec.family === 'lucide' ? '' : `import './styles/proto-ui-style.css';`;
+  const cssImportPath = spec.family === 'lucide' ? null : './styles/proto-ui-style.css';
   const out = {} as Record<PublicRuntimeId, readonly CodeExampleFile[]>;
 
   if (spec.mode !== 'package') {
@@ -291,10 +407,11 @@ export function renderPageAppFiles(
       if (host === 'react') {
         const tagOf = (i: number) => spec.items[i]!.reactExport;
         const names = usedItems.map((item) => item.reactExport);
-        const code = `${cssLine ? cssLine + '\n' : ''}${formatNamedImport(
-          names,
-          '../proto-ui/components/react'
-        )}\n\nexport default function App() {\n  return (\n${indentBlock(
+        const scriptStatements: ts.Statement[] = [];
+        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+        scriptStatements.push(namedImportStatement('../proto-ui/components/react', names));
+        const script = printStatements(scriptStatements).trimEnd();
+        const code = `${script}\n\nexport default function App() {\n  return (\n${indentBlock(
           renderJsxTree(spec.tree, tagOf),
           '    '
         )}\n  );\n}\n`;
@@ -302,10 +419,10 @@ export function renderPageAppFiles(
       } else if (host === 'vue') {
         const tagOf = (i: number) => spec.items[i]!.vueExport;
         const names = usedItems.map((item) => item.vueExport);
-        const script = `${cssLine ? cssLine + '\n' : ''}${formatNamedImport(
-          names,
-          '../proto-ui/components/vue'
-        )}`;
+        const scriptStatements: ts.Statement[] = [];
+        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+        scriptStatements.push(namedImportStatement('../proto-ui/components/vue', names));
+        const script = printStatements(scriptStatements).trimEnd();
         const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
         out[host] = [
           {
@@ -317,10 +434,10 @@ export function renderPageAppFiles(
       } else if (host === 'vue2') {
         const tagOf = (i: number) => spec.items[i]!.vueExport;
         const names = usedItems.map((item) => item.vueExport);
-        const script = `${cssLine ? cssLine + '\n' : ''}${formatNamedImport(
-          names,
-          '../proto-ui/components/vue2'
-        )}`;
+        const scriptStatements: ts.Statement[] = [];
+        if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+        scriptStatements.push(namedImportStatement('../proto-ui/components/vue2', names));
+        const script = printStatements(scriptStatements).trimEnd();
         const tpl = indentBlock(renderTemplateTree(spec.tree, tagOf));
         const components = names.map((name) => `    ${name},`).join('\n');
         out[host] = [
@@ -332,33 +449,32 @@ export function renderPageAppFiles(
         ];
       } else {
         const tagOf = (i: number) => spec.items[i]!.elementName;
-        out[host] = renderWcFiles(spec.tree, tagOf, cssLine, [
-          `import '../proto-ui/components/wc';`,
+        out[host] = renderWcFiles(spec.tree, tagOf, cssImportPath, [
+          sideEffectImportStatement('../proto-ui/components/wc'),
         ]);
       }
     }
     return out;
   }
 
-  // Direct package mode: bind prototypes through the CLI registry's real adapter statements.
+  // Direct package mode: bind prototypes through shared adapter AST helpers.
   for (const host of HOSTS) {
-    const adapter = getAdapter(host)!;
     const used = new Set<number>();
     collectUsedItemIndices(spec.tree, used);
     const usedItems = spec.items.filter((_, index) => used.has(index));
     const importNames = [...new Set(usedItems.map((item) => item.prototypeImport))];
+    const protoImport = namedImportStatement(spec.packageImport, importNames);
     if (host === 'react' || host === 'vue') {
       const tagOf = (i: number) => spec.items[i]!.reactExport;
-      const scriptLines: string[] = [];
-      if (cssLine) scriptLines.push(cssLine);
-      scriptLines.push(adapter.createImport);
-      if (adapter.runtimeImport) scriptLines.push(adapter.runtimeImport);
-      scriptLines.push(formatNamedImport(importNames, spec.packageImport), '');
-      if (adapter.adapterStatement) scriptLines.push(adapter.adapterStatement);
+      const scriptStatements: ts.Statement[] = [];
+      if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+      scriptStatements.push(...createHostImportStatements(host), protoImport);
+      const adapterStatement = createAppAdapterStatement(host);
+      if (adapterStatement) scriptStatements.push(adapterStatement);
       for (const item of usedItems) {
-        scriptLines.push(`const ${item.reactExport} = adapt(${item.prototypeImport});`);
+        scriptStatements.push(constAdaptBindingStatement(item.reactExport, item.prototypeImport));
       }
-      const script = scriptLines.join('\n');
+      const script = printStatements(scriptStatements).trimEnd();
       if (host === 'react') {
         const jsx = renderJsxTree(spec.tree, tagOf);
         out[host] = [
@@ -383,15 +499,12 @@ export function renderPageAppFiles(
       }
     } else if (host === 'vue2') {
       const tagOf = (i: number) => spec.items[i]!.vueExport;
-      const scriptLines: string[] = [];
-      if (cssLine) scriptLines.push(cssLine);
-      scriptLines.push(adapter.createImport);
-      if (adapter.runtimeImport) scriptLines.push(adapter.runtimeImport);
-      scriptLines.push(formatNamedImport(importNames, spec.packageImport), '');
-      const factory = adapterFactoryName(adapter);
-      scriptLines.push(
-        `const adapt = ${factory}(Vue as unknown as Parameters<typeof ${factory}>[0]);`
-      );
+      const scriptStatements: ts.Statement[] = [];
+      if (cssImportPath) scriptStatements.push(sideEffectImportStatement(cssImportPath));
+      scriptStatements.push(...createHostImportStatements(host), protoImport);
+      const adapterStatement = createAppAdapterStatement(host);
+      if (adapterStatement) scriptStatements.push(adapterStatement);
+      const script = printStatements(scriptStatements).trimEnd();
       const compLines = usedItems.map(
         (item) => `    ${item.vueExport}: adapt(${item.prototypeImport}),`
       );
@@ -400,24 +513,18 @@ export function renderPageAppFiles(
         {
           name: 'src/App.vue',
           lang: 'vue',
-          code: `<script lang="ts">\n${scriptLines.join(
-            '\n'
-          )}\n\nexport default {\n  components: {\n${compLines.join(
+          code: `<script lang="ts">\n${script}\n\nexport default {\n  components: {\n${compLines.join(
             '\n'
           )}\n  },\n};\n</script>\n\n<template>\n${tpl}\n</template>\n`,
         },
       ];
     } else {
       const tagOf = (i: number) => spec.items[i]!.elementName;
-      const setupLines: string[] = [];
-      setupLines.push(adapter.createImport);
-      setupLines.push(formatNamedImport(importNames, spec.packageImport), '');
+      const setupStatements: ts.Statement[] = [...createHostImportStatements(host), protoImport];
       for (const item of usedItems) {
-        setupLines.push(
-          `AdaptToWebComponent(${item.prototypeImport}, { registerAs: '${item.elementName}' });`
-        );
+        setupStatements.push(wcRegistrationStatement(item.prototypeImport, item.elementName));
       }
-      out[host] = renderWcFiles(spec.tree, tagOf, cssLine, setupLines);
+      out[host] = renderWcFiles(spec.tree, tagOf, cssImportPath, setupStatements);
     }
   }
   return out;
@@ -478,7 +585,7 @@ export function buildPagePrototypeUsage(
           }
         : {}),
       adapterPackage: adapter.packageName,
-      adapterFactory: adapterFactoryName(adapter),
+      adapterFactory: getHostAdapterFactoryName(host),
       targetExport: mode === 'package' ? packageTargetExport : targetExport,
       elementTag: host === 'wc' ? spec.items[0]!.elementName : undefined,
       appFiles: appFilesByHost[host],

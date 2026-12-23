@@ -311,7 +311,7 @@ function runVue2Consumer({ consumerDir, expectedPackages, packageByName, release
   );
   const rootFacade = readFileSync(join(consumerDir, 'proto-ui', 'components', 'index.js'), 'utf8');
   assert(
-    rootFacade.includes("from './vue2/index.js'"),
+    rootFacade.includes('from "./vue2/index.js"'),
     'JavaScript root facade must reference the generated JavaScript entry'
   );
   assert(config.includes('@proto.ui/adapter-vue2'), 'Vue 2 config is missing its adapter');
@@ -431,14 +431,14 @@ function verifyGeneratedConsumer(root) {
     assert(tokensCss.includes(expected), `generated token CSS is missing ${expected}`);
   }
   for (const expected of [
-    "import { createPortal } from 'react-dom'",
+    'import { createPortal } from "react-dom"',
     'createReactAdapter({ ...React, createPortal })',
     'export const ShadcnButton = adapt(shadcnButton)',
     'export const BaseButton = adapt(button)',
     'export const ShadcnSwitch = React.forwardRef',
     'export const ShadcnDialogContent = React.forwardRef',
-    "from '@proto.ui/prototypes-shadcn/button'",
-    "from '@proto.ui/prototypes-base/button'",
+    'from "@proto.ui/prototypes-shadcn/button"',
+    'from "@proto.ui/prototypes-base/button"',
   ]) {
     assert(react.includes(expected), `generated React facade is missing ${expected}`);
   }
@@ -471,7 +471,7 @@ function verifyGeneratedConsumer(root) {
     'ShadcnButton as ReactShadcnButton',
     'BaseButton as ReactBaseButton',
     'ShadcnButton as VueShadcnButton',
-    "ShadcnButtonElement } from './wc'",
+    'ShadcnButtonElement } from "./wc"',
   ]) {
     assert(index.includes(expected), `generated root facade is missing ${expected}`);
   }

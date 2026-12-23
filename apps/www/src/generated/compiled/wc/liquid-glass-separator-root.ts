@@ -209,13 +209,13 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.decorative));
+            const $aria = acc_role($renderInputs.decorative) || undefined;
             if ($aria === undefined)
                 _root.removeAttribute("role");
             else
                 _root.setAttribute("role", String($aria));
             _root.setAttribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            const $aria_2 = ((v: string) => v !== "" ? v : undefined)(acc_orientation($renderInputs.orientation, $renderInputs.decorative));
+            const $aria_2 = acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined;
             if ($aria_2 === undefined)
                 _root.removeAttribute("aria-orientation");
             else
