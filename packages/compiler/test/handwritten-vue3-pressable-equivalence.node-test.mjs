@@ -4,13 +4,15 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { readHandle } from './fixtures/handle-read.mjs';
 
 const require = createRequire(import.meta.url);
+
 const window = new Window({ url: 'http://localhost/' });
 for (const name of [
   'window',
@@ -55,23 +57,7 @@ function generatedPressable() {
   return emitVue3(result.component);
 }
 
-function load(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'performance', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports,
-    performance
-  );
-  return module.exports;
-}
+const load = (text, dependencies) => loadGenerated(text, dependencies, { performance });
 
 const settle = async () => {
   await Vue.nextTick();
@@ -115,14 +101,6 @@ function mount(Component, initial) {
       return saved;
     },
   };
-}
-
-function readHandle(read) {
-  try {
-    return { value: read() };
-  } catch (error) {
-    return { name: error.name, code: error.code };
-  }
 }
 
 async function runScenario(Component, initial, steps) {

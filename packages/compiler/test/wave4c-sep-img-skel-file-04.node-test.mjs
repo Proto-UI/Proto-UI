@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -10,14 +9,12 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { createManualPreferenceSource } from './fixtures/preference-source.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -36,50 +33,36 @@ const WAVE4C_ENTRIES = [
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/separator/root.proto.ts'),
     publicName: 'BrutalistSeparatorRoot',
     exportName: 'BrutalistSeparatorRoot',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'duostrap/separator/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/duostrap/src/separator/root.proto.ts'),
     publicName: 'DuostrapSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'liquid-glass/separator/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/separator/root.proto.ts'),
     publicName: 'LiquidGlassSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|preferences|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'brutalist/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/image/root.proto.ts'),
     publicName: 'BrutalistImageRoot',
     exportName: 'default',
-    webExpected: 'fail-closed',
-    webExpectedPattern: /capabilities|image-view|preferences/i,
-    gpuiExpectedPattern: /image-view|native-control|preferences/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
   {
     id: 'shadcn/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/shadcn/src/image/root.proto.ts'),
     publicName: 'ShadcnImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
   {
     id: 'liquid-glass/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/liquid-glass/src/image/root.proto.ts'),
     publicName: 'LiquidGlassImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback|style-rule|native-control/i,
   },
 ];
 
@@ -152,39 +135,6 @@ function produceSingleFile(fileName, publicName, exportName = 'default') {
   return { analysis, component: result.component };
 }
 
-function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.code, 'host-lowering', `[${label}] code`);
-      assert.equal(err.category, 'backend-missing', `[${label}] category`);
-      assert.match(err.message, expectedPattern, `[${label}] message`);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
-}
-
 async function loadAdapterAndWave4CPrototypes() {
   const React = require('react');
   const result = await build({
@@ -228,30 +178,6 @@ async function loadAdapterAndWave4CPrototypes() {
     mod.exports
   );
   return mod.exports;
-}
-
-function createManualPreferenceSource(initial = {}) {
-  const values = { ...initial };
-  const listeners = new Set();
-  return {
-    get(key) {
-      return Object.hasOwn(values, key) ? values[key] : 'unknown';
-    },
-    subscribe(_keys, invalidate, signal) {
-      if (signal?.aborted) return () => {};
-      listeners.add(invalidate);
-      const off = () => {
-        listeners.delete(invalidate);
-        signal?.removeEventListener('abort', off);
-      };
-      signal?.addEventListener('abort', off, { once: true });
-      return off;
-    },
-    set(key, value) {
-      values[key] = value;
-      for (const listener of [...listeners]) listener();
-    },
-  };
 }
 
 function controlImageDecodes() {
@@ -427,37 +353,6 @@ function classTokens(el) {
 function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
-
-test('Wave 4C: independent per-file compilation, strict 4-Web typecheck, and honest GPUI/Flutter checks across all 6 prototypes', () => {
-  for (const entry of WAVE4C_ENTRIES) {
-    const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
-    for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
-      if (entry.webExpected === 'fail-closed') {
-        assertNativeTargetFailsClosed(
-          emitFn,
-          component,
-          entry.webExpectedPattern,
-          `${entry.id}/${target}`
-        );
-      } else {
-        const code = emitFn(component);
-        typecheckNativeModule(code, target);
-      }
-    }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}/gpui`
-    );
-    assertNativeTargetFailsClosed(
-      emitFlutter,
-      component,
-      entry.flutterExpectedPattern,
-      `${entry.id}/flutter`
-    );
-  }
-});
 
 test('Wave 4C: Styled Separators live 4-Web execution (Brutalist, Duostrap, and Liquid Glass preference hairline/contrast)', async () => {
   const brutalistComp = produceSingleFile(

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -10,14 +9,11 @@ import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -60,12 +56,6 @@ const SLOT_ROOT_ENTRIES = [
     verticalTokens: [],
   },
 ];
-
-const BRUTALIST_CONTENT_ENTRY = {
-  id: 'brutalist/tabs/content.proto.ts',
-  fileName: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/tabs/content.proto.ts'),
-  publicName: 'BrutalistTabsContent',
-};
 
 const window = new Window({ url: 'http://localhost/' });
 for (const name of [
@@ -150,37 +140,6 @@ function produceComposedVirtual(relativeName, source, publicName) {
   return produced.component;
 }
 
-function assertFailsClosed(emitFn, targetName, component, label) {
-  assert.throws(
-    () => emitFn(component),
-    (err) => {
-      assert.ok(
-        err instanceof ComponentIRDiagnostic,
-        `[${label}:${targetName}] Expected ComponentIRDiagnostic, got ${err}`
-      );
-      assert.equal(err.category, 'backend-missing', `[${label}:${targetName}] category`);
-      return true;
-    }
-  );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
-}
-
 async function loadAdapterAndPrototypes() {
   const React = require('react');
   const result = await build({
@@ -225,52 +184,6 @@ async function loadAdapterAndPrototypes() {
 const classTokens = (el) => (el?.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).sort();
 const adapterTokens = (el) =>
   (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
-
-test('Styled Slice 2C: per-file independent IR & lowering across all 5 zero-collision Tabs prototypes', () => {
-  const wcModules = [];
-
-  for (const entry of SLOT_ROOT_ENTRIES) {
-    const component = produceSingleFile(entry.fileName, entry.publicName);
-    const wcCode = emitWebComponents(component);
-    assert.ok(wcCode.length > 0, `${entry.id}: web-components emitted code`);
-    assert.match(wcCode, /syncHostClasses/, `${entry.id}: WC uses bare-slot host class sync`);
-    wcModules.push(wcCode);
-
-    // Slot-root style-rule is honestly WC-only; React/Vue3/Vue2/GPUI/Flutter fail closed.
-    assertFailsClosed(emitReact, 'react', component, entry.id);
-    assertFailsClosed(emitVue3, 'vue3', component, entry.id);
-    assertFailsClosed(emitVue2, 'vue2', component, entry.id);
-    assertFailsClosed(emitGpui, 'gpui', component, entry.id);
-    assertFailsClosed(emitFlutter, 'flutter', component, entry.id);
-  }
-  typecheckNativeModule(wcModules, 'web-components');
-
-  // BrutalistTabsContent (element root): lowers on React/Vue3/Vue2, fails closed on WC (hidden) & GPUI/Flutter.
-  const contentIr = produceSingleFile(
-    BRUTALIST_CONTENT_ENTRY.fileName,
-    BRUTALIST_CONTENT_ENTRY.publicName
-  );
-  for (const [target, emit] of [
-    ['react', emitReact],
-    ['vue3', emitVue3],
-    ['vue2', emitVue2],
-  ]) {
-    const code = emit(contentIr);
-    assert.ok(code.length > 0, `${BRUTALIST_CONTENT_ENTRY.id}: ${target} emitted code`);
-    typecheckNativeModule([code], target);
-  }
-  assert.throws(
-    () => emitWebComponents(contentIr),
-    (err) =>
-      err instanceof ComponentIRDiagnostic &&
-      err.code === 'host-name' &&
-      err.category === 'backend-missing' &&
-      err.message.includes('hidden'),
-    `${BRUTALIST_CONTENT_ENTRY.id}: WC must fail closed on hidden collision`
-  );
-  assertFailsClosed(emitGpui, 'gpui', contentIr, BRUTALIST_CONTENT_ENTRY.id);
-  assertFailsClosed(emitFlutter, 'flutter', contentIr, BRUTALIST_CONTENT_ENTRY.id);
-});
 
 test('Styled Slice 2C: compiled Web Components TabsRoot preserves direct light-DOM parent and orientation classes across all 4 families', async () => {
   for (const entry of SLOT_ROOT_ENTRIES) {

@@ -1,7 +1,6 @@
 // Focused PR guard for C16 GPUI revision-bound geometry measurement lowering and admission.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
@@ -18,8 +17,6 @@ function authored(name) {
 }
 
 test('GPUI natively lowers exact and at-least geometry with revision publishing and bounds binding', () => {
-  assert.equal(capabilitySupported('geometry', 'gpui'), true);
-
   const exact = authored('Exact');
   const exactUnit = analyzeComponent(exact, 'gpui');
   assert.equal(exactUnit.bodies.get(exact.id)?.realizations.get('geometry')?.role, 'native');

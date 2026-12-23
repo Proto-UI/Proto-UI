@@ -15,6 +15,7 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
+import { FLUTTER_GLOBAL_EVENTS } from '../emit/dart-local.ts';
 import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
@@ -32,13 +33,6 @@ import {
 } from './extern-bindings.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { reject, unsupportedHostName } from './validate.ts';
-
-const GLOBAL_POINTER_EVENTS = new Set([
-  'pointer.down',
-  'pointer.move',
-  'pointer.up',
-  'pointer.cancel',
-]);
 
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
@@ -165,22 +159,19 @@ export function admitFlutter(
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
     for (const connection of body.connections ?? []) {
-      if (
-        connection.response ||
-        (connection.scope && !GLOBAL_POINTER_EVENTS.has(connection.event))
-      ) {
+      if (connection.scope && !FLUTTER_GLOBAL_EVENTS.has(connection.event)) {
         reject(
           'host-lowering',
           connection.source,
-          'Flutter supports global pointer down/move/up/cancel; this global event or input response has no native lowering.',
+          'Flutter supports global pointer down/move/up/cancel and key down/up; this global event has no native lowering.',
           [body.id, connection.fn]
         );
       }
-      if (connection.payload && connection.event.startsWith('key.')) {
+      if (connection.response && !(connection.scope && connection.event.startsWith('key.'))) {
         reject(
           'host-lowering',
           connection.source,
-          'Flutter does not yet translate portable key and code facts from native keyboard input.',
+          'Flutter prevents the default of a global key event only.',
           [body.id, connection.fn]
         );
       }

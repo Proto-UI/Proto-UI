@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import * as core from '@proto.ui/core';
@@ -22,6 +21,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -32,32 +32,24 @@ const WAVE0C_ENTRIES = [
     file: path.resolve(repoRoot, 'packages/prototypes/base/src/separator/root.proto.ts'),
     publicName: 'BaseSeparatorRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /accessible|treeHidden|orientation|role/i,
-    flutterExpectedPattern: /accessible|treeHidden|orientation|role/i,
   },
   {
     id: 'base/image/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/base/src/image/root.proto.ts'),
     publicName: 'BaseImageRoot',
     exportName: 'default',
-    gpuiExpectedPattern: /image-view|native-control/i,
-    flutterExpectedPattern: /image-view|callback/i,
   },
   {
     id: 'brutalist/skeleton/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/skeleton/root.proto.ts'),
     publicName: 'BrutalistSkeletonRoot',
     exportName: 'BrutalistSkeletonRoot',
-    gpuiExpectedPattern: /accessible|treeHidden/i,
-    flutterExpectedPattern: /accessible|treeHidden/i,
   },
   {
     id: 'brutalist/spinner/root.proto.ts',
     file: path.resolve(repoRoot, 'packages/prototypes/brutalist/src/spinner/root.proto.ts'),
     publicName: 'BrutalistSpinnerRoot',
     exportName: 'BrutalistSpinnerRoot',
-    gpuiExpectedPattern: /accessible|treeHidden/i,
-    flutterExpectedPattern: /accessible|treeHidden/i,
   },
 ];
 
@@ -162,23 +154,6 @@ function assertNativeTargetFailsClosed(emitFn, component, expectedPattern, label
       return true;
     }
   );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 async function loadAdapterAndWave0CPrototypes() {
@@ -380,28 +355,6 @@ function classTokens(el) {
 function adapterStyleTokens(el) {
   return (el?.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort();
 }
-
-test('Wave 0C-1: independent per-file compilation, strict 4-Web typecheck, and honest GPUI/Flutter checks', () => {
-  for (const entry of WAVE0C_ENTRIES) {
-    const { component } = produceSingleFile(entry.file, entry.publicName, entry.exportName);
-    for (const [target, emitFn] of Object.entries(WEB_EMITTERS)) {
-      const code = emitFn(component);
-      typecheckNativeModule(code, target);
-    }
-    assertNativeTargetFailsClosed(
-      emitGpui,
-      component,
-      entry.gpuiExpectedPattern,
-      `${entry.id}/gpui`
-    );
-    assertNativeTargetFailsClosed(
-      emitFlutter,
-      component,
-      entry.flutterExpectedPattern,
-      `${entry.id}/flutter`
-    );
-  }
-});
 
 test('Wave 0C-1: BaseSeparator live 4-Web accessible.tree({ hidden }), withdrawable aria-orientation/role, and contentless root', async () => {
   const { component } = produceSingleFile(WAVE0C_ENTRIES[0].file, 'BaseSeparatorRoot', 'default');

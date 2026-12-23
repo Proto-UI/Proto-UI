@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -8,8 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
-const require = createRequire(import.meta.url);
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-equals/parity.proto.ts.txt', import.meta.url)
 );
@@ -67,15 +66,6 @@ function compiledReaders() {
     []
   );
   return loadGenerated(generated);
-}
-
-function loadGenerated(generated) {
-  const output = ts.transpileModule(generated, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', output)(require, module, module.exports);
-  return module.exports;
 }
 
 test('authored record, Presence and Result readers preserve values and render through React SSR', () => {

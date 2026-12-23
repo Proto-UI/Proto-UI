@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { validateComponent } from '../src/targets/validate.ts';
@@ -15,8 +13,7 @@ import { analyzeComponent } from '../src/middle.ts';
 import { webComponentsBlocker } from '../src/hosts/web-components.ts';
 import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
-
-const require = createRequire(import.meta.url);
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const EPOCH_PROBE_SOURCE = `
 import { declareExtern, definePrototype } from '@proto.ui/core/authoring';
@@ -50,23 +47,6 @@ export default definePrototype({
   },
 });
 `;
-
-function loadModule(code, dependencies = {}) {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
 
 function snapshotMismatches(actual, expected, label) {
   if (isDeepStrictEqual(actual, expected)) return [];

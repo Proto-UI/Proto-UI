@@ -1,7 +1,7 @@
 import type { Prototype } from '@proto.ui/core';
 import tabsContentProto from './content.proto';
 import tabsIndicatorProto from './indicator.proto';
-import tabsList from './list.proto';
+import tabsListProto from './list.proto';
 import tabsRootProto from './root.proto';
 import tabsTrigger from './trigger.proto';
 import type {
@@ -11,11 +11,17 @@ import type {
   ShadcnTabsIndicatorProps,
   ShadcnTabsRootExposes,
   ShadcnTabsRootProps,
+  ShadcnTabsListProps,
+  ShadcnTabsListExposes,
 } from './types';
 
 const tabsRoot: Prototype<ShadcnTabsRootProps, ShadcnTabsRootExposes> = tabsRootProto as Prototype<
   ShadcnTabsRootProps,
   ShadcnTabsRootExposes
+>;
+const tabsList: Prototype<ShadcnTabsListProps, ShadcnTabsListExposes> = tabsListProto as Prototype<
+  ShadcnTabsListProps,
+  ShadcnTabsListExposes
 >;
 
 const tabsContent: Prototype<ShadcnTabsContentProps, ShadcnTabsContentExposes> =

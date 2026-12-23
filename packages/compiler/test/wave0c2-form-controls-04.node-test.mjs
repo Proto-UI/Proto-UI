@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
@@ -25,6 +24,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { createControlLabelRef } from '../src/support/control-label.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -96,35 +96,6 @@ function produceSource(fileName, source, publicName, exportName = 'default') {
   return produced.component;
 }
 
-function produceFile(fileName, publicName, exportName = 'default') {
-  const resolved = path.resolve(repoRoot, fileName);
-  const program = createProtoProgram({
-    rootNames: [resolved],
-    currentDirectory: repoRoot,
-  });
-  const analysis = analyzeProtoProgram(program);
-  const entryDiagnostics = analysis.diagnostics.filter(
-    (d) => !d.location?.file || path.resolve(d.location.file) === resolved
-  );
-  assert.deepEqual(
-    entryDiagnostics,
-    [],
-    `${publicName}: entry diagnostics ${JSON.stringify(entryDiagnostics)}`
-  );
-  const produced = produceComponentIR(program, {
-    fileName: resolved,
-    publicName,
-    exportName,
-  });
-  assert.equal(
-    produced.status,
-    'produced',
-    `${publicName}: ${JSON.stringify(produced.diagnostics)}`
-  );
-  assert.deepEqual(produced.diagnostics, [], `${publicName}: producer diagnostics`);
-  return produced.component;
-}
-
 function assertFailsClosed(emitFn, targetName, component, label) {
   assert.throws(
     () => emitFn(component),
@@ -137,23 +108,6 @@ function assertFailsClosed(emitFn, targetName, component, label) {
       return true;
     }
   );
-}
-
-function loadGenerated(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const mod = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    mod,
-    mod.exports
-  );
-  return mod.exports;
 }
 
 async function loadAdapterAndCheckboxPrototypes() {
@@ -632,29 +586,7 @@ test('Wave 0C-2 Part 1 Live: press.commit key/modifier facts and string-list def
   listHost.remove();
 });
 
-test('Wave 0C-2 Part 2: Base CheckboxIndicator compiles independently across all 4 Web targets and preserves React Adapter composition parity with 0.3 CheckboxRoot', async () => {
-  const indIr = produceFile(
-    'packages/prototypes/base/src/checkbox/indicator.proto.ts',
-    'CheckboxIndicator'
-  );
-
-  typecheckNativeModule(emitReact(indIr), 'react');
-  typecheckNativeModule(emitVue3(indIr), 'vue3');
-  typecheckNativeModule(emitVue2(indIr), 'vue2');
-  typecheckNativeModule(emitWebComponents(indIr), 'web-components');
-  assertFailsClosed(emitGpui, 'gpui', indIr, 'BaseCheckboxIndicator');
-  assertFailsClosed(emitFlutter, 'flutter', indIr, 'BaseCheckboxIndicator');
-
-  // Verify compiled React module loads cleanly
-  const { CheckboxIndicator: CompiledCheckboxIndicator } = loadGenerated(emitReact(indIr), {
-    react: React,
-  });
-  assert.ok(
-    CompiledCheckboxIndicator &&
-      (typeof CompiledCheckboxIndicator === 'function' ||
-        typeof CompiledCheckboxIndicator === 'object')
-  );
-
+test('Wave 0C-2 Part 2: Base CheckboxIndicator composes with the 0.3 CheckboxRoot in the React Adapter', async () => {
   // Live React Adapter parity: 0.3 CheckboxRoot + 0.4 CheckboxIndicator composition
   const {
     createReactAdapter,

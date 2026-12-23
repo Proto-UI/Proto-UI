@@ -37,13 +37,14 @@
 // It does not establish arbitrary-program soundness, host input delivery, or
 // garbage collection behavior.
 import assert from 'node:assert/strict';
+import { allSequences } from './fixtures/operation-sequences.mjs';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -450,17 +451,6 @@ const EXHAUSTIVE_ALPHABET = Object.freeze([
   Object.freeze({ type: 'resolve', label: 'A:1', value: 'r1' }),
 ]);
 
-function allSequences(alphabet, maxLength) {
-  const traces = [];
-  const visit = (prefix) => {
-    traces.push(prefix);
-    if (prefix.length === maxLength) return;
-    for (const op of alphabet) visit([...prefix, op]);
-  };
-  visit([]);
-  return traces;
-}
-
 function traceLabel(index, trace) {
   return `trace ${index} [${trace.map(describeOp).join(', ')}]`;
 }
@@ -485,23 +475,6 @@ async function compileFixture(t, source, publicName) {
     [EXTERN_NAME]
   );
   return produced.component;
-}
-
-function loadModule(sourceText, dependencies) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports
-  );
-  return module.exports;
 }
 
 function createLoader() {

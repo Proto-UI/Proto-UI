@@ -102,7 +102,7 @@ test('Flutter accepts shared action/task commits and uses the shared suspension 
   );
 });
 
-test('Flutter accepts nullary keys and rejects unavailable portable keyboard facts', () => {
+test('Flutter accepts nullary keys and reads portable keyboard facts', () => {
   for (const event of ['key.down', 'key.up']) {
     const program = flutterLocalCounter();
     program.connections[0].event = event;
@@ -127,10 +127,7 @@ test('Flutter accepts nullary keys and rejects unavailable portable keyboard fac
         source: program.source,
       },
     ];
-    assert.throws(
-      () => emitFlutter(program),
-      (error) => error.code === 'host-lowering' && /portable key and code/.test(error.message)
-    );
+    assert.match(emitFlutter(program), /key: protoKey\(e\),\n\s+code: protoKeyCode\(e\)/);
   }
 });
 

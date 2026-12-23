@@ -63,6 +63,23 @@ fn context_reader_requires_its_provider_and_repaints_on_publication_and_rebind()
 }
 
 #[gpui::test]
+fn a_style_rule_follows_the_context_it_reads(cx: &mut TestAppContext) {
+    use generated_gpui_consumer::styled_context_reader::{ContextReader, ContextReaderProps, ContextScope, LEVEL};
+    let level = cx.new(|_| LEVEL.provider("flat".into()));
+    let resolved = Rc::new(RefCell::new(Vec::new()));
+    let log = resolved.clone();
+    let scope = ContextScope::new(move |token, _| log.borrow_mut().push(token.to_owned())).with(LEVEL, level.clone());
+    let reader = cx.update(|app| ContextReader::mount(ContextReaderProps::default(), &scope, app)).unwrap();
+    let window = cx.add_window(|_, _| Surface { view: None });
+    present(window, cx, Some(reader.into()));
+    assert!(resolved.borrow().is_empty());
+
+    level.update(cx, |provider, cx| provider.publish("raised".into(), cx));
+    cx.run_until_parked();
+    assert_eq!(resolved.borrow().as_slice(), ["raised-style"]);
+}
+
+#[gpui::test]
 fn context_relay_publishes_its_own_value_to_the_scope_it_hands_children(cx: &mut TestAppContext) {
     use generated_gpui_consumer::context_relay::{ContextRelay, ContextRelayProps, ContextScope, LEVEL};
     let host = cx.new(|_| LEVEL.provider("host".into()));
