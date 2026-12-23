@@ -1108,7 +1108,13 @@ export function lowerFlutterLibrary(
         named('child', tree),
       ]);
     }
-    for (const cap of body.capabilities) {
+    // The accessible node holds the node of a focus entry, whichever was declared first.
+    const wrappers = [...body.capabilities];
+    const accessibleAt = wrappers.findIndex((cap) => cap.kind === 'accessible');
+    const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
+    if (accessibleAt >= 0 && entryAt > accessibleAt)
+      wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+    for (const cap of wrappers) {
       switch (cap.kind) {
         case 'scroll':
           tree = call(name(fw('SingleChildScrollView')), [

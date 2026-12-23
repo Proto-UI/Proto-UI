@@ -267,6 +267,17 @@ export function admitFlutter(
         [body.id]
       );
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    // `SemanticsRole.tab` asserts both.
+    if (accessible?.meta?.role === 'tab') {
+      const missing = !accessible.inputs.some((input) => input.name === 'selected')
+        ? 'a selected state'
+        : !accessible.callback &&
+            !body.connections?.some((connection) => connection.event === 'press.commit')
+          ? 'an activation'
+          : undefined;
+      if (missing)
+        reject('host-lowering', accessible.source, `A Flutter tab needs ${missing}.`, [body.id]);
+    }
     if (accessible?.meta?.parts && accessible.meta.parts.length > 1)
       reject(
         'host-lowering',

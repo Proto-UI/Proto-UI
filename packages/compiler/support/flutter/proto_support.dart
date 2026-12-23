@@ -455,7 +455,7 @@ abstract class _ComputedStop extends FocusNode {
 
   bool get skipped;
   @override
-  bool get skipTraversal => skipped;
+  bool get skipTraversal => super.skipTraversal || skipped;
   @override
   set skipTraversal(bool _) {}
 }
@@ -498,9 +498,16 @@ final class ProtoRovingGroup extends _ComputedStop {
   final String Function()? orientation;
   final bool Function()? loop;
   ProtoRovingNode? _last;
+  ProtoRovingNode? _entered;
 
   @override
   bool get skipped => true;
+
+  bool _admits(ProtoRovingNode? item) =>
+      item != null &&
+      (item.context?.mounted ?? false) &&
+      item._group == this &&
+      item.canRequestFocus;
 
   List<ProtoRovingNode> get _items {
     final items = ProtoParts<ProtoRovingNode>();
@@ -528,10 +535,18 @@ final class ProtoRovingGroup extends _ComputedStop {
       item.selected?.call() ?? false;
 
   ProtoRovingNode? get _stop {
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused is ProtoRovingNode && _admits(focused)) return focused;
+    if (!_admits(_last)) _last = null;
+    if (_last != null) return _last;
+    // One traversal asks every item, so they share the answer.
+    if (_admits(_entered)) return _entered;
+    scheduleMicrotask(() => _entered = null);
+    return _entered = _entryItem;
+  }
+
+  ProtoRovingNode? get _entryItem {
     final items = _eligible;
-    if (!items.contains(_last)) _last = null;
-    final current = _find(items, (item) => item.hasPrimaryFocus) ?? _last;
-    if (current != null) return current;
     final active = _find(items, _isActive);
     final selected = _find(items, _isSelected);
     return switch (entry) {
@@ -543,8 +558,16 @@ final class ProtoRovingGroup extends _ComputedStop {
   }
 
   bool _focus(ProtoRovingNode? item) {
-    item?.requestFocus();
-    return item != null;
+    if (item == null) return false;
+    item.requestFocus();
+    // Scrolls as little as shows the item, whichever side it is on.
+    for (final edge in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(item.context!, alignmentPolicy: edge);
+    }
+    return true;
   }
 
   bool focusFirst() => _focus(_eligible.firstOrNull);
