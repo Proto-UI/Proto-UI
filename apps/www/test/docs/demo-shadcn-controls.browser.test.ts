@@ -100,7 +100,7 @@ async function boxPaints(page: Page): Promise<BoxPaint[]> {
         focusableInside: [...box!.querySelectorAll('*')].filter(
           (node) => (node as HTMLElement).tabIndex >= 0
         ).length,
-        glyphs: box!.querySelectorAll('svg').length,
+        glyphs: box!.querySelectorAll('svg path').length,
       };
     });
   });
@@ -126,7 +126,7 @@ async function waitForGlyphs(page: Page): Promise<void> {
       const boxes = [hero[0], hero[1], mixed, hero[2], hero[3]];
       return (
         boxes.every(Boolean) &&
-        boxes.map((box) => box!.querySelectorAll('svg').length).join(',') === '0,1,1,0,1'
+        boxes.map((box) => box!.querySelectorAll('svg path').length).join(',') === '0,1,1,0,1'
       );
     },
     undefined,
