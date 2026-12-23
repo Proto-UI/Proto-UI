@@ -74,7 +74,6 @@ import {
   gpuiStorage,
   resolveGpuiCapabilities,
   gpuiPortal,
-  gpuiForgetPress,
   gpuiSlotNames,
   wrapGpuiElement,
   type HostCapture,
@@ -3475,7 +3474,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
               then: { stmts: inputs },
-              else: gpuiForgetPress(clicks),
             })
           );
       } else lines.push(...inputs);
@@ -3618,7 +3616,16 @@ function component(b: RustBody, mod: RustModule): Item[] {
       tail = rCall('p::input_boundary::global_keys', [
         tail,
         focus ? rCall('Some', [rMethod(rField(self, 'focus_handle'), 'clone')]) : rPath('None'),
-        rBool(clicks.length > 0),
+        rBool(
+          clicks.length > 0 &&
+            !globalKeys.some(
+              ({ response, ...key }) =>
+                response &&
+                ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].some((fact) =>
+                  factsRead(b.body, { ...key, fn: response.when }).has(fact)
+                )
+            )
+        ),
         windowListener(
           'ev',
           rType('p::input_boundary::GlobalKeyEvent'),

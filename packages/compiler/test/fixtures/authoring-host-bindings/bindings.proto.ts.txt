@@ -92,7 +92,7 @@ export const PressWatch = definePrototype({
   },
 });
 
-/** A portalled dialog outside the tab order that takes Escape from the window. */
+/** A portalled surface outside the tab order that takes Escape and Ctrl+Space from the window. */
 export const Popup = definePrototype({
   name: 'popup',
   setup(def) {
@@ -103,6 +103,7 @@ export const Popup = definePrototype({
     def.lifecycle.onCreated(def.action('created', (run) => run.set(created, true)));
     const focus = asFocusable();
     def.expose.state('focused', focus.focused);
+    def.expose.method('focusSelf', focus.focusSelf);
     def.view.overlay({
       open: def.props.define({ open: { type: 'boolean', default: true } }).open,
       portal: true,
@@ -112,7 +113,14 @@ export const Popup = definePrototype({
       def.action<[KeyFacts], void>('close', (run, facts) => {
         if (facts.key === 'Escape') run.set(closed, run.get(closed) + 1);
       }),
-      { preventDefault: (_read, facts) => facts.key === 'Escape' }
+      {
+        preventDefault: (_read, facts) =>
+          facts.key === 'Escape' || (facts.ctrlKey && facts.key === ' '),
+      }
+    );
+    def.event.on(
+      'press.commit',
+      def.action('press', () => {})
     );
     return (view) => view.el('div', { tabIndex: -1 }, []);
   },

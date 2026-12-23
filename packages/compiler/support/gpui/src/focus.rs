@@ -21,12 +21,14 @@ impl FocusEvents {
         if self.0.as_ref().is_some_and(|(window, _)| *window == shown_in) {
             return;
         }
-        let visible = Rc::new(Cell::new(false));
+        // The state reported last. A hidden view keeps its handle, which can still have the focus.
+        let last = Rc::new(Cell::new((false, false)));
         let report = {
-            let visible = visible.clone();
+            let last = last.clone();
             move |view: &mut T, focused, window: &Window, cx: &mut Context<T>| {
-                visible.set(focused && window.last_input_was_keyboard());
-                publish(view, focused, visible.get(), cx);
+                let visible = focused && window.last_input_was_keyboard();
+                last.set((focused, visible));
+                publish(view, focused, visible, cx);
             }
         };
         let (gain, lose) = (report.clone(), report.clone());
@@ -35,7 +37,8 @@ impl FocusEvents {
         let (view, focus) = (cx.weak_entity(), handle.clone());
         let typed = cx.intercept_keystrokes(move |_, window, app| {
             let here = window.window_handle() == shown_in && focus.is_focused(window);
-            if here && !visible.replace(true) {
+            if here && last.get() == (true, false) {
+                last.set((true, true));
                 view.update(app, |view, cx| publish(view, true, true, cx)).ok();
             }
         });

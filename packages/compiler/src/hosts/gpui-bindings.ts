@@ -22,7 +22,6 @@ import {
 import {
   path,
   type Bound,
-  type Block,
   type Expr,
   type Field,
   type Param,
@@ -799,28 +798,6 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath
     : gpuiStmt(call);
 }
 
-/**
- * GPUI forgets a press on release only while the element listens for clicks. This listener keeps
- * a press from surviving the time an element is disabled, and offers no action to assistive
- * technology.
- */
-export const gpuiForgetPress = (clicks: readonly string[]): Block | undefined =>
-  clicks.length
-    ? {
-        stmts: [
-          setNode(
-            rMethod(node, 'on_aux_click', [
-              {
-                kind: 'closure',
-                params: Array.from({ length: 3 }, () => ({ pat: { kind: 'wild' } })),
-                body: { kind: 'block', block: { stmts: [] } },
-              },
-            ])
-          ),
-        ],
-      }
-    : undefined;
-
 /** Bind tab stops, click activation (`press.commit` / `activate`) and boundary escape listeners. */
 export function bindGpuiElementEvents(
   b: RustBody,
@@ -920,7 +897,6 @@ export function bindGpuiElementEvents(
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
               then: { stmts: inputs },
-              else: gpuiForgetPress(clicks),
             }),
           ]
         : []),
