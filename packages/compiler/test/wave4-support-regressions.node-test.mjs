@@ -331,6 +331,26 @@ test('ViewGeometry keeps waiting for a write that a late commit does not contain
   unrelated.publishInputs('C');
   land(unrelated, 'C', unrelated.revisionFor('C'));
   assert.ok(unrelated.current());
+
+  // While B commits, a child writes A back and then C. The commit still shows B, not C.
+  const nested = open();
+  nested.publishInputs('B');
+  const shown = nested.revisionFor('B');
+  nested.publishInputs('B');
+  nested.publishInputs('A');
+  nested.publishInputs('C');
+  nested.commit(shown);
+  nested.publishInputs('C');
+  assert.equal(nested.current(), undefined);
+  land(nested, 'C', nested.revisionFor('C'));
+  assert.ok(nested.current());
+
+  // A list that is computed again on each read is the same list, also with NaN in it.
+  const list = open();
+  land(list, [NaN, 1], list.revisionFor([NaN, 1]));
+  list.publishInputs([2]);
+  list.publishInputs([NaN, 1]);
+  assert.ok(list.current());
   controller.abort();
 });
 

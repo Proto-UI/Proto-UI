@@ -14,6 +14,7 @@ import {
   componentBodies,
   type CommitEffect,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type ComponentBody,
@@ -27,7 +28,6 @@ import {
 import {
   affectedObservers,
   liveStorage,
-  trivialPureValue,
   type BehaviorFacts,
   type BodyAnalysis,
   type LoweredUnit,
@@ -43,6 +43,7 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
   'text.contains',
+  'text.fromNumber',
   'clock.now',
   'anatomy.partsOf',
   'anatomy.length',
@@ -964,6 +965,8 @@ export function lowerDartBody(
         if (e.cap === 'clock' && e.op === 'now') return call(name(host.support('protoNow')));
         if (e.cap === 'text' && e.op === 'contains')
           return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
+        if (e.cap === 'text' && e.op === 'fromNumber')
+          return call(name(host.support('protoFormatNumber')), [sub(e.args[0]!)]);
         if (e.cap === 'preferences')
           return call(name(host.support('protoPreference')), [
             name('context'),

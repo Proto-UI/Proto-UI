@@ -397,7 +397,7 @@ export const AUTHORING_INTERFACE_MEMBERS = Object.freeze({
     'action',
   ] as const,
   ControlLabel: ['label', 'target'] as const,
-  TextOperations: ['fold', 'contains'] as const,
+  TextOperations: ['fold', 'contains', 'fromNumber'] as const,
   Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
   SvgFactories: [
     'root',

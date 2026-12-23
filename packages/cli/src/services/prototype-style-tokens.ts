@@ -3256,6 +3256,23 @@ function sourceValueSemantics(value: HookSourceValue | null | undefined): Semant
     const state = nested?.get('__state');
     if (state !== undefined) map.set(name, state);
   }
+  const stateHandles = value.members.get('stateHandles');
+  if (stateHandles?.kind === 'object') {
+    let hasAuthoringState = false;
+    for (const member of stateHandles.members.values()) {
+      if (member.kind === 'state' && member.state.variant === 'define') {
+        hasAuthoringState = true;
+        break;
+      }
+    }
+    if (hasAuthoringState) {
+      for (const [name, member] of stateHandles.members) {
+        if (map.has(name) || member.kind !== 'state') continue;
+        const semantic = sourceStateSemantic(member.state);
+        if (semantic) map.set(name, semantic);
+      }
+    }
+  }
   return map;
 }
 

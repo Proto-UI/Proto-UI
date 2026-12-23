@@ -2,7 +2,6 @@
 import CodePanel from './PrototypePreviewer/CodePanel.astro';
 import CodeFileBrowser from './CodeFileBrowser.astro';
 import { AdapterIds } from './PrototypePreviewer/runtimes/ids';
-import { isRuntimeId } from './adapter-preference';
 import { buildPrototypeUsage } from './prototype-usage-model';
 import { inlineCodeSegments } from './inline-code-segments';
 import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
@@ -14,26 +13,26 @@ interface Props extends CodeExampleProps {}
 const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
 const defaultLabels = isChinese
   ? {
-      install: '安装',
-      usage: '用法',
+      install: '安装命令',
+      compile: '编译命令',
+      usage: '示例代码',
       copy: '复制',
-      pending: 'WIP',
-      overflow: '横向滚动查看所有宿主 →',
+      pending: '开发中',
       files: '文件',
-      mapping: '原型到目标映射',
-      sourceLink: '在 GitHub 查看原型源码 ↗',
-      partSources: '部件与关联源码',
+      mapping: '文件映射',
+      sourceLink: 'GitHub 源码 ↗',
+      partSources: '部件源码',
     }
   : {
       install: 'Install',
-      usage: 'Usage',
+      compile: 'Compile',
+      usage: 'Example',
       copy: 'Copy',
       pending: 'WIP',
-      overflow: 'Scroll to see all hosts →',
       files: 'Files',
-      mapping: 'Source-to-target mapping',
-      sourceLink: 'View prototype source on GitHub ↗',
-      partSources: 'Part and related sources',
+      mapping: 'File mapping',
+      sourceLink: 'Source on GitHub ↗',
+      partSources: 'Part sources',
     };
 const builtUsage = Astro.props.usage
   ? buildPrototypeUsage(Astro.props.usage, isChinese ? 'zh-cn' : 'en')
@@ -58,11 +57,15 @@ const guidance = { ...builtUsage?.guidance, ...explicitGuidance };
 const mappings = explicitMappings ?? builtUsage?.mappings ?? {};
 const labels = { ...defaultLabels, ...builtUsage?.labels, ...labelOverrides };
 
+const HOST_ORDER: readonly CodeExampleHostId[] = [...AdapterIds, 'gpui', 'flutter'];
+const isCodeExampleHostId = (host: string): host is CodeExampleHostId =>
+  (HOST_ORDER as readonly string[]).includes(host);
+
 for (const host of Object.keys(files)) {
-  if (!isRuntimeId(host)) throw new Error(`[CodeExample] Unsupported host "${host}".`);
+  if (!isCodeExampleHostId(host)) throw new Error(`[CodeExample] Unsupported host "${host}".`);
 }
 
-const readyHosts = AdapterIds.filter((host) => files[host] !== undefined);
+const readyHosts = HOST_ORDER.filter((host) => files[host] !== undefined);
 const pending = new Map(pendingHosts.map((host) => [host.id, host]));
 if (
   pending.size !== pendingHosts.length ||
@@ -71,16 +74,18 @@ if (
       !host.id.trim() ||
       !host.label.trim() ||
       !host.message.trim() ||
-      (isRuntimeId(host.id) && files[host.id] !== undefined)
+      (isCodeExampleHostId(host.id) && files[host.id] !== undefined)
   )
 )
   throw new Error('[CodeExample] Pending hosts require unique IDs, labels and explanations.');
 const hosts = [...readyHosts, ...pending.keys()];
-const hostLabels: Record<string, string> = {
+const hostLabels: Record<CodeExampleHostId, string> = {
   wc: 'Web Components',
   react: 'React',
   vue: 'Vue',
   vue2: 'Vue 2',
+  gpui: 'GPUI',
+  flutter: 'Flutter',
 };
 const hostLabel = (host: (typeof hosts)[number]) =>
   pending.get(host)?.label ?? hostLabels[host] ?? host;
@@ -105,7 +110,7 @@ if (initialHost && !hosts.includes(initialHost)) {
 }
 
 for (const [host, command] of Object.entries(commands)) {
-  if (!isRuntimeId(host) || !files[host] || !command?.label.trim() || !command.code.trim())
+  if (!isCodeExampleHostId(host) || !files[host] || !command?.label.trim() || !command.code.trim())
     throw new Error('[CodeExample] Commands require a ready host, label and command text.');
 }
 
@@ -148,15 +153,13 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
     </nav>
   </div>
 
-  <p class="code-example__overflow-hint" data-code-host-overflow>{labels.overflow}</p>
-
   {
     hosts.map((host, hostIndex) => {
-      const hostFiles = isRuntimeId(host) ? (files[host] ?? []) : [];
+      const hostFiles = files[host] ?? [];
       const pendingHost = pending.get(host);
-      const command = isRuntimeId(host) ? commands[host] : undefined;
+      const command = commands[host];
       const hostSelected = host === activeHost;
-      const mapping = !pendingHost ? mappings[host as CodeExampleHostId] : undefined;
+      const mapping = !pendingHost ? mappings[host] : undefined;
       const resolveFilePanelId = (fileName: string, kind: string) => {
         const fileIndex = hostFiles.findIndex((file) => file.name === fileName);
         if (fileIndex < 0)
@@ -202,7 +205,9 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
                 data-code-toolbar
                 data-site-code-surface="toolbar"
               >
-                {labels.install} · {command.label}
+                {command.heading ??
+                  (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install)}{' '}
+                · {command.label}
               </div>
               <CodePanel
                 code={command.code}
@@ -309,7 +314,7 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
               )}
             </section>
           )}
-          {!pendingHost && isRuntimeId(host) && guidance[host] && (
+          {!pendingHost && guidance[host] && (
             <p class="code-example__guidance" data-code-example-guidance>
               {inlineCodeSegments(guidance[host]!).map((segment) =>
                 segment.code ? <code>{segment.text}</code> : segment.text
@@ -592,16 +597,6 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
     gap: 0.5rem 0.75rem;
     margin-top: 0.5rem;
   }
-  .code-example__overflow-hint {
-    margin: 0.25rem 0;
-    font-size: 0.75rem;
-    color: var(--color-muted-foreground);
-  }
-  @media (min-width: 60rem) {
-    .code-example:not([data-code-example-init]) .code-example__overflow-hint {
-      display: none;
-    }
-  }
 
   .code-example__wip {
     padding: 1rem;
@@ -631,24 +626,25 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
   }
 
   .code-example__tabs {
-    display: flex;
+    display: inline-flex;
     width: max-content;
-    min-width: 100%;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0;
+    gap: 0.125rem;
+    padding: 3px;
+    border-radius: 0.5rem;
+    background: var(--color-muted);
   }
 
   .code-example__tabs :is(button, a) {
     flex: none;
     border: 0;
     border-radius: 0.375rem;
-    min-height: 2.75rem;
-    padding: 0.375rem 0.625rem;
+    padding: 0.25rem 0.625rem;
     background: transparent;
     color: var(--color-muted-foreground);
     font: inherit;
     font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1.25rem;
     white-space: nowrap;
     cursor: pointer;
@@ -666,16 +662,10 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
     outline-offset: 1px;
   }
 
-  /* The WC renderer mounts light-DOM children inside an unstyled wrapper div;
-   * make that row flex so host triggers stay on one line inside the scrollport
-   * instead of wrapping as inline boxes inside a 32px variant-line host. */
-  .code-example :global([data-code-example-tablist='host'] > div) {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    width: max-content;
-    min-width: 100%;
-    gap: 0.25rem;
+  /* Let the projected TabsList prototype own flex layout directly instead of
+   * an unstyled wrapper div interrupting its slot children. */
+  .code-example :global([data-code-example-tablist] > div) {
+    display: contents;
   }
 
   @media (max-width: 640px) {

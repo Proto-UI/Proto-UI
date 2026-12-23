@@ -532,6 +532,8 @@ export function rustExprs(
         const a = e.args.map((x) => expr(x, env));
         if (e.cap === 'text' && e.op === 'contains')
           return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
+        if (e.cap === 'text' && e.op === 'fromNumber')
+          return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
         if (e.cap === 'clock' && e.op === 'now') {
           const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [
             rPath('::std::time::UNIX_EPOCH'),

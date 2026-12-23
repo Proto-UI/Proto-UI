@@ -48,21 +48,41 @@ import { ShadcnTextRoot } from '../../generated/compiled/wc/shadcn-text-root';
 import { ShadcnLiveRegionRoot } from '../../generated/compiled/wc/shadcn-live-region-root';
 import { ShadcnInputShellRoot } from '../../generated/compiled/wc/shadcn-input-shell-root';
 import { ShadcnImageRoot } from '../../generated/compiled/wc/shadcn-image-root';
+import { ShadcnSeparatorRoot } from '../../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnToggle } from '../../generated/compiled/wc/shadcn-toggle';
+import { LucideArchiveIcon } from '../../generated/compiled/wc/lucide-archive-icon';
+import { LucideArrowDownIcon } from '../../generated/compiled/wc/lucide-arrow-down-icon';
+import { LucideArrowLeftIcon } from '../../generated/compiled/wc/lucide-arrow-left-icon';
 import { LucideArrowRightIcon } from '../../generated/compiled/wc/lucide-arrow-right-icon';
+import { LucideArrowUpIcon } from '../../generated/compiled/wc/lucide-arrow-up-icon';
 import { LucideBoldIcon } from '../../generated/compiled/wc/lucide-bold-icon';
+import { LucideCalendarIcon } from '../../generated/compiled/wc/lucide-calendar-icon';
+import { LucideChartBarIcon } from '../../generated/compiled/wc/lucide-chart-bar-icon';
 import { LucideCheckIcon } from '../../generated/compiled/wc/lucide-check-icon';
 import { LucideChevronDownIcon } from '../../generated/compiled/wc/lucide-chevron-down-icon';
+import { LucideChevronLeftIcon } from '../../generated/compiled/wc/lucide-chevron-left-icon';
 import { LucideChevronRightIcon } from '../../generated/compiled/wc/lucide-chevron-right-icon';
+import { LucideChevronUpIcon } from '../../generated/compiled/wc/lucide-chevron-up-icon';
 import { LucideCircleAlertIcon } from '../../generated/compiled/wc/lucide-circle-alert-icon';
+import { LucideCircleCheckIcon } from '../../generated/compiled/wc/lucide-circle-check-icon';
+import { LucideCircleDotIcon } from '../../generated/compiled/wc/lucide-circle-dot-icon';
+import { LucideCircleIcon } from '../../generated/compiled/wc/lucide-circle-icon';
 import { LucideCopyIcon } from '../../generated/compiled/wc/lucide-copy-icon';
+import { LucideEllipsisIcon } from '../../generated/compiled/wc/lucide-ellipsis-icon';
+import { LucideExternalLinkIcon } from '../../generated/compiled/wc/lucide-external-link-icon';
 import { LucideItalicIcon } from '../../generated/compiled/wc/lucide-italic-icon';
+import { LucideLayoutGridIcon } from '../../generated/compiled/wc/lucide-layout-grid-icon';
 import { LucideListIcon } from '../../generated/compiled/wc/lucide-list-icon';
 import { LucideLoaderCircleIcon } from '../../generated/compiled/wc/lucide-loader-circle-icon';
 import { LucideMinusIcon } from '../../generated/compiled/wc/lucide-minus-icon';
+import { LucidePencilIcon } from '../../generated/compiled/wc/lucide-pencil-icon';
 import { LucidePlusIcon } from '../../generated/compiled/wc/lucide-plus-icon';
+import { LucideScissorsIcon } from '../../generated/compiled/wc/lucide-scissors-icon';
 import { LucideSearchIcon } from '../../generated/compiled/wc/lucide-search-icon';
+import { LucideShareIcon } from '../../generated/compiled/wc/lucide-share-icon';
+import { LucideStarIcon } from '../../generated/compiled/wc/lucide-star-icon';
 import { LucideStrikethroughIcon } from '../../generated/compiled/wc/lucide-strikethrough-icon';
+import { LucideTrashIcon } from '../../generated/compiled/wc/lucide-trash-icon';
 import { LucideUnderlineIcon } from '../../generated/compiled/wc/lucide-underline-icon';
 import { LucideXIcon } from '../../generated/compiled/wc/lucide-x-icon';
 
@@ -110,6 +130,7 @@ const LIVE_REGION_PROP_KEYS = ['politeness', 'atomic'] as const;
 const BASE_LABEL_PROP_KEYS = ['naming', 'activation', 'selection'] as const;
 const LIQUID_GLASS_LABEL_PROP_KEYS = [...BASE_LABEL_PROP_KEYS, 'tone'] as const;
 const SEPARATOR_PROP_KEYS = ['orientation', 'decorative'] as const;
+const SHADCN_SEPARATOR_PROP_KEYS = [...SEPARATOR_PROP_KEYS, 'styleProfile'] as const;
 const IMAGE_PROP_KEYS = ['source', 'a11yMode', 'alternativeText', 'fit'] as const;
 const DUOSTRAP_IMAGE_PROP_KEYS = ['appearance', ...IMAGE_PROP_KEYS] as const;
 const LIQUID_GLASS_IMAGE_PROP_KEYS = ['radius', ...IMAGE_PROP_KEYS] as const;
@@ -338,6 +359,12 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
     defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
+  'shadcn-separator-root': {
+    ctor: ShadcnSeparatorRoot,
+    propKeys: SHADCN_SEPARATOR_PROP_KEYS,
+    defaultDisplay: 'block',
+    exposeReadKeys: ['orientation', 'decorative'],
+  },
   'liquid-glass-image-root': {
     ctor: LiquidGlassImageRoot,
     propKeys: LIQUID_GLASS_IMAGE_PROP_KEYS,
@@ -435,15 +462,34 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'lucide-circle-alert-icon': iconEntry(LucideCircleAlertIcon),
   'lucide-list-icon': iconEntry(LucideListIcon),
 
-  // Demo Lucide icons (Slice 1b; chevron-down/right shared with code-example-tree)
-  'lucide-chevron-down-icon': iconEntry(LucideChevronDownIcon),
-  'lucide-chevron-right-icon': iconEntry(LucideChevronRightIcon),
+  // Demo Lucide icons (Slice 1b & 2C: 100% coverage of PrototypePreviewer icons)
+  'lucide-archive-icon': iconEntry(LucideArchiveIcon),
+  'lucide-arrow-down-icon': iconEntry(LucideArrowDownIcon),
+  'lucide-arrow-left-icon': iconEntry(LucideArrowLeftIcon),
+  'lucide-arrow-up-icon': iconEntry(LucideArrowUpIcon),
   'lucide-bold-icon': iconEntry(LucideBoldIcon),
+  'lucide-calendar-icon': iconEntry(LucideCalendarIcon),
+  'lucide-chart-bar-icon': iconEntry(LucideChartBarIcon),
+  'lucide-chevron-down-icon': iconEntry(LucideChevronDownIcon),
+  'lucide-chevron-left-icon': iconEntry(LucideChevronLeftIcon),
+  'lucide-chevron-right-icon': iconEntry(LucideChevronRightIcon),
+  'lucide-chevron-up-icon': iconEntry(LucideChevronUpIcon),
+  'lucide-circle-check-icon': iconEntry(LucideCircleCheckIcon),
+  'lucide-circle-dot-icon': iconEntry(LucideCircleDotIcon),
+  'lucide-circle-icon': iconEntry(LucideCircleIcon),
+  'lucide-ellipsis-icon': iconEntry(LucideEllipsisIcon),
+  'lucide-external-link-icon': iconEntry(LucideExternalLinkIcon),
   'lucide-italic-icon': iconEntry(LucideItalicIcon),
-  'lucide-underline-icon': iconEntry(LucideUnderlineIcon),
-  'lucide-strikethrough-icon': iconEntry(LucideStrikethroughIcon),
-  'lucide-plus-icon': iconEntry(LucidePlusIcon),
+  'lucide-layout-grid-icon': iconEntry(LucideLayoutGridIcon),
   'lucide-minus-icon': iconEntry(LucideMinusIcon),
+  'lucide-pencil-icon': iconEntry(LucidePencilIcon),
+  'lucide-plus-icon': iconEntry(LucidePlusIcon),
+  'lucide-scissors-icon': iconEntry(LucideScissorsIcon),
+  'lucide-share-icon': iconEntry(LucideShareIcon),
+  'lucide-star-icon': iconEntry(LucideStarIcon),
+  'lucide-strikethrough-icon': iconEntry(LucideStrikethroughIcon),
+  'lucide-trash-icon': iconEntry(LucideTrashIcon),
+  'lucide-underline-icon': iconEntry(LucideUnderlineIcon),
 };
 
 const DISPLAY_CLASS_RE =

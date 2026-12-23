@@ -76,6 +76,20 @@ describe('authoring input and publication boundaries', () => {
     expect(equals(key, key)).toBe(true);
     expect(equals({ ...key }, { ...key })).toBe(true);
     expect(text.contains(text.fold('École Ｔｏｋｙｏ'), 'ecole tokyo')).toBe(true);
+    expect(text.fromNumber(0)).toBe('0');
+    expect(text.fromNumber(-0)).toBe('0');
+    expect(text.fromNumber(50)).toBe('50');
+    expect(text.fromNumber(-42)).toBe('-42');
+    expect(text.fromNumber(12.5)).toBe('12.5');
+    expect(text.fromNumber(-3.25)).toBe('-3.25');
+    expect(text.fromNumber(1e-6)).toBe('0.000001');
+    expect(text.fromNumber(1e-7)).toBe('1e-7');
+    expect(text.fromNumber(1e20)).toBe('100000000000000000000');
+    expect(text.fromNumber(1e21)).toBe('1e+21');
+    expect(text.fromNumber(NaN)).toBe('NaN');
+    expect(text.fromNumber(Infinity)).toBe('Infinity');
+    expect(text.fromNumber(-Infinity)).toBe('-Infinity');
+    expect(() => text.fromNumber('50' as unknown as number)).toThrow(TypeError);
   });
 
   it('reports the original falsy listener error, retains the return and defers reentry in FIFO order', async () => {

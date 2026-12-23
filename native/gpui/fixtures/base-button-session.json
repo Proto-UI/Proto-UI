@@ -126,8 +126,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -160,43 +166,43 @@
               },
               {
                 "leaseId": "button-enabled:lease:5",
+                "scope": "root",
+                "type": "press.commit"
+              },
+              {
+                "leaseId": "button-enabled:lease:6",
                 "scope": "global",
                 "type": "key.down"
               },
               {
-                "leaseId": "button-enabled:lease:6",
+                "leaseId": "button-enabled:lease:7",
                 "scope": "root",
                 "type": "pointer.enter"
               },
               {
-                "leaseId": "button-enabled:lease:7",
+                "leaseId": "button-enabled:lease:8",
                 "scope": "root",
                 "type": "pointer.leave"
               },
               {
-                "leaseId": "button-enabled:lease:8",
+                "leaseId": "button-enabled:lease:9",
                 "scope": "root",
                 "type": "pointer.cancel"
               },
               {
-                "leaseId": "button-enabled:lease:9",
+                "leaseId": "button-enabled:lease:10",
                 "scope": "root",
                 "type": "press.cancel"
               },
               {
-                "leaseId": "button-enabled:lease:10",
+                "leaseId": "button-enabled:lease:11",
                 "scope": "root",
                 "type": "pointer.down"
               },
               {
-                "leaseId": "button-enabled:lease:11",
-                "scope": "root",
-                "type": "pointer.up"
-              },
-              {
                 "leaseId": "button-enabled:lease:12",
                 "scope": "root",
-                "type": "press.commit"
+                "type": "pointer.up"
               }
             ],
             "trigger": {
@@ -370,8 +376,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -404,43 +416,43 @@
               },
               {
                 "leaseId": "button-disabled:lease:5",
+                "scope": "root",
+                "type": "press.commit"
+              },
+              {
+                "leaseId": "button-disabled:lease:6",
                 "scope": "global",
                 "type": "key.down"
               },
               {
-                "leaseId": "button-disabled:lease:6",
+                "leaseId": "button-disabled:lease:7",
                 "scope": "root",
                 "type": "pointer.enter"
               },
               {
-                "leaseId": "button-disabled:lease:7",
+                "leaseId": "button-disabled:lease:8",
                 "scope": "root",
                 "type": "pointer.leave"
               },
               {
-                "leaseId": "button-disabled:lease:8",
+                "leaseId": "button-disabled:lease:9",
                 "scope": "root",
                 "type": "pointer.cancel"
               },
               {
-                "leaseId": "button-disabled:lease:9",
+                "leaseId": "button-disabled:lease:10",
                 "scope": "root",
                 "type": "press.cancel"
               },
               {
-                "leaseId": "button-disabled:lease:10",
+                "leaseId": "button-disabled:lease:11",
                 "scope": "root",
                 "type": "pointer.down"
               },
               {
-                "leaseId": "button-disabled:lease:11",
-                "scope": "root",
-                "type": "pointer.up"
-              },
-              {
                 "leaseId": "button-disabled:lease:12",
                 "scope": "root",
-                "type": "press.commit"
+                "type": "pointer.up"
               }
             ],
             "trigger": {

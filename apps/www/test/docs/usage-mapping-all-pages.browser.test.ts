@@ -199,7 +199,10 @@ async function verifyMappedPage(
   await ce.scrollIntoViewIfNeeded();
   await expect.poll(() => ce.getAttribute('data-code-example-init'), { timeout: 20_000 }).toBe('1');
   expect(await ce.getAttribute('data-usage-mode')).toBe(spec.mode);
-  expect(await ce.locator('[data-code-host-panel]').count()).toBe(7);
+  expect(await ce.locator('[data-code-host-panel]').count()).toBe(6);
+  expect(await ce.locator('[data-code-host-overflow]').count()).toBe(0);
+  expect(await ce.locator('[data-code-example-wip]').count()).toBe(0);
+  expect(await ce.locator('[data-code-host="qt"]').count()).toBe(0);
 
   for (const { host, tabLabel, appPattern } of HOST_CASES) {
     await clickHostTargetTab(ce, host, tabLabel);
@@ -353,6 +356,27 @@ async function verifyMappedPage(
         )
         .toBe(true);
     }
+  }
+
+  for (const { host, tabLabel } of [
+    { host: 'gpui', tabLabel: 'GPUI' },
+    { host: 'flutter', tabLabel: 'Flutter' },
+  ] as const) {
+    await clickHostTargetTab(ce, host, tabLabel);
+    const visPanel = ce.locator('[data-code-host-panel]:visible').first();
+    expect(await visPanel.locator('[data-code-example-wip]').count()).toBe(0);
+    const compileCmd = await visPanel
+      .locator('[data-code-example-command] code[data-raw-code]')
+      .first()
+      .getAttribute('data-raw-code');
+    expect(compileCmd).toContain(
+      `node packages/compiler/src/cli-entry.mjs compile ${spec.primarySource.sourcePath} --target ${host}`
+    );
+    const srcCode = await visPanel
+      .locator('[data-code-file-panel]:visible code[data-raw-code]')
+      .first()
+      .getAttribute('data-raw-code');
+    expect((srcCode ?? '').trim()).toBe(expectedSource.trim());
   }
 
   // Layout geometry + Copy/scrollbar spacing on current viewport.
