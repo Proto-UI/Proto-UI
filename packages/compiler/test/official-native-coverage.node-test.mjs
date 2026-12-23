@@ -106,11 +106,12 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 112;
+const partCount = 116;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
+  'base/src/checkbox/root.proto.ts',
   'base/src/collapsible/content.proto.ts',
   'base/src/collapsible/shared.ts',
   'base/src/label/index.ts',

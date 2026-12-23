@@ -153,8 +153,13 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 
 [A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins two known differences:
 
-- Compiled React does not set `aria-controls` from a Trigger to its Content. It attaches the relation before the family domain is bound. Vue 2 and Vue 3 set it.
+- Compiled React sets no relation between parts, such as `aria-controls`, `aria-labelledby` or `aria-describedby`. It attaches the relation before the family domain is bound. Vue 2 and Vue 3 set it.
 - A hidden compiled part has the `hidden` class and `aria-hidden`. The Adapter also sets the `hidden` attribute.
+
+Two more differences are known, and the table does not reach them:
+
+- An empty accessible name gives a compiled part `aria-label=""`. The Adapter removes the attribute.
+- A part that is disabled while it has focus reports `focused` again when it is enabled. Its element keeps `tabindex="-1"` and stays focused. The Adapter removes `tabindex`.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |

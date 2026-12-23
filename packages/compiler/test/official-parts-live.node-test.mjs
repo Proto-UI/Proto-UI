@@ -112,7 +112,7 @@ const parts = {
       { ...hover, state: { hovered: true } },
       { ...down, state: { pressed: true } },
       { ...press, state: { pressed: false }, events: 1 },
-      { ...space, state: { focused: true } },
+      { ...space, state: { focused: true }, events: 1 },
       { props: { disabled: true }, is: { 'aria-disabled': 'true' }, state: { hovered: false } },
       { ...press, events: 0 },
     ],
@@ -134,6 +134,46 @@ const parts = {
       { props: { active: false }, is: { 'aria-pressed': 'false' } },
       { ...press, is: { 'aria-pressed': 'false' }, events: 1 },
       { props: { active: true }, is: { 'aria-pressed': 'true' }, state: { active: true } },
+    ],
+  }),
+  'base/checkbox/root': text({
+    events: ['checkedChange', 'indeterminateChange'],
+    steps: [
+      {
+        props: { defaultIndeterminate: true, required: true },
+        is: { role: 'checkbox', 'aria-checked': 'mixed', 'aria-required': 'true', tabindex: '0' },
+      },
+      {
+        ...press,
+        is: { 'aria-checked': 'true' },
+        state: { checked: true, indeterminate: false },
+        events: [{ indeterminate: false }, { checked: true, indeterminate: false }],
+      },
+      {
+        ...press,
+        is: { 'aria-checked': 'false' },
+        events: [{ checked: false, indeterminate: false }],
+      },
+      {
+        ...space,
+        state: { focused: true, checked: true },
+        events: [{ checked: true, indeterminate: false }],
+      },
+      { props: { readOnly: true }, is: { 'aria-readonly': 'true' } },
+      { ...press, is: { 'aria-checked': 'true' }, events: 0 },
+      // The owner controls the value from here on.
+      { props: { checked: false }, is: { 'aria-checked': 'false' } },
+      {
+        ...press,
+        is: { 'aria-checked': 'false' },
+        events: [{ checked: true, indeterminate: false }],
+      },
+      {
+        props: { checked: false, disabled: true },
+        is: { 'aria-disabled': 'true' },
+        state: { focused: false },
+      },
+      { ...press, is: { 'aria-checked': 'false' }, events: 0 },
     ],
   }),
   'base/async-region/root': text({
@@ -705,6 +745,39 @@ const compositions = {
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
   'shadcn/tabs': tabs('shadcn', true, { styleProfile: 'lyra' }),
+  'base/fieldset': {
+    uses: {
+      Root: 'base/fieldset/root',
+      Legend: 'base/fieldset/legend',
+      Description: 'base/fieldset/description',
+    },
+    // The Web Components target rejects Root, which exposes `disabled`.
+    targets: frameworks,
+    tree: node('Root', { ariaLabel: 'Address' }, [
+      node('Legend', {}, ['Legend']),
+      node('Description', {}, ['Description']),
+    ]),
+    find: { Legend: '[role] div:has(+ div)', Description: '[role] div + div' },
+    steps: [
+      {
+        is: {
+          role: 'group',
+          'aria-label': 'Address',
+          'aria-labelledby': 'Legend',
+          'aria-describedby': 'Description',
+        },
+      },
+      {
+        props: { ariaLabel: 'Billing', disabled: true },
+        is: { 'aria-disabled': 'true', 'aria-label': 'Billing' },
+        state: { disabled: true },
+      },
+      { at: 'Legend', state: { disabled: true } },
+      { at: 'Description', state: { disabled: true } },
+      { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
+      { at: 'Legend', state: { disabled: false } },
+    ],
+  },
   'brutalist/card': {
     uses: {
       Root: 'brutalist/card/root',
@@ -891,7 +964,7 @@ function withoutKnownDifferences({ nodes, events }, target) {
     // A compiled hidden part has the `hidden` class and aria-hidden, not the attribute.
     'hidden',
     // Compiled React attaches part relations before the family domain is bound.
-    ...(target === 'react' ? ['aria-controls'] : []),
+    ...(target === 'react' ? ['aria-controls', 'aria-labelledby', 'aria-describedby'] : []),
   ];
   const entries = Object.entries(nodes).map(([name, node]) => {
     const attributes = Object.entries(node.attributes).filter(([key]) => !absent.includes(key));
