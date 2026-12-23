@@ -95,7 +95,8 @@ async function traceSwitch({ target }) {
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   await settle();
-  const thumb = host.querySelector('span');
+  // The thumb is an empty root, so its custom element is the thumb.
+  const thumb = host.querySelector(target === 'web-components' ? 'drag-thumb' : 'span');
   const root = thumb.closest('div, button');
   Object.assign(root.style, {
     padding: 0,

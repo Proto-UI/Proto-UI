@@ -166,20 +166,20 @@ test('the Adapter and the compiler agree on which root is the custom element', l
   const expected = {
     divSlot: null,
     spanSlot: null,
-    emptyDiv: null,
     styled: 'div',
     tabbable: 'div',
     disabled: 'div',
     section: 'section',
   };
-  assert.deepEqual(await drawn('runtime'), { ...expected, ownNodes: 'i' });
-  // The compiled element still draws a root around nodes of its own.
-  assert.deepEqual(await drawn('compiled'), { ...expected, ownNodes: 'div' });
+  assert.deepEqual(await drawn('runtime'), { ...expected, emptyDiv: null, ownNodes: 'i' });
+  // The compiled element still draws a root around nodes of its own, and an empty one on which
+  // nothing could be set. The separator below is empty and has a role.
+  assert.deepEqual(await drawn('compiled'), { ...expected, emptyDiv: 'div', ownNodes: 'div' });
   assert.deepEqual(
     Object.entries(expected).map(([name]) => [name, facts[name]]),
     Object.entries(expected).map(([name, tag]) => [name, tag === null])
   );
-  assert.equal(facts.ownNodes, false);
+  assert.deepEqual([facts.emptyDiv, facts.ownNodes, facts.separator], [false, false, true]);
 
   // An element is inline until something says otherwise. The Adapter makes a root a block.
   const box = (kind) =>

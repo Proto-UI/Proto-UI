@@ -626,7 +626,7 @@ async function mountCompiled(
   await flush();
   return {
     handle: () => el,
-    rootEl: () => (el.shadowRoot ?? el).firstElementChild,
+    rootEl: () => el,
     setProps: async (next) => {
       for (const [key, val] of Object.entries(next)) {
         if (!(/^on[A-Z]/.test(key) && typeof val === 'function')) el[key] = val;
@@ -1013,11 +1013,10 @@ test('C59: real multi-component 0.3 -> 0.4 migration preserves exact observable 
     const trace = [];
     const snap = (label) => {
       const styled = host.querySelector('[data-pui-style*="bg-"]');
-      const span = findNestedSpan(host);
       trace.push([
         label,
         {
-          tone: span?.textContent ?? '',
+          tone: styled.textContent,
           tokens: pickTokens(styled, true, THEME_TOKENS),
         },
       ]);

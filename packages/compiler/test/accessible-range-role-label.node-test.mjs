@@ -185,7 +185,8 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
   await flush();
   return {
     handle: () => el,
-    rootEl: () => (el.shadowRoot ?? el).firstElementChild,
+    // A plain root is the custom element. The target of the label is a button inside it.
+    rootEl: () => (exportName === 'ControlLabelTarget' ? el.firstElementChild : el),
     setProps: async (next) => {
       Object.assign(el, next);
       await flush();
@@ -563,7 +564,7 @@ test('Web Components removes withdrawable aria-orientation and range attributes 
 
   const sepCode = emitWebComponents(irs.SeparatorDynamicRole);
   typecheckNativeModule(sepCode, 'web-components');
-  assert.match(sepCode, /removeAttribute\("aria-orientation"\)/);
+  assert.match(sepCode, /attribute\("aria-orientation", \(.*: undefined\)/);
   assert.doesNotMatch(sepCode, /setAttribute\("aria-orientation",[^)]*"undefined"/);
 
   const sliderCode = emitWebComponents(irs.SliderRange);
@@ -575,7 +576,7 @@ test('Web Components removes withdrawable aria-orientation and range attributes 
     'aria-valuetext',
     'aria-orientation',
   ]) {
-    assert.match(sliderCode, new RegExp(`removeAttribute\\("${attr}"\\)`), attr);
+    assert.match(sliderCode, new RegExp(`attribute\\("${attr}", \\(.*: undefined\\)`), attr);
   }
 
   // Exercise empty-string orientation withdrawal in live DOM on Web Components

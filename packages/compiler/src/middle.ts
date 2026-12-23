@@ -183,9 +183,11 @@ const DRAWN_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
  * plain div or span that draws no node of its own. A tag with meaning, a style, disabled or
  * tabIndex needs an element in the view. The authoring bridge (`renderWith` in @proto.ui/core)
  * applies the same element conditions for the Adapters. A root with nodes of its own is still
- * drawn, because a host that is also the root cannot tell those nodes from the caller's.
+ * drawn, because a host that is also the root cannot tell those nodes from the caller's. So is an
+ * empty root of a component with no public surface: nothing would reach the host, and a component
+ * without reached support has to print none.
  */
-function standsForHost({ view, capabilities }: ComponentBody): boolean {
+function standsForHost({ view, capabilities }: ComponentBody, localOnly: boolean): boolean {
   if (view.kind === 'slot') return true;
   return (
     view.kind === 'element' &&
@@ -193,7 +195,7 @@ function standsForHost({ view, capabilities }: ComponentBody): boolean {
     !view.style &&
     !view.disabled &&
     !view.tabIndex &&
-    view.children.every((child) => child.kind === 'slot') &&
+    (view.children.length ? view.children.every((child) => child.kind === 'slot') : !localOnly) &&
     !capabilities.some((use) => DRAWN_ROOT_CAPABILITIES.has(use.kind))
   );
 }
@@ -1264,7 +1266,7 @@ function selectBody(
         : [],
     observers,
     controlLabel: controlLabelFact(body),
-    hostRoot: description.hostRoot === true && standsForHost(body),
+    hostRoot: description.hostRoot === true && standsForHost(body, localOnly),
   };
 }
 
