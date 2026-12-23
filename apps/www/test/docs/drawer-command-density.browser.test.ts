@@ -65,7 +65,7 @@ beforeAll(async () => {
         (part) => `packages/prototypes/${family}/src/drawer/${part}.proto.ts`
       )
     ),
-    'apps/www/test/docs/finf-drawer-command-density.browser.test.ts',
+    'apps/www/test/docs/drawer-command-density.browser.test.ts',
     ...['content', 'header', 'footer', 'title'].map(
       (part) => `packages/prototypes/shadcn/src/drawer/${part}.proto.ts`
     ),

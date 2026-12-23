@@ -48,7 +48,7 @@
     "check:package-manifests": "node scripts/build/sync-public-manifests.mjs --check",
     "check:pr-base-and-reverts": "node scripts/ci/check-pr-base-and-reverts.mjs",
     "check:package-budgets": "node scripts/analysis/package-budgets.mjs",
-    "check:package-budgets:development": "node scripts/analysis/package-budgets.mjs --finf-development",
+    "check:package-budgets:development": "node scripts/analysis/package-budgets.mjs --development-budget-exception",
     "test:package-budget-policy": "node --test scripts/analysis/test/package-budget-policy.test.mjs scripts/analysis/test/package-budget-evidence.test.mjs",
     "analysis:monorepo": "node scripts/analysis/monorepo-snapshot.mjs",
     "sync:links": "node scripts/sync-shared-links.mjs",

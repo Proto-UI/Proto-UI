@@ -15,7 +15,7 @@ import {
   readNativeComposition,
   type NativeCompositionEvent,
 } from './native-composition-evidence';
-import { hasNoVisibleBoxShadow } from './finf-box-shadow-observation';
+import { hasNoVisibleBoxShadow } from './box-shadow-observation';
 import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
 import {
   LIQUID_STATE_CONTROL_CASES,

@@ -68,7 +68,7 @@ beforeAll(async () => {
     'apps/www/src/content/docs/zh-cn/ui-libraries/shadcn/button.mdx',
     'internal/fixtures/shadcn-style-source/manifest.json',
     'internal/fixtures/shadcn-style-source/upstream/apps/v4/registry/styles/style-rhea.css',
-    'apps/www/test/docs/finf-button-ghost.browser.test.ts',
+    'apps/www/test/docs/button-ghost.browser.test.ts',
     'apps/www/test/docs/ghost-paint-oracle.ts',
     'apps/www/test/helpers/browser-harness.ts',
     'apps/www/test/docs/site-header-browser.ts',

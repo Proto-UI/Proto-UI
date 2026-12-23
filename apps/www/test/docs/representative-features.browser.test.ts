@@ -12,11 +12,11 @@ import {
   collectLiquidMaterialObservation,
   liquidMaterialSubjectSelector,
 } from './liquid-material-observation';
-import { hasNoVisibleBoxShadow } from './finf-box-shadow-observation';
+import { hasNoVisibleBoxShadow } from './box-shadow-observation';
 import { observeOwnedMaterialPaint } from './material-paint-observation';
 
 // Each case gets a fresh context and a terminal receipt, including failed states.
-// This is official sandboxed browser evidence, not native/packed/full Finf admission.
+// This is official sandboxed browser evidence, not native/packed/full delivery admission.
 const FAMILIES = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const;
 type Family = (typeof FAMILIES)[number];
 const CALENDAR_STATES = [
@@ -56,7 +56,8 @@ const RECORDS = {
   drawer: 'internal/records/2026-10-10-finf-b-drawer-scrollport-source.md',
 } as const;
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-finf-feature-evidence');
+  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ??
+  path.join(tmpdir(), 'pui-representative-feature-evidence');
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
 const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
 const requestedGroup = process.env.PUI_FINF_FEATURE_GROUP;
@@ -1540,25 +1541,25 @@ async function formJourney({ page, previewer, family, capture }: Journey) {
     expect(invalid.label.color).not.toBe(rest.label.color);
     expect(invalid.editor.color).toBe(rest.editor.color);
   }
-  await editor.fill('Finf sample');
+  await editor.fill('Delivery sample');
   await submit.click();
   await expect.poll(() => editor.getAttribute('aria-invalid')).not.toBe('true');
   await expect.poll(() => editor.getAttribute('aria-errormessage')).toBe(null);
   await expect
     .poll(() => previewer.locator('[data-demo-ref="status"]').textContent())
-    .toContain('"displayName":"Finf sample"');
+    .toContain('"displayName":"Delivery sample"');
   expect((await paint(label)).color).toBe(rest.label.color);
   await capture(
     'corrected-submit',
     { editor: await paint(editor), label: await paint(label), value: await editor.inputValue() },
     previewer
   );
-  await editor.fill('Finf sample');
-  expect(await editor.inputValue()).toBe('Finf sample');
+  await editor.fill('Delivery sample');
+  expect(await editor.inputValue()).toBe('Delivery sample');
   await form.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect.poll(() => editor.inputValue()).toBe('');
   await capture('reset', { value: await editor.inputValue() }, previewer);
-  await editor.fill('Finf sample');
+  await editor.fill('Delivery sample');
   const email = form.getByRole('checkbox', { name: 'Email', exact: true });
   const sms = form.getByRole('checkbox', { name: 'SMS', exact: true });
   await sms.click();
@@ -1580,7 +1581,7 @@ async function fieldsetJourney({ page, previewer, family, capture }: Journey) {
   const rest = await paint(group);
   await capture('rest', { group: rest }, previewer);
   await keyboardReach(page, editor);
-  await editor.fill('Finf keyboard entry');
+  await editor.fill('Delivery keyboard entry');
   await capture(
     'keyboard-focus',
     { group: await paint(group), editor: await paint(editor), focused: await hasFocus(editor) },
@@ -2586,7 +2587,8 @@ const cases: Case[] = [
 const selectedCases = cases.filter(
   (testCase) => !requestedGroup || testCase.group === requestedGroup
 );
-if (!selectedCases.length) throw new Error(`Unknown Finf evidence group: ${requestedGroup}`);
+if (!selectedCases.length)
+  throw new Error(`Unknown delivery feature evidence group: ${requestedGroup}`);
 
 beforeAll(async () => {
   await mkdir(output, { recursive: true });
@@ -2634,7 +2636,7 @@ afterAll(async () => {
   await stopServer();
 }, 30_000);
 
-describe('Finf source-bound representative feature screenshots', () => {
+describe('Delivery source-bound representative feature screenshots', () => {
   for (const testCase of selectedCases)
     it(
       testCase.id,

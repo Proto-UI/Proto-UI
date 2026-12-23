@@ -11,17 +11,17 @@ import { Window, type HTMLButtonElement, type HTMLDivElement } from 'happy-dom';
 import ts from 'typescript';
 import { parse } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import { hasNoVisibleBoxShadow } from './finf-box-shadow-observation';
+import { hasNoVisibleBoxShadow } from './box-shadow-observation';
 import type {
   PopoverCaptureObservation,
   PopoverFrame,
   PopoverMotionProbe,
-} from './finf-representative-features.browser.test';
+} from './representative-features.browser.test';
 const { PRODUCTION_BROWSER_OWNERS } = createRequire(import.meta.url)(
   '../../../../scripts/test/runtime-test-plan.mjs'
 ) as { PRODUCTION_BROWSER_OWNERS: Record<string, string> };
 
-const filename = 'apps/www/test/docs/finf-representative-features.browser.test.ts';
+const filename = 'apps/www/test/docs/representative-features.browser.test.ts';
 const workflowFile = '.github/workflows/ci-production-suites.yml';
 const source = ts.createSourceFile(
   filename,
@@ -213,7 +213,7 @@ function mockedCase(
   return { run: () => run(testCase), receipts, diagnosticFiles, context, browser, page, previewer };
 }
 
-describe('Finf representative evidence harness, no native browser', () => {
+describe('Representative feature evidence harness, no native browser', () => {
   it('installs the fixed civil date before navigation without replacing native clocks', async () => {
     const fixture = mockedCase();
     await fixture.run();

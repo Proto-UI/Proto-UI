@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
-const filename = 'apps/www/test/docs/finf-representative-features.browser.test.ts';
+const filename = 'apps/www/test/docs/representative-features.browser.test.ts';
 const source = ts.createSourceFile(
   filename,
   readFileSync(filename, 'utf8'),

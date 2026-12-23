@@ -128,7 +128,7 @@ const sourcePaths = [
   'spec/prototypes/P-SHADCN-ALERT-DIALOG-HEADER.yaml',
   'spec/prototypes/P-SHADCN-ALERT-DIALOG-FOOTER.yaml',
   'spec/tests/T-SHADCN-ALERT-DIALOG-0001.yaml',
-  'apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts',
+  'apps/www/test/docs/alert-dialog-layout.browser.test.ts',
   'apps/www/test/helpers/browser-harness.ts',
   'scripts/test/run-runtime-tests.mjs',
   'scripts/test/runtime-test-plan.mjs',
@@ -220,9 +220,7 @@ beforeAll(async () => {
       expect(selection.phase).toBe('browser');
       expect(selection.shard).toBe(shard);
       expect(Array.isArray(selection.suites)).toBe(true);
-      expect(selection.suites).toContain(
-        'apps/www/test/docs/finf-alert-dialog-layout.browser.test.ts'
-      );
+      expect(selection.suites).toContain('apps/www/test/docs/alert-dialog-layout.browser.test.ts');
       const suppliedUrl = new URL(process.env.PROTO_UI_BROWSER_BASE_URL);
       if (
         suppliedUrl.protocol !== 'http:' ||

@@ -14,7 +14,7 @@ import {
   type Page,
 } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type * as DropdownEvidence from './finf-dropdown-recipe-evidence';
+import type * as DropdownEvidence from './dropdown-recipe-evidence';
 import {
   RUNTIMES,
   COLOR_SCHEMES,
@@ -36,11 +36,11 @@ import {
   channelsClose,
   hasNamedDropdownGroup,
   type DropdownRecipe,
-} from './finf-dropdown-recipe-evidence';
+} from './dropdown-recipe-evidence';
 
 const ROUTE = '/en/ui-libraries/shadcn/dropdown-menu/';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-finf-dropdown-evidence');
+  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-dropdown-recipes-evidence');
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
 const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
 const references = {
@@ -178,7 +178,7 @@ async function mountNewYork(
         url: string
       ) => Promise<unknown>;
       const { mountNewYorkDropdownFixture } = (await browserImport(
-        '/test/docs/finf-dropdown-recipe-evidence.ts'
+        '/test/docs/dropdown-recipe-evidence.ts'
       )) as typeof DropdownEvidence;
       return mountNewYorkDropdownFixture(recipe, runtime);
     },

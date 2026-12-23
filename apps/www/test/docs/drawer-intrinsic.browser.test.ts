@@ -31,7 +31,7 @@ const scenarios = [
 beforeAll(async () => {
   await mkdir(output, { recursive: true });
   const files = [
-    'apps/www/test/docs/finf-drawer-intrinsic.browser.test.ts',
+    'apps/www/test/docs/drawer-intrinsic.browser.test.ts',
     ...['base', 'shadcn', 'brutalist'].map(
       (f) => `packages/prototypes/${f}/src/drawer/content.proto.ts`
     ),

@@ -430,7 +430,7 @@ const DROPDOWN_COMPOSITION_SPEC: MultiFamilyWorkspaceSpec = {
 };
 
 // Workspace-only source families retain all authored atoms without a release claim.
-export const FINF_WORKSPACE_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
+export const WORKSPACE_DELIVERY_COMPONENT_ENTRIES: Record<string, ComponentEntry> = {
   ...expandWorkspaceSpecs('shadcn', SHADCN_INITIAL_SPECS),
   ...expandWorkspaceSpecs('duostrap', DUOSTRAP_INITIAL_SPECS),
   ...expandWorkspaceSpecs('liquid-glass', LIQUID_GLASS_INITIAL_SPECS),
