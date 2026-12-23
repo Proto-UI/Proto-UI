@@ -30,12 +30,12 @@ authored source → frontend / producer → semantic IR     declarations + behav
                                      realization forms   structured bodies, resolved segments, facts
                                           │  selection: reads the target description
                                           ▼
-                                     printers            React / Vue / Web Components (TS AST), GPUI (Rust syn)
+                                     printers            React / Vue / Web Components (TS AST), GPUI (Rust AST)
 ```
 
 Three invariants hold the shape together:
 
-- **Backends print.** A pass computes every fact a printer needs and records it as data. The GPUI generator runs in another process and another language, so a fact kept in a TypeScript object never reaches it.
+- **Backends print.** A pass computes every fact a printer needs and records it as data. Every target, including the GPUI Rust printer, lowers that data and prints host source in the same process.
 - **A target is data plus a printer.** Adding a host means writing its description and its printer, not deriving the analyses again.
 - **Domain constructs stay declared.** A controlled value, a rule or a hook reaches selection as itself. No pass recovers it from lowered code.
 
