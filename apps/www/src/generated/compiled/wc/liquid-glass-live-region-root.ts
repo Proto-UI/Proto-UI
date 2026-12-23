@@ -92,7 +92,7 @@ class LiquidGlassLiveRegionRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" ");
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
+            const $aria = acc_role($renderInputs.politeness) || undefined;
             if ($aria === undefined)
                 _root.removeAttribute("role");
             else

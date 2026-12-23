@@ -90,7 +90,7 @@ class BaseLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $aria = ((v: string) => v !== "" ? v : undefined)(acc_role($renderInputs.politeness));
+            const $aria = acc_role($renderInputs.politeness) || undefined;
             if ($aria === undefined)
                 _root.removeAttribute("role");
             else

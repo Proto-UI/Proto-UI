@@ -93,7 +93,7 @@ const Panel = Vue.extend({
                     attrs: {
                         tabindex: String(0),
                         role: "heading",
-                        "aria-label": acc_name(),
+                        "aria-label": acc_name() || undefined,
                         "aria-disabled": flag ? "true" : "false",
                         "data-pui-a11y-actions": "activate"
                     }

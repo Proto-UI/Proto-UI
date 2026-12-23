@@ -12,7 +12,7 @@ function AsyncRegion(props: AsyncRegionProps) {
     const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "AsyncRegion.loading") : false;
     return createElement("div", {
         role: "region",
-        "aria-label": label,
+        "aria-label": label || undefined,
         "aria-busy": loading ? "true" : "false"
     }, text(loading));
 }
