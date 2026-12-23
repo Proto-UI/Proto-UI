@@ -6,6 +6,8 @@ description: 'A grouped checkbox control with array value management, select-all
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Manages a related set of checkboxes as a string array, with built-in select-all/indeterminate state, vertical or horizontal layout, and direct `Field` / `Form` integration. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,27 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  ShadcnCheckboxGroupRoot,
-  ShadcnCheckboxGroupAll,
-  ShadcnCheckboxGroupItem,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnCheckboxGroupRoot
-      styleProfile="rhea"
-      defaultValue={['email']}
-      ariaLabel="Notification channels"
-    >
-      <ShadcnCheckboxGroupAll>All notifications</ShadcnCheckboxGroupAll>
-      <ShadcnCheckboxGroupItem value="email">Email updates</ShadcnCheckboxGroupItem>
-      <ShadcnCheckboxGroupItem value="sms">SMS alerts</ShadcnCheckboxGroupItem>
-    </ShadcnCheckboxGroupRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/checkbox-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox Group prototype-to-target code mapping"
+/>
 
 ### Anatomy and keyboard
 

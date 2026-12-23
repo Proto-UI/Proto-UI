@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 `Label` pairs accessible naming (`naming`) and pointer activation (`activation`) with a target control through an explicit reference, without manual DOM IDs or implicit ancestor lookups. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -35,6 +37,15 @@ This component is available from workspace source. In your application, install 
 Replace `wc` with `react`, `vue`, or `vue2` to generate the local facade for your framework. You can also import `labelRoot` directly from `@proto.ui/prototypes-shadcn/label`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/label')}
+  layout="browser"
+  initialHost="wc"
+  label="Label prototype-to-target code mapping"
+/>
 
 Create one stable reference per pair with `createControlLabelRef()` from `@proto.ui/core` and pass it through the adapter association channel (outside JSON props):
 

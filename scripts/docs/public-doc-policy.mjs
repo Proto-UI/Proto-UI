@@ -173,6 +173,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base TabsIndicator and asTabsIndicator used by closed-world compiler consumers; the component family is documented at ./tabs (P-BASE-TABS).',
         },
+        './fieldset/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FieldsetRoot and asFieldsetRoot used by closed-world compiler consumers; the component family is documented at ./fieldset.',
+        },
+        './fieldset/legend/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FieldsetLegend and asFieldsetLegend used by closed-world compiler consumers; the component family is documented at ./fieldset.',
+        },
+        './fieldset/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FieldsetDescription and asFieldsetDescription used by closed-world compiler consumers; the component family is documented at ./fieldset.',
+        },
       },
     },
     {

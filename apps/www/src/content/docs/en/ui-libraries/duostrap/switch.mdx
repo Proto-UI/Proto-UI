@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -27,16 +29,16 @@ Currently available from workspace source via `@proto.ui/prototypes-duostrap/swi
 
 ## Usage
 
-```tsx
-import { switchRoot, switchThumb } from '@proto.ui/prototypes-duostrap/switch';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<proto-ui-duostrap-switch-root default-checked>
-  <proto-ui-duostrap-switch-thumb></proto-ui-duostrap-switch-thumb>
-  <span class="sr-only">Release alerts</span>
-</proto-ui-duostrap-switch-root>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Switch prototype-to-target code mapping"
+/>
 
 - **Root manages the state**: Supports controlled `checked` and uncontrolled `defaultChecked`, click and keyboard activation, beveled hover/active feedback, focus, and disabled state.
 - **Derived Thumb**: Place inside `Root` to track on/off state, live drag percentage, and `direction`, with automatic `prefers-reduced-motion: reduce` suppression.
@@ -96,9 +98,5 @@ The following props and events belong to `Root` (`Thumb` has no props):
 
 <SpecEntityLinks
   directory="spec/prototypes"
-  files={[
-    'P-DUOSTRAP-SWITCH.yaml',
-    'P-DUOSTRAP-SWITCH-THUMB.yaml',
-    'P-BASE-SWITCH.yaml',
-  ]}
+  files={['P-DUOSTRAP-SWITCH.yaml', 'P-DUOSTRAP-SWITCH-THUMB.yaml', 'P-BASE-SWITCH.yaml']}
 />

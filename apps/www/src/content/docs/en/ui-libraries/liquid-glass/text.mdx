@@ -6,6 +6,8 @@ description: 'Passive Liquid Glass typography primitive pairing optical system f
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Text realizes [Base Text](/en/ui-libraries/base/text/) across all eight independent typography axes using system sans and monospace font stacks and crisp foreground tokens, staying purely typographic with no glass material or interaction ownership of its own.
 
@@ -23,23 +25,16 @@ Available from workspace source only (not published on npm). Import `textRoot` (
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { liquidGlassTextRoot } from '@proto.ui/prototypes-liquid-glass/text';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Text = createReactAdapter(React)(liquidGlassTextRoot, { rootTag: 'span' });
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function SheetHeading() {
-  return (
-    <h2>
-      <Text size="2xl" font="heading" weight="semibold" leading="tight" tracking="tight">
-        Display &amp; Clarity
-      </Text>
-    </h2>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text prototype-to-target code mapping"
+/>
 
 ### Liquid Glass layering and legibility guidelines
 

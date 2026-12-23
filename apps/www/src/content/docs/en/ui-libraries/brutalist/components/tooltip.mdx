@@ -12,6 +12,7 @@ import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { brutalistTooltipFiles } from '@/content/docs/demo_components/tooltip-usage';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -37,28 +38,16 @@ Initialize the Brutalist style sheet with the matching local CLI and import the 
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import * as proto from '@proto.ui/prototypes-brutalist/tooltip';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const adapt = createReactAdapter(React);
-const BrutalistTooltipGroup = adapt(proto.BrutalistTooltipGroup);
-const BrutalistTooltipRoot = adapt(proto.BrutalistTooltipRoot);
-const BrutalistTooltipTrigger = adapt(proto.BrutalistTooltipTrigger);
-const BrutalistTooltipContent = adapt(proto.BrutalistTooltipContent);
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
 
-export function Example() {
-  return (
-    <BrutalistTooltipGroup>
-      <BrutalistTooltipRoot>
-        <BrutalistTooltipTrigger>Hover</BrutalistTooltipTrigger>
-        <BrutalistTooltipContent side="top">Add to library</BrutalistTooltipContent>
-      </BrutalistTooltipRoot>
-    </BrutalistTooltipGroup>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/tooltip')}
+  layout="browser"
+  initialHost="wc"
+  label="Tooltip prototype-to-target code mapping"
+/>
 
 ### Composition
 

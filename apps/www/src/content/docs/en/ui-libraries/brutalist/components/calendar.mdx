@@ -6,6 +6,8 @@ description: 'A Neo-Brutalist Gregorian calendar supporting single, multiple, an
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Calendar supports `single`, `multiple`, and `range` date selection in a Neo-Brutalist panel with 36px day cells, 28px navigation controls, crisp 2px borders, and an adaptive 4px hard offset shadow.
 
@@ -23,46 +25,16 @@ Available in `0.3.0` and later releases (`@proto.ui/prototypes-brutalist/calenda
 
 ## Usage
 
-```tsx
-import {
-  CalendarRoot,
-  CalendarCaption,
-  CalendarPrevious,
-  CalendarHeading,
-  CalendarNext,
-  CalendarGrid,
-  CalendarWeekdays,
-  CalendarWeekday,
-  CalendarRow,
-  CalendarDay,
-} from '@proto.ui/prototypes-brutalist/calendar';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BrutalistCalendarExample() {
-  return (
-    <CalendarRoot mode="single" defaultMonth="2026-10" defaultValue="2026-10-12" today="2026-10-08">
-      <CalendarCaption>
-        <CalendarPrevious a11yLabel="Previous month" />
-        <CalendarHeading />
-        <CalendarNext a11yLabel="Next month" />
-      </CalendarCaption>
-      <CalendarGrid>
-        <CalendarWeekdays>
-          {Array.from({ length: 7 }, (_, offset) => (
-            <CalendarWeekday key={offset} offset={offset} />
-          ))}
-        </CalendarWeekdays>
-        {Array.from({ length: 6 }, (_, row) => (
-          <CalendarRow key={row} index={row}>
-            {Array.from({ length: 7 }, (_, col) => (
-              <CalendarDay key={col} offset={row * 7 + col} />
-            ))}
-          </CalendarRow>
-        ))}
-      </CalendarGrid>
-    </CalendarRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/calendar')}
+  layout="browser"
+  initialHost="wc"
+  label="Calendar prototype-to-target code mapping"
+/>
 
 ### Anatomy, keyboard navigation, and caption pickers
 

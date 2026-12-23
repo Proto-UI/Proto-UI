@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -28,35 +30,16 @@ Available from workspace source only (not published on npm). Import `imageRoot` 
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { liquidGlassImageRoot } from '@proto.ui/prototypes-liquid-glass/image';
-import { liquidGlassButton } from '@proto.ui/prototypes-liquid-glass/button';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const adapt = createReactAdapter(React);
-const GlassImage = adapt(liquidGlassImageRoot);
-const GlassButton = adapt(liquidGlassButton);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function MediaCard() {
-  return (
-    <div className="relative overflow-hidden rounded-2xl p-2">
-      <GlassImage
-        source="/images/base-image/landscape.svg"
-        a11yMode="informative"
-        alternativeText="Sunlit mountain ridge overlooking an alpine valley"
-        fit="cover"
-        radius="xl"
-        surfaceStyle={{ width: '100%', height: '240px' }}
-      />
-      <div className="absolute right-4 bottom-4 flex gap-2">
-        <GlassButton variant="regular">Switch</GlassButton>
-        <GlassButton variant="prominent">Featured</GlassButton>
-      </div>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image prototype-to-target code mapping"
+/>
 
 ### Material Hierarchy & Accessibility
 

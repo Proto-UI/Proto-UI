@@ -3,7 +3,7 @@ import CodePanel, { type CodeLang } from './PrototypePreviewer/CodePanel.astro';
 import { codeFileNodes } from './code-file-tree-model';
 interface Props {
   id: string;
-  files: readonly { name: string; code: string; lang: CodeLang }[];
+  files: readonly { name: string; code: string; lang: CodeLang; hint?: string }[];
   directories?: readonly string[];
   initialFile?: string;
   label: string;
@@ -109,6 +109,7 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
           copyLabel={`${copyLabel} ${file.name}`}
           code={file.code}
           lang={file.lang}
+          hint={file.hint}
         />
       ))
     }

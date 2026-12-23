@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -30,13 +32,16 @@ import { separatorRoot } from '@proto.ui/prototypes-liquid-glass/separator';
 
 ## Usage
 
-```tsx
-import { LiquidGlassSeparatorRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<LiquidGlassSeparatorRoot />
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Separator prototype-to-target code mapping"
+/>
 
 - **Layered vibrancy without glass-on-glass**: Separator never declares an optical glass surface of its own. By default (`material="auto"`), it draws a translucent foreground-tinted hairline that stays legible over both light/dark content and translucent sheets.
 - **Reduced transparency and increased contrast**: Passing `material="opaque"` or enabling Reduce Transparency (`prefers-reduced-transparency: reduce`) falls back cleanly to a solid opaque border stroke. Increase Contrast (`prefers-contrast: more`) and forced-colors modes step up stroke contrast automatically.

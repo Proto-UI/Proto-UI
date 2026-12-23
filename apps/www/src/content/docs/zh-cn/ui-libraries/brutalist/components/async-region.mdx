@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -32,23 +34,14 @@ import { asyncRegionRoot } from '@proto.ui/prototypes-brutalist/async-region';
 
 ## 用法
 
-```tsx
-import { useState } from 'react';
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { asyncRegionRoot } from '@proto.ui/prototypes-brutalist/async-region';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const BrutalistAsyncRegionRoot = AdaptToReact(asyncRegionRoot);
-
-export function ReleaseFeed() {
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <BrutalistAsyncRegionRoot busy={busy}>
-      <p>异步刷新期间保留现有内容与焦点。</p>
-    </BrutalistAsyncRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region 原型与目标代码映射"
+/>
 
 - **语义边界**：设置 `busy={true}` 会在 `brutalist-async-region-root` 上同步输出 `aria-busy="true"`，并通过 `getExposes().busy` 暴露同一布尔状态。
 - **Brutalist 视觉约束**：遵循 [Brutalist 设计契约](/zh-cn/ui-libraries/brutalist/design-contract/)，语义容器自身仅提供 `block min-w-0 max-w-full font-sans text-foreground` 的块级基础排版与墨色，不额外叠加边框、硬阴影或加载动效；2px 黑框与 4px 阴影由外层卡片与操作按钮承载。

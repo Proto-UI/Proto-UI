@@ -5,6 +5,8 @@ description: 'Browse all enabled Lucide icons and copy per-icon prototype snippe
 
 import LucideIconGallery from '@/components/LucideIconGallery.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Browse all enabled Lucide icons in Proto UI. Each card lazy-loads its module as it enters the viewport and provides copy-ready `asHook` and inline `render` snippets.
 
@@ -13,6 +15,17 @@ Browse all enabled Lucide icons in Proto UI. Each card lazy-loads its module as 
 <LucideIconGallery locale="en" />
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('lucide/icons')}
+  layout="browser"
+  initialHost="wc"
+  label="图标列表 prototype-to-target code mapping"
+/>
 
 Fixed-glyph prototypes accept `size`, `strokeWidth`, `stroke`, and `fill`; the name-based entry also accepts `name`. Card snippets are intended for prototype authoring inside a setup or render callback.
 

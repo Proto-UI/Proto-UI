@@ -8,6 +8,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -37,13 +39,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 
 ## Usage
 
-```tsx
-import { BrutalistTextareaRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistTextareaRoot placeholder="Type your message here." rows={4} />
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/textarea')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Textarea prototype-to-target code mapping"
+/>
 
 - **Native editing semantics**: Supports controlled (`value`) and uncontrolled (`defaultValue`) modes, normalized `valueChange` and `change` events, IME composition-safe controlled value restoration, `focusSelf()`, `blurSelf()`, and `resetValue()` methods, and accessible naming via `ariaLabel`, `labelledBy`, and `describedBy`.
 - **Visual details**: Ships with an 80px minimum height, 12px horizontal / 8px vertical padding, `text-sm` line height, DM Sans 500 typography, muted placeholder text, static accent selection highlight, and high-contrast foreground border adaptation in dark mode.

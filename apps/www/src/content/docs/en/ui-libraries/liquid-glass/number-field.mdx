@@ -6,6 +6,8 @@ description: 'A Liquid Glass numeric input supporting stepping, localized format
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Number Field provides a `spinbutton` numeric editor with increment/decrement buttons, keyboard stepping, `locale` / `formatOptions` formatting and parsing, optional `null` emptiness, and label scrubbing.
 
@@ -36,20 +38,16 @@ import {
 
 ## Usage
 
-```tsx
-<LiquidGlassNumberFieldRoot defaultValue={12} min={0} max={100} step={1} ariaLabel="Quantity">
-  <LiquidGlassNumberFieldLabel>Quantity</LiquidGlassNumberFieldLabel>
-  <LiquidGlassNumberFieldDecrement>
-    <span aria-hidden="true">−</span>
-    <span className="sr-only">Decrease Quantity</span>
-  </LiquidGlassNumberFieldDecrement>
-  <LiquidGlassNumberFieldInput />
-  <LiquidGlassNumberFieldIncrement>
-    <span aria-hidden="true">+</span>
-    <span className="sr-only">Increase Quantity</span>
-  </LiquidGlassNumberFieldIncrement>
-</LiquidGlassNumberFieldRoot>
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/number-field')}
+  layout="browser"
+  initialHost="wc"
+  label="Number Field prototype-to-target code mapping"
+/>
 
 - **Surface hierarchy and accessibility**: Content-layer editing remains an opaque high-contrast surface; disabled controls switch to a legible muted fill instead of opacity dimming, and keyboard focus emits an offset ring plus a Forced Colors outline fallback.
 - **Editing and stepping**: Incomplete drafts stay intact while typing; blur or `Enter` commits a valid number or restores the last accepted value. Buttons and Up/Down arrows step by `step` (`Shift` multiplies by 10; `Home` / `End` jump to `min` / `max`). IME composition pauses parsing, commits, stepping, and scrubbing.

@@ -6,6 +6,8 @@ description: 'A Duostrap virtualized list that renders only visible items and su
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Virtual List decouples a stable logical key sequence from mounted DOM rows, rendering only items in the visible viewport and overscan buffer. The Duostrap projection pairs classic 4px rounded borders, a subtle inset bevel, and 14px/20px Helvetica typography with bounded virtualization.
 
@@ -25,46 +27,12 @@ Available from workspace source only (not published on npm). Import the prototyp
 
 Virtual List consists of `Root`, `Viewport`, and `Content`: `Root` tracks the ordered `itemKeys` sequence and outer container border, `Viewport` handles scrolling and inset focus feedback, and `Content` hosts materialized row elements.
 
-```ts
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  virtualListRoot,
-  virtualListViewport,
-  virtualListContent,
-} from '@proto.ui/prototypes-duostrap/virtual-list';
-import { attachWebVirtualList } from '@proto.ui/prototypes-base/virtual-list/web';
-
-AdaptToWebComponent(virtualListRoot);
-AdaptToWebComponent(virtualListViewport);
-AdaptToWebComponent(virtualListContent);
-
-const list = document.querySelector('duostrap-virtual-list-root')!;
-const viewport = document.querySelector('duostrap-virtual-list-viewport')!;
-const content = document.querySelector('duostrap-virtual-list-content')!;
-
-setElementProps(list, {
-  itemKeys: Array.from({ length: 1000 }, (_, i) => `event-${i + 1}`),
-  overscanItems: 3,
-  maxMaterializedItems: 60,
-});
-
-const host = attachWebVirtualList({
-  viewport,
-  content,
-  collection: list.getExposes().getCollection(),
-  estimateSize: 62,
-  renderItem(key) {
-    const row = document.createElement('div');
-    row.className = 'border-b border-border px-3 py-2 text-[14px] leading-[20px]';
-    row.textContent = key;
-    return row;
-  },
-});
-
-// Scroll to a key on demand and dispose on teardown
-host.ensureVisible('event-250', 'center');
-// host.dispose();
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/virtual-list')}
+  layout="browser"
+  initialHost="wc"
+  label="Virtual List prototype-to-target code mapping"
+/>
 
 ### Anatomy & Accessibility
 

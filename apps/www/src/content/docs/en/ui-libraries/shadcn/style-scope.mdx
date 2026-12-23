@@ -6,6 +6,8 @@ description: 'Propagate and switch a Shadcn style preset across descendant compo
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Style Scope propagates a Shadcn visual preset (`styleProfile`) through the logical Context tree so descendant components share or switch appearance without repeating `styleProfile` on every part. The default examples on this page use the **Shadcn Rhea** style preset.
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## Usage
+
+Switch between Web Components, React, Vue 3, and Vue 2 target tabs below to compare how the shared Proto prototype source maps to each target file. Click mapping steps or part-source chips to jump straight to the displayed file.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/style-scope')}
+  layout="browser"
+  initialHost="wc"
+  label="Style Scope prototype-to-target code mapping"
+/>
 
 Adapt `styleScope` (or its alias `shadcnStyleScope`) with the same Adapter used for its children and wrap the subtree that should share a style preset:
 
