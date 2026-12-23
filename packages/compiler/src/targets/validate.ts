@@ -968,6 +968,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         )
           shapeFail('Invalid overlay region declaration.');
       }
+      if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
+        const { regions } = cap.meta;
+        if (!families.has(regions.family)) shapeFail('Axis regions require a declared family.');
+        for (const name of ['inputRole', 'geometryRole', 'travelRole'] as const)
+          if (regions[name] !== undefined && !hasRole(regions.family, regions[name]))
+            shapeFail(`Axis ${name} must name a declared role of its family.`);
+      }
       const materialWhy =
         cap.kind === 'material-rule'
           ? materialError('candidate', cap.meta?.candidate)

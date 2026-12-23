@@ -130,7 +130,11 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             _root.setAttribute("tabindex", String(0));
-            _root.setAttribute("aria-label", acc_name());
+            const $aria = acc_name() || undefined;
+            if ($aria === undefined)
+                _root.removeAttribute("aria-label");
+            else
+                _root.setAttribute("aria-label", String($aria));
             _root.setAttribute("aria-disabled", flag ? "true" : "false");
         };
         return this.#view = {

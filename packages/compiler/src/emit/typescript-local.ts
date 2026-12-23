@@ -77,7 +77,7 @@ function rootA11yFacts(
     if (roleFn) out.push({ name: 'role', fn: roleFn, mode: 'nonempty-text' });
   }
   const nameFn = capInputFn(acc, 'name');
-  if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'nonempty-text' });
   const treeHiddenFn = capInputFn(acc, 'treeHidden');
   if (treeHiddenFn) out.push({ name: 'aria-hidden', fn: treeHiddenFn, mode: 'bool' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
@@ -4396,30 +4396,9 @@ function lowerLocalBody({
           f.createStringLiteral('false')
         );
       } else if (mode === 'nonempty-text') {
-        const v = id('v');
-        expr = call(
-          f.createParenthesizedExpression(
-            f.createArrowFunction(
-              undefined,
-              undefined,
-              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
-              undefined,
-              undefined,
-              f.createConditionalExpression(
-                f.createBinaryExpression(
-                  v,
-                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
-                  f.createStringLiteral('')
-                ),
-                undefined,
-                v,
-                undefined,
-                id('undefined')
-              )
-            )
-          ),
-          [read(fn)]
-        );
+        const value = read(fn);
+        if (ts.isStringLiteral(value) && !value.text) continue;
+        expr = ts.isStringLiteral(value) ? value : f.createLogicalOr(value, id('undefined'));
       } else if (mode === 'finite-number') {
         const v = id('v');
         expr = call(

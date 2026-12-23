@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { transformSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 
 import { renderHostIndex } from '../src/services/codegen';
@@ -10,13 +11,32 @@ const requireFromVue2Adapter = createRequire(
 );
 const Vue2 = requireFromVue2Adapter('vue');
 
-function evaluateGeneratedVue2SwitchPreset(RootComponent: any, ThumbComponent: any) {
+interface EvaluatedVue2Preset {
+  name?: string;
+  render: (this: unknown, ...args: unknown[]) => { children: unknown[] };
+}
+
+function evaluateGeneratedVue2SwitchPreset(
+  RootComponent: any,
+  ThumbComponent: any
+): EvaluatedVue2Preset {
   const source = renderHostIndex('vue2', ['shadcn-switch'], 'js');
-  const start = source.indexOf('export const ShadcnSwitch = {');
-  if (start < 0) throw new Error('Generated Vue 2 ShadcnSwitch preset not found');
-  const presetBody = source.slice(start).replace('export const ShadcnSwitch = ', 'return ');
-  const factory = new Function('ShadcnSwitchRoot', 'ShadcnSwitchThumb', presetBody);
-  return factory(RootComponent, ThumbComponent);
+  const { code } = transformSync(source, { loader: 'js', format: 'cjs' });
+  const module = { exports: {} as { ShadcnSwitch?: EvaluatedVue2Preset } };
+  const require = (id: string): unknown => {
+    if (id === '@proto.ui/adapter-vue2') {
+      return { createVue2Adapter: () => (component: unknown) => component };
+    }
+    if (id === 'vue') return Vue2;
+    if (id === '@proto.ui/prototypes-shadcn/switch') {
+      return { shadcnSwitchRoot: RootComponent, shadcnSwitchThumb: ThumbComponent };
+    }
+    throw new Error(`Unexpected generated Switch import: ${id}`);
+  };
+  new Function('require', 'module', 'exports', code)(require, module, module.exports);
+  const preset = module.exports.ShadcnSwitch;
+  if (!preset) throw new Error('Generated Vue 2 ShadcnSwitch preset export missing');
+  return preset;
 }
 
 describe('generated Vue 2 replaceable default-part presets', () => {

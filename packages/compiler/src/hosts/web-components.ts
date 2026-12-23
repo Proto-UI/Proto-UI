@@ -182,6 +182,8 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
   'aria-valuetext',
   'aria-orientation',
 ]);
+/** Withdrawn the same way, unless the author wrote a literal. */
+const NAMED: ReadonlySet<string> = new Set(['role', 'aria-label']);
 const method = (name: string, statements: readonly ts.Statement[]) =>
   f.createMethodDeclaration(
     undefined,
@@ -1208,7 +1210,7 @@ export function webComponentsLocalBinding({
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
         const constant = key === 'role' || key === 'data-pui-a11y-actions';
-        if (WITHDRAWABLE.has(key) || (key === 'role' && !ts.isStringLiteral(value))) {
+        if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
           const next = names.take('$aria');
           patch.push(
             variable(next, value),
