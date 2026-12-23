@@ -330,7 +330,8 @@ export type WebTextEditType =
   | 'compositionStart'
   | 'compositionUpdate'
   | 'compositionEnd'
-  | 'selectionChange';
+  | 'selectionChange'
+  | 'reset';
 export interface WebTextFacts {
   readonly type: WebTextEditType;
   readonly value: string;
@@ -435,6 +436,7 @@ export function createWebTextControl(
   let inputs: WebTextInputs | undefined;
   let syncActive: ((next: WebTextInputs) => void) | undefined;
   let resetActive: ((value?: string) => boolean) | undefined;
+  const NONE = Object.freeze({ kind: 'none' as const });
   let detachActive: (() => void) | undefined;
   return Object.freeze({
     update(next: WebTextInputs) {
@@ -525,10 +527,16 @@ export function createWebTextControl(
         lease = undefined;
         if (controlled) {
           mountLease(basePatch);
+          publish?.(Object.freeze({ type: 'reset', value: checkText(basePatch.value ?? '', 'text-control.value'), composing: false, selection: NONE,
+            data: NONE,
+            inputType: NONE }));
           return false;
         }
         const targetValue = canonicalText(target, nextValue ?? current.defaultValue ?? '');
         mountLease({ ...basePatch, valueMode: 'uncontrolled', value: targetValue });
+        publish?.(Object.freeze({ type: 'reset', value: checkText(targetValue, 'text-control.value'), composing: false, selection: NONE,
+            data: NONE,
+            inputType: NONE }));
         return true;
       };
       const detach = () => {

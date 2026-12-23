@@ -399,7 +399,8 @@ export type TextEditFacts = Ro<{
     | 'compositionStart'
     | 'compositionUpdate'
     | 'compositionEnd'
-    | 'selectionChange';
+    | 'selectionChange'
+    | 'reset';
   value: string;
   composing: boolean;
   data: Option<string>;
@@ -800,10 +801,17 @@ export interface AsHook<R> extends Identity<'as-hook'> {
   readonly kind: 'asHook';
   readonly definition: Ro<{ name: string }>;
 }
+interface CapturedAsHookHandle {
+  readonly stateHandles?: Ro<Record<string, unknown>>;
+  readonly getState?: (name: string) => unknown;
+  readonly getMethod?: (name: string) => unknown;
+  readonly getAsHookHandle?: (name: string) => CapturedAsHookHandle | undefined;
+  readonly [key: string]: unknown;
+}
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
-  projectHandle?: (captured: unknown, setupResult: R) => R;
+  projectHandle?: (captured: CapturedAsHookHandle, setupResult: R) => R;
 }): AsHook<R>;
 
 export interface ExposeDefinition {

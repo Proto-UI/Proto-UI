@@ -208,7 +208,12 @@ describe('Liquid Glass draft control projections through the real Web Component 
       expect(editor.value).toBe('編集中');
       expect(root.getExposes().composing.get()).toBe(true);
       expect(proposals).toEqual([
-        { value: '編集中', composing: true, data: '中', inputType: 'insertCompositionText' },
+        {
+          value: '編集中',
+          composing: true,
+          data: { kind: 'some', value: '中' },
+          inputType: { kind: 'some', value: 'insertCompositionText' },
+        },
       ]);
       editor.dispatchEvent(composition('compositionend', '編集中'));
       await flush();

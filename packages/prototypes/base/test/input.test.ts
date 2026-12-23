@@ -6,6 +6,7 @@ import {
 } from '@proto.ui/adapter-web-component';
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { State } from '@proto.ui/core';
+import type { Option } from '@proto.ui/core/authoring';
 import { TEXT_CONTROL_DECLARATION } from '@proto.ui/module-text-control';
 import inputRoot, {
   asInputRoot,
@@ -48,8 +49,8 @@ describe('prototypes/base: input', () => {
     expectTypeOf<InputValueChangeDetail>().toEqualTypeOf<{
       readonly value: string;
       readonly composing: boolean;
-      readonly inputType: string | null;
-      readonly data: string | null;
+      readonly inputType: Option<string>;
+      readonly data: Option<string>;
     }>();
   });
   it('materializes one contentless single-line input and projects hints', async () => {
@@ -167,7 +168,7 @@ describe('prototypes/base: input', () => {
   it('emits normalized input and composition payloads from the physical editor', async () => {
     const element = document.createElement('base-input-root') as InputElement;
     const values: InputValueChangeDetail[] = [];
-    const compositions: Array<{ value: string; data: string | null }> = [];
+    const compositions: Array<{ value: string; data: Option<string> }> = [];
     const compositionEvent = (type: string, data: string) => {
       const event = new CompositionEvent(type, { bubbles: true });
       Object.defineProperty(event, 'data', { value: data });
@@ -177,7 +178,7 @@ describe('prototypes/base: input', () => {
       values.push((event as CustomEvent<InputValueChangeDetail>).detail);
     });
     element.addEventListener('compositionStart', (event) => {
-      compositions.push((event as CustomEvent<{ value: string; data: string | null }>).detail);
+      compositions.push((event as CustomEvent<{ value: string; data: Option<string> }>).detail);
     });
     setElementProps(element, { defaultValue: 'first' } satisfies InputRootProps);
     document.body.appendChild(element);
@@ -189,10 +190,10 @@ describe('prototypes/base: input', () => {
     expect(values.at(-1)).toMatchObject({
       value: 'next',
       composing: false,
-      data: 'x',
-      inputType: 'insertText',
+      data: { kind: 'some', value: 'x' },
+      inputType: { kind: 'some', value: 'insertText' },
     });
-    expect(compositions).toEqual([{ value: 'next', data: '候' }]);
+    expect(compositions).toEqual([{ value: 'next', data: { kind: 'some', value: '候' } }]);
     expect(exposes(element).value.get()).toBe('next');
     element.remove();
   });

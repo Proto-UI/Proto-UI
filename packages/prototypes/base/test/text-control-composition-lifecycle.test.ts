@@ -206,14 +206,20 @@ for (const { proto, tag } of cases) {
           await Promise.all(transitions);
           expect(transitions).toHaveLength(2);
           expect(exposes!.composing.get()).toBe(false);
-          const deliveredBeforeWithdrawal = source.endsWith('-event') ? 1 : 0;
+          // 0.4 atomic publication commits the initiating edit/composition event before withdrawal observers run.
+          const deliveredBeforeWithdrawal = 1;
           expect(events).toHaveLength(deliveredBeforeWithdrawal);
           target.value = 'current';
           target.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 't' }));
           expect(events).toHaveLength(deliveredBeforeWithdrawal + 1);
           expect(events.at(-1)).toEqual({
             name: 'valueChange',
-            payload: { value: 'current', composing: false, inputType: 'insertText', data: 't' },
+            payload: {
+              value: 'current',
+              composing: false,
+              inputType: { kind: 'some', value: 'insertText' },
+              data: { kind: 'some', value: 't' },
+            },
           });
         } finally {
           armed = false;

@@ -437,7 +437,8 @@ export type TextEditFacts = Readonly<{
     | 'compositionStart'
     | 'compositionUpdate'
     | 'compositionEnd'
-    | 'selectionChange';
+    | 'selectionChange'
+    | 'reset';
   value: string;
   composing: boolean;
   data: Option<string>;
