@@ -137,7 +137,8 @@ const { containsModuleSyntax } = process.binding('contextify');
 // Single preload module running synchronously on the immediate child's main
 // thread. registerHooks (sync hooks, not module.register worker hooks) keeps CJS
 // on Node's native CJS loader contract (require.cache, require.resolve.paths,
-// native require conditions) while sourcing bound code from fds 3 and 4.
+// native require conditions and native .node process.dlopen) while sourcing bound
+// code from fds 3 and 4.
 const BOUND_PRELOAD_SOURCE = String.raw`
 import fs from 'node:fs';
 import path from 'node:path';
@@ -167,12 +168,20 @@ function preadExact(fd, position, length) {
 
 function moduleResult(bytes, kind) {
   let source = bytes.toString('utf8');
-  if (kind === 3 || kind === 4) {
+  if (kind === ${KIND_TS_MODULE} || kind === ${KIND_TS_COMMONJS}) {
     source = stripTypeScriptTypes(source, { mode: 'strip' });
-    return { format: kind === 3 ? 'module' : 'commonjs', source, shortCircuit: true };
+    return {
+      format: kind === ${KIND_TS_MODULE} ? 'module' : 'commonjs',
+      source,
+      shortCircuit: true,
+    };
   }
-  if (kind === 2) return { format: 'json', source, shortCircuit: true };
-  return { format: kind === 1 ? 'commonjs' : 'module', source, shortCircuit: true };
+  if (kind === ${KIND_JSON}) return { format: 'json', source, shortCircuit: true };
+  return {
+    format: kind === ${KIND_COMMONJS} ? 'commonjs' : 'module',
+    source,
+    shortCircuit: true,
+  };
 }
 
 let indexMap = null;
@@ -218,22 +227,6 @@ function canonicalUrl(relKey) {
   return pathToFileURL(path.join(cfg.root, ...relKey.split('/'))).href;
 }
 
-// ESM requires exact paths; only CJS require() gets native CJS candidate suffixes
-// looked up inside the snapshot map (never on the filesystem).
-function resolveSnapshotKey(relKey, isRequire) {
-  const map = getIndex();
-  if (map.has(relKey)) return relKey;
-  if (!isRequire) return null;
-  const candidates = [
-    relKey + '.js', relKey + '.cjs', relKey + '.json',
-    relKey + '/index.js', relKey + '/index.cjs', relKey + '/index.json',
-  ];
-  for (const candidate of candidates) {
-    if (map.has(candidate)) return candidate;
-  }
-  return null;
-}
-
 function resolveRelKey(dirRel, ...parts) {
   return path.posix.resolve('/', dirRel, ...parts).replace(/^\/+/, '');
 }
@@ -275,33 +268,64 @@ function tryExtensionsRel(baseRel, exts) {
 }
 
 const pkgMainCache = new Map();
+function packageConfigErrorChild(pkgKey) {
+  const err = new Error('Invalid package config ' + pkgKey);
+  err.code = 'ERR_INVALID_PACKAGE_CONFIG';
+  return err;
+}
+
 function readMainField(relDir) {
   if (pkgMainCache.has(relDir)) return pkgMainCache.get(relDir);
   const pkgKey = relDir === '' ? 'package.json' : relDir + '/package.json';
   const entry = getIndex().get(pkgKey);
   let main = null;
   if (entry !== undefined) {
+    const text = preadExact(cfg.snapshotFd, entry.offset, entry.length).toString('utf8');
+    let parsed;
     try {
-      const text = preadExact(cfg.snapshotFd, entry.offset, entry.length).toString('utf8');
-      const parsed = JSON.parse(text);
-      if (parsed && typeof parsed === 'object' && typeof parsed.main === 'string') {
-        main = parsed.main;
-      }
-    } catch {}
+      parsed = JSON.parse(text);
+    } catch {
+      throw packageConfigErrorChild(pkgKey);
+    }
+    if (parsed && typeof parsed === 'object' && typeof parsed.main === 'string') {
+      main = parsed.main;
+    }
   }
   pkgMainCache.set(relDir, main);
   return main;
+}
+
+// Resolve package.json main using host path semantics (win32 or posix), contained to root.
+function mainTargetRel(requestRel, main) {
+  const api = cfg.isWindows ? path.win32 : path.posix;
+  const rootApi = api.resolve(cfg.root.split('/').join(api.sep));
+  const pkgApi = api.resolve(rootApi, requestRel.split('/').join(api.sep));
+  const targetApi = api.resolve(pkgApi, main);
+  const relApi = api.relative(rootApi, targetApi);
+  if (relApi !== '') {
+    if (
+      relApi === '..' ||
+      relApi.startsWith('..' + api.sep) ||
+      api.isAbsolute(relApi) ||
+      (cfg.isWindows && /^[A-Za-z]:/.test(relApi))
+    ) {
+      return null;
+    }
+  }
+  return relApi === '' ? '' : relApi.split(api.sep).join('/');
 }
 
 // Mirrors Node 24 tryPackage over snapshot files and package.json main fields.
 function tryPackageRel(requestRel, exts) {
   const main = readMainField(requestRel);
   if (!main) return tryExtensionsRel(resolveRelKey(requestRel, 'index'), exts);
-  const targetRel = resolveRelKey(requestRel, main);
+  const targetRel = mainTargetRel(requestRel, main);
   let actual =
-    tryFileRel(targetRel) ||
-    tryExtensionsRel(targetRel, exts) ||
-    tryExtensionsRel(resolveRelKey(targetRel, 'index'), exts);
+    targetRel === null
+      ? false
+      : tryFileRel(targetRel) ||
+        tryExtensionsRel(targetRel, exts) ||
+        tryExtensionsRel(resolveRelKey(targetRel, 'index'), exts);
   if (!actual) {
     actual = tryExtensionsRel(resolveRelKey(requestRel, 'index'), exts) || false;
   }
@@ -347,6 +371,31 @@ function isRelativeCjs(spec) {
   );
 }
 
+// Resolve a CJS relative/absolute request anchored and contained to repository root.
+function cjsRequestBaseRel(parentRelDir, spec, isAbs) {
+  if (cfg.isWindows) {
+    const rootWin = path.win32.resolve(cfg.root.split('/').join('\\'));
+    const parentWin = path.win32.resolve(rootWin, parentRelDir.split('/').join('\\'));
+    const targetWin = isAbs ? path.win32.resolve(spec) : path.win32.resolve(parentWin, spec);
+    const relWin = path.win32.relative(rootWin, targetWin);
+    if (
+      relWin === '..' ||
+      relWin.startsWith('..' + path.win32.sep) ||
+      path.win32.isAbsolute(relWin) ||
+      /^[A-Za-z]:/.test(relWin)
+    ) {
+      return null;
+    }
+    return relWin === '' ? '' : relWin.split('\\').join('/');
+  }
+  const rootAbs = cfg.root;
+  const parentDirHost = path.join(rootAbs, ...parentRelDir.split('/'));
+  const baseAbs = isAbs ? path.resolve(spec) : path.resolve(parentDirHost, spec);
+  const rel = path.relative(rootAbs, baseAbs);
+  if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return null;
+  return rel === '' ? '' : rel.split(path.sep).join('/');
+}
+
 function moduleNotFoundError(spec) {
   const err = new Error("Cannot find module '" + spec + "'");
   err.code = 'MODULE_NOT_FOUND';
@@ -359,10 +408,23 @@ function unknownExtensionError(spec) {
   return err;
 }
 
-function serveKind(bytes, kind, isRequire, url) {
+// Native CJS Module._extensions['.js'] suffix rules for require() kinds.
+function cjsKindFor(relKey, baseKind) {
+  const ext = path.posix.extname(relKey);
+  if (ext === '.mjs') return ${KIND_MODULE};
+  if (ext === '.cjs') return ${KIND_COMMONJS};
+  if (ext === '.json') return ${KIND_JSON};
+  if (ext === '.ts' || ext === '.mts' || ext === '.cts') return baseKind;
+  if (ext === '.js') {
+    return baseKind === ${KIND_MODULE} || baseKind === ${KIND_COMMONJS} ? baseKind : ${KIND_COMMONJS};
+  }
+  return ${KIND_COMMONJS};
+}
+
+function serveKind(bytes, kind, isRequire) {
   if (kind === ${KIND_UNKNOWN}) {
     if (isRequire) return { format: 'commonjs', source: bytes.toString('utf8'), shortCircuit: true };
-    throw unknownExtensionError(url);
+    throw unknownExtensionError('bound entry');
   }
   return moduleResult(bytes, kind);
 }
@@ -381,37 +443,21 @@ function resolve(specifier, context, nextResolve) {
     const absSpec = cfg.isWindows
       ? path.win32.isAbsolute(spec) || spec.startsWith('/')
       : path.posix.isAbsolute(spec);
-
-    // Only bound snapshot modules have their relative paths rebound to snapshot;
-    // node_modules and other non-bound CJS modules keep native CJS resolution.
     if ((relSpec || absSpec) && parentIsBound) {
-      const parentRelDirRaw = path.posix.dirname(parentRel);
+      const parentRelDirRaw = parentRel === null ? '' : path.posix.dirname(parentRel);
       const parentRelDir = parentRelDirRaw === '.' ? '' : parentRelDirRaw;
-
-      let baseRel = '';
-      if (cfg.isWindows) {
-        const joined = path.win32
-          .resolve(parentRelDir === '' ? '/' : '/' + parentRelDir, spec)
-          .split(BS)
-          .join('/');
-        baseRel = joined.replace(/^\/+/, '');
-      } else {
-        const parentDirHost = path.dirname(fileURLToPath(context.parentURL));
-        const baseAbs = path.resolve(parentDirHost, spec);
-        const rel = path.relative(cfg.root, baseAbs);
-        if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
-          throw moduleNotFoundError(spec);
-        }
-        baseRel = rel === '' ? '' : rel.split(path.sep).join('/');
-      }
-
+      const baseRel = cjsRequestBaseRel(parentRelDir, spec, absSpec);
+      if (baseRel === null) throw moduleNotFoundError(spec);
       const found = findCjsInSnapshot(baseRel, spec);
       if (found === null) throw moduleNotFoundError(spec);
-      return { url: canonicalUrl(found), shortCircuit: true };
+      const foundUrl = pathToFileURL(path.join(cfg.root, ...found.split('/'))).href;
+      if (path.posix.extname(found) === '.node') {
+        return { url: foundUrl, format: 'addon', shortCircuit: true };
+      }
+      return { url: foundUrl, shortCircuit: true };
     }
-
-    // Bare package or file: specifier in CJS require: native CJS resolution only
-    // (file: URLs are not bound to in-root snapshot and fail MODULE_NOT_FOUND).
+    // Unbound CJS modules, bare packages and file: requests use native CJS resolution
+    // (file: specifiers are never bound to snapshot and fail MODULE_NOT_FOUND).
     return nextResolve(spec, context);
   }
 
@@ -454,20 +500,26 @@ function resolve(specifier, context, nextResolve) {
 function load(url, context, nextLoad) {
   const isRequire =
     Array.isArray(context.conditions) && context.conditions.includes('require');
+  const isFileUrl = typeof url === 'string' && url.startsWith('file:');
+  const urlExt = isFileUrl ? path.posix.extname(fileURLToPath(url).split(path.sep).join('/')) : '';
+  if (urlExt === '.node') {
+    // Never pass addon bytes to a JS parser: native translateAddon / CJS .node
+    // loader require source === null and dlopen the addon path themselves.
+    return { format: 'addon', source: null, shortCircuit: true };
+  }
+
   if (url === cfg.entryUrl) {
     const size = fs.fstatSync(cfg.entryFd).size;
-    return serveKind(preadExact(cfg.entryFd, 0, size), cfg.entryKind, isRequire, url);
+    const relKey = fileUrlRelKey(url) || '';
+    const kind = isRequire ? cjsKindFor(relKey, cfg.entryKind) : cfg.entryKind;
+    return serveKind(preadExact(cfg.entryFd, 0, size), kind, isRequire);
   }
   const relKey = fileUrlRelKey(url);
   if (relKey !== null) {
     const entry = getIndex().get(relKey);
     if (entry !== undefined) {
-      return serveKind(
-        preadExact(cfg.snapshotFd, entry.offset, entry.length),
-        entry.kind,
-        isRequire,
-        url
-      );
+      const kind = isRequire ? cjsKindFor(relKey, entry.kind) : entry.kind;
+      return serveKind(preadExact(cfg.snapshotFd, entry.offset, entry.length), kind, isRequire);
     }
   }
   return nextLoad(url, context);
@@ -488,110 +540,152 @@ const BOUND_PRELOAD_URL =
 
 let boundSnapshotCounter = 0;
 
-// Shared by snapshot modules and non-Linux entries so both follow native Node's
-// package scope ("type" from nearest package.json) and native syntax detection
-// (contextify.containsModuleSyntax, V8-backed, never text regexes). Typeless .ts
-// strips types before detection just like Node's getFileProtocolModuleFormat.
+// Fixed kinds (.mjs/.cjs/.json/.mts/.cts) and unknown extensions do not consult
+// package scope type; only .js/.ts/extensionless query packageTypeForDir (which
+// throws ERR_INVALID_PACKAGE_CONFIG on malformed package.json, never syntax fallback).
 function moduleKindFor(key, data, packageTypeForDir, rootAbs) {
   const ext = path.posix.extname(key);
-  const dir = path.posix.dirname(key);
-  if (ext !== '' && !['.mjs', '.cjs', '.json', '.mts', '.cts', '.js', '.ts'].includes(ext)) {
-    return KIND_UNKNOWN;
-  }
   if (ext === '.mjs') return KIND_MODULE;
   if (ext === '.cjs') return KIND_COMMONJS;
   if (ext === '.json') return KIND_JSON;
   if (ext === '.mts') return KIND_TS_MODULE;
   if (ext === '.cts') return KIND_TS_COMMONJS;
+  if (ext !== '' && ext !== '.js' && ext !== '.ts') return KIND_UNKNOWN;
+
+  const dirRaw = path.posix.dirname(key);
+  const dir = dirRaw === '.' ? '' : dirRaw;
   const pkgType = packageTypeForDir(dir);
-  if (pkgType !== null) {
-    const isModule = pkgType === 'module';
-    if (ext === '.ts') return isModule ? KIND_TS_MODULE : KIND_TS_COMMONJS;
-    return isModule ? KIND_MODULE : KIND_COMMONJS;
-  }
   const absPath = path.join(rootAbs, ...key.split('/'));
   const url = pathToFileURL(absPath);
-  let text = data.toString('utf8');
   if (ext === '.ts') {
-    text = stripTypeScriptTypes(text, { mode: 'strip' });
-    const isModule = containsModuleSyntax(text, absPath, url);
-    return isModule ? KIND_TS_MODULE : KIND_TS_COMMONJS;
+    if (pkgType !== null) return pkgType === 'module' ? KIND_TS_MODULE : KIND_TS_COMMONJS;
+    const stripped = stripTypeScriptTypes(data.toString('utf8'), { mode: 'strip' });
+    return containsModuleSyntax(stripped, absPath, url) ? KIND_TS_MODULE : KIND_TS_COMMONJS;
   }
-  const isModule = containsModuleSyntax(text, absPath, url);
-  return isModule ? KIND_MODULE : KIND_COMMONJS;
+  if (pkgType !== null) return pkgType === 'module' ? KIND_MODULE : KIND_COMMONJS;
+  return containsModuleSyntax(data.toString('utf8'), absPath, url) ? KIND_MODULE : KIND_COMMONJS;
 }
 
 /**
- * Build an unlinked, read-only snapshot descriptor containing every non-symlink
- * regular file inside rootAbs (excluding node_modules and .git), captured before
- * any child runs. The child inherits it as fd 4 and never reopens disk paths for
- * bound modules. The returned fd is O_RDONLY and already unlinked (nlink 0), so
- * sibling children cannot open or mutate it by name.
+ * Capture non-symlink regular files via open directory descriptor traversal.
+ * All filesystem I/O paths come from fdAnchorPath(openDirFd), never from mutable
+ * path strings derived from earlier readdir results. The result fd is O_RDONLY
+ * and immediately unlinked (nlink 0), so sibling children cannot open or mutate it.
  */
-function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
+function createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs) {
   const collected = [];
-  const stack = [''];
-  while (stack.length > 0) {
-    const relDir = stack.pop();
-    const dirAbs = relDir === '' ? rootAbs : path.join(rootAbs, ...relDir.split('/'));
-    const dirents = readdirSync(dirAbs, { withFileTypes: true });
-    for (const ent of dirents) {
-      if (
-        ent.name === 'node_modules' ||
-        ent.name === '.git' ||
-        ent.name.startsWith('.bound-modules-')
-      ) {
-        continue;
-      }
-      const key = relDir === '' ? ent.name : relDir + '/' + ent.name;
-      const absPath = path.join(dirAbs, ent.name);
-      const before = lstatSync(absPath);
-      if (before.isSymbolicLink()) continue;
-      if (before.isDirectory()) {
-        stack.push(key);
-        continue;
-      }
-      if (!before.isFile()) continue;
-      let fd = null;
+  const openDirFds = new Set();
+  const queue = [];
+  try {
+    const rootDirFd = openSync(rootReal, DIRECTORY_OPEN_FLAGS);
+    openDirFds.add(rootDirFd);
+    queue.push({ fd: rootDirFd, relPrefix: '' });
+    let qi = 0;
+    while (qi < queue.length) {
+      const item = queue[qi];
+      qi += 1;
+      const dirFd = item.fd;
+      const relPrefix = item.relPrefix;
+      const anchor = fdAnchorPath(dirFd);
+      let dirents;
       try {
-        fd = openSync(absPath, FILE_OPEN_FLAGS);
-        const opened = fstatSync(fd);
-        if (!opened.isFile() || !sameFileIdentity(before, opened)) continue;
-        collected.push({ key, data: readFileSync(fd) });
+        dirents = readdirSync(anchor, { withFileTypes: true });
       } catch {
-        // Unopenable or concurrently swapped files stay out of the snapshot; any
-        // import of them fails closed rather than reading from mutable paths.
-      } finally {
-        if (fd !== null) closeSync(fd);
+        continue;
       }
+      for (const ent of dirents) {
+        if (
+          ent.name === 'node_modules' ||
+          ent.name === '.git' ||
+          ent.name.startsWith('.bound-modules-')
+        ) {
+          continue;
+        }
+        const key = relPrefix === '' ? ent.name : relPrefix + '/' + ent.name;
+        const candidate = anchor + '/' + ent.name;
+        let before;
+        try {
+          before = lstatSync(candidate);
+        } catch {
+          continue;
+        }
+        if (before.isSymbolicLink()) continue;
+
+        if (before.isDirectory()) {
+          let childFd = null;
+          try {
+            childFd = openSync(candidate, DIRECTORY_OPEN_FLAGS);
+            const st = fstatSync(childFd);
+            if (st.isDirectory() && sameFileIdentity(before, st)) {
+              openDirFds.add(childFd);
+              queue.push({ fd: childFd, relPrefix: key });
+              childFd = null;
+            }
+          } catch {
+            // Concurrently swapped directories stay out of the snapshot.
+          } finally {
+            if (childFd !== null) closeSync(childFd);
+          }
+          continue;
+        }
+
+        if (!before.isFile()) continue;
+        let fileFd = null;
+        try {
+          fileFd = openSync(candidate, FILE_OPEN_FLAGS);
+          const opened = fstatSync(fileFd);
+          if (!opened.isFile() || !sameFileIdentity(before, opened)) continue;
+          collected.push({ key, data: readFileSync(fileFd) });
+        } catch {
+          // Unopenable or swapped files stay out of snapshot; imports fail closed.
+        } finally {
+          if (fileFd !== null) closeSync(fileFd);
+        }
+      }
+    }
+  } finally {
+    for (const fd of openDirFds) {
+      try {
+        closeSync(fd);
+      } catch {}
     }
   }
 
   collected.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const pkgTypes = new Map();
+  const pkgRawByDir = new Map();
   for (const item of collected) {
     if (item.key === 'package.json' || item.key.endsWith('/package.json')) {
-      try {
-        const parsed = JSON.parse(item.data.toString('utf8'));
-        const type =
-          parsed && (parsed.type === 'module' || parsed.type === 'commonjs') ? parsed.type : null;
-        const pkgDir = path.posix.dirname(item.key);
-        pkgTypes.set(pkgDir === '.' ? '' : pkgDir, type);
-      } catch {
-        const pkgDir = path.posix.dirname(item.key);
-        pkgTypes.set(pkgDir === '.' ? '' : pkgDir, null);
-      }
+      const rawDir = path.posix.dirname(item.key);
+      pkgRawByDir.set(rawDir === '.' ? '' : rawDir, item.data);
     }
   }
+  const packageTypeCache = new Map();
   const packageTypeForDir = (dir) => {
-    let cur = dir === '.' ? '' : dir;
+    let cur = dir === '.' || dir === '' ? '' : dir;
     while (true) {
-      if (pkgTypes.has(cur)) return pkgTypes.get(cur);
+      if (pkgRawByDir.has(cur)) {
+        if (packageTypeCache.has(cur)) return packageTypeCache.get(cur);
+        let parsed;
+        try {
+          parsed = JSON.parse(pkgRawByDir.get(cur).toString('utf8'));
+        } catch {
+          const parts = cur === '' ? [] : cur.split('/');
+          throw packageConfigError(path.join(rootAbs, ...parts, 'package.json'));
+        }
+        const type =
+          parsed && (parsed.type === 'module' || parsed.type === 'commonjs') ? parsed.type : null;
+        packageTypeCache.set(cur, type);
+        return type;
+      }
       if (cur === '') return null;
       cur = path.posix.dirname(cur);
       if (cur === '.') cur = '';
     }
   };
+
+  const kindByIndex = collected.map((item) =>
+    moduleKindFor(item.key, item.data, packageTypeForDir, rootAbs)
+  );
 
   const keyBuffers = collected.map((item) => Buffer.from(item.key, 'utf8'));
   let tableLen = 0;
@@ -613,10 +707,7 @@ function createBoundModuleSnapshotFd(rootAbs, outputDirAbs) {
     keyBuffers[i].copy(image, tablePos + 4);
     image.writeUInt32LE(dataOffset, tablePos + 4 + keyLen);
     image.writeUInt32LE(data.length, tablePos + 8 + keyLen);
-    image.writeUInt32LE(
-      moduleKindFor(collected[i].key, data, packageTypeForDir, rootAbs),
-      tablePos + 12 + keyLen
-    );
+    image.writeUInt32LE(kindByIndex[i], tablePos + 12 + keyLen);
     data.copy(image, dataOffset);
     tablePos += 16 + keyLen;
     dataOffset += data.length;
@@ -770,6 +861,17 @@ function sameFileIdentity(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
+const HAS_PROC_SELF_FD = existsSync('/proc/self/fd');
+function fdAnchorPath(fd) {
+  return HAS_PROC_SELF_FD ? '/proc/self/fd/' + fd : '/dev/fd/' + fd;
+}
+
+function packageConfigError(pjsonPath) {
+  const err = new Error('Invalid package config ' + pjsonPath + '.');
+  err.code = 'ERR_INVALID_PACKAGE_CONFIG';
+  return err;
+}
+
 /**
  * Open `file` (a normalized repo-relative path) bound to its validated inode.
  * Returns `{ fd, target }`: the caller owns `fd` and must keep it open until the
@@ -784,7 +886,7 @@ export function openSelectedTestTarget(
   rootReal,
   file,
   label = 'Selected compiler test',
-  { platform = process.platform, fstatFn = fstatSync } = {}
+  { platform = process.platform, fstatFn = fstatSync, expectedIdentity } = {}
 ) {
   const segments = file.split('/');
   let dirFd = null;
@@ -867,27 +969,71 @@ export function openSelectedTestTarget(
       return { fd: fileFd, target: `/proc/${process.pid}/fd/${fileFd}` };
     }
 
-    // Non-Linux fallback: full segment lstat check + O_NOFOLLOW open identity
-    // check. runCompilerAnalysisReport passes fileFd to the child and binds child
-    // input to it; fileFd is kept open by the caller until child close.
-    assertRealFileSelection(rootAbs, rootReal, file, label);
-    const absFile = path.join(rootAbs, ...segments);
-    const before = lstatSync(absFile);
-    try {
-      fileFd = openSync(absFile, FILE_OPEN_FLAGS);
-    } catch (err) {
-      if (err && err.code === 'ELOOP') {
-        throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
-          cause: err,
-        });
+    // Non-Linux descriptor-bound walk anchored at open directory descriptors so
+    // ancestor or leaf swaps after selection cannot redirect fd 3 to outside inodes.
+    dirFd = openDir(rootReal);
+    if (!fstatFn(dirFd).isDirectory()) {
+      throw new Error(`${label} repository root is not a directory: ${file}`);
+    }
+    for (let i = 0; i < segments.length; i += 1) {
+      const isLeaf = i === segments.length - 1;
+      const candidate = `${fdAnchorPath(dirFd)}/${segments[i]}`;
+      let stats;
+      try {
+        stats = lstatSync(candidate);
+      } catch {
+        throw new Error(`${label} does not exist or is not a regular file: ${file}`);
       }
-      throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
+      if (stats.isSymbolicLink()) {
+        throw new Error(`${label} must not be or traverse a symbolic link: ${file}`);
+      }
+      if (isLeaf ? !stats.isFile() : !stats.isDirectory()) {
+        throw new Error(`${label} does not exist or is not a regular file: ${file}`);
+      }
+
+      if (isLeaf) {
+        try {
+          fileFd = openSync(candidate, FILE_OPEN_FLAGS);
+        } catch (err) {
+          if (err && err.code === 'ELOOP') {
+            throw new Error(`${label} must not be or traverse a symbolic link: ${file}`, {
+              cause: err,
+            });
+          }
+          throw new Error(`${label} could not be opened safely: ${file}`, { cause: err });
+        }
+        const opened = fstatFn(fileFd);
+        const after = lstatSync(candidate);
+        if (
+          !opened.isFile() ||
+          !sameFileIdentity(stats, opened) ||
+          after.isSymbolicLink() ||
+          !sameFileIdentity(opened, after) ||
+          (expectedIdentity && !sameFileIdentity(expectedIdentity, opened))
+        ) {
+          throw new Error(`${label} changed while opening: ${file}`);
+        }
+        let real;
+        try {
+          real = realpathSync(fdAnchorPath(fileFd));
+        } catch (err) {
+          throw new Error(`${label} changed while opening: ${file}`, { cause: err });
+        }
+        if (!isInsideRoot(rootReal, path.relative(rootReal, real))) {
+          throw new Error(`${label} resolves outside the repository root: ${file}`);
+        }
+        return { fd: fileFd, target: path.join(rootAbs, ...segments) };
+      }
+
+      const nextDirFd = openDir(candidate);
+      closeSync(dirFd);
+      dirFd = nextDirFd;
+      const openedDir = fstatFn(dirFd);
+      if (!openedDir.isDirectory() || !sameFileIdentity(stats, openedDir)) {
+        throw new Error(`${label} directory changed while opening: ${file}`);
+      }
     }
-    const opened = fstatFn(fileFd);
-    if (!opened.isFile() || !sameFileIdentity(before, opened)) {
-      throw new Error(`${label} changed while opening: ${file}`);
-    }
-    return { fd: fileFd, target: absFile };
+    throw new Error(`${label} could not be opened: ${file}`);
   } catch (err) {
     if (fileFd !== null) closeSync(fileFd);
     throw err;
@@ -1150,8 +1296,17 @@ export async function runCompilerAnalysisReport({
 
   // Captured once before any selected child runs, so neither a later path/ancestor
   // swap nor a sibling test can redirect relative imports through mutable paths.
+  const selectionIdentities =
+    platform === 'linux'
+      ? null
+      : new Map(
+          selection.files.map((file) => {
+            const st = lstatSync(path.join(rootReal, ...file.split('/')));
+            return [file, { dev: st.dev, ino: st.ino }];
+          })
+        );
   const boundSnapshot =
-    platform === 'linux' ? null : createBoundModuleSnapshotFd(rootAbs, outputDirAbs);
+    platform === 'linux' ? null : createBoundModuleSnapshotFd(rootAbs, rootReal, outputDirAbs);
   const snapshotFd = boundSnapshot === null ? null : boundSnapshot.fd;
 
   const runOne = async (index) => {
@@ -1179,6 +1334,7 @@ export async function runCompilerAnalysisReport({
       // and files queued behind running siblings can change in between.
       bound = openSelectedTestTarget(rootAbs, rootReal, record.file, 'Selected compiler test', {
         platform,
+        expectedIdentity: selectionIdentities ? selectionIdentities.get(record.file) : undefined,
       });
     } catch (err) {
       outStream.end();
