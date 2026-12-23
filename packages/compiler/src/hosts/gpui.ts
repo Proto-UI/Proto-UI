@@ -545,7 +545,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const id = b.propIds[i]!;
     if (p.empty === 'fallback') return { name: id, value: rPath('None') };
     if (p.default)
-      return { name: id, value: x.own(x.expr({ kind: 'lit', value: p.default }, emptyEnv)) };
+      return {
+        name: id,
+        value: x.own(x.expr({ kind: 'lit', value: p.default }, emptyEnv), p.type),
+      };
     if (types.data(p.type)?.kind === 'presence') return { name: id, value: rPath('None') };
     required.push(param(`arg_${i}`, ty(p.type)));
     return { name: id, value: rPath(`arg_${i}`) };
@@ -599,6 +602,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     });
 
   // Projection snapshot and its getters.
+  const keyValue = (k: number) => b.unit.ir.keys[k]!.binding.type;
   const projected = body.projections.map((p, i) => ({
     name: b.projectionIds[i]!,
     type: body.behaviors.find((fn) => fn.binding.id === p.fn)!.binding.type,
@@ -1044,7 +1048,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               closure(
                 ['_'],
                 rMethod(rPath(`__PuiContextKey${pr.key}::KEY`), 'provider', [
-                  x.own(b.value(pr.fn, 'new')),
+                  x.own(b.value(pr.fn, 'new'), keyValue(pr.key)),
                 ])
               ),
             ]),
@@ -1310,7 +1314,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
           stmts: b.provides
             .filter((pr) => !pr.fixed)
             .flatMap((pr): Stmt[] => [
-              { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'self')) },
+              {
+                kind: 'let',
+                pat: rIdent('value'),
+                init: x.own(b.value(pr.fn, 'self'), keyValue(pr.key)),
+              },
               stmt(
                 rMethod(rField(self, `provider_${pr.key}`), 'update', [
                   cx,
@@ -1372,7 +1380,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     tail: {
       kind: 'struct',
       path: path(`${N}Projection`),
-      fields: projected.map((p) => ({ name: p.name, value: x.own(b.value(p.fn, 'self')) })),
+      fields: projected.map((p) => ({ name: p.name, value: x.own(b.value(p.fn, 'self'), p.type) })),
     },
   });
   const accept = (deliver: boolean): Stmt[] =>
@@ -1483,15 +1491,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const sup = site.props.find((sp) => sp.name === cp.name);
       if (!sup) {
         if (cp.empty === 'fallback') return rPath('None');
-        if (cp.default) return x.own(x.expr({ kind: 'lit', value: cp.default }, emptyEnv));
+        if (cp.default) return x.own(x.expr({ kind: 'lit', value: cp.default }, emptyEnv), cp.type);
         if (types.data(cp.type)?.kind === 'presence') return rPath('None');
         throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
       }
-      const val = b.value(sup.fn, 'self');
-      const owned =
-        cp.type === 'text' && types.data(val.t)?.kind === 'text-literal'
-          ? rCall('String::from', [rMethod(val.e, 'as_str')])
-          : x.own(val);
+      const owned = x.own(b.value(sup.fn, 'self'), cp.type);
       return cp.empty === 'fallback' ? rCall('Some', [rCall('Some', [owned])]) : owned;
     };
     const app = rPath('app');
@@ -1579,7 +1583,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   kind: 'block',
                   block: {
                     stmts: [
-                      { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'new')) },
+                      {
+                        kind: 'let',
+                        pat: rIdent('value'),
+                        init: x.own(b.value(pr.fn, 'new'), keyValue(pr.key)),
+                      },
                     ],
                     tail: rMethod(cx, 'new', [
                       closure(
@@ -2240,7 +2248,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   kind: 'block',
                   block: {
                     stmts: [
-                      { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'self')) },
+                      {
+                        kind: 'let',
+                        pat: rIdent('value'),
+                        init: x.own(b.value(pr.fn, 'self'), keyValue(pr.key)),
+                      },
                       stmt({
                         kind: 'if',
                         cond: {
@@ -2350,13 +2362,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const childStmts: Stmt[] = [retiredGuard()];
       const byTarget = new Map<number, number[]>();
       sites.forEach((s, si) => {
-        const keyVal = b.value(s.key, 'self');
-        const keyArg =
-          types.data(keyVal.t)?.kind === 'text-literal' ? rMethod(keyVal.e, 'as_str') : keyVal.e;
         childStmts.push({
           kind: 'let',
           pat: rIdent(`key_${si}`),
-          init: rCall('Str::from', [keyArg]),
+          init: rCall('Str::from', [b.value(s.key, 'self').e]),
         });
         const ci = mod.body(s.component).index;
         const list = byTarget.get(ci);
@@ -2704,7 +2713,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               const id = b.propIds[i]!;
               if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
               const makeDefaultVal = () =>
-                x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv));
+                x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv), p.type);
               const prevVal = types.copy(p.type)
                 ? rField(rPath('prev'), id)
                 : rMethod(rField(rPath('prev'), id), 'clone');

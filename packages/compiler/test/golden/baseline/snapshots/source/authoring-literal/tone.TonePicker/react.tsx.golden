@@ -1,0 +1,109 @@
+import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { createNativeContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
+const TONEId = Symbol();
+const TONE = createNativeContext<Data0, typeof TONEId>(TONEId, "tone", $contextValue => readEnum($contextValue, ["warm"], "Context \"tone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { TONE as TONE };
+export interface TonePickerProps {
+    readonly onPicked?: (value: Data0) => void;
+    readonly styleProjection?: (projection: TonePickerProjection) => CSSProperties;
+    readonly ref?: Ref<TonePickerHandle>;
+    readonly children?: ReactNode;
+}
+type Data0 = "warm";
+type Data1 = {
+    readonly tone: Data0;
+};
+type Data2 = {};
+type Data3 = {
+    readonly kind: "flat";
+    readonly tone: Data0;
+} | {
+    readonly kind: "none";
+};
+function init_paint(): Data3 {
+    return Object.freeze({ kind: "none" as const });
+}
+function warm(tone_2: Data0): boolean {
+    return tone_2 === "warm";
+}
+export interface TonePickerProjection {
+    readonly tone: Data0;
+    readonly paint: Data3;
+    readonly label: string;
+    readonly warm: boolean;
+    readonly fixed: Data0;
+}
+export interface TonePickerHandle extends TonePickerProjection {
+    pick(next: Data0): ActionDispatch<string>;
+}
+const TonePicker = forwardRef<TonePickerHandle, TonePickerProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_picked: readCallback(props.onPicked, "TonePicker.onPicked")
+    });
+    const [tone, set_tone] = useState<Data0>(() => "warm");
+    const toneRef = useRef(tone);
+    const [paint, set_paint] = useState<Data3>(() => init_paint());
+    const paintRef = useRef(paint);
+    const [label, set_label] = useState<string>(() => toneRef.current);
+    const labelRef = useRef(label);
+    function pick(next: Data0): ActionDispatch<string> {
+        if (!$owner.active())
+            return disposed;
+        next = readEnum(next, ["warm"], "TonePicker.pick.next");
+        return dispatchAction($owner, (): ActionResult<string> => {
+            let tone_2: Data0 = toneRef.current;
+            let paint_2: Data3 = paintRef.current;
+            let label_2: string = labelRef.current;
+            tone_2 = next;
+            paint_2 = Object.freeze({ kind: "flat" as const, tone: next });
+            label_2 = "very " + next;
+            const operand = next;
+            const operand_2 = next;
+            set_tone(toneRef.current = tone_2);
+            set_paint(paintRef.current = paint_2);
+            set_label(labelRef.current = label_2);
+            return actionValue(sendSignals($owner, $inputs => {
+                $inputs.$signal_picked?.(operand);
+            }), operand_2);
+        });
+    }
+    const contextValue = useProvidedContext(TONE, tone, () => toneRef.current);
+    const $handle = useRef<TonePickerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get tone(): Data0 {
+            $owner.read();
+            return toneRef.current;
+        },
+        get paint(): Data3 {
+            $owner.read();
+            return paintRef.current;
+        },
+        get label(): string {
+            $owner.read();
+            return labelRef.current;
+        },
+        get warm(): boolean {
+            $owner.read();
+            return warm(toneRef.current);
+        },
+        get fixed(): Data0 {
+            $owner.read();
+            return "warm";
+        },
+        pick: pick
+    }), [$owner], createElement(TONE.Provider, {
+        value: contextValue
+    }, createElement("div", {
+        style: readCallback(props.styleProjection, "TonePicker.styleProjection")?.(Object.freeze({
+            tone: tone,
+            paint: paint,
+            label: label,
+            warm: warm(tone),
+            fixed: "warm"
+        }))
+    }, tone, props.children)));
+});
+export { TonePicker };

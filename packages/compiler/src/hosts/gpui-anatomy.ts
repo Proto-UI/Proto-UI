@@ -83,14 +83,10 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
   const state = ({ role, states }: (typeof joins)[number]): Expr => ({
     kind: 'struct',
     path: { segments: role.part.split('::').map((name) => ({ name })) },
-    fields: states.map(({ field, fn }) => {
-      const value = b.value(fn, 'self');
-      const literal = b.types.data(value.t)?.kind === 'text-literal';
-      return {
-        name: field,
-        value: literal ? rCall('String::from', [rMethod(value.e, 'as_str')]) : b.x.own(value),
-      };
-    }),
+    fields: states.map(({ field, type, fn }) => ({
+      name: field,
+      value: b.x.own(b.value(fn, 'self'), type),
+    })),
   });
   // An entry that looks up parts waits for the frame that places them.
   const waits = b.afterFrame.length > 0;

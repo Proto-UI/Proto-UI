@@ -1,0 +1,671 @@
+{
+  "version": 6,
+  "id": "TonePicker",
+  "name": "TonePicker",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+    "start": 303,
+    "end": 1405
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_tone:11",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 1050,
+        "end": 1101
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_tone:1",
+        "name": "tone",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 376,
+          "end": 436
+        }
+      },
+      "init": "init_tone:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_paint:3",
+        "name": "paint",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 456,
+          "end": 530
+        }
+      },
+      "init": "init_paint:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_label:5",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 550,
+          "end": 625
+        }
+      },
+      "init": "init_label:6"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_picked:9",
+      "name": "picked",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 779,
+        "end": 811
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_tone:2",
+        "name": "init_tone",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 421,
+          "end": 433
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "warm"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 427,
+            "end": 433
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_paint:4",
+        "name": "init_paint",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 503,
+          "end": 527
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:3",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:2",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 509,
+            "end": 527
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_label:6",
+        "name": "init_label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 598,
+          "end": 622
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_tone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 608,
+            "end": 622
+          }
+        }
+      ],
+      "dependencies": [
+        "st_tone:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_warm:7",
+        "name": "warm",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 663,
+          "end": 698
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "st_tone:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "warm"
+              }
+            },
+            "operandType": "data:0"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 673,
+            "end": 698
+          }
+        }
+      ],
+      "dependencies": [
+        "st_tone:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_fixed:8",
+        "name": "fixed",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 745,
+          "end": 757
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "warm"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 751,
+            "end": 757
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_pick:10",
+        "name": "pick",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 849,
+          "end": 1043
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 855,
+            "end": 865
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_tone:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 878,
+            "end": 898
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_paint:3",
+          "value": {
+            "kind": "tagged",
+            "type": "data:3",
+            "tag": "flat",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": [
+                {
+                  "name": "tone",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_0_next"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 905,
+            "end": 950
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_label:5",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "very "
+              }
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_next"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 957,
+            "end": 988
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_picked:9",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 995,
+            "end": 1018
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1025,
+            "end": 1037
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_tone:11",
+        "name": "provide_tone",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1076,
+          "end": 1100
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_tone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1086,
+            "end": 1100
+          }
+        }
+      ],
+      "dependencies": [
+        "st_tone:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_tone:12",
+        "name": "proj_tone",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1169,
+          "end": 1173
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_tone:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_tone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1169,
+            "end": 1173
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_paint:13",
+        "name": "proj_paint",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1206,
+          "end": 1211
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_paint:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_paint:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1206,
+            "end": 1211
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_label:14",
+        "name": "proj_label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1244,
+          "end": 1249
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_label:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_label:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1244,
+            "end": 1249
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:15",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1367,
+          "end": 1381
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_tone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 1367,
+            "end": 1381
+          }
+        }
+      ],
+      "dependencies": [
+        "st_tone:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "tone",
+      "fn": "proj_tone:12"
+    },
+    {
+      "name": "paint",
+      "fn": "proj_paint:13"
+    },
+    {
+      "name": "label",
+      "fn": "proj_label:14"
+    },
+    {
+      "name": "warm",
+      "fn": "drv_warm:7"
+    },
+    {
+      "name": "fixed",
+      "fn": "drv_fixed:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "pick",
+      "fn": "act_pick:10"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:15",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1367,
+          "end": 1381
+        }
+      },
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 1383,
+          "end": 1394
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+      "start": 1347,
+      "end": 1396
+    }
+  },
+  "types": [
+    {
+      "kind": "text-literal",
+      "value": "warm",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 376,
+        "end": 436
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "tone",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 456,
+            "end": 530
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 456,
+        "end": 530
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 456,
+        "end": 530
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "flat",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 456,
+            "end": 530
+          }
+        },
+        {
+          "tag": "none",
+          "payload": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+            "start": 456,
+            "end": 530
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+        "start": 456,
+        "end": 530
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "TONE",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt",
+          "start": 182,
+          "end": 212
+        }
+      },
+      "debugName": "tone",
+      "exportName": "TONE"
+    }
+  ],
+  "externs": [],
+  "components": []
+}
