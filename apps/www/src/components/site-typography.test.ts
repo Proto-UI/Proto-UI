@@ -17,6 +17,16 @@ import { createProjectionScopeController } from './PrototypePreviewer/projection
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
 import { initHomepageRuntime } from './Homepage/homepage-runtime-client';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
+
+const readTypographyTokens = (el: Element): string => {
+  const legacy = el.getAttribute('data-pui-style');
+  if (legacy !== null) return legacy;
+  const child = el.firstElementChild;
+  if (child && !child.hasAttribute('data-site-typography-slot') && child.className) {
+    return child.className;
+  }
+  return el.className;
+};
 vi.mock('./PrototypePreviewer/runtimes/react-runtime', async () => {
   const { createRequire } = await import('node:module');
   const require = createRequire(process.cwd() + '/packages/adapters/react/package.json');
@@ -175,9 +185,9 @@ describe('batched real typography adapters and stable native semantic owners', (
       expect(surface.style.getPropertyValue('--pui-font-sans')).toBe(
         SHADCN_TYPOGRAPHY['font-sans']
       );
-      expect(surface.getAttribute('data-pui-style')).toContain('text-3xl');
-      expect(surface.getAttribute('data-pui-style')).toContain('font-semibold');
-      expect(surface.getAttribute('data-pui-style')).not.toContain('pointer-events-none');
+      expect(readTypographyTokens(surface)).toContain('text-3xl');
+      expect(readTypographyTokens(surface)).toContain('font-semibold');
+      expect(readTypographyTokens(surface)).not.toContain('pointer-events-none');
       if (runtime !== 'wc') expect(surface.localName).toBe('span');
       const clicks = vi.fn((event: Event) => event.preventDefault());
       link.addEventListener('click', clicks);
@@ -193,8 +203,12 @@ describe('batched real typography adapters and stable native semantic owners', (
       expect(heading.querySelector('[data-typography-prototype]')).not.toBe(surface);
       expect(heading.textContent).toBe('组件可以独立于框架或设计体系');
       const replacement = heading.querySelector<HTMLElement>('[data-typography-prototype]')!;
-      expect(replacement.getAttribute('data-pui-style')).toContain('font-bold');
-      expect(replacement.getAttribute('data-pui-style')).toContain('font-heading');
+      const replacementTokens =
+        replacement.getAttribute('data-pui-style') ||
+        replacement.firstElementChild?.className ||
+        replacement.className;
+      expect(replacementTokens).toContain('font-bold');
+      expect(replacementTokens).toContain('font-heading');
       expect(replacement.style.getPropertyValue('--pui-font-sans')).not.toContain('Geist');
       expect(first.host.textContent).toBe('');
       await first.dispose();
@@ -435,14 +449,10 @@ describe('batched real typography adapters and stable native semantic owners', (
         'inherit'
       );
       expect(
-        root
-          .querySelector<HTMLElement>('#head [data-typography-prototype]')!
-          .getAttribute('data-pui-style')
+        readTypographyTokens(root.querySelector<HTMLElement>('#head [data-typography-prototype]')!)
       ).toContain('text-sm');
       expect(
-        root
-          .querySelector<HTMLElement>('#quote [data-typography-prototype]')!
-          .getAttribute('data-pui-style')
+        readTypographyTokens(root.querySelector<HTMLElement>('#quote [data-typography-prototype]')!)
       ).toContain('italic');
       await candidate.dispose();
       expect(root.innerHTML).toBe(original);
@@ -630,11 +640,14 @@ describe('Shadcn document reading composition', () => {
     </div>`;
     return document.querySelector<HTMLElement>('[data-site-family-scope]')!;
   };
-  const tokens = (root: HTMLElement, id: string) =>
-    root
-      .querySelector(`#${id} [data-typography-prototype]`)!
-      .getAttribute('data-pui-style')!
-      .split(/\s+/);
+  const tokens = (root: HTMLElement, id: string) => {
+    const el = root.querySelector(`#${id} [data-typography-prototype]`)!;
+    return (
+      el.getAttribute('data-pui-style') ||
+      el.firstElementChild?.className ||
+      el.className
+    ).split(/\s+/);
+  };
 
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     it(`${runtime}: changes document Text inputs, preserves notice/chrome owners and survives family round-trip`, async () => {
@@ -973,11 +986,10 @@ describe('finite Hero viewport participant contract (explicit refresh)', () => {
     return document.querySelector<HTMLElement>('main')!;
   }
   function surfaceTokens(root: HTMLElement, id: string) {
-    return root
-      .querySelector<HTMLElement>(`#${id} [data-typography-prototype]`)!
-      .getAttribute('data-pui-style')!
+    const el = root.querySelector<HTMLElement>(`#${id} [data-typography-prototype]`)!;
+    return readTypographyTokens(el)
       .split(/\s+/)
-      .filter(Boolean)
+      .filter((token) => Boolean(token) && (el.hasAttribute('data-pui-style') || token !== 'block'))
       .sort();
   }
   function expectedTokens(role: 'slogan' | 'tagline', width: number) {
@@ -1183,12 +1195,12 @@ describe('homepage typography media-query transaction integration', () => {
       for (const next of [639, 640, 1279, 1280, 1440, 1279, 640, 639]) {
         changeWidth(next);
         await vi.waitFor(() => {
-          const headingTokens = heading
-            .querySelector('[data-typography-prototype]')!
-            .getAttribute('data-pui-style')!;
-          const taglineTokens = document
-            .querySelector('p [data-typography-prototype]')!
-            .getAttribute('data-pui-style')!;
+          const headingTokens = readTypographyTokens(
+            heading.querySelector('[data-typography-prototype]')!
+          );
+          const taglineTokens = readTypographyTokens(
+            document.querySelector('p [data-typography-prototype]')!
+          );
           expect(headingTokens.split(/\s+/)).toContain(next >= 1280 ? 'text-5xl' : 'text-3xl');
           expect(taglineTokens.split(/\s+/)).toContain(next >= 640 ? 'text-lg' : 'text-base');
         });

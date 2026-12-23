@@ -39,22 +39,22 @@ mod __pui_generated {
 
     pub struct Sample {
         props: SampleProps,
-        appearance: Option<Box<dyn Fn(&SampleProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&SampleProjection, &mut Sty)>>,
     }
 
     impl Sample {
         pub fn new(props: SampleProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&SampleProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -76,7 +76,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_1 = Str::from("ok");
             let mut node = g::div();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0.0 as isize);

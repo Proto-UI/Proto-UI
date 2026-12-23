@@ -6,6 +6,8 @@ description: '统一编排表单字段校验、异步提交与重置流程的 Br
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Form 协调组内所有显式注册的 `FormField`，在全部启用字段通过校验后按字段名汇总数据并触发 `submit` 事件，同时提供配套的 Brutalist 提交、重置与异步校验取消机制。
 
@@ -27,33 +29,16 @@ proto-ui add <react|vue|vue2|wc> brutalist-form
 
 ## 用法
 
-```tsx
-import {
-  BrutalistFormRoot,
-  BrutalistFormField,
-  BrutalistFormSubmit,
-  BrutalistFormReset,
-  BrutalistFieldLabel,
-  BrutalistFieldControl,
-  BrutalistFieldError,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ExampleBrutalistForm() {
-  return (
-    <BrutalistFormRoot ariaLabel="Profile form" onSubmit={({ values }) => console.log(values)}>
-      <BrutalistFormField name="username" required>
-        <BrutalistFieldLabel>Username</BrutalistFieldLabel>
-        <BrutalistFieldControl placeholder="ada_lovelace" />
-        <BrutalistFieldError />
-      </BrutalistFormField>
-      <div className="flex items-center gap-2">
-        <BrutalistFormSubmit>Submit</BrutalistFormSubmit>
-        <BrutalistFormReset>Reset</BrutalistFormReset>
-      </div>
-    </BrutalistFormRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/form')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Form 原型与目标代码映射"
+/>
 
 ### 部件组成与交互
 

@@ -6,6 +6,8 @@ description: 'A Duostrap scrollable message stream with sticky bottom-follow and
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Message Scroller pairs sticky bottom-follow behavior with classic Duostrap 4px panel framing, subtle inset shadows, and beveled button chrome. Appended items scroll into view while the reader is at the bottom, pause while browsing history, and resume on demand via the floating Jump control.
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## Usage
+
+This component is provided from workspace source and is not supported by the published CLI `add` command, so the mapping below shows workspace-generated facades and package entries without a published `add` command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller prototype-to-target code mapping"
+/>
 
 Place `Root` inside a fixed-height container so `Viewport` scrolls vertically and `Jump` floats above the lower-right corner:
 

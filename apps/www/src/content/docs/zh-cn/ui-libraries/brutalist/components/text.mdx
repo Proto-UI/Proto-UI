@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全部八项独立排版属性，使用 DM Sans 字体族（正文 `500`、标题 `700`）与高对比度前景色，并遵循 Brutalist 设计契约保持纯被动、无阴影与无多余动效。
 
@@ -34,19 +36,14 @@ Brutalist Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全部�
 
 ## 用法
 
-```tsx
-import { BrutalistTextRoot } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function SectionTitle() {
-  return (
-    <h1>
-      <BrutalistTextRoot size="4xl" font="heading" weight="bold" leading="tight" tracking="tight">
-        Account settings
-      </BrutalistTextRoot>
-    </h1>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text 原型与目标代码映射"
+/>
 
 ### 语义包裹与设计契约
 

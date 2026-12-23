@@ -1,0 +1,108 @@
+/**
+ * Flutter side of a control-label association. The support library's render objects own the
+ * runtime pairing; this prints the widget's part around its root content.
+ */
+import type { ControlLabelFact } from '../middle.ts';
+import type { Arg, Expr, Member, Param, Stmt } from '../emit/dart-ast.ts';
+
+/** The reserved widget parameter that carries the association, apart from authored inputs. */
+export const ASSOCIATIONS = 'instanceAssociations';
+
+const name = (value: string): Expr => ({ kind: 'name', name: value });
+const member = (on: Expr, key: string, nullAware = false): Expr => ({
+  kind: 'member',
+  on,
+  name: key,
+  nullAware,
+});
+const named = (key: string, value: Expr): Arg => ({ kind: 'named', name: key, value });
+const bool = (value: boolean): Expr => ({ kind: 'bool', value });
+
+export const associationsParam: Param = { name: ASSOCIATIONS, formal: 'this' };
+export const associationsField = (support: (name: string) => string): Member => ({
+  kind: 'field',
+  mods: 'final',
+  type: { name: support('InstanceAssociations'), nullable: true },
+  name: ASSOCIATIONS,
+});
+
+export interface FlutterControlLabelInput {
+  readonly fact: ControlLabelFact;
+  /** The content that the root renders. */
+  readonly content: Expr;
+  readonly support: (name: string) => string;
+  readonly framework: (name: string) => string;
+  readonly value: (fn: string) => Expr;
+  readonly texts: readonly Expr[];
+  /** The root is announced as a button, so an associated name replaces its content. */
+  readonly button: boolean;
+  /** The target's activation after its own availability and focus checks. */
+  readonly activate?: Expr;
+}
+
+export function presentControlLabel(input: FlutterControlLabelInput): Expr {
+  const { fact, content, support, framework, value } = input;
+  const reference = member(member(name('widget'), ASSOCIATIONS), 'controlLabel', true);
+  const authored = fact.authoredName ? value(fact.authoredName) : undefined;
+  if (fact.role === 'target')
+    return {
+      kind: 'call',
+      fn: name(support('ProtoControlTarget')),
+      args: [
+        named('controlLabel', reference),
+        ...(authored ? [named('authoredName', authored)] : []),
+        ...(input.button ? [named('replacesContent', bool(true))] : []),
+        ...(input.activate ? [named('onActivate', input.activate)] : []),
+        named('child', content),
+      ],
+    };
+  const option = (of: ControlLabelFact['naming']): Expr =>
+    typeof of === 'object' ? value(of.fn) : bool(of);
+  const text: Expr = !input.texts.length
+    ? { kind: 'string', value: '' }
+    : input.texts.reduce((left, right) => ({ kind: 'binary', op: '+', left, right }));
+  const tap = member(reference, 'activate', true);
+  // The gesture arena already gives a nested control, a drag or a scroll the press it wins.
+  const child: Expr = fact.activation
+    ? {
+        kind: 'call',
+        fn: name(framework('GestureDetector')),
+        args: [
+          named('behavior', member(name(framework('HitTestBehavior')), 'opaque')),
+          named(
+            'onTapUp',
+            typeof fact.activation === 'object'
+              ? { kind: 'cond', test: option(fact.activation), then: tap, else: { kind: 'null' } }
+              : tap
+          ),
+          named('child', content),
+        ],
+      }
+    : content;
+  return {
+    kind: 'call',
+    fn: name(support('ProtoControlLabel')),
+    args: [
+      named('controlLabel', reference),
+      named('naming', option(fact.naming)),
+      ...(authored ? [named('authoredName', authored)] : []),
+      named('text', text),
+      named('child', child),
+    ],
+  };
+}
+
+export const guardedActivation = (disabled: Expr | undefined, before: Stmt[], run: Expr): Expr =>
+  disabled || before.length
+    ? {
+        kind: 'closure',
+        params: [],
+        body: [
+          ...(disabled
+            ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
+            : []),
+          ...before,
+          { kind: 'expr', expr: { kind: 'call', fn: run, args: [] } },
+        ],
+      }
+    : run;

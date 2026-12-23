@@ -6,6 +6,8 @@ description: 采用经典 Duostrap 视觉样式与 350ms 高度过渡的折叠�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Accordion 沿用经典 Duostrap 的 `.accordion-group` 外观（4px 圆角、链接式蓝字标题与 350ms 平滑高度展开过渡），并完整复用 Base Accordion 的状态与无障碍语义。
 
@@ -36,30 +38,16 @@ import {
 
 ## 用法
 
-```tsx
-import {
-  DuostrapAccordionRoot,
-  DuostrapAccordionItem,
-  DuostrapAccordionHeading,
-  DuostrapAccordionTrigger,
-  DuostrapAccordionContent,
-} from '@/components/proto-ui/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function BootstrapAccordionUsage() {
-  return (
-    <DuostrapAccordionRoot defaultOpenItems={['item-1']}>
-      <DuostrapAccordionItem value="item-1">
-        <DuostrapAccordionHeading level={3}>
-          <DuostrapAccordionTrigger>Collapsible Group Item #1</DuostrapAccordionTrigger>
-        </DuostrapAccordionHeading>
-        <DuostrapAccordionContent>
-          Anim pariatur cliche reprehenderit, enim eiusmod high life accusamus terry richardson.
-        </DuostrapAccordionContent>
-      </DuostrapAccordionItem>
-    </DuostrapAccordionRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Accordion 原型与目标代码映射"
+/>
 
 ### 部件结构
 

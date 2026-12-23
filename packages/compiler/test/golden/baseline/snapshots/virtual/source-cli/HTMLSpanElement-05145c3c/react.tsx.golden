@@ -4,7 +4,7 @@ import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from 
 export interface HTMLSpanElementProps {
     readonly label?: string;
     readonly tone?: string;
-    readonly appearance?: (projection: HTMLSpanElementProjection) => CSSProperties;
+    readonly styleProjection?: (projection: HTMLSpanElementProjection) => CSSProperties;
     readonly ref?: Ref<HTMLSpanElementHandle>;
 }
 function badgeStyle(tone_2: string): readonly string[] {
@@ -53,7 +53,7 @@ const HTMLSpanElement = forwardRef<HTMLSpanElementHandle, HTMLSpanElementProps>(
         }
     }), [$owner], createElement("span", {
         className: style_3(tone).join(" "),
-        style: readCallback(props.appearance, "HTMLSpanElement.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "HTMLSpanElement.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone
         }))

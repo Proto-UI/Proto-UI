@@ -6,6 +6,8 @@ description: 'A Liquid Glass bounded numerical meter with optimal, suboptimal, a
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Meter displays a scalar measurement within a known range (such as disk usage, quota balance, or battery level) and classifies readings as `optimal`, `suboptimal`, or `critical` using `low`, `high`, and `optimum` thresholds. Following Apple's Liquid Glass layering guidance, the track and indicator render as crisp nonmaterial content-layer gauges rather than floating glass slabs.
 
@@ -33,36 +35,16 @@ import {
 
 ## Usage
 
-```tsx
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import {
-  meterRoot,
-  meterLabel,
-  meterTrack,
-  meterIndicator,
-  meterValue,
-} from '@proto.ui/prototypes-liquid-glass/meter';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const MeterRoot = AdaptToReact(meterRoot);
-const MeterLabel = AdaptToReact(meterLabel);
-const MeterTrack = AdaptToReact(meterTrack);
-const MeterIndicator = AdaptToReact(meterIndicator);
-const MeterValue = AdaptToReact(meterValue);
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
 
-export function LiquidGlassStorageMeter() {
-  return (
-    <MeterRoot value={32} min={0} max={100} low={50} high={80} optimum={20} valueText="32%">
-      <div className="flex items-center justify-between gap-2">
-        <MeterLabel>Storage used</MeterLabel>
-        <MeterValue />
-      </div>
-      <MeterTrack>
-        <MeterIndicator />
-      </MeterTrack>
-    </MeterRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/meter')}
+  layout="browser"
+  initialHost="wc"
+  label="Meter prototype-to-target code mapping"
+/>
 
 ### Material layering and anatomy
 

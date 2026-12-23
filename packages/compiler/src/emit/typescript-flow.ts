@@ -54,6 +54,12 @@ export interface TsDelivery {
     args: readonly ts.Expression[],
     scope: NameAllocator
   ): ts.Expression;
+  capability?(
+    cap: string,
+    op: string | undefined,
+    args: readonly ts.Expression[],
+    scope: NameAllocator
+  ): ts.Expression;
 }
 
 export function tsTaskCall(
@@ -132,16 +138,33 @@ function lowerTsDelivery(
     if (effect.kind === 'emit') return binding.signal(effect.target, () => ex(effect.value));
     if (effect.effect !== 'cap')
       return binding.task(effect.effect, effect.fn, effect.args.map(ex), scope);
-    if (effect.cap !== 'anatomy')
+    if (effect.cap === 'anatomy') {
+      const [receiver, name, ...args] = effect.args;
+      const part = call(ex(receiver!));
+      if (!name) return call(member(part, 'focusSelf'));
+      if (name.kind !== 'lit' || name.value.kind !== 'text')
+        reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
+      return effect.op === 'focusSelf'
+        ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
+        : call(member(part, name.value.value), args.map(ex));
+    }
+    if (effect.cap === 'focus' && effect.op === 'focusSelf') {
+      if (!binding.capability)
+        reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
+      const [raw] = effect.args;
+      if (!raw) return binding.capability('focus', 'focusSelf', [], scope);
+      if (raw.kind !== 'lit' || raw.value.kind !== 'text')
+        reject('host-lowering', effect.source, 'Expected static focusSelf options metadata.');
+      return binding.capability(
+        'focus',
+        'focusSelf',
+        [plainNode(JSON.parse(raw.value.value))],
+        scope
+      );
+    }
+    if (!binding.capability)
       reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
-    const [receiver, name, ...args] = effect.args;
-    const part = call(ex(receiver!));
-    if (!name) return call(member(part, 'focusSelf'));
-    if (name.kind !== 'lit' || name.value.kind !== 'text')
-      reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
-    return effect.op === 'focusSelf'
-      ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
-      : call(member(part, name.value.value), args.map(ex));
+    return binding.capability(effect.cap!, effect.op, effect.args.map(ex), scope);
   };
   const callbacks = effects.map((effect) => {
     const params = effect.kind === 'emit' && binding.input ? [binding.input] : [];

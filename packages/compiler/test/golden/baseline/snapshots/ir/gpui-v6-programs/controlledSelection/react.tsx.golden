@@ -10,7 +10,7 @@ export interface SelectionControlProps {
     readonly disabled: boolean;
     readonly prefix: string;
     readonly onRequested?: (value: string) => void;
-    readonly appearance?: (projection: SelectionControlProjection) => CSSProperties;
+    readonly styleProjection?: (projection: SelectionControlProjection) => CSSProperties;
     readonly ref?: Ref<SelectionControlHandle>;
 }
 function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
@@ -110,7 +110,7 @@ const SelectionControl = forwardRef<SelectionControlHandle, SelectionControlProp
         discard: rejectSegment
     }), [$owner], createElement("button", {
         type: "button",
-        style: readCallback(props.appearance, "SelectionControl.appearance")?.(Object.freeze({
+        style: readCallback(props.styleProjection, "SelectionControl.styleProjection")?.(Object.freeze({
             selection: actual(controlled, accepted, chosen),
             attempts: editCount
         })),

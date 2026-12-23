@@ -80,7 +80,7 @@ fn global_pointer_input_observes_its_window_outside_the_root_and_retires_with_th
         .update(|app| NativeGlobalInputs::mount(NativeGlobalInputsProps::default(), &scope, app))
         .unwrap();
     owner.update(cx, |owner, cx| {
-        owner.set_appearance(
+        owner.set_style_projection(
             |_, style| {
                 style.size.width = Some(px(140.).into());
                 style.size.height = Some(px(40.).into());
@@ -209,7 +209,7 @@ fn native_input_deadlines_use_entry_state_and_pointer_facts_are_honest(cx: &mut 
         .update(|app| NativeInputs::mount(NativeInputsProps::default(), &scope, app))
         .unwrap();
     owner.update(cx, |owner, cx| {
-        owner.set_appearance(
+        owner.set_style_projection(
             |_, style| {
                 style.size.width = Some(px(140.).into());
                 style.size.height = Some(px(40.).into());
@@ -404,7 +404,7 @@ fn rebind_preserves_single_native_key_and_pointer_dispatch(cx: &mut TestAppConte
     // Key events reach only the focused path; a pointer press focuses the
     // root (tab_index 0) exactly as in native_input_deadlines_* above.
     owner.update(cx, |owner, cx| {
-        owner.set_appearance(
+        owner.set_style_projection(
             |_, style| {
                 style.size.width = Some(px(140.).into());
                 style.size.height = Some(px(40.).into());

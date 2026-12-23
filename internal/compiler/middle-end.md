@@ -40,17 +40,18 @@ Each language entry owns its source-file form and ownership analysis. `TargetDes
 
 ### TypeScript modules and remaining shells
 
-`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props, then render the captured and current values together. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
+`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props and render both. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
 
 The module compiler uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
 `hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
 
-`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value initializes its local before dependent fields. An accepted replacement publishes ordinary inputs and their local values together. An omitted value keeps the local.
+`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value sets its local before dependent fields. A replacement publishes inputs and locals together. Omission keeps the local.
 
 - Fixed-instance inputs keep their first accepted presence. The shared presence check rejects the complete candidate before publishing new props, appearance or dynamic locals. React validates listener props with that candidate. Vue listeners remain native event channels.
 - React computes a candidate during render and publishes the live local during insertion, before child layout reads.
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
+- Vue renders also read `undrawnInputs`: view inputs that nothing drawn reads.
 - Observers of watched inputs, observed Context and dynamic locals compare each accepted input record with its predecessor in one owner dispatch. `inputPublication.bindings` selects them; no backend derives the set.
 - React compares after the render commits. Vue compares around the cell commit; only its watch samples an observed Context value, so owner reads stay lazy.
 - An action or task commit that wakes a watched value reading inputs samples the owner's accepted record, as `readsInputs` states, never a render capture.
@@ -65,7 +66,11 @@ The module compiler uses checked execution, commit, task and storage plans for o
 
 `emit/typescript-input.ts` builds the native event listener. A response captures committed dependencies before reading native facts. Nested pure calls use the same values even when a getter reenters the component. The action runs after any cancellation and reads current state. Retiring the view during sampling or cancellation stops delivery.
 
-`supportsLocalModule` still selects a whole-module route. A task extern that does not declare the target is admitted and rejected by the shared binding as `extern-unbound`. Logical children, anatomy families, capabilities and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
+### What the TypeScript targets lower
+
+`targets/typescript-admission.ts` decides which components a TypeScript target lowers. One table lists, per capability kind, the kinds a root may carry beside it and whether the root may compose children. Validation and `selectCapability` run first.
+
+A target whose slot root can own a view sets `slotRootOwner`; `roots` lists what it carries. A task extern that does not declare the target reaches the shared binding, which rejects it as `extern-unbound`. Any other component gets a `host-lowering` diagnostic naming the reason.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
@@ -77,7 +82,7 @@ React also composes native modules across static keyed, prop-free element-root l
 
 The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key and supplied props without rebuilding child lifetime logic.
 
-Prop-bearing child signals, slots, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
+Prop-bearing child signals, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
 
 ## Synchronous action realization
 
@@ -129,6 +134,8 @@ React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the sync
 
 ## Shared facts and host publication
 
+`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A private family registers parts of those roles only.
+
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 
 `BodyAnalysis.localOnly` proves a bounded local path for all four Web targets: boolean/number state, local button input and no public handles, props, capabilities, effects, Context, tasks or lifecycle work. These components use host state and input mechanisms without compiler support imports. Public handles retain their current-value and retirement mechanisms.
@@ -147,7 +154,7 @@ Vue 2 keeps these local scalars in its instance closure and requests a native re
 | Ownership discipline        | Rust last-use analysis                              |
 | Capability bindings         | Host admission and synchronous-storage requirements |
 
-Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals; it does not depend on Rust move analysis. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
+Ordinary local-use facts are collected by the existing expression walk on every target. Flutter uses those facts to omit unused locals. A complete account of native, translated and emulated mechanisms and their measured costs is still pending, so these descriptions do not by themselves complete `NATIVE`.
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
@@ -157,7 +164,7 @@ A successful publication reserves affected observer actions in registration orde
 
 Vue can run synchronous watchers during assignment. The middle end groups mutually published observed fields into `publicationCells`, and Vue publishes each cell through one record update. React's general path retains synchronously readable state because public handles and callbacks can run before React renders again.
 
-`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact need not be consumed by every printer. It must describe a checked semantic requirement rather than let a printer invent transaction order.
+`needsSyncRecord`, publication cells, observer plans and Rust last-use facts serve different host requirements. A fact must describe a checked semantic requirement rather than let a printer invent transaction order.
 
 ## Owned tasks and runtime boundaries
 

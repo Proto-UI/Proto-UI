@@ -15,7 +15,7 @@ export interface OwnershipButtonProps {
     readonly onRequest?: (value: boolean) => void;
     readonly onEntry?: (value: string) => void;
     readonly onSample?: (value: Data2) => void;
-    readonly appearance?: (projection: OwnershipButtonProjection) => CSSProperties;
+    readonly styleProjection?: (projection: OwnershipButtonProjection) => CSSProperties;
     readonly ref?: Ref<OwnershipButtonHandle>;
 }
 type Data0 = {
@@ -96,7 +96,7 @@ const OwnershipButton = forwardRef<OwnershipButtonHandle, OwnershipButtonProps>(
         $signal_request: readCallback(props.onRequest, "OwnershipButton.onRequest"),
         $signal_entry: readCallback(props.onEntry, "OwnershipButton.onEntry"),
         $signal_sample: readCallback(props.onSample, "OwnershipButton.onSample"),
-        appearance: readCallback(props.appearance, "OwnershipButton.appearance")
+        styleProjection: readCallback(props.styleProjection, "OwnershipButton.styleProjection")
     }), ($before, $after) => {
         if ($before.fixed.kind !== $after.fixed.kind)
             throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed");
@@ -290,7 +290,7 @@ const OwnershipButton = forwardRef<OwnershipButtonHandle, OwnershipButtonProps>(
     }), [$owner], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active,
             pressed: pressed,
             left: left,

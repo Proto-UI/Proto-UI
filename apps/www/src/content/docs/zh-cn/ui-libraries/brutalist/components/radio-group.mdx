@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -33,39 +35,14 @@ Radio Group 用于在一组互斥选项中进行单项选择。Brutalist 风格�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistLabelRoot,
-  BrutalistRadioGroupIndicator,
-  BrutalistRadioGroupItem,
-  BrutalistRadioGroupRoot,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function RadioGroupUsage() {
-  return (
-    <BrutalistRadioGroupRoot defaultValue="comfortable" a11yLabel="Display density">
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="default">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Default</BrutalistLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="comfortable">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Comfortable</BrutalistLabelRoot>
-      </div>
-      <div className="flex items-center gap-3">
-        <BrutalistRadioGroupItem value="compact">
-          <BrutalistRadioGroupIndicator />
-        </BrutalistRadioGroupItem>
-        <BrutalistLabelRoot>Compact</BrutalistLabelRoot>
-      </div>
-    </BrutalistRadioGroupRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/radio-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Radio Group 原型与目标代码映射"
+/>
 
 ### 组件结构与交互
 

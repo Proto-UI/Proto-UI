@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const source = { file: 'vue-keyed-composition.proto.ts', start: 0, end: 1 };
@@ -348,23 +348,6 @@ function dynamicContextOwnerIR() {
   };
 }
 
-function loadModule(code, dependencies) {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(
-    (name) => dependencies[name] ?? require(name),
-    module,
-    module.exports
-  );
-  return module.exports;
-}
-
 function installDom(t) {
   const window = new Window({ url: 'http://localhost/' });
   const names = [
@@ -400,7 +383,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
 
-  const { supportsLocalModule } = await import('../src/emit/typescript-local.ts');
+  const { localModuleBlocker } = await import('../src/targets/typescript-admission.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
   const {
     authoredContextCommitSource,
@@ -465,8 +448,8 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
         assert.equal(item.produced.status, 'produced', JSON.stringify(item.produced.diagnostics));
         for (const [target, emit] of emitters) {
           assert.equal(
-            supportsLocalModule(analyzeComponent(item.produced.component, target), true),
-            true,
+            localModuleBlocker(analyzeComponent(item.produced.component, target)),
+            undefined,
             `${item.name} must be natively admitted on ${target}`
           );
           const code = emit(
@@ -493,7 +476,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
       installDom(t);
       const ir = hostileStaticKeyedIR();
       for (const [target, emit] of emitters) {
-        assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
+        assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined);
         const code = emit(ir);
         typecheckNativeModule(code, target);
       }
@@ -554,7 +537,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
       };
 
       for (const [target, emit] of emitters) {
-        assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
+        assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined);
         const code = emit(ir, { bindings });
         typecheckNativeModule(code, target, declarations);
 
@@ -771,7 +754,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively', async (t) =
       const window = installDom(t);
       const ir = dynamicContextOwnerIR();
       for (const [target, emit] of emitters) {
-        assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
+        assert.equal(localModuleBlocker(analyzeComponent(ir, target)), undefined);
         const code = emit(ir);
         typecheckNativeModule(code, target);
 

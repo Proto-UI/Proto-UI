@@ -1,4 +1,4 @@
-/** Flutter / Dart target entry point over Structured HIR v6. */
+/** Flutter / Dart target entry point over Structured HIR (IR_VERSION). */
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printLibrary } from '../emit/dart-ast.ts';
@@ -21,7 +21,7 @@ export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions =
     reject(
       'host-lowering',
       authored.source,
-      'The flutter target has no legacy fallback for this component.'
+      'The flutter target does not lower this component yet.'
     );
   }
   return printLibrary(lowerFlutterLibrary(unit, admitted, options.support));

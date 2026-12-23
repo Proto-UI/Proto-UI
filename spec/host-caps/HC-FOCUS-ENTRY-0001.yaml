@@ -20,6 +20,7 @@ verifies:
   tests: [T-FOCUS-0001, T-FOCUS-0002]
 sources:
   - path: packages/modules/focus/src/caps.ts
+  - path: packages/modules/focus/src/web/entry.ts
   - path: packages/adapters/base/src/platform/focus-entry.ts
 revisions:
   - version: 0.3.0-alpha.0

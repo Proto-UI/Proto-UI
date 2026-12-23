@@ -10,13 +10,111 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  *   readonly source: string;
  *   readonly exportName: string;
  *   readonly componentName: string;
- *   readonly surface: 'code-example-tree' | 'site-command-wc';
+ *   readonly surface:
+ *     | 'code-example-tree'
+ *     | 'site-command-wc'
+ *     | 'previewer-wc'
+ *     | 'compiled-interactive-ready';
  * }} CompiledWcEntry
  */
 
+/**
+ * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
+ * and guarded against regressions, while Web Components host-lowering currently
+ * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
+ * "hidden" on CollapsibleContent and TabsContent).
+ * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
+ */
+export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+  {
+    id: 'base-fieldset-root',
+    source: 'packages/prototypes/base/src/fieldset/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetRoot',
+  },
+  {
+    id: 'base-switch-root',
+    source: 'packages/prototypes/base/src/switch/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSwitchRoot',
+  },
+  {
+    id: 'duostrap-switch-root',
+    source: 'packages/prototypes/duostrap/src/switch/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapSwitchRoot',
+  },
+  {
+    id: 'liquid-glass-switch-root',
+    source: 'packages/prototypes/liquid-glass/src/switch/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassSwitchRoot',
+  },
+  {
+    id: 'shadcn-collapsible-content',
+    source: 'packages/prototypes/shadcn/src/collapsible/content.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCollapsibleContent',
+  },
+  {
+    id: 'brutalist-collapsible-content',
+    source: 'packages/prototypes/brutalist/src/collapsible/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCollapsibleContent',
+  },
+  {
+    id: 'liquid-glass-collapsible-content',
+    source: 'packages/prototypes/liquid-glass/src/collapsible/content.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassCollapsibleContent',
+  },
+  {
+    id: 'base-tabs-content',
+    source: 'packages/prototypes/base/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsContent',
+  },
+  {
+    id: 'shadcn-tabs-content',
+    source: 'packages/prototypes/shadcn/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnTabsContent',
+  },
+  {
+    id: 'brutalist-tabs-content',
+    source: 'packages/prototypes/brutalist/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTabsContent',
+  },
+  {
+    id: 'duostrap-tabs-content',
+    source: 'packages/prototypes/duostrap/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapTabsContent',
+  },
+  {
+    id: 'liquid-glass-tabs-content',
+    source: 'packages/prototypes/liquid-glass/src/tabs/content.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTabsContent',
+  },
+  {
+    id: 'brutalist-image-root',
+    source: 'packages/prototypes/brutalist/src/image/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistImageRoot',
+  },
+  {
+    id: 'shadcn-label-root',
+    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnLabelRoot',
+  },
+]);
+
 /** @type {readonly CompiledWcEntry[]} */
 export const COMPILED_WC_ENTRIES = Object.freeze([
-  // CodeExample / CodeFileBrowser tree icons (apps/www/src/components/code-example-tree.ts)
+  // ── Live: CodeExample / CodeFileBrowser tree icons (8) ─────────────────────
   {
     id: 'lucide-chevron-down-icon',
     source: 'packages/prototypes/lucide/src/icons/chevron-down.ts',
@@ -74,7 +172,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     surface: 'code-example-tree',
   },
 
-  // Site-wide chrome command icons in WC runtime (Search, Copy, Contents)
+  // ── Live: Site-wide chrome command icons in WC runtime (8) ─────────────────
   {
     id: 'lucide-search-icon',
     source: 'packages/prototypes/lucide/src/icons/search.ts',
@@ -130,5 +228,702 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     exportName: 'default',
     componentName: 'LucideListIcon',
     surface: 'site-command-wc',
+  },
+
+  // ── Live: Demo Lucide icons in PrototypePreviewer WC (6) ───────────────────
+  {
+    id: 'lucide-bold-icon',
+    source: 'packages/prototypes/lucide/src/icons/bold.ts',
+    exportName: 'default',
+    componentName: 'LucideBoldIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-italic-icon',
+    source: 'packages/prototypes/lucide/src/icons/italic.ts',
+    exportName: 'default',
+    componentName: 'LucideItalicIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-underline-icon',
+    source: 'packages/prototypes/lucide/src/icons/underline.ts',
+    exportName: 'default',
+    componentName: 'LucideUnderlineIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-strikethrough-icon',
+    source: 'packages/prototypes/lucide/src/icons/strikethrough.ts',
+    exportName: 'default',
+    componentName: 'LucideStrikethroughIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-plus-icon',
+    source: 'packages/prototypes/lucide/src/icons/plus.ts',
+    exportName: 'default',
+    componentName: 'LucidePlusIcon',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'lucide-minus-icon',
+    source: 'packages/prototypes/lucide/src/icons/minus.ts',
+    exportName: 'default',
+    componentName: 'LucideMinusIcon',
+    surface: 'previewer-wc',
+  },
+
+  // ── Live: Base interactive, passive & media prototypes (7) ─────────────────
+  {
+    id: 'base-toggle',
+    source: 'packages/prototypes/base/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseToggle',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-async-region-root',
+    source: 'packages/prototypes/base/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-surface-root',
+    source: 'packages/prototypes/base/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSurfaceRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-text-root',
+    source: 'packages/prototypes/base/src/text/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTextRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-label-root',
+    source: 'packages/prototypes/base/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseLabelRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-separator-root',
+    source: 'packages/prototypes/base/src/separator/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSeparatorRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-image-root',
+    source: 'packages/prototypes/base/src/image/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseImageRoot',
+    surface: 'previewer-wc',
+  },
+
+  // ── Live: Styled Toggles across 3 families (3) ─────────────────────────────
+  {
+    id: 'shadcn-toggle',
+    source: 'packages/prototypes/shadcn/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnToggle',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-toggle',
+    source: 'packages/prototypes/brutalist/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistToggle',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'duostrap-toggle',
+    source: 'packages/prototypes/duostrap/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapToggle',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-toggle',
+    source: 'packages/prototypes/liquid-glass/src/toggle/toggle.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassToggle',
+    surface: 'compiled-interactive-ready',
+  },
+
+  // ── Live: Styled Surfaces & AsyncRegions across all 4 families (7) ─────────
+  {
+    id: 'shadcn-surface-root',
+    source: 'packages/prototypes/shadcn/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnSurfaceRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-surface-root',
+    source: 'packages/prototypes/brutalist/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistSurfaceRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'duostrap-surface-root',
+    source: 'packages/prototypes/duostrap/src/surface/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapSurfaceRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'shadcn-async-region-root',
+    source: 'packages/prototypes/shadcn/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-async-region-root',
+    source: 'packages/prototypes/brutalist/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'duostrap-async-region-root',
+    source: 'packages/prototypes/duostrap/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-async-region-root',
+    source: 'packages/prototypes/liquid-glass/src/async-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassAsyncRegionRoot',
+    surface: 'previewer-wc',
+  },
+
+  // ── Live: Styled Text, LiveRegion & Label roots (6) ────────────────────────
+  {
+    id: 'brutalist-text-root',
+    source: 'packages/prototypes/brutalist/src/text/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTextRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-live-region-root',
+    source: 'packages/prototypes/brutalist/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistLiveRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-live-region-root',
+    source: 'packages/prototypes/liquid-glass/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassLiveRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-label-root',
+    source: 'packages/prototypes/brutalist/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistLabelRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'duostrap-label-root',
+    source: 'packages/prototypes/duostrap/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapLabelRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'liquid-glass-label-root',
+    source: 'packages/prototypes/liquid-glass/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassLabelRoot',
+    surface: 'previewer-wc',
+  },
+
+  // ── Live: Brutalist Badge, Card (4/4), Skeleton, Spinner & Shadcn Card parts (10)
+  {
+    id: 'brutalist-badge-root',
+    source: 'packages/prototypes/brutalist/src/badge/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistBadgeRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-card-root',
+    source: 'packages/prototypes/brutalist/src/card/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-card-header',
+    source: 'packages/prototypes/brutalist/src/card/header.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardHeader',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-card-content',
+    source: 'packages/prototypes/brutalist/src/card/content.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardContent',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-card-footer',
+    source: 'packages/prototypes/brutalist/src/card/footer.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCardFooter',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-skeleton-root',
+    source: 'packages/prototypes/brutalist/src/skeleton/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistSkeletonRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'brutalist-spinner-root',
+    source: 'packages/prototypes/brutalist/src/spinner/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistSpinnerRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'shadcn-card-header',
+    source: 'packages/prototypes/shadcn/src/card/header.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardHeader',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'shadcn-card-content',
+    source: 'packages/prototypes/shadcn/src/card/content.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardContent',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'shadcn-card-footer',
+    source: 'packages/prototypes/shadcn/src/card/footer.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardFooter',
+    surface: 'previewer-wc',
+  },
+
+  // ── Live: Wave 4B & 4C display/layout roots (14) ──────────────────────────
+  ...[
+    ['shadcn-text-root', 'shadcn/src/text/root.proto.ts', 'ShadcnTextRoot'],
+    ['shadcn-live-region-root', 'shadcn/src/live-region/root.proto.ts', 'ShadcnLiveRegionRoot'],
+    ['shadcn-input-shell-root', 'shadcn/src/input-shell/root.proto.ts', 'ShadcnInputShellRoot'],
+    ['duostrap-text-root', 'duostrap/src/text/root.proto.ts', 'DuostrapTextRoot'],
+    [
+      'duostrap-live-region-root',
+      'duostrap/src/live-region/root.proto.ts',
+      'DuostrapLiveRegionRoot',
+    ],
+    ['liquid-glass-text-root', 'liquid-glass/src/text/root.proto.ts', 'LiquidGlassTextRoot'],
+    ['brutalist-separator-root', 'brutalist/src/separator/root.proto.ts', 'BrutalistSeparatorRoot'],
+    ['duostrap-separator-root', 'duostrap/src/separator/root.proto.ts', 'DuostrapSeparatorRoot'],
+    [
+      'liquid-glass-separator-root',
+      'liquid-glass/src/separator/root.proto.ts',
+      'LiquidGlassSeparatorRoot',
+    ],
+    ['shadcn-image-root', 'shadcn/src/image/root.proto.ts', 'ShadcnImageRoot'],
+    ['liquid-glass-image-root', 'liquid-glass/src/image/root.proto.ts', 'LiquidGlassImageRoot'],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: 'previewer-wc',
+  })),
+
+  {
+    id: 'duostrap-image-root',
+    source: 'packages/prototypes/duostrap/src/image/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapImageRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'base-checkbox-root',
+    source: 'packages/prototypes/base/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-fieldset-legend',
+    source: 'packages/prototypes/base/src/fieldset/legend.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetLegend',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-fieldset-description',
+    source: 'packages/prototypes/base/src/fieldset/description.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseFieldsetDescription',
+    surface: 'compiled-interactive-ready',
+  },
+  ...[
+    ['brutalist-tabs-list', 'brutalist/src/tabs/list.proto.ts', 'BrutalistTabsList'],
+    ['brutalist-tabs-trigger', 'brutalist/src/tabs/trigger.proto.ts', 'BrutalistTabsTrigger'],
+    ['duostrap-tabs-list', 'duostrap/src/tabs/list.proto.ts', 'DuostrapTabsList'],
+    ['duostrap-tabs-trigger', 'duostrap/src/tabs/trigger.proto.ts', 'DuostrapTabsTrigger'],
+    ['shadcn-tabs-list', 'shadcn/src/tabs/list.proto.ts', 'ShadcnTabsList'],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: 'compiled-interactive-ready',
+  })),
+
+  // ── Staged: compiled & drift-guarded (0 B production bundle leak) (46) ─────
+  {
+    id: 'base-checkbox-indicator',
+    source: 'packages/prototypes/base/src/checkbox/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCheckboxIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-card-root',
+    source: 'packages/prototypes/shadcn/src/card/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCardRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
+  {
+    id: 'base-button',
+    source: 'packages/prototypes/base/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-button',
+    source: 'packages/prototypes/shadcn/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-button',
+    source: 'packages/prototypes/brutalist/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-button',
+    source: 'packages/prototypes/duostrap/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-button',
+    source: 'packages/prototypes/liquid-glass/src/button/button.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassButton',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-live-region-root',
+    source: 'packages/prototypes/base/src/live-region/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseLiveRegionRoot',
+    surface: 'previewer-wc',
+  },
+  {
+    id: 'shadcn-style-scope',
+    source: 'packages/prototypes/shadcn/src/style-scope/scope04.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnStyleScope',
+    surface: 'compiled-interactive-ready',
+  },
+
+  // Partial multi-part families staged until all sibling parts lower cleanly on WC:
+  {
+    id: 'base-switch-thumb',
+    source: 'packages/prototypes/base/src/switch/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseSwitchThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-switch-thumb',
+    source: 'packages/prototypes/duostrap/src/switch/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapSwitchThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-switch-thumb',
+    source: 'packages/prototypes/liquid-glass/src/switch/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassSwitchThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-collapsible-root',
+    source: 'packages/prototypes/base/src/collapsible/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCollapsibleRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-collapsible-trigger',
+    source: 'packages/prototypes/base/src/collapsible/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseCollapsibleTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-collapsible-root',
+    source: 'packages/prototypes/shadcn/src/collapsible/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCollapsibleRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-collapsible-trigger',
+    source: 'packages/prototypes/shadcn/src/collapsible/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCollapsibleTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-collapsible-root',
+    source: 'packages/prototypes/brutalist/src/collapsible/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCollapsibleRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-collapsible-trigger',
+    source: 'packages/prototypes/brutalist/src/collapsible/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCollapsibleTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-collapsible-root',
+    source: 'packages/prototypes/duostrap/src/collapsible/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCollapsibleRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-collapsible-trigger',
+    source: 'packages/prototypes/duostrap/src/collapsible/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCollapsibleTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-collapsible-root',
+    source: 'packages/prototypes/liquid-glass/src/collapsible/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassCollapsibleRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-collapsible-trigger',
+    source: 'packages/prototypes/liquid-glass/src/collapsible/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassCollapsibleTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-root',
+    source: 'packages/prototypes/base/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-list',
+    source: 'packages/prototypes/base/src/tabs/list.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsList',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-trigger',
+    source: 'packages/prototypes/base/src/tabs/trigger.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsTrigger',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-tabs-indicator',
+    source: 'packages/prototypes/base/src/tabs/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseTabsIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-tabs-root',
+    source: 'packages/prototypes/shadcn/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-tabs-indicator',
+    source: 'packages/prototypes/shadcn/src/tabs/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnTabsIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-tabs-root',
+    source: 'packages/prototypes/brutalist/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-tabs-root',
+    source: 'packages/prototypes/duostrap/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-tabs-indicator',
+    source: 'packages/prototypes/duostrap/src/tabs/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapTabsIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-tabs-root',
+    source: 'packages/prototypes/liquid-glass/src/tabs/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-tabs-indicator',
+    source: 'packages/prototypes/liquid-glass/src/tabs/indicator.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassTabsIndicator',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-root',
+    source: 'packages/prototypes/base/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-scrollbar',
+    source: 'packages/prototypes/base/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaScrollbar',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'base-scroll-area-thumb',
+    source: 'packages/prototypes/base/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseScrollAreaThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-scroll-area-root',
+    source: 'packages/prototypes/shadcn/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-scroll-area-thumb',
+    source: 'packages/prototypes/shadcn/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnScrollAreaThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-scroll-area-root',
+    source: 'packages/prototypes/brutalist/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-scroll-area-scrollbar',
+    source: 'packages/prototypes/brutalist/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistScrollAreaScrollbar',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-scroll-area-thumb',
+    source: 'packages/prototypes/brutalist/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistScrollAreaThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-scroll-area-root',
+    source: 'packages/prototypes/duostrap/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-scroll-area-scrollbar',
+    source: 'packages/prototypes/duostrap/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapScrollAreaScrollbar',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-scroll-area-thumb',
+    source: 'packages/prototypes/duostrap/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapScrollAreaThumb',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-scroll-area-root',
+    source: 'packages/prototypes/liquid-glass/src/scroll-area/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassScrollAreaRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-scroll-area-scrollbar',
+    source: 'packages/prototypes/liquid-glass/src/scroll-area/scrollbar.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassScrollAreaScrollbar',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'liquid-glass-scroll-area-thumb',
+    source: 'packages/prototypes/liquid-glass/src/scroll-area/thumb.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassScrollAreaThumb',
+    surface: 'compiled-interactive-ready',
   },
 ]);

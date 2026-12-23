@@ -1,6 +1,6 @@
 {
   "name": "@proto.ui/prototypes-base",
-  "version": "0.3.0",
+  "version": "0.4.0-alpha.0",
   "private": false,
   "type": "module",
   "sideEffects": false,
@@ -33,6 +33,24 @@
       "import": "./dist/collapsible/index.js",
       "default": "./dist/collapsible/index.js"
     },
+    "./collapsible/root/proto": {
+      "proto": "./src/collapsible/root.proto.ts",
+      "types": "./dist/collapsible/root.proto.d.ts",
+      "import": "./dist/collapsible/root.proto.js",
+      "default": "./dist/collapsible/root.proto.js"
+    },
+    "./collapsible/trigger/proto": {
+      "proto": "./src/collapsible/trigger.proto.ts",
+      "types": "./dist/collapsible/trigger.proto.d.ts",
+      "import": "./dist/collapsible/trigger.proto.js",
+      "default": "./dist/collapsible/trigger.proto.js"
+    },
+    "./collapsible/content/proto": {
+      "proto": "./src/collapsible/content.proto.ts",
+      "types": "./dist/collapsible/content.proto.d.ts",
+      "import": "./dist/collapsible/content.proto.js",
+      "default": "./dist/collapsible/content.proto.js"
+    },
     "./behaviors": {
       "proto": "./src/behaviors/index.ts",
       "types": "./dist/behaviors/index.d.ts",
@@ -56,6 +74,18 @@
       "types": "./dist/checkbox/index.d.ts",
       "import": "./dist/checkbox/index.js",
       "default": "./dist/checkbox/index.js"
+    },
+    "./checkbox/root/proto": {
+      "proto": "./src/checkbox/root.proto.ts",
+      "types": "./dist/checkbox/root.proto.d.ts",
+      "import": "./dist/checkbox/root.proto.js",
+      "default": "./dist/checkbox/root.proto.js"
+    },
+    "./checkbox/indicator/proto": {
+      "proto": "./src/checkbox/indicator.proto.ts",
+      "types": "./dist/checkbox/indicator.proto.d.ts",
+      "import": "./dist/checkbox/indicator.proto.js",
+      "default": "./dist/checkbox/indicator.proto.js"
     },
     "./dialog": {
       "proto": "./src/dialog/index.ts",
@@ -81,6 +111,12 @@
       "import": "./dist/image/index.js",
       "default": "./dist/image/index.js"
     },
+    "./image/proto": {
+      "proto": "./src/image/root.proto.ts",
+      "types": "./dist/image/root.proto.d.ts",
+      "import": "./dist/image/root.proto.js",
+      "default": "./dist/image/root.proto.js"
+    },
     "./tooltip": {
       "proto": "./src/tooltip/index.ts",
       "types": "./dist/tooltip/index.d.ts",
@@ -105,17 +141,65 @@
       "import": "./dist/native-file-input/index.js",
       "default": "./dist/native-file-input/index.js"
     },
+    "./native-file-input/proto": {
+      "proto": "./src/native-file-input/root.proto.ts",
+      "types": "./dist/native-file-input/root.proto.d.ts",
+      "import": "./dist/native-file-input/root.proto.js",
+      "default": "./dist/native-file-input/root.proto.js"
+    },
     "./switch": {
       "proto": "./src/switch/index.ts",
       "types": "./dist/switch/index.d.ts",
       "import": "./dist/switch/index.js",
       "default": "./dist/switch/index.js"
     },
+    "./switch/root/proto": {
+      "proto": "./src/switch/root.proto.ts",
+      "types": "./dist/switch/root.proto.d.ts",
+      "import": "./dist/switch/root.proto.js",
+      "default": "./dist/switch/root.proto.js"
+    },
+    "./switch/thumb/proto": {
+      "proto": "./src/switch/thumb.proto.ts",
+      "types": "./dist/switch/thumb.proto.d.ts",
+      "import": "./dist/switch/thumb.proto.js",
+      "default": "./dist/switch/thumb.proto.js"
+    },
     "./tabs": {
       "proto": "./src/tabs/index.ts",
       "types": "./dist/tabs/index.d.ts",
       "import": "./dist/tabs/index.js",
       "default": "./dist/tabs/index.js"
+    },
+    "./tabs/root/proto": {
+      "proto": "./src/tabs/root.proto.ts",
+      "types": "./dist/tabs/root.proto.d.ts",
+      "import": "./dist/tabs/root.proto.js",
+      "default": "./dist/tabs/root.proto.js"
+    },
+    "./tabs/list/proto": {
+      "proto": "./src/tabs/list.proto.ts",
+      "types": "./dist/tabs/list.proto.d.ts",
+      "import": "./dist/tabs/list.proto.js",
+      "default": "./dist/tabs/list.proto.js"
+    },
+    "./tabs/trigger/proto": {
+      "proto": "./src/tabs/trigger.proto.ts",
+      "types": "./dist/tabs/trigger.proto.d.ts",
+      "import": "./dist/tabs/trigger.proto.js",
+      "default": "./dist/tabs/trigger.proto.js"
+    },
+    "./tabs/content/proto": {
+      "proto": "./src/tabs/content.proto.ts",
+      "types": "./dist/tabs/content.proto.d.ts",
+      "import": "./dist/tabs/content.proto.js",
+      "default": "./dist/tabs/content.proto.js"
+    },
+    "./tabs/indicator/proto": {
+      "proto": "./src/tabs/indicator.proto.ts",
+      "types": "./dist/tabs/indicator.proto.d.ts",
+      "import": "./dist/tabs/indicator.proto.js",
+      "default": "./dist/tabs/indicator.proto.js"
     },
     "./radio-group": {
       "proto": "./src/radio-group/index.ts",
@@ -153,11 +237,35 @@
       "import": "./dist/separator/index.js",
       "default": "./dist/separator/index.js"
     },
+    "./separator/proto": {
+      "proto": "./src/separator/root.proto.ts",
+      "types": "./dist/separator/root.proto.d.ts",
+      "import": "./dist/separator/root.proto.js",
+      "default": "./dist/separator/root.proto.js"
+    },
     "./scroll-area": {
       "proto": "./src/scroll-area/index.ts",
       "types": "./dist/scroll-area/index.d.ts",
       "import": "./dist/scroll-area/index.js",
       "default": "./dist/scroll-area/index.js"
+    },
+    "./scroll-area/root/proto": {
+      "proto": "./src/scroll-area/root.proto.ts",
+      "types": "./dist/scroll-area/root.proto.d.ts",
+      "import": "./dist/scroll-area/root.proto.js",
+      "default": "./dist/scroll-area/root.proto.js"
+    },
+    "./scroll-area/scrollbar/proto": {
+      "proto": "./src/scroll-area/scrollbar.proto.ts",
+      "types": "./dist/scroll-area/scrollbar.proto.d.ts",
+      "import": "./dist/scroll-area/scrollbar.proto.js",
+      "default": "./dist/scroll-area/scrollbar.proto.js"
+    },
+    "./scroll-area/thumb/proto": {
+      "proto": "./src/scroll-area/thumb.proto.ts",
+      "types": "./dist/scroll-area/thumb.proto.d.ts",
+      "import": "./dist/scroll-area/thumb.proto.js",
+      "default": "./dist/scroll-area/thumb.proto.js"
     },
     "./input": {
       "proto": "./src/input/index.ts",
@@ -177,11 +285,29 @@
       "import": "./dist/live-region/index.js",
       "default": "./dist/live-region/index.js"
     },
+    "./live-region/proto": {
+      "proto": "./src/live-region/root.proto.ts",
+      "types": "./dist/live-region/root.proto.d.ts",
+      "import": "./dist/live-region/root.proto.js",
+      "default": "./dist/live-region/root.proto.js"
+    },
     "./async-region": {
       "proto": "./src/async-region/index.ts",
       "types": "./dist/async-region/index.d.ts",
       "import": "./dist/async-region/index.js",
       "default": "./dist/async-region/index.js"
+    },
+    "./async-region/proto": {
+      "proto": "./src/async-region/root.proto.ts",
+      "types": "./dist/async-region/root.proto.d.ts",
+      "import": "./dist/async-region/root.proto.js",
+      "default": "./dist/async-region/root.proto.js"
+    },
+    "./async-region/root/proto": {
+      "proto": "./src/async-region/root.proto.ts",
+      "types": "./dist/async-region/root.proto.d.ts",
+      "import": "./dist/async-region/root.proto.js",
+      "default": "./dist/async-region/root.proto.js"
     },
     "./table": {
       "proto": "./src/table/index.ts",
@@ -195,17 +321,35 @@
       "import": "./dist/text/index.js",
       "default": "./dist/text/index.js"
     },
+    "./text/proto": {
+      "proto": "./src/text/root.proto.ts",
+      "types": "./dist/text/root.proto.d.ts",
+      "import": "./dist/text/root.proto.js",
+      "default": "./dist/text/root.proto.js"
+    },
     "./surface": {
       "proto": "./src/surface/index.ts",
       "types": "./dist/surface/index.d.ts",
       "import": "./dist/surface/index.js",
       "default": "./dist/surface/index.js"
     },
+    "./surface/proto": {
+      "proto": "./src/surface/root.proto.ts",
+      "types": "./dist/surface/root.proto.d.ts",
+      "import": "./dist/surface/root.proto.js",
+      "default": "./dist/surface/root.proto.js"
+    },
     "./label": {
       "proto": "./src/label/index.ts",
       "types": "./dist/label/index.d.ts",
       "import": "./dist/label/index.js",
       "default": "./dist/label/index.js"
+    },
+    "./label/proto": {
+      "proto": "./src/label/root.proto.ts",
+      "types": "./dist/label/root.proto.d.ts",
+      "import": "./dist/label/root.proto.js",
+      "default": "./dist/label/root.proto.js"
     },
     "./accordion": {
       "proto": "./src/accordion/index.ts",
@@ -278,6 +422,24 @@
       "types": "./dist/fieldset/index.d.ts",
       "import": "./dist/fieldset/index.js",
       "default": "./dist/fieldset/index.js"
+    },
+    "./fieldset/root/proto": {
+      "proto": "./src/fieldset/root.proto.ts",
+      "types": "./dist/fieldset/root.proto.d.ts",
+      "import": "./dist/fieldset/root.proto.js",
+      "default": "./dist/fieldset/root.proto.js"
+    },
+    "./fieldset/legend/proto": {
+      "proto": "./src/fieldset/legend.proto.ts",
+      "types": "./dist/fieldset/legend.proto.d.ts",
+      "import": "./dist/fieldset/legend.proto.js",
+      "default": "./dist/fieldset/legend.proto.js"
+    },
+    "./fieldset/description/proto": {
+      "proto": "./src/fieldset/description.proto.ts",
+      "types": "./dist/fieldset/description.proto.d.ts",
+      "import": "./dist/fieldset/description.proto.js",
+      "default": "./dist/fieldset/description.proto.js"
     },
     "./form": {
       "proto": "./src/form/index.ts",
@@ -754,7 +916,6 @@
     "src/tabs/indicator.proto.ts",
     "src/tabs/list.proto.ts",
     "src/tabs/root.proto.ts",
-    "src/tabs/selection.ts",
     "src/tabs/shared.ts",
     "src/tabs/trigger.proto.ts",
     "src/tabs/types.ts",

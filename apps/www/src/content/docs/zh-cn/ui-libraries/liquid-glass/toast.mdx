@@ -6,6 +6,8 @@ description: '支持定时自动关闭、悬停/聚焦暂停与操作按钮的 L
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Toast 在浮动通知表面上应用单一 `liquid-glass` 材质层与内嵌高光边缘，内部操作控件采用同心胶囊造型且不叠加嵌套玻璃，并支持不透明回退、自动倒计时关闭、悬停或聚焦暂停以及 `F8` 快捷键聚焦。
 
@@ -34,16 +36,16 @@ import {
 
 ## 用法
 
-```tsx
-<LiquidGlassToastViewport a11yLabel="Notifications">
-  <LiquidGlassToastRoot defaultOpen={false} duration={5000}>
-    <LiquidGlassToastTitle>Event has been created</LiquidGlassToastTitle>
-    <LiquidGlassToastDescription>Sunday, December 03, 2023 at 9:00 AM</LiquidGlassToastDescription>
-    <LiquidGlassToastAction a11yLabel="Undo event creation">Undo</LiquidGlassToastAction>
-    <LiquidGlassToastClose>Dismiss</LiquidGlassToastClose>
-  </LiquidGlassToastRoot>
-</LiquidGlassToastViewport>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/toast')}
+  layout="browser"
+  initialHost="wc"
+  label="Toast 原型与目标代码映射"
+/>
 
 - **部件组成**：`Root`、`Viewport`、`Title`、`Description`、`Action`、`Close`。仅 `Root` 声明 `liquid-glass` 材质候选，内部胶囊按钮保持高对比实色表面以避免玻璃叠玻璃。
 - **材质回退**：通过 `material="opaque"` 可主动退出半透明材质，在降低透明度或高对比度场景下保持清晰的前景与容器区分。

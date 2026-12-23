@@ -1,17 +1,14 @@
-import type { FieldsetRootProps, FieldsetRootExposes } from '@proto.ui/prototypes-base/fieldset';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asFieldsetRoot } from '@proto.ui/prototypes-base/fieldset';
-
-export default definePrototype<FieldsetRootProps, FieldsetRootExposes>({
+export default definePrototype({
   name: 'duostrap-fieldset-root',
-  modules: asFieldsetRoot.modules,
   setup(def) {
     const inherited = asFieldsetRoot();
-    def.feedback.style.use(tw('block w-full min-w-0 m-0 p-0 border-0 text-foreground'));
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-not-allowed')),
+      when: () => true,
+      style: tw('block w-full min-w-0 m-0 p-0 border-0 text-foreground'),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
+    return (r) => r.slot();
   },
 });

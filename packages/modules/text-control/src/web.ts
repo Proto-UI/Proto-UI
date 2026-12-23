@@ -232,6 +232,9 @@ function applyPatch(
   if (typeof patch.rows === 'number' && Number.isFinite(patch.rows) && isWebTextArea(target)) {
     target.rows = Math.max(1, Math.trunc(patch.rows));
   }
+  if (typeof patch.cols === 'number' && Number.isFinite(patch.cols) && isWebTextArea(target)) {
+    target.cols = Math.max(1, Math.trunc(patch.cols));
+  }
   if (typeof patch.required === 'boolean') target.required = patch.required;
   if (typeof patch.name === 'string') target.name = patch.name;
   if (typeof patch.autoComplete === 'string') {
@@ -348,9 +351,37 @@ export interface WebTextInputs {
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
   readonly placeholder?: string;
+  readonly required?: boolean;
+  readonly autoComplete?: string;
+  readonly minLength?: number;
   readonly maxLength?: number;
   readonly name?: string;
+  readonly inputMode?: string;
+  readonly enterKeyHint?: string;
+  readonly rows?: number;
+  readonly cols?: number;
+  readonly wrap?: string;
 }
+
+const VALID_INPUT_MODES = new Set([
+  'none',
+  'text',
+  'decimal',
+  'numeric',
+  'tel',
+  'search',
+  'email',
+  'url',
+]);
+const VALID_ENTER_KEY_HINTS = new Set([
+  'enter',
+  'done',
+  'go',
+  'next',
+  'previous',
+  'search',
+  'send',
+]);
 
 const canonicalText = (el: WebTextControl, raw: string) =>
   canonicalizeTextControlValue(raw, isWebInput(el) ? 'single' : 'multiline');
@@ -364,6 +395,9 @@ const EVENT_MAP: Record<TextControlEvent['type'], WebTextEditType> = {
   selectionchange: 'selectionChange',
 };
 
+const toLengthBound = (value: number | undefined): number =>
+  value !== undefined && Number.isInteger(value) && value >= 0 && value <= 0x7fffffff ? value : -1;
+
 const toPatch = (el: WebTextControl, next: WebTextInputs): TextControlPatch => ({
   valueMode: next.value?.kind === 'present' ? 'controlled' : 'uncontrolled',
   value: next.value?.kind === 'present' ? canonicalText(el, next.value.value) : undefined,
@@ -371,14 +405,26 @@ const toPatch = (el: WebTextControl, next: WebTextInputs): TextControlPatch => (
   disabled: next.disabled ?? false,
   readOnly: next.readOnly ?? false,
   placeholder: next.placeholder ?? '',
+  required: next.required ?? false,
   name: next.name ?? '',
-  maxLength:
-    next.maxLength !== undefined &&
-    Number.isInteger(next.maxLength) &&
-    next.maxLength >= 0 &&
-    next.maxLength <= 0x7fffffff
-      ? next.maxLength
-      : -1,
+  autoComplete: next.autoComplete ?? '',
+  minLength: toLengthBound(next.minLength),
+  maxLength: toLengthBound(next.maxLength),
+  inputMode:
+    next.inputMode !== undefined && VALID_INPUT_MODES.has(next.inputMode)
+      ? (next.inputMode as TextControlPatch['inputMode'])
+      : undefined,
+  enterKeyHint:
+    next.enterKeyHint !== undefined && VALID_ENTER_KEY_HINTS.has(next.enterKeyHint)
+      ? (next.enterKeyHint as TextControlPatch['enterKeyHint'])
+      : undefined,
+  ...(isWebTextArea(el)
+    ? {
+        ...(next.rows !== undefined && Number.isFinite(next.rows) ? { rows: next.rows } : {}),
+        ...(next.cols !== undefined && Number.isFinite(next.cols) ? { cols: next.cols } : {}),
+        ...(next.wrap === 'soft' || next.wrap === 'hard' ? { wrap: next.wrap } : {}),
+      }
+    : {}),
 });
 
 export function createWebTextControl(
@@ -388,11 +434,16 @@ export function createWebTextControl(
   let lease: TextControlHostLease | undefined;
   let inputs: WebTextInputs | undefined;
   let syncActive: ((next: WebTextInputs) => void) | undefined;
+  let resetActive: ((value?: string) => boolean) | undefined;
   let detachActive: (() => void) | undefined;
   return Object.freeze({
     update(next: WebTextInputs) {
       inputs = next;
       syncActive?.(next);
+    },
+    resetValue(value?: string): boolean {
+      if (value !== undefined && typeof value !== 'string') return false;
+      return resetActive ? resetActive(value) : false;
     },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebTextFacts) => void) {
       if (signal.aborted) return;
@@ -400,12 +451,12 @@ export function createWebTextControl(
       const target = root as WebTextControl;
       let prev: WebTextInputs | undefined;
       let active = true;
-      const mountLease = (initialInputs?: WebTextInputs) => {
+      const mountLease = (initialPatch?: TextControlPatch) => {
         const mountedLease = createWebTextControlHost(() => target, {
           stopPropagation: containEvents,
           directSelectionOnly: true,
         }).attach({
-          patch: initialInputs ? toPatch(target, initialInputs) : { valueMode: 'uncontrolled' },
+          patch: initialPatch ?? { valueMode: 'uncontrolled' },
           onEvent(ev) {
             if (!active || signal.aborted) return;
             const type = EVENT_MAP[ev.type];
@@ -450,7 +501,7 @@ export function createWebTextControl(
         if (!active || signal.aborted) return;
         if (!lease) {
           prev = next;
-          mountLease(next);
+          mountLease(toPatch(target, next));
           return;
         }
         const patch = toPatch(target, next);
@@ -465,21 +516,38 @@ export function createWebTextControl(
         }
         lease.update(patch);
       };
+      const reset = (nextValue?: string): boolean => {
+        if (!active || signal.aborted || !lease) return false;
+        const current = inputs ?? {};
+        const controlled = current.value?.kind === 'present';
+        const basePatch = toPatch(target, current);
+        lease.dispose();
+        lease = undefined;
+        if (controlled) {
+          mountLease(basePatch);
+          return false;
+        }
+        const targetValue = canonicalText(target, nextValue ?? current.defaultValue ?? '');
+        mountLease({ ...basePatch, valueMode: 'uncontrolled', value: targetValue });
+        return true;
+      };
       const detach = () => {
         if (!active) return;
         active = false;
         signal.removeEventListener('abort', detach);
         if (syncActive === sync) syncActive = undefined;
+        if (resetActive === reset) resetActive = undefined;
         if (detachActive === detach) detachActive = undefined;
         lease?.dispose();
         lease = undefined;
       };
       syncActive = sync;
+      resetActive = reset;
       detachActive = detach;
       try {
         if (inputs) {
           prev = inputs;
-          mountLease(inputs);
+          mountLease(toPatch(target, inputs));
         }
       } catch (error) {
         detach();

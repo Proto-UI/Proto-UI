@@ -12,7 +12,7 @@ export interface LevelTaskOwnerProps {
     readonly ref?: Ref<LevelTaskOwnerHandle>;
 }
 export interface LevelTaskProps {
-    readonly appearance?: (projection: LevelTaskProjection) => CSSProperties;
+    readonly styleProjection?: (projection: LevelTaskProjection) => CSSProperties;
     readonly ref?: Ref<LevelTaskHandle>;
 }
 export type WaitTurnResult = string;
@@ -99,7 +99,7 @@ const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>((_props_2, ref_2) 
         start: start
     }), [$owner_2], createElement("button", {
         type: "button",
-        style: readCallback(_props_2.appearance, "LevelTask.appearance")?.(Object.freeze({
+        style: readCallback(_props_2.styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
             log: log
         })),
         onClick: () => {

@@ -5,14 +5,14 @@ import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
 import {
-  WEB_COMPONENTS_ADMITTED_CAPABILITIES,
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
-  supportsWebComponentsLocal,
   validateWebComponentsSurface,
+  webComponentsBlocker,
+  webComponentsDeclarations,
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
@@ -23,48 +23,47 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
   const unit = analyzeComponent(authored, 'web-components');
   const localButton = nativeButtonModule(unit, options.componentName);
   if (localButton) return localButton;
-  if (!supportsWebComponentsLocal(unit)) {
+  const blocker = webComponentsBlocker(unit);
+  if (blocker)
     reject(
       'host-lowering',
       authored.source,
-      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+      `The web-components target does not lower this component yet: ${blocker}.`,
+      [authored.id]
     );
-  }
   const publicName = options.componentName ?? authored.name;
   // The class is named before the host binds, so reserve the shell's globals first.
   const names = new NameAllocator();
   for (const name of WEB_COMPONENT_GLOBALS) names.take(name);
-  const native = lowerLocalModule(unit, webComponentsLocalBinding, {
+  return lowerLocalModule(unit, webComponentsLocalBinding, {
     publicName,
     localName: names.take(publicName),
     bindings: options.bindings,
+    shared: options.shared,
     trustedHostTypes: options.trustedHostTypes,
-    keyedChildren: true,
-    dynamicChildKeys: true,
-    localOnlyContextKeys: true,
-    elementActivate: true,
-    sharedControlledLocals: true,
-    anatomy: true,
-    slotRoot: true,
-    capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
-  if (!native) {
-    reject(
-      'host-lowering',
-      authored.source,
-      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
-    );
-  }
-  return native;
 }
 
-/** Emit a typed Custom Elements module directly from Structured HIR v6. */
+/** Emit a typed Custom Elements module directly from Structured HIR (IR_VERSION). */
 export function emitWebComponents(
   authored: ComponentIR,
   options: WebComponentsEmitOptions = {}
 ): string {
   return printFile(lowerWebComponentsFile(authored, options));
+}
+
+/** Emit the module that declares one Context key or anatomy family of `authored`. */
+export function emitWebComponentsDeclaration(authored: ComponentIR, declaration: string): string {
+  return printFile(
+    lowerSharedModule(
+      authored,
+      declaration,
+      webComponentsDeclarations,
+      '.ts',
+      WEB_COMPONENT_GLOBALS
+    )
+  );
 }
 
 /** Emit a Custom Elements module alongside its Source Map v3 and authored origin table. */

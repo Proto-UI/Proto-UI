@@ -3,19 +3,16 @@
 // happy-dom runtime behavior (subscription lifecycle, move preservation, focus
 // commands/eligibility, scroll geometry commits, anchor preservation, and teardown).
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-
-const require = createRequire(import.meta.url);
+import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 
 const traitsEntry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -99,19 +96,6 @@ export default definePrototype({
   },
 });
 `;
-
-function loadModule(sourceText) {
-  const { outputText } = ts.transpileModule(sourceText, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)(require, module, module.exports);
-  return module.exports;
-}
 
 function installDom(t) {
   const win = new Window({ url: 'http://localhost/' });
@@ -218,7 +202,7 @@ const flush = async () => {
 test('preferences, focus, and scroll lower natively on Web Components', async (t) => {
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
 
-  const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
+  const { webComponentsBlocker } = await import('../src/hosts/web-components.ts');
   const prefIr = produce(traitsEntry, traitsProject, preferenceSource, 'WcPreferenceProbe');
   const focusIr = produce(traitsEntry, traitsProject, focusCommandSource, 'WcFocusProbe');
   const scrollIr = produce(
@@ -234,8 +218,8 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
   const emitted = [];
   for (const ir of [prefIr, focusIr, scrollIr, anchoredIr]) {
     assert.equal(
-      supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')),
-      true,
+      webComponentsBlocker(analyzeComponent(ir, 'web-components')),
+      undefined,
       `${ir.name} should be admitted natively`
     );
     const code = emitWebComponents(ir);

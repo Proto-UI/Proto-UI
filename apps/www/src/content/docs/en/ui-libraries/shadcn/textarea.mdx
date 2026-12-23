@@ -7,6 +7,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Textarea wraps a native multiline text editor with controlled and uncontrolled value management, normalized IME events, accessibility attributes, and Shadcn border and focus-ring styling. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,13 +30,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 
 ## Usage
 
-```tsx
-import { ShadcnTextareaRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<ShadcnTextareaRoot placeholder="Type your message here." rows={4} />
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/textarea')}
+  layout="browser"
+  initialHost="wc"
+  label="Textarea prototype-to-target code mapping"
+/>
 
 - **Native editing semantics**: Textarea manages a single native `<textarea>` without child content, supporting standard attributes such as `rows`, `maxLength`, `minLength`, `wrap`, `placeholder`, `readOnly`, and `disabled`.
 - **Style presets (`styleProfile`)**: Supports `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`, and `new-york-v4` (`new-york` alias). When omitted or set to `inherit`, it resolves from the nearest [Style Scope](../style-scope/) or falls back to `new-york-v4`.

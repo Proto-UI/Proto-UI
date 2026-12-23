@@ -78,7 +78,7 @@ mod __pui_generated {
 
     pub struct Panel {
         props: PanelProps,
-        appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
         field_0: f64,
         scope: ContextScope,
         retired: bool,
@@ -99,7 +99,7 @@ mod __pui_generated {
                 ch.update(app, |o, c| o.__pui_retire(c));
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -125,7 +125,7 @@ mod __pui_generated {
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     scope: scope.clone(),
                     retired: false,
@@ -136,7 +136,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&PanelProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -145,7 +145,7 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -260,7 +260,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
@@ -290,7 +290,7 @@ mod __pui_generated {
 
     pub struct Inner {
         props: InnerProps,
-        appearance: Option<Box<dyn Fn(&InnerProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&InnerProjection, &mut Sty)>>,
         scope: ContextScope,
         retired: bool,
     }
@@ -306,7 +306,7 @@ mod __pui_generated {
                 return;
             }
             self.scope.withdraw(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
@@ -330,7 +330,7 @@ mod __pui_generated {
             app.new(|cx| {
                 let owner = Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     scope: scope.clone(),
                     retired: false,
                 };
@@ -338,7 +338,7 @@ mod __pui_generated {
             })
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&InnerProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
@@ -347,10 +347,10 @@ mod __pui_generated {
                 p::release_after_update(cx, style);
                 return;
             }
-            if self.appearance.is_none() {
+            if self.style_projection.is_none() {
                 Self::__pui_observe_release(cx);
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -432,7 +432,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_1 = Str::from("inner");
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(("Inner/1", cx.entity_id()).into(), text_1));

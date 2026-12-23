@@ -6,6 +6,8 @@ description: '提供二维行列拓扑、合并单元格与多表头无障碍关
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 用于表达静态二维数据表结构的无样式表格组件，自动计算行列坐标、跨行跨列（`rowSpan` / `columnSpan`）以及单元格与多级表头的无障碍关联。
 
@@ -24,6 +26,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 已在 `0.3.0` 及后续版本中提供（CLI 目标为 `base-table`，包导出子路径为 `@proto.ui/prototypes-base/table`）。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/table')}
+  layout="browser"
+  initialHost="wc"
+  label="Table 原型与目标代码映射"
+/>
 
 ### 组件结构
 

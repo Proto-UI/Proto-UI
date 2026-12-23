@@ -47,7 +47,10 @@ export interface DataUsage {
 }
 
 /** `Data{i}` and its equality helper names for every data type of the unit, allocated in type order. */
-export function allocDataUsage(ir: ComponentIR, names: NameAllocator): Map<DataRef, DataUsage> {
+export function allocDataUsage(
+  ir: Pick<ComponentIR, 'types'>,
+  names: NameAllocator
+): Map<DataRef, DataUsage> {
   return new Map(
     ir.types.map((_, index) => {
       const alias = names.take(`Data${index}`);

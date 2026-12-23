@@ -74,7 +74,7 @@ mod __pui_generated {
 
     pub struct SelectionControl {
         props: SelectionControlProps,
-        appearance: Option<Box<dyn Fn(&SelectionControlProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&SelectionControlProjection, &mut Sty)>>,
         field_0: String,
         field_1: f64,
         field_2: String,
@@ -125,7 +125,7 @@ mod __pui_generated {
             let field_2 = String::from(props.prefix.as_str());
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 field_1,
                 field_2,
@@ -133,11 +133,11 @@ mod __pui_generated {
             }
         }
 
-        pub fn with_appearance(
+        pub fn with_style_projection(
             mut self,
             s: impl Fn(&SelectionControlProjection, &mut Sty) + 'static,
         ) -> Self {
-            self.appearance = Some(Box::new(s));
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -292,7 +292,7 @@ mod __pui_generated {
                 .id(("SelectionControl", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             let disabled = self.props.disabled;

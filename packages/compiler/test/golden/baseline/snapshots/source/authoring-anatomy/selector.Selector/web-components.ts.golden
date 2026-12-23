@@ -91,7 +91,7 @@ type GroupView = {
 class Group extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["wrap", "appearance"]);
+        upgradeProperties(this, ["wrap", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_wrap: boolean | undefined;
@@ -102,17 +102,17 @@ class Group extends HTMLElement {
         this.#in_wrap = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         wrap: boolean | undefined;
-        appearance: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "wrap"))
             this.wrap = $nextProps["wrap"] as boolean | undefined;
@@ -120,10 +120,10 @@ class Group extends HTMLElement {
             this.#in_wrap = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -277,7 +277,7 @@ class Group extends HTMLElement {
         const $render_2 = () => {
             const $renderInputs_2 = $owner_2.read();
             _root_2.removeAttribute("style");
-            Object.assign(_root_2.style, readCallback(this.#in_appearance, "Group.appearance")?.(Object.freeze({
+            Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Group.styleProjection")?.(Object.freeze({
                 active: active,
                 orderChanges: orderChanges
             })));
@@ -414,7 +414,7 @@ type ChoiceView = {
 class Choice extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["label", "disabled", "appearance"]);
+        upgradeProperties(this, ["label", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_label: string | undefined;
@@ -429,18 +429,18 @@ class Choice extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_appearance: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps_2($nextProps_2: Partial<{
         label: string | undefined;
         disabled: boolean | undefined;
-        appearance: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_2, "label"))
             this.label = $nextProps_2["label"] as string | undefined;
@@ -456,10 +456,10 @@ class Choice extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps_2, "appearance"))
-            this.appearance = $nextProps_2["appearance"] as ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps_2, "styleProjection"))
+            this.styleProjection = $nextProps_2["styleProjection"] as ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -607,7 +607,7 @@ class Choice extends HTMLElement {
         const $render_3 = () => {
             const $renderInputs_3 = $owner_3.read();
             _root_3.removeAttribute("style");
-            Object.assign(_root_3.style, readCallback(this.#in_appearance, "Choice.appearance")?.(Object.freeze({
+            Object.assign(_root_3.style, readCallback(this.#in_styleProjection, "Choice.styleProjection")?.(Object.freeze({
                 marks: marks,
                 index: index,
                 label: $renderInputs_3.label,

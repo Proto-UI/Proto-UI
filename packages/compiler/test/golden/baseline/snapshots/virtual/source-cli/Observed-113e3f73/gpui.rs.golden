@@ -116,7 +116,7 @@ mod __pui_generated {
 
     pub struct Observed {
         props: ObservedProps,
-        appearance: Option<Box<dyn Fn(&ObservedProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&ObservedProjection, &mut Sty)>>,
         field_0: bool,
         publication: p::PublicationQueue<ObservedCommand>,
         scope: ContextScope,
@@ -176,7 +176,7 @@ mod __pui_generated {
                 });
                 Self {
                     props,
-                    appearance: None,
+                    style_projection: None,
                     field_0,
                     publication: p::PublicationQueue::new(),
                     scope: scope.clone(),
@@ -185,15 +185,15 @@ mod __pui_generated {
             }))
         }
 
-        pub fn set_appearance(
+        pub fn set_style_projection(
             &mut self,
             style: impl Fn(&ObservedProjection, &mut Sty) + 'static,
             cx: &mut Cx<Self>,
         ) {
-            if self.appearance.is_none() {
+            if self.style_projection.is_none() {
                 Self::__pui_observe_release(cx);
             }
-            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
             cx.notify();
         }
 
@@ -219,7 +219,7 @@ mod __pui_generated {
 
         fn __pui_release(&mut self, app: &mut g::App) {
             self.publication.retire(app);
-            p::replace_opt(app, &mut self.appearance, None);
+            p::replace_opt(app, &mut self.style_projection, None);
         }
 
         fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
@@ -333,7 +333,7 @@ mod __pui_generated {
                 .id(("Observed", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);

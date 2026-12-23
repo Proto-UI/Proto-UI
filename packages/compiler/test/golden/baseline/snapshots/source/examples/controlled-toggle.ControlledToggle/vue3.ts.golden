@@ -39,7 +39,7 @@ const ControlledToggle = defineComponent({
             type: null as unknown as PropType<boolean>,
             default: false
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: ControlledToggleProjection) => CSSProperties>,
             default: undefined
         }
@@ -57,7 +57,7 @@ const ControlledToggle = defineComponent({
             active: publishedProps.value!.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value!.active, "ControlledToggle.active")),
             defaultActive: publishedProps.value!.defaultActive as unknown === undefined ? false : readBool(publishedProps.value!.defaultActive, "ControlledToggle.defaultActive"),
             disabled: publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "ControlledToggle.disabled"),
-            appearance: readCallback(publishedProps.value!.appearance, "ControlledToggle.appearance")
+            styleProjection: readCallback(publishedProps.value!.styleProjection, "ControlledToggle.styleProjection")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "ControlledToggle.active");
@@ -110,7 +110,7 @@ const ControlledToggle = defineComponent({
             return h("button", {
                 type: "button",
                 class: "authoring-toggle",
-                style: $renderInputs.appearance?.(Object.freeze({
+                style: $renderInputs.styleProjection?.(Object.freeze({
                     active: active($renderInputs.active, localActive.value),
                     disabled: $renderInputs.disabled
                 })),

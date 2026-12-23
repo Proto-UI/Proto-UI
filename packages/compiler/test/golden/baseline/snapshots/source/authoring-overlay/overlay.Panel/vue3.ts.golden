@@ -215,7 +215,7 @@ const Panel = defineComponent({
                     style: {
                         display: "contents"
                     }
-                }, $portalOwner.value ? (Object.is(Object.is(Object.is(undefined, context_open()), true), $renderInputs.destination), [(() => {
+                }, $portalOwner.value ? [(() => {
                         const $portalTarget = $overlay.target($portalOwner.value);
                         if (!$portalTarget.parentNode)
                             $portalOwner.value.append($portalTarget);
@@ -225,7 +225,7 @@ const Panel = defineComponent({
                                 ref: $bindView,
                                 class: "layer"
                             }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
-                    })()]) : []);
+                    })()] : []);
             })();
         };
     }

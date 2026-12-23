@@ -1,15 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { brutalistCardHorizontalPadding, setupBrutalistCardPartVisual } from './visual';
-import type { BrutalistCardContentExposes, BrutalistCardContentProps } from './types';
 
 // P-BRUTALIST-CARD-CONTENT-VISUAL: child content and composed controls retain their own semantics.
-export const BrutalistCardContent = definePrototype<
-  BrutalistCardContentProps,
-  BrutalistCardContentExposes
->({
+export const BrutalistCardContent = definePrototype({
   name: 'brutalist-card-content',
   setup(def) {
     brutalistCardHorizontalPadding(def, setupBrutalistCardPartVisual(def));
-    return (renderer) => [renderer.r.slot()];
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
+
+export default BrutalistCardContent;

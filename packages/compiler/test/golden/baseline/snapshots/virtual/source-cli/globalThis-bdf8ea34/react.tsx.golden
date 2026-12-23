@@ -8,7 +8,7 @@ export interface globalThisProps {
     readonly defaultActive?: boolean;
     readonly disabled?: boolean;
     readonly onActiveChange?: (value: Data1) => void;
-    readonly appearance?: (projection: globalThisProjection) => CSSProperties;
+    readonly styleProjection?: (projection: globalThisProjection) => CSSProperties;
     readonly ref?: Ref<globalThisHandle>;
 }
 type Data0 = {
@@ -40,7 +40,7 @@ const globalThis = forwardRef<globalThisHandle, globalThisProps>((props, ref) =>
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "globalThis.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "globalThis.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "globalThis.onActiveChange"),
-        appearance: readCallback(props.appearance, "globalThis.appearance")
+        styleProjection: readCallback(props.styleProjection, "globalThis.styleProjection")
     }), ($before, $after) => {
         if ($before.active.kind !== $after.active.kind)
             throw new HostValueError("the same input presence for this instance", "globalThis.active");
@@ -82,7 +82,7 @@ const globalThis = forwardRef<globalThisHandle, globalThisProps>((props, ref) =>
     }), [$owner], createElement("button", {
         type: "button",
         className: "authoring-toggle",
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             active: active($published.active, localActive),
             disabled: $published.disabled
         })),

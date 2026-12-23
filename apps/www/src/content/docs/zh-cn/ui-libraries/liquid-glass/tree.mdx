@@ -6,6 +6,8 @@ description: '遵循同心圆角与中性内容层原则、支持单选、展开
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Tree 管理显式声明的层级节点树，提供单选、分支展开折叠以及完整的键盘与 RTL 导航。遵循 Apple Liquid Glass 人机界面指南，树形内容层保持中性可读表面而不叠加玻璃材质（避免在列表行内发生玻璃叠玻璃），同时采用同心圆角（外层 `rounded-2xl` 配合 `p-2` 与内层 `rounded-lg`）与高对比度禁用态。
 
@@ -27,23 +29,16 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ## 用法
 
-```tsx
-<LiquidGlassTreeRoot defaultValue="button" defaultExpandedKeys={['src', 'components']}>
-  <div className="flex items-center gap-1.5">
-    <LiquidGlassTreeToggle nodeKey="src" size="icon">
-      ▾
-    </LiquidGlassTreeToggle>
-    <LiquidGlassTreeItem nodeKey="src" textValue="src" className="flex-1">
-      src/
-    </LiquidGlassTreeItem>
-  </div>
-  <LiquidGlassTreeGroup nodeKey="src">
-    <LiquidGlassTreeItem nodeKey="button" parentKey="src" textValue="button.tsx">
-      button.tsx
-    </LiquidGlassTreeItem>
-  </LiquidGlassTreeGroup>
-</LiquidGlassTreeRoot>
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/tree')}
+  layout="browser"
+  initialHost="wc"
+  label="Tree 原型与目标代码映射"
+/>
 
 ### 层次原则与交互语义
 

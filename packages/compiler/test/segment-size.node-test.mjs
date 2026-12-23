@@ -19,14 +19,16 @@ const targets = {
 
 // Measured at 614422cd6 with the same inputs and esbuild config below (bundling support, externalizing host frameworks).
 // Badge and Toggle on Vue 2 are re-measured with #2705's atomic multi-prop Vue 2 input frame
-// (checked minified 2045 -> 2243 B and 3906 -> 4154 B across #2705), and on Web Components with
+// (checked minified 2045 -> 2243 B and 3906 -> 4154 B across #2705), on Web Components with
 // #2901's generated setProps withdrawal path (checked minified 3004 -> 3096 B and 5160 -> 5174 B
-// across #2901); every other entry is still the 614422cd6 measurement.
+// across #2901), and for Wave 0D's synthesized host callback rename (`appearance` -> `styleProjection`:
+// Badge/web-components 3096 -> 3131 B, Toggle/vue2 4154 -> 4189 B, Toggle/web-components 5174 -> 5219 B);
+// every other entry is still the 614422cd6 measurement.
 const before = {
-  Badge: { react: 3663, vue3: 2112, vue2: 2243, 'web-components': 3096 },
+  Badge: { react: 3663, vue3: 2112, vue2: 2243, 'web-components': 3131 },
   LatchedVersion: { react: 3910, vue3: 2307, vue2: 2369, 'web-components': 3208 },
   LocalCounter: { react: 3753, vue3: 2162, vue2: 2291, 'web-components': 3033 },
-  Toggle: { react: 5806, vue3: 4011, vue2: 4154, 'web-components': 5174 },
+  Toggle: { react: 5806, vue3: 4011, vue2: 4189, 'web-components': 5219 },
 };
 
 async function bytes(contents) {

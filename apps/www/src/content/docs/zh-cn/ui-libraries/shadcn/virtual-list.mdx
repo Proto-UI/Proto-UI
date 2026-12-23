@@ -6,6 +6,8 @@ description: '仅渲染可见区间的可变高度高性能虚拟列表组件。
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Virtual List 将完整的逻辑条目序列与物理 DOM 节点分离，仅在可见视口及预渲染缓冲区间内创建列表项，适用于超长列表和可变高度内容。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -25,47 +27,12 @@ Virtual List 将完整的逻辑条目序列与物理 DOM 节点分离，仅在�
 
 Virtual List 由 `Root`、`Viewport` 与 `Content` 三个部件组成：`Root` 负责维护有序逻辑键集合（`itemKeys`）与风格上下文，`Viewport` 承担滚动与键盘聚焦，`Content` 作为列表容器接收按需挂载的行节点。
 
-```ts
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  virtualListRoot,
-  virtualListViewport,
-  virtualListContent,
-} from '@proto.ui/prototypes-shadcn/virtual-list';
-import { attachWebVirtualList } from '@proto.ui/prototypes-base/virtual-list/web';
-
-AdaptToWebComponent(virtualListRoot);
-AdaptToWebComponent(virtualListViewport);
-AdaptToWebComponent(virtualListContent);
-
-const list = document.querySelector('shadcn-virtual-list-root')!;
-const viewport = document.querySelector('shadcn-virtual-list-viewport')!;
-const content = document.querySelector('shadcn-virtual-list-content')!;
-
-setElementProps(list, {
-  styleProfile: 'rhea',
-  itemKeys: Array.from({ length: 1000 }, (_, i) => `event-${i + 1}`),
-  overscanItems: 3,
-  maxMaterializedItems: 60,
-});
-
-const host = attachWebVirtualList({
-  viewport,
-  content,
-  collection: list.getExposes().getCollection(),
-  estimateSize: 64,
-  renderItem(key) {
-    const row = document.createElement('div');
-    row.className = 'border-b border-border/60 px-4 py-3 text-sm';
-    row.textContent = key;
-    return row;
-  },
-});
-
-// 滚动定位到指定条目，卸载时清理监听与节点
-host.ensureVisible('event-250', 'center');
-// host.dispose();
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/virtual-list')}
+  layout="browser"
+  initialHost="wc"
+  label="Virtual List 原型与目标代码映射"
+/>
 
 ### 结构与无障碍
 

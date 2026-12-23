@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -28,35 +30,16 @@ Liquid Glass Image 位于内容层，刻意保持光学中性（不对照片或�
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { liquidGlassImageRoot } from '@proto.ui/prototypes-liquid-glass/image';
-import { liquidGlassButton } from '@proto.ui/prototypes-liquid-glass/button';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const adapt = createReactAdapter(React);
-const GlassImage = adapt(liquidGlassImageRoot);
-const GlassButton = adapt(liquidGlassButton);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function MediaCard() {
-  return (
-    <div className="relative overflow-hidden rounded-2xl p-2">
-      <GlassImage
-        source="/images/base-image/landscape.svg"
-        a11yMode="informative"
-        alternativeText="晴朗山谷中的山脊风景"
-        fit="cover"
-        radius="xl"
-        surfaceStyle={{ width: '100%', height: '240px' }}
-      />
-      <div className="absolute right-4 bottom-4 flex gap-2">
-        <GlassButton variant="regular">切换</GlassButton>
-        <GlassButton variant="prominent">精选</GlassButton>
-      </div>
-    </div>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image 原型与目标代码映射"
+/>
 
 ### 材质层次与无障碍
 

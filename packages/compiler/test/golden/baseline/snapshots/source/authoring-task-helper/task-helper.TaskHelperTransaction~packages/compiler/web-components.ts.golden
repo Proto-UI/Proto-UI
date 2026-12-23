@@ -24,24 +24,24 @@ type TaskHelperTransactionView = {
 class TaskHelperTransaction extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -118,7 +118,7 @@ class TaskHelperTransaction extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "TaskHelperTransaction.styleProjection")?.(Object.freeze({
                 message: message,
                 observed: observed
             })));

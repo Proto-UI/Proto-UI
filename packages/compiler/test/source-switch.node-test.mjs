@@ -15,6 +15,7 @@ import {
   noDefaultSwitch,
   switchSource,
 } from './fixtures/switch-programs.mjs';
+import { loadGenerated as load } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
 const entry = fileURLToPath(new URL('./fixtures/switch-probe.proto.ts', import.meta.url));
@@ -49,14 +50,6 @@ function reference(body, selected, argument) {
     argument
   );
   return { value: returned, log: value };
-}
-function load(source) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', output)(require, module, module.exports);
-  return module.exports;
 }
 function installWindow(t) {
   const window = new Window({ url: 'http://localhost/' });

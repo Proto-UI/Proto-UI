@@ -1,6 +1,6 @@
 {
   "name": "@proto.ui/prototypes-shadcn",
-  "version": "0.3.0",
+  "version": "0.4.0-alpha.0",
   "private": false,
   "type": "module",
   "sideEffects": false,
@@ -470,6 +470,7 @@
     "src/style-scope/ids.ts",
     "src/style-scope/index.ts",
     "src/style-scope/root.proto.ts",
+    "src/style-scope/scope04.proto.ts",
     "src/style-scope/selection.ts",
     "src/switch/hit-lease.ts",
     "src/switch/index.ts",
@@ -486,6 +487,7 @@
     "src/tabs/root.proto.ts",
     "src/tabs/trigger.proto.ts",
     "src/tabs/types.ts",
+    "src/tabs/visual-authoring.ts",
     "src/tabs/visual.ts",
     "src/textarea/index.ts",
     "src/textarea/root.proto.ts",

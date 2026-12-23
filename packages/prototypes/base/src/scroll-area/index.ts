@@ -1,4 +1,55 @@
-import scrollAreaRoot from './root.proto';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import scrollAreaRootProto, {
+  asScrollAreaRoot as asScrollAreaRootProto,
+  type ScrollAreaRootHookResult,
+} from './root.proto';
+import scrollAreaScrollbarProto, {
+  asScrollAreaScrollbar as asScrollAreaScrollbarProto,
+  type ScrollAreaOrientation,
+  type ScrollAreaScrollbarHookResult,
+} from './scrollbar.proto';
+import scrollAreaThumbProto, {
+  asScrollAreaThumb as asScrollAreaThumbProto,
+  type ScrollAreaThumbHookResult,
+} from './thumb.proto';
+import type {
+  ScrollAreaRootAsHookContract,
+  ScrollAreaRootExposes,
+  ScrollAreaRootProps,
+  ScrollAreaScrollbarAsHookContract,
+  ScrollAreaScrollbarExposes,
+  ScrollAreaScrollbarProps,
+  ScrollAreaThumbAsHookContract,
+  ScrollAreaThumbExposes,
+  ScrollAreaThumbProps,
+} from './types';
+
+const scrollAreaRoot: Prototype<ScrollAreaRootProps, ScrollAreaRootExposes> =
+  scrollAreaRootProto as Prototype<ScrollAreaRootProps, ScrollAreaRootExposes>;
+
+const scrollAreaScrollbar: Prototype<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes> =
+  scrollAreaScrollbarProto as Prototype<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes>;
+
+const scrollAreaThumb: Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes> =
+  scrollAreaThumbProto as Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes>;
+
+const asScrollAreaRoot = asScrollAreaRootProto as unknown as AsHookCaller<
+  ScrollAreaRootProps,
+  ScrollAreaRootExposes,
+  ScrollAreaRootAsHookContract
+>;
+
+const asScrollAreaScrollbar = asScrollAreaScrollbarProto as unknown as AsHookCaller<
+  ScrollAreaScrollbarProps,
+  ScrollAreaScrollbarExposes,
+  ScrollAreaScrollbarAsHookContract
+>;
+
+const asScrollAreaThumb = asScrollAreaThumbProto as unknown as AsHookCaller<
+  ScrollAreaThumbProps,
+  ScrollAreaThumbExposes,
+  ScrollAreaThumbAsHookContract
+>;
 
 export type {
   ScrollAreaRootAsHookContract,
@@ -19,10 +70,17 @@ export type {
   ScrollAreaViewportStateHandles,
 } from './types';
 
+export type {
+  ScrollAreaOrientation,
+  ScrollAreaRootHookResult,
+  ScrollAreaScrollbarHookResult,
+  ScrollAreaThumbHookResult,
+};
+
 export { SCROLL_AREA_FAMILY } from './shared';
-export { asScrollAreaRoot, default as scrollAreaRoot } from './root.proto';
+export { asScrollAreaRoot, scrollAreaRoot };
 export { asScrollAreaViewport, default as scrollAreaViewport } from './viewport.proto';
-export { asScrollAreaScrollbar, default as scrollAreaScrollbar } from './scrollbar.proto';
-export { asScrollAreaThumb, default as scrollAreaThumb } from './thumb.proto';
+export { asScrollAreaScrollbar, scrollAreaScrollbar };
+export { asScrollAreaThumb, scrollAreaThumb };
 
 export default scrollAreaRoot;

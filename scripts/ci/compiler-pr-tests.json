@@ -51,7 +51,7 @@
     {
       "file": "packages/compiler/test/slot-root-regression.node-test.mjs",
       "required": true,
-      "reason": "Fixed PR core test: slotRoot requires explicit opt-in and must not be inferred from keyedChildren."
+      "reason": "Fixed PR core test: only a target whose slot root can own a view admits a projection there."
     },
     {
       "file": "packages/compiler/test/vue-overlay-native.node-test.mjs",
@@ -131,17 +131,27 @@
     {
       "file": "packages/compiler/test/lucide-authoring-parity.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, GPUI/Flutter fail-closed checks, and live Adapter vs compiled React/WC parity."
+      "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, and live Adapter vs compiled React/WC parity."
     },
     {
-      "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
+      "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, GPUI fail-closed diagnostics, and unit void-event negative guard."
+      "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
     },
     {
-      "file": "packages/compiler/test/base-slice3-04.node-test.mjs",
+      "file": "packages/compiler/test/adapter-as-hook-bridge.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-1 Slice 3: per-file single-program verification (source analysis, producer, 4-Web lowering, GPUI fail-closed), live 4-Web-target execution, bare-slot passive DOM preservation, Adapter parity, and 0.3 bridged asHook interoperability for Base AsyncRegion, Surface, and Text."
+      "reason": "Adapter behavior that compiled parts rely on, and asHooks inside 0.3 prototypes."
+    },
+    {
+      "file": "packages/compiler/test/authoring-web-live.node-test.mjs",
+      "required": true,
+      "reason": "Focus retention, focus and blur commands run on the Web targets and native targets reject them."
+    },
+    {
+      "file": "packages/compiler/test/official-parts-live.node-test.mjs",
+      "required": true,
+      "reason": "Every official part with its own behavior runs on the Web targets and matches the React Adapter."
     },
     {
       "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
@@ -149,14 +159,14 @@
       "reason": "Fixed PR core guard for #2519 Stage 5 (C47-C51): deterministic seeded AST program generation, multi-target differential execution (independent model, Reference, React Adapter, React, Vue 3, Vue 2, Web Components, GPUI/Flutter audit), metamorphic transforms, multi-axis counterexample minimization, and AST generated-code mutation testing."
     },
     {
-      "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
+      "file": "packages/compiler/test/style-projection-appearance-unreserved.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-3 Shadcn Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution with preference.colorScheme and style profiles, GPUI fail-closed check, and Adapter vs Compiled parity for Shadcn Button and Toggle."
+      "reason": "Focused PR guard for Wave 0D: verifies authored appearance prop with expose.state projections lowers, strict-typechecks, and executes live alongside styleProjection across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter, and that styleProjection is reserved only when projections exist."
     },
     {
-      "file": "packages/compiler/test/styled-families-slice1-04.node-test.mjs",
+      "file": "packages/compiler/test/wave0c2-form-controls-04.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-4/5/6 Styled Families Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution (including V2 material candidates and preferences for LiquidGlassButton), GPUI/Flutter fail-closed checks, and Adapter vs Compiled parity for Brutalist Button/Toggle, Duostrap Button/Toggle, and LiquidGlass Button."
+      "reason": "Focused PR guard for Wave 0C-2: def.native.textControl full options + resetValue + static module propagation + accessible/control-label on native-control, accessible.relation labelledBy/describedBy whitespace splitting + Flutter fail-closed, press.commit key/modifier facts, string-list default/optional/empty:fallback, and Base CheckboxIndicator 4-Web lowering & React Adapter composition parity."
     },
     {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
@@ -192,6 +202,21 @@
       "file": "packages/compiler/test/analysis-cache.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for F01 analysis cache admission: cache reuse and target scoping, stale-cache invalidation, array/non-JSON key collisions, prototype-visible fields, and BigInt/cyclic located diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/diagnostic-catalog.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for compiler diagnostic catalog ownership: public code byte preservation, lint rule metadata binding, producer/frontend/CLI catalog membership, and checked-IR passthrough separation."
+    },
+    {
+      "file": "packages/compiler/test/ir-version-contract.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for the shared Structured HIR IR_VERSION contract across ComponentIR, producer construction, and fail-closed validator/target version admission."
+    },
+    {
+      "file": "packages/compiler/test/target-dispatch.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and GPUI ENOENT generator-missing descriptor classification through compileUnit."
     }
   ],
   "prGates": [
@@ -383,6 +408,18 @@
     {
       "file": "packages/compiler/test/focus-capability-realm.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/axis-travel-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/focus-entry-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/fresh-process-order-independence.node-test.mjs",
@@ -673,6 +710,10 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
+      "file": "packages/compiler/test/shared-declarations-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/static-child-props-react.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -943,6 +984,10 @@
     {
       "file": "packages/compiler/test/view-epoch-owner-model.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/view-input-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/vue-context-teardown.node-test.mjs",

@@ -4,6 +4,8 @@ import { initHomepageRuntime } from './homepage-runtime-client';
 import type { MaterializedProjectionCandidate } from '../PrototypePreviewer/projection-materializer';
 
 type TypographyCandidate = MaterializedProjectionCandidate;
+
+const surfaceTokens = (el: Element): string => el.getAttribute('data-pui-style') ?? el.className;
 const preparation = vi.hoisted(() => ({
   next: null as null | ((candidate: TypographyCandidate) => Promise<TypographyCandidate>),
   count: 0,
@@ -136,9 +138,9 @@ describe('homepage observes authored language changes without a page commit', ()
       const baseline = preparation.count;
       const target = document.querySelector<HTMLElement>(ancestor)!;
       target.lang = 'zh-CN';
-      await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('leading-tight');
-      expect(surface().getAttribute('data-pui-style')).toContain('font-semibold');
-      expect(surface().getAttribute('data-pui-style')).toContain('tracking-tight');
+      await expect.poll(() => surfaceTokens(surface())).toContain('leading-tight');
+      expect(surfaceTokens(surface())).toContain('font-semibold');
+      expect(surfaceTokens(surface())).toContain('tracking-tight');
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(preparation.count).toBe(baseline + 1);
       expect(h1.querySelector('[data-site-typography-slot]')!.firstChild).toBe(source);
@@ -150,8 +152,8 @@ describe('homepage observes authored language changes without a page commit', ()
       expect(document.activeElement).toBe(before.input);
       expect(before.summary.checked).toBe(true);
       target.lang = 'en';
-      await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('leading-[1.1]');
-      expect(surface().getAttribute('data-pui-style')).toContain('font-semibold');
+      await expect.poll(() => surfaceTokens(surface())).toContain('leading-[1.1]');
+      expect(surfaceTokens(surface())).toContain('font-semibold');
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(preparation.count).toBe(baseline + 2);
       expect(h1.querySelector('[data-site-typography-slot]')!.firstChild).toBe(source);
@@ -171,9 +173,9 @@ describe('homepage observes authored language changes without a page commit', ()
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(preparation.count).toBe(baseline);
     expect(surface()).toBe(originalSurface);
-    expect(surface().getAttribute('data-pui-style')).toContain('leading-[1.1]');
+    expect(surfaceTokens(surface())).toContain('leading-[1.1]');
     h1.removeAttribute('lang');
-    await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('leading-tight');
+    await expect.poll(() => surfaceTokens(surface())).toContain('leading-tight');
     expect(preparation.count).toBe(baseline + 1);
     expect(handle!.getSnapshot()).toEqual(before.snapshot);
     expect(note()).toBe(before.input);
@@ -209,11 +211,11 @@ describe('homepage observes authored language changes without a page commit', ()
     await expect.poll(() => pending.dispose).toHaveBeenCalledOnce();
     expect(pending.activate).not.toHaveBeenCalled();
     expect(surface()).toBe(originalSurface);
-    expect(surface().getAttribute('data-pui-style')).toContain('leading-[1.1]');
+    expect(surfaceTokens(surface())).toContain('leading-[1.1]');
     expect(handle!.getSnapshot()).toEqual(before.snapshot);
     expect(note()).toBe(before.input);
     document.documentElement.lang = 'zh-TW';
-    await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('leading-tight');
+    await expect.poll(() => surfaceTokens(surface())).toContain('leading-tight');
     expect(handle!.getSnapshot()).toEqual(before.snapshot);
     expect(note()).toBe(before.input);
   });

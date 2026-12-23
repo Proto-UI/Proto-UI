@@ -13,7 +13,7 @@ export interface CompositeProbeProps {
     readonly optB?: string;
     readonly ok?: boolean;
     readonly onChanged?: (value: Data12) => void;
-    readonly appearance?: (projection: CompositeProbeProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CompositeProbeProjection) => CSSProperties;
     readonly ref?: Ref<CompositeProbeHandle>;
 }
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
@@ -206,7 +206,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         optB: Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "CompositeProbe.optB")) : omittedInput,
         ok: Object.hasOwn(props, "ok") ? readBool(props.ok, "CompositeProbe.ok") : true,
         $signal_changed: readCallback(props.onChanged, "CompositeProbe.onChanged"),
-        appearance: readCallback(props.appearance, "CompositeProbe.appearance")
+        styleProjection: readCallback(props.styleProjection, "CompositeProbe.styleProjection")
     }), ($before, $after) => {
         if ($before.gate.kind !== $after.gate.kind)
             throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
@@ -280,7 +280,7 @@ const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((pr
         },
         apply: apply
     }), [$owner], createElement("span", {
-        style: $published.appearance?.(Object.freeze({
+        style: $published.styleProjection?.(Object.freeze({
             summary: summary($published.leftNum, $published.leftText, current, lastOutcome),
             banner: banner($published.leftNum, $published.leftText, current, lastOutcome),
             sameChip: sameChip($published.leftNum, $published.rightNum, $published.leftText, $published.rightText),

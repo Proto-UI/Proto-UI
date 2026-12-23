@@ -33,6 +33,7 @@ import {
   flutterPresenceProbe,
   flutterViewTaskProbe,
 } from './fixtures/flutter-segment-programs.ts';
+import { stripRustCommentsAndStrings } from './fixtures/rust-source-text.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const tsSupportPrefix = '@proto.ui/compiler/support/';
@@ -186,49 +187,6 @@ const rustPubModInline = /^pub\s+mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gm;
 const rustPubUseList = /^pub\s+use\s+([A-Za-z_][A-Za-z0-9_]*)::\{([^}]*)\}\s*;/gm;
 const rustPubUseSingle =
   /^pub\s+use\s+([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*;/gm;
-
-function stripRustCommentsAndStrings(source) {
-  let out = '';
-  let i = 0;
-  while (i < source.length) {
-    const ch = source[i];
-    const next = source[i + 1];
-    if (ch === '/' && next === '/') {
-      i += 2;
-      while (i < source.length && source[i] !== '\n') i++;
-      out += ' ';
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
-        if (source[i] === '\n') out += '\n';
-        i++;
-      }
-      i += 2;
-      out += ' ';
-      continue;
-    }
-    if (ch === '"') {
-      i++;
-      while (i < source.length && source[i] !== '"') {
-        if (source[i] === '\\') {
-          if (source[i + 1] === '\n') out += '\n';
-          i += 2;
-          continue;
-        }
-        if (source[i] === '\n') out += '\n';
-        i++;
-      }
-      i++;
-      out += ' ';
-      continue;
-    }
-    out += ch;
-    i++;
-  }
-  return out;
-}
 
 function rustBraceBlock(source, openIndex) {
   let depth = 0;

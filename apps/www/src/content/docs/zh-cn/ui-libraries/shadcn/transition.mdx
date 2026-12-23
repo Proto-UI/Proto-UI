@@ -6,6 +6,8 @@ description: '用于协调组件进出场显隐阶段与挂载生命周期的 Sh
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Transition 为传入的子元素提供透明的五阶段显隐状态机（`closed → preparing → entering → entered → leaving`），将端点透明度绑定到感知阶段，并把具体动效曲线交给应用或宿主样式表自由控制。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -29,31 +31,16 @@ import { transition } from '@proto.ui/prototypes-shadcn/transition';
 
 ## 用法
 
-```tsx
-import { useState } from 'react';
-import { ShadcnButton, ShadcnStyleScope, ShadcnTransition } from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function NotificationTransition() {
-  const [open, setOpen] = useState(true);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-  return (
-    <ShadcnStyleScope styleProfile="rhea" className="contents">
-      <ShadcnTransition
-        open={open}
-        appear
-        className="block transition-opacity duration-300 ease-out motion-reduce:transition-none"
-      >
-        <div className="rounded-lg border border-border bg-card p-5 text-card-foreground shadow-sm">
-          Workspace synced
-        </div>
-      </ShadcnTransition>
-      <ShadcnButton styleProfile="rhea" onClick={() => setOpen((value) => !value)}>
-        Toggle
-      </ShadcnButton>
-    </ShadcnStyleScope>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/transition')}
+  layout="browser"
+  initialHost="wc"
+  label="Transition 原型与目标代码映射"
+/>
 
 - **端点透明度投影**：`shadcn-transition` 在 `entering` 与 `entered` 阶段输出 `opacity-100`，在 `closed`、`preparing` 与 `leaving` 阶段输出 `opacity-0`，同时保持子内容插槽透明。配合 CSS `transition-opacity` 或 `[data-transition-state]` 选择器即可实现平滑过渡。
 - **五个阶段与冷准备**：默认路径为 `closed → entering → entered → leaving → closed`；当高层组合启用 `coldEntryPreparation` 并调用 `capturePreparation()` 时，会在进入前先经过 `preparing` 阶段以完成布局或测量准备。

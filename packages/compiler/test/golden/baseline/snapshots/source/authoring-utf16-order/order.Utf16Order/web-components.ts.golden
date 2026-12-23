@@ -31,7 +31,7 @@ type Utf16OrderView = {
 class Utf16Order extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["left", "right", "appearance"]);
+        upgradeProperties(this, ["left", "right", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_left: string | undefined;
@@ -50,18 +50,18 @@ class Utf16Order extends HTMLElement {
         this.#in_right = value;
         this.#invalidate?.();
     }
-    #in_appearance: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-    get appearance(): ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined {
-        return this.#in_appearance;
+    #in_styleProjection: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
     }
-    set appearance(value: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
-        this.#in_appearance = value;
+    set styleProjection(value: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
         left: string | undefined;
         right: string | undefined;
-        appearance: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        styleProjection: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "left"))
             this.left = $nextProps["left"] as string | undefined;
@@ -75,10 +75,10 @@ class Utf16Order extends HTMLElement {
             this.#in_right = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-        else if (this.#in_appearance !== undefined) {
-            this.#in_appearance = undefined;
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
     }
@@ -109,7 +109,7 @@ class Utf16Order extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_appearance, "Utf16Order.appearance")?.(Object.freeze({
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
                 order: order($renderInputs.left, $renderInputs.right),
                 fixed: fixed()
             })));

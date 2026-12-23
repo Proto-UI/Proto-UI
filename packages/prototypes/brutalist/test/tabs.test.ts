@@ -174,7 +174,7 @@ describe('prototypes/brutalist: tabs', () => {
     for (const token of ['block', 'w-full', 'min-h-28', 'p-4', 'text-sm', 'text-foreground']) {
       expect(styleContains(contentA, token)).toBe(true);
     }
-    expect(styleContains(contentB, 'data-[hidden]:hidden')).toBe(true);
+    expect(styleContains(contentB, 'hidden')).toBe(true);
     expect(contentA.getExposes().current.get()).toBe(true);
     expect(contentA.getExposes().hidden.get()).toBe(false);
     expect(contentB.getExposes().current.get()).toBe(false);

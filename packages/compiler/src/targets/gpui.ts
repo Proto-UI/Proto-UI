@@ -1,4 +1,4 @@
-/** GPUI Rust target entry point over Structured HIR v6. */
+/** GPUI Rust target entry point over Structured HIR (IR_VERSION). */
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
@@ -33,12 +33,9 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
   }
   admitGpui(unit);
   if (!supportsRustModule(unit)) {
-    reject(
-      'host-lowering',
-      authored.source,
-      'The GPUI target has no legacy fallback for this component.',
-      [authored.id]
-    );
+    reject('host-lowering', authored.source, 'The GPUI target does not lower this component yet.', [
+      authored.id,
+    ]);
   }
   return lowerRustModule(unit, gpuiHost, paths);
 }

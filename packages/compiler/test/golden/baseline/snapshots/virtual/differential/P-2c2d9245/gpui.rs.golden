@@ -39,19 +39,22 @@ mod __pui_generated {
 
     pub struct P {
         props: PProps,
-        appearance: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&PProjection, &mut Sty)>>,
     }
 
     impl P {
         pub fn new(props: PProps) -> Self {
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
             }
         }
 
-        pub fn with_appearance(mut self, s: impl Fn(&PProjection, &mut Sty) + 'static) -> Self {
-            self.appearance = Some(Box::new(s));
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&PProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -73,7 +76,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_1 = Str::from("x");
             let mut node = g::div().id(("P", cx.entity_id())).role(g::Role::Section);
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child(g::Text::new(("P/1", cx.entity_id()).into(), text_1));

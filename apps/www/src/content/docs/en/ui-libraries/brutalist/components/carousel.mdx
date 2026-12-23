@@ -6,6 +6,8 @@ description: 'A scrollable Brutalist carousel with pointer drag, native scroll s
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Carousel pairs an equal-size slide track with a continuously scrollable viewport and high-contrast raised Previous/Next controls. It supports mouse and touch dragging, wheel and trackpad scrolling, and keyboard navigation, snapping cleanly to the nearest reachable slide boundary.
 
@@ -23,29 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  BrutalistCarouselRoot,
-  BrutalistCarouselViewport,
-  BrutalistCarouselSlide,
-  BrutalistCarouselPrevious,
-  BrutalistCarouselNext,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <BrutalistCarouselRoot className="mx-auto w-full max-w-xs">
-      <BrutalistCarouselViewport>
-        <BrutalistCarouselSlide>1</BrutalistCarouselSlide>
-        <BrutalistCarouselSlide>2</BrutalistCarouselSlide>
-        <BrutalistCarouselSlide>3</BrutalistCarouselSlide>
-      </BrutalistCarouselViewport>
-      <BrutalistCarouselPrevious aria-label="Previous slide">←</BrutalistCarouselPrevious>
-      <BrutalistCarouselNext aria-label="Next slide">→</BrutalistCarouselNext>
-    </BrutalistCarouselRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/carousel')}
+  layout="browser"
+  initialHost="wc"
+  label="Carousel prototype-to-target code mapping"
+/>
 
 - **Responsive viewport and layout**: Configure `slidesPerView` (default `1`) and `minSlideSize` (default `0`) to adapt visible slide counts automatically as the container resizes.
 - **Brutalist geometry and motion**: Viewport uses 5px `rounded-base` clipping while raised Previous/Next buttons pair 2px black borders with 4px zero-blur hard shadows that collapse into place on press.

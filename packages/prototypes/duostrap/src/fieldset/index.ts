@@ -1,4 +1,17 @@
-export { default as fieldsetRoot } from './root.proto';
-export { default as fieldsetLegend } from './legend.proto';
-export { default as fieldsetDescription } from './description.proto';
+import type { Prototype } from '@proto.ui/core';
+import type {
+  FieldsetPartProps,
+  FieldsetRootExposes,
+  FieldsetRootProps,
+} from '@proto.ui/prototypes-base/fieldset';
+import root from './root.proto';
+import legend from './legend.proto';
+import description from './description.proto';
+const fieldsetRoot = root as unknown as Prototype<FieldsetRootProps, FieldsetRootExposes>;
+const fieldsetLegend = legend as unknown as Prototype<FieldsetPartProps, FieldsetRootExposes>;
+const fieldsetDescription = description as unknown as Prototype<
+  FieldsetPartProps,
+  FieldsetRootExposes
+>;
+export { fieldsetRoot, fieldsetLegend, fieldsetDescription };
 export type * from '@proto.ui/prototypes-base/fieldset';

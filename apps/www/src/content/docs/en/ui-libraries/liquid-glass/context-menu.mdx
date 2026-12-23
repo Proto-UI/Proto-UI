@@ -6,6 +6,8 @@ description: 'A Liquid Glass floating context menu triggered by right-click, tou
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Context Menu places the open menu strictly in the floating control layer above content, pairing a `16px` outer radius and `4px` inset with concentric `12px` items. `Trigger` remains an ordinary non-glass surface to avoid stacking glass-on-glass, and `Content` falls back cleanly to a high-contrast opaque surface under reduced-transparency, increased-contrast, or `material="opaque"`.
 
@@ -23,31 +25,16 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassContextMenuContent,
-  LiquidGlassContextMenuItem,
-  LiquidGlassContextMenuRoot,
-  LiquidGlassContextMenuTrigger,
-} from '@/components/proto-ui';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <LiquidGlassContextMenuRoot>
-      <LiquidGlassContextMenuTrigger className="h-36 w-72 border-dashed">
-        Right click here
-      </LiquidGlassContextMenuTrigger>
-      <LiquidGlassContextMenuContent>
-        <LiquidGlassContextMenuItem value="back">Back</LiquidGlassContextMenuItem>
-        <LiquidGlassContextMenuItem value="forward" disabled>
-          Forward
-        </LiquidGlassContextMenuItem>
-        <LiquidGlassContextMenuItem value="reload">Reload</LiquidGlassContextMenuItem>
-      </LiquidGlassContextMenuContent>
-    </LiquidGlassContextMenuRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/context-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Context Menu prototype-to-target code mapping"
+/>
 
 ### Composition
 

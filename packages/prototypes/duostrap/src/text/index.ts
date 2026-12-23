@@ -1,9 +1,14 @@
-export {
-  default,
-  default as textRoot,
-  default as duostrapTextRoot,
-  default as DuostrapTextRoot,
-} from './root.proto';
+import type { Prototype } from '@proto.ui/core';
+import type { TextRootExposes, TextRootProps } from '@proto.ui/prototypes-base/text';
+import textRootProto from './root.proto';
+
+const textRoot: Prototype<TextRootProps, TextRootExposes> = textRootProto as Prototype<
+  TextRootProps,
+  TextRootExposes
+>;
+
+export default textRoot;
+export { textRoot, textRoot as duostrapTextRoot, textRoot as DuostrapTextRoot };
 export type {
   TextRootProps,
   TextRootExposes,

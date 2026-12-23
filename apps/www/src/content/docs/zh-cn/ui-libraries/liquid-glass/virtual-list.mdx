@@ -6,6 +6,8 @@ description: '按可见窗口按需渲染可变高度列表项的 Liquid Glass �
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Virtual List 将稳定的逻辑项标识序列与物理 DOM 节点分离，仅为当前可见窗口及其缓冲区创建内容节点。按照 Liquid Glass 层级原则，可滚动列表本身保持不透明的分组内容表面（`rounded-2xl` 同心圆角裁切），而半透明玻璃材质仅用于悬浮于内容之上的功能操作栏。
 
@@ -25,46 +27,12 @@ Liquid Glass Virtual List 将稳定的逻辑项标识序列与物理 DOM 节点�
 
 Virtual List 由 `Root`、`Viewport` 与 `Content` 组成：`Root` 维护有序逻辑键集合并提供 `rounded-2xl` 不透明分组容器，`Viewport` 承担纵向滚动与内嵌焦点环，`Content` 承载按需挂载的行节点。
 
-```ts
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  virtualListRoot,
-  virtualListViewport,
-  virtualListContent,
-} from '@proto.ui/prototypes-liquid-glass/virtual-list';
-import { attachWebVirtualList } from '@proto.ui/prototypes-base/virtual-list/web';
-
-AdaptToWebComponent(virtualListRoot);
-AdaptToWebComponent(virtualListViewport);
-AdaptToWebComponent(virtualListContent);
-
-const list = document.querySelector('liquid-glass-virtual-list-root')!;
-const viewport = document.querySelector('liquid-glass-virtual-list-viewport')!;
-const content = document.querySelector('liquid-glass-virtual-list-content')!;
-
-setElementProps(list, {
-  itemKeys: Array.from({ length: 1000 }, (_, i) => `event-${i + 1}`),
-  overscanItems: 3,
-  maxMaterializedItems: 60,
-});
-
-const host = attachWebVirtualList({
-  viewport,
-  content,
-  collection: list.getExposes().getCollection(),
-  estimateSize: 64,
-  renderItem(key) {
-    const row = document.createElement('div');
-    row.className = 'border-b border-border/50 px-4 py-3 text-sm';
-    row.textContent = key;
-    return row;
-  },
-});
-
-// 定位到指定条目，卸载时清理监听与节点
-host.ensureVisible('event-250', 'center');
-// host.dispose();
-```
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/virtual-list')}
+  layout="browser"
+  initialHost="wc"
+  label="Virtual List 原型与目标代码映射"
+/>
 
 ### 层级、动效与无障碍
 

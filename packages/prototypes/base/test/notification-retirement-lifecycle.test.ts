@@ -294,7 +294,7 @@ it.each(['unmount', 'dispose', 'remount', 'owner', 'owner-round-trip'] as const)
   }
 );
 
-for (const proto of [checkboxRoot, fieldCheckbox])
+for (const proto of [fieldCheckbox])
   it.each(['confirm-mixed', 'new-checked', 'owner-round-trip'] as const)(
     `${proto.name} mixed callback respects newer checked ownership: %s`,
     async (mode) => {
@@ -334,7 +334,7 @@ for (const proto of [checkboxRoot, fieldCheckbox])
 
 // P-BASE-FIELD-CHOICES-RESET/VALUES/LIFETIME: these synthetic host callbacks
 // execute the real Runtime; newer checked commits retire reset proposals.
-for (const proto of [checkboxRoot, fieldCheckbox]) {
+for (const proto of [fieldCheckbox]) {
   it.each(['ordinary-reset', 'confirm-mixed', 'new-checked', 'owner-round-trip'] as const)(
     `${proto.name} reset mixed callback preserves the checked owner: %s`,
     async (mode) => {
@@ -430,6 +430,85 @@ for (const proto of [checkboxRoot, fieldCheckbox]) {
     }
   );
 }
+
+it('base-checkbox-root (0.4 atomic contract) press.commit on controlled mixed emits indeterminateChange and checkedChange atomically', async () => {
+  const h = runtimeHarness();
+  const control = h.make(checkboxRoot, null, { checked: false, indeterminate: true });
+  const actions: Array<{ name: string; detail: unknown }> = [];
+  try {
+    await control.session.mount();
+    h.setActionCallback((name, detail) => {
+      actions.push({ name, detail });
+      if (name === 'checkedChange')
+        control.session.controller.applyRawProps({
+          checked: detail.checked,
+          indeterminate: detail.indeterminate,
+        });
+    });
+    control.session.invokeInCallbackScope(() =>
+      control.target.dispatchEvent(new Event('press.commit'))
+    );
+    expect(actions).toEqual([
+      { name: 'indeterminateChange', detail: { indeterminate: false } },
+      { name: 'checkedChange', detail: { checked: true, indeterminate: false } },
+    ]);
+    expect(control.exposes.checked.get()).toBe(true);
+    expect(control.exposes.indeterminate.get()).toBe(false);
+    expect(control.exposes.pressed.get()).toBe(false);
+  } finally {
+    h.setActionCallback(() => {});
+    await control.session.dispose();
+  }
+});
+
+it('base-checkbox-root (0.4 atomic contract) resetValue clears pressed and restores/proposes initial values atomically', async () => {
+  const h = runtimeHarness();
+  const control = h.make(checkboxRoot, null, { checked: false, indeterminate: true });
+  const actions: Array<{ name: string; detail: unknown }> = [];
+  try {
+    await control.session.mount();
+    control.setProps({ checked: true, indeterminate: false });
+    control.session.invokeInCallbackScope(() =>
+      control.target.dispatchEvent(new Event('pointer.down'))
+    );
+    expect(control.exposes.pressed.get()).toBe(true);
+    h.setActionCallback((name, detail) => actions.push({ name, detail }));
+    let result = false;
+    control.session.invokeInCallbackScope(() => {
+      result = control.exposes.resetValue();
+    });
+    expect(result).toBe(true);
+    expect(control.exposes.pressed.get()).toBe(false);
+    expect(actions).toEqual([
+      { name: 'indeterminateChange', detail: { indeterminate: true } },
+      { name: 'checkedChange', detail: { checked: false, indeterminate: true } },
+    ]);
+  } finally {
+    h.setActionCallback(() => {});
+    await control.session.dispose();
+  }
+  const uncontrolled = h.make(checkboxRoot, null, {
+    defaultChecked: false,
+    defaultIndeterminate: true,
+  });
+  try {
+    await uncontrolled.session.mount();
+    uncontrolled.session.invokeInCallbackScope(() =>
+      uncontrolled.target.dispatchEvent(new Event('press.commit'))
+    );
+    expect(uncontrolled.exposes.checked.get()).toBe(true);
+    expect(uncontrolled.exposes.indeterminate.get()).toBe(false);
+    let result = false;
+    uncontrolled.session.invokeInCallbackScope(() => {
+      result = uncontrolled.exposes.resetValue();
+    });
+    expect(result).toBe(true);
+    expect(uncontrolled.exposes.checked.get()).toBe(false);
+    expect(uncontrolled.exposes.indeterminate.get()).toBe(true);
+  } finally {
+    await uncontrolled.session.dispose();
+  }
+});
 
 it.each(['reset', 'unmount', 'dispose', 'remount'] as const)(
   'FieldSwitch reset retires continuation after controlled callback %s',

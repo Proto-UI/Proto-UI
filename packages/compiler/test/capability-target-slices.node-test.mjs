@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capabilitySupported } from '../src/capabilities.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
 import { validateComponent } from '../src/targets/validate.ts';
@@ -81,7 +80,6 @@ const input = (name, fn) => ({ name, fn, source });
 
 function selected(ir, target, kind = ir.capabilities[0].kind) {
   const facts = analyzeComponent(ir, target).bodies.get(ir.id);
-  assert.equal(capabilitySupported(kind, target), true, `${target}:${kind}`);
   assert.ok(facts.realizations.has(kind), `${target}:${kind}`);
   assert.equal(facts.realizations.get(kind), TARGET_DESCRIPTIONS[target].realizations[kind]);
   return facts;
@@ -108,7 +106,6 @@ test('unknown capability kinds fail IR validation at the declaration before host
   for (const kind of ['unregistered', 'constructor', 'toString', '__proto__']) {
     const ir = component({ kind, callback: 'unresolved' });
     ir.capabilities[0].source = declaration;
-    assert.equal(capabilitySupported(kind, 'react'), false, kind);
     assert.throws(
       () => analyzeComponent(ir, 'react'),
       { code: 'ir-shape', category: 'invalid-ir', source: declaration, bindings: [ir.id] },
@@ -146,7 +143,6 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   const callback = component({ kind: 'positioning', callback: 'onSample' });
   selected(component({ kind: 'positioning' }), 'gpui');
   missing(callback, 'gpui', /positioning callbacks/);
-  assert.equal(capabilitySupported('positioning', 'flutter'), false);
   missing(callback, 'flutter', /capability positioning/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
@@ -245,9 +241,13 @@ test('style rules require a root that receives the selected host style binding',
   const web = ['react', 'vue2', 'vue3', 'web-components'];
   for (const target of [...web, 'gpui', 'flutter']) {
     styled(ir, target);
-    missing(slot, target, /style-rule on root kind slot/);
-    if (target === 'web-components') styled(svg, target);
-    else missing(svg, target, /style-rule on root kind svg/);
+    if (target === 'web-components') {
+      styled(slot, target);
+      styled(svg, target);
+    } else {
+      missing(slot, target, /style-rule on root kind slot/);
+      missing(svg, target, /style-rule on root kind svg/);
+    }
   }
   for (const control of [
     { kind: 'text-control', inputs: [] },
@@ -284,7 +284,6 @@ test('host selection records only reached implementations and applies their stor
   }
   const scope = component({ kind: 'focusScope' });
   missing(scope, 'gpui', /scoped entry or restoration/);
-  assert.equal(capabilitySupported('focusScope', 'gpui'), false);
   assert.equal(selected(scope, 'flutter').realizations.get('focusScope').role, 'native');
 });
 

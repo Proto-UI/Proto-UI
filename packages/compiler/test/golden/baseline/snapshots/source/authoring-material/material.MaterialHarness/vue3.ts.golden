@@ -107,7 +107,7 @@ const GlassButton = defineComponent({
             type: null as unknown as PropType<MaterialHostProvider>,
             default: undefined
         },
-        appearance: {
+        styleProjection: {
             type: null as unknown as PropType<(projection: GlassButtonProjection) => CSSProperties>,
             default: undefined
         }
@@ -297,7 +297,7 @@ const GlassButton = defineComponent({
                 ref: $bindView,
                 type: "button",
                 class: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion.value) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion.value, pressed.value) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
-                style: readCallback(props.appearance, "GlassButton.appearance")?.(Object.freeze({
+                style: readCallback(props.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                     reducedMotion: preference_reducedMotion.value,
                     pressed: pressed.value,
                     decision: decision.value
@@ -408,7 +408,6 @@ const PressMaterialButton = defineComponent({
         });
         return () => (() => {
             void when_12(pressed_2.value);
-            void pressed_2.value;
             void props_2.preferenceSource;
             void props_2.materialProvider;
             return h("button", {

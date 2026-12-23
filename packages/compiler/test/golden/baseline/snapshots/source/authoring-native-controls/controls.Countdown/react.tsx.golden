@@ -5,7 +5,7 @@ import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface CountdownProps {
     readonly onElapsed?: (value: number) => void;
-    readonly appearance?: (projection: CountdownProjection) => CSSProperties;
+    readonly styleProjection?: (projection: CountdownProjection) => CSSProperties;
     readonly ref?: Ref<CountdownHandle>;
 }
 type timerView = {
@@ -149,7 +149,7 @@ const Countdown = forwardRef<CountdownHandle, CountdownProps>((_props, ref) => {
         resume: resume,
         stop: stop
     }), [$owner], createElement("span", {
-        style: readCallback(_props.appearance, "Countdown.appearance")?.(Object.freeze({
+        style: readCallback(_props.styleProjection, "Countdown.styleProjection")?.(Object.freeze({
             remaining: remaining,
             fired: fired,
             status: status

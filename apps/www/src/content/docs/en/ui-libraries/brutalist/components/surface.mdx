@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Surface realizes [Base Surface](/en/ui-libraries/base/surface/) in Brutalist styling with 5px `rounded-base` corners, 2px theme borders, and hard offset shadows while keeping semantic and interaction ownership on the enclosing control.
 
@@ -26,21 +28,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { surfaceRoot } from '@proto.ui/prototypes-brutalist/surface';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Surface = createReactAdapter(React)(surfaceRoot);
-
-export function Summary() {
-  return (
-    <Surface variant="secondary" elevation="raised">
-      <div className="p-4 font-medium">Saved locally</div>
-    </Surface>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface prototype-to-target code mapping"
+/>
 
 ### Passive state inputs and composition
 

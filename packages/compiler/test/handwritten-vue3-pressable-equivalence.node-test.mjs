@@ -4,13 +4,15 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { Window } from 'happy-dom';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
+import { loadGenerated } from './fixtures/load-generated.mjs';
+import { readHandle } from './fixtures/handle-read.mjs';
 
 const require = createRequire(import.meta.url);
+
 const window = new Window({ url: 'http://localhost/' });
 for (const name of [
   'window',
@@ -55,23 +57,7 @@ function generatedPressable() {
   return emitVue3(result.component);
 }
 
-function load(text, dependencies = {}) {
-  const { outputText } = ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-  });
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', 'performance', outputText)(
-    (name) => (Object.hasOwn(dependencies, name) ? dependencies[name] : require(name)),
-    module,
-    module.exports,
-    performance
-  );
-  return module.exports;
-}
+const load = (text, dependencies) => loadGenerated(text, dependencies, { performance });
 
 const settle = async () => {
   await Vue.nextTick();
@@ -117,21 +103,13 @@ function mount(Component, initial) {
   };
 }
 
-function readHandle(read) {
-  try {
-    return { value: read() };
-  } catch (error) {
-    return { name: error.name, code: error.code };
-  }
-}
-
 async function runScenario(Component, initial, steps) {
   const records = [];
   const renders = [];
   let session;
   session = mount(Component, {
     ...initial,
-    appearance: (projection) => {
+    styleProjection: (projection) => {
       renders.push({
         hovered: projection.hovered,
         pressed: projection.pressed,
@@ -233,13 +211,7 @@ const snapshot = (state, text, renders, events) => ({
   type: 'button',
   className: 'pressable',
   renders,
-  projection: projection(
-    state.hovered,
-    state.pressed,
-    state.moves,
-    state.leaves,
-    state.commits
-  ),
+  projection: projection(state.hovered, state.pressed, state.moves, state.leaves, state.commits),
   events,
 });
 
@@ -292,12 +264,9 @@ const expectedTrace = {
     },
     {
       label: 'down-after-enable',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, pressed: true },
-        'pressed',
-        9,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, pressed: true }, 'pressed', 9, [
+        firstLeft,
+      ]),
     },
     {
       label: 'up',
@@ -313,21 +282,11 @@ const expectedTrace = {
     },
     {
       label: 'click',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, commits: 1 },
-        'hovered',
-        13,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, commits: 1 }, 'hovered', 13, [firstLeft]),
     },
     {
       label: 'detail-click',
-      snapshot: snapshot(
-        { ...leftPressed, hovered: true, commits: 1 },
-        'hovered',
-        13,
-        [firstLeft]
-      ),
+      snapshot: snapshot({ ...leftPressed, hovered: true, commits: 1 }, 'hovered', 13, [firstLeft]),
     },
     {
       label: 'leave-after-commit',
@@ -337,8 +296,7 @@ const expectedTrace = {
   disposed,
 };
 
-const traces = (Component) =>
-  runScenario(Component, { disabled: false }, UNCONTROLLED_STEPS);
+const traces = (Component) => runScenario(Component, { disabled: false }, UNCONTROLLED_STEPS);
 
 test('Vue 3 generated Base Button transient states match an independent handwritten host', async (t) => {
   const generatedText = generatedPressable();
@@ -365,8 +323,8 @@ test('Vue 3 generated Base Button transient states match an independent handwrit
 
 test('the equivalence harness rejects extra projection work and an unguarded disabled Pressable', async () => {
   const doubledSource = handwrittenSource.replace(
-    'style: props.appearance?.(projection()),',
-    'style: (props.appearance?.(projection()), props.appearance?.(projection())),'
+    'style: props.styleProjection?.(projection()),',
+    'style: (props.styleProjection?.(projection()), props.styleProjection?.(projection())),'
   );
   assert.notEqual(doubledSource, handwrittenSource);
   const doubled = load(doubledSource, { vue: Vue }).Pressable;

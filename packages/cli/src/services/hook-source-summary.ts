@@ -2917,6 +2917,19 @@ function createHookSourceSummaryContextInternal(
     return proofs;
   };
 
+  const isCoreAuthoringImport = (symbol: SymbolRef, exportName: string): boolean => {
+    if (!ts.isImportSpecifier(symbol.declaration)) return false;
+    const imported = symbol.declaration.propertyName?.text ?? symbol.declaration.name.text;
+    if (imported !== exportName) return false;
+    const decl = symbol.declaration.parent?.parent?.parent;
+    return (
+      !!decl &&
+      ts.isImportDeclaration(decl) &&
+      ts.isStringLiteral(decl.moduleSpecifier) &&
+      decl.moduleSpecifier.text === '@proto.ui/core/authoring'
+    );
+  };
+
   const canonicalFocusableStates = (
     call: ts.CallExpression,
     module: Module
@@ -2947,8 +2960,12 @@ function createHookSourceSummaryContextInternal(
       canonical = hooks ? moduleContext.resolveExport(hooks, 'asFocusable') : null;
       canonicalFocusableCache.set(module.file, canonical);
     }
-    if (!canonical || symbolKey(canonical) !== symbolKey(symbol)) return null;
-    return focusProviderStates(symbol);
+    if (
+      !canonical ||
+      (symbolKey(canonical) !== symbolKey(symbol) && !isCoreAuthoringImport(symbol, 'asFocusable'))
+    )
+      return null;
+    return focusProviderStates(canonical);
   };
 
   const canonicalAccessibleCall = (call: ts.CallExpression, module: Module): boolean => {
@@ -2972,6 +2989,7 @@ function createHookSourceSummaryContextInternal(
       if (!alias) return false;
       symbol = alias;
     }
+    if (isCoreAuthoringImport(symbol, 'asAccessible')) return true;
     const hooks = moduleContext.resolveModule(symbol.module.file, '@proto.ui/hooks');
     const canonical = hooks ? moduleContext.resolveExport(hooks, 'asAccessible') : null;
     return !!canonical && symbolKey(canonical) === symbolKey(symbol);
@@ -3530,10 +3548,7 @@ function createHookSourceSummaryContextInternal(
         if (!ts.isStringLiteralLike(specifier)) return false;
         // The trusted factories and Rule DSL are Core's public ABI. Other
         // runtime imports must expose their actual creation-time source.
-        if (
-          specifier.text === '@proto.ui/core' ||
-          specifier.text === '@proto.ui/core/authoring'
-        )
+        if (specifier.text === '@proto.ui/core' || specifier.text === '@proto.ui/core/authoring')
           return true;
         const resolved = moduleContext.resolveModule(candidate.file, specifier.text);
         return resolved !== null && moduleCreationClosed(resolved);

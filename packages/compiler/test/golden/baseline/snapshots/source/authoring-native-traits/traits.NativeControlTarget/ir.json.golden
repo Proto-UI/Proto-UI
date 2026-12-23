@@ -4,8 +4,8 @@
   "name": "NativeControlTarget",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-    "start": 289,
-    "end": 509
+    "start": 327,
+    "end": 547
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-        "start": 414,
-        "end": 430
+        "start": 452,
+        "end": 468
       },
       "inputs": [],
       "meta": {},
@@ -33,8 +33,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 399,
-          "end": 407
+          "start": 437,
+          "end": 445
         }
       },
       "phase": "action",
@@ -49,8 +49,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 490,
-          "end": 498
+          "start": 528,
+          "end": 536
         }
       },
       "phase": "pure",
@@ -67,8 +67,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-            "start": 490,
-            "end": 498
+            "start": 528,
+            "end": 536
           }
         }
       ],
@@ -88,15 +88,15 @@
         "value": "text:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-          "start": 490,
-          "end": 498
+          "start": 528,
+          "end": 536
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
-      "start": 470,
-      "end": 500
+      "start": 508,
+      "end": 538
     }
   },
   "types": [],

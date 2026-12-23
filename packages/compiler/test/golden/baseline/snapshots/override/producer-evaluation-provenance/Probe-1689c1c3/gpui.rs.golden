@@ -46,7 +46,7 @@ mod __pui_generated {
 
     pub struct Probe {
         props: ProbeProps,
-        appearance: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>,
+        style_projection: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>,
         field_0: f64,
         publication: p::PublicationQueue<ProbeCommand>,
     }
@@ -80,14 +80,17 @@ mod __pui_generated {
             let field_0 = 0.0;
             Self {
                 props,
-                appearance: None,
+                style_projection: None,
                 field_0,
                 publication: p::PublicationQueue::new(),
             }
         }
 
-        pub fn with_appearance(mut self, s: impl Fn(&ProbeProjection, &mut Sty) + 'static) -> Self {
-            self.appearance = Some(Box::new(s));
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&ProbeProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
             self
         }
 
@@ -182,7 +185,7 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let mut node = g::div().flex().flex_row();
-            if let Some(a) = &self.appearance {
+            if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node

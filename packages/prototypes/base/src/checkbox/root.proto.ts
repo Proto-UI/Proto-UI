@@ -1,318 +1,235 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import type { ProtoEventPayload } from '@proto.ui/types';
-import { asAccessible, asFocusable, asTrigger, asControlLabel } from '@proto.ui/hooks';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
-import { createChoiceFieldReport } from '../field/choice-report';
-import { FIELD_CONTEXT, FIELD_LABEL_PAIR } from '../field/shared';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type ActionHandle,
+  type Focusable,
+  type PressCommitFacts,
+} from '@proto.ui/core/authoring';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from './shared';
-import type { CheckboxRootAsHookContract, CheckboxRootExposes, CheckboxRootProps } from './types';
+import type { StateHandle } from '@proto.ui/core/authoring';
 
-export type CheckboxRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
-/** One semantic owner. Field registration is an explicit definition-time composition. */
-export function setupCheckboxRoot(
-  def: DefHandle<CheckboxRootProps, CheckboxRootExposes>,
-  options: CheckboxRootSetupOptions = {}
-): void {
-  const binding = options.fieldBinding ? asOptionalFieldControl() : null;
-  const accessible = asAccessible();
-  def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
-  asTrigger();
-  def.props.define({
-    checked: { type: 'boolean', empty: 'fallback' },
-    defaultChecked: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    required: { type: 'boolean', empty: 'fallback' },
-    indeterminate: { type: 'boolean', empty: 'fallback' },
-    defaultIndeterminate: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    defaultChecked: false,
-    disabled: false,
-    readOnly: false,
-    required: false,
-    defaultIndeterminate: false,
-  });
-  const checked = def.state.bool('checked', false);
-  const disabled = def.state.bool('disabled', false);
-  const readOnly = def.state.bool('readOnly', false);
-  // P-BASE-CHECKBOX-REQUIRED: one owned fact for the public control and a11y.
-  const required = def.state.bool('required', false);
-  // P-BASE-CHECKBOX-POINTER-HOVER
-  const hovered = def.state.bool('hovered', false);
-  const pressed = def.state.bool('pressed', false);
-  const indeterminate = def.state.bool('indeterminate', false);
-  const checkedA11y = def.state.string('checkedA11y', 'false', {
-    options: ['true', 'false', 'mixed'],
-  });
-  const focusable = asFocusable<CheckboxRootProps>();
-  focusable.configure({ disabled: false });
-  const focused = focusable.focused,
-    focusVisible = focusable.focusVisible;
-  def.expose.state('checked', checked);
-  def.expose.state('disabled', disabled);
-  def.expose.state('readOnly', readOnly);
-  def.expose.state('required', required);
-  def.expose.state('hovered', hovered);
-  def.expose.state('pressed', pressed);
-  def.expose.state('indeterminate', indeterminate);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focusable.focusSelf(options);
-  });
-  def.expose.event('checkedChange', { payload: 'json' });
-  def.expose.event('indeterminateChange', { payload: 'json' });
-  accessible.role('checkbox');
-  accessible.nameFromContent();
-  accessible.state('checked', checkedA11y);
-  accessible.state('disabled', disabled);
-  accessible.state('readOnly', readOnly);
-  accessible.state('required', required);
-  accessible.action('activate', { event: 'checkedChange' });
-  def.context.provide(CHECKBOX_CONTEXT, { checked: false, indeterminate: false, disabled: false });
-
-  let currentRun: RunHandle<CheckboxRootProps> | null = null;
-  let mounted = false,
-    viewEpoch = 0,
-    operationEpoch = 0;
-  let checkedOwnerEpoch = 0;
-  let controlledChecked = false,
-    controlledIndeterminate = false;
-  let initialChecked = false,
-    initialIndeterminate = false;
-  const isCurrent = (run: RunHandle<CheckboxRootProps>, view: number, operation: number) =>
-    currentRun === run && viewEpoch === view && operationEpoch === operation;
-  const reportField = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding !== null && currentRun !== null)
-      binding.report({ value: checked.get(), focused: focused.get(), composing: false, reason });
-  };
-  const reports = createChoiceFieldReport(
-    () =>
-      binding !== null &&
-      currentRun !== null &&
-      mounted === true &&
-      currentRun.context.tryRead(FIELD_CONTEXT) !== null,
-    () => checked.get(),
-    reportField
-  );
-  const publish = (run: RunHandle<CheckboxRootProps>) => {
-    const view = viewEpoch,
-      operation = operationEpoch;
-    if (currentRun !== run) return false;
-    checkedA11y.set(
-      indeterminate.get() ? 'mixed' : checked.get() ? 'true' : 'false',
-      'reason: checkbox canonical checked'
-    );
-    if (!isCurrent(run, view, operation)) return false;
-    run.context.update(CHECKBOX_CONTEXT, {
-      checked: checked.get(),
-      indeterminate: indeterminate.get(),
-      disabled: disabled.get(),
-    });
-    return isCurrent(run, view, operation);
-  };
-  const syncPolicy = (run: RunHandle<CheckboxRootProps>) => {
-    if (currentRun !== run) return;
-    const p = run.props.get();
-    const nextDisabled = binding !== null ? binding.state.fieldDisabled.get() : p.disabled === true;
-    const nextReadOnly = binding !== null ? binding.state.fieldReadOnly.get() : p.readOnly === true;
-    if (nextDisabled !== disabled.get() || nextReadOnly !== readOnly.get()) {
-      operationEpoch++;
-      reports.cancel();
-    }
-    const view = viewEpoch,
-      operation = operationEpoch;
-    disabled.set(nextDisabled, 'reason: checkbox effective disabled');
-    if (!isCurrent(run, view, operation)) return;
-    readOnly.set(nextReadOnly, 'reason: checkbox effective readonly');
-    if (!isCurrent(run, view, operation)) return;
-    required.set(
-      binding !== null ? binding.state.fieldRequired.get() : p.required === true,
-      'reason: checkbox effective required'
-    );
-    if (!isCurrent(run, view, operation)) return;
-    focusable.setDisabled(nextDisabled);
-    if (!isCurrent(run, view, operation)) return;
-    if (nextDisabled || nextReadOnly) {
-      pressed.set(false, 'reason: checkbox edit policy retired press');
-      if (!isCurrent(run, view, operation)) return;
-    }
-    if (nextDisabled) hovered.set(false, 'reason: checkbox disabled hover');
-    if (isCurrent(run, view, operation) && publish(run)) reportField();
-  };
-  const syncOwner = (run: RunHandle<CheckboxRootProps>) => {
-    if (currentRun !== run) return;
-    const view = viewEpoch,
-      operation = operationEpoch,
-      p = run.props.get();
-    controlledChecked = run.props.isProvided('checked');
-    controlledIndeterminate = run.props.isProvided('indeterminate');
-    if (controlledChecked) {
-      if (!!p.checked !== checked.get()) checkedOwnerEpoch++;
-      checked.set(!!p.checked, 'reason: checkbox controlled checked');
-    }
-    if (!isCurrent(run, view, operation)) return;
-    if (controlledIndeterminate)
-      indeterminate.set(!!p.indeterminate, 'reason: checkbox controlled mixed');
-    if (isCurrent(run, view, operation) && publish(run)) reportField();
-  };
-  def.lifecycle.onCreated((run) => {
-    currentRun = run;
-    controlledChecked = run.props.isProvided('checked');
-    controlledIndeterminate = run.props.isProvided('indeterminate');
-    initialChecked = controlledChecked
-      ? !!run.props.get().checked
-      : !!run.props.get().defaultChecked;
-    initialIndeterminate = controlledIndeterminate
-      ? !!run.props.get().indeterminate
-      : !!run.props.get().defaultIndeterminate;
-    checked.set(initialChecked, 'reason: checkbox initial canonical checked');
-    indeterminate.set(initialIndeterminate, 'reason: checkbox initial canonical mixed');
-    syncPolicy(run);
-  });
-  def.lifecycle.onMounted((run) => {
-    currentRun = run;
-    mounted = true;
-    syncOwner(run);
-    syncPolicy(run);
-  });
-  const retire = () => {
-    reports.cancel();
-    operationEpoch++;
-    viewEpoch++;
-    mounted = false;
-    currentRun = null;
-  };
-  def.lifecycle.onUnmounted(() => {
-    retire();
-    hovered.set(false, 'reason: checkbox unmounted => hovered');
-    pressed.set(false, 'reason: checkbox unmounted => pressed');
-  });
-  def.lifecycle.onBeforeDispose(retire);
-  def.props.watch(['checked', 'indeterminate'], syncOwner);
-  def.props.watch(['disabled', 'readOnly', 'required'], syncPolicy);
-  if (binding !== null) {
-    for (const state of [
-      binding.state.fieldDisabled,
-      binding.state.fieldReadOnly,
-      binding.state.fieldRequired,
-    ])
-      state.watch(() => {
-        if (currentRun !== null) syncPolicy(currentRun);
-      });
-    focused.watch((_run, event) => {
-      if (event.type === 'next') reportField(event.next ? 'sync' : 'blur');
-    });
-  }
-
-  const activate = (
-    run: RunHandle<CheckboxRootProps>,
-    ownerCurrent: () => boolean = () => true,
-    key?: string
-  ) => {
-    if (mounted === false || currentRun !== run) return;
-    const view = viewEpoch,
-      operation = ++operationEpoch;
-    const live = () => isCurrent(run, view, operation) && ownerCurrent();
-    pressed.set(false, 'reason: checkbox press complete');
-    if (!live() || disabled.get() || readOnly.get() || key === 'Enter') return;
-    const before = checked.get(),
-      owner = checkedOwnerEpoch,
-      mixed = indeterminate.get();
-    if (mixed) {
-      if (!controlledIndeterminate)
-        indeterminate.set(false, 'reason: checkbox activation clears mixed');
-      if (!live()) return;
-      run.expose.emit('indeterminateChange', { indeterminate: false });
-      if (!live() || disabled.get() || readOnly.get()) return;
-      // A newer checked owner decision retires the old activation's checked stage.
-      // Confirming only mixed=false still allows the original boolean request.
-      if (checkedOwnerEpoch !== owner) {
-        if (!publish(run)) return;
-        reportField();
-        if (live()) reports.schedule(before);
-        return;
-      }
-    }
-    const next = !before;
-    if (!controlledChecked) checked.set(next, 'reason: checkbox accepted checked');
-    if (!live() || !publish(run) || !live()) return;
-    run.expose.emit('checkedChange', {
-      checked: next,
-      indeterminate: mixed ? false : indeterminate.get(),
-    });
-    if (!live() || !publish(run)) return;
-    reportField();
-    if (live()) reports.schedule(before);
-  };
-  def.event.on('press.commit', (run, event) => activate(run, undefined, event?.key));
-  asControlLabel().target<CheckboxRootProps>(
-    (run, request) => {
-      if (mounted === false || currentRun !== run || disabled.get() || !request.isCurrent()) return;
-      const view = viewEpoch,
-        operation = operationEpoch;
-      const live = () => isCurrent(run, view, operation) && request.isCurrent();
-      focusable.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-      if (!live() || readOnly.get()) return;
-      // activate starts a new operation; the label lease remains independently checked.
-      activate(run, () => request.isCurrent());
-    },
-    options.fieldBinding ? FIELD_LABEL_PAIR : undefined
-  );
-  def.expose.method('resetValue', () => {
-    const run = currentRun;
-    if (run === null || mounted === false) return false;
-    const view = viewEpoch,
-      operation = ++operationEpoch,
-      owner = checkedOwnerEpoch;
-    const live = () => isCurrent(run, view, operation) && checkedOwnerEpoch === owner;
-    reports.cancel();
-    pressed.set(false, 'reason: checkbox reset retires press');
-    if (!live()) return true;
-    if (!controlledChecked) checked.set(initialChecked, 'reason: checkbox reset canonical checked');
-    if (!live()) return true;
-    if (!controlledIndeterminate)
-      indeterminate.set(initialIndeterminate, 'reason: checkbox reset canonical mixed');
-    if (!live() || !publish(run) || !live()) return true;
-    reportField();
-    if (!live()) return true;
-    if (controlledIndeterminate)
-      run.expose.emit('indeterminateChange', { indeterminate: initialIndeterminate });
-    if (!live()) return true;
-    if (controlledChecked)
-      run.expose.emit('checkedChange', {
-        checked: initialChecked,
-        indeterminate: initialIndeterminate,
-      });
-    return true;
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (!disabled.get() && focused.get() && event?.key === ' ')
-      event.control.requestDefaultActionPrevention({
-        reason: 'checkbox.space-activation',
-        source: 'base-checkbox',
-      });
-  });
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'reason: checkbox pointer hover');
-  });
-  const leave = () => {
-    hovered.set(false, 'reason: checkbox pointer left');
-    if (currentRun !== null) pressed.set(false, 'reason: checkbox pointer retired');
-  };
-  def.event.on('pointer.leave', leave);
-  def.event.on('pointer.cancel', leave);
-  def.event.on('press.cancel', leave);
-  def.event.on('pointer.down', () => {
-    if (!disabled.get() && !readOnly.get()) pressed.set(true, 'reason: checkbox pointer press');
-  });
-  def.event.on('pointer.up', () => pressed.set(false, 'reason: checkbox pointer release'));
+export interface CheckboxRootHookResult {
+  readonly checked: StateHandle<boolean>;
+  readonly disabled: StateHandle<boolean>;
+  readonly readOnly: StateHandle<boolean>;
+  readonly required: StateHandle<boolean>;
+  readonly hovered: StateHandle<boolean>;
+  readonly pressed: StateHandle<boolean>;
+  readonly indeterminate: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly focusSelf: Focusable['focusSelf'];
+  readonly resetValue: ActionHandle<[], boolean>;
 }
 
-export const asCheckboxRoot = defineAsHook<
-  CheckboxRootProps,
-  CheckboxRootExposes,
-  CheckboxRootAsHookContract
->({ name: 'as-checkbox-root', setup: setupCheckboxRoot });
-export default definePrototype({ name: 'base-checkbox-root', setup: setupCheckboxRoot });
+export const asCheckboxRoot: AsHook<CheckboxRootHookResult> = defineAsHook<CheckboxRootHookResult>({
+  name: 'as-checkbox-root',
+  setup(def) {
+    def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
+    asTrigger();
+    const props = def.props.define({
+      checked: { type: 'boolean', optional: true },
+      defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+      required: { type: 'boolean', default: false, empty: 'fallback' },
+      indeterminate: { type: 'boolean', optional: true },
+      defaultIndeterminate: { type: 'boolean', default: false, empty: 'fallback' },
+    });
+    const checked = def.state.define<boolean>('checked', {
+      initialize: (read) => {
+        const c = read.get(props.checked);
+        return c.kind === 'present' ? c.value : read.get(props.defaultChecked);
+      },
+    });
+    const indeterminate = def.state.define<boolean>('indeterminate', {
+      initialize: (read) => {
+        const i = read.get(props.indeterminate);
+        return i.kind === 'present' ? i.value : read.get(props.defaultIndeterminate);
+      },
+    });
+    const initialChecked = def.state.define<boolean>('initialChecked', {
+      initialize: (read) => read.get(checked),
+    });
+    const initialIndeterminate = def.state.define<boolean>('initialIndeterminate', {
+      initialize: (read) => read.get(indeterminate),
+    });
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(props.disabled),
+    });
+    const readOnly = def.state.define<boolean>('readOnly', {
+      initialize: (read) => read.get(props.readOnly),
+    });
+    const required = def.state.define<boolean>('required', {
+      initialize: (read) => read.get(props.required),
+    });
+    const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    const focusable = asFocusable();
+    focusable.configure({ disabled });
+    const checkedA11y = def.derive<'true' | 'false' | 'mixed'>('checkedA11y', (read) =>
+      read.get(indeterminate) ? 'mixed' : read.get(checked) ? 'true' : 'false'
+    );
+    const checkedChange = def.expose.event<{ checked: boolean; indeterminate: boolean }>(
+      'checkedChange'
+    );
+    const indeterminateChange = def.expose.event<{ indeterminate: boolean }>('indeterminateChange');
+    def.context.provide(CHECKBOX_CONTEXT, (read) => ({
+      checked: read.get(checked),
+      indeterminate: read.get(indeterminate),
+      disabled: read.get(disabled),
+    }));
+
+    const syncProps = def.action('syncProps', (run) => {
+      const c = run.get(props.checked),
+        i = run.get(props.indeterminate);
+      if (c.kind === 'present') run.set(checked, c.value);
+      if (i.kind === 'present') run.set(indeterminate, i.value);
+      const nextDisabled = run.get(props.disabled),
+        nextReadOnly = run.get(props.readOnly);
+      run.set(disabled, nextDisabled);
+      run.set(readOnly, nextReadOnly);
+      run.set(required, run.get(props.required));
+      if (nextDisabled) {
+        run.set(hovered, false);
+        run.set(pressed, false);
+      }
+      if (nextReadOnly) run.set(pressed, false);
+    });
+    def.observe(
+      [props.checked, props.indeterminate, props.disabled, props.readOnly, props.required],
+      syncProps
+    );
+    def.lifecycle.onCreated(syncProps);
+
+    const activate = def.action('activate', (run) => {
+      run.set(pressed, false);
+      if (run.get(disabled) || run.get(readOnly)) return;
+      const mixed = run.get(indeterminate),
+        next = !run.get(checked);
+      if (mixed) {
+        if (run.get(props.indeterminate).kind === 'omitted') run.set(indeterminate, false);
+        run.emit(indeterminateChange, { indeterminate: false });
+      }
+      if (run.get(props.checked).kind === 'omitted') run.set(checked, next);
+      run.emit(checkedChange, {
+        checked: next,
+        indeterminate: mixed ? false : run.get(indeterminate),
+      });
+    });
+    const resetValue = def.action('resetValue', (run) => {
+      run.set(pressed, false);
+      const c = run.get(props.checked).kind === 'present',
+        i = run.get(props.indeterminate).kind === 'present';
+      if (!c) run.set(checked, run.get(initialChecked));
+      if (!i) run.set(indeterminate, run.get(initialIndeterminate));
+      if (i) run.emit(indeterminateChange, { indeterminate: run.get(initialIndeterminate) });
+      if (c)
+        run.emit(checkedChange, {
+          checked: run.get(initialChecked),
+          indeterminate: run.get(initialIndeterminate),
+        });
+      return true;
+    });
+
+    const clearTransient = def.action('clearTransient', (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+    def.lifecycle.onUnmounted(clearTransient);
+    const accessible = asAccessible();
+    accessible.role('checkbox');
+    accessible.nameFromContent();
+    accessible.state('checked', checkedA11y);
+    accessible.state('disabled', disabled);
+    accessible.state('readOnly', readOnly);
+    accessible.state('required', required);
+    accessible.action('activate', activate);
+    asControlLabel().target(activate);
+    const onPressCommit = def.action<[PressCommitFacts], void>('onPressCommit', (run, facts) => {
+      run.set(pressed, false);
+      if (run.get(disabled) || run.get(readOnly) || facts.key === 'Enter') return;
+      const mixed = run.get(indeterminate),
+        next = !run.get(checked);
+      if (mixed) {
+        if (run.get(props.indeterminate).kind === 'omitted') run.set(indeterminate, false);
+        run.emit(indeterminateChange, { indeterminate: false });
+      }
+      if (run.get(props.checked).kind === 'omitted') run.set(checked, next);
+      run.emit(checkedChange, {
+        checked: next,
+        indeterminate: mixed ? false : run.get(indeterminate),
+      });
+    });
+    def.event.on('press.commit', onPressCommit);
+    def.event.onGlobal(
+      'key.down',
+      def.action('onKeyDown', () => {}),
+      {
+        preventDefault: (read, event) =>
+          !read.get(disabled) && read.get(focusable.focused) && event.key === ' ',
+      }
+    );
+    def.event.on(
+      'pointer.enter',
+      def.action('pointerEnter', (run) => {
+        if (!run.get(disabled)) run.set(hovered, true);
+      })
+    );
+    const leave = def.action('pointerLeave', (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+    def.event.on('pointer.leave', leave);
+    def.event.on('pointer.cancel', leave);
+    def.event.on('press.cancel', leave);
+    def.event.on(
+      'pointer.down',
+      def.action('pointerDown', (run) => {
+        if (!run.get(disabled) && !run.get(readOnly)) run.set(pressed, true);
+      })
+    );
+    def.event.on(
+      'pointer.up',
+      def.action('pointerUp', (run) => run.set(pressed, false))
+    );
+    def.expose.state('checked', checked);
+    def.expose.state('disabled', disabled);
+    def.expose.state('readOnly', readOnly);
+    def.expose.state('required', required);
+    def.expose.state('hovered', hovered);
+    def.expose.state('pressed', pressed);
+    def.expose.state('indeterminate', indeterminate);
+    def.expose.state('focused', focusable.focused);
+    def.expose.state('focusVisible', focusable.focusVisible);
+    def.expose.method('focusSelf', focusable.focusSelf);
+    def.expose.action('resetValue', resetValue);
+    return {
+      checked,
+      disabled,
+      readOnly,
+      required,
+      hovered,
+      pressed,
+      indeterminate,
+      focused: focusable.focused,
+      focusVisible: focusable.focusVisible,
+      focusSelf: focusable.focusSelf,
+      resetValue,
+    };
+  },
+});
+
+const checkboxRoot = definePrototype({
+  name: 'base-checkbox-root',
+  setup() {
+    asCheckboxRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+export default checkboxRoot;

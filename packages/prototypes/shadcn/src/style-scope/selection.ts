@@ -1,5 +1,5 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
-import { SHADCN_STYLE_SCOPE_04 } from './authoring';
+import { SHADCN_STYLE_SCOPE_04, type ShadcnStyleScopeValue04 } from './authoring';
 import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
@@ -51,7 +51,17 @@ export function setupShadcnStyleSelection<
   });
   const sync = (run: RunHandle<Props>) => {
     const explicit = normalizeShadcnStyle(run.props.getRaw().styleProfile);
-    const inherited = run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null;
+    const inherited04 = (
+      run.context.tryRead(SHADCN_STYLE_SCOPE_04 as never) as
+        | { value?: ShadcnStyleScopeValue04 }
+        | undefined
+    )?.value;
+    const inherited =
+      inherited04 !== undefined
+        ? inherited04 === 'inherit'
+          ? null
+          : inherited04
+        : (run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null);
     const next = explicit ?? inherited ?? compatibilityStyle;
     if (options.supportedStyles !== undefined && !options.supportedStyles.includes(next)) {
       throw new Error(`[shadcn-style-scope] Unsupported style for this consumer: ${next}`);
@@ -59,6 +69,7 @@ export function setupShadcnStyleSelection<
     selected.set(next, 'reason: shadcn style selection');
   };
   def.context.trySubscribe(SHADCN_STYLE_SCOPE, sync);
+  def.context.trySubscribe(SHADCN_STYLE_SCOPE_04 as never, sync);
   def.props.watchRaw(['styleProfile'], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
@@ -77,19 +88,35 @@ export function setupShadcnStyleScope<
   def.context.provide(SHADCN_STYLE_SCOPE, { style: null });
   def.context.provide(SHADCN_STYLE_SCOPE_04, { value: 'inherit' });
   const sync = (run: RunHandle<Props>) => {
-    const next =
-      normalizeShadcnStyle(run.props.getRaw().styleProfile) ??
-      run.context.tryReadAncestor(SHADCN_STYLE_SCOPE)?.style ??
-      null;
-    // Avoid publishing equivalent JSON and creating redundant callback cascades.
-    if (run.context.tryRead(SHADCN_STYLE_SCOPE)?.style !== next) {
+    const inherited04 = (
+      run.context.tryReadAncestor(SHADCN_STYLE_SCOPE_04 as never) as
+        | { value?: ShadcnStyleScopeValue04 }
+        | undefined
+    )?.value;
+    const inherited =
+      inherited04 !== undefined
+        ? inherited04 === 'inherit'
+          ? null
+          : inherited04
+        : (run.context.tryReadAncestor(SHADCN_STYLE_SCOPE)?.style ?? null);
+    const next = normalizeShadcnStyle(run.props.getRaw().styleProfile) ?? inherited;
+    const next04: ShadcnStyleScopeValue04 = next ?? 'inherit';
+    const current03 = run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null;
+    const current04 = (
+      run.context.tryRead(SHADCN_STYLE_SCOPE_04 as never) as
+        | { value?: ShadcnStyleScopeValue04 }
+        | undefined
+    )?.value;
+    if (current03 !== next || current04 !== next04) {
       run.context.update(SHADCN_STYLE_SCOPE, { style: next });
-      run.context.update(SHADCN_STYLE_SCOPE_04, { value: next ?? 'inherit' });
+      run.context.update(SHADCN_STYLE_SCOPE_04, { value: next04 });
     }
   };
-  // Self read is required for equality above; ancestor read is required for inheritance.
+  // Self reads are required for equality above; ancestor reads are required for inheritance.
   def.context.trySubscribe(SHADCN_STYLE_SCOPE);
+  def.context.trySubscribe(SHADCN_STYLE_SCOPE_04 as never);
   def.context.trySubscribeAncestor(SHADCN_STYLE_SCOPE, sync);
+  def.context.trySubscribeAncestor(SHADCN_STYLE_SCOPE_04 as never, sync);
   def.props.watchRaw(['styleProfile'], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);

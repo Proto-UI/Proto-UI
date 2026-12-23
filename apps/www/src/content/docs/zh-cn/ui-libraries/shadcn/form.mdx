@@ -6,6 +6,8 @@ description: '汇总表单字段校验、异步提交控制、按字段名序列
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 统一协调多个表单字段的校验、提交与重置，支持同步与异步校验、按字段名序列化以及嵌套分组禁用管理。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,39 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnFormRoot,
-  ShadcnFormField,
-  ShadcnFormSubmit,
-  ShadcnFormReset,
-  ShadcnFieldLabel,
-  ShadcnFieldControl,
-  ShadcnFieldError,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function ExampleForm() {
-  return (
-    <ShadcnFormRoot
-      styleProfile="rhea"
-      ariaLabel="Account settings"
-      onSubmit={({ values }) => console.log(values)}
-    >
-      <ShadcnFormField styleProfile="rhea" name="username" required>
-        <ShadcnFieldLabel styleProfile="rhea">Username</ShadcnFieldLabel>
-        <ShadcnFieldControl styleProfile="rhea" placeholder="ada_lovelace" />
-        <ShadcnFieldError styleProfile="rhea" />
-      </ShadcnFormField>
-      <div className="flex items-center gap-2">
-        <ShadcnFormSubmit styleProfile="rhea">Save</ShadcnFormSubmit>
-        <ShadcnFormReset styleProfile="rhea" variant="outline">
-          Reset
-        </ShadcnFormReset>
-      </div>
-    </ShadcnFormRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/form')}
+  layout="browser"
+  initialHost="wc"
+  label="Form 原型与目标代码映射"
+/>
 
 ### 部件结构
 
