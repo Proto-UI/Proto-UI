@@ -178,17 +178,6 @@ Two more differences are known, and the table does not reach them:
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 
-On GPUI, a prevented global key that goes to the root still runs the app's key bindings, then the root's own listeners and its press. It then stops, so the platform makes no text of it. A binding that handles the key takes the press too, as with any GPUI button.
-
-Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. The compiler cannot see that view. It does see its own components: a root that takes presses or keys, or composes a component that can, has to be focusable to prevent a key. A focusable component with a slot counts too.
-
-Input on GPUI differs from the Web targets in these ways:
-
-- **Nested triggers.** A pointer press on a trigger that the caller puts in a slot reaches both, as on the Web. Enter and Space reach only the inner one, where the Web targets press both.
-- **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a focused root leaves such a Space to the app, unless its `preventDefault` reads a modifier.
-- **Key names.** A chord with Ctrl, Cmd or Fn gives the character on the key cap, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
-- **Focus.** `focused` follows an active window only. `focusVisible` holds after keyboard input, and from the first key that the focused root receives. A view shown in two windows at once is not supported: it reports the focus of the window that drew it last.
-- **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
-- **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
+[The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [GPUI Button](../../packages/compiler/test/consumers/gpui/tests/official_button/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

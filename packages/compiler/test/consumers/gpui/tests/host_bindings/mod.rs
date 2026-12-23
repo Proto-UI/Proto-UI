@@ -4,13 +4,15 @@ use generated_gpui_consumer::host_bindings::{
     async_region::{AsyncRegion, AsyncRegionProps},
     busy_panel::{BusyPanel, BusyPanelProps},
     choice::{Choice, ChoiceProps, ContextScope},
+    plain_press::{PlainPress, PlainPressProps},
     popup::{self, Popup},
     press_watch::PressWatch,
+    region::{Region, RegionProps},
     shortcut::Shortcut,
 };
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, Keystroke, Modifiers,
-    MouseButton, PlatformInput, TestAppContext,
+    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollWheelEvent, TestAppContext,
     VisualTestContext, Window,
 };
 
@@ -131,4 +133,63 @@ fn input_around_a_bare_or_portalled_root_reaches_its_listeners(cx: &mut TestAppC
     ui.run_until_parked();
     assert!(popup.read_with(&ui, |view, _| view.projection().focused()));
     assert!(!open(&mut ui, "ctrl-space") && open(&mut ui, "shift-space"));
+}
+
+#[gpui::test]
+fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut TestAppContext) {
+    let sized = |side: f32| move |style: &mut gpui::StyleRefinement| {
+        style.size.width = Some(px(side).into());
+        style.size.height = Some(px(side).into());
+    };
+    let (at, none) = (point(px(5.), px(5.)), Modifiers::default());
+    let press = cx.new(|cx| {
+        PlainPress::new(Default::default(), cx)
+            .with_style_projection(move |_, style| sized(40.)(style))
+    });
+    let window = cx.add_window(|_, _| Surface(press.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    let counts = |ui: &VisualTestContext| {
+        press.read_with(ui, |view, _| (view.projection().pressed(), view.projection().cancelled()))
+    };
+    ui.simulate_mouse_down(at, MouseButton::Left, none);
+    ui.deactivate_window();
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    ui.simulate_mouse_up(at, MouseButton::Left, none);
+    assert_eq!(counts(&ui), (0., 1.));
+    ui.simulate_keystrokes("enter");
+    ui.simulate_event(KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() });
+    assert_eq!(counts(&ui), (1., 1.), "the button still has the focus");
+    for disabled in [true, false] {
+        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled }, cx));
+        ui.run_until_parked();
+        assert!(ui.update(|window, app| window.focused(app).is_none()), "disabling gives it up");
+    }
+
+    let region = cx.new(|_| {
+        Region::new(Default::default())
+            .with_style_projection(move |_, style| {
+                sized(100.)(style);
+                style.overflow.y = Some(Overflow::Scroll);
+            })
+            .with_content(|_, _| {
+                let mark = div().size(px(10.)).debug_selector(|| "mark".into());
+                div().h(px(1000.)).child(mark).into_any_element()
+            })
+    });
+    let window = cx.add_window(|_, _| Surface(region.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_event(ScrollWheelEvent {
+        position: at,
+        delta: ScrollDelta::Pixels(point(px(0.), px(-80.))),
+        ..Default::default()
+    });
+    ui.run_until_parked();
+    for disabled in [true, false] {
+        region.update(&mut ui, |view, cx| view.set_props(RegionProps { disabled }, cx));
+        ui.run_until_parked();
+        assert_eq!(ui.debug_bounds("mark").unwrap().origin.y, px(-80.));
+    }
 }

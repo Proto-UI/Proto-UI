@@ -38,6 +38,8 @@ struct Harness {
     button: Entity<Button>,
     other: FocusHandle,
     clicks: Rc<Cell<usize>>,
+    /// Whether the last frame showed the focus, and showed it as visible.
+    drawn: Rc<Cell<(bool, bool)>>,
     ui: VisualTestContext,
 }
 
@@ -46,10 +48,13 @@ impl Harness {
         let button = cx
             .update(|app| Button::mount(ButtonProps::new(), &ContextScope::new(|_, _| {}), app))
             .unwrap();
+        let drawn = Rc::new(Cell::new((false, false)));
+        let seen = drawn.clone();
         button.update(cx, |view, cx| {
             view.set_content(|_, _| gpui::Text::new("caption".into(), "Save".into()).into_any_element(), cx);
             view.set_style_projection(
-                |_, style| {
+                move |state, style| {
+                    seen.set((state.focused(), state.focusVisible()));
                     style.size.width = Some(px(40.).into());
                     style.size.height = Some(px(40.).into());
                 },
@@ -67,7 +72,7 @@ impl Harness {
         // GPUI reports focus only in an active window.
         ui.update(|window, _| window.activate_window());
         ui.run_until_parked();
-        Self { app, button, other, clicks, ui }
+        Self { app, button, other, clicks, drawn, ui }
     }
 
     /// Types one key and tells whether the platform may still act on it.
@@ -243,6 +248,23 @@ fn it_shows_focus_after_a_key_and_loses_it_with_its_window(cx: &mut TestAppConte
     t.ui.run_until_parked();
     assert!(!t.state().0, "the closed window had the focus");
     assert!(t.key("space"), "Space goes to what has the focus");
+}
+
+#[gpui::test]
+fn it_draws_each_focus_change(cx: &mut TestAppContext) {
+    let mut t = Harness::new(cx);
+    t.ui.simulate_click(point(px(20.), px(20.)), Modifiers::default());
+    assert_eq!(t.drawn.get(), (true, false));
+    t.key("a");
+    assert_eq!(t.drawn.get(), (true, true));
+    let other = t.other.clone();
+    t.ui.update(|window, app| window.focus(&other, app));
+    t.ui.run_until_parked();
+    assert_eq!(t.drawn.get(), (false, false));
+    t.focus_self();
+    assert_eq!(t.drawn.get(), (true, true));
+    t.ui.deactivate_window();
+    assert_eq!(t.drawn.get(), (false, false));
 }
 
 #[gpui::test]

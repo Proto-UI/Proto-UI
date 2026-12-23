@@ -576,7 +576,7 @@ mod places {
     }
 
     #[gpui::test]
-    fn a_part_that_is_a_button_keeps_its_place_when_it_forgets_a_press(cx: &mut TestAppContext) {
+    fn a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press(cx: &mut TestAppContext) {
         use generated_gpui_consumer::ordered_parts::button_row::{
             ButtonRow, ButtonRowProps, ContextScope as ButtonScope,
         };
@@ -600,6 +600,12 @@ mod places {
             ui.run_until_parked();
         };
         let presses = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().presses());
+
+        let noticed = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().noticed());
+        assert_eq!(noticed(ui), -1.);
+        ui.update(|window, app| window.focus_next(app));
+        ui.run_until_parked();
+        assert_eq!(noticed(ui), 0., "focus alone draws the frame that the observer waits for");
 
         ui.simulate_mouse_down(at, MouseButton::Left, Modifiers::default());
         set(ui, true);
