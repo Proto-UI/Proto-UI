@@ -10,6 +10,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -41,13 +43,14 @@ Available in `0.3.0` and later releases. Generate `brutalist-badge` for your tar
 
 ## Usage
 
-```tsx
-import { BrutalistBadgeRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistBadgeRoot tone="accent">Badge</BrutalistBadgeRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/badge')}
+  layout="browser"
+  initialHost="wc"
+  label="Badge prototype-to-target code mapping"
+/>
 
 - Choose a visual tone via `tone`: `'accent'` (default, canary), `'info'` (sky), or `'danger'` (coral). Each tone pairs a flat background fill with its matching high-contrast foreground color.
 - Badges use inline-flex layout with `whitespace-nowrap` and `gap-1`, keeping text and leading or trailing icon markers aligned on a single line.

@@ -10,6 +10,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -41,13 +43,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your fram
 
 ## Usage
 
-```tsx
-import { BrutalistSeparatorRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<BrutalistSeparatorRoot />
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Separator prototype-to-target code mapping"
+/>
 
 - Set `orientation` to `'horizontal'` or `'vertical'` to match your layout axis; vertical rules stretch automatically across flex containers (`self-stretch`).
 - Keep `decorative={true}` (default) for purely visual dividers, or set `decorative={false}` to expose `role="separator"` and `aria-orientation` to assistive technologies.

@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Scroll Area pairs native host scrolling—wheel, touch, keyboard, inertia, and overscroll—with styled custom scrollbar tracks and thumbs. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -28,25 +30,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 
 ## Usage
 
-```ts
-import {
-  ShadcnScrollAreaRoot,
-  ShadcnScrollAreaViewport,
-  ShadcnScrollAreaScrollbar,
-  ShadcnScrollAreaThumb,
-} from '@proto.ui/prototypes-shadcn/scroll-area';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<proto-ui-shadcn-scroll-area-root class="h-72 w-48 rounded-md border bg-background">
-  <proto-ui-shadcn-scroll-area-viewport>
-    <div class="p-4">Your scrollable content here.</div>
-  </proto-ui-shadcn-scroll-area-viewport>
-  <proto-ui-shadcn-scroll-area-scrollbar orientation="vertical">
-    <proto-ui-shadcn-scroll-area-thumb></proto-ui-shadcn-scroll-area-thumb>
-  </proto-ui-shadcn-scroll-area-scrollbar>
-</proto-ui-shadcn-scroll-area-root>
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/scroll-area')}
+  layout="browser"
+  initialHost="wc"
+  label="Scroll Area prototype-to-target code mapping"
+/>
 
 ### Composition
 

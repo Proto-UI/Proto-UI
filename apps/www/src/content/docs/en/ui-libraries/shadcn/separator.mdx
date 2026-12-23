@@ -7,6 +7,8 @@ import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Separator renders a 1px horizontal or vertical hairline to visually or semantically separate adjacent content. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -36,13 +38,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the component facade for
 
 ## Usage
 
-```tsx
-import { ShadcnSeparatorRoot } from '../proto-ui/components/react';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<ShadcnSeparatorRoot styleProfile="rhea" />
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/separator')}
+  layout="browser"
+  initialHost="wc"
+  label="Separator prototype-to-target code mapping"
+/>
 
 - `orientation` defaults to `'horizontal'`; pass `'vertical'` for a vertical rule. Modern presets (such as `rhea` and `nova`) stretch automatically along flex cross-axes (`self-stretch`), while `new-york-v4` retains `h-full`.
 - `decorative` defaults to `true`, hiding the divider from assistive technologies. Pass `decorative={false}` to expose `role="separator"` and the matching `aria-orientation`.

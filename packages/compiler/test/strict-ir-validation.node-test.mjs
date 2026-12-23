@@ -67,6 +67,54 @@ function rejects(ir, code = 'unknown-binding', options) {
   );
 }
 
+/** A behavior that calls one anatomy operation, with the family and types it needs. */
+function anatomyCall(ir, op, args, type = 'data:1') {
+  const field = (name) => ({ name, type: name === 'valid' ? 'bool' : 'number', source });
+  const role = (name, states) => ({ name, states, actions: [], focusSelf: false, source });
+  ir.types.push(
+    { kind: 'parts', family: 'grid', role: 'cell', source },
+    {
+      kind: 'record',
+      source,
+      fields: [
+        'columnCount',
+        'columnIndex',
+        'columnSpan',
+        'rowCount',
+        'rowIndex',
+        'rowSpan',
+        'valid',
+      ].map(field),
+    }
+  );
+  ir.families = [
+    {
+      id: 'grid',
+      debugName: 'grid',
+      source,
+      roles: [role('row', []), role('cell', [{ name: 'row', type: 'text', source }])],
+    },
+  ];
+  ir.capabilities.push({
+    kind: 'anatomy',
+    inputs: [],
+    meta: { family: 'grid', role: 'row' },
+    source,
+  });
+  const value = { kind: 'capOp', cap: 'anatomy', op, args, source };
+  const call = stmt('let', { binding: binding('result', type), value });
+  return [behavior('call', 'unit', 'action', [call], [binding('cells', 'data:0')])];
+}
+const tableCell = [
+  text('grid'),
+  text('row'),
+  text('cell'),
+  text('row'),
+  text(''),
+  text(''),
+  number(),
+];
+
 test('malformed top-level containers fail closed with located IR diagnostics', () => {
   assert.throws(
     () => validateComponent(null),
@@ -206,7 +254,45 @@ test('malformed nested IR containers fail closed instead of throwing TypeError',
       (ir) => (ir.domains = [{ kind: 'preferences', source }]),
       /entries must be an array/,
     ],
+    [
+      'capability operation named by an array',
+      (ir) =>
+        ir.behaviors.push(
+          ...anatomyCall(ir, ['step'], [local('cells'), ...['a', 'b', 'c'].map(text)], 'number')
+        ),
+      /requires a capability and a name/,
+    ],
+    [
+      'table state whose first declaration has another type',
+      (ir) => {
+        ir.behaviors.push(...anatomyCall(ir, 'tableCell', tableCell));
+        ir.families[0].roles[1].states.unshift({ name: 'row', type: 'number', source });
+      },
+      /state/,
+    ],
+    [
+      'table coordinates packed into one field name',
+      (ir) => {
+        ir.behaviors.push(...anatomyCall(ir, 'tableCell', tableCell));
+        const { fields } = ir.types[1];
+        const name = fields.map((field) => `${field.name}:${field.type}`).join();
+        ir.types[1].fields = [{ name: name.slice(0, -':bool'.length), type: 'bool', source }];
+      },
+      /no matching record type/,
+    ],
+    ...[
+      ['attributes', { kind: 'svg', tag: 'g', children: [] }],
+      ['props', { kind: 'child', component: 'strict', key: 'initial' }],
+      ['cases', { kind: 'geometry-choice', selector: 'initial' }],
+    ].map(([key, view]) => [
+      `sparse view ${key}`,
+      (ir) => ir.view.children.push({ ...view, [key]: new Array(1), source }),
+      /Invalid (svg attribute|child prop|geometry-choice case)/,
+    ]),
   ];
+  const valid = fixture();
+  valid.behaviors.push(...anatomyCall(valid, 'tableCell', tableCell));
+  validateComponent(valid);
   for (const [label, mutate, pattern] of cases) {
     const ir = fixture();
     mutate(ir);

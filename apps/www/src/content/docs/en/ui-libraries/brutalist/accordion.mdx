@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Accordion organizes collapsible sections with single or multiple open panels, combining Base Accordion semantics with 5px base corners, 2px borders, and theme-aware 4px hard offset shadows.
 
@@ -26,30 +28,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate local facades, or import
 
 ## Usage
 
-```tsx
-import {
-  BrutalistAccordionRoot,
-  BrutalistAccordionItem,
-  BrutalistAccordionHeading,
-  BrutalistAccordionTrigger,
-  BrutalistAccordionContent,
-} from '@/components/proto-ui/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BrutalistAccordionUsage() {
-  return (
-    <BrutalistAccordionRoot defaultOpenItems={['item-1']}>
-      <BrutalistAccordionItem value="item-1">
-        <BrutalistAccordionHeading level={3}>
-          <BrutalistAccordionTrigger>Is it accessible?</BrutalistAccordionTrigger>
-        </BrutalistAccordionHeading>
-        <BrutalistAccordionContent>
-          Yes. It adheres to the WAI-ARIA design pattern.
-        </BrutalistAccordionContent>
-      </BrutalistAccordionItem>
-    </BrutalistAccordionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Accordion prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

@@ -1090,7 +1090,7 @@ export function lowerFlutterLibrary(
           if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
           if (cap.callback)
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
-          const hidden = capInput(cap, 'treeHidden') ?? capInput(cap, 'hidden');
+          const hidden = capInput(cap, 'treeHidden');
           if (args.length || !hidden)
             tree = call(name(fw('Semantics')), [...args, named('child', tree)]);
           if (hidden)

@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,16 +28,16 @@ Currently available from Proto UI workspace source via `@proto.ui/prototypes-liq
 
 ## Usage
 
-```tsx
-import { switchRoot, switchThumb } from '@proto.ui/prototypes-liquid-glass/switch';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```html
-<proto-ui-liquid-glass-switch-root default-checked>
-  <proto-ui-liquid-glass-switch-thumb></proto-ui-liquid-glass-switch-thumb>
-  <span class="sr-only">Enable notifications</span>
-</proto-ui-liquid-glass-switch-root>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/switch')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Switch prototype-to-target code mapping"
+/>
 
 - **Material & layering**: `material="auto"` requests `liquid-glass` when an in-app backdrop source is available. Set `material="opaque"` inside glass containers or dense forms to avoid stacking glass on glass.
 - **Accessibility & fallbacks**: Track and thumb transitions automatically disable under `prefers-reduced-motion: reduce`. Disabled switches withdraw optical material while preserving legible opaque contrast, and Reduced Transparency / Increased Contrast automatically fall back to the opaque surface.

@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -32,23 +34,14 @@ import { asyncRegionRoot } from '@proto.ui/prototypes-brutalist/async-region';
 
 ## Usage
 
-```tsx
-import { useState } from 'react';
-import { AdaptToReact } from '@proto.ui/adapter-react';
-import { asyncRegionRoot } from '@proto.ui/prototypes-brutalist/async-region';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const BrutalistAsyncRegionRoot = AdaptToReact(asyncRegionRoot);
-
-export function ReleaseFeed() {
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <BrutalistAsyncRegionRoot busy={busy}>
-      <p>Authored descendants and focus stay intact during refresh.</p>
-    </BrutalistAsyncRegionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region prototype-to-target code mapping"
+/>
 
 - **Busy semantics**: Setting `busy={true}` synchronously reflects `aria-busy="true"` on `brutalist-async-region-root` and exposes the same boolean through `getExposes().busy`.
 - **Brutalist surface grammar**: The semantic container applies only `block min-w-0 max-w-full font-sans text-foreground` without adding borders, hard shadows, or motion tokens; 2px black borders and 4px shadows belong to surrounding cards and action controls.

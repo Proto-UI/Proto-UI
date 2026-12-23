@@ -5,7 +5,7 @@ import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { authoredSource } from './fixtures/authoring-source.mjs';
+import { authoredHostBinding, authoredSource } from './fixtures/authoring-source.mjs';
 
 const source = new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url);
 function controls() {
@@ -155,6 +155,33 @@ test('GPUI rejects a trigger that composes a trigger at its source, and lowers a
       return true;
     }
   );
+});
+
+test('GPUI rejects input that it would route to the wrong place, at its source', () => {
+  const connection = (body) => body.connections[0].source;
+  for (const [name, code, message, source] of [
+    [
+      'DeepTrigger',
+      'host-lowering',
+      /composes a trigger/,
+      (body) => body.capabilities.find((cap) => cap.kind === 'trigger').source,
+    ],
+    ['KeyThief', 'host-lowering', /composes something that does, must be focusable/, connection],
+    ['CancelResponse', 'host-lowering', /press\.cancel has no default/, connection],
+    ['Dial', 'host-name', /DialActions/, undefined],
+  ]) {
+    const { status, component, diagnostics } = authoredHostBinding(name);
+    assert.equal(status, 'produced', JSON.stringify(diagnostics));
+    assert.throws(
+      () => emitGpui(component),
+      (error) => {
+        assert.equal(error.code, code, error.message);
+        assert.match(error.message, message);
+        if (source) assert.deepEqual(error.source, source(component));
+        return true;
+      }
+    );
+  }
 });
 
 test('native hosts reject a control label whose text or press the target cannot take over', () => {

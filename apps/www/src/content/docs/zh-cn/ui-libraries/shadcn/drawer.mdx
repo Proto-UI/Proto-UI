@@ -6,6 +6,8 @@ description: '支持从上下左右四个边缘滑出的模态抽屉组件，内
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 可从屏幕上下左右四个边缘滑出的模态抽屉面板，支持内容自适应高度、纵向滚动以及可拖拽吸附档位。本页示例采用 **Shadcn Rhea** 风格。
 
@@ -23,50 +25,16 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 
 ## 用法
 
-```tsx
-import {
-  ShadcnButton,
-  ShadcnDrawerRoot,
-  ShadcnDrawerTrigger,
-  ShadcnDrawerMask,
-  ShadcnDrawerContent,
-  ShadcnDrawerHandle,
-  ShadcnDrawerHeader,
-  ShadcnDrawerTitle,
-  ShadcnDrawerDescription,
-  ShadcnDrawerFooter,
-  ShadcnDrawerClose,
-} from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<ShadcnDrawerRoot styleProfile="rhea">
-  <ShadcnDrawerTrigger styleProfile="rhea">
-    <ShadcnButton styleProfile="rhea" variant="outline">
-      Open Drawer
-    </ShadcnButton>
-  </ShadcnDrawerTrigger>
-  <ShadcnDrawerMask styleProfile="rhea" />
-  <ShadcnDrawerContent styleProfile="rhea" side="bottom">
-    <ShadcnDrawerHandle styleProfile="rhea" />
-    <ShadcnDrawerHeader styleProfile="rhea">
-      <ShadcnDrawerTitle styleProfile="rhea">Move Goal</ShadcnDrawerTitle>
-      <ShadcnDrawerDescription styleProfile="rhea">
-        Set your daily activity goal.
-      </ShadcnDrawerDescription>
-    </ShadcnDrawerHeader>
-    <div className="flex-1 overflow-y-auto px-4">{/* Content */}</div>
-    <ShadcnDrawerFooter styleProfile="rhea">
-      <ShadcnButton styleProfile="rhea">Submit</ShadcnButton>
-      <ShadcnDrawerClose styleProfile="rhea">
-        <ShadcnButton styleProfile="rhea" variant="outline">
-          Cancel
-        </ShadcnButton>
-      </ShadcnDrawerClose>
-    </ShadcnDrawerFooter>
-  </ShadcnDrawerContent>
-</ShadcnDrawerRoot>
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/drawer')}
+  layout="browser"
+  initialHost="wc"
+  label="Drawer 原型与目标代码映射"
+/>
 
 ### 部件结构
 

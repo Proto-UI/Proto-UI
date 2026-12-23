@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Surface 是一个纯视觉表面容器，继承 [Base Surface](/zh-cn/ui-libraries/base/surface/) 的输入约定，根据外层组件传入的变体、圆角、边框与交互状态渲染视觉外观，同时将语义与事件所有权完全留给调用方。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -27,6 +29,15 @@ Surface 是一个纯视觉表面容器，继承 [Base Surface](/zh-cn/ui-librari
 将命令中的 `wc` 替换为 `react`、`vue` 或 `vue2`，即可生成对应框架的组件封装。
 
 ## 用法
+
+下方可在 Web Components、React、Vue 3、Vue 2 目标页签间切换，查看同一份 Proto 原型源码如何经 CLI/Adapter 生成对应目标文件；点击映射步骤或部件源码标签可直接跳到对应文件。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/surface')}
+  layout="browser"
+  initialHost="wc"
+  label="Surface 原型与目标代码映射"
+/>
 
 从 `@proto.ui/prototypes-shadcn/surface`（或包根）导入 `surfaceRoot` 并适配到目标运行时：
 

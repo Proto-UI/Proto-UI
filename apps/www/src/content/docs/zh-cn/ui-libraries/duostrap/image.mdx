@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,26 +28,16 @@ Duostrap Image 保留归档版本的 `.img-rounded`、`.img-polaroid` 与 `.img-
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { duostrapImageRoot } from '@proto.ui/prototypes-duostrap/image';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const BootstrapImage = createReactAdapter(React)(duostrapImageRoot);
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function FramedPortrait() {
-  return (
-    <BootstrapImage
-      source="/images/base-image/portrait.svg"
-      a11yMode="informative"
-      alternativeText="经典拍立得边框人像插图"
-      fit="cover"
-      appearance="polaroid"
-      surfaceStyle={{ width: '160px', height: '160px' }}
-    />
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image 原型与目标代码映射"
+/>
 
 - **外观变体（`appearance`）**：
   - `default`：响应式无边框图像（`max-w-full h-auto align-middle border-0`）。

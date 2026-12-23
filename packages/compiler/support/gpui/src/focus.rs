@@ -1,13 +1,15 @@
 //! Publishes one focus handle's state to the view that owns it.
 use gpui::*;
+use std::{cell::Cell, rc::Rc};
 
 /// The owner's focus listeners. They need a window, so the first render in each one adds them.
+/// A view that two windows show at once publishes only the focus of the window drawn last.
 #[derive(Default)]
-pub struct FocusEvents(Option<(AnyWindowHandle, [Subscription; 2])>);
+pub struct FocusEvents(Option<(AnyWindowHandle, [Subscription; 3])>);
 
 impl FocusEvents {
     /// `publish` receives whether the handle has focus in an active window, and whether to show
-    /// it, which GPUI does after keyboard input only.
+    /// it: focus that keyboard input gave, or that has received a key since.
     pub fn watch<T: 'static>(
         &mut self,
         handle: &FocusHandle,
@@ -19,16 +21,32 @@ impl FocusEvents {
         if self.0.as_ref().is_some_and(|(window, _)| *window == shown_in) {
             return;
         }
-        let gained = cx.on_focus(handle, window, move |view, window, cx| {
-            publish(view, true, window.last_input_was_keyboard(), cx)
+        let visible = Rc::new(Cell::new(false));
+        let report = {
+            let visible = visible.clone();
+            move |view: &mut T, focused, window: &Window, cx: &mut Context<T>| {
+                visible.set(focused && window.last_input_was_keyboard());
+                publish(view, focused, visible.get(), cx);
+            }
+        };
+        let (gain, lose) = (report.clone(), report.clone());
+        let gained = cx.on_focus(handle, window, move |view, window, cx| gain(view, true, window, cx));
+        let lost = cx.on_blur(handle, window, move |view, window, cx| lose(view, false, window, cx));
+        let (view, focus) = (cx.weak_entity(), handle.clone());
+        let typed = cx.intercept_keystrokes(move |_, window, app| {
+            let here = window.window_handle() == shown_in && focus.is_focused(window);
+            if here && !visible.replace(true) {
+                view.update(app, |view, cx| publish(view, true, true, cx)).ok();
+            }
         });
-        let lost = cx.on_blur(handle, window, move |view, _, cx| publish(view, false, false, cx));
-        self.0 = Some((shown_in, [gained, lost]));
+        let moved = self.0.replace((shown_in, [gained, lost, typed])).is_some();
         // The listeners report changes after this frame, and the handle can already have focus.
+        // A view that comes from another window may still hold the state it had there.
         let handle = handle.clone();
         cx.defer_in(window, move |view, window, cx| {
-            if window.is_window_active() && handle.is_focused(window) {
-                publish(view, true, window.last_input_was_keyboard(), cx);
+            let focused = window.is_window_active() && handle.is_focused(window);
+            if focused || moved {
+                report(view, focused, window, cx);
             }
         });
     }

@@ -6,6 +6,8 @@ description: '用于异步更新区域的无障碍基础组件，同步管理 ar
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 `base-async-region-root` 是一个轻量的异步无障碍容器，负责根据 `busy` 属性同步 `aria-busy` 状态并暴露 `busy` 状态句柄。
 
@@ -20,6 +22,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 已在 `0.3.0` 及后续版本中提供。对应的 CLI 目标为 `base-async-region`。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+<CodeExample
+  usage={getPrototypeUsage('base/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region 原型与目标代码映射"
+/>
 
 `base-async-region-root` 仅接收单个 `busy` 属性（默认为 `false`），并将状态同步到 `aria-busy` 与 `getExposes().busy`：
 

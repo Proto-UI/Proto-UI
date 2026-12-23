@@ -174,6 +174,82 @@ fn it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted(cx: &m
 }
 
 #[gpui::test]
+fn it_forgets_a_press_that_a_drag_or_its_window_or_disabling_took(cx: &mut TestAppContext) {
+    let mut t = Harness::new(cx);
+    let none = Modifiers::default();
+    let (inside, outside) = (point(px(20.), px(20.)), point(px(200.), px(200.)));
+    let hovered = |t: &Harness| t.button.read_with(&t.ui, |view, _| view.projection().hovered());
+
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, none);
+    for x in [30., 35.] {
+        t.ui.simulate_mouse_move(point(px(x), px(20.)), MouseButton::Left, none);
+    }
+    assert!(!hovered(&t), "a drag takes the pointer");
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    t.ui.simulate_mouse_move(point(px(22.), px(20.)), None, none);
+    assert!(hovered(&t), "the pointer is back after the drag");
+
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, none);
+    t.ui.deactivate_window();
+    assert!(!t.state().2, "an inactive window cancels the press");
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    t.ui.update(|window, _| window.activate_window());
+    t.ui.run_until_parked();
+
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, none);
+    t.disable(true);
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    t.disable(false);
+    t.ui.simulate_mouse_down(outside, MouseButton::Left, none);
+    t.ui.simulate_mouse_up(inside, MouseButton::Left, none);
+    assert_eq!(t.clicks.get(), 0);
+
+    t.ui.simulate_click(inside, none);
+    assert_eq!(t.clicks.get(), 1, "the next press is whole");
+}
+
+#[gpui::test]
+fn it_shows_focus_after_a_key_and_loses_it_with_its_window(cx: &mut TestAppContext) {
+    let mut t = Harness::new(cx);
+    t.ui.simulate_click(point(px(20.), px(20.)), Modifiers::default());
+    assert_eq!((t.state().0, t.state().1), (true, false));
+    // GPUI's focused click ignores Space with a modifier, so the button does not take it.
+    assert!(t.key("shift-space"));
+    assert_eq!((t.clicks.get(), t.state().1), (1, true), "a key makes the focus visible");
+
+    t.ui.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    let shown = t.button.clone();
+    let window = cx.add_window(|_, cx| App { button: Some(shown), other: cx.focus_handle() });
+    let other = window.root(cx).unwrap().read_with(cx, |app, _| app.other.clone());
+    t.ui = VisualTestContext::from_window(window.into(), cx);
+    t.ui.update(|window, app| {
+        window.activate_window();
+        window.focus(&other, app);
+    });
+    t.ui.run_until_parked();
+    assert!(!t.state().0, "the closed window had the focus");
+    assert!(t.key("space"), "Space goes to what has the focus");
+}
+
+#[gpui::test]
+fn it_takes_its_name_from_bare_text_in_the_slot(cx: &mut TestAppContext) {
+    use gpui::{accesskit::Role, IntoElement as _};
+    let reported = |content: gpui::AnyElement| {
+        let mut content = proto_ui_gpui_support::slot_text(content);
+        content.downcast_mut::<gpui::Text>().map(|text| gpui::Element::a11y_role(text))
+    };
+    cx.update(|_| {
+        assert_eq!(reported("Save".into_any_element()), Some(Some(Role::Label)));
+        assert_eq!(reported(String::from("Save").into_any_element()), Some(Some(Role::Label)));
+        assert!(reported(div().into_any_element()).is_none());
+    });
+    let mut t = Harness::new(cx);
+    t.button.update(&mut t.ui, |view, cx| view.set_content(|_, _| "Save".into_any_element(), cx));
+    t.ui.run_until_parked();
+}
+
+#[gpui::test]
 fn it_styles_for_reduced_motion_before_it_paints(cx: &mut TestAppContext) {
     let tokens = Rc::new(RefCell::new(Vec::new()));
     let resolved = tokens.clone();

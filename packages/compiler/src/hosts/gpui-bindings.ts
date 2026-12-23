@@ -24,6 +24,7 @@ import {
 import {
   path,
   type Bound,
+  type Block,
   type Expr,
   type Field,
   type Param,
@@ -473,6 +474,18 @@ export const gpuiElementRole = (
   return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
 };
 
+/** Whether the text a caller puts in the slot names an element around it. */
+export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
+  const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
+  return [...viewNodes(body.view)].some((view) => {
+    const root = view === body.view;
+    return (
+      view.kind === 'element' &&
+      gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
+    );
+  });
+};
+
 /** Text under a button, or under a root that asks for it, is the element's label. */
 export const gpuiNamedByContent = (
   el: HtmlView,
@@ -754,20 +767,25 @@ export function applyGpuiPreChildCapabilities(
         )
       );
   }
-  const tabIndex: Expr = el.tabIndex
-    ? { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') }
-    : { kind: 'int', value: 0 };
+  const tabIndex = rPath('tab_index');
+  // A negative index leaves the tab order. GPUI would only sort it first.
+  const tabStop = (on: Expr): Expr =>
+    rMethod(rMethod(on, 'tab_index', [tabIndex]), 'tab_stop', [
+      rBin('>=', tabIndex, { kind: 'int', value: 0 }),
+    ]);
+  if (el.tabIndex)
+    lines.push({
+      kind: 'let',
+      pat: rIdent('tab_index'),
+      init: { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
+    });
   const managed = gpuiManagesFocus(root, caps);
   if (root && caps.focus) {
     // GPUI reads the tab order of a tracked handle from the handle and not from the element.
     const handle = rField(self, 'focus_handle');
     const focusable = setNode(
       rMethod(node, 'track_focus', [
-        rBorrow(
-          managed && el.tabIndex
-            ? rMethod(rMethod(handle, 'clone'), 'tab_index', [tabIndex])
-            : handle
-        ),
+        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
       ])
     );
     lines.push(
@@ -796,7 +814,7 @@ export function applyGpuiPreChildCapabilities(
         },
       })
     );
-  if (el.tabIndex && !managed) lines.push(setNode(rMethod(node, 'tab_index', [tabIndex])));
+  if (el.tabIndex && !managed) lines.push(setNode(tabStop(node)));
   return lines;
 }
 
@@ -865,6 +883,28 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath
       })
     : gpuiStmt(call);
 }
+
+/**
+ * GPUI forgets a press on release only while the element listens for clicks. This listener keeps
+ * a press from surviving the time an element is disabled, and offers no action to assistive
+ * technology.
+ */
+export const gpuiForgetPress = (clicks: readonly string[]): Block | undefined =>
+  clicks.length
+    ? {
+        stmts: [
+          setNode(
+            rMethod(node, 'on_aux_click', [
+              {
+                kind: 'closure',
+                params: Array.from({ length: 3 }, () => ({ pat: { kind: 'wild' } })),
+                body: { kind: 'block', block: { stmts: [] } },
+              },
+            ])
+          ),
+        ],
+      }
+    : undefined;
 
 /** Bind tab stops, click activation (`press.commit` / `activate`) and boundary escape listeners. */
 export function bindGpuiElementEvents(
@@ -965,6 +1005,7 @@ export function bindGpuiElementEvents(
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
               then: { stmts: inputs },
+              else: gpuiForgetPress(clicks),
             }),
           ]
         : []),
@@ -990,7 +1031,7 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
-/** Wrap the element with busy and disabled state and optional `g::deferred` portal presentation. */
+/** Wrap the element with busy and disabled state. */
 export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
@@ -1013,9 +1054,18 @@ export function wrapGpuiElement(
       announced,
       b.value(caps.accessibleHidden, 'self').e,
     ]);
-  const available: Expr = present(
+  return present(
     disabledFn ? rCall('p::button_availability', [announced, rPath('disabled')]) : announced
   );
+}
+
+/** Defers a portalled root. It goes last, since a type-erased element has no id. */
+export function gpuiPortal(
+  b: RustBody,
+  root: boolean,
+  caps: GpuiCapabilities,
+  available: Expr
+): Expr {
   const portal = caps.overlay?.portal;
   if (!root || !portal) return available;
   return {

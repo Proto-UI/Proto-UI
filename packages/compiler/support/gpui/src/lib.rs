@@ -219,6 +219,18 @@ fn flag<E: Element>(el: E, on: bool, set: fn(&mut ak::Node)) -> impl Element {
         }
     })
 }
+/// Shows a caller's bare text as a text element. Only those are accessible, and they name the
+/// button or link around the slot.
+pub fn slot_text(mut content: AnyElement) -> AnyElement {
+    let text = match content.downcast_mut::<&'static str>() {
+        Some(text) => Some(SharedString::new_static(text)),
+        None => content.downcast_mut::<SharedString>().cloned(),
+    };
+    match text {
+        Some(text) => Text::new("slot-text".into(), text).into_any_element(),
+        None => content,
+    }
+}
 struct Wrap<E, F>(E, F);
 #[cfg(not(feature = "gpui-blanket-into-element"))]
 impl<E: Element, F: Fn(&mut ak::Node) + 'static> IntoElement for Wrap<E, F> {

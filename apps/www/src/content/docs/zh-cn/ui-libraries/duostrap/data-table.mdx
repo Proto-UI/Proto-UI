@@ -6,6 +6,8 @@ description: '支持稳定排序、全局与按列筛选、列显隐、分页及
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Data Table 在标准表格结构上提供稳定排序、全局与按列筛选、列显隐、分页以及行/整页选择能力，保留 Duostrap 经典的 `8px` 单元格内边距、水平分隔线、`.info` 选中色与渐变 `.btn` 翻页控件。
 
@@ -23,51 +25,16 @@ Data Table 在标准表格结构上提供稳定排序、全局与按列筛选、
 
 ## 用法
 
-```tsx
-import {
-  DuostrapDataTableCaption,
-  DuostrapDataTableCell,
-  DuostrapDataTableHeader,
-  DuostrapDataTableHeaderRow,
-  DuostrapDataTableNext,
-  DuostrapDataTablePrevious,
-  DuostrapDataTableRoot,
-  DuostrapDataTableRow,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const rows = [
-  { id: 'm5gr84i9', status: 'Success', email: 'ken99@example.com', amount: 316 },
-  { id: '3u1reuv4', status: 'Success', email: 'abe45@example.com', amount: 242 },
-];
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
 
-export function Example() {
-  return (
-    <DuostrapDataTableRoot rows={rows} pageSize={4}>
-      <DuostrapDataTableCaption>Recent payments.</DuostrapDataTableCaption>
-      <DuostrapDataTableHeaderRow>
-        <DuostrapDataTableHeader headerKey="status">Status</DuostrapDataTableHeader>
-        <DuostrapDataTableHeader headerKey="email">Email</DuostrapDataTableHeader>
-        <DuostrapDataTableHeader headerKey="amount" className="text-right">
-          Amount
-        </DuostrapDataTableHeader>
-      </DuostrapDataTableHeaderRow>
-      {[0, 1].map((index) => (
-        <DuostrapDataTableRow key={index} index={index}>
-          <DuostrapDataTableCell columnKey="status" headers={['status']} />
-          <DuostrapDataTableCell columnKey="email" headers={['email']} />
-          <DuostrapDataTableCell columnKey="amount" headers={['amount']} className="text-right" />
-        </DuostrapDataTableRow>
-      ))}
-      <div className="table-caption caption-bottom">
-        <div className="flex justify-end gap-2 pt-3">
-          <DuostrapDataTablePrevious>Previous</DuostrapDataTablePrevious>
-          <DuostrapDataTableNext>Next</DuostrapDataTableNext>
-        </div>
-      </div>
-    </DuostrapDataTableRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('duostrap/data-table')}
+  layout="browser"
+  initialHost="wc"
+  label="Data Table 原型与目标代码映射"
+/>
 
 ### 结构与交互说明
 

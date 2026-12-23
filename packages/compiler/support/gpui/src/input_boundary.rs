@@ -44,7 +44,8 @@ pub fn pointer_boundary<E: IntoElement>(
         let (at, member, notify) = (hitbox.clone(), inside.clone(), listener.clone());
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, app| {
             if phase == DispatchPhase::Bubble {
-                let entered = at.is_hovered_at(event.position, window);
+                // As in a browser, a drag takes the pointer until it ends.
+                let entered = !app.has_active_drag() && at.is_hovered_at(event.position, window);
                 let buttons = move_buttons(event);
                 update(&member, entered, buttons, &notify, window, app);
             }
@@ -56,7 +57,8 @@ pub fn pointer_boundary<E: IntoElement>(
             }
         });
         window.defer(app, move |window, app| {
-            let entered = hitbox.is_hovered_at(window.mouse_position(), window);
+            let over = hitbox.is_hovered_at(window.mouse_position(), window);
+            let entered = over && !app.has_active_drag();
             update(&inside, entered, "unknown", &listener, window, app);
         });
     })
@@ -96,40 +98,63 @@ pub enum Interruption {
     ReleasedOutside,
     /// It became a drag, which takes the pointer away from the element.
     Dragged,
+    /// The window stopped being active.
+    Deactivated,
 }
 
 pub fn press_interruption<E: IntoElement>(
     element: E,
     listener: impl Fn(&Interruption, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    #[derive(Clone, Default)]
-    struct Pressed(Rc<Cell<bool>>);
-    boundary(element, true, move |id, hitbox, window, _| {
-        let pressed = window.with_element_state(
+    #[derive(Default)]
+    struct Press {
+        pressed: Cell<bool>,
+        /// GPUI still holds a click for a press that was cancelled.
+        dropped: Cell<bool>,
+        active: Cell<bool>,
+    }
+    boundary(element, true, move |id, hitbox, window, app| {
+        let press = window.with_element_state(
             id.expect("press boundary id"),
-            |state: Option<Pressed>, _| {
+            |state: Option<Rc<Press>>, _| {
                 let state = state.unwrap_or_default();
                 (state.clone(), state)
             },
         );
         let hitbox = hitbox.expect("press membership");
         let listener = Rc::new(listener);
-        let (at, began) = (hitbox.clone(), pressed.clone());
+        // GPUI draws a window again when it stops being active.
+        let active = window.is_window_active();
+        if press.active.replace(active) && !active && press.pressed.replace(false) {
+            press.dropped.set(true);
+            let notify = listener.clone();
+            window.defer(app, move |window, app| notify(&Interruption::Deactivated, window, app));
+        }
+        let (at, began) = (hitbox.clone(), press.clone());
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
             if phase == DispatchPhase::Bubble && event.button == MouseButton::Left {
-                began.0.set(at.is_hovered(window));
+                began.pressed.set(at.is_hovered(window));
+                began.dropped.set(false);
             }
         });
-        let (dragged, notify) = (pressed.clone(), listener.clone());
+        let (dragged, notify) = (press.clone(), listener.clone());
         window.on_mouse_event(move |_: &MouseMoveEvent, phase, window, app| {
             let taken = phase == DispatchPhase::Capture && app.has_active_drag();
-            if taken && dragged.0.replace(false) {
+            if taken && dragged.pressed.replace(false) {
                 notify(&Interruption::Dragged, window, app);
             }
         });
         window.on_mouse_event(move |event: &MouseUpEvent, phase, window, app| {
-            let ended = phase == DispatchPhase::Capture && event.button == MouseButton::Left;
-            if ended && pressed.0.replace(false) && !hitbox.is_hovered(window) {
+            if event.button != MouseButton::Left {
+                return;
+            }
+            let over = hitbox.is_hovered(window);
+            if phase == DispatchPhase::Bubble {
+                // This runs before the element's own listeners, where GPUI would click.
+                if press.dropped.replace(false) && over {
+                    app.stop_propagation();
+                }
+            } else if press.pressed.replace(false) && !over {
                 listener(&Interruption::ReleasedOutside, window, app);
             }
         });
@@ -146,18 +171,22 @@ struct Keys {
 /// Delivers every key press in the element's window while the element is shown.
 ///
 /// A prevented key that goes to `focus` still reaches the element's own listeners and GPUI's
-/// focused click, and stops above them. Any other prevented key stops before the key bindings.
-/// Either way the platform does not turn it into text or scrolling.
+/// focused click, and stops above them. Any other prevented key stops before the key bindings and
+/// reaches no listener. Either way the platform does not turn it into text or scrolling.
+///
+/// GPUI's focused click ignores Space with a modifier. An element that `presses` leaves that key
+/// alone, since it would take it for nothing.
 pub fn global_keys<E: IntoElement>(
     element: E,
     focus: Option<FocusHandle>,
+    presses: bool,
     listener: impl Fn(&GlobalKeyEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let element = element.into_element();
     GlobalKeys {
         id: element.id().expect("global key id"),
         element: element.into_any_element(),
-        install: Some((focus, Rc::new(listener))),
+        install: Some((focus, presses, Rc::new(listener))),
     }
 }
 
@@ -165,7 +194,7 @@ pub fn global_keys<E: IntoElement>(
 struct GlobalKeys {
     id: ElementId,
     element: AnyElement,
-    install: Option<(Option<FocusHandle>, Listener<GlobalKeyEvent>)>,
+    install: Option<(Option<FocusHandle>, bool, Listener<GlobalKeyEvent>)>,
 }
 
 #[cfg(not(feature = "gpui-blanket-into-element"))]
@@ -215,7 +244,7 @@ impl Element for GlobalKeys {
         window: &mut Window,
         app: &mut App,
     ) {
-        if let Some((focus, listener)) = self.install.take() {
+        if let Some((focus, presses, listener)) = self.install.take() {
             let prevented = window.with_element_state(
                 id.expect("global key id"),
                 |keys: Option<Keys>, window| {
@@ -224,7 +253,7 @@ impl Element for GlobalKeys {
                             *keys.listener.borrow_mut() = listener;
                             keys
                         }
-                        None => intercept(focus, listener, window.window_handle(), app),
+                        None => intercept(focus, presses, listener, window.window_handle(), app),
                     };
                     (keys.prevented.clone(), keys)
                 },
@@ -241,6 +270,7 @@ impl Element for GlobalKeys {
 
 fn intercept(
     focus: Option<FocusHandle>,
+    presses: bool,
     listener: Listener<GlobalKeyEvent>,
     shown_in: AnyWindowHandle,
     app: &mut App,
@@ -260,9 +290,13 @@ fn intercept(
         };
         // The key goes to what had focus before a listener could move it.
         let focused = focus.as_ref().is_some_and(|focus| focus.contains_focused(window, app));
+        let stroke = &event.keystroke;
+        let unused = presses && stroke.key == "space" && stroke.modifiers.modified()
+            && focus.as_ref().is_some_and(|focus| focus.is_focused(window));
         deliver(&event, window, app);
-        own.set(event.prevented.get() && focused);
-        if event.prevented.get() && !focused {
+        let prevented = event.prevented.get() && !unused;
+        own.set(prevented && focused);
+        if prevented && !focused {
             app.stop_propagation();
         }
     });

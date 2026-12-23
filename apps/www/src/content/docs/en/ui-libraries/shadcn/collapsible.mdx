@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 An interactive component that expands and collapses a single content panel, composed of `Root`, `Trigger`, and `Content`. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -37,6 +39,15 @@ import {
 ```
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/collapsible')}
+  layout="browser"
+  initialHost="wc"
+  label="Collapsible prototype-to-target code mapping"
+/>
 
 ```tsx
 import {

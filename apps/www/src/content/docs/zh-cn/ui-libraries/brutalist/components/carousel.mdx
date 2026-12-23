@@ -6,6 +6,8 @@ description: '支持指针拖拽、触控板/滚轮连续滚动、响应式列�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Carousel 将等宽滑块条、连续可滚动视口与高对比度硬影翻页控制结合在一起，支持鼠标/触摸拖拽、滚轮/触控板滚动与键盘切换，松手或滚动停止后自动吸附至最近的项目边界。
 
@@ -23,29 +25,16 @@ Brutalist Carousel 将等宽滑块条、连续可滚动视口与高对比度硬�
 
 ## 用法
 
-```tsx
-import {
-  BrutalistCarouselRoot,
-  BrutalistCarouselViewport,
-  BrutalistCarouselSlide,
-  BrutalistCarouselPrevious,
-  BrutalistCarouselNext,
-} from '../proto-ui/components/react';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-export function Example() {
-  return (
-    <BrutalistCarouselRoot className="mx-auto w-full max-w-xs">
-      <BrutalistCarouselViewport>
-        <BrutalistCarouselSlide>1</BrutalistCarouselSlide>
-        <BrutalistCarouselSlide>2</BrutalistCarouselSlide>
-        <BrutalistCarouselSlide>3</BrutalistCarouselSlide>
-      </BrutalistCarouselViewport>
-      <BrutalistCarouselPrevious aria-label="Previous slide">←</BrutalistCarouselPrevious>
-      <BrutalistCarouselNext aria-label="Next slide">→</BrutalistCarouselNext>
-    </BrutalistCarouselRoot>
-  );
-}
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/carousel')}
+  layout="browser"
+  initialHost="wc"
+  label="Carousel 原型与目标代码映射"
+/>
 
 - **响应式视口与布局**：通过 `slidesPerView`（默认 `1`）与 `minSlideSize`（默认 `0`）控制同时显示的等尺寸卡片数量，容器变窄时自动缩减可见项数并贴齐末端。
 - **Brutalist 几何与反馈**：视口保持 5px 圆角（`rounded-base`），前后按钮采用 2px 黑色边框与 4px 硬阴影，按压时沿阴影方向即时落位。

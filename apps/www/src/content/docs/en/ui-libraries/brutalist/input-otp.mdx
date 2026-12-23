@@ -6,6 +6,8 @@ description: 'A one-time passcode input with indexed visual slots, character fil
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Brutalist Input OTP pairs a single real text input with `rounded-base` (5px), 2px-bordered hard-shadow slots, preserving native paste, text selection, IME composition, and `one-time-code` autofill while highlighting active caret slots with Brutalist accent contrast.
 
@@ -23,33 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  BrutalistInputOtpRoot,
-  BrutalistInputOtpInput,
-  BrutalistInputOtpSlot,
-  BrutalistInputOtpSeparator,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function BrutalistVerificationCode() {
-  return (
-    <BrutalistInputOtpRoot length={6}>
-      <BrutalistInputOtpInput placeholder="123456" />
-      <div className="inline-flex items-center gap-1.5">
-        <BrutalistInputOtpSlot index={0} />
-        <BrutalistInputOtpSlot index={1} />
-        <BrutalistInputOtpSlot index={2} />
-      </div>
-      <BrutalistInputOtpSeparator>–</BrutalistInputOtpSeparator>
-      <div className="inline-flex items-center gap-1.5">
-        <BrutalistInputOtpSlot index={3} />
-        <BrutalistInputOtpSlot index={4} />
-        <BrutalistInputOtpSlot index={5} />
-      </div>
-    </BrutalistInputOtpRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/input-otp')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Input OTP prototype-to-target code mapping"
+/>
 
 ### Parts and interaction
 

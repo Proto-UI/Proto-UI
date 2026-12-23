@@ -6,6 +6,8 @@ description: 'Pairs a label with a target control via an explicit reference to p
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Label binds one-to-one with a target control through an explicit reference—no manual DOM IDs required—giving you independent control over accessible `naming` and pointer `activation`.
 
@@ -24,6 +26,15 @@ The preview pairs Base Label with Checkbox, Switch, Radio Group Item, Input, and
 Available in `0.3.0` and later releases. Import from `@proto.ui/prototypes-base/label` or generate wrappers with the `base-label` CLI target (`wc`, `react`, `vue`, `vue2`).
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/label')}
+  layout="browser"
+  initialHost="wc"
+  label="Label prototype-to-target code mapping"
+/>
 
 ### Independent naming and activation
 

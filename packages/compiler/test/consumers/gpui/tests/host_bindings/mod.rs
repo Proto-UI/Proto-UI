@@ -4,10 +4,13 @@ use generated_gpui_consumer::host_bindings::{
     async_region::{AsyncRegion, AsyncRegionProps},
     busy_panel::{BusyPanel, BusyPanelProps},
     choice::{Choice, ChoiceProps, ContextScope},
+    popup::{self, Popup},
+    press_watch::PressWatch,
+    shortcut::Shortcut,
 };
 use generated_gpui_consumer::official::{live_region, separator, skeleton};
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, TestAppContext,
+    accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, MouseButton, TestAppContext,
     VisualTestContext, Window,
 };
 
@@ -122,4 +125,44 @@ fn a_changing_role_and_the_facts_gpui_cannot_build_reach_the_node(cx: &mut TestA
     });
     let node = skeleton.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
     assert!(node.is_hidden());
+}
+
+#[gpui::test]
+fn input_around_a_bare_or_portalled_root_reaches_its_listeners(cx: &mut TestAppContext) {
+    let shortcut = cx.new(|_| Shortcut::new(Default::default()));
+    let window = cx.add_window(|_, _| Surface(shortcut.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    // A chord types no character. The key that it names still is one, as in a browser.
+    for (typed, key) in [("a", "a"), ("ctrl-k", "k"), ("cmd-shift-k", "K"), ("escape", "Escape")] {
+        ui.simulate_keystrokes(typed);
+        shortcut.read_with(&ui, |view, _| assert_eq!(view.projection().pressed(), key));
+    }
+
+    let watch = cx.new(|_| {
+        PressWatch::new(Default::default()).with_style_projection(|_, style| {
+            style.size.width = Some(px(40.).into());
+            style.size.height = Some(px(40.).into());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface(watch.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_mouse_down(point(px(5.), px(5.)), MouseButton::Left, Modifiers::default());
+    ui.simulate_mouse_up(point(px(90.), px(90.)), MouseButton::Left, Modifiers::default());
+    watch.read_with(&ui, |view, _| assert_eq!(view.projection().cancelled(), 1.));
+
+    let popup = cx
+        .update(|app| Popup::mount(Default::default(), &popup::ContextScope::default(), app))
+        .unwrap();
+    let window = cx.add_window(|_, _| Surface(popup.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, app| {
+        window.activate_window();
+        window.focus_next(app);
+        assert!(window.focused(app).is_none(), "a negative index is no tab stop");
+    });
+    ui.simulate_keystrokes("escape");
+    popup.read_with(&ui, |view, _| {
+        let state = view.projection();
+        assert_eq!((state.closed(), state.created(), state.focused()), (1., true, false));
+    });
 }

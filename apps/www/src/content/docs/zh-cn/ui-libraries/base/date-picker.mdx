@@ -6,6 +6,8 @@ description: '将 Popover 与 Calendar 组合的日期选择器，支持单日�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Date Picker 组合了 Popover 与 Calendar 组件，用于通过弹层选择单个日期、多个日期或日期范围。弹层开关、选中值与当前月份分别保持独立的受控/非受控状态。
 
@@ -30,6 +32,17 @@ Base Date Picker 组合了 Popover 与 Calendar 组件，用于通过弹层选�
 已在 `0.3.0` 及后续版本中提供。
 
 ## 用法
+
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('base/date-picker')}
+  layout="browser"
+  initialHost="wc"
+  label="Date Picker 原型与目标代码映射"
+/>
 
 ### 单日、范围与多选行为
 

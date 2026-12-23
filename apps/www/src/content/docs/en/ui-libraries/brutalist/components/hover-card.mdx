@@ -8,6 +8,8 @@ import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -31,24 +33,14 @@ The published `0.3.0` CLI supports `wc`, `react`, `vue`, and `vue2` (for Vue 2.6
 
 ## Usage
 
-```tsx
-import {
-  BrutalistHoverCardRoot,
-  BrutalistHoverCardTrigger,
-  BrutalistHoverCardContent,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <BrutalistHoverCardRoot openDelay={150} closeDelay={200}>
-      <BrutalistHoverCardTrigger>@proto-ui</BrutalistHoverCardTrigger>
-      <BrutalistHoverCardContent side="bottom" align="center">
-        Host-neutral interaction protocols with bold Neo-Brutalist borders.
-      </BrutalistHoverCardContent>
-    </BrutalistHoverCardRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/hover-card')}
+  layout="browser"
+  initialHost="wc"
+  label="Brutalist Hover Card prototype-to-target code mapping"
+/>
 
 ### Composition
 
