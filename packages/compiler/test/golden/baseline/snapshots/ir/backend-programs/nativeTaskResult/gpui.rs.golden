@@ -19,9 +19,7 @@ mod __pui_generated {
     type Sty = g::StyleRefinement;
 
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct NativeTaskResultData0 {
-        _p: (),
-    }
+    pub struct NativeTaskResultData0;
 
     impl NativeTaskResultData0 {
         pub const fn as_str(&self) -> &'static str {

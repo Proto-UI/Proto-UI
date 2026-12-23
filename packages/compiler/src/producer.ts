@@ -206,6 +206,19 @@ const TRAIT_CAPS: Record<
   asControlLabel: { kind: 'control-label' },
   asFocusScope: { kind: 'focusScope', takesConfig: true },
 };
+/** What a state of each kind may be read from. Text of a state with listed values must stay within them. */
+const ACCESSIBLE_STATE_READS: Record<
+  (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey]['kind'],
+  { types: readonly ('bool' | 'number' | 'text')[]; label: (values: string) => string }
+> = {
+  boolean: { types: ['bool'], label: () => 'boolean' },
+  'finite-number': { types: ['number'], label: () => 'numeric' },
+  'table-count': { types: ['number'], label: () => 'numeric' },
+  'positive-int': { types: ['number'], label: () => 'numeric' },
+  text: { types: ['text'], label: () => 'string' },
+  enum: { types: ['text'], label: (values) => values },
+  'bool-or-enum': { types: ['bool', 'text'], label: (values) => `boolean or ${values}` },
+};
 const NATIVE_CAPS: Record<string, IR.CapabilityKind> = {
   textControl: 'text-control',
   imageView: 'image-view',
@@ -2408,27 +2421,29 @@ class ModuleProducer {
       }
       return ts.isIdentifier(inner) ? locals.get(this.symOf(inner)!)?.discAlias : undefined;
     };
-    /** Branches on every tag the discriminant can have. */
-    const lowerMatch = (
-      disc: NonNullable<ReturnType<typeof discOf>>,
-      at: ts.Statement,
-      bodyOf: (tag: string, tags: readonly string[]) => IR.Stmt[]
-    ): IR.Stmt => {
-      const type = lookupDataType(this.types, disc.srcType) as Extract<
-          IR.DataType,
-          { kind: 'presence' | 'tagged' }
-        >,
-        presence = type.kind === 'presence',
-        tags = presence ? ['present', 'omitted'] : type.cases.map((arm) => arm.tag);
-      return {
-        kind: 'match',
-        mode: presence ? 'presence' : 'tagged',
-        discriminant: disc.disc,
-        value: { kind: 'ref', id: disc.srcId },
-        cases: tags.map((tag) => ({ tag, body: bodyOf(tag, tags) })),
-        source: this.spanOf(at),
-      };
+    type Discriminant = NonNullable<ReturnType<typeof discOf>>;
+    const matchedType = (disc: Discriminant) =>
+      lookupDataType(this.types, disc.srcType) as Extract<
+        IR.DataType,
+        { kind: 'presence' | 'tagged' }
+      >;
+    /** Every tag the discriminant can have. */
+    const tagsOf = (disc: Discriminant): string[] => {
+      const type = matchedType(disc);
+      return type.kind === 'presence' ? ['present', 'omitted'] : type.cases.map((arm) => arm.tag);
     };
+    const lowerMatch = (
+      disc: Discriminant,
+      at: ts.Statement,
+      bodyOf: (tag: string) => IR.Stmt[]
+    ): IR.Stmt => ({
+      kind: 'match',
+      mode: matchedType(disc).kind,
+      discriminant: disc.disc,
+      value: { kind: 'ref', id: disc.srcId },
+      cases: tagsOf(disc).map((tag) => ({ tag, body: bodyOf(tag) })),
+      source: this.spanOf(at),
+    });
     const lowerStmts = (stmts: readonly ts.Statement[]): IR.Stmt[] => {
       const out: IR.Stmt[] = [];
       for (const stmt of stmts) {
@@ -2485,16 +2500,16 @@ class ModuleProducer {
           const operator = ts.isBinaryExpression(cond)
             ? BIN_OPS[cond.operatorToken.kind]
             : undefined;
-          let match: { disc: NonNullable<ReturnType<typeof discOf>>; tag: string } | undefined;
-          if (ts.isBinaryExpression(cond) && (operator === 'eq' || operator === 'neq'))
-            for (const [subject, value] of [
-              [cond.left, cond.right],
-              [cond.right, cond.left],
-            ] as const) {
-              const disc = discOf(subject),
-                tag = readString(value);
-              if (!match && disc && tag !== undefined) match = { disc, tag };
-            }
+          /** `subject === 'tag'`, where the subject is a discriminant. */
+          const tagTest = (subject: ts.Expression, value: ts.Expression) => {
+            const disc = discOf(subject),
+              tag = readString(value);
+            return disc && tag !== undefined ? { disc, tag } : undefined;
+          };
+          const match =
+            ts.isBinaryExpression(cond) && (operator === 'eq' || operator === 'neq')
+              ? (tagTest(cond.left, cond.right) ?? tagTest(cond.right, cond.left))
+              : undefined;
           if (match) {
             const { disc, tag: expected } = match;
             out.push(
@@ -2558,17 +2573,15 @@ class ModuleProducer {
           const fallback = clauses.find(ts.isDefaultClause);
           const disc = discOf(stmt.expression);
           if (disc) {
-            const match = lowerMatch(disc, stmt, (tag, variants) => {
-              for (const other of tags.values())
-                if (other !== undefined && !variants.includes(other))
-                  fail(
-                    'producer/switch',
-                    stmt,
-                    `Unknown switch case ${other} for this discriminant.`
-                  );
-              return lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback);
-            });
-            out.push(match);
+            const known = tagsOf(disc);
+            for (const tag of tags.values())
+              if (tag !== undefined && !known.includes(tag))
+                fail('producer/switch', stmt, `Unknown switch case ${tag} for this discriminant.`);
+            out.push(
+              lowerMatch(disc, stmt, (tag) =>
+                lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback)
+              )
+            );
           } else {
             if (this.staticString(stmt.expression) === undefined)
               fail(
@@ -2624,12 +2637,13 @@ class ModuleProducer {
           }
         } else if (ts.isThrowStatement(stmt)) {
           effectful(stmt);
-          const expr = unwrap(stmt.expression);
-          // `throw make(new Error('text'))` fails with the text of the error it wraps.
-          const wrapped =
-              ts.isCallExpression(expr) && expr.arguments[0] ? unwrap(expr.arguments[0]) : expr,
-            reason =
-              readString(ts.isNewExpression(wrapped) ? wrapped.arguments?.[0] : expr) ?? 'error';
+          let thrown = unwrap(stmt.expression);
+          // In `throw wrap(new Error('text'))` the text is in the error the call receives.
+          const received =
+            ts.isCallExpression(thrown) && thrown.arguments[0] && unwrap(thrown.arguments[0]);
+          if (received && ts.isNewExpression(received)) thrown = received;
+          const message = ts.isNewExpression(thrown) ? thrown.arguments?.[0] : thrown;
+          const reason = readString(message) ?? 'error';
           out.push({ kind: 'fail', reason, source: this.spanOf(stmt) });
         } else if (!ts.isEmptyStatement(stmt))
           fail('producer/stmt', stmt, `Unsupported statement ${SK[stmt.kind]}.`);
@@ -3182,7 +3196,7 @@ class ModuleProducer {
     const cap =
       (trait.kind !== 'focusScope' && comp.capabilities.find((c) => c.kind === trait.kind)) ||
       this.lowerCap(comp, trait.kind, site, trait.takesConfig ? a[0] : undefined);
-    const bad: (at: ts.Node, message: string) => never = (at, message) =>
+    const badTrait: (at: ts.Node, message: string) => never = (at, message) =>
       rejectSource(DIAGNOSTIC_CODES.traitArgument, 'trait-argument', at, message);
     /** Reads `h` as a capability input. `source` is where the input itself was declared. */
     const add = (
@@ -3201,7 +3215,7 @@ class ModuleProducer {
     const m = (n: string, count: number, f: (s: ts.CallExpression, ...x: unknown[]) => void) =>
       this.authFn(n, (s, ...x) => {
         if (x.length !== count)
-          bad(s, `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`);
+          badTrait(s, `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`);
         f(s, ...x);
       });
     const input = (
@@ -3217,7 +3231,7 @@ class ModuleProducer {
           : h.type === expected
         : h.kind === 'value' && typeof h.value === (expected === 'bool' ? 'boolean' : 'string');
       if (!valid)
-        bad(
+        badTrait(
           at,
           `${what} requires a ${expected === 'bool' ? 'boolean' : 'text'} value or read handle.`
         );
@@ -3286,7 +3300,7 @@ class ModuleProducer {
             const status = input(value, 'bool', at, `focus.roving.${name}`);
             add(name, `focus_roving_${name}`, status, 'bool', at);
           }
-          if (!declared) bad(s.arguments[0] ?? s, 'focus.roving requires selected or active.');
+          if (!declared) badTrait(s.arguments[0] ?? s, 'focus.roving requires selected or active.');
         }),
       });
     }
@@ -3296,18 +3310,21 @@ class ModuleProducer {
         role: m('role', 1, (s, r) => {
           const at = s.arguments[0] ?? s;
           if (cap.meta?.role !== undefined || ins.some((entry) => entry.name === 'role'))
-            bad(at, 'Duplicate accessible.role declaration.');
+            badTrait(at, 'Duplicate accessible.role declaration.');
           if (typeof r === 'string') {
             if (!(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(r))
-              bad(at, `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`);
+              badTrait(at, `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`);
             (cap.meta ??= {}).role = r;
             return;
           }
           const h = this.asHandle(r);
           if (!reads(h))
-            bad(at, 'accessible.role requires a valid WAI-ARIA role or bounded role read handle.');
+            badTrait(
+              at,
+              'accessible.role requires a valid WAI-ARIA role or bounded role read handle.'
+            );
           if (!this.valuesIn(h, ['', ...AUTHORING_ACCESSIBLE_ROLES]))
-            bad(at, 'accessible.role requires a bounded WAI-ARIA role read handle.');
+            badTrait(at, 'accessible.role requires a bounded WAI-ARIA role read handle.');
           add('role', 'acc_role', h, 'text', at, s);
         }),
         nameFromContent: m('nameFromContent', 0, () => {
@@ -3399,51 +3416,43 @@ class ModuleProducer {
         }),
         state: m('state', 2, (s, k, x) => {
           if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
-            bad(
+            badTrait(
               s.arguments[0] ?? s,
               `accessible.state requires one of: ${AUTHORING_ACCESSIBLE_STATE_KEYS.join(', ')}.`
             );
           const stateKey = k as AuthoringAccessibleStateKey;
           if (ins.some((entry) => entry.name === stateKey))
-            bad(s.arguments[0] ?? s, `Duplicate accessible.state(${stateKey}) declaration.`);
+            badTrait(s.arguments[0] ?? s, `Duplicate accessible.state(${stateKey}) declaration.`);
           const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
           const at = s.arguments[1] ?? s;
           const h = this.asHandle(x);
-          if (!reads(h)) bad(at, `accessible.state(${stateKey}) requires a read handle.`);
-          const values = 'values' in spec ? spec.values : undefined;
-          const list = values?.join(' | ');
-          const [expected, label]: [IR.ValueType, string] =
-            spec.kind === 'boolean'
-              ? ['bool', 'boolean']
-              : spec.kind === 'text'
-                ? ['text', 'string']
-                : spec.kind === 'enum'
-                  ? ['text', list!]
-                  : values
-                    ? [h.type === 'bool' ? 'bool' : 'text', `boolean or ${list}`]
-                    : ['number', 'numeric'];
-          if (expected === 'text' ? !this.textValues(h) : h.type !== expected)
-            bad(at, `accessible.state(${stateKey}) requires a ${label} read handle.`);
-          const allowEmpty = 'allowEmpty' in spec && spec.allowEmpty === true;
-          if (
-            values &&
-            expected === 'text' &&
-            !this.valuesIn(h, allowEmpty ? ['', ...values] : values)
-          )
-            bad(at, `accessible.state(${stateKey}) requires values in ${list}.`);
-          add(stateKey, `acc_${stateKey}`, h, expected, at, s);
+          if (!reads(h)) badTrait(at, `accessible.state(${stateKey}) requires a read handle.`);
+          const values: readonly string[] = 'values' in spec ? spec.values : [];
+          const list = values.join(' | ');
+          const { types, label } = ACCESSIBLE_STATE_READS[spec.kind];
+          const type = types.find((type) =>
+            type === 'text' ? this.textValues(h) !== undefined : h.type === type
+          );
+          if (!type)
+            badTrait(at, `accessible.state(${stateKey}) requires a ${label(list)} read handle.`);
+          if (type === 'text' && values.length) {
+            const allowsEmpty = spec.kind === 'enum' && 'allowEmpty' in spec;
+            if (!this.valuesIn(h, allowsEmpty ? ['', ...values] : values))
+              badTrait(at, `accessible.state(${stateKey}) requires values in ${list}.`);
+          }
+          add(stateKey, `acc_${stateKey}`, h, type, at, s);
         }),
         tree: m('tree', 1, (s, spec) => {
           this.setupOptions(spec, ['hidden'], s.arguments[0] ?? s, 'accessible.tree', false);
           if (ins.some((entry) => entry.name === 'treeHidden'))
-            bad(s.arguments[0] ?? s, 'Duplicate accessible.tree declaration.');
+            badTrait(s.arguments[0] ?? s, 'Duplicate accessible.tree declaration.');
           const at = init(this.at(spec, 'hidden', s));
           const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
           add('treeHidden', 'acc_tree_hidden', hidden, 'bool', at, s);
         }),
         action: m('action', 2, (s, key, x) => {
           if (key !== 'activate')
-            bad(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
+            badTrait(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
           cap.callback = action(x, s.arguments[1] ?? s);
         }),
       });
@@ -3463,7 +3472,7 @@ class ModuleProducer {
             'control-label.label',
             false
           );
-          if (cap.meta?.kind === 'label') bad(s, 'Duplicate control-label.label declaration.');
+          if (cap.meta?.kind === 'label') badTrait(s, 'Duplicate control-label.label declaration.');
           const options = (['naming', 'activation'] as const).map((key) => {
             const at = init(this.at(cfg, key, s));
             return { key, at, option: input(pick(cfg, key), 'bool', at, 'control-label.label') };
@@ -3704,11 +3713,11 @@ class ModuleProducer {
       return this.handle({ kind: 'state', id, type: vt, ...this.literalsOf(site, init.decl) });
     }
     if (path === 'props.define') {
-      const bad: (at: ts.Node, message: string) => never = (at, message) =>
+      const badProp: (at: ts.Node, message: string) => never = (at, message) =>
         rejectSource(DIAGNOSTIC_CODES.propSchema, 'props', at, message);
       const spec = a[0];
       if (spec === null || typeof spec !== 'object' || Array.isArray(spec) || !this.isData(spec))
-        bad(site.arguments[0] ?? site, 'props.define requires a plain property record.');
+        badProp(site.arguments[0] ?? site, 'props.define requires a plain property record.');
       const out: Record<string, object> = {};
       for (const [name, pv] of Object.entries(spec)) {
         const at = this.at(spec, name, site),
@@ -3745,9 +3754,9 @@ class ModuleProducer {
             `Unknown prop type ${String(pt)} for ${name}.`
           );
         if (optional !== undefined && typeof optional !== 'boolean')
-          bad(this.at(pv, 'optional', at), `Prop ${name}.optional must be boolean.`);
+          badProp(this.at(pv, 'optional', at), `Prop ${name}.optional must be boolean.`);
         if (cm !== undefined && (optional !== true || !['fixed-instance', 'dynamic'].includes(cm)))
-          bad(
+          badProp(
             this.at(pv, 'controlMode', at),
             `Prop ${name}.controlMode requires an optional prop and a declared policy.`
           );
@@ -3756,12 +3765,12 @@ class ModuleProducer {
             ? !Array.isArray(o) || !o.length || o.some((x) => typeof x !== 'string')
             : o !== undefined
         )
-          bad(
+          badProp(
             this.at(pv, 'options', at),
             `Prop ${name} requires enum options only for the enum type.`
           );
         if (optional && (pt === 'enum' || d !== undefined))
-          bad(
+          badProp(
             at,
             `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
           );
@@ -3769,7 +3778,7 @@ class ModuleProducer {
         if (rawConstraints !== undefined) {
           const cAt = this.at(pv, 'constraints', at);
           if (pt !== 'number' && pt !== 'number-list') {
-            bad(cAt, `Prop ${name}.constraints requires a number or number-list prop.`);
+            badProp(cAt, `Prop ${name}.constraints requires a number or number-list prop.`);
           }
           try {
             constraints =
@@ -3777,7 +3786,7 @@ class ModuleProducer {
                 ? validateNumberConstraintsSpec(rawConstraints, `Prop ${name}.constraints`)
                 : validateNumberListConstraintsSpec(rawConstraints, `Prop ${name}.constraints`);
           } catch (error) {
-            bad(cAt, (error as Error).message);
+            badProp(cAt, (error as Error).message);
           }
         }
         if (constraints !== undefined && d !== undefined) {
@@ -3786,10 +3795,13 @@ class ModuleProducer {
               ? numberConstraintViolation(d, constraints)
               : numberListConstraintViolation(d, constraints);
           if (err) {
-            bad(this.at(pv, 'default', at), `Prop ${name} default violates constraints: ${err}.`);
+            badProp(
+              this.at(pv, 'default', at),
+              `Prop ${name} default violates constraints: ${err}.`
+            );
           }
         }
-        const texts =
+        const isTextList =
           Array.isArray(d) &&
           d.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item));
         let empty: AuthoringPropEmptyMode | undefined;
@@ -3799,28 +3811,35 @@ class ModuleProducer {
             typeof rawEmpty !== 'string' ||
             !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawEmpty)
           ) {
-            bad(
+            badProp(
               eAt,
               `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
             );
           }
           if (optional === true) {
-            bad(eAt, `Prop ${name}.empty cannot be combined with optional.`);
+            badProp(eAt, `Prop ${name}.empty cannot be combined with optional.`);
           }
           if (d === undefined) {
-            bad(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
+            badProp(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
           }
-          const needs =
-            pt === 'string-list' && !texts
-              ? `with empty: 'fallback' requires a string list default.`
-              : pt === 'number' && !Number.isFinite(d)
-                ? `with empty: 'fallback' requires a finite numeric default.`
-                : pt === 'number-list' && !(Array.isArray(d) && d.every(Number.isFinite))
-                  ? `with empty: 'fallback' requires a finite numeric list default.`
-                  : pt === 'enum' && !o!.includes(d as string)
-                    ? 'default must be one of its declared enum options.'
-                    : undefined;
-          if (needs) bad(this.at(pv, 'default', at), `Prop ${name} ${needs}`);
+          const defaultAt = this.at(pv, 'default', at);
+          if (pt === 'string-list' && !isTextList)
+            badProp(
+              defaultAt,
+              `Prop ${name} with empty: 'fallback' requires a string list default.`
+            );
+          if (pt === 'number' && !Number.isFinite(d))
+            badProp(
+              defaultAt,
+              `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
+            );
+          if (pt === 'number-list' && !(Array.isArray(d) && d.every(Number.isFinite)))
+            badProp(
+              defaultAt,
+              `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
+            );
+          if (pt === 'enum' && !o!.includes(d as string))
+            badProp(defaultAt, `Prop ${name} default must be one of its declared enum options.`);
           empty = rawEmpty as AuthoringPropEmptyMode;
         }
         let vt: IR.ValueType =
@@ -3835,8 +3854,8 @@ class ModuleProducer {
                   : 'text';
         const options = pt === 'enum' ? o : undefined;
         if (optional) vt = this.internPresence(vt, source);
-        if (pt === 'string-list' && d !== undefined && !texts)
-          bad(this.at(pv, 'default', at), `Prop ${name} default must be a string list.`);
+        if (pt === 'string-list' && d !== undefined && !isTextList)
+          badProp(this.at(pv, 'default', at), `Prop ${name} default must be a string list.`);
         const defVal =
           d === undefined
             ? undefined
