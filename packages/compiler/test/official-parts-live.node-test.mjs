@@ -25,7 +25,8 @@ const decodes = [];
 window.HTMLImageElement.prototype.decode = () =>
   new Promise((resolve, reject) => decodes.push({ resolve, reject }));
 
-// Steps. `on` is the root element of the part that acts.
+// Steps. `on` is the root element of the part that acts. `assign` sets the props of a Web
+// Component as properties of its element.
 const hover = { act: (on) => dispatchPointer(on, 'pointerenter') };
 const down = { act: (on) => dispatchPointer(on, 'pointerdown') };
 const press = { act: dispatchPressCommit };
@@ -59,6 +60,7 @@ const liveRegion = [
   { is: { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', tabindex: null } },
   {
     props: { politeness: 'assertive', atomic: false },
+    assign: true,
     is: { role: 'alert', 'aria-live': 'assertive', 'aria-atomic': 'false' },
   },
   { props: { politeness: 'polite', atomic: true }, is: { role: 'status' } },
@@ -84,10 +86,15 @@ const separator = (horizontal, vertical) => [
   { props: { decorative: false, orientation: 'horizontal' }, has: [horizontal] },
   { props: { decorative: true, orientation: 'horizontal' }, is: { role: null } },
 ];
-const scrollbar = (vertical, horizontal, corner = {}) =>
+const scrollbar = (vertical, horizontal, { has = [], ...corner } = {}) =>
   text({
     steps: [
-      { props: { orientation: 'vertical' }, has: vertical, lacks: horizontal, is: corner.vertical },
+      {
+        props: { orientation: 'vertical' },
+        has: [...has, ...vertical],
+        lacks: horizontal,
+        is: corner.vertical,
+      },
       {
         props: { orientation: 'horizontal' },
         has: horizontal,
@@ -273,7 +280,15 @@ const parts = {
   'brutalist/button/button': text({
     events: ['click'],
     steps: [
-      { has: ['bg-main', 'h-10', 'shadow-[4px_4px_0_0_#000]', 'transition-none'] },
+      {
+        has: [
+          'group/brutalist-button',
+          'bg-main',
+          'h-10',
+          'shadow-[4px_4px_0_0_#000]',
+          'transition-none',
+        ],
+      },
       { ...preferring(noPreference), has: ['transition-all'] },
       { ...hover, has: ['translate-x-1', 'shadow-none', 'hit-envelope-translate-1'] },
       { ...press, events: 1 },
@@ -402,7 +417,9 @@ const parts = {
   }),
   'brutalist/scroll-area/thumb': { steps: [{}] },
   'duostrap/scroll-area/root': text({ steps: [{}] }),
-  'duostrap/scroll-area/scrollbar': scrollbar(['w-[12px]'], ['h-[12px]', 'flex-col']),
+  'duostrap/scroll-area/scrollbar': scrollbar(['w-[12px]'], ['h-[12px]', 'flex-col'], {
+    has: ['bg-[#eee]'],
+  }),
   'duostrap/scroll-area/thumb': { steps: [{}] },
   'liquid-glass/scroll-area/root': text({ steps: [{}] }),
   'liquid-glass/scroll-area/scrollbar': scrollbar(['w-2.5'], ['h-2.5']),
@@ -591,6 +608,7 @@ const parts = {
         { has: ['flex', 'flex-col'], is: { role: 'group' } },
         {
           props: { orientation: 'vertical' },
+          assign: true,
           has: library === 'shadcn' ? [] : ['flex-row', 'items-start'],
           lacks: ['flex-col'],
         },
@@ -677,6 +695,45 @@ const collapsible = (library, { trigger, content = {}, root = {}, open, steps = 
     ...(content ? [{ at: 'Content', has: open, lacks: ['hidden'] }] : []),
   ],
 });
+/** The styled roots are bare slots that no Web target compiles, so the Base root holds the parts. */
+const fieldset = (
+  library,
+  { legend = {}, has = [], description = [], whenDisabled = [[], []] } = {}
+) => ({
+  uses: {
+    Root: 'base/fieldset/root',
+    Legend: `${library}/fieldset/legend`,
+    Description: `${library}/fieldset/description`,
+  },
+  // The Web Components target rejects Root, which exposes `disabled`.
+  targets: frameworks,
+  tree: node('Root', { ariaLabel: 'Address' }, [
+    node('Legend', legend, ['Legend']),
+    node('Description', {}, ['Description']),
+  ]),
+  find: { Legend: '[role] div:has(+ div)', Description: '[role] div + div' },
+  steps: [
+    {
+      is: {
+        role: 'group',
+        'aria-label': 'Address',
+        'aria-labelledby': 'Legend',
+        'aria-describedby': 'Description',
+      },
+    },
+    { at: 'Legend', has, lacks: whenDisabled[0] },
+    { at: 'Description', has: description, lacks: whenDisabled[1] },
+    {
+      props: { ariaLabel: 'Billing', disabled: true },
+      is: { 'aria-disabled': 'true', 'aria-label': 'Billing' },
+      state: { disabled: true },
+    },
+    { at: 'Legend', has: whenDisabled[0], state: { disabled: true } },
+    { at: 'Description', has: whenDisabled[1], state: { disabled: true } },
+    { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
+    { at: 'Legend', lacks: whenDisabled[0], state: { disabled: false } },
+  ],
+});
 const tabs = (library, indicator, content = {}) => ({
   uses: {
     Root: 'base/tabs/root',
@@ -745,39 +802,30 @@ const compositions = {
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
   'shadcn/tabs': tabs('shadcn', true, { styleProfile: 'lyra' }),
-  'base/fieldset': {
-    uses: {
-      Root: 'base/fieldset/root',
-      Legend: 'base/fieldset/legend',
-      Description: 'base/fieldset/description',
-    },
-    // The Web Components target rejects Root, which exposes `disabled`.
-    targets: frameworks,
-    tree: node('Root', { ariaLabel: 'Address' }, [
-      node('Legend', {}, ['Legend']),
-      node('Description', {}, ['Description']),
-    ]),
-    find: { Legend: '[role] div:has(+ div)', Description: '[role] div + div' },
-    steps: [
-      {
-        is: {
-          role: 'group',
-          'aria-label': 'Address',
-          'aria-labelledby': 'Legend',
-          'aria-describedby': 'Description',
-        },
-      },
-      {
-        props: { ariaLabel: 'Billing', disabled: true },
-        is: { 'aria-disabled': 'true', 'aria-label': 'Billing' },
-        state: { disabled: true },
-      },
-      { at: 'Legend', state: { disabled: true } },
-      { at: 'Description', state: { disabled: true } },
-      { props: { ariaLabel: 'Billing' }, is: { 'aria-disabled': 'false' } },
-      { at: 'Legend', state: { disabled: false } },
-    ],
-  },
+  'base/fieldset': fieldset('base'),
+  'brutalist/fieldset': fieldset('brutalist', {
+    legend: { variant: 'label' },
+    has: ['font-heading', 'text-sm'],
+    description: ['text-left', 'font-sans'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
+  'duostrap/fieldset': fieldset('duostrap', {
+    has: ['text-[21px]', 'mb-[20px]'],
+    description: ['text-[14px]', 'mb-[10px]'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
+  'liquid-glass/fieldset': fieldset('liquid-glass', {
+    legend: { variant: 'label' },
+    has: ['font-semibold', 'text-sm'],
+    description: ['text-sm', 'text-muted-foreground'],
+    whenDisabled: [['text-muted-foreground'], ['cursor-not-allowed']],
+  }),
+  'shadcn/fieldset': fieldset('shadcn', {
+    legend: { styleProfile: 'sera', variant: 'label' },
+    has: ['uppercase', 'mb-3', 'text-xs'],
+    description: ['text-sm', 'font-normal'],
+    whenDisabled: [['opacity-50'], ['opacity-50']],
+  }),
   'brutalist/card': {
     uses: {
       Root: 'brutalist/card/root',
@@ -814,6 +862,12 @@ function readStates(handle, target, names) {
   );
 }
 
+/** Elements inside a part with no content, no style and no meaning. */
+const strays = (root) =>
+  [...root.querySelectorAll('*')]
+    .filter((el) => !el.childNodes.length && !el.closest('svg') && !el.attributes.length)
+    .map((el) => el.tagName);
+
 /** What a user of the part can observe on its root element. */
 function snapshot(root, nameOfId) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
@@ -831,7 +885,6 @@ function snapshot(root, nameOfId) {
     ),
     fit: root.style?.objectFit ?? '',
     text: root.textContent,
-    isEmpty: root.childNodes.length === 0,
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [
       el.tagName.toLowerCase(),
@@ -879,13 +932,17 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
     const seen = [];
     for (const [index, step] of steps.entries()) {
       const name = step.at ?? tree.name;
-      if (step.props && (index || step.at)) await mounted.setProps(step.props, name);
+      if (step.assign && target === 'web-components')
+        await mounted.run(() => Object.assign(mounted.handle(name), step.props));
+      else if (step.props && (index || step.at)) await mounted.setProps(step.props, name);
       if (step.act) await mounted.run(() => step.act(roots.get(name).root));
       const nodes = {};
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
       for (const [name, { root, slot }] of roots) {
+        // Only the Adapter adds plain elements of its own.
+        if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
         nodes[name] = { ...snapshot(root, nameOfId), states, ...(slot && { tag: 'host' }) };
       }
@@ -983,12 +1040,8 @@ async function compare({ targets = all, ...spec }, uses, ir) {
     const module = loadCompiled(target, ir);
     for (const name of Object.keys(uses)) components[name][target] = module[name];
     const actual = await trace(target, spec, components, states);
-    for (const [index, seen] of actual.entries()) {
-      for (const [name, node] of Object.entries(seen.nodes))
-        // The Adapter adds a plain child to some roots. A root that it leaves empty stays empty.
-        if (!expected[index].nodes[name].isEmpty) node.isEmpty = false;
+    for (const [index, seen] of actual.entries())
       assert.deepEqual(seen, withoutKnownDifference(expected[index]), `${target}, step ${index}`);
-    }
   }
 }
 

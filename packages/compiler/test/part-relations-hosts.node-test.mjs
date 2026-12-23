@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { createAccessiblePartRelations } from '@proto.ui/compiler/support/anatomy';
 import {
   createParts,
   loadCompiled,
@@ -37,8 +38,8 @@ const component = createParts([], {
     roles: { root: {}, trigger: {}, panel: {}, watcher: {} },
     cardinality: {
       root: { min: 1, max: 1 },
-      trigger: { min: 0, max: 1 },
-      panel: { min: 0, max: 1 },
+      trigger: { min: 0, max: 100 },
+      panel: { min: 0, max: 100 },
       watcher: { min: 0, max: 1 },
     },
     relations: [
@@ -61,6 +62,15 @@ const component = createParts([], {
     'panel',
     `const props = def.props.define({ name: { type: 'string', default: 'panel' } });
       accessible.part(FAMILY, { key: props.name });`
+  )}
+  ${part(
+    'KeyedTrigger',
+    'trigger',
+    `const props = def.props.define({ name: { type: 'string', default: 'panel' } });
+      accessible.part(FAMILY, { key: props.name });
+      accessible.relation('controls', {
+        target: { kind: 'part', family: FAMILY, role: 'panel', key: props.name },
+      });`
   )}
   ${part(
     'MarkedPanel',
@@ -90,6 +100,7 @@ const component = createParts([], {
         r.child(Panel, { key: 'panel', props: {} }),
         r.child(Watcher, { key: 'watcher', props: {} }),
         r.child(KeyedPanel, { key: 'keyed', props: {} }),
+        r.child(KeyedTrigger, { key: 'keyed-trigger', props: {} }),
         r.child(MarkedPanel, { key: 'marked', props: {} }),
         r.child(First, { key: 'first', props: {} }),
         r.child(Second, { key: 'second', props: {} }),
@@ -141,10 +152,64 @@ for (const target of Object.keys(webEmitters)) {
     await mounted.setProps({ name: 'other' }, 'Panel');
     assert.equal(described(), 'author', 'the value of the author is back');
     await mounted.setProps({ name: 'panel' }, 'Panel');
+    await mounted.run(() => (find(mounted.host, 'Panel').id = 'mine'));
+    assert.equal(described(), 'mine', 'the relation follows an id that the author changes');
+    await mounted.run(() => watcher.setAttribute('aria-describedby', 'later'));
+    assert.equal(described(), 'mine', 'the relation still holds after the author writes');
+    await mounted.setProps({ name: 'other' }, 'Panel');
+    assert.equal(described(), 'later', 'the last value of the author is back');
+    await mounted.setProps({ name: 'panel' }, 'Panel');
     await mounted.dispose();
-    assert.equal(described(), 'author', 'the value of the author is back after unmount');
+    assert.equal(described(), 'later', 'the value of the author is back after unmount');
+  });
+
+  test(`${target}: the work to mount grows with the number of parts, not its square`, async () => {
+    const count = async (pairs) => {
+      const children = [];
+      const parts = loadCompiled(target, component('base/live-relations'));
+      for (let i = 0; i < pairs; i++)
+        for (const [name, Part] of [
+          ['Trigger', parts.KeyedTrigger],
+          ['Panel', parts.KeyedPanel],
+        ]) {
+          // A custom element class has one name, so each element needs a class of its own.
+          const use = target === 'web-components' ? class extends Part {} : Part;
+          children.push({ name: `${name}${i}`, use, props: { name: `key${i}` }, children: [name] });
+        }
+      let calls = 0;
+      const { prototype } = window.Element;
+      const methods = ['getAttribute', 'setAttribute', 'removeAttribute'];
+      const originals = methods.map((name) => prototype[name]);
+      for (const [at, name] of methods.entries())
+        prototype[name] = function (...args) {
+          calls += /^(id|aria-controls)$/.test(args[0]) ? 1 : 0;
+          return originals[at].apply(this, args);
+        };
+      const mounted = await mount(target, { name: 'Root', use: parts.Root, children });
+      for (const [at, name] of methods.entries()) prototype[name] = originals[at];
+      assert.equal(mounted.host.querySelectorAll('[aria-controls]').length, pairs);
+      await mounted.dispose();
+      return calls / pairs;
+    };
+    const [few, many] = [await count(10), await count(40)];
+    assert.ok(many <= few * 1.2, `${few} attribute calls per pair for 10 pairs, ${many} for 40`);
   });
 }
+
+test('the end of an earlier view keeps the relations of the current one', () => {
+  const relations = createAccessiblePartRelations();
+  const element = window.document.createElement('div');
+  const [first, second] = [new AbortController(), new AbortController()];
+  relations.sync(undefined, [
+    { kind: 'id', attribute: 'aria-controls', targetId: 'panel', mode: 'append' },
+  ]);
+  relations.attach(undefined, element, first.signal);
+  relations.attach(undefined, element, second.signal);
+  first.abort();
+  assert.equal(element.getAttribute('aria-controls'), 'panel');
+  second.abort();
+  assert.equal(element.getAttribute('aria-controls'), null);
+});
 
 test('web-components: a move in one family keeps the relation in another', async (t) => {
   const { outputFiles } = await build({

@@ -408,7 +408,6 @@ const PressMaterialButton = defineComponent({
         });
         return () => (() => {
             void when_12(pressed_2.value);
-            void pressed_2.value;
             void props_2.preferenceSource;
             void props_2.materialProvider;
             return h("button", {

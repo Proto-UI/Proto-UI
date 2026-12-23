@@ -117,6 +117,30 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
+  it('tracks Slice 2B-2 compiled and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(123);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(14);
+    for (const id of [
+      'duostrap-image-root',
+      'base-live-region-root',
+      'base-checkbox-root',
+      'base-fieldset-legend',
+      'base-fieldset-description',
+      'brutalist-tabs-list',
+      'brutalist-tabs-trigger',
+      'duostrap-tabs-list',
+      'duostrap-tabs-trigger',
+      'shadcn-tabs-list',
+    ])
+      expect(
+        COMPILED_WC_ENTRIES.some((entry) => entry.id === id),
+        id
+      ).toBe(true);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES.some((entry) => entry.id === 'base-fieldset-root')).toBe(true);
+    expect(isCompiledPreviewWc('duostrap-image-root')).toBe(true);
+    expect(isCompiledPreviewWc('base-live-region-root')).toBe(true);
+  });
+
   it('keeps checked-in compiled Web Components byte-for-byte fresh with @proto.ui/compiler', () => {
     const stdout = execFileSync(
       process.execPath,

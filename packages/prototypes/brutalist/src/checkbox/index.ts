@@ -1,15 +1,14 @@
-export { default as BrutalistCheckboxRoot, default as brutalistCheckboxRoot } from './root.proto';
+import type { Prototype } from '@proto.ui/core';
+import root from './root.proto';
+import type { BrutalistCheckboxRootProps, BrutalistCheckboxRootExposes } from './types';
+
+export const BrutalistCheckboxRoot: Prototype<
+  BrutalistCheckboxRootProps,
+  BrutalistCheckboxRootExposes
+> = root as unknown as Prototype<BrutalistCheckboxRootProps, BrutalistCheckboxRootExposes>;
+export const brutalistCheckboxRoot = BrutalistCheckboxRoot;
 export {
   default as BrutalistCheckboxIndicator,
   default as brutalistCheckboxIndicator,
 } from './indicator.proto';
-export type {
-  BrutalistCheckboxRootProps,
-  BrutalistCheckboxRootExposes,
-  BrutalistCheckboxRootStateHandles,
-  BrutalistCheckboxRootAsHookContract,
-  BrutalistCheckboxIndicatorProps,
-  BrutalistCheckboxIndicatorExposes,
-  BrutalistCheckboxIndicatorStateHandles,
-  BrutalistCheckboxIndicatorAsHookContract,
-} from './types';
+export type * from './types';

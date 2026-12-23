@@ -273,11 +273,7 @@ export interface NativePortalView {
     owner: ts.Expression,
     signal: ts.Expression
   ): readonly ts.Statement[];
-  wrap(
-    view: ts.Expression,
-    overlay: ts.Expression,
-    track?: readonly ts.Expression[]
-  ): ts.Expression;
+  wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
 }
 /** Host render-commit phases that publish inputs before layout and commit after it. */
 export interface NativeViewCommit {
@@ -2911,8 +2907,7 @@ function lowerLocalBody({
       // every later projection.
       body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       overlayOpen = () => read(openInput.fn);
-      const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, surface, track);
+      overlayWrap = (view) => portal.wrap(view, surface);
     }
     if (compositeOverlay && overlay) {
       const portalHost = host.portal,
@@ -3037,8 +3032,7 @@ function lowerLocalBody({
       body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
       if (presence && presentInput) presenceGate = keepsExpr(rendered);
       else overlayOpen = () => read(openInput.fn);
-      const track = overlay.inputs.map((input) => read(input.fn, rendered));
-      overlayWrap = (view) => portal.wrap(view, surface, track);
+      overlayWrap = (view) => portal.wrap(view, surface);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
@@ -3411,7 +3405,6 @@ function lowerLocalBody({
               ? f.createObjectLiteralExpression([
                   property('family', f.createStringLiteral(ownClaim.family.family.id)),
                   property('role', f.createStringLiteral(ownClaim.role)),
-                  property('participant', id(ownClaim.partName)),
                 ])
               : id('undefined'),
             id(root),
@@ -4831,41 +4824,20 @@ function lowerLocalBody({
       }
     }
   }
-  const scrollRenderReads = scroll
-    ? scroll.inputs
-        .filter((input) => {
-          const facts = info.behaviors.get(input.fn)!;
-          return [...facts.reads].some(
-            (dep) => info.writtenFields.has(dep) || ir.consumes.some((c) => c.binding.id === dep)
-          );
-        })
-        .map((input) => exprStmt(f.createVoidExpression(invoke(input.fn, [], rendered))))
+  // A reactive host renders only for what its render reads, and commits the view after a render.
+  const followedReads = host.reactiveInputSync
+    ? [
+        ...info.undrawnInputs.map((fn) => read(fn, rendered)),
+        ...(material ? [preferenceSourceRaw, materialProviderRaw] : []),
+      ].flatMap((value) => (value ? [exprStmt(f.createVoidExpression(value))] : []))
     : [];
-  const materialRenderReads =
-    material && host.reactiveInputSync
-      ? [
-          ...materialRules.flatMap((rule) => {
-            const when = capInputFn(rule, 'when');
-            if (!when) return [];
-            const facts = info.behaviors.get(when)!;
-            return [...facts.reads].some(
-              (dep) => info.writtenFields.has(dep) || ir.consumes.some((c) => c.binding.id === dep)
-            )
-              ? [exprStmt(f.createVoidExpression(read(when, rendered)))]
-              : [];
-          }),
-          ...(preferenceSourceRaw ? [exprStmt(f.createVoidExpression(preferenceSourceRaw))] : []),
-          ...(materialProviderRaw ? [exprStmt(f.createVoidExpression(materialProviderRaw))] : []),
-        ]
-      : [];
   const renderSetup = [
     ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
       : captureInRender
         ? inputs
         : []),
-    ...scrollRenderReads,
-    ...materialRenderReads,
+    ...followedReads,
     ...(windowCap &&
     windowName &&
     windowRequestName &&
