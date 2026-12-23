@@ -6,9 +6,9 @@ description: 'How the 0.4 Proto language compiler is built: the pipeline, how to
 
 An Adapter already runs any valid Prototype at run time. The compiler has one reason to exist: remove the cost of that generality, so the output looks like the best handwritten component of its host. Output that still carries a general runtime is the Adapter built a second time.
 
-The private **0.4** compiler turns the versioned Badge, controlled Toggle and async Tabs into React (TypeScript) and GPUI (Rust) components. Vue 3, Vue 2.6 and Web Components compile synchronous action segments. Both Vue targets also compile and run the authored Transition's owned timer. Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
+The `0.4.0-alpha.0` compiler compiles 0.4 authoring prototypes directly to React, Vue 3, Vue 2.6, Web Components, GPUI (Rust), and Flutter (Dart). Development starts at the [compiler foundation](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md).
 
-Existing applications continue to use the [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/). The compiler is not an acceptance condition of the 0.3 release.
+Web applications can also continue using the [Runtime](/en/build/runtime-architecture/) and [Adapters](/en/build/adapter-guide/) to execute prototypes at runtime.
 
 ## The bar for output
 
@@ -30,12 +30,12 @@ authored source → frontend / producer → semantic IR     declarations + behav
                                      realization forms   structured bodies, resolved segments, facts
                                           │  selection: reads the target description
                                           ▼
-                                     printers            React / Vue / Web Components (TS AST), GPUI (Rust syn)
+                                     printers            React / Vue / Web Components (TS AST), GPUI (Rust AST), Flutter (Dart AST)
 ```
 
 Three invariants hold the shape together:
 
-- **Backends print.** A pass computes every fact a printer needs and records it as data. The GPUI generator runs in another process and another language, so a fact kept in a TypeScript object never reaches it.
+- **Backends print.** A pass computes every fact a printer needs and records it as data. Every target, including the GPUI Rust printer, lowers that data and prints host source in the same process.
 - **A target is data plus a printer.** Adding a host means writing its description and its printer, not deriving the analyses again.
 - **Domain constructs stay declared.** A controlled value, a rule or a hook reaches selection as itself. No pass recovers it from lowered code.
 
@@ -72,7 +72,7 @@ For a terminal signal group, `post-commit` tells the printer to prepare payloads
 5. **Refuse what is not covered, and say why.** A new host gets no second general lowering. Each extension of segment resolution then widens every such host at once.
 6. **Let the host's tools judge.** The host's own formatter and analyzer accept or reject the output.
 
-The Vue 3, Vue 2.6 and Web Components printers are 291, 286 and 475 lines today. Outside the target set, Flutter (Dart) and Qt Quick (QML) each have a probe, with printers of 235 and 211 lines and no change to any analysis. A probe checks that the forms carry another language and another update model; the CLI cannot select it yet.
+All six targets (React, Vue 3, Vue 2.6, Web Components, GPUI, and Flutter) share the same frontend and middle-end IR pipeline; each backend only prints target-native source from its target description.
 
 ## Traps already hit
 
@@ -100,26 +100,23 @@ The Vue 3, Vue 2.6 and Web Components printers are 291, 286 and 475 lines today.
 
 | Target | Status |
 | --- | --- |
-| React | Badge, Toggle and Tabs run in Chromium. A component whose actions are all synchronous prints on React's own state; the rest keep the general lowering |
-| GPUI | The same source and IR, with native paint, pointer input and a file-backed loader |
-| Vue 3 | Partial: synchronous segments, `defineComponent` with a render function |
-| Vue 2.6 | Partial: synchronous segments, Options API |
-| Web Components | Partial: synchronous segments, a custom element class with no framework |
-| Flutter, Qt Quick | Probes: the ledger replays the same trace, and the CLI cannot select them yet |
-
-Async Tabs binds `authoring.load-tab` explicitly for each target: React uses a loopback HTTP loader, and GPUI reads local files. Its consumer tests cover keyed child retention, Context reads after resumption, business errors, cancellation and supersession.
-
-Vue 3 and Vue 2.6 run synchronous creation actions through the native mounted hook in registration order. Each action commits before the next runs. Their bounded task lowering supports typed awaits and state publication. Vue 3 and Vue 2.6 print Context as their own `provide` and `inject`. React host state prints Context with React's own `createContext`, and a consumer's actions read what its provider last published before React renders. Web Components passes Context through the community `context-request` event protocol. A task reads Context again at each resume, as it reads state. Web Components prints the same segments, creation actions and owned tasks in a custom element, and builds each keyed child component with its own constructor. The official portable library retains all five target obligations. An application-specific extern can declare a subset, with a diagnostic when its target binding is missing.
+| React | `0.4.0-alpha.0` target: emits TypeScript React components with sync/async actions, Context, styles, and accessibility |
+| Vue 3 | `0.4.0-alpha.0` target: `defineComponent` with render functions, sync/async actions, and Context |
+| Vue 2.6 | `0.4.0-alpha.0` target: Options API components with sync/async actions and Context |
+| Web Components | `0.4.0-alpha.0` target: framework-free custom element classes with sync/async actions and `context-request` |
+| GPUI | `0.4.0-alpha.0` target: native Rust / GPUI views, pointer input, and async tasks |
+| Flutter | `0.4.0-alpha.0` target: native Dart / Flutter widgets |
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --name AuthoringBadge --out AuthoringBadge.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target web-components --name AuthoringBadge --out AuthoringBadge.element.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target gpui --name ControlledToggle --out controlled_toggle.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target react --name ShadcnButton --out ShadcnButton.ts
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target web-components --name ShadcnButton --out ShadcnButton.element.ts
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target gpui --name ShadcnButton --out shadcn_button.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target flutter --name ShadcnButton --out shadcn_button.dart
 node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json
 ```
 
-`--target` accepts `react`, `gpui`, `vue3`, `vue2` and `web-components`. `compile` finds the nearest `tsconfig.json` from the input file's directory upward, or takes `--project <path>`. In a `lint` report `analysisComplete` is still `false`; `sourceValid` is `false` for a proven violation and `null` otherwise. Exit status `1` means invalid source, and `2` means incomplete analysis or an unavailable target.
+`--target` accepts `react`, `vue3`, `vue2`, `web-components`, `gpui`, and `flutter`. `compile` finds the nearest `tsconfig.json` from the input file's directory upward, or takes `--project <path>`. Exit status `1` means invalid source, and `2` means incomplete analysis or an unavailable target.
 
 ## Authoring and execution
 

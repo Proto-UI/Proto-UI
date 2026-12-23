@@ -90,43 +90,31 @@ describe('prototypes/shadcn: separator', () => {
     el.remove();
   });
 
-  it('lowers orientation rules into conditional web geometry', async () => {
+  it('evaluates orientation and style profile rules into live geometry tokens', async () => {
     // T-SHADCN-SEPARATOR-0001-CASE-WEB-GEOMETRY-EVIDENCE
     const el = document.createElement('shadcn-separator-root');
     document.body.appendChild(el);
     await Promise.resolve();
     await Promise.resolve();
 
-    // The horizontal rule is fully exposed to web selector lowering; the two
-    // style-gated vertical branches stay runtime rules because the family
-    // style state is not a web-exposed attribute. The physical geometry is
-    // carried by the prefixed selector tokens alone.
-    for (const token of [
-      'data-[orientation=horizontal]:h-px',
-      'data-[orientation=horizontal]:w-full',
-    ]) {
+    // Default horizontal orientation publishes horizontal geometry tokens only.
+    for (const token of ['h-px', 'w-full']) {
       expect(styleContains(el, token)).toBe(true);
     }
-    for (const token of [
-      'data-[orientation=vertical]:h-full',
-      'data-[orientation=vertical]:w-px',
-      'h-px',
-      'w-full',
-      'h-full',
-      'w-px',
-      'self-stretch',
-    ]) {
+    for (const token of ['h-full', 'w-px', 'self-stretch']) {
       expect(styleContains(el, token)).toBe(false);
     }
 
-    // New York vertical geometry comes from the style-gated runtime rule.
+    // New York vertical geometry replaces horizontal geometry.
     setElementProps(el, { orientation: 'vertical' });
     await Promise.resolve();
     await Promise.resolve();
     for (const token of ['h-full', 'w-px']) {
       expect(styleContains(el, token)).toBe(true);
     }
-    expect(styleContains(el, 'self-stretch')).toBe(false);
+    for (const token of ['h-px', 'w-full', 'self-stretch']) {
+      expect(styleContains(el, token)).toBe(false);
+    }
 
     // A non-New York profile uses the stretched vertical geometry instead.
     setElementProps(el, { orientation: 'vertical', styleProfile: 'vega' });
@@ -135,7 +123,20 @@ describe('prototypes/shadcn: separator', () => {
     for (const token of ['w-px', 'self-stretch']) {
       expect(styleContains(el, token)).toBe(true);
     }
-    expect(styleContains(el, 'h-full')).toBe(false);
+    for (const token of ['h-px', 'w-full', 'h-full']) {
+      expect(styleContains(el, token)).toBe(false);
+    }
+
+    // Returning to horizontal restores horizontal geometry and withdraws vertical tokens.
+    setElementProps(el, { orientation: 'horizontal', styleProfile: 'vega' });
+    await Promise.resolve();
+    await Promise.resolve();
+    for (const token of ['h-px', 'w-full']) {
+      expect(styleContains(el, token)).toBe(true);
+    }
+    for (const token of ['h-full', 'w-px', 'self-stretch']) {
+      expect(styleContains(el, token)).toBe(false);
+    }
     el.remove();
   });
 });

@@ -560,6 +560,18 @@
       "types": "./dist/menu-primitives/styled/index.d.ts",
       "import": "./dist/menu-primitives/styled/index.js",
       "default": "./dist/menu-primitives/styled/index.js"
+    },
+    "./input/root/proto": {
+      "proto": "./src/input/root.proto.ts",
+      "types": "./dist/input/root.proto.d.ts",
+      "import": "./dist/input/root.proto.js",
+      "default": "./dist/input/root.proto.js"
+    },
+    "./textarea/root/proto": {
+      "proto": "./src/textarea/root.proto.ts",
+      "types": "./dist/textarea/root.proto.d.ts",
+      "import": "./dist/textarea/root.proto.js",
+      "default": "./dist/textarea/root.proto.js"
     }
   },
   "description": "Base Proto UI prototype library for reusable interaction prototypes.",
@@ -726,6 +738,7 @@
     "src/field/select-trigger.proto.ts",
     "src/field/shared.ts",
     "src/field/switch.proto.ts",
+    "src/field/textarea-setup.ts",
     "src/field/textarea.proto.ts",
     "src/field/types.ts",
     "src/field/validity.proto.ts",

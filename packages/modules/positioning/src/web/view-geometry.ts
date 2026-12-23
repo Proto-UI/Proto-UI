@@ -25,7 +25,7 @@ function sameInputs(before: readonly unknown[] | undefined, after: readonly unkn
         (Array.isArray(value) &&
           Array.isArray(old) &&
           value.length === old.length &&
-          value.every((item, at) => item === old[at]))
+          value.every((item, at) => Object.is(item, old[at])))
       );
     })
   );
@@ -47,12 +47,12 @@ export class ViewGeometry {
   #delivering = false;
   #deferred?: { frame: LayoutFrame; ready: number[] }[];
   #listeners = new Set<(frame: LayoutFrame) => void>();
-  /** The inputs of the committed revision and of each one published after it. */
-  #inputs = new Map<number, readonly unknown[]>();
   /** The highest revision so far. An undone write does not free its number for another one. */
   #last = -1;
-  /** The highest revision when the host last rendered. */
-  #seen = -1;
+  #committedInputs?: readonly unknown[];
+  #publishedInputs?: readonly unknown[];
+  /** The host's latest render, and the highest revision at that time. */
+  #rendered?: { revision: number; inputs: readonly unknown[]; last: number };
   /** The revision that the latest `publishInputs` took back. */
   #withdrawn = -1;
   /** Someone needed the frame while a published revision was still to commit. */
@@ -64,40 +64,31 @@ export class ViewGeometry {
   }
 
   /** The host calls this while it renders, to know which revision it will commit. */
-  revisionFor(...values: readonly unknown[]) {
-    this.#seen = this.#last;
-    return this.#revisionOf(values);
+  revisionFor(...inputs: readonly unknown[]) {
+    const revision = this.#revisionOf(inputs);
+    this.#rendered = { revision, inputs, last: this.#last };
+    return revision;
   }
 
   /** Inputs that are committed or published already keep their revision. */
-  #revisionOf(values: readonly unknown[]) {
-    return (
-      [this.#committedRevision, this.#published].find((revision) =>
-        sameInputs(this.#inputs.get(revision), values)
-      ) ?? this.#last + 1
-    );
+  #revisionOf(inputs: readonly unknown[]) {
+    if (sameInputs(this.#committedInputs, inputs)) return this.#committedRevision;
+    if (sameInputs(this.#publishedInputs, inputs)) return this.#published;
+    return this.#last + 1;
   }
 
   /** Called with the live inputs after a write, and with the rendered ones right before a commit. */
-  publishInputs(...values: readonly unknown[]) {
+  publishInputs(...inputs: readonly unknown[]) {
     if (this.#disposed) return;
-    const revision = this.#revisionOf(values);
-    this.#withdrawn = -1;
-    if (revision < this.#published) this.#withdraw(revision);
-    this.#inputs.set(revision, values);
-    this.publish(revision);
-  }
-
-  /**
-   * Returns to the committed revision. A host that renders nothing for a write which is undone
-   * before the next render does not commit either, so nothing may wait for that commit.
-   */
-  #withdraw(revision: number) {
-    this.#withdrawn = this.#published;
-    this.#published = this.#lastQueuedRequest = revision;
-    this.#pending = this.#pending.filter((request) => request <= revision);
-    this.#inputs.clear();
-    if (!this.#missed) return;
+    const revision = this.#revisionOf(inputs);
+    // A host that renders nothing for a write which is undone before the next render does not
+    // commit either, so nothing may wait for that commit.
+    const undone = revision < this.#published;
+    this.#withdrawn = undone ? this.#published : -1;
+    this.#published = revision;
+    this.#publishedInputs = inputs;
+    this.#last = Math.max(this.#last, revision);
+    if (!undone || !this.#missed) return;
     const generation = this.#generation;
     queueMicrotask(() => {
       if (this.#live(generation) && this.#missed) this.#remeasure();
@@ -144,7 +135,8 @@ export class ViewGeometry {
       this.#missed = true;
       return;
     }
-    if (this.#root!.isConnected) this.#measure(this.#committedRevision, true);
+    if (this.#root!.isConnected)
+      this.#measure(this.#committedRevision, this.#committedInputs, true);
     else this.unavailable();
   }
 
@@ -218,15 +210,18 @@ export class ViewGeometry {
     }
     // The host just published what it rendered. If that took back a write made after the render,
     // the write is still to come.
-    if (this.#withdrawn > this.#seen) this.#published = this.#withdrawn;
+    const rendered = this.#rendered;
+    const inputs = rendered?.revision === revision ? rendered.inputs : this.#publishedInputs;
+    if (this.#withdrawn > (rendered?.last ?? -1)) {
+      this.#published = this.#withdrawn;
+      this.#publishedInputs = undefined;
+    }
     this.#withdrawn = -1;
-    const rendered = this.#inputs.get(revision) ?? this.#inputs.get(this.#published);
-    if (rendered) this.#inputs.set(revision, rendered);
     this.#observe(root, this.#generation);
-    this.#measure(revision, false);
+    this.#measure(revision, inputs, false);
   }
 
-  #measure(revision: number, resized: boolean) {
+  #measure(revision: number, inputs: readonly unknown[] | undefined, resized: boolean) {
     const root = this.#root!;
     const generation = this.#generation;
     const previous = this.#frame;
@@ -239,8 +234,8 @@ export class ViewGeometry {
       return;
     }
     this.#committedRevision = revision;
+    this.#committedInputs = inputs;
     this.#missed = false;
-    for (const earlier of this.#inputs.keys()) if (earlier < revision) this.#inputs.delete(earlier);
     const ready: number[] = [];
     if (!resized) {
       let kept = 0;
@@ -334,9 +329,9 @@ export class ViewGeometry {
       this.#lastAck =
         undefined;
     this.#committedRevision = this.#published = this.#lastQueuedRequest = -1;
-    this.#last = this.#seen = this.#withdrawn = -1;
+    this.#last = this.#withdrawn = -1;
+    this.#committedInputs = this.#publishedInputs = this.#rendered = undefined;
     this.#pending = [];
-    this.#inputs.clear();
     this.#missed = false;
     this.#listeners.clear();
   }

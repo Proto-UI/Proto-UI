@@ -132,17 +132,17 @@ describe('Brutalist standalone Input', () => {
       'rounded-base',
       'border-2',
       'selection:bg-main',
-      'data-[focus-visible]:ring-2',
-      'data-[focus-visible]:ring-offset-2',
-      'data-[disabled]:cursor-not-allowed',
-      'data-[disabled]:opacity-50',
     ])
       expect(tokens).toContain(token);
     for (const token of [
       'h-[40px]',
       'shadow-shadow',
       'leading-6',
-      'data-[disabled]:pointer-events-none',
+      'pointer-events-none',
+      'ring-2',
+      'ring-offset-2',
+      'cursor-not-allowed',
+      'opacity-50',
     ])
       expect(tokens).not.toContain(token);
     // Light mode keeps literal #000000 (`ring-black`) on keyboard focus even if `--ring` is customized;
@@ -151,6 +151,8 @@ describe('Brutalist standalone Input', () => {
     exposes.focusSelf({ reason: 'keyboard' });
     await flush();
     const lightFocused = readTokens();
+    expect(lightFocused).toContain('ring-2');
+    expect(lightFocused).toContain('ring-offset-2');
     expect(lightFocused).toContain('ring-black');
     expect(lightFocused).not.toContain('ring-ring');
     const lightCss = renderProtoStyleTokenCss(lightFocused);
@@ -160,14 +162,26 @@ describe('Brutalist standalone Input', () => {
     await flush();
     const darkFocused = readTokens();
     expect(darkFocused).not.toContain('ring-black');
-    expect(
-      darkFocused.includes('ring-ring') ||
-        darkFocused.includes('dark:data-[focus-visible]:ring-ring')
-    ).toBe(true);
+    expect(darkFocused).toContain('ring-ring');
     const darkCss = renderProtoStyleTokenCss(darkFocused);
     expect(darkCss).toContain('--pui-ring-color: var(--pui-ring);');
     expect(darkCss).not.toContain('--pui-ring-color: #000000;');
+    exposes.blurSelf();
+    await flush();
+    for (const token of ['ring-2', 'ring-offset-2', 'ring-black', 'ring-ring'])
+      expect(readTokens()).not.toContain(token);
     delete document.documentElement.dataset.theme;
+
+    setElementProps(host, { disabled: true });
+    await flush();
+    const disabledTokens = readTokens();
+    expect(disabledTokens).toContain('cursor-not-allowed');
+    expect(disabledTokens).toContain('opacity-50');
+    expect(disabledTokens).not.toContain('pointer-events-none');
+    setElementProps(host, { disabled: false });
+    await flush();
+    expect(readTokens()).not.toContain('cursor-not-allowed');
+    expect(readTokens()).not.toContain('opacity-50');
 
     const css = renderProtoStyleTokenCss(tokens);
     expect(css).not.toContain('Unsupported Proto UI style tokens');

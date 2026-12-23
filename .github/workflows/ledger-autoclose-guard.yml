@@ -1,0 +1,48 @@
+name: Ledger close guard
+
+# Safety guard for the Compiler 99 acceptance ledger issue (2519). GitHub parses
+# closing keywords even inside negated prose and backticks, which has auto-closed
+# the ledger prematurely four times. This is a non-regression safety workflow on
+# `issues: [closed]` only: it re-opens the ledger unless 60/60 top-level C items
+# are checked on the issue body. Listed explicitly here (no policy registry
+# change needed: `issues` is not a forbidden trigger and no cron/PR trigger is
+# declared).
+on:
+  issues:
+    types: [closed]
+
+# Explicit workflow-level permissions are required by check-ci-schedule.mjs for
+# non-owner workflows; the job repeats the same least-privilege grants.
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  # A second close arriving mid-reopen must queue behind the active guard run,
+  # never cancel a pending reopen.
+  group: ledger-close-guard-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  ledger-close-guard:
+    if: github.event.issue.number == 2519
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Always run guard code from the trusted default branch, never a PR head.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Reopen premature ledger closure unless 60/60 items are checked
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ledger-closing-guard.mjs --event

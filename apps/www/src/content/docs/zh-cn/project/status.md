@@ -5,19 +5,13 @@ description: 'Proto UI 当前阶段的能力边界、适用范围与预期管理
 
 # 当前状态
 
-Proto UI 仍处于 **v0** 阶段，当前稳定版为 **0.3.0**。[Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) 已通过 npm `latest` 发布；同一应用内的全部公开 `@proto.ui/*` dependency 必须精确对齐到同一版本。请按[快速开始](/zh-cn/start-here/quick-start/)安装使用。
+Proto UI 当前处于 **v0** 阶段的 **`0.4.0-alpha.0`** 预览线（`V-PROTO-UI-0016`，面向 0.4 authoring API 与 `@proto.ui/compiler`）；同一应用内的全部公开 `@proto.ui/*` 依赖需保持版本一致。请按[快速开始](/zh-cn/start-here/quick-start/)接入。
 
-npm 稳定版可用性与项目成熟度描述的是不同边界。`0.3.0` package 已在 npm 面向 0.3 线发布，但 Proto UI 仍是 v0 协议项目；单项语义保证仍以 spec entity 的 active、draft、deprecated 或 removed 生命周期状态为准。一个 package 随 `0.3.0` 发布，不会让其中全部 draft prototype 或 capability 自动转为 active。
+包版本与规范实体生命周期分别判断：单项语义保证以 spec 实体的 `active`、`draft`、`deprecated` 或 `removed` 状态为准。前一个已发布的稳定快照是 [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)（`V-PROTO-UI-0012`，发行资产见 [0.3.0 发行说明](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.zh-CN.md) 与 [package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json)）。
 
-已评审的发行事实保存在 [0.3.0 发行说明](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.zh-CN.md)、[tag 中的 package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json) 以及 GitHub Release 所附的不可变资产中。
+工作区版本由 [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) 与 [V-PROTO-UI-0016](https://github.com/Proto-UI/Proto-UI/blob/main/spec/versions/V-PROTO-UI-0016.yaml) 定义。`@proto.ui/compiler` 在 `0.4.0-alpha.0` 中已支持六个编译目标：Web Components、React、Vue 3、Vue 2.6、GPUI（Rust）与 Flutter（Dart），并正持续把官方原型库迁移到 0.4 authoring 写法；详见 [Compiler 指南](/zh-cn/build/compiler-guide/)。
 
-当前开发遵循 [0.3 交付计划](https://github.com/Proto-UI/Proto-UI/blob/main/internal/governance/release-0.3-plan.md)，承诺范围、目标日期与验收阶段均以该计划为准。计划交付与完成发行验收需要分别判断。
-
-工作区版本由 [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) 和对应[版本实体](https://github.com/Proto-UI/Proto-UI/tree/main/spec/versions)标识；开发计划不代表已经发布。旧的私有编译器已经退役。0.4 新编译器可以将仓库中的只读 Badge 源码编译成 React 的 TypeScript 组件和 GPUI 的原生 Rust 组件。Chromium 消费方验证了 DOM，原生 GPUI 消费方验证了绘制结果。两个宿主也都在输入更新后读到了相应的公开标签和 tone。
-
-仓库中的受控 Toggle 源码也已在两个目标上运行。Chromium 和原生 GPUI 都观察到连续按下按钮会分别发出有类型的 `activeChange` 请求，受控值直到宿主接受变更后才更新。非受控实例则保留了自己的本地状态。异步 Tabs 示例、完整语义分析以及 Vue 2、Vue 3 和 Web Components 后端仍属于 0.4 的待办工作。详见 [Compiler 指南](/zh-cn/build/compiler-guide/)。
-
-已有编译器消费方更新 pin 前应先阅读[退役与迁移说明](/zh-cn/build/compiler-guide/#已有编译器消费方如何迁移)。[`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31) 是本次改动的退役前基线。可以保留已经验证过的较早 pin，或主动把受影响的组件迁到 Runtime / Adapter；重建后的包不再提供旧编译器导出。
+旧的私有编译器已经退役（基线 [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31)），迁移方式见[退役与迁移说明](/zh-cn/build/compiler-guide/#已有编译器消费方如何迁移)。
 
 ## 目前正在建设什么？
 

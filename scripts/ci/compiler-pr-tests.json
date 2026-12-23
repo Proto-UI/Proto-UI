@@ -221,7 +221,12 @@
     {
       "file": "packages/compiler/test/target-dispatch.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and GPUI ENOENT generator-missing descriptor classification through compileUnit."
+      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and uniform generic internal descriptor and compile failure (exit 1) classification for ENOENT across all targets including GPUI through compileUnit."
+    },
+    {
+      "file": "packages/compiler/test/number-to-string.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for portable text.fromNumber: authoring/setup lowering, IR validation, canonical formatting across React, Vue 3, Vue 2, Web Components, Flutter, and GPUI, live 4-Web Progress-like execution, and fail-closed diagnostics."
     }
   ],
   "prGates": [
