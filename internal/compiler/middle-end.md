@@ -40,17 +40,18 @@ Each language entry owns its source-file form and ownership analysis. `TargetDes
 
 ### TypeScript modules and remaining shells
 
-`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props, then render the captured and current values together. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
+`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props and render both. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
 
 The module compiler uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
 `hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
 
-`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value initializes its local before dependent fields. An accepted replacement publishes ordinary inputs and their local values together. An omitted value keeps the local.
+`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value sets its local before dependent fields. A replacement publishes inputs and locals together. Omission keeps the local.
 
 - Fixed-instance inputs keep their first accepted presence. The shared presence check rejects the complete candidate before publishing new props, appearance or dynamic locals. React validates listener props with that candidate. Vue listeners remain native event channels.
 - React computes a candidate during render and publishes the live local during insertion, before child layout reads.
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
+- Vue renders also read `undrawnInputs`: view inputs that nothing drawn reads.
 - Observers of watched inputs, observed Context and dynamic locals compare each accepted input record with its predecessor in one owner dispatch. `inputPublication.bindings` selects them; no backend derives the set.
 - React compares after the render commits. Vue compares around the cell commit; only its watch samples an observed Context value, so owner reads stay lazy.
 - An action or task commit that wakes a watched value reading inputs samples the owner's accepted record, as `readsInputs` states, never a render capture.

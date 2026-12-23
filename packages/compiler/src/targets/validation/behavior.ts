@@ -92,6 +92,8 @@ class BehaviorValidator {
   private readonly activeScopes = new Map<string, Scope[]>();
   private readonly pureCalls = new Map<string, Map<string, SourceSpan>>();
   private caller: string | undefined;
+  /** The behavior being checked. */
+  private behavior!: Behavior;
   private readonly fail: BehaviorValidationContext['fail'];
 
   constructor(ir: ComponentIR, body: ComponentBody, context: BehaviorValidationContext) {
@@ -103,6 +105,10 @@ class BehaviorValidator {
 
   private dataType(type?: ValueType) {
     return type ? lookupDataType(this.ir.types, type) : undefined;
+  }
+  /** Pure and init behaviors compute a value and nothing else. */
+  private get computes(): boolean {
+    return this.behavior.phase === 'pure' || this.behavior.phase === 'init';
   }
   private isText(type: ValueType): boolean {
     return type === 'text' || this.dataType(type)?.kind === 'text-literal';
@@ -175,7 +181,9 @@ class BehaviorValidator {
     return refined;
   }
 
-  private mergeLiveScopes(scope: Scope, live: readonly Scope[]): void {
+  /** Continues in `scope` with what every branch that completes agrees on; true when none does. */
+  private endsAfter(scope: Scope, live: readonly Scope[]): boolean {
+    if (!live.length) return true;
     const paths = new Set([
       ...scope.paths.keys(),
       ...live.flatMap((branch) => [...branch.paths.keys()]),
@@ -199,6 +207,7 @@ class BehaviorValidator {
       const union = new Set(live.flatMap((branch) => [...(branch.tags.get(id) ?? declared)]));
       scope.tags.set(id, union);
     }
+    return false;
   }
 
   private requireFn(id: string, src: SourceSpan) {
@@ -283,10 +292,9 @@ class BehaviorValidator {
     expected: ValueType,
     scope: Scope,
     src: SourceSpan,
-    phase: Behavior['phase'],
     detail: string
   ): void {
-    this.requireAssignable(value, this.exprType(value, scope, src, phase), expected, src, detail);
+    this.requireAssignable(value, this.exprType(value, scope, src), expected, src, detail);
   }
 
   private requireAssignable(
@@ -305,11 +313,10 @@ class BehaviorValidator {
     types: readonly ValueType[],
     scope: Scope,
     src: SourceSpan,
-    phase: Behavior['phase'],
     name: string
   ): void {
     args.forEach((arg, index) =>
-      this.requireType(arg, types[index]!, scope, src, phase, `${name} ${index}`)
+      this.requireType(arg, types[index]!, scope, src, `${name} ${index}`)
     );
   }
 
@@ -324,8 +331,8 @@ class BehaviorValidator {
       this.fail('wrong-arity', src, `${name} expects ${expected} arguments, received ${actual}.`);
   }
 
-  private exprType(e: Expr, scope: Scope, src: SourceSpan, phase: Behavior['phase']): ValueType {
-    const type = this.inferExprType(e, scope, src, phase);
+  private exprType(e: Expr, scope: Scope, src: SourceSpan): ValueType {
+    const type = this.inferExprType(e, scope, src);
     this.context.expressionTypes?.set(e, type);
     const reference = this.referencePath(e, type);
     if (reference) {
@@ -335,12 +342,7 @@ class BehaviorValidator {
     return type;
   }
 
-  private inferExprType(
-    e: Expr,
-    scope: Scope,
-    src: SourceSpan,
-    phase: Behavior['phase']
-  ): ValueType {
+  private inferExprType(e: Expr, scope: Scope, src: SourceSpan): ValueType {
     if (!e || typeof e !== 'object') this.fail('ir-shape', src, 'Expected an expression.');
     if (e.kind === 'lit') {
       const litKind = literalType(e.value) ?? this.fail('ir-shape', src, 'Invalid literal value.');
@@ -360,27 +362,14 @@ class BehaviorValidator {
         this.fail('ir-shape', src, `Invalid operand ${e.index} of effect slot ${e.slot}.`);
       return operands[e.index]!;
     }
-    if (e.kind === 'prop')
+    if (e.kind === 'prop' || e.kind === 'state' || e.kind === 'capture' || e.kind === 'context') {
+      const { props, states, domainStates, captures, consumes } = this.context;
+      const known = { prop: props, state: states, capture: captures, context: consumes }[e.kind];
       return (
-        this.context.props.get(e.id)?.type ??
-        this.fail('unknown-binding', src, `Unknown prop ${e.id}.`)
+        (known.get(e.id) ?? (e.kind === 'state' ? domainStates.get(e.id) : undefined))?.type ??
+        this.fail('unknown-binding', src, `Unknown ${e.kind} ${e.id}.`)
       );
-    if (e.kind === 'state')
-      return (
-        this.context.states.get(e.id)?.type ??
-        this.context.domainStates.get(e.id)?.type ??
-        this.fail('unknown-binding', src, `Unknown state ${e.id}.`)
-      );
-    if (e.kind === 'capture')
-      return (
-        this.context.captures.get(e.id)?.type ??
-        this.fail('unknown-binding', src, `Unknown capture ${e.id}.`)
-      );
-    if (e.kind === 'context')
-      return (
-        this.context.consumes.get(e.id)?.type ??
-        this.fail('unknown-binding', src, `Unknown context ${e.id}.`)
-      );
+    }
     if (e.kind === 'derived') {
       const fn = this.requireFn(e.id, src);
       if (fn.phase !== 'pure')
@@ -390,7 +379,7 @@ class BehaviorValidator {
       return fn.binding.type;
     }
     if (e.kind === 'hasValue') {
-      if (this.dataType(this.exprType(e.value, scope, src, phase))?.kind !== 'presence')
+      if (this.dataType(this.exprType(e.value, scope, src))?.kind !== 'presence')
         this.fail('type-mismatch', src, 'hasValue requires presence value.');
       return 'bool';
     }
@@ -413,15 +402,14 @@ class BehaviorValidator {
           fmap.get(field.name)!,
           scope,
           src,
-          phase,
           `Record field ${field.name}`
         );
       }
       return e.type;
     }
-    if (e.kind === 'capOp') return this.capOpType(e, scope, src, phase);
+    if (e.kind === 'capOp') return this.capOpType(e, scope, src);
     if (e.kind === 'field') {
-      const type = this.dataType(this.exprType(e.value, scope, src, phase));
+      const type = this.dataType(this.exprType(e.value, scope, src));
       if (type?.kind === 'record')
         return (
           type.fields.find((field) => field.name === e.field)?.type ??
@@ -457,27 +445,27 @@ class BehaviorValidator {
       if (e.op !== 'not' && e.op !== 'neg')
         this.fail('ir-shape', src, `Unknown unary operator ${e.op}.`);
       const type = e.op === 'not' ? 'bool' : 'number';
-      this.requireType(e.value, type, scope, src, phase, `Unary ${e.op} operand`);
+      this.requireType(e.value, type, scope, src, `Unary ${e.op} operand`);
       return type;
     }
     if (e.kind === 'tagged') {
       const type = this.dataType(e.type);
       if (type?.kind === 'presence') {
         if (e.tag === 'present')
-          this.requireType(e.payload, type.value, scope, src, phase, 'Present payload');
-        else if (e.tag === 'omitted') this.exprType(e.payload, scope, src, phase);
+          this.requireType(e.payload, type.value, scope, src, 'Present payload');
+        else if (e.tag === 'omitted') this.exprType(e.payload, scope, src);
         else this.fail('ir-shape', src, `Unknown presence tag ${e.tag}.`);
       } else if (type?.kind === 'tagged') {
         const arm =
           type.cases.find((item) => item.tag === e.tag) ??
           this.fail('ir-shape', src, `Unknown tag ${e.tag}.`);
-        this.requireType(e.payload, arm.payload, scope, src, phase, `${e.tag} payload`);
+        this.requireType(e.payload, arm.payload, scope, src, `${e.tag} payload`);
       } else
         this.fail('type-mismatch', src, 'Tagged construction requires a tagged or presence type.');
       return e.type;
     }
     if (e.kind === 'tag') {
-      const type = this.dataType(this.exprType(e.value, scope, src, phase));
+      const type = this.dataType(this.exprType(e.value, scope, src));
       if (type?.kind !== 'tagged' && type?.kind !== 'presence')
         this.fail('type-mismatch', src, 'Tag access requires a tagged or presence value.');
       const discriminant = type.kind === 'tagged' ? type.discriminant : 'kind';
@@ -494,25 +482,25 @@ class BehaviorValidator {
       const itemType = listKind === 'number-list' ? 'number' : 'text';
       for (let i = 0; i < e.items.length; i++) {
         if (!Object.hasOwn(e.items, i)) this.fail('ir-shape', src, `Missing list item ${i}.`);
-        this.requireType(e.items[i]!, itemType, scope, src, phase, 'List item');
+        this.requireType(e.items[i]!, itemType, scope, src, 'List item');
       }
       return e.type;
     }
     if (e.kind === 'bin') {
       if (e.op === 'and' || e.op === 'or') {
-        this.requireType(e.left, 'bool', scope, src, phase, `Logical ${e.op} left operand`);
+        this.requireType(e.left, 'bool', scope, src, `Logical ${e.op} left operand`);
         this.requireType(
           e.right,
           'bool',
           this.testScope(scope, e.left, e.op === 'and'),
           src,
-          phase,
           `Logical ${e.op} right operand`
         );
         return 'bool';
       }
-      const left = this.exprType(e.left, scope, src, phase),
-        right = this.exprType(e.right, scope, src, phase);
+      const left = this.exprType(e.left, scope, src),
+        right = this.exprType(e.right, scope, src);
+      const texts = this.isText(left) && this.isText(right);
       if (e.op === 'eq' || e.op === 'neq') {
         const kinds = [left, right].map((type) => this.dataType(type)?.kind);
         if (kinds.includes('part') || kinds.includes('parts'))
@@ -532,7 +520,7 @@ class BehaviorValidator {
           (this.dataType(right) && !this.isText(right))
         )
           this.fail('type-mismatch', src, 'Composite equality requires an operand type.');
-        else if (left !== right && !(this.isText(left) && this.isText(right)))
+        else if (left !== right && !texts)
           this.fail(
             'type-mismatch',
             src,
@@ -541,15 +529,11 @@ class BehaviorValidator {
         return 'bool';
       }
       if (e.op === 'concat') {
-        if (!this.isText(left) || !this.isText(right))
-          this.fail('type-mismatch', src, 'Concatenation requires text operands.');
+        if (!texts) this.fail('type-mismatch', src, 'Concatenation requires text operands.');
         return 'text';
       }
       if (['lt', 'lte', 'gt', 'gte'].includes(e.op)) {
-        if (
-          !(left === 'number' && right === 'number') &&
-          !(this.isText(left) && this.isText(right))
-        )
+        if (!(left === 'number' && right === 'number') && !texts)
           this.fail('type-mismatch', src, 'Comparison requires operands from one ordered domain.');
         return 'bool';
       }
@@ -560,9 +544,9 @@ class BehaviorValidator {
       return 'number';
     }
     if (e.kind === 'cond') {
-      this.requireType(e.test, 'bool', scope, src, phase, 'Conditional test');
-      const thenType = this.exprType(e.then, this.testScope(scope, e.test, true), src, phase),
-        elseType = this.exprType(e.else, this.testScope(scope, e.test, false), src, phase);
+      this.requireType(e.test, 'bool', scope, src, 'Conditional test');
+      const thenType = this.exprType(e.then, this.testScope(scope, e.test, true), src),
+        elseType = this.exprType(e.else, this.testScope(scope, e.test, false), src);
       if (thenType === elseType) return thenType;
       if (this.isText(thenType) && this.isText(elseType)) return 'text';
       return this.fail(
@@ -579,7 +563,7 @@ class BehaviorValidator {
         this.fail('invalid-phase', src, `Expression call ${e.fn} must be pure.`);
       this.checkArity(e.args.length, callee.params.length, src, e.fn);
       this.recordCall(e.fn, src);
-      this.requireArgs(e.args, typesOf(callee.params), scope, src, phase, `Call ${e.fn} argument`);
+      this.requireArgs(e.args, typesOf(callee.params), scope, src, `Call ${e.fn} argument`);
       return callee.binding.type;
     }
     return this.fail('ir-shape', src, `Unknown expression kind ${(e as { kind?: unknown }).kind}.`);
@@ -603,12 +587,7 @@ class BehaviorValidator {
     return this.context.families.get(family)?.roles.find((item) => item.name === role);
   }
 
-  private capOpType(
-    e: Extract<Expr, { kind: 'capOp' }>,
-    scope: Scope,
-    src: SourceSpan,
-    phase: Behavior['phase']
-  ): ValueType {
+  private capOpType(e: Extract<Expr, { kind: 'capOp' }>, scope: Scope, src: SourceSpan): ValueType {
     const source = e.source ?? src;
     if (typeof e.cap !== 'string' || typeof e.op !== 'string')
       this.fail('ir-shape', source, 'Capability operation requires a capability and a name.');
@@ -616,7 +595,7 @@ class BehaviorValidator {
     const bad = (detail: string): never => this.fail('ir-shape', source, `${op}: ${detail}`);
     if (!Array.isArray(e.args))
       this.fail('ir-shape', source, 'Capability operation requires an argument list.');
-    const args = Array.from(e.args, (arg) => this.exprType(arg, scope, source, phase));
+    const args = Array.from(e.args, (arg) => this.exprType(arg, scope, source));
     const arity = Object.hasOwn(CAP_OP_ARITY, op)
       ? CAP_OP_ARITY[op]!
       : this.fail('ir-shape', source, `Unknown capability operation ${op}.`);
@@ -635,7 +614,7 @@ class BehaviorValidator {
         )
       );
     if (op === 'clock.now') {
-      if (phase === 'pure' || phase === 'init')
+      if (this.computes)
         this.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');
       return 'number';
     }
@@ -722,16 +701,11 @@ class BehaviorValidator {
     scope.locals.set(binding.id, binding.type);
   }
 
-  private checkBlock(
-    statements: readonly Stmt[],
-    scope: Scope,
-    behavior: Behavior,
-    entry = false
-  ): boolean {
+  private checkBlock(statements: readonly Stmt[], scope: Scope, entry = false): boolean {
     if (!Array.isArray(statements))
       this.fail(
         'ir-shape',
-        behavior.binding.source ?? this.body.source,
+        this.behavior.binding.source ?? this.body.source,
         'Behavior body must be an array of statements.'
       );
     let terminates = false;
@@ -741,13 +715,13 @@ class BehaviorValidator {
       if (!statement || typeof statement !== 'object' || Array.isArray(statement))
         this.fail(
           'ir-shape',
-          behavior.binding.source ?? this.body.source,
+          this.behavior.binding.source ?? this.body.source,
           'Statements must be objects.'
         );
       // Dead tails are still type checked, but cannot introduce a reactive cycle.
       if (terminates) this.caller = undefined;
       slotPrefix &&= statement.kind === 'effect-slot';
-      terminates = this.checkStmt(statement, scope, behavior, 'body', slotPrefix) || terminates;
+      terminates = this.checkStmt(statement, scope, 'body', slotPrefix) || terminates;
     }
     this.caller = caller;
     return terminates;
@@ -756,12 +730,11 @@ class BehaviorValidator {
   private checkStmt(
     stmt: Stmt,
     scope: Scope,
-    behavior: Behavior,
     effectScope: EffectScope = 'body',
     slotDeclaration = false
   ): boolean {
     const stmtSource = stmt.source ?? this.body.source;
-    const phase = behavior.phase;
+    const { behavior } = this;
     const needs = (allowed: boolean | undefined, detail: string): void => {
       if (!allowed) this.fail('ir-shape', stmtSource, detail);
     };
@@ -782,11 +755,11 @@ class BehaviorValidator {
     )
       this.fail('ir-shape', stmt.source, 'Realized effects must occur inside a commit.');
     const effectful = (): void => {
-      if (phase === 'pure' || phase === 'init')
+      if (this.computes)
         this.fail(
           'illegal-effect',
           stmt.source,
-          `${stmt.kind} is not allowed in ${phase} behavior ${behavior.binding.id}.`
+          `${stmt.kind} is not allowed in ${behavior.phase} behavior ${behavior.binding.id}.`
         );
     };
     if (stmt.kind === 'effect-slot') {
@@ -810,7 +783,7 @@ class BehaviorValidator {
         this.effectSlots.get(stmt.slot) ??
         this.fail('unknown-binding', stmt.source, `Unknown effect slot ${stmt.slot}.`);
       this.checkArity(stmt.values.length, operands.length, stmt.source, `Effect slot ${stmt.slot}`);
-      this.requireArgs(stmt.values, operands, scope, stmt.source, phase, 'Prepared operand');
+      this.requireArgs(stmt.values, operands, scope, stmt.source, 'Prepared operand');
     } else if (stmt.kind === 'scope') {
       needs(
         this.context.expanded || this.context.realized,
@@ -824,13 +797,11 @@ class BehaviorValidator {
       const inner = this.childScope(scope);
       let terminates: boolean;
       try {
-        terminates = this.checkBlock(stmt.body, inner, behavior);
+        terminates = this.checkBlock(stmt.body, inner);
       } finally {
         this.activeScopes.delete(stmt.label);
       }
-      const live = [...exits, ...(terminates ? [] : [inner])];
-      if (live.length) this.mergeLiveScopes(scope, live);
-      return !live.length;
+      return this.endsAfter(scope, terminates ? exits : [...exits, inner]);
     } else if (stmt.kind === 'exit') {
       needs(
         this.context.expanded || this.context.realized,
@@ -849,7 +820,6 @@ class BehaviorValidator {
         stmt.binding.type,
         scope,
         stmt.source,
-        phase,
         `Local ${stmt.binding.name}`
       );
       this.bindLocal(stmt.binding, scope);
@@ -861,7 +831,8 @@ class BehaviorValidator {
     } else if (stmt.kind === 'await') {
       if (this.activeScopes.size)
         this.fail('invalid-phase', stmt.source, 'An inline helper scope cannot suspend.');
-      if (phase !== 'task') this.fail('invalid-phase', stmt.source, 'Await requires task phase.');
+      if (behavior.phase !== 'task')
+        this.fail('invalid-phase', stmt.source, 'Await requires task phase.');
       needs(Array.isArray(stmt.args), 'Await requires an argument list.');
       if (stmt.binding) this.context.checkBinding(stmt.binding);
       const ext =
@@ -873,7 +844,6 @@ class BehaviorValidator {
         typesOf(ext.params),
         scope,
         stmt.source,
-        phase,
         `Extern ${ext.name} argument`
       );
       if (stmt.binding) {
@@ -895,14 +865,7 @@ class BehaviorValidator {
           stmt.source,
           `Unknown ${stmt.kind === 'set' ? 'state' : 'signal'} ${stmt.target}.`
         );
-      this.requireType(
-        stmt.value,
-        target.type,
-        scope,
-        stmt.source,
-        phase,
-        `${stmt.kind} ${target.name}`
-      );
+      this.requireType(stmt.value, target.type, scope, stmt.source, `${stmt.kind} ${target.name}`);
     } else if (stmt.kind === 'commit') {
       needs(this.context.realized, 'Commit nodes require realized IR validation.');
       effectful();
@@ -938,7 +901,7 @@ class BehaviorValidator {
             );
           guards.add(effect.guard);
         }
-        this.checkStmt(effect, scope, behavior, 'commit-effect');
+        this.checkStmt(effect, scope, 'commit-effect');
       }
     } else if (stmt.kind === 'return') {
       if (stmt.value)
@@ -947,7 +910,6 @@ class BehaviorValidator {
           behavior.binding.type,
           scope,
           stmt.source,
-          phase,
           `Return from ${behavior.binding.id}`
         );
       else if (behavior.binding.type !== 'unit')
@@ -962,16 +924,15 @@ class BehaviorValidator {
       needs(isScalarText(stmt.reason), 'Failure reason requires text.');
       return true;
     } else if (stmt.kind === 'if') {
-      this.requireType(stmt.test, 'bool', scope, stmt.source, phase, 'If condition');
+      this.requireType(stmt.test, 'bool', scope, stmt.source, 'If condition');
       const thenScope = this.testScope(scope, stmt.test, true),
         elseScope = this.testScope(scope, stmt.test, false);
-      const thenEnds = this.checkBlock(stmt.then, thenScope, behavior);
-      const elseEnds = this.checkBlock(stmt.else, elseScope, behavior);
-      const live = [...(thenEnds ? [] : [thenScope]), ...(elseEnds ? [] : [elseScope])];
-      if (live.length) this.mergeLiveScopes(scope, live);
-      return !live.length;
+      const live: Scope[] = [];
+      if (!this.checkBlock(stmt.then, thenScope)) live.push(thenScope);
+      if (!this.checkBlock(stmt.else, elseScope)) live.push(elseScope);
+      return this.endsAfter(scope, live);
     } else if (stmt.kind === 'match') {
-      const type = this.dataType(this.exprType(stmt.value, scope, stmt.source, phase));
+      const type = this.dataType(this.exprType(stmt.value, scope, stmt.source));
       needs(Array.isArray(stmt.cases), 'Match requires a case list.');
       if (stmt.mode !== 'presence' && stmt.mode !== 'tagged')
         this.fail('ir-shape', stmt.source, `Unknown match mode ${stmt.mode}.`);
@@ -1009,7 +970,7 @@ class BehaviorValidator {
             this.fail('type-mismatch', stmt.source, `${arm.tag} payload type mismatch.`);
           this.bindLocal(arm.binding, armScope);
         }
-        if (!this.checkBlock(arm.body, armScope, behavior)) live.push(armScope);
+        if (!this.checkBlock(arm.body, armScope)) live.push(armScope);
       }
       if (seen.size !== tags.length) {
         const unmatched = this.childScope(scope);
@@ -1017,13 +978,12 @@ class BehaviorValidator {
           unmatched.tags.set(reference.key, new Set(tags.filter((tag) => !seen.has(tag))));
         live.push(unmatched);
       }
-      if (live.length) this.mergeLiveScopes(scope, live);
-      return !live.length;
+      return this.endsAfter(scope, live);
     } else if (stmt.kind === 'call') {
       needs(Array.isArray(stmt.args), 'Statement call requires an argument list.');
       if (stmt.effect === 'cap') {
         effectful();
-        const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source, phase));
+        const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source));
         if (stmt.cap === 'focus') {
           if (
             stmt.op !== 'focusSelf' ||
@@ -1113,7 +1073,6 @@ class BehaviorValidator {
           typesOf(callee.params),
           scope,
           stmt.source,
-          phase,
           `Call ${stmt.fn} argument`
         );
       }
@@ -1139,9 +1098,9 @@ class BehaviorValidator {
         tags: new Map(),
         discriminants: new Map(),
       };
-      this.caller =
-        behavior.phase === 'pure' || behavior.phase === 'init' ? behavior.binding.id : undefined;
-      const terminates = this.checkBlock(behavior.body, scope, behavior, true);
+      this.behavior = behavior;
+      this.caller = this.computes ? behavior.binding.id : undefined;
+      const terminates = this.checkBlock(behavior.body, scope, true);
       if (behavior.binding.type !== 'unit' && !terminates)
         this.fail(
           'type-mismatch',

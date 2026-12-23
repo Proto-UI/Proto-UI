@@ -81,6 +81,7 @@ const targets = {
 };
 /** React and Vue have no element for a rule or a role on a bare-slot root. */
 const slotRoots = [
+  'base/native-file-input/root',
   'brutalist/surface/root',
   'duostrap/live-region/root',
   'duostrap/surface/root',
@@ -94,8 +95,10 @@ const slotRoots = [
   'shadcn/surface/root',
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
+    `${library}/fieldset/root`,
     `${library}/tabs/root`,
   ]),
+  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
 ];
 const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
@@ -106,7 +109,12 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['brutalist/image/root', 'shadcn/label/root'],
+      'host-lowering': [
+        'base/native-file-input/root',
+        'brutalist/image/root',
+        'shadcn/label/root',
+        ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
+      ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -116,13 +124,19 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        'base/fieldset/root',
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/fieldset/root`
+        ),
       ],
     },
   },
 };
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
+const withoutIR = [
+  'base/button/focus-retained-visibility',
+  'liquid-glass/checkbox/root',
+  'liquid-glass/surface/root',
+];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>

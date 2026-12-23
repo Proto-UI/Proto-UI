@@ -262,13 +262,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let propTick: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
     let commitViewActive = false;
-    const tracked = (track: readonly ts.Expression[] | undefined) =>
-      track?.length
-        ? track.reduce<ts.Expression>(
-            (left, right) => call(member(id('Object'), 'is'), [left, right]),
-            id('undefined')
-          )
-        : undefined;
     const inputNames = new Set<string>();
     const declare = declarationBinding({ names, imports, declarations });
     const anatomyProvides: ts.Statement[] = [];
@@ -723,8 +716,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             setup: [],
             owner: () =>
               f.createAsExpression(member(vm, '$el'), f.createTypeReferenceNode('HTMLElement')),
-            wrap: (view, _overlay, track) => {
-              const wrapped = call(h, [
+            wrap: (view) =>
+              call(h, [
                 f.createStringLiteral('span'),
                 object([
                   property(
@@ -733,10 +726,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                   ),
                 ]),
                 f.createArrayLiteralExpression([view]),
-              ]);
-              const reads = tracked(track);
-              return reads ? f.createCommaListExpression([reads, wrapped]) : wrapped;
-            },
+              ]),
           };
         }
         watchBindRoot = true;
@@ -756,7 +746,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           ],
           owner: () =>
             f.createAsExpression(portalOwnerValue, f.createTypeReferenceNode('HTMLElement')),
-          wrap: (view, overlay, track) => {
+          wrap: (view, overlay) => {
             const target = id(names.take('$portalTarget'));
             const teleported = call(
               f.createArrowFunction(
@@ -792,16 +782,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 property('ref', portalOwner),
                 property('style', object([property('display', f.createStringLiteral('contents'))])),
               ]),
-              (() => {
-                const reads = tracked(track);
-                return f.createConditionalExpression(
-                  portalOwnerValue,
-                  undefined,
-                  reads ? f.createCommaListExpression([reads, children]) : children,
-                  undefined,
-                  f.createArrayLiteralExpression([])
-                );
-              })(),
+              f.createConditionalExpression(
+                portalOwnerValue,
+                undefined,
+                children,
+                undefined,
+                f.createArrayLiteralExpression([])
+              ),
             ]);
           },
         };

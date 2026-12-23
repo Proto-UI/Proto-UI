@@ -141,6 +141,12 @@
       "import": "./dist/native-file-input/index.js",
       "default": "./dist/native-file-input/index.js"
     },
+    "./native-file-input/proto": {
+      "proto": "./src/native-file-input/root.proto.ts",
+      "types": "./dist/native-file-input/root.proto.d.ts",
+      "import": "./dist/native-file-input/root.proto.js",
+      "default": "./dist/native-file-input/root.proto.js"
+    },
     "./switch": {
       "proto": "./src/switch/index.ts",
       "types": "./dist/switch/index.d.ts",
