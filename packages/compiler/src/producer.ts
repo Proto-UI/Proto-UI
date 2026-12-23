@@ -133,6 +133,10 @@ function rejectSource(
   throw new ProducerIssue(code, 'source-invalid', capabilityKey, node, message);
 }
 
+function rejectAnatomy(code: ProtoDiagnosticCode, at: ts.Node, message: string): never {
+  return rejectSource(code, 'anatomy', at, message);
+}
+
 const readString = (expr?: ts.Expression): string | undefined => {
   const u = expr && unwrap(expr);
   return u && ts.isStringLiteralLike(u) ? u.text : undefined;
@@ -207,6 +211,7 @@ const NATIVE_CAPS: Record<string, IR.CapabilityKind> = {
   imageView: 'image-view',
   filePicker: 'file-picker',
 };
+const ROVING_MOVES = ['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected'];
 const CONTEXT_TYPES = new Set([
   'ReadContext',
   'ActionContext',
@@ -320,7 +325,7 @@ const twTokens = (t: unknown[]) => {
   const all = t.join(' ').trim();
   return all ? all.split(/\s+/) : [];
 };
-const literal = (v: unknown): IR.LiteralValue | undefined =>
+const literal = (v: unknown): Exclude<IR.LiteralValue, { kind: 'texts' }> | undefined =>
   typeof v === 'boolean'
     ? { kind: 'bool', value: v }
     : typeof v === 'number'
@@ -390,6 +395,8 @@ class ModuleProducer {
   readonly families: IR.AnatomyFamilyIR[] = [];
   readonly components: IR.ComponentBody[] = [];
   readonly lowered = new Map<Made, unknown>();
+  /** Prototypes whose lowering has begun. One that is not in `lowered` yet is still open. */
+  readonly begun = new Set<Made>();
   readonly usedCompIds = new Set<string>();
   readonly entryExports = new Map<ts.Symbol, string>();
   staticEnv: StaticEnv = new Map();
@@ -825,6 +832,17 @@ class ModuleProducer {
       source,
     }));
   }
+  internParts(family: string, role: string, at: ts.Node): IR.DataRef {
+    return this.internType(`parts:${family}:${role}`, () => ({
+      kind: 'parts',
+      family,
+      role,
+      source: this.spanOf(at),
+    }));
+  }
+  internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
+    return this.internType(`pres:${value}`, () => ({ kind: 'presence', value, source }));
+  }
   internTextList(source: IR.SourceSpan): IR.DataRef {
     return this.internType('text-list', () => ({ kind: 'text-list', source }));
   }
@@ -927,11 +945,7 @@ class ModuleProducer {
               false,
               active
             );
-            return this.internType(`pres:${inner}`, () => ({
-              kind: 'presence',
-              value: inner,
-              source: sp(),
-            }));
+            return this.internPresence(inner, sp());
           });
         }
       }
@@ -1153,9 +1167,8 @@ class ModuleProducer {
         const min = pick(raw, 'min');
         const max = pick(raw, 'max');
         if (typeof min !== 'number' || (typeof max !== 'number' && max !== '*')) {
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCardinality,
-            'anatomy',
             roleAt,
             `Anatomy role ${role} cardinality requires numeric min and numeric or '*' max.`
           );
@@ -1165,9 +1178,8 @@ class ModuleProducer {
           min < 0 ||
           (typeof max === 'number' && (!Number.isInteger(max) || max < min))
         ) {
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCardinality,
-            'anatomy',
             roleAt,
             `Anatomy role ${role} cardinality must satisfy integer 0 <= min <= max.`
           );
@@ -1181,30 +1193,23 @@ class ModuleProducer {
             const parent = pick(relation, 'parent');
             const child = pick(relation, 'child');
             if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string') {
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyRelation,
-                'anatomy',
                 relationAt,
                 'Anatomy relations require kind "contains" and string parent/child roles.'
               );
             }
-            if (typeof parent === 'string' && typeof child === 'string') {
-              const roleTable =
-                rolesV !== null && typeof rolesV === 'object' && !Array.isArray(rolesV)
-                  ? (rolesV as Record<string, unknown>)
-                  : undefined;
-              if (
-                roleTable &&
-                (!Object.hasOwn(roleTable, parent) || !Object.hasOwn(roleTable, child))
-              ) {
-                rejectSource(
-                  DIAGNOSTIC_CODES.anatomyRelation,
-                  'anatomy',
-                  relationAt,
-                  'Anatomy relation endpoints must reference declared roles.'
-                );
-              }
-            }
+            if (
+              rolesV !== null &&
+              typeof rolesV === 'object' &&
+              !Array.isArray(rolesV) &&
+              (!Object.hasOwn(rolesV, parent) || !Object.hasOwn(rolesV, child))
+            )
+              rejectAnatomy(
+                DIAGNOSTIC_CODES.anatomyRelation,
+                relationAt,
+                'Anatomy relation endpoints must reference declared roles.'
+              );
             return { kind, parent, child, source: this.spanOf(relationAt) };
           })
         : [];
@@ -1230,7 +1235,7 @@ class ModuleProducer {
           actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })),
           focusSelf: !!pick(ro, 'focusSelf'),
           ...(cardinality ? { cardinality } : {}),
-          source: this.spanOf(this.at(rolesV, name, call)),
+          source: this.spanOf(roleAt),
         };
       });
       return {
@@ -1288,13 +1293,11 @@ class ModuleProducer {
         type:
           value.kind === 'numbers'
             ? this.internNumberList(this.spanOf(this.entryFile))
-            : value.kind === 'texts'
-              ? this.internTextList(this.spanOf(this.entryFile))
-              : value.kind !== 'text'
-                ? value.kind
-                : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
-                  ? expected
-                  : 'text',
+            : value.kind !== 'text'
+              ? value.kind
+              : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
+                ? expected
+                : 'text',
       }
     );
   }
@@ -1427,9 +1430,8 @@ class ModuleProducer {
       );
     };
     const cancel = (at: ts.Node) =>
-      rejectSource(
+      rejectAnatomy(
         DIAGNOSTIC_CODES.anatomyCancel,
-        'anatomy',
         at,
         'Cannot cancel anatomy subscription outside setup.'
       );
@@ -1474,6 +1476,18 @@ class ModuleProducer {
         fail(key, node!, `${message} Use a literal or an already evaluated constant.`);
       return value;
     };
+    /** The state a parts method names in its first argument. */
+    const namedState = (dt: { family: string; role: string }, call: ts.CallExpression) => {
+      const name = staticName(
+        call.arguments[0],
+        'producer/anatomy',
+        call,
+        'Anatomy state name must be known at compile time.'
+      );
+      return { name, type: roleOf(dt)?.states.find((s) => s.name === name)?.type };
+    };
+    const unknownState = (call: ts.CallExpression, name: string) =>
+      rejectAnatomy(DIAGNOSTIC_CODES.anatomyState, call, `Unknown anatomy state ${name}.`);
     const lowerExpr = (
       raw: ts.Expression,
       expected?: IR.ValueType
@@ -1780,9 +1794,8 @@ class ModuleProducer {
               method !== 'idOfSelf' &&
               method !== 'tableCell'
             ) {
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyMethod,
-                'anatomy',
                 expr,
                 `Unsupported anatomy order method ${method}.`
               );
@@ -1800,9 +1813,8 @@ class ModuleProducer {
                   typeof c.meta?.role === 'string'
               )
             ) {
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyScope,
-                'anatomy',
                 expr,
                 `Component must claim ${fam.debugName} before accessing anatomy order.`
               );
@@ -1815,30 +1827,21 @@ class ModuleProducer {
                 'Anatomy role must be known at compile time.'
               );
               if (!fam.roles.some((item) => item.name === role))
-                rejectSource(
-                  DIAGNOSTIC_CODES.anatomyRole,
-                  'anatomy',
-                  expr,
-                  `Unknown anatomy role ${role}.`
-                );
+                rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
               return cap(
                 'anatomy',
                 'partsOf',
                 [text(fam.id), text(role)],
-                this.internType(`parts:${fam.id}:${role}`, () => ({
-                  kind: 'parts',
-                  family: fam.id,
-                  role,
-                  source: this.spanOf(expr),
-                }))
+                this.internParts(fam.id, role, expr)
               );
             }
-            if (method === 'indexOfSelf') {
-              return cap('anatomy', 'indexOfSelf', [text(fam.id)], 'number');
-            }
-            if (method === 'idOfSelf') {
-              return cap('anatomy', 'idOfSelf', [text(fam.id)], 'text');
-            }
+            if (method === 'indexOfSelf' || method === 'idOfSelf')
+              return cap(
+                'anatomy',
+                method,
+                [text(fam.id)],
+                method === 'idOfSelf' ? 'text' : 'number'
+              );
             const optNode = unwrap(expr.arguments[1]!);
             const allowedTableOptions = new Set([
               'rowRole',
@@ -1851,17 +1854,15 @@ class ModuleProducer {
             if (ts.isObjectLiteralExpression(optNode)) {
               for (const prop of optNode.properties) {
                 if (!ts.isPropertyAssignment(prop))
-                  rejectSource(
+                  rejectAnatomy(
                     DIAGNOSTIC_CODES.anatomyTable,
-                    'anatomy',
                     prop,
                     'tableCell options must be static key-value properties.'
                   );
                 const key = staticPropertyName(prop.name);
                 if (!key || !allowedTableOptions.has(key))
-                  rejectSource(
+                  rejectAnatomy(
                     DIAGNOSTIC_CODES.anatomyTable,
-                    'anatomy',
                     prop,
                     `Unknown tableCell option ${key ?? ''}.`
                   );
@@ -1875,25 +1876,22 @@ class ModuleProducer {
             } else {
               const staticObj = this.valueAt(comp, optNode, bound);
               if (!staticObj || typeof staticObj !== 'object' || Array.isArray(staticObj))
-                rejectSource(
+                rejectAnatomy(
                   DIAGNOSTIC_CODES.anatomyTable,
-                  'anatomy',
                   optNode,
                   'tableCell options must be known at compile time.'
                 );
               for (const [key, val] of Object.entries(staticObj as Record<string, unknown>)) {
                 if (!allowedTableOptions.has(key))
-                  rejectSource(
+                  rejectAnatomy(
                     DIAGNOSTIC_CODES.anatomyTable,
-                    'anatomy',
                     optNode,
                     `Unknown tableCell option ${key}.`
                   );
                 if (val === undefined) continue;
                 if (typeof val !== 'string')
-                  rejectSource(
+                  rejectAnatomy(
                     DIAGNOSTIC_CODES.anatomyTable,
-                    'anatomy',
                     optNode,
                     `tableCell.${key} must be a static string.`
                   );
@@ -1902,65 +1900,40 @@ class ModuleProducer {
             }
             const { rowRole, cellRole, rowIdState, rowSpanState, columnSpanState } = tableOpts;
             if (!rowRole || !cellRole || !rowIdState)
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyTable,
-                'anatomy',
                 optNode,
                 'tableCell requires rowRole, cellRole, and rowIdState.'
               );
-            if (!fam.roles.some((item) => item.name === rowRole))
-              rejectSource(
-                DIAGNOSTIC_CODES.anatomyRole,
-                'anatomy',
-                expr,
-                `Unknown anatomy role ${rowRole}.`
-              );
-            const cellSpec = fam.roles.find((item) => item.name === cellRole);
-            if (!cellSpec)
-              rejectSource(
-                DIAGNOSTIC_CODES.anatomyRole,
-                'anatomy',
-                expr,
-                `Unknown anatomy role ${cellRole}.`
-              );
-            const rowIdSpec = cellSpec.states.find((s) => s.name === rowIdState);
-            if (!rowIdSpec || rowIdSpec.type !== 'text')
-              rejectSource(
-                DIAGNOSTIC_CODES.anatomyState,
-                'anatomy',
-                expr,
-                `tableCell rowIdState ${rowIdState} must be a string state on ${cellRole}.`
-              );
-            if (rowSpanState) {
-              const spec = cellSpec.states.find((s) => s.name === rowSpanState);
-              if (!spec || spec.type !== 'number')
-                rejectSource(
+            for (const role of [rowRole, cellRole])
+              if (!fam.roles.some((item) => item.name === role))
+                rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
+            const { states } = fam.roles.find((item) => item.name === cellRole)!;
+            for (const [option, type, label] of [
+              ['rowIdState', 'text', 'string'],
+              ['rowSpanState', 'number', 'number'],
+              ['columnSpanState', 'number', 'number'],
+            ] as const) {
+              const name = tableOpts[option];
+              if (name && states.find((state) => state.name === name)?.type !== type)
+                rejectAnatomy(
                   DIAGNOSTIC_CODES.anatomyState,
-                  'anatomy',
                   expr,
-                  `tableCell rowSpanState ${rowSpanState} must be a number state on ${cellRole}.`
-                );
-            }
-            if (columnSpanState) {
-              const spec = cellSpec.states.find((s) => s.name === columnSpanState);
-              if (!spec || spec.type !== 'number')
-                rejectSource(
-                  DIAGNOSTIC_CODES.anatomyState,
-                  'anatomy',
-                  expr,
-                  `tableCell columnSpanState ${columnSpanState} must be a number state on ${cellRole}.`
+                  `tableCell ${option} ${name} must be a ${label} state on ${cellRole}.`
                 );
             }
             const cellIdx = lowerExpr(expr.arguments[2]!, 'number');
             const span = this.spanOf(expr);
             const tableType = this.internRecord(
               [
-                { name: 'columnCount', type: 'number', source: span },
-                { name: 'columnIndex', type: 'number', source: span },
-                { name: 'columnSpan', type: 'number', source: span },
-                { name: 'rowCount', type: 'number', source: span },
-                { name: 'rowIndex', type: 'number', source: span },
-                { name: 'rowSpan', type: 'number', source: span },
+                ...[
+                  'columnCount',
+                  'columnIndex',
+                  'columnSpan',
+                  'rowCount',
+                  'rowIndex',
+                  'rowSpan',
+                ].map((name) => ({ name, type: 'number' as const, source: span })),
                 { name: 'valid', type: 'bool', source: span },
               ],
               span
@@ -2001,28 +1974,15 @@ class ModuleProducer {
             const base = lowerExpr(recv),
               dt = lookupDataType(this.types, base.type);
             if (dt?.kind === 'parts') {
-              const rSpec = roleOf(dt);
               if (method === 'where' || method === 'indexOfState') {
                 checkArguments(expr, 2);
-                const stName = staticName(
-                  expr.arguments[0],
-                  'producer/anatomy',
-                  expr,
-                  'Anatomy state name must be known at compile time.'
-                );
-                const stType = rSpec?.states.find((s) => s.name === stName)?.type;
-                if (!stType)
-                  rejectSource(
-                    DIAGNOSTIC_CODES.anatomyState,
-                    'anatomy',
-                    expr,
-                    `Unknown anatomy state ${stName}.`
-                  );
-                const val = lowerExpr(expr.arguments[1]!, stType);
+                const state = namedState(dt, expr);
+                const type = state.type ?? unknownState(expr, state.name);
+                const val = lowerExpr(expr.arguments[1]!, type);
                 return cap(
                   'anatomy',
                   method,
-                  [base.expr, text(stName), val.expr],
+                  [base.expr, text(state.name), val.expr],
                   method === 'where' ? base.type : 'number'
                 );
               }
@@ -2046,13 +2006,16 @@ class ModuleProducer {
                 const idExpr = lowerExpr(expr.arguments[0]!, 'text');
                 return cap('anatomy', 'indexOfId', [base.expr, idExpr.expr], 'number');
               }
+              if (
+                (method === 'step' || method === 'matchPrefix') &&
+                (expr.arguments.length < 2 || expr.arguments.length > 3)
+              )
+                fail(
+                  'producer/anatomy',
+                  expr,
+                  `OrderedParts.${method} expects 2 or 3 arguments, received ${expr.arguments.length}.`
+                );
               if (method === 'step') {
-                if (expr.arguments.length < 2 || expr.arguments.length > 3)
-                  fail(
-                    'producer/anatomy',
-                    expr,
-                    `OrderedParts.step expects 2 or 3 arguments, received ${expr.arguments.length}.`
-                  );
                 const fromExpr = lowerExpr(expr.arguments[0]!, 'number');
                 const deltaExpr = lowerExpr(expr.arguments[1]!, 'number');
                 const wrapExpr = expr.arguments[2]
@@ -2066,25 +2029,12 @@ class ModuleProducer {
                 );
               }
               if (method === 'matchPrefix') {
-                if (expr.arguments.length < 2 || expr.arguments.length > 3)
-                  fail(
-                    'producer/anatomy',
-                    expr,
-                    `OrderedParts.matchPrefix expects 2 or 3 arguments, received ${expr.arguments.length}.`
-                  );
-                const stName = staticName(
-                  expr.arguments[0],
-                  'producer/anatomy',
-                  expr,
-                  'Anatomy state name must be known at compile time.'
-                );
-                const stType = rSpec?.states.find((s) => s.name === stName)?.type;
-                if (!stType || stType !== 'text')
-                  rejectSource(
+                const state = namedState(dt, expr);
+                if (state.type !== 'text')
+                  rejectAnatomy(
                     DIAGNOSTIC_CODES.anatomyState,
-                    'anatomy',
                     expr,
-                    `OrderedParts.matchPrefix requires a string state, got ${stName}.`
+                    `OrderedParts.matchPrefix requires a string state, got ${state.name}.`
                   );
                 const queryExpr = lowerExpr(expr.arguments[1]!, 'text');
                 const fromExpr = expr.arguments[2]
@@ -2093,7 +2043,7 @@ class ModuleProducer {
                 return cap(
                   'anatomy',
                   'matchPrefix',
-                  [base.expr, text(stName), queryExpr.expr, fromExpr],
+                  [base.expr, text(state.name), queryExpr.expr, fromExpr],
                   'number'
                 );
               }
@@ -2104,21 +2054,13 @@ class ModuleProducer {
             }
             if (dt?.kind === 'part' && method === 'get') {
               checkArguments(expr, 1);
-              const stName = staticName(
-                expr.arguments[0],
-                'producer/anatomy',
-                expr,
-                'Anatomy state name must be known at compile time.'
+              const state = namedState(dt, expr);
+              return cap(
+                'anatomy',
+                'get',
+                [base.expr, text(state.name)],
+                state.type ?? unknownState(expr, state.name)
               );
-              const stType =
-                roleOf(dt)?.states.find((s) => s.name === stName)?.type ??
-                rejectSource(
-                  DIAGNOSTIC_CODES.anatomyState,
-                  'anatomy',
-                  expr,
-                  `Unknown anatomy state ${stName}.`
-                );
-              return cap('anatomy', 'get', [base.expr, text(stName)], stType);
             }
           }
         }
@@ -2290,6 +2232,14 @@ class ModuleProducer {
         type: ext.binding.type,
       };
     };
+    /** The request a focusSelf call carries, as the text a host reads. */
+    const focusRequest = (argument?: ts.Expression): IR.Expr[] => {
+      if (!argument) return [];
+      const o = this.known(argument, 'The focus request') as
+        | { reason?: string; preventScroll?: boolean }
+        | undefined;
+      return o ? [text(JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }))] : [];
+    };
     const lowerCallStmt = (callExpr: ts.CallExpression, stmtNode: ts.Node): IR.Stmt | undefined => {
       const source = this.spanOf(stmtNode);
       const member = calledMember(callExpr);
@@ -2298,15 +2248,7 @@ class ModuleProducer {
           m = member.name.text;
         const roving = this.lookupHandle(comp, recv, bound);
         if (roving?.kind === 'focus-roving') {
-          const operations = new Set([
-            'focusFirst',
-            'focusLast',
-            'focusNext',
-            'focusPrev',
-            'focusSelected',
-            'configure',
-          ]);
-          if (!operations.has(m)) return undefined;
+          if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
           checkArguments(callExpr, m === 'configure' ? 1 : 0);
           return {
             kind: 'call',
@@ -2349,21 +2291,13 @@ class ModuleProducer {
                 stmtNode,
                 'ActionContext.focusSelf requires asFocusable().'
               );
-            const argument = callExpr.arguments[0],
-              o =
-                argument &&
-                (this.known(argument, 'The focus request') as {
-                  reason?: string;
-                  preventScroll?: boolean;
-                }),
-              cfg = o ? JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }) : '';
             return {
               kind: 'call',
               fn: 'focus.focusSelf',
               effect: 'cap',
               cap: 'focus',
               op: 'focusSelf',
-              args: cfg ? [text(cfg)] : [],
+              args: focusRequest(callExpr.arguments[0]),
               source,
             };
           }
@@ -2374,13 +2308,7 @@ class ModuleProducer {
             if (m === 'focusSelf') {
               checkArguments(callExpr, 0, 1);
               const argument = callExpr.arguments[0],
-                o =
-                  argument &&
-                  (this.known(argument, 'The focus request') as {
-                    reason?: string;
-                    preventScroll?: boolean;
-                  }),
-                cfg = o ? JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }) : '';
+                request = focusRequest(argument);
               // The request is serialized for the host, but constructing it still runs at this call.
               // Captured data was evaluated by setup; ordinary locals lower to their existing reference.
               const receiver =
@@ -2413,7 +2341,7 @@ class ModuleProducer {
                 effect: 'cap',
                 cap: 'anatomy',
                 op: 'focusSelf',
-                args: [receiver, ...(cfg ? [text(cfg)] : [])],
+                args: [receiver, ...request],
                 source,
               };
             }
@@ -2425,16 +2353,14 @@ class ModuleProducer {
             );
             const aSpec = roleOf(dt)?.actions.find((a) => a.name === actName);
             if (!aSpec)
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyCall,
-                'anatomy',
                 stmtNode,
                 `Unknown action ${actName} on role ${dt.role}.`
               );
             if (callExpr.arguments.length - 1 !== aSpec.params.length) {
-              rejectSource(
+              rejectAnatomy(
                 DIAGNOSTIC_CODES.anatomyCall,
-                'anatomy',
                 stmtNode,
                 `Action ${actName} expects ${aSpec.params.length} args.`
               );
@@ -2481,6 +2407,27 @@ class ModuleProducer {
           return { srcId: local.id, srcType: local.type, disc: inner.name.text };
       }
       return ts.isIdentifier(inner) ? locals.get(this.symOf(inner)!)?.discAlias : undefined;
+    };
+    /** Branches on every tag the discriminant can have. */
+    const lowerMatch = (
+      disc: NonNullable<ReturnType<typeof discOf>>,
+      at: ts.Statement,
+      bodyOf: (tag: string, tags: readonly string[]) => IR.Stmt[]
+    ): IR.Stmt => {
+      const type = lookupDataType(this.types, disc.srcType) as Extract<
+          IR.DataType,
+          { kind: 'presence' | 'tagged' }
+        >,
+        presence = type.kind === 'presence',
+        tags = presence ? ['present', 'omitted'] : type.cases.map((arm) => arm.tag);
+      return {
+        kind: 'match',
+        mode: presence ? 'presence' : 'tagged',
+        discriminant: disc.disc,
+        value: { kind: 'ref', id: disc.srcId },
+        cases: tags.map((tag) => ({ tag, body: bodyOf(tag, tags) })),
+        source: this.spanOf(at),
+      };
     };
     const lowerStmts = (stmts: readonly ts.Statement[]): IR.Stmt[] => {
       const out: IR.Stmt[] = [];
@@ -2535,49 +2482,26 @@ class ModuleProducer {
             stmtsOf = (s?: ts.Statement) => (!s ? [] : ts.isBlock(s) ? [...s.statements] : [s]),
             thenS = stmtsOf(stmt.thenStatement),
             elseS = stmtsOf(stmt.elseStatement);
-          let matchInfo:
-            | { srcId: string; srcType: IR.ValueType; disc: string; tag: string; neg: boolean }
-            | undefined;
-          if (
-            ts.isBinaryExpression(cond) &&
-            [
-              SK.EqualsEqualsEqualsToken,
-              SK.EqualsEqualsToken,
-              SK.ExclamationEqualsEqualsToken,
-              SK.ExclamationEqualsToken,
-            ].includes(cond.operatorToken.kind)
-          ) {
-            const neg =
-              cond.operatorToken.kind === SK.ExclamationEqualsEqualsToken ||
-              cond.operatorToken.kind === SK.ExclamationEqualsToken;
-            const ld = discOf(cond.left),
-              rd = discOf(cond.right);
-            if (ld && readString(cond.right) !== undefined)
-              matchInfo = { ...ld, tag: readString(cond.right)!, neg };
-            else if (rd && readString(cond.left) !== undefined)
-              matchInfo = { ...rd, tag: readString(cond.left)!, neg };
-          }
-          if (matchInfo) {
-            const dt = lookupDataType(this.types, matchInfo.srcType)!,
-              tags =
-                dt.kind === 'presence'
-                  ? ['present', 'omitted']
-                  : dt.kind === 'tagged'
-                    ? dt.cases.map((c) => c.tag)
-                    : [];
-            out.push({
-              kind: 'match',
-              mode: dt.kind === 'presence' ? 'presence' : 'tagged',
-              discriminant: matchInfo.disc,
-              value: { kind: 'ref', id: matchInfo.srcId },
-              cases: tags.map((tag) => ({
-                tag,
-                body: lowerStmts(
-                  (matchInfo!.neg ? tag !== matchInfo!.tag : tag === matchInfo!.tag) ? thenS : elseS
-                ),
-              })),
-              source: this.spanOf(stmt),
-            });
+          const operator = ts.isBinaryExpression(cond)
+            ? BIN_OPS[cond.operatorToken.kind]
+            : undefined;
+          let match: { disc: NonNullable<ReturnType<typeof discOf>>; tag: string } | undefined;
+          if (ts.isBinaryExpression(cond) && (operator === 'eq' || operator === 'neq'))
+            for (const [subject, value] of [
+              [cond.left, cond.right],
+              [cond.right, cond.left],
+            ] as const) {
+              const disc = discOf(subject),
+                tag = readString(value);
+              if (!match && disc && tag !== undefined) match = { disc, tag };
+            }
+          if (match) {
+            const { disc, tag: expected } = match;
+            out.push(
+              lowerMatch(disc, stmt, (tag) =>
+                lowerStmts((tag === expected) === (operator === 'eq') ? thenS : elseS)
+              )
+            );
           } else
             out.push({
               kind: 'if',
@@ -2634,27 +2558,17 @@ class ModuleProducer {
           const fallback = clauses.find(ts.isDefaultClause);
           const disc = discOf(stmt.expression);
           if (disc) {
-            const type = lookupDataType(this.types, disc.srcType)!;
-            const variants =
-              type.kind === 'presence'
-                ? ['present', 'omitted']
-                : type.kind === 'tagged'
-                  ? type.cases.map((arm) => arm.tag)
-                  : [];
-            for (const tag of tags.values())
-              if (tag !== undefined && !variants.includes(tag))
-                fail('producer/switch', stmt, `Unknown switch case ${tag} for this discriminant.`);
-            out.push({
-              kind: 'match',
-              mode: type.kind === 'presence' ? 'presence' : 'tagged',
-              discriminant: disc.disc,
-              value: { kind: 'ref', id: disc.srcId },
-              cases: variants.map((tag) => ({
-                tag,
-                body: lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback),
-              })),
-              source: this.spanOf(stmt),
+            const match = lowerMatch(disc, stmt, (tag, variants) => {
+              for (const other of tags.values())
+                if (other !== undefined && !variants.includes(other))
+                  fail(
+                    'producer/switch',
+                    stmt,
+                    `Unknown switch case ${other} for this discriminant.`
+                  );
+              return lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback);
             });
+            out.push(match);
           } else {
             if (this.staticString(stmt.expression) === undefined)
               fail(
@@ -2711,22 +2625,11 @@ class ModuleProducer {
         } else if (ts.isThrowStatement(stmt)) {
           effectful(stmt);
           const expr = unwrap(stmt.expression);
-          let reason = 'error';
-          if (ts.isNewExpression(expr) && expr.arguments?.[0]) {
-            const msg = readString(expr.arguments[0]);
-            if (msg !== undefined) reason = msg;
-          } else if (
-            ts.isCallExpression(expr) &&
-            expr.arguments[0] &&
-            ts.isNewExpression(unwrap(expr.arguments[0]))
-          ) {
-            const first = unwrap(expr.arguments[0]) as ts.NewExpression;
-            const msg = first.arguments?.[0] ? readString(first.arguments[0]) : undefined;
-            if (msg !== undefined) reason = msg;
-          } else {
-            const msg = readString(expr);
-            if (msg !== undefined) reason = msg;
-          }
+          // `throw make(new Error('text'))` fails with the text of the error it wraps.
+          const wrapped =
+              ts.isCallExpression(expr) && expr.arguments[0] ? unwrap(expr.arguments[0]) : expr,
+            reason =
+              readString(ts.isNewExpression(wrapped) ? wrapped.arguments?.[0] : expr) ?? 'error';
           out.push({ kind: 'fail', reason, source: this.spanOf(stmt) });
         } else if (!ts.isEmptyStatement(stmt))
           fail('producer/stmt', stmt, `Unsupported statement ${SK[stmt.kind]}.`);
@@ -2895,6 +2798,27 @@ class ModuleProducer {
     return use as IR.CapabilityUse<K>;
   }
 
+  /** The values a text handle is known to have, empty when they are open. Not a text handle: none. */
+  textValues(h: HandleValue): readonly string[] | undefined {
+    if (!reads(h)) return undefined;
+    const data = lookupDataType(this.types, h.type);
+    if (data?.kind === 'text-literal') return [data.value];
+    return h.type === 'text' ? (h.literals ?? []) : undefined;
+  }
+  valuesIn(h: HandleValue, allowed: readonly string[]): boolean {
+    const values = this.textValues(h);
+    return !!values?.length && values.every((value) => allowed.includes(value));
+  }
+  /** The text values the first type argument of `call` allows, or else those `fn` returns. */
+  literalsOf(call: ts.CallExpression, fn?: ts.SignatureDeclaration) {
+    const arg = call.typeArguments?.[0];
+    const literals = stringLiteralsOf(
+      arg
+        ? this.checker.getTypeFromTypeNode(arg)
+        : fn && this.checker.getSignatureFromDeclaration(fn)?.getReturnType()
+    );
+    return literals ? { literals } : {};
+  }
   asHandle(v: unknown): HandleValue {
     return this.handles.get(v as object) ?? { kind: 'value', value: v };
   }
@@ -3258,39 +3182,53 @@ class ModuleProducer {
     const cap =
       (trait.kind !== 'focusScope' && comp.capabilities.find((c) => c.kind === trait.kind)) ||
       this.lowerCap(comp, trait.kind, site, trait.takesConfig ? a[0] : undefined);
+    const bad: (at: ts.Node, message: string) => never = (at, message) =>
+      rejectSource(DIAGNOSTIC_CODES.traitArgument, 'trait-argument', at, message);
+    /** Reads `h` as a capability input. `source` is where the input itself was declared. */
+    const add = (
+      key: string,
+      hint: string,
+      h: HandleValue,
+      type: IR.ValueType,
+      at: ts.Node,
+      source = at
+    ) =>
+      (cap.inputs as IR.CapabilityProp[]).push({
+        name: key,
+        fn: this.readOf(comp, hint, h, type, at),
+        source: this.spanOf(source),
+      });
     const m = (n: string, count: number, f: (s: ts.CallExpression, ...x: unknown[]) => void) =>
       this.authFn(n, (s, ...x) => {
         if (x.length !== count)
-          rejectSource(
-            DIAGNOSTIC_CODES.traitArgument,
-            'trait-argument',
-            s,
-            `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`
-          );
+          bad(s, `${name}.${n} requires ${count} argument${count === 1 ? '' : 's'}.`);
         f(s, ...x);
       });
     const input = (
       v: unknown,
       expected: 'bool' | 'text',
       at: ts.Node,
-      what: string,
-      handleOnly = false
+      what: string
     ): HandleValue => {
       const h = this.asHandle(v);
       const valid = reads(h)
-        ? h.type === expected ||
-          (expected === 'text' && lookupDataType(this.types, h.type)?.kind === 'text-literal')
-        : !handleOnly &&
-          h.kind === 'value' &&
-          typeof h.value === (expected === 'bool' ? 'boolean' : 'string');
+        ? expected === 'text'
+          ? this.textValues(h) !== undefined
+          : h.type === expected
+        : h.kind === 'value' && typeof h.value === (expected === 'bool' ? 'boolean' : 'string');
       if (!valid)
-        rejectSource(
-          DIAGNOSTIC_CODES.traitArgument,
-          'trait-argument',
+        bad(
           at,
-          `${what} requires a ${expected === 'bool' ? 'boolean' : 'text'} ${handleOnly ? 'read handle' : 'value or read handle'}.`
+          `${what} requires a ${expected === 'bool' ? 'boolean' : 'text'} value or read handle.`
         );
       return h;
+    };
+    /** Authored text, or the behavior that reads it. */
+    const textInput = (v: unknown, hint: string, at: ts.Node, what: string) => {
+      const h = input(v, 'text', at, what);
+      return h.kind === 'value'
+        ? (h.value as string)
+        : { fn: this.readOf(comp, hint, h, 'text', at) };
     };
     const action = (v: unknown, at: ts.Node) => {
       const h = this.asHandle(v);
@@ -3335,11 +3273,7 @@ class ModuleProducer {
           this.setupOptions(o, ['disabled'], s.arguments[0] ?? s, 'focus.configure', false);
           const at = init(this.at(o, 'disabled', s));
           const disabled = input(pick(o, 'disabled'), 'bool', at, 'focus.configure.disabled');
-          (cap.inputs as IR.CapabilityProp[]).push({
-            name: 'disabled',
-            fn: this.readOf(comp, 'focus_disabled', disabled, 'bool', at),
-            source: this.spanOf(at),
-          });
+          add('disabled', 'focus_disabled', disabled, 'bool', at);
         }),
         roving: m('roving', 1, (s, o) => {
           this.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);
@@ -3350,19 +3284,9 @@ class ModuleProducer {
             declared = true;
             const at = init(this.at(o, name, s));
             const status = input(value, 'bool', at, `focus.roving.${name}`);
-            (cap.inputs as IR.CapabilityProp[]).push({
-              name,
-              fn: this.readOf(comp, `focus_roving_${name}`, status, 'bool', at),
-              source: this.spanOf(at),
-            });
+            add(name, `focus_roving_${name}`, status, 'bool', at);
           }
-          if (!declared)
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              s.arguments[0] ?? s,
-              'focus.roving requires selected or active.'
-            );
+          if (!declared) bad(s.arguments[0] ?? s, 'focus.roving requires selected or active.');
         }),
       });
     }
@@ -3372,66 +3296,26 @@ class ModuleProducer {
         role: m('role', 1, (s, r) => {
           const at = s.arguments[0] ?? s;
           if (cap.meta?.role !== undefined || ins.some((entry) => entry.name === 'role'))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              at,
-              'Duplicate accessible.role declaration.'
-            );
+            bad(at, 'Duplicate accessible.role declaration.');
           if (typeof r === 'string') {
             if (!(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(r))
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`
-              );
+              bad(at, `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`);
             (cap.meta ??= {}).role = r;
             return;
           }
           const h = this.asHandle(r);
           if (!reads(h))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              at,
-              'accessible.role requires a valid WAI-ARIA role or bounded role read handle.'
-            );
-          const dt = lookupDataType(this.types, h.type);
-          const isTextHandle = h.type === 'text' || dt?.kind === 'text-literal';
-          const textLiterals = dt?.kind === 'text-literal' ? [dt.value] : h.literals;
-          if (
-            !isTextHandle ||
-            !textLiterals ||
-            !textLiterals.length ||
-            textLiterals.some(
-              (val) =>
-                val !== '' && !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(val)
-            )
-          )
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              at,
-              'accessible.role requires a bounded WAI-ARIA role read handle.'
-            );
-          ins.push({
-            name: 'role',
-            fn: this.readOf(comp, 'acc_role', h, 'text', at),
-            source: this.spanOf(s),
-          });
+            bad(at, 'accessible.role requires a valid WAI-ARIA role or bounded role read handle.');
+          if (!this.valuesIn(h, ['', ...AUTHORING_ACCESSIBLE_ROLES]))
+            bad(at, 'accessible.role requires a bounded WAI-ARIA role read handle.');
+          add('role', 'acc_role', h, 'text', at, s);
         }),
         nameFromContent: m('nameFromContent', 0, () => {
           (cap.meta ??= {}).nameFromContent = true;
         }),
         name: m('name', 1, (s, x) => {
           const at = s.arguments[0] ?? s;
-          const value = input(x, 'text', at, 'accessible.name');
-          ins.push({
-            name: 'name',
-            fn: this.readOf(comp, 'acc_name', value, 'text', at),
-            source: this.spanOf(s),
-          });
+          add('name', 'acc_name', input(x, 'text', at, 'accessible.name'), 'text', at, s);
         }),
         part: m('part', 2, (s, familyValue, declaration) => {
           const family = this.familyOf(familyValue, s.arguments[0] ?? s);
@@ -3448,64 +3332,58 @@ class ModuleProducer {
               'accessible.part requires an anatomy claim in the same family.'
             );
           const keyAt = this.at(declaration, 'key', s);
-          const key = input(pick(declaration, 'key'), 'text', keyAt, 'accessible.part.key');
-          const keyValue =
-            key.kind === 'value'
-              ? { key: key.value as string }
-              : { key: { fn: this.readOf(comp, 'acc_part_key', key, 'text', keyAt) } };
+          const key = textInput(
+            pick(declaration, 'key'),
+            'acc_part_key',
+            keyAt,
+            'accessible.part.key'
+          );
           cap.meta = {
             ...cap.meta,
-            parts: [...(cap.meta?.parts ?? []), { family: family.id, role, ...keyValue }],
+            parts: [...(cap.meta?.parts ?? []), { family: family.id, role, key }],
           };
         }),
         relation: m('relation', 2, (s, relationKey, spec) => {
+          const badRelation: (at: ts.Node, message: string) => never = (at, message) =>
+            rejectSource(DIAGNOSTIC_CODES.a11yRelation, 'a11y-relation', at, message);
           if (typeof relationKey !== 'string')
-            rejectSource(
-              DIAGNOSTIC_CODES.a11yRelation,
-              'a11y-relation',
-              s.arguments[0] ?? s,
-              'accessible.relation requires a string relation key.'
-            );
+            badRelation(s.arguments[0] ?? s, 'accessible.relation requires a string relation key.');
           const mode = pick(spec, 'mode');
           if (mode !== undefined && mode !== 'replace' && mode !== 'append')
-            rejectSource(
-              DIAGNOSTIC_CODES.a11yRelation,
-              'a11y-relation',
+            badRelation(
               this.at(spec, 'mode', s),
               'accessible.relation mode must be replace or append.'
             );
           const target = pick(spec, 'target');
-          let targetValue:
-            | string
-            | { fn: string }
-            | { kind: 'part'; family: string; role: string; key: string | { fn: string } };
+          let targetValue: NonNullable<
+            NonNullable<IR.CapabilityMetaByKind['accessible']['relations']>[number]
+          >['target'];
           if (pick(target, 'kind') === 'part') {
             const family = this.familyOf(pick(target, 'family'), this.at(target, 'family', s));
             const role = pick(target, 'role');
             if (typeof role !== 'string' || !family.roles.some((item) => item.name === role))
-              rejectSource(
-                DIAGNOSTIC_CODES.a11yRelation,
-                'a11y-relation',
+              badRelation(
                 this.at(target, 'role', s),
                 'accessible.relation part target requires a declared anatomy role.'
               );
-            const keyAt = this.at(target, 'key', s);
-            const key = input(pick(target, 'key'), 'text', keyAt, 'accessible.relation target key');
             targetValue = {
               kind: 'part',
               family: family.id,
               role,
-              ...(key.kind === 'value'
-                ? { key: key.value as string }
-                : { key: { fn: this.readOf(comp, 'acc_relation_key', key, 'text', keyAt) } }),
+              key: textInput(
+                pick(target, 'key'),
+                'acc_relation_key',
+                this.at(target, 'key', s),
+                'accessible.relation target key'
+              ),
             };
           } else {
-            const keyAt = this.at(spec, 'target', s);
-            const key = input(target, 'text', keyAt, 'accessible.relation target');
-            targetValue =
-              key.kind === 'value'
-                ? (key.value as string)
-                : { fn: this.readOf(comp, 'acc_relation_target', key, 'text', keyAt) };
+            targetValue = textInput(
+              target,
+              'acc_relation_target',
+              this.at(spec, 'target', s),
+              'accessible.relation target'
+            );
           }
           cap.meta = {
             ...cap.meta,
@@ -3521,135 +3399,51 @@ class ModuleProducer {
         }),
         state: m('state', 2, (s, k, x) => {
           if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
+            bad(
               s.arguments[0] ?? s,
               `accessible.state requires one of: ${AUTHORING_ACCESSIBLE_STATE_KEYS.join(', ')}.`
             );
           const stateKey = k as AuthoringAccessibleStateKey;
           if (ins.some((entry) => entry.name === stateKey))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              s.arguments[0] ?? s,
-              `Duplicate accessible.state(${stateKey}) declaration.`
-            );
+            bad(s.arguments[0] ?? s, `Duplicate accessible.state(${stateKey}) declaration.`);
           const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
           const at = s.arguments[1] ?? s;
           const h = this.asHandle(x);
-          if (!reads(h))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              at,
-              `accessible.state(${stateKey}) requires a read handle.`
-            );
-          const dt = lookupDataType(this.types, h.type);
-          const isTextHandle = h.type === 'text' || dt?.kind === 'text-literal';
-          const textLiterals = dt?.kind === 'text-literal' ? [dt.value] : h.literals;
-          const assertEnumValues = (allowed: readonly string[], allowEmpty = false) => {
-            if (
-              !textLiterals ||
-              !textLiterals.length ||
-              textLiterals.some((val) => (!allowEmpty || val !== '') && !allowed.includes(val))
-            ) {
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires values in ${allowed.join(' | ')}.`
-              );
-            }
-          };
-          let expected: IR.ValueType;
-          if (spec.kind === 'boolean') {
-            if (h.type !== 'bool')
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires a boolean read handle.`
-              );
-            expected = 'bool';
-          } else if (
-            spec.kind === 'finite-number' ||
-            spec.kind === 'table-count' ||
-            spec.kind === 'positive-int'
-          ) {
-            if (h.type !== 'number')
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires a numeric read handle.`
-              );
-            expected = 'number';
-          } else if (spec.kind === 'text') {
-            if (!isTextHandle)
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires a string read handle.`
-              );
-            expected = 'text';
-          } else if (spec.kind === 'enum') {
-            if (!isTextHandle)
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires a ${spec.values.join(' | ')} read handle.`
-              );
-            assertEnumValues(spec.values, 'allowEmpty' in spec && spec.allowEmpty === true);
-            expected = 'text';
-          } else {
-            if (h.type === 'bool') {
-              expected = 'bool';
-            } else if (isTextHandle) {
-              assertEnumValues(spec.values);
-              expected = 'text';
-            } else {
-              rejectSource(
-                DIAGNOSTIC_CODES.traitArgument,
-                'trait-argument',
-                at,
-                `accessible.state(${stateKey}) requires a boolean or ${spec.values.join(' | ')} read handle.`
-              );
-            }
-          }
-          ins.push({
-            name: stateKey,
-            fn: this.readOf(comp, `acc_${stateKey}`, h, expected, at),
-            source: this.spanOf(s),
-          });
+          if (!reads(h)) bad(at, `accessible.state(${stateKey}) requires a read handle.`);
+          const values = 'values' in spec ? spec.values : undefined;
+          const list = values?.join(' | ');
+          const [expected, label]: [IR.ValueType, string] =
+            spec.kind === 'boolean'
+              ? ['bool', 'boolean']
+              : spec.kind === 'text'
+                ? ['text', 'string']
+                : spec.kind === 'enum'
+                  ? ['text', list!]
+                  : values
+                    ? [h.type === 'bool' ? 'bool' : 'text', `boolean or ${list}`]
+                    : ['number', 'numeric'];
+          if (expected === 'text' ? !this.textValues(h) : h.type !== expected)
+            bad(at, `accessible.state(${stateKey}) requires a ${label} read handle.`);
+          const allowEmpty = 'allowEmpty' in spec && spec.allowEmpty === true;
+          if (
+            values &&
+            expected === 'text' &&
+            !this.valuesIn(h, allowEmpty ? ['', ...values] : values)
+          )
+            bad(at, `accessible.state(${stateKey}) requires values in ${list}.`);
+          add(stateKey, `acc_${stateKey}`, h, expected, at, s);
         }),
         tree: m('tree', 1, (s, spec) => {
           this.setupOptions(spec, ['hidden'], s.arguments[0] ?? s, 'accessible.tree', false);
           if (ins.some((entry) => entry.name === 'treeHidden'))
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              s.arguments[0] ?? s,
-              'Duplicate accessible.tree declaration.'
-            );
+            bad(s.arguments[0] ?? s, 'Duplicate accessible.tree declaration.');
           const at = init(this.at(spec, 'hidden', s));
           const hidden = input(pick(spec, 'hidden'), 'bool', at, 'accessible.tree.hidden');
-          ins.push({
-            name: 'treeHidden',
-            fn: this.readOf(comp, 'acc_tree_hidden', hidden, 'bool', at),
-            source: this.spanOf(s),
-          });
+          add('treeHidden', 'acc_tree_hidden', hidden, 'bool', at, s);
         }),
         action: m('action', 2, (s, key, x) => {
           if (key !== 'activate')
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              s.arguments[0] ?? s,
-              'accessible.action requires the activate key.'
-            );
+            bad(s.arguments[0] ?? s, 'accessible.action requires the activate key.');
           cap.callback = action(x, s.arguments[1] ?? s);
         }),
       });
@@ -3669,46 +3463,16 @@ class ModuleProducer {
             'control-label.label',
             false
           );
-          if (cap.meta?.kind === 'label')
-            rejectSource(
-              DIAGNOSTIC_CODES.traitArgument,
-              'trait-argument',
-              s,
-              'Duplicate control-label.label declaration.'
-            );
-          const naming = pick(cfg, 'naming');
-          const activation = pick(cfg, 'activation');
-          const namingAt = init(this.at(cfg, 'naming', s));
-          const activationAt = init(this.at(cfg, 'activation', s));
-          const namingInput =
-            typeof naming === 'boolean'
-              ? undefined
-              : input(naming, 'bool', namingAt, 'control-label.label');
-          const activationInput =
-            typeof activation === 'boolean'
-              ? undefined
-              : input(activation, 'bool', activationAt, 'control-label.label');
+          if (cap.meta?.kind === 'label') bad(s, 'Duplicate control-label.label declaration.');
+          const options = (['naming', 'activation'] as const).map((key) => {
+            const at = init(this.at(cfg, key, s));
+            return { key, at, option: input(pick(cfg, key), 'bool', at, 'control-label.label') };
+          });
           const meta = (cap.meta ??= {});
-          const ins = cap.inputs as IR.CapabilityProp[];
           meta.kind = 'label';
-          if (typeof naming === 'boolean') {
-            meta.naming = naming;
-          } else if (namingInput) {
-            ins.push({
-              name: 'naming',
-              fn: this.readOf(comp, 'label_naming', namingInput, 'bool', namingAt),
-              source: this.spanOf(namingAt),
-            });
-          }
-          if (typeof activation === 'boolean') {
-            meta.activation = activation;
-          } else if (activationInput) {
-            ins.push({
-              name: 'activation',
-              fn: this.readOf(comp, 'label_activation', activationInput, 'bool', activationAt),
-              source: this.spanOf(activationAt),
-            });
-          }
+          for (const { key, at, option } of options)
+            if (option.kind === 'value') meta[key] = option.value as boolean;
+            else add(key, `label_${key}`, option, 'bool', at);
         }),
       });
     }
@@ -3744,12 +3508,12 @@ class ModuleProducer {
         name = this.declName(a[0], site.arguments[0] ?? site, path);
       if (task)
         this.setupOptions(a[1], ['policy', 'lifetime'], site.arguments[1] ?? site, 'task', false);
-      const policy = task
-        ? this.dataOf(pick(a[1], 'policy'), 'The task policy', this.at(a[1], 'policy', site))
-        : undefined;
-      const lifetime = task
-        ? this.dataOf(pick(a[1], 'lifetime'), 'The task lifetime', this.at(a[1], 'lifetime', site))
-        : undefined;
+      const option = (key: 'policy' | 'lifetime') =>
+          task
+            ? this.dataOf(pick(a[1], key), `The task ${key}`, this.at(a[1], key, site))
+            : undefined,
+        policy = option('policy'),
+        lifetime = option('lifetime');
       if (
         task &&
         (typeof policy !== 'string' || !['latest', 'serial', 'parallel'].includes(policy))
@@ -3804,13 +3568,8 @@ class ModuleProducer {
           ...(lifetime === 'view' ? { lifetime: 'view' as const } : {}),
           source: this.spanOf(site),
         });
-      if (derived) {
-        const tsType = site.typeArguments?.[0]
-          ? this.checker.getTypeFromTypeNode(site.typeArguments[0])
-          : this.checker.getSignatureFromDeclaration(fn.decl)?.getReturnType();
-        const literals = stringLiteralsOf(tsType);
-        return this.handle({ kind: 'derived', id, type: rt, ...(literals ? { literals } : {}) });
-      }
+      if (derived)
+        return this.handle({ kind: 'derived', id, type: rt, ...this.literalsOf(site, fn.decl) });
       return this.handle({ kind: task ? 'task' : 'action', id });
     }
     if (path === 'observe') {
@@ -3927,14 +3686,6 @@ class ModuleProducer {
           );
         }
         const data = this.dataOf(rawConstraints, `State ${name}.constraints`, cAt);
-        if (data === undefined) {
-          rejectSource(
-            DIAGNOSTIC_CODES.stateConstraint,
-            'state',
-            cAt,
-            `State ${name}.constraints must be a static declarative constraint object without functions.`
-          );
-        }
         try {
           constraints = isNum
             ? validateNumberConstraintsSpec(data, `State ${name}.constraints`)
@@ -3950,26 +3701,14 @@ class ModuleProducer {
         init: initId,
         ...(constraints ? { constraints } : {}),
       });
-      const stateTsType = site.typeArguments?.[0]
-        ? this.checker.getTypeFromTypeNode(site.typeArguments[0])
-        : this.checker.getSignatureFromDeclaration(init.decl)?.getReturnType();
-      const stateLiterals = stringLiteralsOf(stateTsType);
-      return this.handle({
-        kind: 'state',
-        id,
-        type: vt,
-        ...(stateLiterals ? { literals: stateLiterals } : {}),
-      });
+      return this.handle({ kind: 'state', id, type: vt, ...this.literalsOf(site, init.decl) });
     }
     if (path === 'props.define') {
+      const bad: (at: ts.Node, message: string) => never = (at, message) =>
+        rejectSource(DIAGNOSTIC_CODES.propSchema, 'props', at, message);
       const spec = a[0];
       if (spec === null || typeof spec !== 'object' || Array.isArray(spec) || !this.isData(spec))
-        rejectSource(
-          DIAGNOSTIC_CODES.propSchema,
-          'props',
-          site.arguments[0] ?? site,
-          'props.define requires a plain property record.'
-        );
+        bad(site.arguments[0] ?? site, 'props.define requires a plain property record.');
       const out: Record<string, object> = {};
       for (const [name, pv] of Object.entries(spec)) {
         const at = this.at(spec, name, site),
@@ -3989,8 +3728,7 @@ class ModuleProducer {
           options: o,
           constraints: rawConstraints,
           empty: rawEmpty,
-        } = (this.dataOf(pv, `Prop ${name}`, at) ??
-          fail('producer/props', at, `Prop ${name} needs a spec.`)) as {
+        } = this.dataOf(pv, `Prop ${name}`, at) as {
           type?: string;
           optional?: boolean;
           controlMode?: IR.InputBinding['controlMode'];
@@ -4007,16 +3745,9 @@ class ModuleProducer {
             `Unknown prop type ${String(pt)} for ${name}.`
           );
         if (optional !== undefined && typeof optional !== 'boolean')
-          rejectSource(
-            DIAGNOSTIC_CODES.propSchema,
-            'props',
-            this.at(pv, 'optional', at),
-            `Prop ${name}.optional must be boolean.`
-          );
+          bad(this.at(pv, 'optional', at), `Prop ${name}.optional must be boolean.`);
         if (cm !== undefined && (optional !== true || !['fixed-instance', 'dynamic'].includes(cm)))
-          rejectSource(
-            DIAGNOSTIC_CODES.propSchema,
-            'props',
+          bad(
             this.at(pv, 'controlMode', at),
             `Prop ${name}.controlMode requires an optional prop and a declared policy.`
           );
@@ -4025,16 +3756,12 @@ class ModuleProducer {
             ? !Array.isArray(o) || !o.length || o.some((x) => typeof x !== 'string')
             : o !== undefined
         )
-          rejectSource(
-            DIAGNOSTIC_CODES.propSchema,
-            'props',
+          bad(
             this.at(pv, 'options', at),
             `Prop ${name} requires enum options only for the enum type.`
           );
         if (optional && (pt === 'enum' || d !== undefined))
-          rejectSource(
-            DIAGNOSTIC_CODES.propSchema,
-            'props',
+          bad(
             at,
             `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
           );
@@ -4042,12 +3769,7 @@ class ModuleProducer {
         if (rawConstraints !== undefined) {
           const cAt = this.at(pv, 'constraints', at);
           if (pt !== 'number' && pt !== 'number-list') {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              cAt,
-              `Prop ${name}.constraints requires a number or number-list prop.`
-            );
+            bad(cAt, `Prop ${name}.constraints requires a number or number-list prop.`);
           }
           try {
             constraints =
@@ -4055,7 +3777,7 @@ class ModuleProducer {
                 ? validateNumberConstraintsSpec(rawConstraints, `Prop ${name}.constraints`)
                 : validateNumberListConstraintsSpec(rawConstraints, `Prop ${name}.constraints`);
           } catch (error) {
-            rejectSource(DIAGNOSTIC_CODES.propSchema, 'props', cAt, (error as Error).message);
+            bad(cAt, (error as Error).message);
           }
         }
         if (constraints !== undefined && d !== undefined) {
@@ -4064,14 +3786,12 @@ class ModuleProducer {
               ? numberConstraintViolation(d, constraints)
               : numberListConstraintViolation(d, constraints);
           if (err) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              this.at(pv, 'default', at),
-              `Prop ${name} default violates constraints: ${err}.`
-            );
+            bad(this.at(pv, 'default', at), `Prop ${name} default violates constraints: ${err}.`);
           }
         }
+        const texts =
+          Array.isArray(d) &&
+          d.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item));
         let empty: AuthoringPropEmptyMode | undefined;
         if (rawEmpty !== undefined) {
           const eAt = this.at(pv, 'empty', at);
@@ -4079,69 +3799,28 @@ class ModuleProducer {
             typeof rawEmpty !== 'string' ||
             !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawEmpty)
           ) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
+            bad(
               eAt,
               `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
             );
           }
           if (optional === true) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              eAt,
-              `Prop ${name}.empty cannot be combined with optional.`
-            );
+            bad(eAt, `Prop ${name}.empty cannot be combined with optional.`);
           }
           if (d === undefined) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              eAt,
-              `Prop ${name} with empty: 'fallback' requires a default.`
-            );
+            bad(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
           }
-          if (
-            pt === 'string-list' &&
-            (!Array.isArray(d) ||
-              d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
-          ) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              this.at(pv, 'default', at),
-              `Prop ${name} with empty: 'fallback' requires a string list default.`
-            );
-          }
-          if (pt === 'number' && (typeof d !== 'number' || !Number.isFinite(d))) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              this.at(pv, 'default', at),
-              `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
-            );
-          }
-          if (
-            pt === 'number-list' &&
-            (!Array.isArray(d) ||
-              d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
-          ) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              this.at(pv, 'default', at),
-              `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
-            );
-          }
-          if (pt === 'enum' && (typeof d !== 'string' || !o!.includes(d))) {
-            rejectSource(
-              DIAGNOSTIC_CODES.propSchema,
-              'props',
-              this.at(pv, 'default', at),
-              `Prop ${name} default must be one of its declared enum options.`
-            );
-          }
+          const needs =
+            pt === 'string-list' && !texts
+              ? `with empty: 'fallback' requires a string list default.`
+              : pt === 'number' && !Number.isFinite(d)
+                ? `with empty: 'fallback' requires a finite numeric default.`
+                : pt === 'number-list' && !(Array.isArray(d) && d.every(Number.isFinite))
+                  ? `with empty: 'fallback' requires a finite numeric list default.`
+                  : pt === 'enum' && !o!.includes(d as string)
+                    ? 'default must be one of its declared enum options.'
+                    : undefined;
+          if (needs) bad(this.at(pv, 'default', at), `Prop ${name} ${needs}`);
           empty = rawEmpty as AuthoringPropEmptyMode;
         }
         let vt: IR.ValueType =
@@ -4155,21 +3834,9 @@ class ModuleProducer {
                   ? this.internNumberList(source)
                   : 'text';
         const options = pt === 'enum' ? o : undefined;
-        if (optional)
-          vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
-        if (
-          pt === 'string-list' &&
-          d !== undefined &&
-          (!Array.isArray(d) ||
-            d.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)))
-        ) {
-          rejectSource(
-            DIAGNOSTIC_CODES.propSchema,
-            'props',
-            this.at(pv, 'default', at),
-            `Prop ${name} default must be a string list.`
-          );
-        }
+        if (optional) vt = this.internPresence(vt, source);
+        if (pt === 'string-list' && d !== undefined && !texts)
+          bad(this.at(pv, 'default', at), `Prop ${name} default must be a string list.`);
         const defVal =
           d === undefined
             ? undefined
@@ -4361,26 +4028,16 @@ class ModuleProducer {
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
       if (method === 'consume') {
         const id = comp.nextId(`ctx_${key.debugName}`);
-        const madeKey = this.madeOf(
-          a[0],
-          ['key'],
-          site.arguments[0] ?? site,
-          'producer/context-key',
-          'Expected createContextKey.'
-        );
-        const keyTsType = madeKey.site.typeArguments?.[0]
-          ? this.checker.getTypeFromTypeNode(madeKey.site.typeArguments[0])
-          : undefined;
-        const keyLiterals = stringLiteralsOf(keyTsType);
         comp.consumes.push({
           key: key.binding.id,
           binding: { id, name: key.debugName, type: key.binding.type, source: this.spanOf(site) },
         });
+        const { site: declared } = this.made.get(a[0] as object) as Extract<Made, { kind: 'key' }>;
         return this.handle({
           kind: 'context',
           id,
           type: key.binding.type,
-          ...(keyLiterals ? { literals: keyLiterals } : {}),
+          ...this.literalsOf(declared),
         });
       }
       if (method === 'consumeOptional') {
@@ -4451,69 +4108,34 @@ class ModuleProducer {
     }
     if (ns === 'view' && method === 'focusRoving') {
       const cap = this.lowerCap(comp, 'focusRoving', site, a[0]);
-      const roving = this.run.obj({
-        focusFirst: this.authFn('focusRoving.focusFirst', () => undefined),
-        focusLast: this.authFn('focusRoving.focusLast', () => undefined),
-        focusNext: this.authFn('focusRoving.focusNext', () => undefined),
-        focusPrev: this.authFn('focusRoving.focusPrev', () => undefined),
-        focusSelected: this.authFn('focusRoving.focusSelected', () => undefined),
-        configure: this.authFn('focusRoving.configure', () => undefined),
-      });
+      const roving = this.run.obj(
+        Object.fromEntries(
+          [...ROVING_MOVES, 'configure'].map((name) => [
+            name,
+            this.authFn(`focusRoving.${name}`, () => undefined),
+          ])
+        )
+      );
       return this.handle({ kind: 'focus-roving', cap }, roving);
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const o = a[0],
         val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site));
-      if (method === 'overlay') {
-        const role = (key: 'trigger' | 'anchor') => {
-          const value = val(key);
-          return value === undefined ? undefined : this.declName(value, this.at(o, key, site), key);
-        };
-        const fv = pick(o, 'family'),
-          fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)),
-          trigger = fam && role('trigger'),
-          anchor = fam && role('anchor');
-        this.lowerCap(
-          comp,
-          'overlay',
-          site,
-          o,
-          fam
-            ? {
-                regions: {
-                  family: fam.id,
-                  ...(trigger ? { trigger } : {}),
-                  ...(anchor ? { anchor } : {}),
-                },
-              }
-            : undefined
-        );
-      } else if (method === 'axis') {
-        const role = (key: 'inputRole' | 'geometryRole' | 'travelRole') => {
-          const value = val(key);
-          return value === undefined ? undefined : this.declName(value, this.at(o, key, site), key);
-        };
-        const fv = pick(o, 'family'),
-          fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)),
-          inputRole = fam && role('inputRole'),
-          geometryRole = fam && role('geometryRole'),
-          travelRole = fam && role('travelRole');
-        this.lowerCap(
-          comp,
-          'axis',
-          site,
-          o,
-          fam
-            ? {
-                regions: {
-                  family: fam.id,
-                  ...(inputRole ? { inputRole } : {}),
-                  ...(geometryRole ? { geometryRole } : {}),
-                  ...(travelRole ? { travelRole } : {}),
-                },
-              }
-            : undefined
-        );
+      if (method === 'overlay' || method === 'axis') {
+        const regions =
+          method === 'overlay'
+            ? ['trigger', 'anchor']
+            : ['inputRole', 'geometryRole', 'travelRole'];
+        const fv = pick(o, 'family');
+        let named: Record<string, string> | undefined;
+        if (fv !== undefined) {
+          named = { family: this.familyOf(fv, this.at(o, 'family', site)).id };
+          for (const key of regions) {
+            const role = val(key);
+            if (role !== undefined) named[key] = this.declName(role, this.at(o, key, site), key);
+          }
+        }
+        this.lowerCap(comp, method, site, o, named && { regions: named as { family: string } });
       } else if (method === 'material') {
         const material = Object.fromEntries(
             ['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)
@@ -4528,40 +4150,19 @@ class ModuleProducer {
           );
         this.lowerCap(comp, 'material', site, o, { material });
       } else if (method === 'hitParticipation') {
-        const modeVal = pick(o, 'mode');
-        const modeAt = this.at(o, 'mode', site);
-        if (typeof modeVal === 'string') {
-          if (!(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(modeVal))
-            rejectSource(
-              DIAGNOSTIC_CODES.hitParticipationMode,
-              'hit-participation',
-              modeAt,
-              `hitParticipation.mode must be one of: ${AUTHORING_HIT_PARTICIPATION_MODES.join(', ')}.`
-            );
-        } else {
-          const handle = this.asHandle(modeVal);
-          if (reads(handle)) {
-            const dt = lookupDataType(this.types, handle.type);
-            const isTextHandle = handle.type === 'text' || dt?.kind === 'text-literal';
-            const literals = dt?.kind === 'text-literal' ? [dt.value] : handle.literals;
-            if (
-              !isTextHandle ||
-              !literals ||
-              !literals.length ||
-              literals.some(
-                (candidate) =>
-                  !(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(candidate)
-              )
-            ) {
-              rejectSource(
-                DIAGNOSTIC_CODES.hitParticipationMode,
-                'hit-participation',
-                modeAt,
-                `hitParticipation.mode requires values in ${AUTHORING_HIT_PARTICIPATION_MODES.join(' | ')}.`
-              );
-            }
-          }
-        }
+        const mode = pick(o, 'mode'),
+          handle = this.asHandle(mode),
+          authored = typeof mode === 'string',
+          allowed: readonly string[] = AUTHORING_HIT_PARTICIPATION_MODES;
+        if (authored ? !allowed.includes(mode) : reads(handle) && !this.valuesIn(handle, allowed))
+          rejectSource(
+            DIAGNOSTIC_CODES.hitParticipationMode,
+            'hit-participation',
+            this.at(o, 'mode', site),
+            authored
+              ? `hitParticipation.mode must be one of: ${allowed.join(', ')}.`
+              : `hitParticipation.mode requires values in ${allowed.join(' | ')}.`
+          );
         this.lowerCap(comp, 'hitParticipation', site, o);
       } else this.lowerCap(comp, method as IR.CapabilityKind, site, o);
       return;
@@ -4596,16 +4197,14 @@ class ModuleProducer {
       if (method === 'claim') {
         const role = pick(a[1], 'role');
         if (meta.role !== undefined)
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyClaim,
-            'anatomy',
             site,
             `Duplicate claim for family ${fam.debugName}.`
           );
         if (typeof role !== 'string' || !fam.roles.some((r) => r.name === role))
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyRole,
-            'anatomy',
             site,
             `Unknown role ${typeof role === 'string' ? role : ''}.`
           );
@@ -4620,21 +4219,16 @@ class ModuleProducer {
       let fnId: string | undefined;
       if (fn) {
         fnId = comp.nextId(`sub_${role}`);
-        const partsT = this.internType(`parts:${fam.id}:${role}`, () => ({
-          kind: 'parts',
-          family: fam.id,
-          role,
-          source: this.spanOf(site),
-        }));
-        this.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', { argTypes: [partsT] });
+        this.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', {
+          argTypes: [this.internParts(fam.id, role, site)],
+        });
       } else {
         const ah = h(2);
         if (ah.kind === 'action') fnId = ah.id;
       }
       if (!fnId)
-        rejectSource(
+        rejectAnatomy(
           DIAGNOSTIC_CODES.anatomySubscription,
-          'anatomy',
           site,
           'subscribeParts requires a callback or action handle.'
         );
@@ -4664,6 +4258,7 @@ class ModuleProducer {
   }
 
   compilePrototype(p: Extract<Made, { kind: 'proto' }>, publicName?: string): IR.ComponentBody {
+    this.begun.add(p);
     const call = p.site,
       setup = pick(p.decl, 'setup');
     this.declName(pick(p.decl, 'name'), this.at(p.decl, 'name', call), 'Prototype');
@@ -4733,16 +4328,14 @@ class ModuleProducer {
         const fam = this.families.find((f) => f.id === famId);
         const roleSpec = fam?.roles.find((r) => r.name === roleName);
         if (!fam || !roleSpec)
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyRole,
-            'anatomy',
             capNode,
             'Anatomy usage requires a valid role claim.'
           );
         const missing = (what: string) =>
-          rejectSource(
+          rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyContract,
-            'anatomy',
             capNode,
             `Role ${roleSpec.name} requires exposed ${what}.`
           );
@@ -4799,11 +4392,7 @@ class ModuleProducer {
               t ??
               (value?.kind === 'numbers'
                 ? this.internNumberList(this.spanOf(v.node))
-                : value?.kind === 'texts'
-                  ? this.internTextList(this.spanOf(v.node))
-                  : value?.kind === 'text'
-                    ? 'text'
-                    : value?.kind);
+                : value?.kind);
           if (!type)
             fail('producer/options', v.node, 'The compiler cannot infer this option value.');
           return this.readOf(comp, n, this.asHandle(v.value), type, v.node);
@@ -5020,14 +4609,14 @@ class ModuleProducer {
               fail('producer/view', expr, 'This call is not bound to the renderer capability.')
             );
           }
+          if ((method === 'slot' || method === 'nativeControl') && expr.arguments.length)
+            rejectSource(
+              DIAGNOSTIC_CODES.viewArguments,
+              'view',
+              expr,
+              `${method} takes no arguments.`
+            );
           if (method === 'slot') {
-            if (expr.arguments.length)
-              rejectSource(
-                DIAGNOSTIC_CODES.viewArguments,
-                'view',
-                expr,
-                'slot takes no arguments.'
-              );
             if (++slotCount > 1)
               rejectSource(
                 DIAGNOSTIC_CODES.slotDuplicate,
@@ -5038,13 +4627,6 @@ class ModuleProducer {
             return { kind: 'slot', source: this.spanOf(expr) };
           }
           if (method === 'nativeControl') {
-            if (expr.arguments.length)
-              rejectSource(
-                DIAGNOSTIC_CODES.viewArguments,
-                'view',
-                expr,
-                'nativeControl takes no arguments.'
-              );
             return {
               kind: 'element',
               tag: 'native-control',
@@ -5071,6 +4653,13 @@ class ModuleProducer {
               this.valueAt(comp, at) ??
               this.sites.get(at);
             const pm = this.madeOf(v, ['proto'], expr, 'producer/child', 'Expected Prototype.');
+            if (this.begun.has(pm) && !this.lowered.has(pm))
+              rejectSource(
+                DIAGNOSTIC_CODES.renderCycle,
+                'view',
+                expr,
+                'A component cannot compose itself, directly or through another one.'
+              );
             const cid = this.once(pm, this.components, () =>
               this.compilePrototype(
                 pm,

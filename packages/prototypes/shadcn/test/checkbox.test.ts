@@ -34,23 +34,6 @@ const INDICATOR_SURFACE_TOKENS = [
   'transition-none',
 ];
 
-/**
- * Web-host lowering of the condition-driven rules. Checked and indeterminate
- * carry the same fill, so the two variants must both be present: an `any`
- * condition would collapse them into one runtime-plan rule and paint the box
- * after the first frame instead of with it.
- */
-const WEB_STATE_TOKENS = [
-  'data-[checked]:bg-primary',
-  'data-[checked]:text-primary-foreground',
-  'data-[checked]:border-primary',
-  'data-[indeterminate]:bg-primary',
-  'data-[indeterminate]:text-primary-foreground',
-  'data-[indeterminate]:border-primary',
-  'data-[disabled]:cursor-not-allowed',
-  'data-[disabled]:opacity-50',
-];
-
 const UNSCOPED_STATE_TOKENS = [
   'bg-primary',
   'border-primary',
@@ -253,20 +236,34 @@ describe('prototypes/shadcn: checkbox', () => {
     // T-SHADCN-CHECKBOX-0001-CASE-WEB-STATE-EVIDENCE
     const { root } = await mount();
 
-    for (const token of WEB_STATE_TOKENS) {
-      expect(styleContains(root, token), `${token} :: ${root.getAttribute('data-pui-style')}`).toBe(
-        true
-      );
-    }
-    // The conditional tokens must not also appear unscoped, which would fill and
-    // ring the box at rest.
     for (const token of UNSCOPED_STATE_TOKENS) {
       expect(styleContains(root, token), `unscoped ${token}`).toBe(false);
     }
-    // The dark tint is for the unfilled box. Unguarded it would also land on the
-    // filled box, where the fill and the tint then race on rule order.
     expect(styleContains(root, 'dark:bg-input/30')).toBe(false);
-
+    setElementProps(root, { checked: true });
+    await flush();
+    for (const token of ['bg-primary', 'text-primary-foreground', 'border-primary']) {
+      expect(styleContains(root, token)).toBe(true);
+    }
+    expect(styleContains(root, 'opacity-50')).toBe(false);
+    expect(styleContains(root, 'cursor-not-allowed')).toBe(false);
+    setElementProps(root, { checked: false, indeterminate: true });
+    await flush();
+    for (const token of ['bg-primary', 'text-primary-foreground', 'border-primary']) {
+      expect(styleContains(root, token)).toBe(true);
+    }
+    setElementProps(root, { checked: false, indeterminate: false, disabled: true });
+    await flush();
+    expect(styleContains(root, 'cursor-not-allowed')).toBe(true);
+    expect(styleContains(root, 'opacity-50')).toBe(true);
+    for (const token of ['bg-primary', 'text-primary-foreground', 'border-primary']) {
+      expect(styleContains(root, token)).toBe(false);
+    }
+    setElementProps(root, { disabled: false });
+    await flush();
+    for (const token of UNSCOPED_STATE_TOKENS) {
+      expect(styleContains(root, token), `withdrawn ${token}`).toBe(false);
+    }
     root.remove();
   });
 

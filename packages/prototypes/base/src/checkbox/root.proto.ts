@@ -7,6 +7,7 @@ import {
   definePrototype,
   type AsHook,
   type ActionHandle,
+  type Focusable,
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from './shared';
@@ -20,9 +21,9 @@ export interface CheckboxRootHookResult {
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
   readonly indeterminate: StateHandle<boolean>;
-  readonly focused: ReturnType<typeof asFocusable>['focused'];
-  readonly focusVisible: ReturnType<typeof asFocusable>['focusVisible'];
-  readonly focusSelf: ReturnType<typeof asFocusable>['focusSelf'];
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly focusSelf: Focusable['focusSelf'];
   readonly resetValue: ActionHandle<[], boolean>;
 }
 

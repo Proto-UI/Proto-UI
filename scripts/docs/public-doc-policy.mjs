@@ -193,6 +193,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base FieldsetDescription and asFieldsetDescription used by closed-world compiler consumers; the component family is documented at ./fieldset.',
         },
+        './native-file-input/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base NativeFileInput and asNativeFileInput used by closed-world compiler consumers; the component family is documented at ./native-file-input (P-BASE-NATIVE-FILE-INPUT).',
+        },
       },
     },
     {
