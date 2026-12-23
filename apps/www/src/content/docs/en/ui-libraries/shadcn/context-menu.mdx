@@ -6,6 +6,8 @@ description: 'Displays a menu of actions triggered by right-click, touch/pen lon
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Displays a floating command menu opened via right-click, a 600 ms touch/pen long press, or keyboard shortcuts (`ContextMenu` / `Shift+F10`), with arrow-key navigation, typeahead, and collision-aware positioning. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,30 +25,16 @@ Available in `0.3.0` and later releases.
 
 ## Usage
 
-```tsx
-import {
-  ShadcnContextMenuContent,
-  ShadcnContextMenuItem,
-  ShadcnContextMenuRoot,
-  ShadcnContextMenuTrigger,
-} from '@/components/proto-ui';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnContextMenuRoot styleProfile="rhea">
-      <ShadcnContextMenuTrigger className="flex h-36 w-72 items-center justify-center rounded-xl border border-dashed text-sm">
-        Right click here
-      </ShadcnContextMenuTrigger>
-      <ShadcnContextMenuContent>
-        <ShadcnContextMenuItem value="profile">Profile</ShadcnContextMenuItem>
-        <ShadcnContextMenuItem value="billing">Billing</ShadcnContextMenuItem>
-        <ShadcnContextMenuItem value="team">Team</ShadcnContextMenuItem>
-        <ShadcnContextMenuItem value="subscription">Subscription</ShadcnContextMenuItem>
-      </ShadcnContextMenuContent>
-    </ShadcnContextMenuRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/context-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Context Menu prototype-to-target code mapping"
+/>
 
 ### Composition
 

@@ -6,6 +6,8 @@ description: 'An eleven-part Duostrap single-selection dropdown with groups, con
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Duostrap Select builds on [Base Select](/en/ui-libraries/base/select/) with eleven composable parts styled after Duostrap's `.btn` and `.dropdown-menu` gradients, borders, shadows, and spacing.
 
@@ -40,45 +42,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  DuostrapSelectContent,
-  DuostrapSelectGroup,
-  DuostrapSelectItem,
-  DuostrapSelectItemText,
-  DuostrapSelectLabel,
-  DuostrapSelectRoot,
-  DuostrapSelectSurface,
-  DuostrapSelectTrigger,
-  DuostrapSelectValue,
-  DuostrapSelectViewport,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function FruitSelect() {
-  return (
-    <DuostrapSelectRoot defaultValue="apple">
-      <DuostrapSelectTrigger className="w-48" accessibleLabel="Fruit selector">
-        <DuostrapSelectValue placeholder="Select a fruit" />
-      </DuostrapSelectTrigger>
-      <DuostrapSelectContent>
-        <DuostrapSelectSurface>
-          <DuostrapSelectViewport>
-            <DuostrapSelectGroup>
-              <DuostrapSelectLabel>Fruits</DuostrapSelectLabel>
-              <DuostrapSelectItem value="apple" textValue="Apple">
-                <DuostrapSelectItemText>Apple</DuostrapSelectItemText>
-              </DuostrapSelectItem>
-              <DuostrapSelectItem value="banana" textValue="Banana">
-                <DuostrapSelectItemText>Banana</DuostrapSelectItemText>
-              </DuostrapSelectItem>
-            </DuostrapSelectGroup>
-          </DuostrapSelectViewport>
-        </DuostrapSelectSurface>
-      </DuostrapSelectContent>
-    </DuostrapSelectRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/select')}
+  layout="browser"
+  initialHost="wc"
+  label="Select prototype-to-target code mapping"
+/>
 
 ### Composition
 

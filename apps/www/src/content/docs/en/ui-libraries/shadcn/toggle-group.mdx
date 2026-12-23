@@ -6,6 +6,8 @@ description: 'A set of two-state toggle buttons with roving keyboard focus, vari
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Toggle Group organizes a set of two-state buttons into a keyboard-navigable group supporting single or multiple active values. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -23,19 +25,16 @@ Available in `0.3.0` and later releases. Import the prototypes directly from `@p
 
 ## Usage
 
-```tsx
-import { ShadcnToggleGroupItem, ShadcnToggleGroupRoot } from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <ShadcnToggleGroupRoot variant="outline" defaultValue={['a']}>
-      <ShadcnToggleGroupItem value="a">A</ShadcnToggleGroupItem>
-      <ShadcnToggleGroupItem value="b">B</ShadcnToggleGroupItem>
-      <ShadcnToggleGroupItem value="c">C</ShadcnToggleGroupItem>
-    </ShadcnToggleGroupRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/toggle-group')}
+  layout="browser"
+  initialHost="wc"
+  label="Toggle Group prototype-to-target code mapping"
+/>
 
 ### Composition
 

@@ -3,7 +3,9 @@ import CodePanel from './PrototypePreviewer/CodePanel.astro';
 import CodeFileBrowser from './CodeFileBrowser.astro';
 import { AdapterIds } from './PrototypePreviewer/runtimes/ids';
 import { isRuntimeId } from './adapter-preference';
-import type { CodeExampleProps } from './code-example-types';
+import { buildPrototypeUsage } from './prototype-usage-model';
+import { inlineCodeSegments } from './inline-code-segments';
+import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
 
 export type { CodeExampleFile, CodeExampleProps, CodeExamplesByHost } from './code-example-types';
 
@@ -18,6 +20,9 @@ const defaultLabels = isChinese
       pending: 'WIP',
       overflow: '横向滚动查看所有宿主 →',
       files: '文件',
+      mapping: '原型到目标映射',
+      sourceLink: '在 GitHub 查看原型源码 ↗',
+      partSources: '部件与关联源码',
     }
   : {
       install: 'Install',
@@ -26,18 +31,32 @@ const defaultLabels = isChinese
       pending: 'WIP',
       overflow: 'Scroll to see all hosts →',
       files: 'Files',
+      mapping: 'Source-to-target mapping',
+      sourceLink: 'View prototype source on GitHub ↗',
+      partSources: 'Part and related sources',
     };
+const builtUsage = Astro.props.usage
+  ? buildPrototypeUsage(Astro.props.usage, isChinese ? 'zh-cn' : 'en')
+  : undefined;
 const {
-  files,
-  commands = {},
-  pendingHosts = [],
-  guidance = {},
-  labels = defaultLabels,
+  files: explicitFiles,
+  commands: explicitCommands,
+  pendingHosts: explicitPendingHosts,
+  guidance: explicitGuidance,
+  mappings: explicitMappings,
+  labels: labelOverrides,
   initialHost,
   label = isChinese ? '代码示例' : 'Code example',
   layout = 'steps',
   class: className = '',
 } = Astro.props;
+
+const files = explicitFiles ?? builtUsage?.files ?? {};
+const commands = { ...builtUsage?.commands, ...explicitCommands };
+const pendingHosts = explicitPendingHosts ?? builtUsage?.pendingHosts ?? [];
+const guidance = { ...builtUsage?.guidance, ...explicitGuidance };
+const mappings = explicitMappings ?? builtUsage?.mappings ?? {};
+const labels = { ...defaultLabels, ...builtUsage?.labels, ...labelOverrides };
 
 for (const host of Object.keys(files)) {
   if (!isRuntimeId(host)) throw new Error(`[CodeExample] Unsupported host "${host}".`);
@@ -91,12 +110,16 @@ for (const [host, command] of Object.entries(commands)) {
 }
 
 const activeHost = initialHost ?? hosts[0];
+const usageMode = Astro.props.usage ? (Astro.props.usage.mode ?? 'cli') : undefined;
 const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
+const filePanelId = (hostIndex: number, fileIndex: number) =>
+  `${instanceId}-${hostIndex}-file-panel-${fileIndex}`;
 ---
 
 <section
   class:list={['code-example', className]}
   data-code-example
+  data-usage-mode={usageMode}
   data-initial-host={activeHost}
   aria-label={label}
 >
@@ -133,6 +156,29 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
       const pendingHost = pending.get(host);
       const command = isRuntimeId(host) ? commands[host] : undefined;
       const hostSelected = host === activeHost;
+      const mapping = !pendingHost ? mappings[host as CodeExampleHostId] : undefined;
+      const resolveFilePanelId = (fileName: string, kind: string) => {
+        const fileIndex = hostFiles.findIndex((file) => file.name === fileName);
+        if (fileIndex < 0)
+          throw new Error(
+            `[CodeExample] Mapping ${kind} references missing file "${fileName}" for host "${host}".`
+          );
+        return filePanelId(hostIndex, fileIndex);
+      };
+      const commandId = `${instanceId}-${hostIndex}-command`;
+      const mappingSteps = mapping?.steps.map((step) => {
+        if (step.commandAnchor && command) return { ...step, panelId: undefined, commandId };
+        if (!step.fileName) return { ...step, panelId: undefined, commandId: undefined };
+        return {
+          ...step,
+          panelId: resolveFilePanelId(step.fileName, 'step'),
+          commandId: undefined,
+        };
+      });
+      const mappingSourceLinks = mapping?.sourceFiles?.map((link) => ({
+        ...link,
+        panelId: resolveFilePanelId(link.fileName, 'sourceFile'),
+      }));
       return (
         <section
           id={`${instanceId}-host-panel-${hostIndex}`}
@@ -145,6 +191,8 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
         >
           {command && (
             <section
+              id={commandId}
+              tabindex={-1}
               data-code-example-command
               data-site-code-surface="frame"
               aria-label={command.label}
@@ -168,9 +216,104 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
             </section>
           )}
           {!pendingHost && <div class="code-example__usage-label">{labels.usage}</div>}
+          {mapping && mappingSteps && (
+            <section
+              class="code-example__mapping"
+              data-code-example-mapping
+              data-mapping-host={host}
+              aria-label={`${labels.mapping}: ${mapping.title}`}
+            >
+              <div class="code-example__mapping-head">
+                <span class="code-example__mapping-eyebrow">{labels.mapping}</span>
+                {mapping.sourceHref && (
+                  <a
+                    class="code-example__mapping-source-link"
+                    href={mapping.sourceHref}
+                    data-code-mapping-source-link
+                  >
+                    {labels.sourceLink}
+                  </a>
+                )}
+              </div>
+              <p class="code-example__mapping-title">{mapping.title}</p>
+              <ol class="code-example__mapping-steps" data-code-example-mapping-steps>
+                {mappingSteps.map((step, stepIndex) => (
+                  <li class="code-example__mapping-step" data-code-mapping-step={stepIndex}>
+                    {stepIndex > 0 && (
+                      <span class="code-example__mapping-arrow" aria-hidden="true">
+                        →
+                      </span>
+                    )}
+                    {step.commandId ? (
+                      <a
+                        class="code-example__mapping-link"
+                        href={`#${step.commandId}`}
+                        aria-controls={step.commandId}
+                        data-code-command-jump
+                      >
+                        <span class="code-example__mapping-step-label">{step.label}</span>
+                        <code>{step.value}</code>
+                      </a>
+                    ) : step.panelId ? (
+                      <a
+                        class="code-example__mapping-link"
+                        href={`#${step.panelId}`}
+                        aria-controls={step.panelId}
+                        data-code-mapping-jump={step.fileName}
+                      >
+                        <span class="code-example__mapping-step-label">{step.label}</span>
+                        <code>{step.value}</code>
+                      </a>
+                    ) : (
+                      <div class="code-example__mapping-static">
+                        <span class="code-example__mapping-step-label">{step.label}</span>
+                        <code>{step.value}</code>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {mappingSourceLinks && mappingSourceLinks.length > 0 && (
+                <div class="code-example__mapping-sources" data-code-mapping-sources>
+                  <span class="code-example__mapping-sources-label">
+                    {labels.partSources ?? defaultLabels.partSources}
+                  </span>
+                  <div class="code-example__mapping-sources-links">
+                    {mappingSourceLinks.map((link) => (
+                      <a
+                        class="code-example__mapping-source-chip"
+                        href={`#${link.panelId}`}
+                        aria-controls={link.panelId}
+                        data-code-mapping-jump={link.fileName}
+                        data-code-mapping-source={link.fileName}
+                      >
+                        <code>{link.label}</code>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p class="code-example__mapping-summary" data-code-mapping-summary>
+                {inlineCodeSegments(mapping.summary).map((segment) =>
+                  segment.code ? <code>{segment.text}</code> : segment.text
+                )}
+              </p>
+              {mapping.concepts && mapping.concepts.length > 0 && (
+                <div class="code-example__mapping-concepts" data-code-mapping-concepts>
+                  {mapping.concepts.map((term) => (
+                    <proto-concept slug={term.slug} summary={term.summary}>
+                      {term.label}
+                    </proto-concept>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
           {!pendingHost && isRuntimeId(host) && guidance[host] && (
             <p class="code-example__guidance" data-code-example-guidance>
-              {guidance[host]}
+              {inlineCodeSegments(guidance[host]!).map((segment) =>
+                segment.code ? <code>{segment.text}</code> : segment.text
+              )}
             </p>
           )}
           {pendingHost ? (
@@ -205,6 +348,7 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
                   code={file.code}
                   lang={file.lang}
                   highlightLines={file.highlightLines}
+                  hint={file.hint}
                 />
               ))}
             </div>
@@ -268,6 +412,185 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
     padding: 0.5rem 1rem;
     font-size: 0.8125rem;
     color: var(--color-muted-foreground);
+  }
+  .code-example__mapping {
+    margin: 0.5rem 1rem 0.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--color-muted);
+    color: var(--color-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    min-width: 0;
+  }
+  :global([data-site-library-family='brutalist']) .code-example__mapping {
+    border: 2px solid var(--color-border);
+    border-radius: 0;
+    background: var(--color-background);
+  }
+  .code-example__mapping-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .code-example__mapping-eyebrow {
+    font-weight: 600;
+    color: color-mix(in oklab, var(--color-foreground) 80%, transparent);
+  }
+  .code-example__mapping-source-link {
+    color: var(--color-muted-foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 0.75rem;
+  }
+  .code-example__mapping-source-link:hover {
+    color: var(--color-foreground);
+  }
+  .code-example__mapping-title {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .code-example__mapping-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.375rem;
+    margin: 0.625rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .code-example__mapping-step {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+  .code-example__mapping-arrow {
+    color: var(--color-muted-foreground);
+    flex: none;
+  }
+  .code-example__mapping-link,
+  .code-example__mapping-static {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--color-background) 80%, transparent);
+    text-decoration: none;
+  }
+  :global([data-site-library-family='brutalist']) .code-example__mapping-link,
+  :global([data-site-library-family='brutalist']) .code-example__mapping-static {
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+  .code-example__mapping-link {
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .code-example__mapping-link:hover {
+    background: var(--color-background);
+  }
+  .code-example__mapping-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .code-example__mapping-link[data-mapping-current='true'] {
+    background: var(--color-background);
+    outline: 2px solid
+      color-mix(in oklab, var(--color-primary, var(--color-accent)) 55%, transparent);
+    outline-offset: -1px;
+  }
+  .code-example__mapping-step-label {
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+  .code-example__mapping-link code,
+  .code-example__mapping-static code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
+  .code-example__mapping-summary {
+    margin: 0.625rem 0 0;
+    color: color-mix(in oklab, var(--color-foreground) 85%, transparent);
+  }
+  .code-example__mapping-summary code,
+  .code-example__guidance code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
+  .code-example__mapping-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.625rem;
+    margin-top: 0.625rem;
+  }
+  .code-example__mapping-sources-label {
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+  .code-example__mapping-sources-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+  .code-example__mapping-source-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--color-background);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  :global([data-site-library-family='brutalist']) .code-example__mapping-source-chip {
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+  .code-example__mapping-source-chip:hover {
+    outline: 1px solid var(--color-border);
+  }
+  .code-example__mapping-source-chip:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .code-example__mapping-source-chip[data-mapping-current='true'],
+  .code-example__mapping-source-chip[aria-current='true'] {
+    outline: 2px solid
+      color-mix(in oklab, var(--color-primary, var(--color-accent)) 55%, transparent);
+    outline-offset: -1px;
+  }
+  .code-example__mapping-source-chip code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
+  .code-example__mapping-concepts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.5rem;
   }
   .code-example__overflow-hint {
     margin: 0.25rem 0;
@@ -341,5 +664,36 @@ const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
   .code-example__tabs :is(button, a):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 1px;
+  }
+
+  /* The WC renderer mounts light-DOM children inside an unstyled wrapper div;
+   * make that row flex so host triggers stay on one line inside the scrollport
+   * instead of wrapping as inline boxes inside a 32px variant-line host. */
+  .code-example :global([data-code-example-tablist='host'] > div) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: max-content;
+    min-width: 100%;
+    gap: 0.25rem;
+  }
+
+  @media (max-width: 640px) {
+    .code-example__mapping-steps {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.375rem;
+    }
+    .code-example__mapping-step {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      gap: 0.25rem;
+    }
+    .code-example__mapping-arrow {
+      justify-self: center;
+      line-height: 1;
+      transform: rotate(90deg);
+    }
   }
 </style>

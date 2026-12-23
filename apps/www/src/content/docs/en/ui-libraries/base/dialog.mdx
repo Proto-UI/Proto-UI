@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import DialogDemoStyles from '@/components/PrototypePreviewer/DialogDemoStyles.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DialogDemoStyles />
 
@@ -28,6 +30,15 @@ Base Dialog provides the unstyled building blocks for modal windows, managing op
 Available in `0.3.0` and later releases. The CLI target is `base-dialog`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/dialog')}
+  layout="browser"
+  initialHost="wc"
+  label="Dialog prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

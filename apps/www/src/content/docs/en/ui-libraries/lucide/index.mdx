@@ -6,7 +6,26 @@ description: 'A searchable Lucide icon prototype library with per-icon loading a
 import LucideIconGallery from '@/components/LucideIconGallery.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 import { lucideIconFiles } from '@/content/docs/demo_components/lucideIconCode';
+
+export const lucideBaseUsage = getPrototypeUsage('lucide/index');
+
+export const lucideCheckUsage = {
+  ...lucideBaseUsage,
+  hosts: lucideBaseUsage.hosts.map((host) => ({
+    ...host,
+    appFiles: (lucideIconFiles[host.host] ?? host.appFiles).map((file) => ({
+      ...file,
+      hint:
+        file.lang === 'html'
+          ? 'Markup: keeps the existing `<p>` and "Saved" text and mounts the custom element inside a placeholder `<span>` carrying `aria-hidden="true"`.'
+          : file.name === 'src/main.ts'
+            ? 'Application entry: registers `lucideCheckIcon` with `AdaptToWebComponent` (no theme stylesheet needed), applies `size` and `strokeWidth` via `setElementProps`, and appends it to the placeholder.'
+            : 'Application component: imports `lucideCheckIcon` from `@proto.ui/prototypes-lucide/icons/check`, adapts it with the target Adapter, and passes `size` and `strokeWidth`; the outer `<span aria-hidden="true">` hides decorative icon chrome from screen readers while the adjacent "Saved" text conveys meaning.',
+    })),
+  })),
+};
 
 Proto UI generates on-demand Lucide icon prototypes from `lucide-static`. Search icons directly below, open any card to inspect its import path, and copy an `asHook` or inline `render` snippet.
 
@@ -36,9 +55,14 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 
 ## Usage
 
-Import a fixed icon from its subpath and wrap it with your framework's adapter. No theme or Tailwind setup is required:
+Import a fixed icon from its subpath and wrap it with your framework's adapter (a direct package-entry path with no CLI `add` target). No theme or Tailwind setup is required. Switch between Web Components, React, Vue 3, and Vue 2 target tabs below to compare how the shared icon prototype source maps through each target Adapter. Click mapping steps or source labels to jump to the displayed file, and hover or click concept tags for explanations.
 
-<CodeExample files={lucideIconFiles} initialHost="wc" label="Lucide Check icon host usage" />
+<CodeExample
+  usage={lucideCheckUsage}
+  layout="browser"
+  initialHost="wc"
+  label="Lucide Check icon prototype-to-target code mapping"
+/>
 
 The example renders a check icon alongside “Saved”, leaving layout to your application. Hide decorative icons at the host wrapper when visible text conveys the meaning, or place an accessible label on the owning interactive control for icon-only actions.
 

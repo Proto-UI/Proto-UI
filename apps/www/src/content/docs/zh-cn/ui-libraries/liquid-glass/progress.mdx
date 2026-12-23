@@ -6,6 +6,8 @@ description: '采用同心胶囊几何与半透明分层轨道的 Liquid Glass �
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Progress 用于展示确定范围或不确定状态的任务完成进度。遵循内容层分层原则，进度条使用同心胶囊轨道、内嵌高光描边与高对比度主色填充，避免在内容区域内重复叠加玻璃材质。
 
@@ -32,6 +34,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/progress')}
+  layout="browser"
+  initialHost="wc"
+  label="Progress 原型与目标代码映射"
+/>
 
 由 `Root`、`Label`、`Track`、`Indicator` 与 `Value` 组成；将 `Label` 与 `Value` 放在 `Track` 之前即可在轨道上方对齐标题行：
 

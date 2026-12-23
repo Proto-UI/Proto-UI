@@ -6,6 +6,8 @@ description: 'A Duostrap dropdown action menu with groups, labels, separators, s
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Dropdown Menu displays a menu of grouped actions triggered from a classic Duostrap beveled button with caret, supporting accessible group labels, separators, shortcut hints, and destructive items.
 
@@ -23,36 +25,16 @@ Currently available from workspace source. Import all parts directly from `@prot
 
 ## Usage
 
-```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/duostrap/dropdown-menu';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger>Open</DropdownMenuTrigger>
-  <DropdownMenuContent align="start">
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>My Account</DropdownMenuLabel>
-      <DropdownMenuItem value="profile">
-        Profile
-        <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-      </DropdownMenuItem>
-      <DropdownMenuItem value="billing">Billing</DropdownMenuItem>
-    </DropdownMenuGroup>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem value="logout">Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/dropdown-menu')}
+  layout="browser"
+  initialHost="wc"
+  label="Dropdown Menu prototype-to-target code mapping"
+/>
 
 - **Groups & decorative parts**: Pair `Group` with `Label` to associate accessible group names automatically. `Separator` and `Shortcut` are passive presentation parts outside the keyboard focus order.
 - **Classic visual projection**: Preserves Duostrap beveled trigger gradients with an inline caret, plus classic blue (and danger red) gradient item highlights on hover and focus.

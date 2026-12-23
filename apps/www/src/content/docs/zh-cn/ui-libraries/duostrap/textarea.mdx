@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import DraftProjectionStyle from '@/components/DraftProjectionStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
@@ -26,13 +28,16 @@ Duostrap Textarea 将归档版本的经典文本框样式（4px 圆角、内阴�
 
 ## 用法
 
-```tsx
-import { DuostrapTextareaRoot } from '../proto-ui/components/react';
-```
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-```tsx
-<DuostrapTextareaRoot placeholder="Type your message here." rows={4} />
-```
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('duostrap/textarea')}
+  layout="browser"
+  initialHost="wc"
+  label="Duostrap Textarea 原型与目标代码映射"
+/>
 
 - **值与输入事件**：支持受控 `value` 与非受控 `defaultValue`，统一处理 `valueChange`、`change` 与 IME 组合输入事件，并提供 `resetValue()`、`focusSelf()` 与 `blurSelf()` 方法。
 - **行数与换行**：通过 `rows` 和 `wrap` 控制初始显示行数与换行策略，默认支持垂直拉伸（`resize-y`）与 64px 最小高度。

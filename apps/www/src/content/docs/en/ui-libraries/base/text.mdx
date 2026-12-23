@@ -6,6 +6,8 @@ description: 'A passive typography primitive with standardized size, tone, weigh
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A passive text container that standardizes typographic props—size, tone, weight, font family, line height, tracking, emphasis, and decoration—while styled components provide the visual typography scale.
 
@@ -23,23 +25,14 @@ Available in `0.3.0` and later releases (CLI target: `base-text`). Import `textR
 
 ## Usage
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { textRoot } from '@proto.ui/prototypes-base/text';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-const Text = createReactAdapter(React)(textRoot, { rootTag: 'span' });
-
-export function SectionTitle() {
-  return (
-    <h1>
-      <Text size="4xl" font="heading" weight="semibold" leading="tight" tracking="tight">
-        Account settings
-      </Text>
-    </h1>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('base/text')}
+  layout="browser"
+  initialHost="wc"
+  label="Text prototype-to-target code mapping"
+/>
 
 ### Semantic wrappers and typography rules
 

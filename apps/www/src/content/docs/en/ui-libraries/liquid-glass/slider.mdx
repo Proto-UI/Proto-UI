@@ -6,6 +6,8 @@ description: 'A Liquid Glass slider supporting single-value and multi-thumb sele
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Slider pairs a slim continuous track with an elevated capsule thumb for single-value and multi-thumb range selection, offering transient Liquid Glass refraction during active drag plus `Field` / `Form` integration.
 
@@ -23,25 +25,16 @@ Available from workspace source only (not published on npm). Import scalar slide
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassSliderRoot,
-  LiquidGlassSliderTrack,
-  LiquidGlassSliderIndicator,
-  LiquidGlassSliderThumb,
-} from '../proto-ui/components/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <LiquidGlassSliderRoot defaultValue={33} min={0} max={100} step={1}>
-      <LiquidGlassSliderTrack>
-        <LiquidGlassSliderIndicator />
-        <LiquidGlassSliderThumb />
-      </LiquidGlassSliderTrack>
-    </LiquidGlassSliderRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/slider')}
+  layout="browser"
+  initialHost="wc"
+  label="Slider prototype-to-target code mapping"
+/>
 
 - **Material layering**: Scalar `Thumb` and `FieldThumb` stay crisp opaque capsules at rest and request transient `liquid-glass` material only during active press/drag. Set `material="opaque"` when embedding a slider inside an already-glass toolbar or sheet to avoid stacking glass on glass, and disabled or reduced-transparency states keep a readable opaque fallback.
 - **Pointer and keyboard**: `Track` handles mouse and touch dragging; `Thumb` supports arrow keys (mirrored in horizontal RTL), `Shift` ×10 stepping, `PageUp`/`PageDown`, and `Home`/`End`.

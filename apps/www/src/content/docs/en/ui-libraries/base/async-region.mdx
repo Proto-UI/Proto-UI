@@ -6,6 +6,8 @@ description: 'A focused accessibility primitive that synchronizes aria-busy stat
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 `base-async-region-root` is a lightweight async accessibility container that synchronizes `aria-busy` from its `busy` prop and exposes a `busy` state handle.
 
@@ -20,6 +22,15 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 Available in `0.3.0` and later releases. The CLI target is `base-async-region`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+<CodeExample
+  usage={getPrototypeUsage('base/async-region')}
+  layout="browser"
+  initialHost="wc"
+  label="Async Region prototype-to-target code mapping"
+/>
 
 `base-async-region-root` accepts a single `busy` prop (default `false`) and keeps both `aria-busy` and `getExposes().busy` in sync:
 

@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A vertically or horizontally stacked set of collapsible content panels with single or multiple expansion, controlled state support, and keyboard navigation aligned with the [WAI-ARIA Accordion Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/). The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -30,30 +32,14 @@ You can also import `accordionRoot`, `accordionItem`, `accordionHeading`, `accor
 
 ## Usage
 
-```tsx
-import {
-  ShadcnAccordionRoot,
-  ShadcnAccordionItem,
-  ShadcnAccordionHeading,
-  ShadcnAccordionTrigger,
-  ShadcnAccordionContent,
-} from '@/components/proto-ui/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function AccordionUsage() {
-  return (
-    <ShadcnAccordionRoot defaultOpenItems={['item-1']}>
-      <ShadcnAccordionItem value="item-1">
-        <ShadcnAccordionHeading level={3}>
-          <ShadcnAccordionTrigger>Is it accessible?</ShadcnAccordionTrigger>
-        </ShadcnAccordionHeading>
-        <ShadcnAccordionContent>
-          Yes. It adheres to the WAI-ARIA Accordion design pattern.
-        </ShadcnAccordionContent>
-      </ShadcnAccordionItem>
-    </ShadcnAccordionRoot>
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Shadcn Accordion prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

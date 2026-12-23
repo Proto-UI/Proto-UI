@@ -7,6 +7,8 @@ import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -28,25 +30,14 @@ Brutalist Image 为图像展示提供统一的 `rounded-base`、`2px` 实线画�
 
 ## 用法
 
-```tsx
-import * as React from 'react';
-import { createReactAdapter } from '@proto.ui/adapter-react';
-import { BrutalistImageRoot } from '@proto.ui/prototypes-brutalist/image';
+下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
-const BrutalistImage = createReactAdapter(React)(BrutalistImageRoot);
-
-export function FramedPhoto() {
-  return (
-    <BrutalistImage
-      source="/images/base-image/landscape.svg"
-      a11yMode="informative"
-      alternativeText="日光下的山脊"
-      fit="cover"
-      surfaceStyle={{ width: '100%', height: '200px' }}
-    />
-  );
-}
-```
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/image')}
+  layout="browser"
+  initialHost="wc"
+  label="Image 原型与目标代码映射"
+/>
 
 - **画框与尺寸边界**：组件默认提供 `block max-w-full h-auto`、5px `rounded-base`、`2px` 边框与静止 `4px 4px` 硬偏移阴影，属于被动抬起型表面（无悬停抬升或按压位移）；宽高由外层容器或消费者决定。
 - **适应模式与无障碍**：通过 `fit` 在 `'contain'`（默认）、`'cover'` 与 `'fill'` 之间切换；信息型图像使用 `a11yMode="informative"` 与非空 `alternativeText`，装饰性图像设为 `a11yMode="decorative"`。

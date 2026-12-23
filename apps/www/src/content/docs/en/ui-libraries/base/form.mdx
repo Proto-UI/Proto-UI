@@ -6,6 +6,8 @@ description: 'An unstyled form coordinating field validation, versioned async su
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Base Form gathers explicitly registered `FormField` controls, validates all enabled fields, and emits form values keyed by field name on `submit`, while coordinating async validation lifetimes and reset actions.
 
@@ -45,6 +47,17 @@ Import `fieldCheckbox`, `fieldRadioGroup`, and `fieldSwitch` from `@proto.ui/pro
 Available in `0.3.0` and later releases. The CLI target is `base-form`.
 
 ## Usage
+
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
+
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('base/form')}
+  layout="browser"
+  initialHost="wc"
+  label="Form prototype-to-target code mapping"
+/>
 
 ### Anatomy
 

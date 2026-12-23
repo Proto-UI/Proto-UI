@@ -17,6 +17,9 @@ import {
 import type { ProjectionCompositionControls } from '../PrototypePreviewer/projection-composition';
 import type { MaterializedProjectionCandidate } from '../PrototypePreviewer/projection-materializer';
 
+const surfaceTokens = (el: Element | null | undefined): string =>
+  el?.getAttribute('data-pui-style') ?? el?.className ?? '';
+
 // Keep the pinned host's internal WeakRef forwarding closure alive, exactly as
 // the other real typography suites do. Browser behavior and deadlines stay real.
 let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
@@ -220,9 +223,7 @@ describe('homepage passive typography refresh preserves real gallery state', () 
         resize(true);
         await expect.poll(() => surface()).not.toBe(originalSurface);
         await expect
-          .poll(() =>
-            document.querySelector('h1 [data-typography-prototype]')?.getAttribute('data-pui-style')
-          )
+          .poll(() => surfaceTokens(document.querySelector('h1 [data-typography-prototype]')))
           // Both sampled widths keep the source-aligned medium slogan.
           .toContain('text-3xl');
       } else {
@@ -286,7 +287,7 @@ describe('homepage passive typography refresh preserves real gallery state', () 
       // Cleanup mutations must not automatically retry the same failed source.
       // A genuine new source revision permits another passive attempt.
       document.querySelector('h1')!.append(' updated');
-      await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('text-3xl');
+      await expect.poll(() => surfaceTokens(surface())).toContain('text-3xl');
       expect(note()).toBe(before.input);
     }, 20_000);
   }
@@ -312,7 +313,7 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     await expect.poll(() => added.querySelector('[data-typography-prototype]')).not.toBeNull();
     expect(pending.activate).not.toHaveBeenCalled();
     expect(pending.dispose).toHaveBeenCalledOnce();
-    expect(surface().getAttribute('data-pui-style')).toContain('text-3xl');
+    expect(surfaceTokens(surface())).toContain('text-3xl');
     expect(document.querySelector('h1')!.textContent).toBe('Latest translated source');
     expect(handle!.getSnapshot()).toEqual(before.snapshot);
     expect(note()).toBe(before.input);
@@ -356,7 +357,7 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     const originalSurface = surface();
     resize(true);
     await expect.poll(() => surface()).not.toBe(originalSurface);
-    await expect.poll(() => surface().getAttribute('data-pui-style')).toContain('text-3xl');
+    await expect.poll(() => surfaceTokens(surface())).toContain('text-3xl');
     const refreshedSurface = surface();
     const applyFamily = siteFamily.applySiteLibraryFamily;
     vi.spyOn(console, 'error').mockImplementation(() => {});

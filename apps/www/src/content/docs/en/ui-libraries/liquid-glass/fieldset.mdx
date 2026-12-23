@@ -6,6 +6,8 @@ description: 'A Liquid Glass passive group container providing accessible groupi
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Fieldset composes `Root`, `Legend`, and `Description` to group related form fields and cascade disabled state. As a content-layer container, Fieldset renders as an opaque grouped surface (`rounded-2xl bg-secondary p-4` at the top level, stepping down concentrically to `rounded-xl bg-background p-3` when nested) without requesting glass material, preventing glass-on-glass stacking while letting descendant controls manage their own presentation.
 
@@ -23,27 +25,16 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-```tsx
-import {
-  FieldsetRoot,
-  FieldsetLegend,
-  FieldsetDescription,
-} from '@/components/liquid-glass/fieldset';
-import { FieldRoot, FieldLabel, FieldControl } from '@/components/liquid-glass/field';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <FieldsetRoot>
-      <FieldsetLegend>Address Information</FieldsetLegend>
-      <FieldsetDescription>We need your address to deliver your order.</FieldsetDescription>
-      <FieldRoot required>
-        <FieldLabel>Street Address</FieldLabel>
-        <FieldControl placeholder="123 Main St" />
-      </FieldRoot>
-    </FieldsetRoot>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/fieldset')}
+  layout="browser"
+  initialHost="wc"
+  label="Fieldset prototype-to-target code mapping"
+/>
 
 - **Content-layer surface & concentric radii**: Top-level `Fieldset.Root` uses an opaque grouped surface (`rounded-2xl bg-secondary p-4`) and automatically steps down to a concentric inner radius and contrasting opaque fill (`rounded-xl bg-background p-3`) when nested, keeping crisp boundaries across light, dark, and increased-contrast settings. Disabled headings use semantic muted text (`text-muted-foreground`) rather than fading the container opacity.
 - **Cascading disabled policy**: effective disabled equals local `disabled` OR any enclosing Fieldset's disabled state. For nested `outer → middle → inner` Roots:

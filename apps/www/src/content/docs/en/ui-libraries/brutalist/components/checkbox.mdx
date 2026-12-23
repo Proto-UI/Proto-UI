@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import BrutalistPageStyle from '@/components/BrutalistPageStyle.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <BrutalistPageStyle />
 
@@ -28,24 +30,16 @@ Available in `0.3.0` and later releases. Import `BrutalistCheckboxRoot` and `Bru
 
 ## Usage
 
-```tsx
-import {
-  BrutalistCheckboxIndicator,
-  BrutalistCheckboxRoot,
-  BrutalistLabelRoot,
-} from '@proto.ui/prototypes-brutalist';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function Example() {
-  return (
-    <div className="flex items-center gap-3">
-      <BrutalistCheckboxRoot defaultChecked>
-        <BrutalistCheckboxIndicator />
-      </BrutalistCheckboxRoot>
-      <BrutalistLabelRoot>Accept terms and conditions</BrutalistLabelRoot>
-    </div>
-  );
-}
-```
+This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+
+<CodeExample
+  usage={getPrototypeUsage('brutalist/components/checkbox')}
+  layout="browser"
+  initialHost="wc"
+  label="Checkbox prototype-to-target code mapping"
+/>
 
 ### Parts and Form composition
 

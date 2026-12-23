@@ -7,6 +7,8 @@ import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreview
 import InstallCommandCard from '@/components/InstallCommandCard.astro';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 A passive, four-part container for grouping related content into `Root`, `Header`, `Content`, and `Footer` sections. The examples on this page use the **Shadcn Rhea** style preset.
 
@@ -36,29 +38,14 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the local facade for you
 
 <h2 id="card-contract">Usage</h2>
 
-```tsx
-import {
-  ShadcnCardRoot,
-  ShadcnCardHeader,
-  ShadcnCardContent,
-  ShadcnCardFooter,
-} from '@proto.ui/prototypes-shadcn/card';
-```
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-```tsx
-<ShadcnCardRoot styleProfile="rhea">
-  <ShadcnCardHeader>
-    <h3 className="text-base font-medium">Card Title</h3>
-    <p className="text-sm text-muted-foreground">Card Description</p>
-  </ShadcnCardHeader>
-  <ShadcnCardContent>
-    <p className="text-sm">Card Content</p>
-  </ShadcnCardContent>
-  <ShadcnCardFooter>
-    <p className="text-sm">Card Footer</p>
-  </ShadcnCardFooter>
-</ShadcnCardRoot>
-```
+<CodeExample
+  usage={getPrototypeUsage('shadcn/card')}
+  layout="browser"
+  initialHost="wc"
+  label="Card prototype-to-target code mapping"
+/>
 
 Composition:
 

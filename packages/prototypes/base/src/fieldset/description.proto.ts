@@ -1,31 +1,32 @@
-import { defineAsHook, definePrototype, type DefHandle, type RendererHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
 import { FIELDSET_CONTEXT, FIELDSET_FAMILY } from './shared';
-import type { FieldsetPartProps, FieldsetRootExposes, FieldsetAsHookContract } from './types';
-function setup(def: DefHandle<FieldsetPartProps, FieldsetRootExposes>) {
-  def.anatomy.claim(FIELDSET_FAMILY, { role: 'description' });
-  asAccessible().part(FIELDSET_FAMILY, { key: 'description' });
-  const disabled = def.state.bool('disabled', false);
-  def.expose.state('disabled', disabled);
-  const sync = (run: import('@proto.ui/core').RunHandle<FieldsetPartProps>) =>
-    disabled.set(run.context.read(FIELDSET_CONTEXT).disabled, 'reason: fieldset part policy');
-  const syncIfConnected = (run: import('@proto.ui/core').RunHandle<FieldsetPartProps>) => {
-    try {
-      sync(run);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-      throw error;
-    }
-  };
-  def.context.subscribe(FIELDSET_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(syncIfConnected);
-  def.lifecycle.onUpdated(syncIfConnected);
-  return (r: RendererHandle<any>) => r.slot();
-}
-export const asFieldsetDescription = defineAsHook<
-  FieldsetPartProps,
-  FieldsetRootExposes,
-  FieldsetAsHookContract
->({ name: 'as-fieldset-description', setup });
-export default definePrototype({ name: 'base-fieldset-description', setup });
+import type { FieldsetHookResult } from './root.proto';
+
+export const asFieldsetDescription: AsHook<FieldsetHookResult> = defineAsHook<FieldsetHookResult>({
+  name: 'as-fieldset-description',
+  setup(def) {
+    def.anatomy.claim(FIELDSET_FAMILY, { role: 'description' });
+    asAccessible().part(FIELDSET_FAMILY, { key: 'description' });
+    const context = def.context.consume(FIELDSET_CONTEXT);
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(context).disabled,
+    });
+    const sync = def.action('sync', (run) => {
+      run.set(disabled, run.get(context).disabled);
+    });
+    def.observe(context, sync);
+    def.lifecycle.onCreated(sync);
+    def.expose.state('disabled', disabled);
+    return { disabled };
+  },
+});
+
+const fieldsetDescription = definePrototype({
+  name: 'base-fieldset-description',
+  setup() {
+    asFieldsetDescription();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default fieldsetDescription;

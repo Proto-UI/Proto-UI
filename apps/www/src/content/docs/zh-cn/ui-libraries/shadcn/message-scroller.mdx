@@ -6,6 +6,8 @@ description: '面向聊天与流式消息场景的 Shadcn 风格滚动容器，�
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Message Scroller 面向聊天记录与流式回复场景，在读者位于底部时自动跟随新追加内容，向上回看历史时保持当前阅读位置，并通过浮动跳转按钮一键回到最新消息。本页示例使用 **Shadcn Rhea** 风格。
 
@@ -30,6 +32,15 @@ import {
 ```
 
 ## 用法
+
+此组件由工作区源码提供，安装版 CLI 的 `add` 命令不支持它，因此下方展示工作区生成封装与包入口说明，不展示安装版 `add` 命令。
+
+<CodeExample
+  usage={getPrototypeUsage('shadcn/message-scroller')}
+  layout="browser"
+  initialHost="wc"
+  label="Message Scroller 原型与目标代码映射"
+/>
 
 `Message Scroller` 会填满父容器高度，请将其放入有明确高度约束的容器内：
 

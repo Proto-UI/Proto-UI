@@ -6,6 +6,8 @@ description: 'A five-part Liquid Glass accordion separating translucent interact
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
 import ApiPropsTable from '@/components/ApiPropsTable.astro';
 import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
+import CodeExample from '@/components/CodeExample.astro';
+import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Accordion composes five parts—Root, Item, Heading, Trigger, and Content—built on Base Accordion semantics. Only the interactive `Trigger` carries Liquid Glass optical material and press deformation, while `Content` stays opaque for legibility and never stacks glass on glass.
 
@@ -36,32 +38,16 @@ import {
 
 ## Usage
 
-```tsx
-import {
-  LiquidGlassAccordionRoot,
-  LiquidGlassAccordionItem,
-  LiquidGlassAccordionHeading,
-  LiquidGlassAccordionTrigger,
-  LiquidGlassAccordionContent,
-} from '@/components/proto-ui/react';
+Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
-export function LiquidGlassAccordionUsage() {
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-      <LiquidGlassAccordionRoot defaultOpenItems={['item-1']}>
-        <LiquidGlassAccordionItem value="item-1">
-          <LiquidGlassAccordionHeading level={3}>
-            <LiquidGlassAccordionTrigger>How do I reset my password?</LiquidGlassAccordionTrigger>
-          </LiquidGlassAccordionHeading>
-          <LiquidGlassAccordionContent>
-            Click on 'Forgot Password' on the login page to receive a reset link.
-          </LiquidGlassAccordionContent>
-        </LiquidGlassAccordionItem>
-      </LiquidGlassAccordionRoot>
-    </div>
-  );
-}
-```
+This component is workspace-source-only. The installed CLI's `add` command does not support it, so the real workspace-generated facade and package entry are shown below instead of an installed add command.
+
+<CodeExample
+  usage={getPrototypeUsage('liquid-glass/accordion')}
+  layout="browser"
+  initialHost="wc"
+  label="Liquid Glass Accordion prototype-to-target code mapping"
+/>
 
 ### Anatomy and material layering
 
