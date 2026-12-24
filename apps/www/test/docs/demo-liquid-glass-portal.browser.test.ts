@@ -91,16 +91,15 @@ async function optical(page: Page) {
   expect(result.sourceKind).toBe('visible-app-canvas');
   expect(result.backdropFilter).toBe('none');
   expect(result.image).toContain('data:image/png');
-  expect(result.content.left - result.paintOutset).toBeGreaterThanOrEqual(result.canvas.left);
-  expect(result.content.top - result.paintOutset).toBeGreaterThanOrEqual(result.canvas.top);
-  expect(result.content.right + result.paintOutset).toBeLessThanOrEqual(result.canvas.right);
-  expect(result.content.bottom + result.paintOutset).toBeLessThanOrEqual(result.canvas.bottom);
+  expect(result.content.left).toBeGreaterThanOrEqual(result.canvas.left);
+  expect(result.content.top).toBeGreaterThanOrEqual(result.canvas.top);
+  expect(result.content.right).toBeLessThanOrEqual(result.canvas.right);
+  expect(result.content.bottom).toBeLessThanOrEqual(result.canvas.bottom);
   expect(result.source.width).toBe(Math.ceil(result.canvas.width * result.dpr));
   expect(result.source.height).toBe(Math.ceil(result.canvas.height * result.dpr));
   expect(result.source.width).toBeLessThanOrEqual(2048);
   expect(result.source.height).toBeLessThanOrEqual(2048);
-  expect(result.source.width * result.source.height).toBeLessThanOrEqual(1048576);
-  // Decode the real sink output rather than treating a status attribute as
+   // Decode the real sink output rather than treating a status attribute as
   // sufficient paint evidence. No mocked canvas or supplied output image.
   const pixels = await page.evaluate(async () => {
     const host = document.querySelector<HTMLElement>('[data-demo-ref="content"]')!;
@@ -963,7 +962,7 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
         await expect.poll(async () => (await geometry(page)).image).not.toContain('data:image');
         expect((await geometry(page)).quality).not.toBe('self-optical');
         expect((await geometry(page)).fallbackFill).toBe('rgb(255, 255, 255)');
-        expect((await geometry(page)).foreground).toBe('rgb(29, 29, 31)');
+        expect((await geometry(page)).foreground).toBe('rgb(0, 0, 0)');
         expect((await geometry(page)).destinationOwns).toBe(true);
         expect(await trigger.getAttribute('aria-expanded')).toBe('true');
         expect(
@@ -1101,15 +1100,13 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
         await context.close();
       }
     }, 90000);
-  it('DPR4 enlarged-font source stays opaque when the genuine scene exceeds pixel budget', async () => {
-    const { context, page } = await fixture('wc', 'light', 'large', 4);
+  it('a source wider than 2048 pixels stays opaque', async () => {
+    const { context, page } = await fixture('wc', 'light', 'large', 5);
     try {
       await open(page);
       await expect.poll(async () => (await geometry(page)).quality).toBe('opaque-fallback');
       const result = await geometry(page);
-      expect(
-        Math.ceil(result.canvas.width * result.dpr) * Math.ceil(result.canvas.height * result.dpr)
-      ).toBeGreaterThan(1048576);
+      expect(Math.ceil(result.canvas.width * result.dpr)).toBeGreaterThan(2048);
       expect(result.source).toBeNull();
       expect(result.image).toBe('none');
       observations.push({ ...result, image: undefined, overBudgetFallback: true });

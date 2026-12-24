@@ -81,7 +81,7 @@ function setup(def: DefHandle<SliderValuesPartProps>) {
       const focus = part.getExpose('focusSelf');
       if (typeof focus === 'function') {
         focusedIndex = index;
-        focus();
+        focus({ reason: 'pointer' });
       }
       return;
     }

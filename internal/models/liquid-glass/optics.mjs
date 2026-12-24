@@ -41,9 +41,9 @@ export function measures(variant, side) {
       variant === 'clear'
         ? { top: 0, side: 0, bottom: 0 }
         : {
-            top: 3 * k['shadow-blur'] - k['shadow-down'],
-            side: 3 * k['shadow-blur'],
-            bottom: 3 * k['shadow-blur'] + k['shadow-down'],
+            top: k['shadow-grow'] + 3 * k['shadow-blur'] - k['shadow-down'],
+            side: k['shadow-grow'] + 3 * k['shadow-blur'],
+            bottom: k['shadow-grow'] + 3 * k['shadow-blur'] + k['shadow-down'],
           },
   };
 }
@@ -82,7 +82,9 @@ export function colour({ variant, scheme, side, average }, local, wide) {
   const near = luma(local);
   if (side < k['turn-side']) {
     const look = turns(scheme, side, average) === (scheme === 'light') ? 'dark' : 'light';
-    const tone = table(`small-tone-${look}`, average) + k[`small-luma-${look}`] * (near - average);
+    const gain =
+      look === 'light' ? k['small-luma-light'] : k['small-luma-dark-black'] * (1 - average);
+    const tone = table(`small-tone-${look}`, average) + gain * (near - average);
     const chroma = k[`small-chroma-${look}`] + k[`small-chroma-slope-${look}`] * average;
     return local.map((channel) => clamp(tone + chroma * (channel - near)));
   }
@@ -101,44 +103,71 @@ export function colour({ variant, scheme, side, average }, local, wide) {
   );
 }
 
-/** Rim strength; `normal` is the unit direction out of the shape. */
-export function rim(side, depth, normal) {
+/**
+ * Strength of the rim, the same for every glass, fill and size. `normal` is the unit direction out
+ * of the shape, `angle` the axis of the light in degrees. Nothing else at rest depends on the light.
+ */
+export function rim(depth, normal, angle = k['rim-angle']) {
   if (depth < 0 || depth >= k['rim-width']) return 0;
-  const strength = mix(
-    k['rim-small'],
-    k['rim-large'],
-    between(side, k['rim-side-small'], k['rim-side-large'])
-  );
-  const facing = Math.abs(normal.x + normal.y) * Math.SQRT1_2;
-  return strength * (k['rim-across'] + k['rim-along'] * facing) * (1 - k['rim-slope'] * depth);
+  const turn = (angle * Math.PI) / 180;
+  const facing = Math.abs(normal.x * Math.cos(turn) + normal.y * Math.sin(turn));
+  return (k['rim-across'] + k['rim-along'] * facing) * (1 - k['rim-slope'] * depth);
 }
 
-/** Adds the rim to a colour of the glass. `look` is the scheme after a turn; clear glass is always `light`. */
-export function withRim(look, colour, strength) {
-  const peak = Math.max(...colour);
-  const tone = luma(colour);
-  const rest = 1 - k['rim-light-peak'] - k['rim-light-luma'];
-  return colour.map((channel) =>
-    clamp(
-      channel +
-        strength *
-          (look === 'dark'
-            ? k['rim-dark-lift'] +
-              k['rim-dark-gain'] * channel +
-              k['rim-dark-peak'] * peak +
-              k['rim-dark-luma'] * tone
-            : 1 - k['rim-light-peak'] * peak - k['rim-light-luma'] * tone - rest * channel)
-    )
-  );
+/** How far out from the pixel, along the normal, the rim of regular glass reads the blurred backdrop. */
+export function outsideShift(side) {
+  return side < k['turn-side'] ? k['rim-outside-small'] * side : k['rim-outside-large'];
 }
 
-/** Backdrop outside the shape. `cover` is the shape, moved down and blurred, from 0 to 1. */
-export function shadow({ look, side }, backdrop, wide, cover) {
-  const kind = side < k['turn-side'] ? 'small' : look;
+/** The light over a colour that nothing shines through: the colour lifted, its hue made stronger. */
+const lit = (name, from) => {
+  const tone = k[`rim-${name}-lift`] + k[`rim-${name}-luma`] * luma(from);
+  return from.map((channel) => tone + k[`rim-${name}-gain`] * channel);
+};
+
+/**
+ * Lays the light of the rim over `colour`, which keeps its hue. `look` is the scheme after a turn.
+ * Clear glass takes the light from `local`, the backdrop that it reads there; regular glass from its
+ * own colour and from `outside`, the blurred backdrop at `outsideShift`; an opaque fill, `tinted`,
+ * from the fill alone. The light may fall below 0: only the result is clamped there.
+ */
+export function withRim({ variant, look }, colour, { local, outside }, strength) {
+  let light;
+  if (variant === 'clear') light = lit('clear', local);
+  else if (variant === 'tinted') light = lit(look === 'dark' ? 'tint-dark' : 'clear', colour);
+  else {
+    const of = (name) => k[`rim-${look}-${name}`];
+    const [near, far] = [luma(colour), luma(outside)];
+    const tone = of('lift') + (look === 'dark' ? of('luma') * near : 0);
+    light = colour.map(
+      (channel, index) =>
+        tone + of('chroma') * (channel - near) + of('outside') * (outside[index] - far)
+    );
+  }
+  return colour.map((channel, index) => clamp(mix(channel, Math.min(light[index], 1), strength)));
+}
+
+/** How much black small glass lays over the backdrop under full shadow. */
+export function smallShadow(look, average) {
+  if (look === 'dark') return k['shadow-small-dark'];
+  const [from, to] = [k['shadow-small-light-from'], k['shadow-small-light-to']];
+  if (average > to) return k['shadow-small-light-white'];
+  return mix(k['shadow-small-light'], k['shadow-small-light-high'], between(average, from, to));
+}
+
+/**
+ * Backdrop outside the shape, tinted glass included. `cover` is the shape with `shadow-grow` added
+ * on every side, moved down and blurred, from 0 to 1. Small glass needs no `wide`.
+ */
+export function shadow({ look, side, average }, backdrop, wide, cover) {
+  if (side < k['turn-side']) {
+    const black = smallShadow(look, average) * cover;
+    return backdrop.map((channel) => channel * (1 - black));
+  }
   return backdrop.map((channel, index) =>
     clamp(
-      channel * (1 - k[`shadow-cover-${kind}`] * cover) +
-        k[`shadow-wide-${kind}`] * cover * wide[index]
+      channel * (1 - k[`shadow-cover-${look}`] * cover) +
+        k[`shadow-wide-${look}`] * cover * wide[index]
     )
   );
 }

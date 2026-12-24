@@ -12,6 +12,7 @@ cases:
         C-AS-FOCUSABLE-0001-C,
         C-AS-FOCUSABLE-0001-G,
         C-AS-FOCUSABLE-0001-H,
+        C-AS-FOCUSABLE-0001-I,
         C-FOCUS-0001-E,
         C-FOCUS-0001-F,
       ]
@@ -704,6 +705,7 @@ verifies:
         - C-AS-FOCUSABLE-0001-F
         - C-AS-FOCUSABLE-0001-G
         - C-AS-FOCUSABLE-0001-H
+        - C-AS-FOCUSABLE-0001-I
     - id: C-AS-FOCUS-SCOPE-0001
       anchors:
         - C-AS-FOCUS-SCOPE-0001-A

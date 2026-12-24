@@ -479,6 +479,14 @@
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
+      "file": "packages/compiler/test/flutter-checkbox.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
+      "file": "packages/compiler/test/flutter-glass.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/flutter-images.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },

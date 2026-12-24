@@ -4,7 +4,6 @@ import {
   createCanvasBackdropLease,
   createWebMaterialSink,
   createWebMaterialPreferences,
-  contactPaintOutset,
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
 import { THEME } from '../../../../../packages/prototypes/liquid-glass/src/theme';
@@ -223,8 +222,7 @@ function createScene(
       return win.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
     };
     // Fixed/absolute portals do not contribute to CSS flow. Reserve their real
-    // visible footprint in this application scene, including the maximum shared
-    // contact paint envelope. This observer only measures; the Adapter exclusively
+    // visible footprint in this application scene. This observer only measures; the Adapter exclusively
     // owns projection. Left/top overflow and over-budget scenes still fail the
     // ordinary source checks rather than moving controls or inventing pixels.
     function layout() {
@@ -247,10 +245,7 @@ function createScene(
           rect.height <= 0
         )
           continue;
-        bottom = Math.max(
-          bottom,
-          (rect.bottom - scene.top + contactPaintOutset(rect.width, rect.height)) / scale + padding
-        );
+        bottom = Math.max(bottom, (rect.bottom - scene.top) / scale + padding);
       }
       const height = Math.max(0, Math.ceil(bottom));
       if (Number.isFinite(height) && scope.style.minHeight !== `${height}px`)
@@ -279,6 +274,7 @@ function createScene(
         palette = Object.freeze({
           revision: palette.revision + 1,
           colors: dark ? THEME.dark : THEME.light,
+          scheme: dark ? 'dark' : 'light',
         });
         for (const listener of [...paletteListeners]) listener();
       }
@@ -449,7 +445,9 @@ function createScene(
         observed.add(element);
         resize?.observe(element);
       }
-      scheduleLayout();
+      // Before the overlay is painted: one frame later it would open beyond the end of the scene.
+      layout();
+      refresh();
     });
     releases.push(() => {
       overlayChanges.disconnect();
@@ -462,10 +460,14 @@ function createScene(
       attributeFilter: ['style', 'class', 'hidden'],
     });
     const visibility = win.IntersectionObserver
-      ? new win.IntersectionObserver((entries) => {
-          intersecting = entries.at(-1)?.isIntersecting ?? false;
-          refresh();
-        })
+      ? new win.IntersectionObserver(
+          (entries) => {
+            intersecting = entries.at(-1)?.isIntersecting ?? false;
+            refresh();
+          },
+          // The scene follows a new theme or size while it is still out of sight.
+          { rootMargin: '50% 0px' }
+        )
       : null;
     releases.push(() => visibility?.disconnect());
     visibility?.observe(scope);

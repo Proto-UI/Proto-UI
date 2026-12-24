@@ -199,11 +199,14 @@ struct Panel {
 fn no_model(_: &glass::Input) -> glass::Picture {
     unreachable!()
 }
-const GLASS: glass::Request = glass::Request {
+const SLOT: glass::Slot = glass::Slot {
     source: glass::Scope::InAppBackdrop,
     follows_glass: true,
+};
+const GLASS: glass::Candidate = glass::Candidate {
     variant: glass::Variant::Regular,
     tint: false,
+    press: false,
 };
 impl Render for Panel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -215,7 +218,7 @@ impl Render for Panel {
             .role(gpui::Role::Group)
             .child(Reads { element: part, names: self.part.clone() });
         let names = vec![ap::source::<Heading>("title")];
-        let root = glass::glass(root, GLASS, self.kept.clone(), no_model, |_, _| ());
+        let root = glass::glass(root, SLOT, [(true, GLASS)], self.kept.clone(), no_model);
         let root = ap::related(root, &self.tree, names, Vec::new());
         let root = an::root(Reads { element: root, names: self.root.clone() }, &self.tree);
         glass::scene(glass::Source::color([0.5; 3]), root)

@@ -807,7 +807,7 @@ int _compareScalars(String a, String b) {
     union: [["_log = 'a';", '']],
     nested: [['(current as NestedTaggedProbeData2_err).payload.error', "'?'"]],
     record: [['sameTokens(captured, other.captured)', 'identical(captured, other.captured)']],
-    press: [['_disabled_2() ? null : ', '']],
+    press: [['_count >= 4.0 ? null : ', '']],
     staged: [
       ['      value = widget.next;\n', '      _value = value = widget.next;\n'],
       ['onTap: widget.locked ? null : _guarded', 'onTap: _guarded'],

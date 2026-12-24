@@ -162,7 +162,7 @@ fn new_family_variables_preserve_the_source_policies() {
     let light = catalog.get("liquid-glass", ColorScheme::Light).unwrap();
     let dark = catalog.get("liquid-glass", ColorScheme::Dark).unwrap();
     assert_eq!(light.variable("--pui-secondary"), Some("#ffffff"));
-    assert_eq!(dark.variable("--pui-secondary"), Some("#2c2c2e"));
+    assert_eq!(dark.variable("--pui-secondary"), Some("#1c1c1e"));
     assert_eq!(dark.variable("--pui-radius"), Some("9999px"));
 }
 #[test]

@@ -31,15 +31,12 @@ implementations:
       - Portable cases on the real Prototype and Runtime, including the separately revised prominent tint path; provider presence is distinct from committed paint. No browser result is inferred.
   - id: liquid-glass-material-browser
     kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-liquid-glass-material.browser.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-LIQUID-GLASS-MATERIAL-0001-CASE-PAINT
     notes:
-      - Must run on the exact combined source head after primitive review. Captures actual four-runtime controls and decodes their GPU output for the same-source press negative control.
-      - Opaque-fallback, theme-token, release-tail and idle/hover cases are 0.4/WIP. Default CI does not register them unless PUI_LIQUID_GLASS_INCLUDE_WIP=1. The public Button optical path case stays registered.
-      - Visible canvas source-loss/recovery and overlap refusal are exercised on the real browser consumers, together with static reduced-motion and opaque reduced-transparency paths. No native Apple, GPUI, Compiler, Flutter or Qt claim.
+      - The browser suite asserted the pixels of the old kernel and left with it. The real pages need a new suite once their restyled parts have settled.
 exercises:
   prototypes:
     - P-LIQUID-GLASS-BUTTON
@@ -47,6 +44,9 @@ sources:
   - path: packages/prototypes/liquid-glass/test/material.test.ts
   - path: .github/workflows/ci-production-suites.yml
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Retain material policy mapping after the explicit main-command tint revision; record expanded portable scope without reusing opaque browser receipts.

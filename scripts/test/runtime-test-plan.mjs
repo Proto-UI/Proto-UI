@@ -9,7 +9,6 @@ export const READY_ROUTES = Object.freeze([
   '/en/test/new-projection-families/',
   '/en/test/liquid-glass-state-controls/',
   '/en/ui-libraries/duostrap/button/',
-  '/en/test/liquid-glass-material/',
   '/en/test/liquid-glass-portal/',
   '/en/ui-libraries/base/image/',
   '/en/ui-libraries/base/tooltip/',
@@ -109,6 +108,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/menu-extensions-family.browser.test.ts',
   'packages/web-conformance/test/search-grouping.browser.test.ts',
   'packages/web-conformance/test/command-context-menu.browser.test.ts',
+  'packages/web-conformance/test/slider-focus-ring.browser.test.ts',
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',
@@ -117,6 +117,8 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
+  'packages/adapters/base/test/glass-program.browser.test.ts',
+  'packages/adapters/base/test/web-material-motion.browser.test.ts',
   'packages/adapters/web-component/test/focus-entry-potential-dependencies.browser.test.ts',
   'packages/adapters/react/test/focus-entry-readiness.browser.test.ts',
   'packages/adapters/vue/test/focus-request-readiness.browser.test.ts',
@@ -207,7 +209,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/demo-matrix.browser.test.ts',
   'apps/www/test/docs/demo-new-projection-families.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-material.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
@@ -219,8 +220,7 @@ export const BROWSER_SUITES = Object.freeze([
 ]);
 
 // Dedicated evidence uses its existing owner, never the ordinary shared-dev phase.
-// The historical PRODUCTION_* names include built-site checks and the private
-// Liquid Card candidate fixture, whose own workflow uses an isolated dev server.
+// The historical PRODUCTION_* names include built-site checks.
 export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-bootstrap-state-controls.browser.test.ts',
   'apps/www/test/docs/bootstrap-navbar.browser.test.ts',
@@ -234,11 +234,6 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/brutalist-action-motion.browser.test.ts',
   'apps/www/test/docs/language-select-navigation.browser.test.ts',
   'apps/www/test/docs/homepage-composition.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-toggle.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-tint-stage-diagnostic.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-visible-refraction-diagnostic.browser.test.ts',
   'apps/www/test/docs/drawer-intrinsic.browser.test.ts',
   'apps/www/test/docs/drawer-command-density.browser.test.ts',
   'apps/www/test/docs/popover-command-density.browser.test.ts',
@@ -252,8 +247,6 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/slider-upstream.browser.test.ts',
   'apps/www/test/docs/shadcn-toggle.browser.test.ts',
   'apps/www/test/docs/representative-features.browser.test.ts',
-  'apps/www/test/docs/liquid-elevation-control.browser.test.ts',
-  'apps/www/test/docs/library-liquid-card-producer.browser.test.ts',
   'apps/www/test/docs/site-startup-theme.browser.test.ts',
   'apps/www/test/docs/site-search-production.browser.test.ts',
   'packages/adapters/base/test/resident-motion.browser.test.ts',
@@ -262,9 +255,6 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-target-alignment.browser.test.ts',
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
-
-export const LIQUID_ELEVATION_PRODUCTION_SUITE =
-  'apps/www/test/docs/liquid-elevation-control.browser.test.ts';
 
 export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
   'apps/www/test/docs/bootstrap-navbar.browser.test.ts';
@@ -277,8 +267,6 @@ export const PRODUCTION_BUILT_NAVIGATION_SUITES = Object.freeze([
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
   'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts':
     '.github/workflows/ci-liquid-state-controls.yml',
-  'apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts':
-    '.github/workflows/ci-prominent-tint.yml',
 });
 
 // Production suites are owned by the default cycle, the Search runner, or an
@@ -425,7 +413,6 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/docs/demo-brutalist-spinner.browser.test.ts': 24,
   'apps/www/test/docs/demo-composed-style-isolation.browser.test.ts': 24,
   'apps/www/test/docs/demo-field-family.browser.test.ts': 208,
-  'apps/www/test/docs/demo-liquid-glass-material.browser.test.ts': 52,
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
   'apps/www/test/docs/demo-new-projection-families.browser.test.ts': 59,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,

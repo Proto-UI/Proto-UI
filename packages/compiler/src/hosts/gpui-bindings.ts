@@ -15,6 +15,8 @@ import {
   type ComponentBody,
   type EventConnection,
   type HtmlView,
+  type MaterialCandidate,
+  type MaterialSlot,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
@@ -47,6 +49,8 @@ import {
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
+
+type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
@@ -128,6 +132,15 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.material
+    ? [
+        {
+          name: 'glass',
+          type: rType('p::glass::Kept'),
+          value: rCall('p::glass::Kept::default'),
+        },
+      ]
+    : []),
   ...(caps.focus
     ? [
         {
@@ -237,8 +250,17 @@ interface GpuiCapabilities {
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  /** Glass in place of the background of the root, and when the root asks for which. */
+  readonly material:
+    | {
+        readonly slot: MaterialSlot;
+        readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
+      }
+    | undefined;
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
+  /** Whether the root draws its content. */
+  readonly present: string | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
   readonly geometry:
     | {
@@ -251,6 +273,8 @@ interface GpuiCapabilities {
   readonly axis:
     | {
         readonly mode: 'horizontal' | 'vertical' | 'both';
+        /** The input that names the axis instead of `mode`. */
+        readonly modeInput: string | undefined;
         readonly activation: 'immediate' | 'directional';
         readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
         readonly reverse?: string;
@@ -286,6 +310,13 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     const when = capInput(cap, 'when');
     const style = capInput(cap, 'style');
     return when && style ? [{ when, style }] : [];
+  });
+  const slot = capabilityOf(body.capabilities, 'material');
+  const materialRules = body.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'material-rule') return [];
+    const when = capInput(cap, 'when');
+    const candidate = cap.meta?.candidate;
+    return when && candidate?.intent === 'liquid-glass' ? [{ when, candidate }] : [];
   });
   const hasElementStyle = [...viewNodes(body.view)].some(
     (viewNode) => viewNode.kind === 'element' && Boolean(viewNode.style)
@@ -339,9 +370,11 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
+    material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
       : undefined,
+    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
       : undefined,
@@ -360,10 +393,8 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     axis:
       axis && axis.callback
         ? {
-            mode:
-              axis.mode === 'horizontal' || axis.mode === 'vertical' || axis.mode === 'both'
-                ? axis.mode
-                : 'both',
+            mode: axis.mode === 'vertical' || axis.mode === 'both' ? axis.mode : 'horizontal',
+            modeInput: capInput(axis, 'mode'),
             activation: axis.policies?.activation === 'directional' ? 'directional' : 'immediate',
             contactBasis:
               axis.policies?.contactBasis === 'cancel-on-extent-change'
@@ -382,14 +413,14 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
 
 export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
   const axis = caps.axis!;
-  const directionRtl = (): Expr => {
-    if (!axis.direction) return rBool(false);
-    const value = b.value(axis.direction, at);
-    const text =
+  const reads = (input: string | undefined, text: string): Expr => {
+    if (!input) return rBool(false);
+    const value = b.value(input, at);
+    const read =
       value.owned || b.types.data(value.t)?.kind === 'text-literal'
         ? rMethod(value.e, 'as_str')
         : value.e;
-    return rBin('==', text, rStr('rtl'));
+    return rBin('==', read, rStr(text));
   };
   return {
     kind: 'struct',
@@ -398,7 +429,11 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       { name: 'reverse', value: axis.reverse ? b.value(axis.reverse, at).e : rBool(false) },
       { name: 'disabled', value: axis.disabled ? b.value(axis.disabled, at).e : rBool(false) },
       { name: 'read_only', value: axis.readOnly ? b.value(axis.readOnly, at).e : rBool(false) },
-      { name: 'direction_rtl', value: directionRtl() },
+      { name: 'direction_rtl', value: reads(axis.direction, 'rtl') },
+      {
+        name: 'vertical',
+        value: axis.modeInput ? rCall('Some', [reads(axis.modeInput, 'vertical')]) : rPath('None'),
+      },
       {
         name: 'epoch',
         value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
@@ -1236,6 +1271,40 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
+/** Paints glass around the styled root. Other wrappers hide its style, so this one goes first. */
+function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
+  const struct = (name: string, fields: Record<string, Expr>): Expr => ({
+    kind: 'struct',
+    path: path(`p::glass::${name}`),
+    fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
+  });
+  return rCall('p::glass::glass', [
+    node,
+    struct('Slot', {
+      source: rPath('p::glass::Scope::InAppBackdrop'),
+      follows_glass: rBool(slot.content === 'follows-glass'),
+    }),
+    {
+      kind: 'array',
+      items: rules.map(({ when, candidate }) => ({
+        kind: 'tuple',
+        items: [
+          b.value(when, 'self').e,
+          struct('Candidate', {
+            variant: rPath(
+              `p::glass::Variant::${candidate.variant === 'clear' ? 'Clear' : 'Regular'}`
+            ),
+            tint: rBool(candidate.tint === 'style-fill'),
+            press: rBool(Boolean(candidate.deformation)),
+          }),
+        ],
+      })),
+    },
+    rMethod(rField(rPath('self'), 'glass'), 'clone'),
+    rPath('p::lens::lens'),
+  ]);
+}
+
 /** Wrap the element with busy and disabled state. One that takes presses forgets its own. */
 export function wrapGpuiElement(
   b: RustBody,
@@ -1245,7 +1314,7 @@ export function wrapGpuiElement(
   caps: GpuiCapabilities,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
-  let announced: Expr = node;
+  let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleLive)

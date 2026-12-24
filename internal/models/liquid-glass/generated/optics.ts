@@ -35,16 +35,16 @@ export const LIQUID_GLASS_OPTICS = {
   clearGain: 1.0405,
   /** pt, a shorter side below this makes small glass; 57 to 119 is not measured */
   turnSide: 80,
-  /** luma of the average below which light glass turns dark */
-  turnLight: 0.22,
+  /** luma of the average below which light glass turns dark; measured between 0.188 and 0.212 */
+  turnLight: 0.2,
   /** luma of the average from which dark glass turns light */
   turnDark: 0.91,
   /** of the shorter side: how far around the shape the average reaches */
   smallMargin: 0.3,
   /** gain of the local luma around the average */
   smallLumaLight: 0.28,
-  /** gain of the local luma around the average */
-  smallLumaDark: 0.16,
+  /** gain of the local luma around the average, if that is black; falls evenly to 0 at white */
+  smallLumaDarkBlack: 0.6,
   /** chroma gain at average 0 */
   smallChromaLight: 0.29,
   /** chroma gain per average luma */
@@ -99,48 +99,70 @@ export const LIQUID_GLASS_OPTICS = {
   largeWideChromaDark: 0.17,
   /** pt */
   rimWidth: 1,
+  /** degrees of the light axis, clockwise from the horizontal: top left and bottom right */
+  rimAngle: 45,
+  /** strength where the edge faces away from the light axis */
+  rimAcross: 0.09,
+  /** added strength where it faces the axis */
+  rimAlong: 0.905,
   /** loss of strength per pt of depth */
-  rimSlope: 0.72,
-  /** strength up to rim-side-small */
-  rimSmall: 0.97,
-  /** strength from rim-side-large */
-  rimLarge: 1.28,
-  /** pt, shorter side */
-  rimSideSmall: 160,
-  /** pt, shorter side */
-  rimSideLarge: 210,
-  /** share where the edge faces away from the light axis */
-  rimAcross: 0.157,
-  /** added share where it faces the axis, which runs from top left to bottom right */
-  rimAlong: 0.74,
-  /** weight of the brightest channel in what light glass has already reached */
-  rimLightPeak: 0.24,
-  /** weight of the luma in it; the channel itself takes the rest of 1 */
-  rimLightLuma: 1.15,
-  /** level added at full strength on dark glass */
-  rimDarkLift: 0.1843,
-  /** share of each channel added at full strength on dark glass */
-  rimDarkGain: 1.32,
-  /** share of the brightest channel added at full strength on dark glass */
-  rimDarkPeak: -0.1,
-  /** share of the luma added at full strength on dark glass */
-  rimDarkLuma: -0.86,
-  /** pt, sigma; regular glass only */
-  shadowBlur: 18,
+  rimSlope: 0.74,
+  /** level of the light on clear glass and on light tinted fills */
+  rimClearLift: 0.8824,
+  /** gain of the backdrop that clear glass reads there, or of the fill */
+  rimClearGain: 1.53,
+  /** gain of its luma */
+  rimClearLuma: -1.38,
+  /** level of the light on light glass */
+  rimLightLift: 1,
+  /** gain of the chroma of the glass */
+  rimLightChroma: 0.92,
+  /** gain of the chroma outside */
+  rimLightOutside: 0.33,
+  /** level of the light on dark glass */
+  rimDarkLift: 0.1608,
+  /** gain of the chroma of the glass */
+  rimDarkChroma: 1.86,
+  /** gain of the luma of the glass */
+  rimDarkLuma: 1.354,
+  /** gain of the chroma outside */
+  rimDarkOutside: 0.527,
+  /** level of the light on dark tinted fills */
+  rimTintDarkLift: 0.1498,
+  /** gain of the fill */
+  rimTintDarkGain: 3,
+  /** gain of its luma */
+  rimTintDarkLuma: -1.65,
+  /** of the shorter side: how far outside small regular glass reflects the backdrop */
+  rimOutsideSmall: 0.14,
+  /** pt, the same for large regular glass */
+  rimOutsideLarge: 18,
+  /** pt, added to the shape and its radius on every side; regular glass only */
+  shadowGrow: 10,
+  /** pt, sigma */
+  shadowBlur: 12,
   /** pt */
   shadowDown: 8,
-  /** as the two below, for small glass in both schemes */
-  shadowCoverSmall: 0.164,
-  /** as the two below, for small glass in both schemes */
-  shadowWideSmall: 0.067,
+  /** black over the backdrop under full shadow, small light glass */
+  shadowSmallLight: 0.125,
+  /** luma of the average from which it gets weaker */
+  shadowSmallLightFrom: 0.4078,
+  /** the same at shadow-small-light-to */
+  shadowSmallLightHigh: 0.083,
+  /** luma of the average above which it drops at once */
+  shadowSmallLightTo: 0.951,
+  /** the same above shadow-small-light-to */
+  shadowSmallLightWhite: 0.0424,
+  /** the same for small dark glass */
+  shadowSmallDark: 0.0236,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverLight: 0.246,
+  shadowCoverLight: 0.124,
   /** share of the wide average added under full shadow */
-  shadowWideLight: 0.143,
+  shadowWideLight: 0.067,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverDark: 0.204,
+  shadowCoverDark: 0.163,
   /** share of the wide average added under full shadow */
-  shadowWideDark: 0.068,
+  shadowWideDark: 0.083,
   /** luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation */
   smallToneLight: [
     0.651, 0.651, 0.6588, 0.6667, 0.6784, 0.7137, 0.7373, 0.7647, 0.8, 0.8431, 0.8745, 0.898,
@@ -158,9 +180,9 @@ export const LIQUID_GLASS_RANGES = {
   clear: { channel: [0.074, 1], luma: [0.074, 1] },
   regularLargeLight: { channel: [0.332, 1], luma: [0.683, 0.982] },
   regularSmallLight: { channel: [0.308, 1], luma: [0.608, 1] },
-  regularSmallLightTurned: { channel: [0, 0.745], luma: [0.074, 0.294] },
+  regularSmallLightTurned: { channel: [0, 0.777], luma: [0.041, 0.675] },
   regularLargeDark: { channel: [0, 0.696], luma: [0.088, 0.371] },
-  regularSmallDark: { channel: [0, 0.794], luma: [0.074, 0.448] },
+  regularSmallDark: { channel: [0, 0.785], luma: [0.041, 0.675] },
   regularSmallDarkTurned: { channel: [0.308, 1], luma: [0.698, 0.999] },
 } as const;
 

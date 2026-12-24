@@ -34,6 +34,8 @@ pub struct AxisOptions {
     pub disabled: bool,
     pub read_only: bool,
     pub direction_rtl: bool,
+    /// The axis, where it follows an input. `None` keeps the declared mode.
+    pub vertical: Option<bool>,
     pub epoch: Option<f64>,
 }
 
@@ -53,6 +55,7 @@ pub struct AxisSample {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct AxisPolicy {
+    mode: AxisMode,
     flip_x: bool,
     flip_y: bool,
     epoch: Option<f64>,
@@ -62,6 +65,7 @@ impl AxisPolicy {
     fn from_options(mode: AxisMode, options: AxisOptions) -> Self {
         let flip_x = options.reverse != (mode != AxisMode::Vertical && options.direction_rtl);
         Self {
+            mode,
             flip_x,
             flip_y: options.reverse,
             epoch: options.epoch,
@@ -69,7 +73,7 @@ impl AxisPolicy {
     }
 
     fn matches(self, other: Self) -> bool {
-        if self.flip_x != other.flip_x || self.flip_y != other.flip_y {
+        if self.mode != other.mode || self.flip_x != other.flip_x || self.flip_y != other.flip_y {
             return false;
         }
         match (self.epoch, other.epoch) {
@@ -405,6 +409,13 @@ impl ViewAxis {
         let mut state = self.0.borrow_mut();
         if state.disposed {
             return;
+        }
+        if let Some(vertical) = options.vertical {
+            state.mode = if vertical {
+                AxisMode::Vertical
+            } else {
+                AxisMode::Horizontal
+            };
         }
         state.options = options;
     }

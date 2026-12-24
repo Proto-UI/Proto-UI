@@ -1,14 +1,45 @@
 import { runAllSteps } from '../host/synchronous-steps';
-import { isOwnedCarrierMutation } from './paint-mutations';
 type HostWatcher = {
   notify: () => void;
   ownStyle: () => string | null;
   ownTokens?: () => string | null;
 };
+const ANIMATION = ['transitionrun', 'animationstart', 'transitionend', 'animationend'];
+/** Properties that an animation can change without moving or resizing anything. */
+const STILL =
+  /^(offset|computedOffset|easing|composite|opacity|color|fill|stroke|filter|backdropFilter|visibility|cursor|(background|outline|textDecoration|boxShadow|textShadow|caret|accent).*|border.*Color)$/;
+/** What the animation can move: nothing, the boxes inside its target, or the layout around it. */
+const reaches = new WeakMap<Animation, 'nothing' | 'inside' | 'layout'>();
+function reach(animation: Animation) {
+  let known = reaches.get(animation);
+  if (!known) {
+    const names = ((animation.effect as KeyframeEffect | null)?.getKeyframes?.() ?? [])
+      .flatMap((frame) => Object.keys(frame))
+      .filter((name) => !STILL.test(name));
+    known = !names.length
+      ? 'nothing'
+      : names.every((name) => /^(transform|translate|scale|rotate)$/.test(name))
+        ? 'inside'
+        : 'layout';
+    reaches.set(animation, known);
+  }
+  return known;
+}
+function holds(outer: Element, inner: Element) {
+  for (let node: Element | null = inner; node; ) {
+    if (node === outer) return true;
+    const root = node.getRootNode();
+    node =
+      node.assignedSlot ??
+      node.parentElement ??
+      ('host' in root ? (root as ShadowRoot).host : null);
+  }
+  return false;
+}
 /** Event-driven, one scheduled frame per document and one shared observer per
  * participating document/shadow tree. A static material
- * does not retain a perpetual per-surface RAF. External CSS animation outside
- * this finite geometry contract is not silently treated as captured content. */
+ * does not retain a perpetual per-surface RAF: frames follow each other only
+ * while an animation moves a part. */
 const observers = new WeakMap<
   Document,
   {
@@ -43,8 +74,22 @@ export function observeMaterialGeometry(
             if (listeners.has(fn)) fn();
           })
         );
+        // Follows a running animation frame by frame, and stops with it.
+        if (moving()) schedule();
       });
     };
+    const moving = () =>
+      [doc, ...roots.keys()].some((root) =>
+        root.getAnimations?.().some((animation) => {
+          const target = (animation.effect as KeyframeEffect | null)?.target;
+          if (animation.playState !== 'running' || !target) return false;
+          const what = reach(animation);
+          return (
+            what === 'layout' ||
+            (what === 'inside' && [...hostWatchers.keys()].some((host) => holds(target, host)))
+          );
+        })
+      );
     const matchesOwnAttribute = (
       record: MutationRecord,
       attribute: 'data-pui-style' | 'style',
@@ -82,7 +127,6 @@ export function observeMaterialGeometry(
       if (
         records.some(
           (record) =>
-            !isOwnedCarrierMutation(record) &&
             !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
             !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
         )
@@ -121,8 +165,7 @@ export function observeMaterialGeometry(
     const resize = win.ResizeObserver ? new win.ResizeObserver(schedule) : null;
     win.addEventListener('resize', schedule);
     win.addEventListener('scroll', schedule, true);
-    doc.addEventListener('transitionend', schedule, true);
-    doc.addEventListener('animationend', schedule, true);
+    for (const event of ANIMATION) doc.addEventListener(event, schedule, true);
     shared = {
       listeners,
       hostWatchers,
@@ -135,13 +178,13 @@ export function observeMaterialGeometry(
         if (!record) {
           const observer = new win.MutationObserver(onMutation);
           observer.observe(root, mutationOptions);
-          for (const event of ['scroll', 'slotchange', 'transitionend', 'animationend'])
+          for (const event of ['scroll', 'slotchange', ...ANIMATION])
             root.addEventListener(event, schedule, true);
           record = {
             users: 0,
             stop() {
               observer.disconnect();
-              for (const event of ['scroll', 'slotchange', 'transitionend', 'animationend'])
+              for (const event of ['scroll', 'slotchange', ...ANIMATION])
                 root.removeEventListener(event, schedule, true);
             },
           };
@@ -164,8 +207,7 @@ export function observeMaterialGeometry(
         resize?.disconnect();
         win.removeEventListener('resize', schedule);
         win.removeEventListener('scroll', schedule, true);
-        doc.removeEventListener('transitionend', schedule, true);
-        doc.removeEventListener('animationend', schedule, true);
+        for (const event of ANIMATION) doc.removeEventListener(event, schedule, true);
       },
     };
     observers.set(doc, shared);

@@ -92,9 +92,13 @@ class Panel extends StatefulWidget {
 }
 
 class PanelState extends State<Panel> {
+  double? _presence() {
+    return 4.0;
+  }
+
   String _label() {
     final r = PanelData0(other: 2.0, value: 3.0);
-    final p = 4.0;
+    final p = _presence();
     final t = PanelData4_a(PanelData2(value: 5.0));
     if (p != null && t.kind == 'a') {
       return r.value == 3.0 &&

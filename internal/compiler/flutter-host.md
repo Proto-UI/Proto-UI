@@ -41,6 +41,13 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 [SDK test](../../packages/compiler/test/flutter-images.node-test.mjs)
 
+## Press facts
+
+- `press.commit` gives `ProtoKeyPress` the key that ran the intent. A tap, assistive technology and an intent that the app invokes itself give an empty `key`. The modifiers are those held at that moment.
+- A Checkbox root takes Space and leaves Enter alone. `Semantics` announces its checked, mixed, read-only and required state.
+
+[SDK test](../../packages/compiler/test/flutter-checkbox.node-test.mjs)
+
 ## Facts that only warn
 
 Flutter `Semantics` has no orientation property and no `labelledBy` relation. The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.

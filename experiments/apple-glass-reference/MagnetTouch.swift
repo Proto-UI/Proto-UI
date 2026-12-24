@@ -1,0 +1,109 @@
+import XCTest
+
+/// Holds a part and pulls the finger away from it, back again or not, while Motion.swift writes down
+/// where every layer is in every frame. Each kind of part is a test of its own, so that one failure
+/// does not lose the others.
+final class MagnetTouch: XCTestCase {
+  /// One finger along points with their times. XCTest offers only straight drags in public; its own
+  /// gestures are made of the same events. Fails loudly where a class or method is missing.
+  @MainActor private func finger(_ path: [(point: CGPoint, time: Double)]) throws {
+    typealias Create = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
+    typealias Named = @convention(c) (AnyObject, Selector, NSString) -> Unmanaged<AnyObject>
+    typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
+    typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
+    typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+    typealias Send = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer?) -> Bool
+    func new(_ name: String) throws -> NSObject {
+      let type = try XCTUnwrap(NSClassFromString(name) as? NSObject.Type, name)
+      return try XCTUnwrap((type as AnyObject).perform(Selector(("alloc")))?.takeUnretainedValue() as? NSObject, name)
+    }
+    func call<T>(_ object: NSObject, _ name: String, _: T.Type) throws -> (T, Selector) {
+      let selector = Selector((name))
+      XCTAssertTrue(object.responds(to: selector), name)
+      return (unsafeBitCast(try XCTUnwrap(object.method(for: selector), name), to: T.self), selector)
+    }
+    let emptyPath = try new("XCPointerEventPath")
+    let (create, createName) = try call(emptyPath, "initForTouchAtPoint:offset:", Create.self)
+    let touch = try XCTUnwrap(create(emptyPath, createName, path[0].point, 0).takeUnretainedValue() as? NSObject)
+    let (move, moveName) = try call(touch, "moveToPoint:atOffset:", Move.self)
+    for (from, to) in zip(path, path.dropFirst()) {
+      let steps = max(Int((to.time - from.time) * 60), 1)
+      for step in 1...steps where from.point != to.point {
+        let share = Double(step) / Double(steps)
+        let place = CGPoint(
+          x: from.point.x + (to.point.x - from.point.x) * share, y: from.point.y + (to.point.y - from.point.y) * share)
+        move(touch, moveName, place, from.time + (to.time - from.time) * share)
+      }
+    }
+    let (lift, liftName) = try call(touch, "liftUpAtOffset:", Lift.self)
+    lift(touch, liftName, path.last!.time)
+    let emptyRecord = try new("XCSynthesizedEventRecord")
+    let (named, namedName) = try call(emptyRecord, "initWithName:", Named.self)
+    let record = try XCTUnwrap(named(emptyRecord, namedName, "finger").takeUnretainedValue() as? NSObject)
+    let (add, addName) = try call(record, "addPointerEventPath:", Add.self)
+    add(record, addName, touch)
+    let (send, sendName) = try call(record, "synthesizeWithError:", Send.self)
+    XCTAssertTrue(send(record, sendName, nil), "the touch was not sent")
+  }
+
+  @MainActor private func launch(_ page: String, _ scheme: String = "light") -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-page", page, "-parts", "LAYERS", "-scheme", scheme, "-hold", "3"]
+    app.launch()
+    Thread.sleep(forTimeInterval: 2)
+    return app
+  }
+
+  /// Pulls to the right, up and along the diagonal; once back again before the finger lifts, once not.
+  @MainActor private func pull(_ element: XCUIElement, _ name: String, at x: CGFloat = 0.5, before: () -> Void = {}) throws {
+    for (dx, dy) in [(100.0, 0.0), (0, -100), (70, -70)] {
+      for back in [true, false] {
+        before()
+        XCTAssertTrue(element.waitForExistence(timeout: 5), name)
+        let box = element.frame
+        let from = CGPoint(x: box.minX + box.width * x, y: box.midY), to = CGPoint(x: from.x + dx, y: from.y + dy)
+        print("MEASURED magnet \(name) \(box) pull \(dx) \(dy) back \(back)")
+        var path = [(point: from, time: 0.0), (from, 0.7), (to, 2.2), (to, 2.7)]
+        if back { path += [(from, 4.2), (from, 4.5)] }
+        try finger(path)
+        Thread.sleep(forTimeInterval: 1.5)
+      }
+    }
+  }
+
+  @MainActor func testButtons() throws {
+    let app = launch("magnet")
+    for name in ["Blue", "Glass", "Wide", "Icon"] { try pull(app.buttons[name], name) }
+  }
+
+  @MainActor func testControls() throws {
+    let app = launch("magnet")
+    try pull(app.sliders.firstMatch, "slider", at: app.sliders.firstMatch.normalizedSliderPosition)
+    try pull(app.switches.firstMatch, "switch", at: 0.7)
+    try pull(app.segmentedControls.firstMatch, "segments", at: 0.17)
+  }
+
+  @MainActor func testMenu() throws {
+    let app = launch("menu")
+    try pull(app.buttons["Two"], "menu row") {
+      guard !app.buttons["Two"].exists else { return }
+      app.buttons["Menu"].tap()
+      Thread.sleep(forTimeInterval: 1)
+    }
+  }
+
+  @MainActor func testAlert() throws {
+    let app = launch("magnet-alert")
+    try pull(app.buttons["Continue"], "alert button") {
+      guard !app.buttons["Continue"].exists else { return }
+      app.buttons["Open"].tap()
+      Thread.sleep(forTimeInterval: 1)
+    }
+  }
+
+  @MainActor func testBars() throws {
+    let app = launch("bars")
+    try pull(app.buttons["Middle"], "toolbar group")
+    try pull(app.tabBars.firstMatch, "tab bar", at: 0.3)
+  }
+}

@@ -2070,7 +2070,8 @@ async function accordionJourney(
     });
     expect(geometry.semanticRoot).toBe(true);
     const { target, part, item, source, border, edges } = geometry;
-    const budget = Math.ceil(Math.max(target.width, target.height) * 0.08 + 1);
+    // The renderer paints only inside the border box and reserves nothing around it.
+    const budget = 0;
     const roi = {
       left: target.left - budget,
       right: target.right + budget,
@@ -2160,8 +2161,6 @@ async function accordionJourney(
     });
     const paint = await trigger.evaluate(observeOwnedMaterialPaint);
     expect(paint.committed).toBe(true);
-    expect(paint.carrier).toBe('contact-v1');
-    expect(paint.geometryMatches).toBe(true);
     expect(paint.image).toMatch(/data:image\/png/);
     const original = await item.getAttribute('style');
     try {

@@ -394,7 +394,7 @@ class DuostrapTabsList extends HTMLElement {
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "default") {
                     if (orientation === "horizontal")
-                        $t.push(..."flex min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]".split(" "));
+                        $t.push(..."flex w-full min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]".split(" "));
                     else if (orientation === "vertical")
                         $t.push(..."flex min-w-0 shrink-0 flex-col items-stretch border-r border-[#ddd]".split(" "));
                     if (preference_colorScheme === "dark")

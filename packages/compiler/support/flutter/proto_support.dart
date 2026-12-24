@@ -12,6 +12,7 @@ import 'package:flutter/services.dart'
         KeyDownEvent,
         KeyEvent,
         KeyRepeatEvent,
+        KeyUpEvent,
         LogicalKeyboardKey,
         kWebLocationMap,
         kWebToLogicalKey,
@@ -865,7 +866,7 @@ abstract final class ProtoKeys {
         _presses(event.logicalKey)) {
       final Object? action = Actions.maybeFind<ActivateIntent>(context);
       if (action is _PressAction<ActivateIntent>)
-        _guard(() => action.onPress?.call());
+        _guard(() => action.onPress?.call(event));
     }
     return KeyEventResult.handled;
   }
@@ -891,14 +892,15 @@ abstract final class ProtoKeys {
 }
 
 final class _PressAction<T extends Intent> extends Action<T> {
-  _PressAction(this.onPress);
-  final VoidCallback? onPress;
+  _PressAction(this.onPress, [this.event]);
+  final void Function(KeyEvent? key)? onPress;
+  final KeyEvent? Function()? event;
 
   @override
   bool isEnabled(T intent) => onPress != null;
 
   @override
-  void invoke(T intent) => onPress?.call();
+  void invoke(T intent) => onPress?.call(event?.call());
 }
 
 /// Presses a focused surface with the keys the app maps to activation.
@@ -908,12 +910,58 @@ final class ProtoPress extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Actions(
-    actions: {
-      ActivateIntent: _PressAction<ActivateIntent>(onPress),
-      ButtonActivateIntent: _PressAction<ButtonActivateIntent>(onPress),
-    },
-    child: child,
+  Widget build(BuildContext context) {
+    final press = onPress;
+    return _pressActions(press == null ? null : (_) => press(), null, child);
+  }
+}
+
+Widget _pressActions(
+  void Function(KeyEvent? key)? onPress,
+  KeyEvent? Function()? event,
+  Widget child,
+) => Actions(
+  actions: {
+    ActivateIntent: _PressAction<ActivateIntent>(onPress, event),
+    ButtonActivateIntent: _PressAction<ButtonActivateIntent>(onPress, event),
+  },
+  child: child,
+);
+
+/// A [ProtoPress] that says which key pressed, or null when it was no key.
+final class ProtoKeyPress extends StatefulWidget {
+  const ProtoKeyPress({super.key, required this.onPress, required this.child});
+  final void Function(KeyEvent? key)? onPress;
+  final Widget child;
+
+  @override
+  State<ProtoKeyPress> createState() => _ProtoKeyPressState();
+}
+
+class _ProtoKeyPressState extends State<ProtoKeyPress> {
+  KeyEvent? _event;
+
+  /// The key passes here before a shortcut above turns it into an intent, and the
+  /// intent runs before the dispatch of the key ends.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyUpEvent) {
+      _event = event;
+      scheduleMicrotask(() => _event = null);
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => _pressActions(
+    widget.onPress,
+    () => _event,
+    Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: _onKey,
+      child: widget.child,
+    ),
   );
 }
 
