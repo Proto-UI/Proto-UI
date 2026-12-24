@@ -554,6 +554,120 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
   }
 });
 
+test('An optional prop reads host undefined as omitted and still rejects null and invalid values', async () => {
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'optional-subject',
+      setup(def) {
+        const props = def.props.define({
+          open: { type: 'boolean', optional: true },
+          pinned: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+        });
+        const summary = def.derive<string>('summary', (read) => {
+          const open = read.get(props.open);
+          if (open.kind === 'omitted') return 'omitted';
+          return open.value ? 'true' : 'false';
+        });
+        return (r) => r.el('span', {}, [r.get(summary)]);
+      },
+    });
+  `;
+  const ir = produce(source, 'OptionalSubject');
+  const module = { exports: {} };
+  const { transformSync } = await import('esbuild');
+  new Function(
+    'require',
+    'module',
+    'exports',
+    transformSync(source, { loader: 'ts', format: 'cjs' }).code
+  )(() => coreAuthoring, module, module.exports);
+  const React = require('react');
+  const { createReactAdapter, AdaptToWebComponent, setElementProps } = await loadAdapters();
+  const { createRoot } = require('react-dom/client');
+
+  const mountAdapter = async (target, initial) => {
+    const host = window.document.body.appendChild(window.document.createElement('main'));
+    if (target === 'react') {
+      const Component = createReactAdapter(React)(module.exports.default);
+      const root = createRoot(host);
+      const replaceProps = (props) =>
+        React.act(async () => {
+          root.render(React.createElement(Component, props));
+          await flush();
+        });
+      await replaceProps(initial);
+      return { text: () => host.textContent, replaceProps, dispose: () => host.remove() };
+    }
+    const element = new (AdaptToWebComponent(module.exports.default))();
+    setElementProps(element, initial);
+    host.append(element);
+    await flush();
+    return {
+      text: () => element.textContent,
+      replaceProps: async (props) => {
+        setElementProps(element, props);
+        element.update();
+        await flush();
+      },
+      dispose: () => host.remove(),
+    };
+  };
+  const emitters = {
+    react: emitReact,
+    vue3: emitVue3,
+    vue2: emitVue2,
+    'web-components': emitWebComponents,
+  };
+  const hosts = [
+    ...['react', 'web-components'].map((target) => [
+      `${target} Adapter`,
+      (props) => mountAdapter(target, props),
+    ]),
+    ...Object.entries(emitters).map(([target, emit]) => {
+      const code = emit(ir);
+      return [target, (props) => mountCompiled(target, code, 'OptionalSubject', props)];
+    }),
+  ];
+  for (const [label, mount] of hosts) {
+    const mounted = await mount({ open: undefined, pinned: undefined });
+    try {
+      assert.equal(mounted.text(), 'omitted', `${label}: undefined at mount`);
+      for (const [props, expected] of [
+        [{ open: true, pinned: undefined }, 'true'],
+        [{ open: undefined, pinned: undefined }, 'omitted'],
+        [{ open: false, pinned: undefined }, 'false'],
+        [{ pinned: undefined }, 'omitted'],
+      ]) {
+        if (mounted.replaceProps) await mounted.replaceProps(props);
+        else
+          for (const [name, value] of Object.entries({ open: undefined, ...props }))
+            await mounted.setProp(name, value);
+        assert.equal(mounted.text(), expected, `${label}: ${JSON.stringify(props)}`);
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { OptionalSubject } = loadGenerated(emitReact(ir));
+  const Adapted = createReactAdapter(React)(module.exports.default);
+  for (const open of [null, 'yes']) {
+    assert.throws(
+      () => renderToStaticMarkup(React.createElement(OptionalSubject, { open })),
+      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+    );
+    const root = createRoot(window.document.createElement('main'));
+    await assert.rejects(
+      async () => {
+        await React.act(async () => root.render(React.createElement(Adapted, { open })));
+      },
+      (error) => error instanceof coreAuthoring.InputRejection && error.field === 'open'
+    );
+  }
+});
+
 test('bindAuthoring delegates mount-time InputRejection to onInputRejection without crashing React root', async () => {
   const { createReactAdapter } = await loadAdapters();
   const React = require('react');

@@ -36,7 +36,7 @@ export interface HTMLButtonElementHandle extends HTMLButtonElementProjection {
 }
 const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "HTMLButtonElement.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLButtonElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),

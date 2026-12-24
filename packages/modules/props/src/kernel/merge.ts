@@ -25,6 +25,7 @@ type RawPropRangeInput = { min?: unknown; max?: unknown };
 type RawPropSpecInput = {
   type?: unknown;
   empty?: unknown;
+  omitUndefined?: unknown;
   options?: unknown;
   range?: RawPropRangeInput;
   validator?: PropSpec['validator'];
@@ -144,6 +145,11 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       }
     }
 
+    if (next.omitUndefined !== undefined && typeof next.omitUndefined !== 'boolean') {
+      err(`omitUndefined must be a boolean`);
+      continue;
+    }
+
     if (next.range) {
       const r = next.range;
       if (!isNumberOrUndef(r.min)) {
@@ -255,6 +261,7 @@ export function mergeSpecs<A extends PropsBaseType, B extends PropsBaseType>(
       range: (next.range as { min?: number; max?: number } | undefined) ?? prev.range,
       validator: prev.validator ?? next.validator,
     };
+    if (prev.omitUndefined || next.omitUndefined) merged.omitUndefined = true;
 
     // override default deterministically (avoid being overridden by spread)
     if (hasPrevDefault || hasNextDefault) {

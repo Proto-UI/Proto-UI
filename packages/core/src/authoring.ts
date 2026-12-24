@@ -2767,6 +2767,9 @@ function createAuthoringOwner(
           inputs.set(name, { spec: normalizedSpec, key });
           const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
           const empty = normalizedSpec.empty === undefined ? {} : { empty: normalizedSpec.empty };
+          // A host cannot supply undefined as a value of an optional field: it means omitted.
+          const omission =
+            'optional' in normalizedSpec && normalizedSpec.optional ? { omitUndefined: true } : {};
           if (normalizedSpec.type === 'enum') {
             def.props.define({
               [name]: { type: 'enum', options: normalizedSpec.options, ...defaults, ...empty },
@@ -2776,7 +2779,7 @@ function createAuthoringOwner(
               normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
                 ? 'any'
                 : normalizedSpec.type;
-            def.props.define({ [name]: { type, ...defaults, ...empty } });
+            def.props.define({ [name]: { type, ...defaults, ...empty, ...omission } });
           }
         }
         return Object.freeze(fields) as Props<S>;
