@@ -1,0 +1,85 @@
+#!/bin/bash
+# The set "matrix", sourced by capture.sh: the frames that matrix.py lists for one part.
+blind="$(dirname "$out")/blind"
+mkdir -p "$blind"
+list=$(mktemp)
+python3 "$here/matrix.py" "$part" > "$list"
+for name in Reference Controls Stills; do
+  build "$name" "ui.proto.apple-glass-$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+done
+
+# apply SETTING puts the device into one setting and takes the others back.
+apply() {
+  local contrast=disabled size=large transparency=false motion=false
+  case $1 in
+    contrast) contrast=enabled ;;
+    text) size=accessibility-large ;;
+    transparency) transparency=true ;;
+    motion) motion=true ;;
+  esac
+  xcrun simctl ui "$device" increase_contrast $contrast
+  xcrun simctl ui "$device" content_size $size
+  xcrun simctl spawn "$device" defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool $transparency
+  xcrun simctl spawn "$device" defaults write com.apple.Accessibility ReduceMotionEnabled -bool $motion
+}
+
+# The page says which settings reached it.
+arrived() {
+  local word=$setting
+  if [ "$word" = text ]; then word=AccessibilityL; fi
+  [ "$word" = none ] || grep -q "$word" "$ready"
+}
+
+alive() { xcrun simctl spawn "$device" launchctl list | grep "UIKitApplication:$id\[" > /dev/null; }
+
+# Two equal pictures in a row: the glass has settled.
+settled() {
+  local file=$1 try
+  shift
+  launch "$@" && arrived || return 1
+  sleep 2
+  xcrun simctl io "$device" screenshot --type=png "$file" 2> /dev/null
+  for try in 1 2 3 4 5; do
+    xcrun simctl io "$device" screenshot --type=png "$file.next.png" 2> /dev/null
+    if cmp -s "$file" "$file.next.png"; then break; fi
+    mv "$file.next.png" "$file"
+    if [ "$try" = 5 ]; then echo "$(basename "$file"): still changing" >> "$out/environment.txt"; fi
+  done
+  rm -f "$file.next.png"
+  alive || { rm -f "$file"; return 1; }
+}
+
+# The film starts before the page, so that it shows how things appear.
+filmed() {
+  local file=$1 seconds=$2 recorder
+  shift 2
+  xcrun simctl io "$device" recordVideo --codec=h264 --force "$file" 2> /dev/null &
+  recorder=$!
+  sleep 1
+  local result=0
+  launch "$@" || result=1
+  sleep "$seconds"
+  alive || result=1
+  kill -INT $recorder
+  wait $recorder || true
+  test -s "$file" && return $result
+}
+
+current=
+while IFS=$'\t' read -r -a field <&3; do
+  folder=$out
+  if [ "${field[0]}" = blind ]; then folder=$blind; fi
+  film=${field[1]} name=${field[2]} app=${field[3]} setting=${field[5]}
+  if [ "$setting" != "$current" ]; then apply "$setting"; current=$setting; fi
+  use "ui.proto.apple-glass-$(echo "$app" | tr '[:upper:]' '[:lower:]')"
+  rm -f "$data/tmp/tree.jsonl" "$data/tmp/measures.jsonl"
+  if [ "$film" = 0 ]; then
+    settled "$folder/$name.png" "${field[@]:6}" || echo "$name: FAILED" >> "$out/environment.txt"
+  else
+    filmed "$folder/$name.mp4" "$film" "${field[@]:6}" || echo "$name: FAILED" >> "$out/environment.txt"
+  fi
+  for file in tree measures; do
+    if [ -e "$data/tmp/$file.jsonl" ]; then cp "$data/tmp/$file.jsonl" "$folder/$name-$file.jsonl"; fi
+  done
+done 3< "$list"
+cp "$list" "$out/matrix-$part.tsv"

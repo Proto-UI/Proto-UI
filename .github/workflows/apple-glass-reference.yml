@@ -19,14 +19,20 @@ on:
             parts,
             trial,
             behaviour,
+            matrix,
           ]
         default: rest
+      parts:
+        description: Parts of the matrix, as a JSON list; part 0 is a short trial
+        type: string
+        default: '[0]'
 
 permissions:
   contents: read
 
 jobs:
   capture:
+    if: inputs.set != 'matrix'
     runs-on: macos-26
     timeout-minutes: 110
     steps:
@@ -42,3 +48,43 @@ jobs:
         with:
           name: apple-glass-reference-${{ inputs.set }}
           path: ${{ runner.temp }}/frames
+
+  matrix:
+    if: inputs.set == 'matrix'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Draw the backgrounds
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy pillow
+          "$RUNNER_TEMP/python/bin/python" experiments/apple-glass-reference/scenes.py "$RUNNER_TEMP/scenes"
+      - name: Capture one part of the matrix
+        env:
+          PART: ${{ matrix.part }}
+        run: scenes="$RUNNER_TEMP/scenes" experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames" matrix "$PART"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-glass-matrix-${{ matrix.part }}
+          path: ${{ runner.temp }}/frames
+      # The blind frames stay apart: nobody opens them before the fit of a term is finished.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-glass-matrix-blind-${{ matrix.part }}
+          path: ${{ runner.temp }}/blind
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.part <= 1
+        with:
+          name: apple-glass-matrix-scenes-${{ matrix.part }}
+          path: ${{ runner.temp }}/scenes

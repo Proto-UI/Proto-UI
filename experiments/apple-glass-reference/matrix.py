@@ -1,0 +1,156 @@
+"""Lists the frames of the set "matrix". README and matrix.md say why they are there.
+
+python3 matrix.py           counts per group and part
+python3 matrix.py PART      one line per frame, separated by tabs: place, kind, name, app, screen, setting, arguments
+Only the standard library, because the runner calls it before it installs anything.
+"""
+import random
+import sys
+
+SEED, PARTS = 20261224, 5
+PHOTOS = ["landscape", "skin", "night", "foliage", "street", "flowers"]
+PAGES = {"light": ["chat-light", "list-light", "map", "app"], "dark": ["chat-dark", "list-dark", "map", "app"]}
+SCROLLED = {"chat-light", "chat-dark", "list-light", "list-dark"}
+draw = random.Random(SEED)
+# Drawn before the first capture. These frames are scored once per finished term and never fitted or looked at.
+BLIND_PHOTOS = set(draw.sample(PHOTOS, 2))
+SHAPES = "91,50,25 56,56,28 350,62,31 250,293,32"
+frames = []
+
+
+def frame(group, name, *arguments, app="Reference", screen="3x", setting="none", film=0, blind=False):
+    words = " ".join(arguments)
+    blind = blind or any(f":{photo}" in words or f"-backdrop {photo}" in words for photo in BLIND_PHOTOS)
+    frames.append(dict(group=group, name=f"{group}-{name}", arguments=arguments, app=app, screen=screen,
+                       setting=setting, film=film, blind=blind))
+
+
+def shapes(group, name, scene, sizes, scheme, *more, **options):
+    """Bare glass: one shape per band of the scene."""
+    items = " ".join(f"{scene},{size}" for size in sizes.split())
+    frame(group, f"{name}-{scheme}", "-items", items, "-scheme", scheme, "-late", "1", *more, **options)
+
+
+def each(group, name, scenes, size, scheme, *more):
+    """One size over several scenes."""
+    items = " ".join(f"{scene},{size}" for scene in scenes)
+    frame(group, f"{name}-{scheme}", "-items", items, "-scheme", scheme, "-late", "1", *more)
+
+
+SCHEMES = ("light", "dark")
+for scheme in SCHEMES:
+    # 1. Backgrounds of real use, one set of shapes.
+    for photo in PHOTOS:
+        shapes("photo", photo, f"image:{photo}", SHAPES, scheme)
+        shapes("photo-clear", photo, f"image:{photo}", SHAPES, scheme, "-variant", "clear")
+    for page in PAGES[scheme]:
+        for scroll in (0, 17, 133, 410) if page in SCROLLED else (0,):
+            shapes("page", f"{page}-{scroll}", f"image:{page}", SHAPES, scheme, "-scroll", str(scroll))
+    for angle in (0, 45, 90, 135):
+        shapes("gradient", str(angle), f"image:gradient-{angle}", SHAPES, scheme)
+
+    # 2. Gaps of the synthetic scenes. The words show when a label turns.
+    greys = range(40, 65, 2) if scheme == "light" else range(170, 256, 5)
+    greys = [f"{grey:02x}" * 3 for grey in greys]
+    for at in range(0, len(greys), 7):
+        each("grey", str(at // 7), greys[at:at + 7], "91,50,25,text=en/17/500", scheme)
+    hues = ("ff0000", "ff8000", "ffff00", "00ff00", "00ffff", "0000ff", "ff00ff")
+    for level in (64, 128, 192, 255):
+        colours = ["".join(f"{int(hue[i:i + 2], 16) * level // 255:02x}" for i in (0, 2, 4)) for hue in hues]
+        each("hue", str(level), colours, "91,50,25,text=en/17/500", scheme)
+        each("hue-large", str(level), colours[::2], "240,120,24", scheme)
+    for way in "xy":
+        each("bars", way, [f"bars-{way}:{line}" for line in (1, 2, 3, 4, 6, 8)], "91,50,25", scheme)
+        each("bars-large", way, [f"bars-{way}:{line}" for line in (1, 2, 4, 8)], "240,120,24", scheme)
+    each("near", "small", [f"near:{at}" for at in (-4, 0, 2, 5, 8, 12, 20)], "91,50,25", scheme)
+    each("near", "large", [f"near:{at}" for at in (0, 5, 12, 24)], "240,120,24", scheme)
+
+    # 3. Shapes. The ladder closes the gap between 56 and 120 points.
+    turned = "000000" if scheme == "light" else "ffffff"
+    for scene in (turned, "waves"):
+        for number, heights in enumerate(((56, 60, 64, 68, 72), (76, 80, 84, 88, 92), (96, 104, 112, 120))):
+            shapes("ladder", f"{scene}-{number}", scene, " ".join(f"240,{h},24" for h in heights), scheme)
+        shapes("circles", scene, scene, "64,64,32 76,76,38 88,88,44 100,100,50 112,112,56", scheme)
+        shapes("narrow", scene, scene, "56,200,28 80,200,28 100,200,24", scheme)
+    street = "image:street"
+    shapes("edge", "screen", street, "91,50,25,x=2,y=2 56,56,28,x=334,y=100 200,120,30,x=-40,y=200 250,120,30,x=70,y=722", scheme)
+    shapes("pair", "apart", street, "91,50,25,x=100,y=100 91,50,25,x=195,y=100 200,120,30,x=95,y=260 91,50,25,x=95,y=384", scheme)
+    shapes("pair", "container", street, "56,56,28,gap=4 56,56,28,gap=12 91,50,25,gap=20 91,50,25,gap=60", scheme, "-spacing", "40")
+    shapes("over", "glass", street, "320,300,34,x=35,y=100 91,50,25,x=60,y=130 56,56,28,x=260,y=300 250,80,24,x=70,y=560 91,50,25,x=100,y=575", scheme)
+
+    # 4. Kinds, and the controls of the system.
+    for tint in ("0088ff", "ff383c", "34c759", "ffcc00", "101010", "f4f4f4"):
+        for photo in ("street", "night"):
+            shapes("tint", f"{tint}-{photo}", f"image:{photo}", "91,50,25 56,56,28 350,62,31", scheme, "-tint", tint)
+    for backdrop in ("landscape", "street"):
+        for page in ("text", "label", "icon", "roles", "others", "popover", "alert", "sheet"):
+            frame("control", f"{page}-{backdrop}-{scheme}", "-page", page, "-scheme", scheme, "-backdrop", backdrop, app="Controls")
+        for page in ("toolbar", "search", "tabs", "menu"):
+            frame("control", f"{page}-{backdrop}-{scheme}", "-page", page, "-scheme", scheme, "-backdrop", backdrop, "-open", "1", app="Stills")
+
+    # 5. Settings of the device, and a screen with 2 pixels per point.
+    for setting in ("contrast", "transparency", "motion", "text"):
+        shapes("setting", f"{setting}-shapes", street, SHAPES, scheme, setting=setting)
+        frame("setting", f"{setting}-roles-{scheme}", "-page", "roles", "-scheme", scheme, "-backdrop", "street", app="Controls", setting=setting)
+        frame("setting", f"{setting}-menu-{scheme}", "-page", "menu", "-scheme", scheme, "-backdrop", "street", "-open", "1", app="Stills", setting=setting)
+    for scene in ("street", "app", PAGES[scheme][0]):
+        shapes("2x", scene, f"image:{scene}", SHAPES, scheme, screen="2x")
+    frame("2x", f"menu-{scheme}", "-page", "menu", "-scheme", scheme, "-backdrop", "street", "-open", "1", app="Stills", screen="2x")
+
+    # 6. Words on glass.
+    for screen, scenes in (("3x", (street, "555555", "e8e8e8")), ("2x", (street,))):
+        for scene in scenes:
+            for words in ("zh", "en"):
+                for weight in (400, 500, 600):
+                    sizes = " ".join(f"300,56,28,text={words}/{size}/{weight}" for size in (13, 15, 17, 20, 28, 34))
+                    shapes("words", f"{screen}-{scene.split(':')[-1]}-{words}-{weight}", scene, sizes, scheme, screen=screen)
+
+    # 7. Films. Each page states its own time.
+    for scene in (PAGES[scheme][0], "street", "gradient-90"):
+        shapes("film-scroll", scene, f"image:{scene}", "91,50,25,text=en/17/500 56,56,28 350,62,31 250,200,32", scheme, "-film", "scroll:200", film=10)
+    shapes("film-jump", "flat", "808080", "91,50,25,text=en/17/500 56,56,28 240,72,24 240,120,24", scheme, "-film", "jump:20:e8" if scheme == "light" else "jump:80:ff", film=13)
+    frame("film-menu", f"street-{scheme}", "-page", "menu", "-scheme", scheme, "-backdrop", "street", "-open", "1", app="Stills", film=6)
+
+# 8. About 200 free combinations, three shapes per page. A third of the pages is blind.
+count = 67
+hidden = set(draw.sample(range(count), count // 3))
+for number in range(count):
+    scheme = draw.choice(SCHEMES)
+    scene = draw.choice(PHOTOS + PAGES[scheme] + ["waves", "gradient-45", "gradient-135"])
+    sizes = []
+    for _ in range(3):
+        width, height = draw.randint(28, 350), draw.randint(28, 210)
+        radius = draw.choice([min(width, height) / 2, draw.randint(8, 40)])
+        look = draw.choice(["", "", ",variant=clear", f",tint={draw.randrange(1 << 24):06x}"])
+        sizes.append(f"{width},{height},{min(radius, min(width, height) / 2):g}{look}")
+    shapes("mix", f"{number:02d}", scene if scene == "waves" else f"image:{scene}", " ".join(sizes), scheme,
+           "-scroll", str(draw.randint(0, 800) if scene in SCROLLED else 0), blind=number in hidden)
+
+# Parts of about the same time. The last one holds the other screen; part 0 is one frame of every group.
+cost = lambda f: f["film"] + 7
+turn = sorted((f for f in frames if f["screen"] == "3x"), key=lambda f: (f["setting"] != "none", f["setting"], f["app"]))
+share, spent = sum(map(cost, turn)) / (PARTS - 1), 0
+for item in turn:
+    item["part"] = 1 + min(int(spent / share), PARTS - 2)
+    spent += cost(item)
+for item in frames:
+    item.setdefault("part", PARTS)
+trial = {}
+for item in frames:
+    if not item["blind"] and item["screen"] == "3x":
+        trial.setdefault((item["group"], item["app"], item["setting"]), item)
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        part = int(sys.argv[1])
+        for item in trial.values() if part == 0 else (f for f in frames if f["part"] == part):
+            print("blind" if item["blind"] else "open", item["film"], item["name"], item["app"], item["screen"],
+                  item["setting"], *item["arguments"], sep="\t")
+    else:
+        print("blind photographs:", *sorted(BLIND_PHOTOS))
+        for key in ("group", "part"):
+            names = list(dict.fromkeys(f[key] for f in frames))
+            for name in sorted(names) if key == "part" else names:
+                own = [f for f in frames if f[key] == name]
+                print(key, name, "frames", len(own), "blind", sum(f["blind"] for f in own), "seconds", sum(map(cost, own)))
+        print("all", len(frames), "blind", sum(f["blind"] for f in frames), "trial", len(trial), "same name", len(frames) - len({f["name"] for f in frames}))

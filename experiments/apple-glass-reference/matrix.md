@@ -1,0 +1,44 @@
+# Scene matrix
+
+These frames judge whether our glass is a true copy of the system's. `matrix.py` lists every frame, `scenes.py` draws the backgrounds, `matrix.sh` captures them. All frames come from the iOS 26.2 simulator. A device may differ; that is still open.
+
+Each group changes one property around the same base: a button of 91 × 50, a circle of 56, a bar of 350 × 62 and a panel of 250 × 293, on regular glass at 3 pixels per point. Every group runs in light and dark.
+
+| Group | What changes | Question |
+| --- | --- | --- |
+| `photo`, `photo-clear` | six computed photographs: landscape, skin tones, night, foliage, street, flowers | Real content with fine detail; regular and clear glass |
+| `page` | chat, list, map, coloured app; chat and list at four scroll offsets | Content of real apps |
+| `gradient` | four directions | Which way the glass reads the page |
+| `grey` | 40 to 64 in light, 170 to 255 in dark, with a label | Where glass and label turn |
+| `hue`, `hue-large` | seven hues at four levels | Colour of small and large glass, and the turn |
+| `bars`, `bars-large` | lines of 1 to 8 points, upright and flat | How much fine detail gets through |
+| `near` | one edge, from 4 points outside the rim to 24 inside | The lens close to the rim |
+| `ladder` | heights from 56 to 120 | Where small glass becomes large glass |
+| `circles`, `narrow` | circles of 64 to 112; upright shapes | Which side counts |
+| `edge` | shapes at the border of the screen and partly outside | What the glass reads where the page ends |
+| `pair`, `over` | two shapes apart and in one container; glass on glass | Neighbours |
+| `tint` | six tints over two photographs | Tinted glass |
+| `control` | buttons, roles, disabled, switch, slider, segments, popover, alert, sheet, toolbar, search, tab bar, menu | The controls of the system themselves |
+| `setting` | more contrast, less transparency, less motion, larger text | What the device settings change |
+| `2x` | a screen with 2 pixels per point | Scale |
+| `words` | Chinese and Latin, 13 to 34 points, three weights, over four backgrounds | Colour and weight of letters |
+| `film-scroll`, `film-jump`, `film-menu` | content that scrolls under the glass; a sudden change of brightness; a menu that opens | How long the turn takes, and its curve |
+| `mix` | 201 free combinations of scene, size, corner, kind and tint, three per page | Cases that nobody thought of |
+
+## Blind frames
+
+`matrix.py` draws them with a fixed seed, before the first capture: two of the six photographs, wherever they appear, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+
+Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
+
+## Conditions
+
+- The glass appears half a second after the page. Glass that starts with the page can keep the brightness of the launch screen.
+- A picture counts when two shots in a row are equal and the app is still in front. `environment.txt` names the frames that kept changing.
+- The app states the settings that reached it. A frame without its setting fails.
+
+## Not in this matrix
+
+- Real photographs. The computed ones have the spectrum and colours of photographs, but no lens faults and no compression.
+- Held and focused controls. The set `refraction` has held ones over one background.
+- Rotation of the device, wide-gamut colour, video under the glass, and any physical device.
