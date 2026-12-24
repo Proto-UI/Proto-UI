@@ -222,8 +222,11 @@ function bindDocument(
     const { tokens } = frame.style;
     const candidate = frame.material.candidates.length === 1 ? frame.material.candidates[0]! : null;
     const tinted = candidate?.intent === 'liquid-glass' && candidate.tint === 'style-fill';
-    // The fill of tinted glass equals its opaque fallback, so refusing it would not help the label.
-    const resolved = resolveMaterialStyle(tokens, palette.colors, tinted ? 3 : 4.5);
+    // WCAG asks nothing of the label of an inactive control. The fill of tinted glass equals its
+    // opaque fallback, so refusing it would not help the label.
+    const inactive = host.matches(':disabled, [aria-disabled="true"]');
+    const contrast = inactive ? 1 : tinted ? 3 : 4.5;
+    const resolved = resolveMaterialStyle(tokens, palette.colors, contrast);
     const { fill, foreground } = resolved;
     if (
       resolved.provenance !== 'post-patch-complete' ||
