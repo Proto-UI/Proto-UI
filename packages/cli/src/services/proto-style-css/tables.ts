@@ -326,6 +326,7 @@ export function createStaticUtilities({
       ...composedShadow(),
     ],
     'shadow-[inset_0_1px_0_#fff]': ['--pui-shadow: inset 0 1px 0 #fff;', ...composedShadow()],
+    'opacity-[0.14]': ['opacity: 0.14;'],
     'opacity-20': ['opacity: 0.2;'],
     'opacity-40': ['opacity: 0.4;'],
     'ring-[3px]': ['--pui-ring-width: 3px;', ...ringShadow()],

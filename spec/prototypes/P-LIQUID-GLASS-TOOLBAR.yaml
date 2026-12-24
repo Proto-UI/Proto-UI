@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Toolbar projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Toolbar family over P-BASE-TOOLBAR.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root/Button/Separator preserve the toolbar domain and roving policy; Root is a plausible functional navigation/control surface and Separator keeps contentless cross-axis rendering without another control.
@@ -21,6 +20,10 @@ criteria:
   - id: P-LIQUID-GLASS-TOOLBAR-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
+  - id: P-LIQUID-GLASS-TOOLBAR-HELD
+    text:
+      en: While one of its enabled commands is held, the Root answers as one body. It grows by 15.7 CSS pixels, gives way to a drag and lights up under the pointer. A held regular command fades to 0.14 at once. Reduced motion stops growth and pull and keeps the light. More contrast and forced colors stop the light and the fade.
+      zh-CN: 按住任一可用命令时，Root 作为一个整体响应：增大 15.7 CSS 像素，随拖动让位，并在指针处发亮。被按住的 regular 命令立即淡到 0.14。减弱动态效果时不增大也不让位，光仍保留；提高对比度或强制颜色时没有光，也不淡化。
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -39,6 +42,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The group answers a held command with growth, pull and light, measured on Apple's bar group.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Toolbar projection cataloged as a draft family projection over the implemented source slice.
