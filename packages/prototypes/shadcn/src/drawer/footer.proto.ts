@@ -1,15 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDrawerFooter, type DrawerFooterExposes } from '@proto.ui/prototypes-base/drawer';
-import type { DrawerFooterProps } from './types';
-import { setupOverlayStyle } from '../dialog/style';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerFooter } from '@proto.ui/prototypes-base/drawer/footer/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export default definePrototype<DrawerFooterProps, DrawerFooterExposes>({
+const drawerFooter = definePrototype({
   name: 'shadcn-drawer-footer',
   setup(def) {
     asDrawerFooter();
-    setupOverlayStyle(def);
+    setupShadcnStyleSelection04(def, 'new-york-v4');
     // New York mt-auto; existing portable arbitrary spacing expresses the same auto margin.
-    def.feedback.style.use(tw('mt-[auto] flex flex-col gap-2 p-4'));
-    return (renderer) => renderer.r.slot();
+    def.rule({
+      when: () => true,
+      style: tw('mt-[auto] flex flex-col gap-2 p-4'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerFooter;

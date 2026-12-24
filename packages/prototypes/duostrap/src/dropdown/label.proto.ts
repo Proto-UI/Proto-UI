@@ -1,35 +1,33 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownLabel,
-  type DropdownLabelProps as BaseDropdownLabelProps,
-} from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
 
-export interface DuostrapDropdownLabelProps extends BaseDropdownLabelProps {
+export interface DuostrapDropdownLabelProps {
   inset?: boolean;
 }
 
-export default definePrototype<DuostrapDropdownLabelProps>({
+const dropdownLabel = definePrototype({
   name: 'duostrap-dropdown-label',
-  modules: asDropdownLabel.modules,
   setup(def) {
-    def.props.define({
-      inset: { type: 'boolean', empty: 'fallback' },
+    const props = def.props.define({
+      inset: { type: 'boolean', default: false, empty: 'fallback' },
     });
-    def.props.setDefaults({ inset: false });
-    const behavior = asDropdownLabel();
-    def.feedback.style.use(
-      tw(
+    asDropdownLabel();
+    def.rule({
+      when: () => true,
+      style: tw(
         'block pr-[20px] py-[3px] text-[11px] font-bold leading-[20px] text-paint-[#999_0_1px_0_rgb(255_255_255/50%)] uppercase'
-      )
-    );
-    def.rule({
-      when: (w) => w.prop('inset').eq(false),
-      intent: (i) => i.feedback.style.use(tw('pl-[20px]')),
+      ),
     });
     def.rule({
-      when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw('pl-9')),
+      when: (read) => !read.get(props.inset),
+      style: tw('pl-[20px]'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(props.inset),
+      style: tw('pl-9'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownLabel;

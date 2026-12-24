@@ -1,35 +1,31 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToolbarRoot,
-  type ToolbarRootProps,
-  type ToolbarRootExposes,
-} from '@proto.ui/prototypes-base/toolbar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToolbarRoot } from '@proto.ui/prototypes-base/toolbar';
 
-export default definePrototype<ToolbarRootProps, ToolbarRootExposes>({
+const toolbarRoot = definePrototype({
   name: 'brutalist-toolbar-root',
-  modules: asToolbarRoot.modules,
   setup(def) {
-    const behavior = asToolbarRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[brutalist-toolbar] Root state unavailable.');
+    const { orientation, disabled } = asToolbarRoot();
 
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'rounded-base border-2 border-black bg-secondary-background text-foreground shadow-[3px_3px_0_0_var(--pui-foreground)] p-2 flex w-fit min-w-0 gap-1.5 font-sans font-medium'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(state.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col items-stretch')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row items-center'),
     });
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('bg-muted')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col items-stretch'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('bg-muted'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toolbarRoot;

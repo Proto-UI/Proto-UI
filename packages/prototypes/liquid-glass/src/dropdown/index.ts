@@ -1,3 +1,4 @@
+import type { Prototype } from '@proto.ui/core';
 import {
   asDropdownCheckboxItem,
   asDropdownRadioGroup,
@@ -5,17 +6,27 @@ import {
   asDropdownSub,
   asDropdownSubContent,
   asDropdownSubTrigger,
+  type DropdownGroupProps,
+  type DropdownSeparatorProps,
+  type DropdownShortcutProps,
 } from '@proto.ui/prototypes-base/dropdown';
 import { createLiquidGlassMenuExtensions } from '../menu-extensions';
+import dropdownGroupProto from './group.proto';
+import dropdownLabelProto, { type DropdownLabelProps } from './label.proto';
+import dropdownSeparatorProto from './separator.proto';
+import dropdownShortcutProto from './shortcut.proto';
 
-export { default as dropdownGroup } from './group.proto';
+const dropdownGroup: Prototype<DropdownGroupProps> =
+  dropdownGroupProto as Prototype<DropdownGroupProps>;
+const dropdownLabel: Prototype<DropdownLabelProps> =
+  dropdownLabelProto as Prototype<DropdownLabelProps>;
+const dropdownSeparator: Prototype<DropdownSeparatorProps> =
+  dropdownSeparatorProto as Prototype<DropdownSeparatorProps>;
+const dropdownShortcut: Prototype<DropdownShortcutProps> =
+  dropdownShortcutProto as Prototype<DropdownShortcutProps>;
 
-export { default as dropdownLabel } from './label.proto';
+export { dropdownGroup, dropdownLabel, dropdownSeparator, dropdownShortcut };
 export type { DropdownLabelProps } from './label.proto';
-
-export { default as dropdownSeparator } from './separator.proto';
-
-export { default as dropdownShortcut } from './shortcut.proto';
 
 export { default as dropdownRoot } from './root.proto';
 

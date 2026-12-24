@@ -1,5 +1,20 @@
+import type { AsHookCaller, Prototype, State } from '@proto.ui/core';
 import dropdownRoot from './root.proto';
+import dropdownGroupProto, { asDropdownGroup as asDropdownGroupProto } from './group.proto';
+import dropdownLabelProto, { asDropdownLabel as asDropdownLabelProto } from './label.proto';
+import dropdownSeparatorProto, {
+  asDropdownSeparator as asDropdownSeparatorProto,
+} from './separator.proto';
+import dropdownShortcutProto, {
+  asDropdownShortcut as asDropdownShortcutProto,
+} from './shortcut.proto';
 import { DROPDOWN_EXTENSIONS } from './shared';
+import type {
+  DropdownGroupProps,
+  DropdownLabelProps,
+  DropdownSeparatorProps,
+  DropdownShortcutProps,
+} from './types';
 
 export type {
   DropdownContentAsHookContract,
@@ -46,16 +61,35 @@ export { asDropdownItem, default as dropdownItem } from './item.proto';
 
 export default dropdownRoot;
 
-export { asDropdownGroup, default as dropdownGroup } from './group.proto';
+export const asDropdownGroup: AsHookCaller<DropdownGroupProps> =
+  asDropdownGroupProto as unknown as AsHookCaller<DropdownGroupProps>;
+export const dropdownGroup: Prototype<DropdownGroupProps> =
+  dropdownGroupProto as Prototype<DropdownGroupProps>;
 export type { DropdownGroupProps } from './types';
 
-export { asDropdownLabel, default as dropdownLabel } from './label.proto';
+export const asDropdownLabel: AsHookCaller<DropdownLabelProps> =
+  asDropdownLabelProto as unknown as AsHookCaller<DropdownLabelProps>;
+export const dropdownLabel: Prototype<DropdownLabelProps> =
+  dropdownLabelProto as Prototype<DropdownLabelProps>;
 export type { DropdownLabelProps } from './types';
 
-export { asDropdownSeparator, default as dropdownSeparator } from './separator.proto';
+export const asDropdownSeparator: AsHookCaller<DropdownSeparatorProps> =
+  asDropdownSeparatorProto as unknown as AsHookCaller<DropdownSeparatorProps>;
+export const dropdownSeparator: Prototype<DropdownSeparatorProps> =
+  dropdownSeparatorProto as Prototype<DropdownSeparatorProps>;
 export type { DropdownSeparatorProps } from './types';
 
-export { asDropdownShortcut, default as dropdownShortcut } from './shortcut.proto';
+export const asDropdownShortcut: AsHookCaller<
+  DropdownShortcutProps,
+  Record<string, unknown>,
+  { state: { active: State<boolean> } }
+> = asDropdownShortcutProto as unknown as AsHookCaller<
+  DropdownShortcutProps,
+  Record<string, unknown>,
+  { state: { active: State<boolean> } }
+>;
+export const dropdownShortcut: Prototype<DropdownShortcutProps> =
+  dropdownShortcutProto as Prototype<DropdownShortcutProps>;
 export type { DropdownShortcutProps } from './types';
 
 export const DROPDOWN_RADIO_GROUP_FAMILY = DROPDOWN_EXTENSIONS.radioGroupFamily;

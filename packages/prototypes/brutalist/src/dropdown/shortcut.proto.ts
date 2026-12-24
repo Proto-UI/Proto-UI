@@ -1,12 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownShortcut, type DropdownShortcutProps } from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/proto';
 
-export default definePrototype<DropdownShortcutProps>({
+const dropdownShortcut = definePrototype({
   name: 'brutalist-dropdown-shortcut',
-  modules: asDropdownShortcut.modules,
   setup(def) {
-    const state = asDropdownShortcut();
-    def.feedback.style.use(tw('ml-auto text-xs font-medium tracking-widest'));
-    return state.render;
+    asDropdownShortcut();
+    def.rule({
+      when: () => true,
+      style: tw('ml-auto text-xs font-medium tracking-widest'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownShortcut;
