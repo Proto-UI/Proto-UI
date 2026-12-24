@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -34,12 +34,6 @@ type Data0 = {
 };
 function sameData0(a: Data0, b: Data0): boolean {
     return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage);
-}
-function when_2(direction_2: string): boolean {
-    return direction_2 === "rtl";
-}
-function when_4(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
 }
 export interface DuostrapSwitchThumbProjection {
     readonly checked: boolean;
@@ -117,7 +111,7 @@ class DuostrapSwitchThumb extends HTMLElement {
     #open(): DuostrapSwitchThumbView {
         const $part_fam_0 = new PartParticipant<Base_switchParts, "thumb">("thumb", false);
         const context_base_switch = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             preferenceSource: this.#in_preferenceSource,
@@ -239,7 +233,7 @@ class DuostrapSwitchThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#ccc]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]"]) : []), ...(when_2(direction) ? Object.freeze(["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"]) : []), ...(dragging ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#b3b3b3]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]", ...(direction === "rtl" ? ["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"] : []), ...(dragging ? ["transition-none"] : []), ...(preference_reducedMotion === "reduce" ? ["transition-none"] : [])]).tokens.join(" "));
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,
@@ -266,9 +260,9 @@ class DuostrapSwitchThumb extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_switchDomain, read => {
                     $part_fam_0.bind(read());
@@ -313,24 +307,13 @@ class DuostrapSwitchThumb extends HTMLElement {
     isChecked(...args: Parameters<DuostrapSwitchThumbHandle["isChecked"]>) {
         return (this.#view ?? this.#open()).handle.isChecked(...args);
     }
-    #context0: () => Data0 = missingProvider("base-switch", "DuostrapSwitchThumb.base-switch");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-switch", "DuostrapSwitchThumb.base-switch"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SWITCH_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, SWITCH_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -338,16 +321,8 @@ class DuostrapSwitchThumb extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-switch", "DuostrapSwitchThumb.base-switch");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -373,7 +348,7 @@ class DuostrapSwitchThumb extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -387,8 +362,7 @@ class DuostrapSwitchThumb extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

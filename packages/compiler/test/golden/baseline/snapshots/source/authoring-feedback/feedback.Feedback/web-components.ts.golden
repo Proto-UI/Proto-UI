@@ -1,6 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { bindContentSlot, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 class Feedback extends HTMLElement {
     #root: HTMLElement | undefined;
@@ -95,12 +94,12 @@ class Wrapper extends HTMLElement {
         }
         let $unslot: (() => void) | undefined;
         const _root_2 = this.ownerDocument.createElement("section");
-        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("div");
         const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = node.appendChild(this.ownerDocument.createTextNode(""));
         _root_2.append(node);
-        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -115,9 +114,9 @@ class Wrapper extends HTMLElement {
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
             const $renderInputs_2 = $owner_2.read();
-            _root_2.className = mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ");
-            text_3.data = $renderInputs_2.label;
-            text_4.data = "after";
+            _root_2.className = active ? "active" : "";
+            text.data = $renderInputs_2.label;
+            text_2.data = "after";
         };
         return this.#view = {
             root: _root_2,

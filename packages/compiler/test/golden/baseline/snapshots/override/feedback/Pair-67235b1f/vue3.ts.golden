@@ -17,25 +17,25 @@ const Pair = defineComponent({
     },
     setup(_props, { expose: $expose }) {
         const $owner = new LiveInputs(() => undefined);
-        const left_2: boolean = false;
-        const right_2: boolean = true;
+        const left: boolean = false;
+        const right: boolean = true;
         onBeforeUnmount(() => {
             $owner.release();
         });
         $expose({
             get left(): boolean {
                 $owner.read();
-                return left_2;
+                return left;
             },
             get right(): boolean {
                 $owner.read();
-                return right_2;
+                return right;
             }
         });
         return () => h("div", {
             style: readCallback(_props.styleProjection, "Pair.styleProjection")?.(Object.freeze({
-                left: left_2,
-                right: right_2
+                left: left,
+                right: right
             }))
         }, []);
     }

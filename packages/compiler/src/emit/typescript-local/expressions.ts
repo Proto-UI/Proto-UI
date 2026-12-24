@@ -7,6 +7,7 @@ import {
   type SourceSpan,
   type Stmt,
 } from '../../ir.ts';
+import { pureReturnExpr } from '../../middle.ts';
 import { reject } from '../../targets/validate.ts';
 import type { NameAllocator } from '../names.ts';
 import {
@@ -41,12 +42,24 @@ export function invokeBehavior(
   fn: string,
   values: readonly ts.Expression[],
   environment: Environment,
-  parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts
+  parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts,
+  derivedOverrides?: ReadonlyMap<string, ts.Expression>
 ): ts.Expression {
   const behavior = ctx.functions.get(fn)!;
   if (!behavior) throw new TypeError(`Unknown reached behavior ${fn}.`);
-  const value = trivialPureValue(behavior);
-  if (value) return lowerBodyExpression(ctx, value, environment, new Map(), parts);
+  const value = ctx.info.inlinedPureBehaviors.has(fn)
+    ? (pureReturnExpr(behavior) ?? trivialPureValue(behavior))
+    : trivialPureValue(behavior);
+  if (value)
+    return lowerBodyExpression(
+      ctx,
+      value,
+      environment,
+      new Map(),
+      parts,
+      undefined,
+      derivedOverrides
+    );
   const closure =
     behavior.phase === 'action'
       ? []
@@ -71,7 +84,8 @@ export function lowerBodyExpression(
   environment: Environment,
   locals: ReadonlyMap<string, string>,
   parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts,
-  scope?: NameAllocator
+  scope?: NameAllocator,
+  derivedOverrides?: ReadonlyMap<string, ts.Expression>
 ): ts.Expression {
   const { ir, unit, data, names, imports } = ctx;
   return lowerExpression(value, {
@@ -81,7 +95,11 @@ export function lowerBodyExpression(
       return f.createElementAccessExpression(f.createNonNullExpression(id(slot)), ref.index);
     },
     reference(ref) {
-      if (ref.kind === 'derived') return invokeBehavior(ctx, ref.id, [], environment, parts);
+      if (ref.kind === 'derived')
+        return (
+          derivedOverrides?.get(ref.id) ??
+          invokeBehavior(ctx, ref.id, [], environment, parts, derivedOverrides)
+        );
       if (ref.kind === 'ref') {
         const name = locals.get(ref.id);
         if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
@@ -90,7 +108,7 @@ export function lowerBodyExpression(
       return lookup(ctx, environment, ref.id);
     },
     invoke(fn, args) {
-      return invokeBehavior(ctx, fn, args, environment, parts);
+      return invokeBehavior(ctx, fn, args, environment, parts, derivedOverrides);
     },
     equal(expr, left, right) {
       return lowerCheckedEquality(data, unit, expr, left, right);
@@ -293,7 +311,13 @@ export function lowerBodyStatements(
 
 export function emitPureFunctionDeclarations(ctx: LowerBodyContext): void {
   for (const fn of ctx.functions.values()) {
-    if (fn.phase === 'action' || fn.phase === 'task' || trivialPureValue(fn)) continue;
+    if (
+      fn.phase === 'action' ||
+      fn.phase === 'task' ||
+      trivialPureValue(fn) ||
+      ctx.info.inlinedPureBehaviors.has(fn.binding.id)
+    )
+      continue;
     const scope = ctx.names.scope(),
       environment = new Map<string, ts.Expression>(),
       helperParts = new Map<string, ts.Expression>(),

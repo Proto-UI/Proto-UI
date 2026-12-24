@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindPress, bindViewEpoch, createElementContext, keyFacts, pointerFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindPress, bindViewEpoch, createElementContext, keyFacts, pointerFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 const SAMPLE = createElementContext<string>("sample");
 export { SAMPLE };
@@ -48,7 +48,7 @@ function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
 function preventDefault(eligible_2: boolean, peer_2: boolean, facts: Data1): boolean {
-    return facts.key === " " ? eligible_2 : facts.key === "Pair" && !(eligible_2 === peer_2);
+    return facts.key === " " ? eligible_2 : facts.key === "Pair" && eligible_2 !== peer_2;
 }
 export interface NativeInputsProjection {
     readonly eligible: boolean;
@@ -97,7 +97,7 @@ class NativeInputs extends HTMLElement {
     #open(): NativeInputsView {
         const $host = this;
         const context_sample = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             context_sample: context_sample
@@ -326,7 +326,7 @@ class NativeInputs extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -344,7 +344,7 @@ class NativeInputs extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "NativeInputs.styleProjection")?.(Object.freeze({
                 eligible: eligible
             })));
-            text_2.data = "Input";
+            text.data = "Input";
         };
         return this.#view = {
             root: _root,
@@ -381,8 +381,7 @@ class NativeInputs extends HTMLElement {
     sampleOnce(...args: Parameters<NativeInputsHandle["sampleOnce"]>) {
         return (this.#view ?? this.#open()).handle.sampleOnce(...args);
     }
-    #context0: () => string = missingProvider("sample", "NativeInputs.sample");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("sample", "NativeInputs.sample"));
     #provide0: (() => boolean) | undefined;
     readonly #provider0 = new ElementProvider(this, ELIGIBLE, () => {
         if (!this.#view)
@@ -393,26 +392,9 @@ class NativeInputs extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, SAMPLE, () => $epoch_2 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, SAMPLE, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("sample", "NativeInputs.sample");
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -429,7 +411,7 @@ class NativeInputs extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -437,8 +419,7 @@ class NativeInputs extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             _root.remove();
             view.retire();

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -52,16 +52,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -76,9 +66,6 @@ function sameData3(a: Data3, b: Data3): boolean {
         case "some": return sameData0(a.value, (b as typeof a).value);
     }
 }
-type Data4 = {
-    readonly value: string;
-};
 type Data5 = {
     readonly kind: "none";
 } | {
@@ -93,72 +80,15 @@ function shadcnStyleScope(styleProfile_2: string, shadcn_style_scope_04: Data5):
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
     return scope.kind === "some" ? scope.value : "inherit";
 }
-function provide_shadcn_style_scope_04(styleProfile_2: string, shadcn_style_scope_04: Data5): string {
-    return shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
-}
 function tabsListResolvedStyle(styleProfile_2: string, shadcn_style_scope_04: Data5): string {
     const next = shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
     return next === "inherit" ? "new-york-v4" : next;
-}
-function provide_shadcn_tabs_list_variant(variant_2: string): Data6 {
-    return Object.freeze({ variant: variant_2 });
-}
-function when(appearance_2: string): boolean {
-    return appearance_2 === "default";
-}
-function when_2(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && (tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "vega" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "nova" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "mira" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
-}
-function when_3(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_4(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_5(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma";
-}
-function when_6(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_7(appearance_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && (tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "sera");
-}
-function when_8(appearance_2: string, styleProfile_2: string, orientation_3: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && orientation_3 === "horizontal" && (tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "vega" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "maia" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
-}
-function when_9(appearance_2: string, styleProfile_2: string, orientation_3: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && orientation_3 === "horizontal" && (tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "nova" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "mira" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea");
-}
-function when_10(appearance_2: string, styleProfile_2: string, orientation_3: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && orientation_3 === "horizontal" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_11(appearance_2: string, styleProfile_2: string, orientation_3: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && orientation_3 === "vertical" && (tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "maia" || tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma");
-}
-function when_12(appearance_2: string, styleProfile_2: string, orientation_3: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && orientation_3 === "vertical" && tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_13(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default";
-}
-function when_14(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line";
-}
-function when_15(appearance_2: string, variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && !(tabsListResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "sera");
-}
-function when_16(appearance_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && orientation_3 === "vertical";
-}
-function when_17(appearance_2: string): boolean {
-    return appearance_2 === "underline";
 }
 export interface ShadcnTabsListProjection {
     readonly orientation: string;
@@ -328,10 +258,10 @@ class ShadcnTabsList extends HTMLElement {
     #open(): ShadcnTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
         const context_base_tabs = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_shadcn_style_scope_04 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
@@ -431,11 +361,11 @@ class ShadcnTabsList extends HTMLElement {
         }
         this.#provide1 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_tabs_list_variant($inputs.variant);
+            return Object.freeze({ variant: $inputs.variant });
         };
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusRoving.attach(_root_2, $signal, () => ({
@@ -461,7 +391,49 @@ class ShadcnTabsList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance) ? Object.freeze(["inline-flex", "w-fit", "items-center", "justify-center", "p-[3px]", "text-muted-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-4xl)]"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-full"]) : []), ...(when_6($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_7($renderInputs.appearance, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_8($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-9"]) : []), ...(when_9($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-8"]) : []), ...(when_10($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["h-10"]) : []), ...(when_11($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-2xl"]) : []), ...(when_12($renderInputs.appearance, $renderInputs.styleProfile, orientation, context_shadcn_style_scope_04()) ? Object.freeze(["p-1"]) : []), ...(when_13($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["bg-muted"]) : []), ...(when_14($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["gap-1", "bg-transparent"]) : []), ...(when_15($renderInputs.appearance, $renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_16($renderInputs.appearance, orientation) ? Object.freeze(["h-fit", "flex-col"]) : []), ...(when_17($renderInputs.appearance) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            const $s = tabsListResolvedStyle($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $t: string[] = [];
+            if ($renderInputs.appearance === "default") {
+                $t.push(..."inline-flex w-fit items-center justify-center p-[3px] text-muted-foreground".split(" "));
+                if ($s === "vega" || $s === "nova" || $s === "mira" || $s === "new-york-v4")
+                    $t.push("rounded-lg");
+                else if ($s === "maia")
+                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                else if ($s === "lyra")
+                    $t.push("rounded-none");
+                else if ($s === "luma")
+                    $t.push("rounded-full");
+                else if ($s === "rhea")
+                    $t.push("rounded-2xl");
+                if ($s === "luma" || $s === "sera")
+                    $t.push("p-1");
+                if (orientation === "horizontal") {
+                    if ($s === "vega" || $s === "maia" || $s === "luma" || $s === "new-york-v4")
+                        $t.push("h-9");
+                    else if ($s === "nova" || $s === "lyra" || $s === "mira" || $s === "rhea")
+                        $t.push("h-8");
+                    else if ($s === "sera")
+                        $t.push("h-10");
+                }
+                else if (orientation === "vertical") {
+                    if ($s === "maia" || $s === "luma")
+                        $t.push("rounded-2xl");
+                    else if ($s === "rhea")
+                        $t.push("p-1");
+                }
+                if ($renderInputs.variant === "default")
+                    $t.push("bg-muted");
+                else if ($renderInputs.variant === "line") {
+                    $t.push("gap-1", "bg-transparent");
+                    if ($s !== "sera")
+                        $t.push("rounded-none");
+                }
+                if (orientation === "vertical")
+                    $t.push("h-fit", "flex-col");
+            }
+            else if ($renderInputs.appearance === "underline")
+                $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -487,9 +459,9 @@ class ShadcnTabsList extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_3 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_3?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_tabsDomain, read => {
                     $part_fam_0.bind(read());
@@ -543,10 +515,8 @@ class ShadcnTabsList extends HTMLElement {
     focusSelected(...args: Parameters<ShadcnTabsListHandle["focusSelected"]>) {
         return (this.#view ?? this.#open()).handle.focusSelected(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<string> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
+    readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #provide1: (() => Data6) | undefined;
     readonly #provider1 = new ElementProvider(this, TABS_LIST_VARIANT, () => {
         if (!this.#view)
@@ -564,17 +534,8 @@ class ShadcnTabsList extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribeWith(this, TABS_AUTHORING_CONTEXT, $live, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -582,66 +543,21 @@ class ShadcnTabsList extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
+        if (!this.#ctx1.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
             this.#invalidate?.();
+            this.#provider0.publish();
+            if ($epoch_2 !== this.#epoch)
+                return;
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        }))
             return;
-        const $off_2 = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
-            const $obs_3 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            this.#provider0.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            $obs_3?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            const $obs_4 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            this.#provider0.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            $obs_4?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -668,8 +584,8 @@ class ShadcnTabsList extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -678,10 +594,8 @@ class ShadcnTabsList extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

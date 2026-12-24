@@ -16,18 +16,6 @@ type Data1 = {
 function equalData1(a: Data1, b: Data1): boolean {
     return a.label === b.label && a.score === b.score;
 }
-type Data2 = {
-    readonly value: number;
-};
-function equalData2(a: Data2, b: Data2): boolean {
-    return a.value === b.value;
-}
-type Data3 = {
-    readonly error: string;
-};
-function equalData3(a: Data3, b: Data3): boolean {
-    return a.error === b.error;
-}
 type Data4 = {
     readonly kind: "err";
     readonly error: string;
@@ -57,15 +45,6 @@ function resEq(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: 
     const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
     const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
     return equalData4(a, b) ? "1" : "0";
-}
-function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
-    return recEq(leftNum_2, rightNum_2, leftText_2, rightText_2);
-}
-function text_3(optA_2: Data0, optB_2: Data0): string {
-    return presEq(optA_2, optB_2);
-}
-function text_5(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
-    return resEq(leftNum_2, rightNum_2, leftText_2, ok_2);
 }
 const Panel = defineComponent({
     name: "Panel",
@@ -108,7 +87,7 @@ const Panel = defineComponent({
             const optA = props.optA as unknown === undefined ? omittedInput : presentInput(readText(props.optA, "Panel.optA"));
             const optB = props.optB as unknown === undefined ? omittedInput : presentInput(readText(props.optB, "Panel.optB"));
             const ok = props.ok as unknown === undefined ? true : readBool(props.ok, "Panel.ok");
-            return h("span", null, [text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok)]);
+            return h("span", null, [recEq(leftNum, rightNum, leftText, rightText), ",", presEq(optA, optB), ",", resEq(leftNum, rightNum, leftText, ok)]);
         };
     }
 });

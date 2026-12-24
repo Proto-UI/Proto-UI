@@ -1,0 +1,1 @@
+{"generated":true,"name":"russian-ruble","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M6 11h8a4 4 0 0 0 0-8H9v18"}],["path",{"d":"M6 15h8"}]]}

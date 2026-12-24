@@ -1,0 +1,1 @@
+{"generated":true,"name":"align-vertical-justify-center","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["rect",{"width":"14","height":"6","x":"5","y":"16","rx":"2"}],["rect",{"width":"10","height":"6","x":"7","y":"2","rx":"2"}],["path",{"d":"M2 12h20"}]]}

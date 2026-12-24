@@ -15,10 +15,7 @@ function label(): string {
         }
     }
 }
-function text(): string {
-    return label();
-}
 function Panel(_props: PanelProps) {
-    return createElement("div", null, text());
+    return createElement("div", null, label());
 }
 export { Panel };

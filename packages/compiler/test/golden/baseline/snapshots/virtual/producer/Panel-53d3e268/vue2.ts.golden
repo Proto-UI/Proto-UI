@@ -1,11 +1,5 @@
 import { readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-type Data0 = {
-    readonly value: string;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;
@@ -40,12 +34,6 @@ function describe(first_2: Data2, second_2: Data2): string {
     }
     return first_2.value;
 }
-function label(first_2: Data2, second_2: Data2): string {
-    return describe(first_2, second_2);
-}
-function text(first_2: Data2, second_2: Data2): string {
-    return label(first_2, second_2);
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -75,7 +63,7 @@ const Panel = Vue.extend({
                 render: (h: CreateElement): VNode => {
                     const left = $vm.left as unknown === undefined ? false : readBool($vm.left, "Panel.left");
                     const right = $vm.right as unknown === undefined ? false : readBool($vm.right, "Panel.right");
-                    return h("span", {}, [text(first, second)]);
+                    return h("span", {}, [describe(first, second)]);
                 }
             }
         });

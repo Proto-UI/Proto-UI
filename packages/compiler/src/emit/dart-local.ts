@@ -13,7 +13,7 @@ import {
   type Stmt as IrStmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, liveStorage, type LoweredUnit } from '../middle.ts';
+import { affectedObservers, liveStorage, pureReturnExpr, type LoweredUnit } from '../middle.ts';
 import { NameAllocator } from './names.ts';
 import type { Expr, Member, Type } from './dart-ast.ts';
 import type { DartData } from './dart-data.ts';
@@ -96,7 +96,8 @@ export function lowerDartBody(
     memberName.set(c.binding.id, `_${members.take(`ctx_${c.binding.name}`)}`);
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
   for (const fn of body.behaviors)
-    if (!trivialPureValue(fn)) memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
+    if (!trivialPureValue(fn) && !info.inlinedPureBehaviors.has(fn.binding.id))
+      memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
   const readContexts = new Set<string>();
   const localTypes = new Map<string, ValueType>();
@@ -147,7 +148,12 @@ export function lowerDartBody(
   });
 
   const invoke = (id: string, args: Expr[], env: DartEnv | undefined): Expr => {
-    const leaf = args.length ? undefined : trivialPureValue(byId.get(id));
+    const behavior = byId.get(id);
+    const leaf = args.length
+      ? undefined
+      : info.inlinedPureBehaviors.has(id)
+        ? (pureReturnExpr(behavior) ?? trivialPureValue(behavior))
+        : trivialPureValue(behavior);
     if (leaf) return exprLowerer.expr(leaf, env);
     const local = env?.helpers.get(id);
     if (local) return call(name(local), args);

@@ -1,9 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-function text(count_2: number): string {
-    return count_2 > 0 ? "Positive" : "Zero";
-}
 export interface PanelProjection {
     readonly count: number;
 }
@@ -61,7 +58,7 @@ class Panel extends HTMLElement {
         }
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -79,7 +76,7 @@ class Panel extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 count: count
             })));
-            text_2.data = text(count);
+            text.data = count > 0 ? "Positive" : "Zero";
         };
         return this.#view = {
             root: _root,

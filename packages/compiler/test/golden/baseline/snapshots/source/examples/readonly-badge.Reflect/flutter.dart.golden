@@ -31,18 +31,10 @@ class ReflectState extends State<Reflect> {
     return const <String>['shenko-status-chip'];
   }
 
-  List<String> _style() {
-    return _badgeStyle(widget.tone);
-  }
-
-  List<String> _style_2() {
-    return _style();
-  }
-
   @override
   Widget build(BuildContext context) {
     return TokenStyle(
-      tokens: _style_2(),
+      tokens: _badgeStyle(widget.tone),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

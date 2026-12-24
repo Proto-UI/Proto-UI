@@ -36,15 +36,15 @@ npm install @proto.ui/prototypes-lucide@0.4.0-alpha.0
 
 ## Internal Structure
 
-- `src/icon/`
-- `src/icons/` (generated single-icon modules)
-- `src/shapes/` (generated shape-only modules for preview/lazy rendering)
+- `src/icon/` (hand-written icon prototype, renderer helpers, and thin barrels)
+- `src/icons/` (generated single-icon prototype modules plus hand-written `index.ts` barrel)
+- `src/shapes/` (generated shape-only modules for lazy preview/name lookup)
+- `src/generated/` (generated `icon-names.ts`, `manifest.ts`, `loader.ts`, `snippets.ts`, `icon-registry.ts`, `icon-exports.ts`)
+- `data/manifest.json` and `data/icons/<name>.json` (generated JSON manifest and per-icon source data)
 - `src/index.ts`
-- `src/manifest.generated.ts`
-- `src/snippets.generated.ts`
-- `src/loaders.generated.ts`
 - `icons.config.json`
 - `scripts/generate-icons.mjs`
+- [`GENERATION.md`](./GENERATION.md) (inventory, git commit policy, and automated update lane)
 
 ## Generation
 
@@ -59,15 +59,14 @@ pnpm --filter @proto.ui/prototypes-lucide run generate:icons
 
 Generated outputs include:
 
-- `src/icons/<icon-name>.ts`
-- `src/shapes/<icon-name>.ts`
-- `src/icons/index.generated.ts`
-- `src/icon/icons.generated.ts` (compat registry)
-- `src/manifest.generated.ts`
-- `src/snippets.generated.ts`
-- `src/loaders.generated.ts`
+- `src/icons/<icon-name>.ts` and `src/shapes/<icon-name>.ts`
+- `src/generated/manifest.ts`, `src/generated/loader.ts`, `src/generated/snippets.ts`
+- `src/generated/icon-registry.ts` and `src/generated/icon-exports.ts`
+- `data/manifest.json` and `data/icons/<icon-name>.json`
 
 The generator formats every emitted TypeScript file with the repository Prettier configuration before writing it. Running generation repeatedly without changing the config or upstream package must therefore leave the working tree byte-for-byte unchanged.
+
+Verify committed outputs without modifying any file via `pnpm --filter @proto.ui/prototypes-lucide run check:icons` (or root `corepack pnpm@10.32.1 -w -s check:lucide-icons`), which runs `generate-icons.mjs --check`. Every generated file header records the exact `lucide-static` version and generation command, and icon names use locale-independent codepoint sorting.
 
 ## Recommended Consumption
 

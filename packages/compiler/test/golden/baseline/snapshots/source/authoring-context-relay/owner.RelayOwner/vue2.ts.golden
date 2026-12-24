@@ -102,9 +102,6 @@ const LabelReader = (Vue as VueConstructor<Vue & {
     }
 });
 export { LabelReader };
-function provide_label(level: string): string {
-    return "[" + level + "]";
-}
 const LevelRelayKey = Symbol();
 const readLevelRelayOwner = (vm: object) => (vm as {
     [LevelRelayKey]: {
@@ -130,7 +127,7 @@ const LevelRelay = (Vue as VueConstructor<Vue & {
                 render: (h_3: CreateElement): VNode => h_3("div", {}, [h_3(LabelReader, { key: ":stable" })]),
                 provide() {
                     return {
-                        [LABEL]: () => provide_label(context_level())
+                        [LABEL]: () => "[" + context_level() + "]"
                     };
                 }
             }

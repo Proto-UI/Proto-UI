@@ -35,7 +35,7 @@ class Panel extends HTMLElement {
             return $run();
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -48,7 +48,7 @@ class Panel extends HTMLElement {
             });
         };
         const $render = () => {
-            text_2.data = "ok";
+            text.data = "ok";
         };
         return this.#view = {
             root: _root,

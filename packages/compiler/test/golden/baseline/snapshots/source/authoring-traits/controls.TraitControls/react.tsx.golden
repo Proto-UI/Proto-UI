@@ -39,9 +39,6 @@ function TraitControls(_props: TraitControlsProps) {
     return createElement("section", null, createElement(Button, { key: "button" }), createElement(Label, { key: "label" }));
 }
 export { TraitControls };
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
-}
 function initialize_active(active_3: Data0): boolean {
     const matched = active_3;
     if (matched.kind === "present") {
@@ -104,12 +101,12 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
-    const disabled_2 = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false;
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false;
     const focusDisabled = Object.hasOwn(props, "focusDisabled") ? readBool(props.focusDisabled, "Toggle.focusDisabled") : false;
     const active_2 = props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active"));
     const puiTriggerParent = props.puiTriggerParent;
     const $published = {
-        disabled: disabled_2,
+        disabled: disabled,
         focusDisabled: focusDisabled,
         active: active_2,
         puiTriggerParent: puiTriggerParent,
@@ -128,14 +125,14 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     const [$triggerRoute] = useState(() => new TriggerRoute());
     const [$focusTarget] = useState(() => createFocusTarget());
     useInputPublication({
-        disabled: disabled_2,
+        disabled: disabled,
         active: active_2
     }, ($before, $after) => observeCallback(dispatchAction($owner_2, () => {
         const previous = $before.disabled;
         const changed = !(previous === $after.disabled);
         if (changed)
             observeCallback(clear());
-    })), [disabled_2, active_2.kind === "present" ? active_2.value : undefined]);
+    })), [disabled, active_2.kind === "present" ? active_2.value : undefined]);
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner_2, $inputs_2 => {
             let active_3: boolean = activeCell.current;
@@ -225,7 +222,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     }), [$owner_2], createElement("button", {
         ref: $bindView.view,
         type: "button",
-        className: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
+        className: mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
         style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
             focused: focused,
             focusVisible: focusVisible,
@@ -233,13 +230,13 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
             active: active,
             pressed: pressed
         })),
-        disabled: disabled_2,
+        disabled: disabled,
         tabIndex: focusDisabled ? -1 : 0,
         role: "button",
         "aria-pressed": active ? "true" : "false",
-        "aria-disabled": disabled_2 ? "true" : "false",
+        "aria-disabled": disabled ? "true" : "false",
         "data-pui-a11y-actions": "activate"
-    }, text(active)));
+    }, active ? "On" : "Off"));
 });
 export { Toggle };
 export interface ButtonProjection {
@@ -280,11 +277,11 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         }, $triggerRoute_2);
     }));
     useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
-    const disabled_3 = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Button.disabled") : false;
+    const disabled_2 = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Button.disabled") : false;
     const focusDisabled_2 = Object.hasOwn(props_2, "focusDisabled") ? readBool(props_2.focusDisabled, "Button.focusDisabled") : false;
     const puiTriggerParent_2 = props_2.puiTriggerParent;
     const $owner_3 = useRetainedInputs({
-        disabled: disabled_3,
+        disabled: disabled_2,
         focusDisabled: focusDisabled_2,
         puiTriggerParent: puiTriggerParent_2
     });
@@ -337,13 +334,13 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         }
     }), [$owner_3], createElement("div", {
         ref: $bindView_2,
-        className: mergeTwTokensV0([...Object.freeze(["anchor"]), ...(focused_2 ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" "),
+        className: ["anchor", focused_2 ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
         style: readCallback(props_2.styleProjection, "Button.styleProjection")?.(Object.freeze({
             focused: focused_2,
             focusVisible: focusVisible_2,
             activationCount: count
         }))
-    }, createElement(Toggle, { key: "surface", disabled: disabled_3, puiTriggerParent: $triggerRoute_2 })));
+    }, createElement(Toggle, { key: "surface", disabled: disabled_2, puiTriggerParent: $triggerRoute_2 })));
 });
 export { Button };
 function Label(props_3: LabelProps) {

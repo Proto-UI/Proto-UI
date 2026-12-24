@@ -1,20 +1,30 @@
 // @vitest-environment node
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve, relative } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-const lucide = resolve('packages/prototypes/lucide/src');
-const loaders = resolve('apps/www/src/components/PrototypePreviewer/prototype-modules.ts');
+const root = process.cwd();
+const lucide = resolve(root, 'packages/prototypes/lucide/src');
+const loaders = resolve(root, 'apps/www/src/components/PrototypePreviewer/prototype-modules.ts');
+const configFile = ts.readConfigFile(resolve(root, 'tsconfig.json'), ts.sys.readFile);
+if (configFile.error) throw new Error('failed to read root tsconfig.json');
+const compilerOptions = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root).options;
+
 const source = (file: string) =>
   ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-const modulePath = (file: string, specifier: string) => {
-  const target = resolve(dirname(file), specifier);
-  const found = [target, `${target}.ts`, `${target}/index.ts`].find(existsSync);
-  if (!found) throw new Error(`Unresolved dependency: ${file} -> ${specifier}`);
-  return found;
+
+const ALLOWED_PROTOCOL_LEAVES = new Set(['@proto.ui/core', '@proto.ui/core/authoring']);
+
+const resolveModule = (file: string, specifier: string): string => {
+  const resolved = ts.resolveModuleName(specifier, file, compilerOptions, ts.sys).resolvedModule;
+  if (!resolved || resolved.isExternalLibraryImport) {
+    throw new Error(`Unresolved non-leaf module: ${file} -> ${specifier}`);
+  }
+  return resolve(resolved.resolvedFileName);
 };
-function loaderEntry(id: string) {
+
+function loaderEntry(id: string): string {
   let entry: string | undefined;
   const visit = (node: ts.Node) => {
     if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text === id) {
@@ -24,7 +34,7 @@ function loaderEntry(id: string) {
           if (!argument || !ts.isStringLiteral(argument))
             throw new Error('Expected an explicit loader');
           if (entry) throw new Error(`Expected exactly one module for ${id}`);
-          entry = modulePath(loaders, argument.text);
+          entry = resolveModule(loaders, argument.text);
         }
         ts.forEachChild(child, imports);
       };
@@ -37,9 +47,9 @@ function loaderEntry(id: string) {
   return entry;
 }
 
-/** The real authored entry graph, without tree-shaking or replacing imports.
- * Type-only edges cannot evaluate code; core is the existing renderer protocol. */
-function runtimeClosure(entry: string) {
+/** Real authored entry graph via ts.resolveModuleName, without tree-shaking or import mocks.
+ * Type-only edges cannot evaluate code; @proto.ui/core and /authoring are the protocol leaves. */
+function runtimeClosure(entry: string): string[] {
   const visited = new Set<string>();
   const visit = (file: string) => {
     if (visited.has(file)) return;
@@ -50,10 +60,8 @@ function runtimeClosure(entry: string) {
       if (ts.isExportDeclaration(statement) && statement.isTypeOnly) continue;
       const specifier = statement.moduleSpecifier;
       if (!specifier || !ts.isStringLiteral(specifier)) continue;
-      if (specifier.text === '@proto.ui/core') continue;
-      if (!specifier.text.startsWith('.'))
-        throw new Error(`Unexpected package edge: ${specifier.text}`);
-      visit(modulePath(file, specifier.text));
+      if (ALLOWED_PROTOCOL_LEAVES.has(specifier.text)) continue;
+      visit(resolveModule(file, specifier.text));
     }
   };
   visit(entry);
@@ -87,25 +95,26 @@ describe('website fixed icon dependency boundary', () => {
           .map((file) => relative(lucide, file))
           .sort()
       ).toEqual(['icon/fixed.ts', 'icon/render-shape.ts', 'icon/render.ts']);
-      expect(
-        files
-          .filter((file) => file.startsWith(`${lucide}/`))
-          .some((file) =>
-            /(?:icons\.generated|render-icon|icon\.proto|manifest|dynamic)/.test(file)
-          )
-      ).toBe(false);
+      expect(files).not.toContain(resolve(lucide, 'generated/icon-registry.ts'));
+      expect(files).not.toContain(resolve(lucide, 'generated/manifest.ts'));
+      expect(files).not.toContain(resolve(lucide, 'icon/render-icon.ts'));
+      expect(files).not.toContain(resolve(lucide, 'icon/icon.proto.ts'));
     }
   );
 
   it('keeps the full name-based catalog available to actual library/demo consumers', () => {
     expect(loaderEntry('lucide-icon')).toBe(resolve(lucide, 'icon/index.ts'));
-    const fullCatalog = source(resolve(lucide, 'icon/icons.generated.ts'));
-    const fixedImports = fullCatalog.statements.filter(
+    const fullCatalog = source(resolve(lucide, 'generated/icon-registry.ts'));
+    const shapeImports = fullCatalog.statements.filter(
       (statement) =>
         ts.isImportDeclaration(statement) &&
         ts.isStringLiteral(statement.moduleSpecifier) &&
-        statement.moduleSpecifier.text.startsWith('../icons/')
+        statement.moduleSpecifier.text.startsWith('../shapes/')
     );
-    expect(fixedImports.length).toBeGreaterThan(1500);
+    expect(shapeImports.length).toBeGreaterThan(1500);
+    // Name-based icon entry must reach the full registry; fixed icon entries above must not.
+    expect(runtimeClosure(loaderEntry('lucide-icon'))).toContain(
+      resolve(lucide, 'generated/icon-registry.ts')
+    );
   });
 });

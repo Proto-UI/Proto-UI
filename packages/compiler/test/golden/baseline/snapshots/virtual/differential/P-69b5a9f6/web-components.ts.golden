@@ -1,6 +1,3 @@
-function text(n_2: number): string {
-    return n_2 > 1 ? "big" : "small";
-}
 class P extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -9,9 +6,9 @@ class P extends HTMLElement {
             return;
         const n: number = 2;
         const _root = this.ownerDocument.createElement("i");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = text(n);
+            text.data = n > 1 ? "big" : "small";
         };
         this.#root = _root;
         this.append(_root);

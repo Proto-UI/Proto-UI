@@ -16,7 +16,8 @@
   "scripts": {
     "generate:icons": "node ./scripts/generate-icons.mjs",
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/prototypes-lucide",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "check:icons": "node ./scripts/generate-icons.mjs --check"
   },
   "devDependencies": {
     "@proto.ui/runtime": "workspace:*",
@@ -40,24 +41,24 @@
       "default": "./dist/icons/*.js"
     },
     "./manifest": {
-      "types": "./dist/manifest.generated.d.ts",
-      "import": "./dist/manifest.generated.js",
-      "default": "./dist/manifest.generated.js"
+      "types": "./dist/generated/manifest.d.ts",
+      "import": "./dist/generated/manifest.js",
+      "default": "./dist/generated/manifest.js"
     },
     "./snippets": {
-      "types": "./dist/snippets.generated.d.ts",
-      "import": "./dist/snippets.generated.js",
-      "default": "./dist/snippets.generated.js"
+      "types": "./dist/generated/snippets.d.ts",
+      "import": "./dist/generated/snippets.js",
+      "default": "./dist/generated/snippets.js"
     },
     "./loaders": {
-      "types": "./dist/loaders.generated.d.ts",
-      "import": "./dist/loaders.generated.js",
-      "default": "./dist/loaders.generated.js"
+      "types": "./dist/generated/loader.d.ts",
+      "import": "./dist/generated/loader.js",
+      "default": "./dist/generated/loader.js"
     },
     "./all": {
-      "types": "./dist/icons/index.generated.d.ts",
-      "import": "./dist/icons/index.generated.js",
-      "default": "./dist/icons/index.generated.js"
+      "types": "./dist/generated/icon-exports.d.ts",
+      "import": "./dist/generated/icon-exports.js",
+      "default": "./dist/generated/icon-exports.js"
     }
   },
   "description": "Lucide-based Proto UI icon prototype library and svg render helpers.",

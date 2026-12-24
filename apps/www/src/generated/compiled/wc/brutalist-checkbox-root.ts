@@ -91,23 +91,8 @@ function init_indeterminate(indeterminate_3: Data0, defaultIndeterminate_2: bool
     const i = indeterminate_3;
     return i.kind === "present" ? i.value : defaultIndeterminate_2;
 }
-function checkedA11y(checked_3: boolean, indeterminate_3: boolean): string {
-    return indeterminate_3 ? "mixed" : checked_3 ? "true" : "false";
-}
-function provide_base_checkbox(checked_3: boolean, indeterminate_3: boolean, disabled_3: boolean): Data3 {
-    return Object.freeze({ checked: checked_3, indeterminate: indeterminate_3, disabled: disabled_3 });
-}
-function acc_checked(checked_3: boolean, indeterminate_3: boolean): string {
-    return checkedA11y(checked_3, indeterminate_3);
-}
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data5): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
-}
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_3(checked_3: boolean, indeterminate_3: boolean): boolean {
-    return checked_3 || indeterminate_3;
 }
 export interface BrutalistCheckboxRootProjection {
     readonly checked: boolean;
@@ -701,7 +686,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        this.#provide0 = () => provide_base_checkbox(checked, indeterminate, disabled);
+        this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -807,8 +792,18 @@ class BrutalistCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
+            const $t: string[] = [];
+            $t.push(..."flex h-5 w-5 shrink-0 items-center justify-center rounded-none border-2 border-border outline-none bg-transparent text-foreground select-none transition-none".split(" "));
+            if (preference_reducedMotion === "no-preference")
+                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+            if (checked || indeterminate)
+                $t.push("bg-main", "text-main-foreground");
+            if (focusVisible)
+                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("pointer-events-none", "opacity-50", "cursor-not-allowed");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "h-5", "w-5", "shrink-0", "items-center", "justify-center", "rounded-none", "border-2", "border-border", "outline-none", "bg-transparent", "text-foreground", "select-none", "transition-none"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3(checked, indeterminate) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
@@ -823,7 +818,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
             this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
             this.#hostRoot.attribute("role", "checkbox");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
-            this.#hostRoot.attribute("aria-checked", acc_checked(checked, indeterminate));
+            this.#hostRoot.attribute("aria-checked", indeterminate ? "mixed" : checked ? "true" : "false");
             this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
             this.#hostRoot.attribute("aria-required", required ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
