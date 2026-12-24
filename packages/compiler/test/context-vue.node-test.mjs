@@ -16,9 +16,7 @@ const retained = {
   same: true,
 };
 
-// LevelReader lowers natively on Vue since #2713, so the retained-snapshot and
-// live-read shapes are the native ones, not the legacy st_/fn_ bindings.
-const liveRead = '[initial, " / ", text_3(context_level())]';
+const liveRead = '[initial, " / ", context_level()]';
 
 function assertRetainedContextCode(code) {
   assert.doesNotMatch(code, /@proto\.ui\/runtime|FieldStore/);
@@ -105,7 +103,7 @@ test('Vue KeepAlive Context regression fails if visibleLevel freezes to the init
       transform(code, name) {
         if (name !== 'LevelOwner') return code;
         assert.equal(code.split(liveRead).length, 2);
-        return code.replace(liveRead, '[initial, " / ", text_3(initial)]');
+        return code.replace(liveRead, '[initial, " / ", initial]');
       },
     });
     await page.waitForFunction(() => window.contextTrace !== undefined);

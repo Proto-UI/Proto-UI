@@ -186,10 +186,8 @@ test('Context Note consumers read committed provider values when actions run', a
     vue2: emitVue2(source.component),
     'web-components': emitWebComponents(source.component),
   };
-  const spanRead = 'provide_span(stateCell.value["st_from:1"], stateCell.value["st_to:3"])';
+  const spanRead = 'stateCell.value["st_from:1"] + ".." + stateCell.value["st_to:3"]';
   const stale = {
-    // #2713 moved NoteOwner onto the native Vue lowering, which provides through a hoisted
-    // `provide_span(...)` over the state cell instead of the legacy `fn_provide_span` closure.
     vue3: replaceOnce(
       generated.vue3,
       `provide(SPAN, () => ${spanRead});`,
@@ -202,11 +200,11 @@ test('Context Note consumers read committed provider values when actions run', a
     ),
     'web-components': replaceOnce(
       generated['web-components'],
-      `this.#provide0 = () => provide_span(from, to);`,
+      `this.#provide0 = () => from + ".." + to;`,
       `this.#provide0 = (() => {
             const $cache: { value?: string } = {};
             return () => {
-                if ($cache.value === undefined) $cache.value = provide_span(from, to);
+                if ($cache.value === undefined) $cache.value = from + ".." + to;
                 return $cache.value!;
             };
         })();`
