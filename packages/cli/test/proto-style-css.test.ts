@@ -606,16 +606,19 @@ describe('proto style css renderer', () => {
       }
     }
   });
-  it('renders nonnegative finite pixel typography without accepting arbitrary CSS', () => {
+  it('renders nonnegative finite px and rem typography without accepting arbitrary CSS', () => {
     for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {
-      for (const value of ['0', '0.5', '.5', '14', '20', '17.5']) {
-        const css = render([`text-[${value}px]`, `leading-[${value}px]`]);
+      for (const value of ['0px', '0.5px', '.5px', '14px', '20px', '17.5px', '1.0625rem', '.75rem']) {
+        const css = render([`text-[${value}]`, `leading-[${value}]`]);
         expect(css).not.toContain('Unsupported Proto UI style tokens');
-        expect(css).toContain(`font-size: ${value}px;`);
-        expect(css).toContain(`line-height: ${value}px;`);
+        expect(css).toContain(`font-size: ${value};`);
+        expect(css).toContain(`line-height: ${value};`);
       }
       for (const value of [
         '-1px',
+        '-1rem',
+        '1em',
+        '1REM',
         '+1px',
         'NaNpx',
         'Infinitypx',

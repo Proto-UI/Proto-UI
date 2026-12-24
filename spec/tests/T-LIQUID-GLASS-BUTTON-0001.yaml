@@ -40,7 +40,7 @@ implementations:
     required: true
     consumesCases: [T-LIQUID-GLASS-BUTTON-0001-CASE-PROMINENT]
     notes:
-      - Replaces only the historical enabled prominent zero-candidate assertion after the explicit draft revision; opaque and disabled remain zero. Portable intent does not prove optical paint.
+      - Replaces only the historical enabled prominent zero-candidate assertion after the explicit draft revision; opaque and disabled tinted remain zero; disabled regular keeps static glass. Portable intent does not prove optical paint.
   - id: liquid-glass-button-contract
     kind: module-test
     status: planned
@@ -68,6 +68,9 @@ exercises:
 sources:
   - path: packages/prototypes/liquid-glass/test/button.test.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Cover the measured sizes, disabled pairs and the absence of hover and press paint.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Add exact prominent tint/default/cancellation obligations after revising the draft solid-prominent rule; retain prior opaque browser receipts without applying them to the new tint path.

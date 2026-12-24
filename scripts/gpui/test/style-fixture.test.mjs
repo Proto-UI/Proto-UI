@@ -256,7 +256,7 @@ test('both draft family palettes come from source with exactly one variable pref
   assert.equal(themes['duostrap'].dark['--pui-navbar-top'], '#0055aa');
   assert.equal(themes['liquid-glass'].light['--pui-secondary'], '#ffffff');
   assert.equal(themes['liquid-glass'].dark['--pui-secondary'], '#2c2c2e');
-  assert.equal(themes['liquid-glass'].light['--pui-secondary-background'], '#e9e9eb');
+  assert.equal(themes['liquid-glass'].light['--pui-secondary-background'], '#e6e6eb');
   assert.equal(themes['liquid-glass'].dark['--pui-secondary-background'], '#333335');
   for (const name of ['duostrap', 'liquid-glass']) {
     for (const mode of ['light', 'dark']) {
