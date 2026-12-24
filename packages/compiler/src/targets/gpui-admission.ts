@@ -63,7 +63,7 @@ export function gpuiRole(
   if (view.kind === 'element' && view.tag === 'section') return 'Section';
   // GPUI reports no node without a role. Like an unnamed `div`, a root that only declares
   // accessible facts is a group, which is what platform mappings give the generic role.
-  return accessible?.inputs.length ? 'Group' : undefined;
+  return accessible?.inputs.length || accessible?.meta?.relations?.length ? 'Group' : undefined;
 }
 
 /** Whether the element's own text is its accessible name, because the author gave no other. */
@@ -108,6 +108,9 @@ export function gpuiRoleChoices(
     ? keys
     : undefined;
 }
+
+/** The relations that become a name or a description. */
+const GPUI_RELATIONS = new Set(['labelledBy', 'describedBy']);
 
 function connectionReason(body: ComponentBody, connection: EventConnection) {
   const { scope, event, payload, response } = connection;
@@ -156,6 +159,8 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
       if (cap.kind === 'anatomy' && cap.meta)
         for (const { role, source } of cap.meta.subscriptions ?? [])
           admit(body.id, cap.meta.family, role, source);
+    for (const { family, role } of unit.bodies.get(body.id)!.partRelations)
+      admit(body.id, family, role, capabilityOf(body.capabilities, 'accessible')!.source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
         if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf'))
@@ -234,6 +239,20 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: a role that changes must be one of a known set of roles that AccessKit has and that do not take their name from their content.',
         [body.id, role.fn]
       );
+    for (const { key, target } of accessible?.meta?.relations ?? []) {
+      const family = typeof target === 'object' && 'kind' in target ? target.family : undefined;
+      const reason = !GPUI_RELATIONS.has(key)
+        ? `AccessKit tells assistive technology nothing about a ${key} relation.`
+        : family === undefined
+          ? 'an element has no id here, so only a part of a family can name or describe it.'
+          : !body.capabilities.some(
+                (cap) =>
+                  cap.kind === 'anatomy' && cap.meta?.role === 'root' && cap.meta.family === family
+              )
+            ? 'a part takes its name or description from parts inside it, so it has to be the root of their family.'
+            : undefined;
+      if (reason) reject('host-lowering', accessible!.source, `GPUI: ${reason}`, [body.id]);
+    }
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
     const checked = accessible?.inputs.find((input) => input.name === 'checked');
     if (pressed && checked)

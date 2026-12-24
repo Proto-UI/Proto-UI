@@ -310,12 +310,7 @@ export function lowerFlutterLibrary(
         !root
       );
     };
-    // As on the web, a relation that replaces drops every other one, and the last of those wins.
-    const allControls = (capOf('accessible')?.meta?.relations ?? []).flatMap(({ target, mode }) =>
-      typeof target === 'object' && 'kind' in target ? [{ target, mode }] : []
-    );
-    const replacing = allControls.findLast(({ mode }) => mode === 'replace');
-    const controls = replacing ? [replacing] : allControls;
+    const controls = info.partRelations;
     const controlsField = controls.length ? takePriv('controls') : '';
     const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 

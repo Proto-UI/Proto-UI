@@ -1,6 +1,7 @@
 //! External consumer of checked-IR output. GPUI TestAppContext supplies native
 //! layout, scene construction and pointer dispatch on its headless test platform.
 
+mod accessible_parts;
 mod authoring_badge;
 mod bidi_text;
 mod captured_pair;

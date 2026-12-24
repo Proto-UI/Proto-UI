@@ -96,6 +96,13 @@ const gpui = [
   'shadcn/scroll-area/thumb',
   'shadcn/separator/root',
   'shadcn/tabs/indicator',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/fieldset/description`,
+    `${library}/fieldset/legend`,
+    `${library}/meter/label`,
+    `${library}/progress/label`,
+  ]),
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
 const targets = {
   gpui: {
@@ -120,9 +127,15 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toolbar/separator`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/fieldset/root`,
+        `${library}/meter/root`,
+        `${library}/progress/root`,
+      ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/select/group`,
+        `${library}/toolbar/separator`,
+      ]),
     ],
   },
   flutter: {

@@ -56,6 +56,12 @@ A button, checkbox, radio button, link or menu item whose name comes from its co
 
 The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses.
 
+A root takes the name of its `labelledBy` parts and the description of its `describedBy` parts from what is drawn inside it. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
+
+A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
+
+GPUI diagnoses any other relation, a target that is not a part, and a relation on a component that is not the root of the family.
+
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
 ## Types with one text value

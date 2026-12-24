@@ -253,6 +253,13 @@ impl<E: Element> Element for Associated<E> {
             node.set_label(name.to_string());
         }
     }
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.element.a11y_synthetic_children(prepaint, builder);
+    }
 
     fn request_layout(
         &mut self,

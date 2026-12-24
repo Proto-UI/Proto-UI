@@ -324,10 +324,8 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
           args.push(named('controlsNodes', name(controlsField)));
           controlTargets = {
             kind: 'list',
-            items: controls.map(({ target }) =>
-              call(member(ctx.roleParts(target.family, target.role), 'controlled'), [
-                keyValue(target.key),
-              ])
+            items: controls.map(({ family, role, partKey }) =>
+              call(member(ctx.roleParts(family, role), 'controlled'), [keyValue(partKey)])
             ),
           };
         }

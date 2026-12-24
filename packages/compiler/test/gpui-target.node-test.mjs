@@ -565,8 +565,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   writeGpuiPackage(crate, {
     name: packageName,
     lib: 'generated_gpui_consumer',
-    // The version that GPUI names in its test renderer.
-    devDependencies: 'image = { version = "0.25", default-features = false }\n',
+    // The versions that GPUI names, for its test renderer and its accessibility tree.
+    devDependencies: 'image = { version = "0.25", default-features = false }\nserde_json = "1"\n',
   });
 
   const authoredInput = authoredBadgeSource();
@@ -947,6 +947,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['CollapsibleRoot', officialPart('base/collapsible/root')],
     ['TabsRoot', officialPart('base/tabs/root')],
     ['TabsIndicator', officialPart('base/tabs/indicator')],
+    ['FieldsetRoot', officialPart('base/fieldset/root')],
+    ['FieldsetLegend', officialPart('base/fieldset/legend')],
+    ['FieldsetDescription', officialPart('base/fieldset/description')],
+    ['ProgressRoot', officialPart('base/progress/root')],
+    ['ProgressLabel', officialPart('base/progress/label')],
   ]) {
     assert.deepEqual(diagnostics, [], name);
     const shared = new Map();
@@ -1133,6 +1138,11 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
+    ...[
+      'a_fieldset_takes_its_name_and_description_from_its_parts',
+      'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
+      'a_root_points_at_the_accessible_text_inside_its_part',
+    ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
