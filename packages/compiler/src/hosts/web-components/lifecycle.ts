@@ -398,22 +398,58 @@ export function buildElementLifecycle(
           ),
         ])
       ),
-      ...(handle?.properties ?? []).map((item) => {
+      ...(handle?.properties ?? []).flatMap<ts.ClassElement>((item) => {
         const name = memberName(item);
-        if (ts.isGetAccessorDeclaration(item))
-          return f.createGetAccessorDeclaration(
-            undefined,
-            propertyName(name),
-            [],
-            // Beside an input's setter the read type is the projection's, not the input's.
-            inputs.some((input) => input.name === name)
-              ? f.createIndexedAccessTypeNode(
-                  typeRef(handle!.typeName),
-                  f.createLiteralTypeNode(f.createStringLiteral(name))
-                )
-              : undefined,
-            block([f.createReturnStatement(handled(name))])
-          );
+        if (ts.isGetAccessorDeclaration(item)) {
+          if (name === 'hidden')
+            return [
+              f.createGetAccessorDeclaration(
+                undefined,
+                propertyName(name),
+                [],
+                f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+                block([
+                  f.createReturnStatement(
+                    f.createBinaryExpression(
+                      handled(name),
+                      ts.SyntaxKind.BarBarToken,
+                      call(member(f.createThis(), 'hasAttribute'), [
+                        f.createStringLiteral('hidden'),
+                      ])
+                    )
+                  ),
+                ])
+              ),
+              f.createSetAccessorDeclaration(
+                undefined,
+                propertyName(name),
+                [param('value', f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword))],
+                block([
+                  stmt(
+                    call(member(f.createThis(), 'toggleAttribute'), [
+                      f.createStringLiteral('hidden'),
+                      id('value'),
+                    ])
+                  ),
+                ])
+              ),
+            ];
+          return [
+            f.createGetAccessorDeclaration(
+              undefined,
+              propertyName(name),
+              [],
+              // Beside an input's setter the read type is the projection's, not the input's.
+              inputs.some((input) => input.name === name)
+                ? f.createIndexedAccessTypeNode(
+                    typeRef(handle!.typeName),
+                    f.createLiteralTypeNode(f.createStringLiteral(name))
+                  )
+                : undefined,
+              block([f.createReturnStatement(handled(name))])
+            ),
+          ];
+        }
         const args = f.createParameterDeclaration(
           undefined,
           f.createToken(ts.SyntaxKind.DotDotDotToken),
@@ -426,16 +462,20 @@ export function buildElementLifecycle(
             ),
           ])
         );
-        return f.createMethodDeclaration(
-          undefined,
-          undefined,
-          propertyName(name),
-          undefined,
-          undefined,
-          [args],
-          undefined,
-          block([f.createReturnStatement(call(handled(name), [f.createSpreadElement(id('args'))]))])
-        );
+        return [
+          f.createMethodDeclaration(
+            undefined,
+            undefined,
+            propertyName(name),
+            undefined,
+            undefined,
+            [args],
+            undefined,
+            block([
+              f.createReturnStatement(call(handled(name), [f.createSpreadElement(id('args'))])),
+            ])
+          ),
+        ];
       })
     );
     const rebind = (target: ts.Expression) => stmt(call(member(id(current), 'bind'), [target]));

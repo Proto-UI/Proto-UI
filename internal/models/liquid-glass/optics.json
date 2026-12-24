@@ -30,7 +30,10 @@
     "clear-lift": [0.0741, "level"],
     "clear-gain": [1.0405, "per channel"],
 
-    "turn-side": [80, "pt, a shorter side below this makes small glass; 57 to 119 is not measured"],
+    "turn-side": [
+      66,
+      "pt, a shorter side below this makes small glass; measured between 65 and 67"
+    ],
     "turn-light": [
       0.2,
       "luma of the average below which light glass turns dark; measured between 0.188 and 0.212"

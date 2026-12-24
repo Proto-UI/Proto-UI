@@ -1,5 +1,7 @@
-import { createContextKey } from '@proto.ui/core';
-import type { ShadcnToggleSize, ShadcnToggleVariant } from '../toggle/types';
+import { createContextKey } from '@proto.ui/core/authoring';
+
+export type ShadcnToggleVariant = 'default' | 'outline';
+export type ShadcnToggleSize = 'default' | 'sm' | 'lg';
 
 export type ToggleGroupVisualContext = {
   orientation: string;

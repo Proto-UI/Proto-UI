@@ -73,7 +73,7 @@
   }
  },
  "adaptive": {
-  "below": 80,
+  "below": 66,
   "local": {
    "light": 0.28,
    "dark": 0.16

@@ -217,6 +217,7 @@ const requiredDraftVariables = {
     ...sharedDraftVariables,
     '--pui-destructive',
     '--pui-destructive-foreground',
+    '--pui-destructive-glass',
     '--pui-destructive-ink',
     '--pui-destructive-strong',
     '--pui-dim',

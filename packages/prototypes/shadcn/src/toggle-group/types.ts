@@ -5,7 +5,7 @@ import type {
   ToggleGroupItemExposes,
 } from '@proto.ui/prototypes-base/toggle-group';
 import type { ShadcnStyleProps } from '../style-scope';
-import type { ShadcnToggleSize, ShadcnToggleVariant } from '../toggle/types';
+import type { ShadcnToggleSize, ShadcnToggleVariant } from './visual';
 
 export type ShadcnToggleGroupSpacing = 0 | 1 | 2;
 
