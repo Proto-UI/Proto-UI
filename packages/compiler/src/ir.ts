@@ -552,6 +552,19 @@ export function walkStmts(stmts: readonly Stmt[], visit: (stmt: Stmt) => void): 
   }
 }
 
+/** The behaviors that return the accessible key of a part, or the target of a relation. */
+export const accessibleKeys = (body: ComponentBody): string[] =>
+  body.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'accessible') return [];
+    const keys = [
+      ...(cap.meta?.parts ?? []).map((part) => part.key),
+      ...(cap.meta?.relations ?? []).map(({ target }) =>
+        typeof target === 'object' && 'kind' in target ? target.key : target
+      ),
+    ];
+    return keys.flatMap((key) => (typeof key === 'string' ? [] : [key.fn]));
+  });
+
 export function rootBehaviorIds(body: ComponentBody): string[] {
   const out: string[] = [
     ...body.created,
@@ -569,19 +582,8 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
   for (const cap of body.capabilities) {
     out.push(...capabilityActionIds(cap));
     for (const input of cap.inputs) out.push(input.fn);
-    if (cap.kind === 'accessible' && cap.meta) {
-      for (const part of cap.meta.parts ?? [])
-        if (typeof part.key !== 'string') out.push(part.key.fn);
-      for (const rel of cap.meta.relations ?? []) {
-        const target = rel.target;
-        if (typeof target === 'object' && target !== null && 'kind' in target) {
-          if (typeof target.key !== 'string') out.push(target.key.fn);
-        } else if (typeof target === 'object' && target !== null && 'fn' in target) {
-          out.push(target.fn);
-        }
-      }
-    }
   }
+  out.push(...accessibleKeys(body));
   for (const node of viewNodes(body.view)) {
     if (node.kind === 'element')
       [node.style, node.disabled, node.tabIndex, node.activate].forEach((id) => id && out.push(id));
