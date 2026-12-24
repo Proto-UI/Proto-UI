@@ -43,6 +43,8 @@ const toolbarButton = definePrototype({
       initialize: () => false,
     });
 
+    def.anatomy.claim(BAR_FAMILY, { role: 'part' });
+
     const clearPointer = def.action('clearPointer', (run) => {
       run.set(hovered, false);
       run.set(pressed, false);
@@ -65,7 +67,10 @@ const toolbarButton = definePrototype({
     def.event.on(
       'pointer.down',
       def.action('onPointerDown', (run) => {
-        if (!run.get(disabled)) run.set(pressed, true);
+        if (run.get(disabled)) return;
+        run.set(pressed, true);
+        const bars = run.anatomy.order.partsOf(BAR_FAMILY, 'root');
+        if (bars.length > 0) bars.at(0).call('hold');
       })
     );
     def.event.on(
@@ -76,14 +81,6 @@ const toolbarButton = definePrototype({
     );
     def.lifecycle.onUnmounted(clearPointer);
     def.observe(disabled, clearOnDisabled);
-    def.anatomy.claim(BAR_FAMILY, { role: 'part' });
-    def.observe(
-      pressed,
-      def.action('tellBar', (run) => {
-        const bars = run.anatomy.order.partsOf(BAR_FAMILY, 'root');
-        if (bars.length > 0) bars.at(0).call('hold', run.get(pressed));
-      })
-    );
 
     def.rule({
       when: () => true,

@@ -24,11 +24,12 @@ const tabsTrigger = definePrototype({
     });
     const { selected, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
     def.anatomy.claim(BAR_FAMILY, { role: 'part' });
-    def.observe(
-      pressed,
+    def.event.on(
+      'pointer.down',
       def.action('tellBar', (run) => {
+        if (run.get(disabled)) return;
         const bars = run.anatomy.order.partsOf(BAR_FAMILY, 'root');
-        if (bars.length > 0) bars.at(0).call('hold', run.get(pressed));
+        if (bars.length > 0) bars.at(0).call('hold');
       })
     );
     const reducedMotion = def.meta.preference('preference.reducedMotion');

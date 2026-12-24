@@ -42,10 +42,17 @@ interface Base_tabsParts {
         readonly orientation: () => string;
     };
 }
+interface Liquid_glass_barParts {
+    readonly root: {
+        readonly hold: () => void;
+    };
+    readonly part: {};
+}
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data4>("liquid-glass-tabs-list-variant");
 export { LIQUID_GLASS_TABS_LIST_VARIANT };
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Liquid_glass_barDomain = createElementContext<PartDomain<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsListAppearance = ("default" | "underline");
 type LiquidGlassTabsListVariant = ("default" | "line");
 type LiquidGlassTabsListMaterial = ("auto" | "opaque");
@@ -91,6 +98,7 @@ export interface LiquidGlassTabsListHandle extends LiquidGlassTabsListProjection
     focusNext(): ActionDispatch<void>;
     focusPrev(): ActionDispatch<void>;
     focusSelected(): ActionDispatch<void>;
+    hold(): ActionDispatch<void>;
 }
 type LiquidGlassTabsListView = {
     readonly root: HTMLElement;
@@ -109,6 +117,11 @@ type LiquidGlassTabsListView = {
 class LiquidGlassTabsList extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Liquid_glass_barDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["appearance", "variant", "material", "prominence", "orientation", "loop", "a11yLabel", "preferenceSource", "materialProvider", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -316,6 +329,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #view: LiquidGlassTabsListView | undefined;
     #open(): LiquidGlassTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
+        const $part_fam_1 = new PartParticipant<Liquid_glass_barParts, "root">("root", true);
         const context_base_tabs = () => {
             return this.#ctx0.read();
         };
@@ -455,20 +469,20 @@ class LiquidGlassTabsList extends HTMLElement {
                 });
             });
         }
-        function letBarGo($dispatch = dispatchAction): ActionDispatch<void> {
-            return $dispatch($owner, () => {
+        function holdBar(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
                 let liquidGlassBarHeld_2: boolean = liquidGlassBarHeld;
-                liquidGlassBarHeld_2 = false;
+                liquidGlassBarHeld_2 = true;
                 if (!Object.is(liquidGlassBarHeld, liquidGlassBarHeld = liquidGlassBarHeld_2))
                     $invalidate();
                 $publishMotion();
                 return;
             });
         }
-        function holdBar(): ActionDispatch<void> {
-            return dispatchAction($owner, () => {
+        function letBarGo($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
                 let liquidGlassBarHeld_2: boolean = liquidGlassBarHeld;
-                liquidGlassBarHeld_2 = true;
+                liquidGlassBarHeld_2 = false;
                 if (!Object.is(liquidGlassBarHeld, liquidGlassBarHeld = liquidGlassBarHeld_2))
                     $invalidate();
                 $publishMotion();
@@ -501,6 +515,9 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#provide0 = () => {
             const $inputs = $owner.read();
             return Object.freeze({ variant: $inputs.variant });
+        };
+        this.#anatomyProvide0 = () => {
+            return $part_fam_1.domain!;
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -540,8 +557,10 @@ class LiquidGlassTabsList extends HTMLElement {
                 observeNativeAction(letBarGo());
             }, { signal: $signal });
             $motion.attach(_root_2, $signal);
-            const $inputs = $owner.read();
-            $motion.sync(undefined, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            {
+                const $inputs = $owner.read();
+                $motion.sync(undefined, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($inputs.appearance, $inputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            }
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
                 loop: $initialInputs.loop,
@@ -549,6 +568,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 entry: "manual"
             }));
             $part_fam_0.attach(_root_2, $signal, {});
+            $part_fam_1.attach(_root_2, $signal, { hold: () => observeNativeAction(holdBar()) });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "regular", $inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
@@ -670,7 +690,8 @@ class LiquidGlassTabsList extends HTMLElement {
                 focusLast: focusLast,
                 focusNext: focusNext,
                 focusPrev: focusPrev,
-                focusSelected: focusSelected
+                focusSelected: focusSelected,
+                hold: holdBar
             })
         };
     }
@@ -695,6 +716,9 @@ class LiquidGlassTabsList extends HTMLElement {
     focusSelected(...args: Parameters<LiquidGlassTabsListHandle["focusSelected"]>) {
         return (this.#view ?? this.#open()).handle.focusSelected(...args);
     }
+    hold(...args: Parameters<LiquidGlassTabsListHandle["hold"]>) {
+        return (this.#view ?? this.#open()).handle.hold(...args);
+    }
     readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #provide0: (() => Data4) | undefined;
     readonly #provider0 = new ElementProvider(this, LIQUID_GLASS_TABS_LIST_VARIANT, () => {
@@ -703,6 +727,7 @@ class LiquidGlassTabsList extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartDomain<Liquid_glass_barParts>) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;

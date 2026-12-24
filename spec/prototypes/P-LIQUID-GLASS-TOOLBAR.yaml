@@ -42,7 +42,7 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: refined
     summary: The group answers a held command with growth, pull and light, measured on Apple's bar group.
   - version: 0.3.0-alpha.1

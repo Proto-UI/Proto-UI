@@ -50,7 +50,7 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
-  - version: 0.4.0
+  - version: 0.4.0-alpha.0
     change: refined
     summary: The bar answers a held tab with growth, pull and light, measured on Apple's tab bar.
   - version: 0.3.0

@@ -431,7 +431,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
       ...(publish ? { publish } : {}),
       attach: (rootName, signalName) => [
         exprStmt(call(member(target, 'attach'), [id(rootName), id(signalName)])),
-        ...(followed?.latest() ?? []),
+        // In its own scope: other parts of the view read the inputs here under the same name.
+        ...(followed?.fresh().length ? [block(followed.latest())] : (followed?.latest() ?? [])),
       ],
       commit: () =>
         followed

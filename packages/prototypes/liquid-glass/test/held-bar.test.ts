@@ -24,6 +24,9 @@ async function litWhileHeld(bar: Element, part: Element) {
   await settle();
   point(part, 'pointerdown');
   await settle();
+  // The finger leaves the part and stays on the bar.
+  part.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 1 }));
+  await settle();
   const lit = bar.hasAttribute('data-touch-light');
   point(part, 'pointerup');
   await settle();
