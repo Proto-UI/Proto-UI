@@ -2,8 +2,10 @@
 
 python3 matrix.py           counts per group and part
 python3 matrix.py PART      one line per frame, separated by tabs: place, kind, name, app, screen, setting, arguments
+python3 matrix.py touch PART open|blind   the gestures of parts 14 to 20 for MagnetTouch.swift
 Only the standard library, because the runner calls it before it installs anything.
 """
+import math
 import random
 import sys
 
@@ -224,7 +226,110 @@ for item in frames:
     if not item["blind"] and item["screen"] == "3x":
         trial.setdefault((item["group"], item["app"], item["setting"]), item)
 
+
+# 11. Parts 14 to 20, the set "touch": what light and shape do under a finger.
+# Middle and size of each shape on a page that holds them all.
+FOUR = dict(capsule=(70, 150, 74, 50), system=(195, 150, 74, 50), circle=(320, 150, 56, 56), wide=(200, 320, 240, 50), tall=(195, 560, 44, 160))
+LOOKS = ["regular", "clear", "blue", "red"]
+
+
+def page(items, look, scheme, backdrop):
+    spots = "_".join(f"{name},{x},{y},{w},{h}" for name, (x, y, w, h) in items.items())
+    return f"page -page touch -items {spots} -look {look} -scheme {scheme} -backdrop {backdrop}"
+
+
+def path(name, points):
+    # Inside the screen: a finger cannot leave it.
+    return f"touch {name} " + " ".join(f"{min(max(x, 3), 387):.1f},{min(max(y, 3), 841):.1f},{t:.3f}" for x, y, t in points)
+
+
+def drag(name, x, y, to, speed, rest=0.6, hold=0.3):
+    way = math.hypot(to[0] - x, to[1] - y) / speed
+    return path(name, [(x, y, 0), (x, y, hold), (*to, hold + way), (*to, hold + way + rest)])
+
+
+def gestures(part):
+    """Pairs of a page and one gesture on it, which may be several touches."""
+    if part <= 17:
+        # A press without a drag at nine places. The edge places are 4 points inside the shape.
+        for scheme in SCHEMES:
+            for backdrop in ("grey", "street"):
+                for name, (x, y, w, h) in FOUR.items():
+                    for across in (-1, 0, 1):
+                        for down in (-1, 0, 1):
+                            r = min(w, h) / 2
+                            dx, dy = across * (w / 2 - 4), down * (h / 2 - 4)
+                            if across and down:
+                                dx, dy = across * (w / 2 - r + (r - 4) * 0.707), down * (h / 2 - r + (r - 4) * 0.707)
+                            spot = f"press-{name}-{across}-{down}"
+                            yield page(FOUR, LOOKS[part - 14], scheme, backdrop), [path(spot, [(x + dx, y + dy, 0), (x + dx, y + dy, 0.8)])]
+    elif part == 18:
+        # Drags in eight directions from the middle, and from a point 4 inside the right edge.
+        for name in ("capsule", "circle", "wide", "tall"):
+            w, h = FOUR[name][2:]
+            for start in ("middle", "edge"):
+                x, y = (195, 422) if start == "middle" or name == "wide" else (150, 422)
+                x0 = x + (w / 2 - 4 if start == "edge" else 0)
+                for turn in range(8):
+                    for way in (10, 25, 50, 100, 200) if start == "middle" else (25, 100, 200):
+                        to = x0 + way * math.cos(turn * math.pi / 4), y + way * math.sin(turn * math.pi / 4)
+                        if 3 <= to[0] <= 387:
+                            yield page({name: (x, y, w, h)}, "blue", "light", "grey"), [drag(f"drag-{name}-{start}-{turn * 45}-{way}", x0, y, to, 500)]
+    elif part == 19:
+        # Speed, and whether the press still counts after the finger was outside.
+        for name in FOUR:
+            spot, (x, y) = {name: (195, 422, *FOUR[name][2:])}, (195, 422)
+            w, h = FOUR[name][2:]
+            for look in ("blue", "regular"):
+                top = page(spot, look, "light", "grey")
+                for angle, (ux, uy) in (("right", (1, 0)), ("up", (0, -1))):
+                    at = lambda way: (x + ux * way, y + uy * way)
+                    for speed in (40, 1500):
+                        yield top, [drag(f"speed-{name}-{angle}-{speed}", x, y, at(100), speed)]
+                    yield top, [drag(f"flick-{name}-{angle}", x, y, at(120), 1500, rest=0, hold=0.05)]
+                    half = (w if ux else h) / 2
+                    for out in (half + 15, half + 45, half + 90):
+                        yield top, [path(f"back-{name}-{angle}-{out:.0f}", [(x, y, 0), (x, y, 0.3), (*at(out), 0.6), (*at(out), 1.1), (x, y, 1.4), (x, y, 1.9)])]
+                        yield top, [path(f"leave-{name}-{angle}-{out:.0f}", [(x, y, 0), (x, y, 0.3), (*at(out), 0.6), (*at(out), 1.1)])]
+                swing = [(x, y, 0), (x, y, 0.3)] + [(x + side * 40, y, 0.4 + 0.2 * n) for n, side in enumerate((1, -1) * 4)]
+                yield top, [path(f"swing-{name}", swing + [(x, y, 2.0), (x, y, 2.5)])]
+                ring = [(x + (w / 2 + 30) * math.cos(n * math.pi / 12), y + (h / 2 + 30) * math.sin(n * math.pi / 12), 0.6 + n / 12) for n in range(25)]
+                yield top, [path(f"ring-{name}", [(x, y, 0), (x, y, 0.3)] + ring + [(ring[-1][0], ring[-1][1], 3.1)])]
+    elif part == 20:
+        # The other controls. Their places come from earlier logs of the same pages.
+        spots = [("magnet", "slider", 195, 402), ("magnet", "slider-rail", 260, 402), ("magnet", "switch", 165, 347),
+                 ("magnet", "segment-chosen", 95, 459), ("magnet", "segment-other", 195, 459), ("menu", "menu-button", 195, 95),
+                 ("menu", "menu-row", 195, 143), ("menu", "menu-row-end", 300, 185), ("bars", "bar-button", 297, 69),
+                 ("bars", "tab-chosen", 109, 792), ("bars", "tab-other", 195, 792), ("touch-sheet", "sheet-grabber", 195, 440),
+                 ("touch-sheet", "sheet-page", 100, 760)]
+        for name, control, x, y in spots:
+            top = f"page -page {name} -scheme light -backdrop street"
+            first = [path("open", [(195, 95, 0), (195, 95, 0.1)])] if control.startswith("menu-row") else []
+            yield top, first + [path(f"control-{control}-hold", [(x, y, 0), (x, y, 1.0)])]
+            for angle, (ux, uy) in (("right", (1, 0)), ("left", (-1, 0)), ("up", (0, -1)), ("down", (0, 1))):
+                for way in (25, 80) if angle in ("right", "up") else (80,):
+                    yield top, first + [drag(f"control-{control}-{angle}-{way}", x, y, (x + ux * way, y + uy * way), 500)]
+
+
+def touches(part, kind):
+    """The plan for one part. A third of its gestures, drawn with a fixed seed, is blind."""
+    every = list(gestures(part))
+    hidden = set(random.Random(SEED + part).sample(range(len(every)), len(every) // 3))
+    current = None
+    for number, (top, steps) in enumerate(every):
+        if (number in hidden) != (kind == "blind"):
+            continue
+        # A control keeps the state that a touch gave it, so its page starts again.
+        if top != current or part == 20:
+            print(top)
+        current = top
+        print(*steps, sep="\n")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["touch"]:
+        touches(int(sys.argv[2]), sys.argv[3])
+        sys.exit()
     if sys.argv[1:] == ["held"]:
         # Backgrounds for the controls that a finger holds, part 12: the open ones, then the blind one.
         print(",".join(["street", "skin", "app", next(p for p in CAMERA if p not in BLIND_PHOTOS)]))

@@ -51,3 +51,11 @@ record_touch() {
   touch_test "$1" "$2" "$3" "${4:-film}" || result=FAILED
   echo "$2: $result" >> "$out/environment.txt"
 }
+
+# A test of Motion.swift, with the log that the app writes.
+record_motion() {
+  local notes
+  record_touch Motion "motion-$1" "$2" "$3"
+  notes=$(xcrun simctl get_app_container "$device" ui.proto.apple-glass-touch.Motion data)/Documents/motion.txt
+  mv "$notes" "$out/motion-$1.log" || echo "motion-$1: no log" >> "$out/environment.txt"
+}

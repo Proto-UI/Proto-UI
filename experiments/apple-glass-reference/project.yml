@@ -31,7 +31,10 @@ targets:
       - { path: pictures, buildPhase: resources, optional: true }
   Motion:
     <<: *app
-    sources: [Motion.swift, { path: refraction.png, buildPhase: resources }]
+    sources:
+      - Motion.swift
+      - { path: refraction.png, buildPhase: resources }
+      - { path: pictures, buildPhase: resources, optional: true }
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS

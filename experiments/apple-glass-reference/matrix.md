@@ -35,11 +35,12 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 | `film-feed`, `film-fast`, `film-drift` | the same pages while they scroll; 60 to 1200 points per second under still glass; a loop of 24 computed pictures | Whether the glass follows the page at once |
 | `place` | the same small shapes over one grey, in rows from the top of the screen to the bottom, upright and on its side | Whether the place on the screen changes the tone |
 | `matrix-held`, `matrix-focus` | switches, slider, segments and buttons under a finger; fields with the cursor; four backgrounds and one blind | Glass that only appears on touch |
+| `touch` | nine press points, drags in eight directions by 10 to 200 points, speeds, leaving and coming back; four shapes, four looks; the controls of the system | What light and shape do under a finger |
 | `mix` | 201 free combinations of scene, size, corner, kind and tint, three per page | Cases that nobody thought of |
 
 ## Blind frames
 
-`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. The groups from `wheel` to `film-drift` came later, still before the first capture; a second draw hides about a third of each. `place` came after the first trial, with a third draw. All blind frames are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. The groups from `wheel` to `film-drift` came later, still before the first capture; a second draw hides about a third of each. `place` came after the first trial, with a third draw. Of the gestures of `touch` a third is blind. All blind frames are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
 
 Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
 
@@ -51,11 +52,22 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 
 ## Runners
 
-Parts 1 to 10 hold the frames at 3 pixels per point, about 12 minutes each. Part 11 holds the other screen, part 12 the controls under a finger, part 13 the group `place`. Part 0 is one open frame of every group.
+Parts 1 to 10 hold the frames at 3 pixels per point, about 12 minutes each. Part 11 holds the other screen, part 12 the controls under a finger, part 13 the group `place`, parts 14 to 20 the group `touch`. Part 0 is one open frame of every group.
 
 The input `runner` chooses the image, because the pools of macOS machines are often full. `macos-26`, `macos-15`, `macos-26-intel` and `macos-15-intel` all hold the iOS 26.2 simulator and an iPhone 16e. The images of macOS 15 build with Xcode 26.3, the others with their default. `pool.tsv` names the image of every frame.
 
 `macos-26` made all earlier frames and is the reference. Frames from another image count only when part 0 has given equal pixels on both. Until then they only show that the Swift code runs.
+
+## Under a finger
+
+Parts 14 to 17 hold the presses: regular, clear, blue and red glass. Part 18 holds the drags, 19 speed and leaving, 20 the controls of the system. `matrix.py touch PART open|blind` prints the plan; each line is one gesture.
+
+A part gives two films, one with the blind gestures, and next to each a log. The log has the finger, whether the button was activated, and the box and transform of every layer in every frame, on the clock that the film shows as squares. The film is compressed: a flat colour is right within about 2 levels of 255. Compare a press with the same place before the press, in the same film.
+
+## Results so far
+
+- Tone does not depend on the place on the screen. Over `#404040` in light, all circles and buttons upright have 173, from the top edge to 38 points above the bottom edge. The brighter glass of the first trial has another cause.
+- The same glass over the same grey can come out in two tones. One of 39 circles had 228 instead of 173, and all 30 on a screen that lay on its side had 228. Over `#a0a0a0` it is 222 and 241; in dark 41 and 35, 97 and 59. What decides is open. A single frame is therefore no proof of a tone.
 
 ## Not in this matrix
 

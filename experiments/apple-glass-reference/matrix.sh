@@ -15,6 +15,20 @@ if [ "$part" = 12 ]; then
   if [ -e "$blind/environment.txt" ]; then cat "$blind/environment.txt" >> "$out/environment.txt"; fi
   exit
 fi
+# Parts 14 to 20: the light and the shape of glass under a finger. Films, and a log of every layer in every frame.
+if [ "$part" -ge 14 ]; then
+  frames=$out
+  for kind in open blind; do
+    if [ "$kind" = blind ]; then out=$blind; fi
+    python3 "$here/matrix.py" touch "$part" "$kind" | tr '\n' ';' > "$out/touch-$part.plan"
+    TEST_RUNNER_PLAN=$(cat "$out/touch-$part.plan")
+    export TEST_RUNNER_PLAN
+    record_motion "touch-$part" MagnetTouch/testPlan film
+  done
+  out=$frames
+  cat "$blind/environment.txt" >> "$out/environment.txt"
+  exit
+fi
 list=$(mktemp)
 python3 "$here/matrix.py" "$part" > "$list"
 for name in Reference Controls Stills; do

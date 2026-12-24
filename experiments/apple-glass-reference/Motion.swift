@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars,
-// -scheme light|dark, -backdrop refraction (the page is plain without it), -speed 0.1 (every window ten times slower),
+// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet,
+// -scheme light|dark, -backdrop refraction|grey|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
 // layer that moves, with its own transform).
@@ -299,6 +299,65 @@ private struct Page: View {
   }
 }
 
+/// Shows only what it is given; a plain button would also fade its label.
+private struct Bare: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
+/// Glass buttons at fixed places for the set "touch". -items holds "NAME,X,Y,WIDTH,HEIGHT ...": the middle of a
+/// capsule and its size; "system" is the system's own button, which finds its size itself. -look regular|clear|blue|red.
+private struct Touched: View {
+  private let items = (UserDefaults.standard.string(forKey: "items") ?? "").split(separator: " ").map {
+    $0.split(separator: ",").map(String.init)
+  }
+  private let look = UserDefaults.standard.string(forKey: "look") ?? "regular"
+
+  private var glass: Glass {
+    switch look {
+    case "regular": .regular
+    case "clear": .clear
+    case "blue": .regular.tint(.blue)
+    case "red": .regular.tint(.red)
+    default: fatalError("unknown look \(look)")
+    }
+  }
+
+  @ViewBuilder private func item(_ field: [String]) -> some View {
+    let number = field.dropFirst().map { CGFloat(Double($0)!) }
+    let pressed: @MainActor () -> Void = { Log.add("activated", field[0]) }
+    if field[0] == "system" {
+      Group {
+        if look == "blue" || look == "red" {
+          Button("Glass", action: pressed).buttonStyle(.glassProminent).tint(look == "red" ? .red : .blue)
+        } else {
+          Button("Glass", action: pressed).buttonStyle(.glass)
+        }
+      }
+      .controlSize(.large).position(x: number[0], y: number[1])
+    } else {
+      Button(action: pressed) {
+        Color.clear.frame(width: number[2], height: number[3]).contentShape(Capsule())
+      }
+      .buttonStyle(Bare()).glassEffect(glass.interactive(), in: Capsule()).position(x: number[0], y: number[1])
+    }
+  }
+
+  var body: some View {
+    ZStack { ForEach(items, id: \.self) { item($0) } }.frame(width: 390, height: 844)
+  }
+}
+
+/// A sheet that is already open, with a glass button in it.
+private struct TouchedSheet: View {
+  @State private var open = false
+  var body: some View {
+    Color.clear.onAppear { open = true }.sheet(isPresented: $open) {
+      Button("Glass") { Log.add("activated", "sheet button") }.buttonStyle(.glass).controlSize(.large)
+        .presentationDetents([.medium, .large])
+    }
+  }
+}
+
 /// A tab bar and a group of buttons in a toolbar.
 private struct Bars: View {
   var body: some View {
@@ -320,9 +379,9 @@ private struct Bars: View {
   }
 }
 
-/// refraction.png, the background that every target shares, pixel for pixel.
-private func refraction() -> Image {
-  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
+/// A picture of the bundle, pixel for pixel; refraction.png is the background that every target shares.
+private func picture(_ name: String) -> Image {
+  let file = Bundle.main.url(forResource: name, withExtension: "png")!
   let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
   return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
 }
@@ -334,21 +393,24 @@ private func refraction() -> Image {
     {
       method_exchangeImplementations(old, new)
     }
+    // Every start of the app begins a new clock and new numbers for the layers.
+    Log.add("start", CommandLine.arguments.dropFirst().joined(separator: " "))
   }
 
   var body: some Scene {
     WindowGroup {
       ZStack(alignment: .top) {
-        if UserDefaults.standard.string(forKey: "backdrop") == "refraction" {
-          refraction()
-        } else {
-          Color(.systemBackground)
+        switch UserDefaults.standard.string(forKey: "backdrop") {
+        case nil: Color(.systemBackground)
+        case "grey": Color(red: 128 / 255, green: 128 / 255, blue: 128 / 255)
+        case let name?: Color.clear.overlay(alignment: .top) { picture(name) }
         }
         Anchor().frame(width: 1, height: 1)
-        if UserDefaults.standard.string(forKey: "page") == "bars" {
-          Bars()
-        } else {
-          Page(name: UserDefaults.standard.string(forKey: "page") ?? "controls")
+        switch UserDefaults.standard.string(forKey: "page") {
+        case "bars": Bars()
+        case "touch": Touched()
+        case "touch-sheet": TouchedSheet()
+        case let name: Page(name: name ?? "controls")
         }
       }
       .ignoresSafeArea()
