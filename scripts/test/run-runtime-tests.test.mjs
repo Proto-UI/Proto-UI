@@ -248,26 +248,6 @@ it('registers every discovered browser suite exactly once in its explicit browse
   }
 });
 
-it('excludes the Liquid candidate producer from the general and shared-dev phases', () => {
-  const suite = 'apps/www/test/docs/library-liquid-card-producer.browser.test.ts';
-  assert.ok(PRODUCTION_BROWSER_SUITES.includes(suite));
-  assert.ok(!BROWSER_SUITES.includes(suite));
-  const plan = createRuntimeTestPlan([]);
-  assert.ok(plan[0].args.includes(suite));
-  assert.equal(plan[0].args[plan[0].args.indexOf(suite) - 1], '--exclude');
-  assert.ok(!plan[1].args.includes(suite));
-  // An accidental registration in both buckets fails closed rather than running it twice.
-  assert.throws(
-    () =>
-      assertBrowserInventory(
-        [...BROWSER_SUITES, ...PRODUCTION_BROWSER_SUITES],
-        [...BROWSER_SUITES, suite],
-        PRODUCTION_BROWSER_SUITES
-      ),
-    /Duplicate browser suite registration/
-  );
-});
-
 describe('runtime test plan', () => {
   it('warms both Table locales before shared-server browser navigation', () => {
     for (const route of ['/en/ui-libraries/base/table/', '/zh-cn/ui-libraries/base/table/']) {
@@ -1989,15 +1969,6 @@ it('the executable runtime runner parses before any test phase starts', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
-it('excludes Liquid elevation control from general and shared-dev execution', () => {
-  const suite = 'apps/www/test/docs/liquid-elevation-control.browser.test.ts';
-  assert.ok(PRODUCTION_BROWSER_SUITES.includes(suite));
-  assert.ok(!BROWSER_SUITES.includes(suite));
-  const plan = createRuntimeTestPlan([]);
-  assert.ok(!plan[1].args.includes(suite));
-  assert.equal(plan[0].args[plan[0].args.indexOf(suite) - 1], '--exclude');
-});
-
 it('default and opt-in owners route every production browser suite exactly once', async () => {
   const { selectProductionBrowserShard } = await import('./run-production-browser-shard.mjs');
   const cycle = YAML.parse(readFileSync('.github/workflows/ci-production-suites.yml', 'utf8'));
@@ -2007,32 +1978,12 @@ it('default and opt-in owners route every production browser suite exactly once'
   const navigation = ['site-startup-theme', 'language-select-navigation'].map(
     (name) => `apps/www/test/docs/${name}.browser.test.ts`
   );
-  const elevation = 'apps/www/test/docs/liquid-elevation-control.browser.test.ts';
-  const prominentTint = 'apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts';
-  const optIn = '.github/workflows/ci-prominent-tint.yml';
-  assert.equal(PRODUCTION_BROWSER_OWNERS[prominentTint], optIn);
-  const workflow = YAML.parse(readFileSync(optIn, 'utf8'));
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_call', 'workflow_dispatch']);
-  const testStep = workflow.jobs['prominent-tint'].steps.find((step) =>
-    step.run?.includes(prominentTint)
-  );
-  assert.equal(testStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   const controls = 'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts';
   const controlsOwner = '.github/workflows/ci-liquid-state-controls.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
   const controlsWorkflow = YAML.parse(readFileSync(controlsOwner, 'utf8'));
   assert.deepEqual(Object.keys(controlsWorkflow.on), ['workflow_dispatch']);
   const controlsJob = controlsWorkflow.jobs['state-controls'];
-  const target = controlsWorkflow.on.workflow_dispatch.inputs.target;
-  assert.equal(target.default, 'state-controls');
-  assert.deepEqual(target.options.slice(1), workflow.on.workflow_dispatch.inputs.runtime.options);
-  assert.equal(controlsJob.if, "inputs.target == '' || inputs.target == 'state-controls'");
-  const tintJob = controlsWorkflow.jobs['prominent-tint'];
-  assert.equal(tintJob.uses, './' + optIn);
-  assert.equal(tintJob.with.runtime, '${{ inputs.target }}');
-  const allowedHosts = JSON.parse(tintJob.if.match(/fromJSON\('(.+)'\)/)[1]);
-  assert.deepEqual(allowedHosts, target.options.slice(1));
-  assert.equal(workflow.on.workflow_call.inputs.runtime.required, true);
   assert.equal(Object.hasOwn(controlsJob.env, 'PROTO_UI_LIQUID_CONTROLS_EVIDENCE_DIR'), false);
   const [setup] = controlsJob.steps;
   assert.match(
@@ -2047,9 +1998,7 @@ it('default and opt-in owners route every production browser suite exactly once'
     [
       ...sharded,
       searchSuite,
-      prominentTint,
       controls,
-      elevation,
       ...navigation,
       'apps/www/test/docs/bootstrap-navbar.browser.test.ts',
     ].sort(),
@@ -2063,17 +2012,6 @@ it('default and opt-in owners route every production browser suite exactly once'
     cycle.jobs['production-built-navigation'].uses,
     './.github/workflows/ci-built-navigation.yml'
   );
-  const experiment = cycle.jobs['production-liquid-elevation'];
-  const build = experiment.steps.find((step) => step.name?.startsWith('Build isolated'));
-  const run = experiment.steps.find((step) => step.name?.startsWith('Run six'));
-  const archive = experiment.steps.find((step) => step.uses?.startsWith('actions/upload-artifact'));
-  assert.ok(build.run.includes('experiments/liquid-elevation-control'));
-  assert.equal(run.env.PUI_LIQUID_CONTROL_DIST, build.env.PUI_LIQUID_CONTROL_DIST);
-  assert.ok(run.env.PUI_LIQUID_CONTROL_EVIDENCE_DIR.endsWith('/evidence'));
-  assert.ok(run.run.includes(elevation));
-  assert.ok(run.run.includes('assert.equal(report.numPassedTests, 6)'));
-  assert.equal(archive.if, 'always()');
-  assert.ok(archive.with.name.includes('CANDIDATE_SHA'));
   const navbar = 'apps/www/test/docs/bootstrap-navbar.browser.test.ts';
   const owner = '.github/workflows/ci-bootstrap-navbar.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);

@@ -315,7 +315,7 @@ function bindDocument(
         variants: ['regular', 'clear'],
         styleTintVariants: ['regular'],
         tones: [],
-        maxSurfacePixels: 1048576,
+        maxSurfacePixels: 2048 * 2048,
       },
     });
     report('materialIntent', policy.requestedIntent ?? undefined);

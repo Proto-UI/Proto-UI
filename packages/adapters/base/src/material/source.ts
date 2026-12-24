@@ -1,5 +1,4 @@
 import { runAllSteps } from '../host/synchronous-steps';
-import { contactCarrierBounds, hasAuthoredPseudoPaint } from './contact-carrier';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 /** A bounded source is the visible application canvas itself. No DOM capture,
  * screenshot API, external image fetch, or self-output sampling is performed. */
@@ -59,8 +58,7 @@ export function createCanvasBackdropLease(
           width < 1 ||
           height < 1 ||
           width > 2048 ||
-          height > 2048 ||
-          width * height > 1048576
+          height > 2048
         )
           return;
         const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -143,11 +141,20 @@ const neutral = (css: CSSStyleDeclaration) =>
   );
 /** Conservative scene admission. Overlapping siblings and painted ancestors
  * are unavailable rather than silently omitted from an alleged DOM backdrop. */
-export function inspectCanvasBackdrop(
-  host: HTMLElement,
-  frame: CanvasBackdropFrame | null,
-  paintOutset = 0
-) {
+/** A pseudo-element has no box to ask for, and may paint outside its element. */
+function hasPseudoPaint(element: Element): boolean {
+  return ['::before', '::after'].some((pseudo) => {
+    const css = element.ownerDocument.defaultView!.getComputedStyle(element, pseudo);
+    return (
+      !!css.content &&
+      !['none', 'normal'].includes(css.content) &&
+      css.display !== 'none' &&
+      !['hidden', 'collapse'].includes(css.visibility) &&
+      Number(css.opacity || '1') !== 0
+    );
+  });
+}
+export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFrame | null) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   if (
     !frame ||
@@ -165,23 +172,15 @@ export function inspectCanvasBackdrop(
   if (!win) return fail('source-document-unavailable');
   const source = frame.canvas.getBoundingClientRect(),
     target = host.getBoundingClientRect();
-  if (!Number.isFinite(paintOutset) || paintOutset < 0 || paintOutset > 165)
-    return fail('source-paint-outset-unavailable');
-  const paint = {
-    left: target.left - paintOutset,
-    top: target.top - paintOutset,
-    right: target.right + paintOutset,
-    bottom: target.bottom + paintOutset,
-  } as DOMRect;
   if (
     source.width <= 0 ||
     source.height <= 0 ||
     target.width <= 0 ||
     target.height <= 0 ||
-    paint.left < source.left ||
-    paint.top < source.top ||
-    paint.right > source.right ||
-    paint.bottom > source.bottom
+    target.left < source.left ||
+    target.top < source.top ||
+    target.right > source.right ||
+    target.bottom > source.bottom
   )
     return fail('source-bounds-unavailable');
   const dpr = win.devicePixelRatio;
@@ -214,9 +213,6 @@ export function inspectCanvasBackdrop(
     if (!neutral(css)) return fail('source-compositing-unavailable');
     if (css.visibility && css.visibility !== 'visible')
       return fail('source-not-visible-or-composited');
-    // Painted ancestry is the more specific diagnosis: an opaque ancestor
-    // already hides the canvas even when it also clips expansion, so a
-    // scrolling painted panel reports paint before clip.
     if (
       current !== host &&
       current !== frame.scope &&
@@ -224,18 +220,12 @@ export function inspectCanvasBackdrop(
     )
       return fail('source-painted-ancestor');
     if (current !== host) {
-      if (hasAuthoredPseudoPaint(current, true)) return fail('source-painted-ancestor-pseudo');
+      if (hasPseudoPaint(current)) return fail('source-painted-ancestor-pseudo');
       const outline = readBorderOutline(current, true);
       if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
-      if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
+      if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
         return fail('source-painted-ancestor-border');
     }
-    if (
-      paintOutset > 0 &&
-      ([css.overflow, css.overflowX, css.overflowY].some((v) => v && v !== 'visible') ||
-        /(?:paint|strict|content)/.test(css.contain))
-    )
-      return fail('source-expanded-paint-clipped');
     if (current === frame.scope) break;
     current = composedParent(current);
   }
@@ -247,17 +237,11 @@ export function inspectCanvasBackdrop(
   ) {
     const css = win.getComputedStyle(ancestor);
     if (!neutral(css)) return fail('source-ancestor-compositing-unavailable');
-    if (hasAuthoredPseudoPaint(ancestor, true)) return fail('source-painted-ancestor-pseudo');
+    if (hasPseudoPaint(ancestor)) return fail('source-painted-ancestor-pseudo');
     const outline = readBorderOutline(ancestor, true);
     if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
-    if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
+    if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
       return fail('source-painted-ancestor-border');
-    if (
-      paintOutset > 0 &&
-      ([css.overflow, css.overflowX, css.overflowY].some((v) => v && v !== 'visible') ||
-        /(?:paint|strict|content)/.test(css.contain))
-    )
-      return fail('source-expanded-paint-clipped');
   }
   const stack: Element[] = Array.from(frame.scope.children);
   while (stack.length) {
@@ -267,9 +251,9 @@ export function inspectCanvasBackdrop(
     if (!enclosesHost) {
       const css = win.getComputedStyle(element);
       if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;
-      if (hasAuthoredPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
-      const bounds = contactCarrierBounds(element);
-      if (bounds && overlaps(paint, bounds)) return fail('source-overlapping-content');
+      if (hasPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
+      if (css.visibility !== 'hidden' && overlaps(target, element.getBoundingClientRect()))
+        return fail('source-overlapping-content');
     }
     for (let i = element.children.length - 1; i >= 0; i--) stack.push(element.children[i]!);
   }

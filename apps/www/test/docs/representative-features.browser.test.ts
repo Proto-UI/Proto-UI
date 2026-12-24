@@ -2160,8 +2160,6 @@ async function accordionJourney(
     });
     const paint = await trigger.evaluate(observeOwnedMaterialPaint);
     expect(paint.committed).toBe(true);
-    expect(paint.carrier).toBe('contact-v1');
-    expect(paint.geometryMatches).toBe(true);
     expect(paint.image).toMatch(/data:image\/png/);
     const original = await item.getAttribute('style');
     try {

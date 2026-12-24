@@ -222,8 +222,7 @@ function createScene(
       return win.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
     };
     // Fixed/absolute portals do not contribute to CSS flow. Reserve their real
-    // visible footprint in this application scene, including the maximum shared
-    // contact paint envelope. This observer only measures; the Adapter exclusively
+    // visible footprint in this application scene. This observer only measures; the Adapter exclusively
     // owns projection. Left/top overflow and over-budget scenes still fail the
     // ordinary source checks rather than moving controls or inventing pixels.
     function layout() {

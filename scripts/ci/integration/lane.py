@@ -32,7 +32,7 @@ def inventory():
             "release-consumer-react",
             "cli-smoke",
         ],
-        "ci-production-suites": ["production-liquid-elevation", "production-search"],
+        "ci-production-suites": ["production-search"],
         "package-budget-evidence": ["whole-entry-budgets"],
         "ci-built-navigation": ["navigation"],
         "ci-bootstrap-navbar": ["navbar"],
@@ -45,7 +45,7 @@ def inventory():
     for job, total in [
         ("test-general", 4),
         ("test-browser", 22),
-        ("production-browser", 6),
+        ("production-browser", 5),
     ]:
         for index in range(1, total + 1):
             workflow = "ci-production-suites" if job == "production-browser" else "ci"
