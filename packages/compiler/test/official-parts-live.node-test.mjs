@@ -369,6 +369,47 @@ const parts = {
       { ...press, state: { active: true }, events: 0 },
     ],
   }),
+  'liquid-glass/input/root': {
+    targets: frameworks,
+    steps: [
+      {
+        props: { placeholder: 'Email' },
+        has: ['h-[34px]', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        is: { tag: 'input', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-background', 'cursor-not-allowed'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        has: ['bg-secondary'],
+        lacks: ['cursor-not-allowed'],
+        state: { disabled: false, readOnly: true },
+      },
+    ],
+  },
+  'liquid-glass/textarea/root': {
+    targets: frameworks,
+    steps: [
+      {
+        props: { placeholder: 'Notes' },
+        has: ['resize-y', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        is: { tag: 'textarea', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-background', 'cursor-not-allowed'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        lacks: ['cursor-not-allowed'],
+        state: { disabled: false, readOnly: true },
+      },
+    ],
+  },
   'liquid-glass/button/button': text({
     events: ['click'],
     steps: [
