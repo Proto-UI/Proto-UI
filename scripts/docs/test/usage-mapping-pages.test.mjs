@@ -179,18 +179,39 @@ test('every discovered Usage page builds localized mappings linked to real displ
       const zh = locale === 'zh-cn';
       const built = buildPrototypeUsage(def, locale);
       assert.equal(built.layout, 'browser');
-      assert.deepEqual(
-        built.pendingHosts.map((h) => h.id),
-        ['gpui', 'qt', 'flutter'],
-        `${key} WIP hosts`
-      );
-      for (const pending of built.pendingHosts) {
-        assert.ok(pending.message.length > 20);
-        assert.equal(hasCjk(pending.message), zh, `${key} WIP message locale mismatch (${locale})`);
+      assert.deepEqual(built.pendingHosts, [], `${key} has no WIP hosts`);
+      assert.equal('qt' in built.files, false, `${key} omits qt`);
+
+      for (const target of ['gpui', 'flutter']) {
+        const label = `${key} (${locale}, ${target})`;
+        const targetFiles = built.files[target] || [];
+        assert.equal(targetFiles.length, 1 + spec.extraSources.length, `${label} source files`);
+        assert.equal(targetFiles[0].code, sourceCodeByPath[spec.primarySource.sourcePath]);
+        const cmd = built.commands[target];
+        assert.ok(cmd && cmd.code.includes(`--target ${target}`), `${label} compile command`);
+        assert.ok(
+          cmd.code.includes(spec.primarySource.sourcePath),
+          `${label} source path in command`
+        );
+        assert.equal(hasCjk(built.guidance[target]), zh, `${label} guidance locale`);
+        assert.equal(hasCjk(built.mappings[target].summary), zh, `${label} mapping summary locale`);
       }
 
+      const expectedFactory = {
+        wc: 'AdaptToWebComponent',
+        react: 'createReactAdapter',
+        vue: 'createVueAdapter',
+        vue2: 'createVue2Adapter',
+      };
       for (const host of ['wc', 'react', 'vue', 'vue2']) {
         const label = `${key} (${locale}, ${host})`;
+        const hostDef = def.hosts.find((h) => h.host === host);
+        assert.ok(hostDef, `${label} host definition`);
+        assert.equal(hostDef.adapterFactory, expectedFactory[host], `${label} adapterFactory`);
+        assert.ok(
+          hostDef.adapterPackage.startsWith('@proto.ui/adapter-'),
+          `${label} adapterPackage`
+        );
         const files = built.files[host] || [];
         assert.ok(files.length >= 2 + spec.extraSources.length, `${label} has app + source files`);
         const names = new Set(files.map((f) => f.name));
@@ -250,11 +271,22 @@ test('every discovered Usage page builds localized mappings linked to real displ
           built.guidance[host] && built.guidance[host].length > 20,
           `${label} host guidance`
         );
+        if (spec.mode === 'package') {
+          const appCode = (hostDef.appFiles || []).map((f) => f.code).join('\n');
+          assert.ok(
+            appCode.includes(hostDef.adapterPackage),
+            `${label} package-mode app imports its adapter package`
+          );
+          assert.ok(
+            appCode.includes(hostDef.adapterFactory),
+            `${label} package-mode app uses its adapter factory`
+          );
+        }
         if (spec.mode === 'cli') {
           assert.equal(
             built.commands[host]?.code,
             `npx @proto.ui/cli@0.3.0 add ${host} ${spec.cliComponent}`,
-            `${label} uses published @proto.ui/cli command`
+            `${label} uses published 0.3.0 @proto.ui/cli command`
           );
         } else {
           assert.equal(
@@ -506,4 +538,34 @@ test('floating Copy button and custom scrollbar track keep positive shared spaci
   assert.equal(legacyTriggerLeftPx + legacyCardWidthPx, 462);
   // Fixed rule separates cleanly: its right edge is viewport - rightMargin regardless of trigger x.
   assert.ok(legacyViewportPx - cardRightPx <= legacyViewportPx - 16);
+});
+
+test('public docs never emit unpublished @0.4.0-alpha.0 install/alignment specs and keep README/Quick Start prose aligned with 0.3.0 CLI commands', () => {
+  const checkedFiles = [
+    path.join(root, 'README.md'),
+    path.join(root, 'README.zh-CN.md'),
+    ...walk(docsRoot, (n) => n.endsWith('.mdx') || n.endsWith('.md')),
+  ];
+  for (const file of checkedFiles) {
+    const rel = path.relative(root, file).split(path.sep).join('/');
+    const text = readFileSync(file, 'utf8');
+    assert.equal(
+      /@proto\.ui\/[a-z0-9-]+@0\.4\.0-alpha\.0/.test(text),
+      false,
+      `${rel} must not emit unpublished @0.4.0-alpha.0 npm install specs`
+    );
+    assert.equal(
+      /(?:aligned at|对齐到)\s*`?0\.4\.0-alpha\.0`?/.test(text),
+      false,
+      `${rel} must not instruct aligning npm dependencies to unpublished 0.4.0-alpha.0`
+    );
+  }
+  const readmeEn = readFileSync(path.join(root, 'README.md'), 'utf8');
+  const readmeZh = readFileSync(path.join(root, 'README.zh-CN.md'), 'utf8');
+  const qsEn = readFileSync(path.join(docsRoot, 'en/start-here/quick-start.mdx'), 'utf8');
+  const qsZh = readFileSync(path.join(docsRoot, 'zh-cn/start-here/quick-start.mdx'), 'utf8');
+  assert.match(readmeEn, /published `0\.3\.0` npm packages/);
+  assert.match(readmeZh, /npm 已发布的 `0\.3\.0` 版本/);
+  assert.match(qsEn, /runnable npm CLI commands below use published 0\.3\.0 packages/);
+  assert.match(qsZh, /下方可执行 npm CLI 命令暂使用已发布的 0\.3\.0 包/);
 });

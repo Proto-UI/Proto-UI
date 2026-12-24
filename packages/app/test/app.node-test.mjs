@@ -89,8 +89,8 @@ function createProject(t, manifest, sources) {
 
 /** The generated module of the shared declaration `name`. */
 function sharedFile(root, name) {
-  const files = readdirSync(path.join(root, 'src/generated')).filter((file) =>
-    file.startsWith(`${name}-`)
+  const files = readdirSync(path.join(root, 'src/generated')).filter(
+    (file) => /^[-_]/.test(file.slice(name.length)) && file.startsWith(name)
   );
   assert.equal(files.length, 1, `${name}: ${files}`);
   return files[0];
@@ -162,15 +162,13 @@ test('one manifest builds React, Web Components and GPUI units to the bytes the 
     }`,
     { 'src/prototypes/badge.proto.ts': badge, 'src/prototypes/toggle.proto.ts': toggle }
   );
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR;
   const expected = {
     'Badge.ts': emitReact(produce(root, 'src/prototypes/badge.proto.ts')),
     'AppToggle.ts': emitWebComponents(
       produce(root, 'src/prototypes/toggle.proto.ts', { publicName: 'AppToggle' })
     ),
-    'StatusBadge.rs': await emitGpui(
-      produce(root, 'src/prototypes/badge.proto.ts', { publicName: 'StatusBadge' }),
-      generator ? { generator } : undefined
+    'StatusBadge.rs': emitGpui(
+      produce(root, 'src/prototypes/badge.proto.ts', { publicName: 'StatusBadge' })
     ),
   };
 
@@ -347,15 +345,17 @@ export const LEVEL = createContextKey<{ label: string }>('level');
     'src/owner.proto.ts': owner,
     'src/reader.proto.ts': reader,
   };
-  const rust = createProject(t, `{ target: 'gpui' }`, sources);
-  assert.ok((await build(await loadProject(rust.root))).ok);
-  const module = readdirSync(rust.at('src/generated')).find((file) => /^LEVEL_\w+\.rs$/.test(file));
-  assert.ok(module, 'a crate can declare the file as a module');
-  for (const output of ['Owner.rs', 'Reader.rs'])
-    assert.ok(
-      rust.read(`src/generated/${output}`).includes(`super::${path.parse(module).name}::Key`),
-      output
-    );
+  const targets = {
+    gpui: { ext: 'rs', use: (file) => `super::${path.parse(file).name}::Key` },
+    flutter: { ext: 'dart', use: (file) => `import '${file}' as shared;` },
+  };
+  for (const [target, { ext, use }] of Object.entries(targets)) {
+    const native = createProject(t, `{ target: '${target}' }`, sources);
+    assert.ok((await build(await loadProject(native.root))).ok);
+    const library = sharedFile(native.root, 'LEVEL');
+    for (const output of [`Owner.${ext}`, `Reader.${ext}`])
+      assert.ok(native.read(`src/generated/${output}`).includes(use(library)), output);
+  }
 
   const { root, put, read, at } = createProject(t, `{ target: 'react' }`, sources);
   const project = await loadProject(root);
@@ -1019,7 +1019,7 @@ test('check --audit measures the emitted module, its runtime support and reached
   assert.match(measured.diagnostics[0].message, /Could not resolve.*compiler\/support/);
 });
 
-test('trustedHostTypes validates boolean overrides and rejects GPUI before running its generator', async (t) => {
+test('trustedHostTypes validates boolean overrides and rejects GPUI before emission', async (t) => {
   const source = 'src/badge.proto.ts';
   const { root, at, configure } = createProject(t, `{ target: 'gpui' }`, { [source]: badge });
   for (const [config, diagnostic] of [

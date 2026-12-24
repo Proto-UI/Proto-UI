@@ -6,9 +6,9 @@ description: '0.4 Proto 语言编译器怎么写：流水线、写 pass 与接�
 
 Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在的理由只有一个：去掉这份通用性的开销，让产物像目标宿主里最好的手写组件。产物里如果还带着一套通用运行时，那只是把 Adapter 又造了一遍。
 
-私有 **0.4** 编译器把仓库里的 Badge、受控 Toggle 和带异步任务的 Tabs 编译成 React（TypeScript）与 GPUI（Rust）组件。Vue 3、Vue 2.6 与 Web Components 能编译同步动作片段。两个 Vue 目标也能编译并运行作者版 Transition 的有归属定时器。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
+`0.4.0-alpha.0` 编译器支持将 0.4 authoring 原型直接编译为 React、Vue 3、Vue 2.6、Web Components、GPUI（Rust）与 Flutter（Dart）目标代码。开发入口见 [Compiler 基础文档](https://github.com/Proto-UI/Proto-UI/blob/main/internal/compiler/README.md)。
 
-现有应用继续使用 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/)。新编译器不是 0.3 发布的验收条件。
+Web 应用也可以继续通过 [Runtime](/zh-cn/build/runtime-architecture/) 与 [Adapter](/zh-cn/build/adapter-guide/) 在运行时执行原型。
 
 ## 产物的标准
 
@@ -30,12 +30,12 @@ Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在�
                           实现形式         结构化的函数体、已定序的片段、事实表
                                │  选择：读目标描述
                                ▼
-                          打印器           React / Vue / Web Components（TS AST），GPUI（Rust syn）
+                          打印器           React / Vue / Web Components（TS AST），GPUI（Rust AST），Flutter（Dart AST）
 ```
 
 三条不变式撑住这个形状：
 
-- **后端只打印。** 打印器需要的每一个事实都由 pass 算好、记在数据里。GPUI 的生成器在另一个进程、另一种语言里运行，留在某个 TypeScript 对象里的事实到不了它那里。
+- **后端只打印。** 打印器需要的每一个事实都由 pass 算好、记在数据里。包括 GPUI 的 Rust 打印器在内，每个目标都在同一进程内基于这些数据完成归约并打印宿主源码。
 - **目标是数据加打印器。** 接一个宿主，是写它的描述和它的打印器，不是把分析再推导一遍。
 - **领域构造保持声明。** 受控值、规则、hook 以自己的身份到达选择阶段。pass 不从降低后的代码里把它们猜回来。
 
@@ -72,7 +72,7 @@ Adapter 已经能在运行时执行任何合法的 Prototype。编译器存在�
 5. **没覆盖的就拒绝，并说出原因。** 新宿主不带第二套通用降低。片段定序每扩展一次，所有这样的宿主一起变宽。
 6. **让宿主的工具说话。** 产物交给宿主自己的 formatter 和 analyzer 接受或拒绝。
 
-Vue 3、Vue 2.6 和 Web Components 的打印器目前是 291、286 和 475 行。目标集合之外，Flutter（Dart）和 Qt Quick（QML）各做了一个探针，打印器是 235 和 211 行，分析一行没改。探针只验证这套形式能不能承载别的语言和更新模型，还不是可以选择的编译目标。
+Web（React、Vue 3、Vue 2.6、Web Components）、GPUI（Rust）与 Flutter（Dart）共用同一套前端分析与中端 IR 流水线，后端只负责按目标描述打印目标语言源码。
 
 ## 已经踩过的坑
 
@@ -100,26 +100,23 @@ Vue 3、Vue 2.6 和 Web Components 的打印器目前是 291、286 和 475 行�
 
 | 目标 | 状态 |
 | --- | --- |
-| React | Badge、Toggle、Tabs 在 Chromium 里运行；动作全部同步的组件直接用 React 自己的 state，其余保留通用降低 |
-| GPUI | 同一份源码和 IR，原生绘制、指针输入和文件加载器 |
-| Vue 3 | 部分：同步片段，`defineComponent` 加 render 函数 |
-| Vue 2.6 | 部分：同步片段，Options API |
-| Web Components | 部分：同步片段，自定义元素类，不带任何框架 |
-| Flutter、Qt Quick | 探针：账本组件回放同一条轨迹，CLI 还不能选择它们 |
-
-异步 Tabs 为每个目标显式绑定 `authoring.load-tab`：React 使用本机回环 HTTP 加载器，GPUI 读取本地文件。消费方测试覆盖带 `key` 的子组件保留、恢复执行后读取 Context、业务错误、取消与请求被取代。
-
-Vue 3 和 Vue 2.6 通过原生 mounted hook 按注册顺序执行同步创建动作，每个动作提交后才执行下一个。当前的任务降低支持有类型的等待和状态发布。Vue 3 和 Vue 2.6 用各自的 `provide` 和 `inject` 打印 Context。React 宿主状态用 React 自己的 `createContext` 打印 Context，消费方的动作在 React 渲染前就能读到提供方最后发布的值。Web Components 通过社区的 `context-request` 事件协议传递 Context。任务每次恢复时都会重新读取 Context，和读取状态一样。Web Components 在自定义元素中打印同样的片段、创建动作和自有任务，并用子组件自己的构造器创建每个带 key 的子组件。官方可移植原型库仍须在五个目标上实现。应用专属 extern 可以只声明部分目标，缺少绑定时会给出诊断。
+| React | `0.4.0-alpha.0` 编译目标：生成 TypeScript React 组件，支持同步/异步动作、Context、样式与无障碍 |
+| Vue 3 | `0.4.0-alpha.0` 编译目标：`defineComponent` + render 函数，支持同步/异步动作与 Context |
+| Vue 2.6 | `0.4.0-alpha.0` 编译目标：Options API 组件，支持同步/异步动作与 Context |
+| Web Components | `0.4.0-alpha.0` 编译目标：零框架自定义元素类，支持同步/异步动作与 `context-request` |
+| GPUI | `0.4.0-alpha.0` 编译目标：原生 Rust / GPUI 视图、指针输入与异步任务 |
+| Flutter | `0.4.0-alpha.0` 编译目标：原生 Dart / Flutter Widget |
 
 ```sh
 node packages/compiler/src/cli-entry.mjs --status
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --name AuthoringBadge --out AuthoringBadge.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target web-components --name AuthoringBadge --out AuthoringBadge.element.ts
-node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/controlled-toggle.proto.ts.txt --target gpui --name ControlledToggle --out controlled_toggle.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target react --name ShadcnButton --out ShadcnButton.ts
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target web-components --name ShadcnButton --out ShadcnButton.element.ts
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target gpui --name ShadcnButton --out shadcn_button.rs
+node packages/compiler/src/cli-entry.mjs compile packages/prototypes/shadcn/src/button/button.proto.ts --target flutter --name ShadcnButton --out shadcn_button.dart
 node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json
 ```
 
-`--target` 接受 `react`、`gpui`、`vue3`、`vue2` 和 `web-components`。`compile` 默认从输入文件所在目录向上查找最近的 `tsconfig.json`，也可以用 `--project <path>` 指定。`lint` 报告里 `analysisComplete` 仍为 `false`；发现确定的违规时 `sourceValid` 为 `false`，否则为 `null`。退出码 `1` 表示源码无效，`2` 表示分析未完成或目标不可用。
+`--target` 接受 `react`、`vue3`、`vue2`、`web-components`、`gpui` 与 `flutter`。`compile` 默认从输入文件所在目录向上查找最近的 `tsconfig.json`，也可以用 `--project <path>` 指定。退出码 `1` 表示源码无效，`2` 表示分析未完成或目标不可用。
 
 ## 书写与执行
 

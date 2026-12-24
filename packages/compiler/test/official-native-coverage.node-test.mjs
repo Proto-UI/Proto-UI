@@ -36,7 +36,9 @@ const both = [
 const gpui = [
   ...both,
   'base/async-region/root',
-  'base/checkbox/indicator',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/checkbox/indicator`
+  ),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
@@ -55,6 +57,7 @@ const gpui = [
   'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
+  'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
   'shadcn/tabs/indicator',
 ];
@@ -81,7 +84,35 @@ const targets = {
       'base/tabs/root',
     ],
   },
-  flutter: { emit: emitFlutter, compiles: both },
+  flutter: {
+    emit: emitFlutter,
+    compiles: [
+      ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/collapsible/root`,
+        `${library}/scroll-area/root`,
+        `${library}/scroll-area/scrollbar`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/collapsible/trigger`,
+        `${library}/scroll-area/thumb`,
+      ]),
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/content`
+      ),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/indicator`
+      ),
+      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/checkbox/indicator',
+      'liquid-glass/checkbox/indicator',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/fieldset/description`,
+        `${library}/fieldset/legend`,
+      ]),
+      'base/tabs/root',
+    ],
+  },
 };
 /** React and Vue have no element for a rule or a role on a bare-slot root. */
 const slotRoots = [
@@ -105,7 +136,16 @@ const slotRoots = [
   ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
 ];
-const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
+const web = {
+  rejects: {
+    'host-lowering': [
+      'brutalist/image/root',
+      'liquid-glass/input/root',
+      'liquid-glass/textarea/root',
+      ...slotRoots,
+    ],
+  },
+};
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -116,11 +156,17 @@ const webTargets = {
       'host-lowering': [
         'base/native-file-input/root',
         'brutalist/image/root',
+        'liquid-glass/input/root',
+        'liquid-glass/textarea/root',
         'shadcn/label/root',
         ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
+        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+          `${library}/input/root`,
+          `${library}/textarea/root`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -136,7 +182,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 132;
+const partCount = 148;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

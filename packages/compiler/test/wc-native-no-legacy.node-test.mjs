@@ -9,7 +9,7 @@ test('the local counter compiles for Web Components', async (t) => {
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { nativeButtonModule, webComponentsBlocker, webComponentsLocalBinding } =
+  const { nativeButtonLocalBinding, webComponentsBlocker, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
@@ -29,7 +29,8 @@ test('the local counter compiles for Web Components', async (t) => {
   const unit = analyzeComponent(ir, 'web-components');
   assert.equal(webComponentsBlocker(unit), undefined);
   // The single-button shape lowers through the shared native module with its element binding.
-  const file = nativeButtonModule(unit);
+  const spec = nativeButtonLocalBinding(unit);
+  const file = spec ? lowerLocalModule(unit, spec.bind, { localName: spec.localName }) : undefined;
   const visit = (node) => {
     assert.equal(node.pos, -1, `${ts.SyntaxKind[node.kind]} retains a parsed position`);
     assert.ok(node.flags & ts.NodeFlags.Synthesized, `${ts.SyntaxKind[node.kind]} was parsed`);

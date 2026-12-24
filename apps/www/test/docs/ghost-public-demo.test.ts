@@ -106,7 +106,7 @@ it('keeps four public code projections aligned with the enabled and disabled dem
   }
 });
 it('owns the eight native journeys without skipping inventory or cancelling evidence', () => {
-  const suite = 'apps/www/test/docs/finf-button-ghost.browser.test.ts';
+  const suite = 'apps/www/test/docs/button-ghost.browser.test.ts';
   const owner = '.github/workflows/ci-production-suites.yml';
   expect(PRODUCTION_BROWSER_SUITES).toContain(suite);
   expect(BROWSER_SUITES).not.toContain(suite);

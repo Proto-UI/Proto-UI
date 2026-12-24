@@ -97,7 +97,8 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
   // An entry that looks up parts waits for the frame that places them.
   const waits = b.afterFrame.length > 0;
   const placed = mod.partRoles.map((role): Expr => {
-    const read = (parts: Expr) => rMethod(rMethod(parts, 'read', [cx]), 'placed');
+    const read = (parts: Expr) =>
+      rMethod(rMethod(parts, 'read', [cx]), 'placed', [rPath('window')]);
     return owns.includes(role)
       ? read(rField(self, role.slot))
       : rMethod(nearest(rField(self, 'scope'), role), 'is_none_or', [
@@ -110,6 +111,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
     name: '__pui_placed',
     params: [
       { kind: 'self', ref: true, mut: true },
+      { kind: 'param', pat: rIdent('window'), type: rType('g::WindowId') },
       { kind: 'param', pat: rIdent('cx'), type: cxType },
     ],
     body: {
@@ -293,6 +295,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       ? [
           stmt(
             rMethod(rField(self, 'after_frame'), 'drawn', [
+              rPath('window'),
               cx,
               closure([joins.length ? 'cx' : '_'], {
                 kind: 'macro',

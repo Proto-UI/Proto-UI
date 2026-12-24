@@ -19,10 +19,19 @@ pub struct GlobalPointerEvent {
 pub struct GlobalKeyEvent {
     pub keystroke: Keystroke,
     prevented: Cell<bool>,
+    /// A Space with a modifier at the focused root, whose press ignores it.
+    unused: bool,
 }
 impl GlobalKeyEvent {
     pub fn prevent_default(&self) {
         self.prevented.set(true);
+    }
+    /// For a root that takes presses and a listener that asks for no modifier. A key that such a
+    /// root would take for nothing keeps its default.
+    pub fn prevent_used_default(&self) {
+        if !self.unused {
+            self.prevent_default();
+        }
     }
 }
 /// Makes GPUI forget a press on an element that it has not completed. GPUI offers no other way, and
@@ -197,21 +206,16 @@ struct Keys {
 /// A prevented key that goes to `focus` still reaches the element's own listeners and GPUI's
 /// focused click, and stops above them. Any other prevented key stops before the key bindings and
 /// reaches no listener. Either way the platform does not turn it into text or scrolling.
-///
-/// GPUI's focused click ignores Space with a modifier. With
-/// `spare_modified_space` a root that has the focus leaves such a key alone, since it would take it
-/// for nothing.
 pub fn global_keys<E: IntoElement>(
     element: E,
     focus: Option<FocusHandle>,
-    spare_modified_space: bool,
     listener: impl Fn(&GlobalKeyEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let element = element.into_element();
     GlobalKeys {
         id: element.id().expect("global key id"),
         element: element.into_any_element(),
-        install: Some((focus, spare_modified_space, Rc::new(listener))),
+        install: Some((focus, Rc::new(listener))),
     }
 }
 
@@ -219,7 +223,7 @@ pub fn global_keys<E: IntoElement>(
 struct GlobalKeys {
     id: ElementId,
     element: AnyElement,
-    install: Option<(Option<FocusHandle>, bool, Listener<GlobalKeyEvent>)>,
+    install: Option<(Option<FocusHandle>, Listener<GlobalKeyEvent>)>,
 }
 
 #[cfg(not(feature = "gpui-blanket-into-element"))]
@@ -269,7 +273,7 @@ impl Element for GlobalKeys {
         window: &mut Window,
         app: &mut App,
     ) {
-        if let Some((focus, spare, listener)) = self.install.take() {
+        if let Some((focus, listener)) = self.install.take() {
             let prevented = window.with_element_state(
                 id.expect("global key id"),
                 |keys: Option<Keys>, window| {
@@ -278,7 +282,7 @@ impl Element for GlobalKeys {
                             *keys.listener.borrow_mut() = listener;
                             keys
                         }
-                        None => intercept(focus, spare, listener, window.window_handle(), app),
+                        None => intercept(focus, listener, window.window_handle(), app),
                     };
                     (keys.prevented.clone(), keys)
                 },
@@ -295,7 +299,6 @@ impl Element for GlobalKeys {
 
 fn intercept(
     focus: Option<FocusHandle>,
-    spare_modified_space: bool,
     listener: Listener<GlobalKeyEvent>,
     shown_in: AnyWindowHandle,
     app: &mut App,
@@ -309,17 +312,18 @@ fn intercept(
             return;
         }
         let deliver = current.borrow().clone();
+        let stroke = &event.keystroke;
         let event = GlobalKeyEvent {
-            keystroke: event.keystroke.clone(),
+            keystroke: stroke.clone(),
             prevented: Cell::new(false),
+            unused: stroke.key == "space"
+                && stroke.modifiers.modified()
+                && focus.as_ref().is_some_and(|focus| focus.is_focused(window)),
         };
         // The key goes to what had focus before a listener could move it.
         let focused = focus.as_ref().is_some_and(|focus| focus.contains_focused(window, app));
-        let stroke = &event.keystroke;
-        let unused = spare_modified_space && stroke.key == "space" && stroke.modifiers.modified()
-            && focus.as_ref().is_some_and(|focus| focus.is_focused(window));
         deliver(&event, window, app);
-        let prevented = event.prevented.get() && !unused;
+        let prevented = event.prevented.get();
         own.set(prevented && focused);
         if prevented && !focused {
             app.stop_propagation();

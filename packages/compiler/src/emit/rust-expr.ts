@@ -4,7 +4,7 @@
  */
 import type { BinOp, DataType, Expr, LiteralValue, SourceSpan, ValueType } from '../ir.ts';
 import { reject } from '../targets/validate.ts';
-import { path, type Arm, type Expr as R } from './rust-ast.ts';
+import { path, type Arm, type Expr as R, type Stmt } from './rust-ast.ts';
 import {
   rBin,
   rBorrow,
@@ -78,6 +78,11 @@ const OPS: Partial<Record<BinOp, Extract<R, { kind: 'binary' }>['op']>> = {
   or: '||',
 };
 
+/** Whether `e` can end the enclosing function, as a failed lookup of a part does. */
+const leaves = (e: object): boolean =>
+  ('kind' in e && e.kind === 'return') ||
+  Object.values(e).some((part) => typeof part === 'object' && part !== null && leaves(part));
+
 /** `f64` literal with the exact bits: the shortest round-trip decimal Rust parses back. */
 export function rNumber(bits: string): R {
   const value = new Float64Array(new BigUint64Array([BigInt(`0x${bits}`)]).buffer)[0]!;
@@ -117,14 +122,16 @@ export function rustExprs(
     }
     return rStr(value);
   };
-  const own = ({ e, t, owned }: Val, to: ValueType): R =>
-    types.isLiteral(to)
-      ? { kind: 'path', path: path(types.names[types.index(to)]!) }
-      : owned || copy(t)
-        ? e
-        : t === 'text'
-          ? rCall('String::from', [e])
-          : rMethod(e, 'clone');
+  const own = ({ e, t, owned }: Val, to: ValueType): R => {
+    if (types.isLiteral(to)) {
+      const only: R = { kind: 'path', path: path(types.names[types.index(to)]!) };
+      if (!leaves(e)) return only;
+      const run: Stmt = { kind: 'let', pat: { kind: 'wild' }, init: e };
+      return { kind: 'block', block: { stmts: [run], tail: only } };
+    }
+    if (owned || copy(t)) return e;
+    return t === 'text' ? rCall('String::from', [e]) : rMethod(e, 'clone');
+  };
   const bor = ({ e, t, owned }: Val): R =>
     copy(t) || !owned ? e : t === 'text' ? rMethod(e, 'as_str') : rBorrow(e);
   const pass = (v: Val, to: ValueType): R => (types.isLiteral(to) ? own(v, to) : bor(v));
@@ -540,6 +547,8 @@ export function rustExprs(
         const a = e.args.map((x) => expr(x, env));
         if (e.cap === 'text' && e.op === 'contains')
           return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
+        if (e.cap === 'text' && e.op === 'fromNumber')
+          return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
         if (e.cap === 'clock' && e.op === 'now') {
           const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [
             rPath('::std::time::UNIX_EPOCH'),

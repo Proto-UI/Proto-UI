@@ -91,6 +91,7 @@ mod __pui_generated {
         field_3: f64,
         field_4: f64,
         publication: p::PublicationQueue<PressableCommand>,
+        focus_handle: g::FocusHandle,
         resolve_token: Box<dyn Fn(&str, &mut Sty)>,
     }
 
@@ -110,6 +111,7 @@ mod __pui_generated {
         pub fn new(
             props: PressableProps,
             resolve_token: impl Fn(&str, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
         ) -> Self {
             let field_0 = false;
             let field_1 = false;
@@ -125,6 +127,7 @@ mod __pui_generated {
                 field_3,
                 field_4,
                 publication: p::PublicationQueue::new(),
+                focus_handle: cx.focus_handle().tab_stop(true),
                 resolve_token: Box::new(resolve_token),
             }
         }
@@ -336,10 +339,10 @@ mod __pui_generated {
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
+            node = node.track_focus(&self.focus_handle);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            node = node.tab_index(0);
             node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
                 p::dispatch_action(
                     !view.publication.publishing,

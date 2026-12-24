@@ -126,10 +126,6 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
   });
 }
 
-/** Whether a behavior looks up parts, so that it depends on what a frame draws. */
-export const looksUpParts = (facts: { readonly capOps: ReadonlySet<string> }): boolean =>
-  [...facts.capOps].some((op) => op.startsWith('anatomy.'));
-
 /** The part types a module declares for its private families. */
 export const privatePartItems = (roles: readonly RustPartRole[], types: RustTypes): Item[] =>
   roles.filter((role) => !role.shared).map((role) => partStruct(role.part, role.states, types));

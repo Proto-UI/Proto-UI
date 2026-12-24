@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:568-611: flutter does not implement capability anatomy. There is no ordered role membership binding."
+  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:4845-5051: Focus tabIndex is not supported on Flutter."
 }

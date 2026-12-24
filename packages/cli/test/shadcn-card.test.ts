@@ -25,7 +25,7 @@ describe('draft Shadcn Card public consumption', () => {
     });
     for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
       const code = renderHostIndex(runtime, ['shadcn-card']);
-      expect(code).toContain("from '@proto.ui/prototypes-shadcn/card'");
+      expect(code).toContain('from "@proto.ui/prototypes-shadcn/card"');
       for (const item of entry.items) expect(code).toContain(item.prototypeImport);
     }
   });
@@ -52,11 +52,7 @@ describe('draft Shadcn Card public consumption', () => {
     const admitted = renderProtoStyleTokenCss(['grid-rows-[auto_1fr]']);
     expect(admitted).not.toContain('Unsupported Proto UI style tokens');
     expect(admitted).toContain('grid-template-rows: auto 1fr;');
-    for (const token of [
-      'auto-rows-max',
-      'auto-rows-[1fr]',
-      'grid-rows-[auto_auto];color:red',
-    ]) {
+    for (const token of ['auto-rows-max', 'auto-rows-[1fr]', 'grid-rows-[auto_auto];color:red']) {
       const css = renderProtoStyleTokenCss([token]);
       expect(css).toContain('Unsupported Proto UI style tokens');
       expect(css).not.toContain('grid-template-rows:');

@@ -357,6 +357,42 @@ test('overlay anchor is optional but must name a role in the selected family', (
   }
 });
 
+test('axis regions name declared roles of a declared family', () => {
+  const ir = fixture();
+  const role = (name) => ({ name, states: [], actions: [], focusSelf: false, source });
+  ir.families = [
+    { id: 'slider', debugName: 'Slider', roles: [role('root'), role('thumb')], source },
+    { id: 'other', debugName: 'Other', roles: [role('elsewhere')], source },
+  ];
+  ir.behaviors.push(behavior('sample', 'unit', 'action', []));
+  const axis = {
+    kind: 'axis',
+    mode: 'horizontal',
+    inputs: [],
+    callback: 'sample',
+    source,
+  };
+  ir.capabilities.push(axis);
+  const validate = (regions) => {
+    axis.meta = { regions };
+    validateComponent(ir);
+  };
+  validate({ family: 'slider' });
+  validate({ family: 'slider', inputRole: 'root', geometryRole: 'root', travelRole: 'thumb' });
+  const located = (message) => (error) =>
+    error instanceof ComponentIRDiagnostic &&
+    error.code === 'ir-shape' &&
+    error.source?.file === source.file &&
+    message.test(error.message);
+  assert.throws(() => validate({ family: 'unknown' }), located(/Axis regions .* family/));
+  for (const name of ['inputRole', 'geometryRole', 'travelRole'])
+    for (const invalid of ['elsewhere', 'unknown', '', null])
+      assert.throws(
+        () => validate({ family: 'slider', [name]: invalid }),
+        located(new RegExp(`Axis ${name} .* role`))
+      );
+});
+
 for (const kind of ['ref', 'prop', 'state', 'capture', 'context', 'derived']) {
   test(`unknown ${kind} references fail before code generation`, () => {
     rejects(fixture([stmt('set', { target: 'count', value: { kind, id: 'missing' } })]));
@@ -1580,4 +1616,41 @@ test('malformed capability, anatomy, view and behavior shapes fail closed', () =
       /Invalid element tag/.test(error.message) &&
       error.source?.file === source.file
   );
+});
+
+test('the range of a deep selector chain reads each selector once', () => {
+  const depth = 20;
+  /** Selectors that return the one before in both branches, down to `first`. */
+  const chain = (first) => {
+    let reads = 0;
+    const previous = (level) => returns({ kind: 'derived', id: `level${level - 1}` });
+    const levels = Array.from({ length: depth }, (_, level) =>
+      behavior(
+        `level${level}`,
+        'text',
+        'pure',
+        level === 0
+          ? [returns(first)]
+          : [stmt('if', { test: bool(true), then: [previous(level)], else: [previous(level)] })]
+      )
+    );
+    const { body } = levels[0];
+    Object.defineProperty(levels[0], 'body', { get: () => (reads++, body) });
+    const ir = fixture();
+    ir.props.push({ ...binding('free', 'text'), default: { kind: 'text', value: '' } });
+    ir.behaviors.push(...levels);
+    ir.capabilities.push({
+      kind: 'accessible',
+      inputs: [{ name: 'role', fn: `level${depth - 1}`, source }],
+      source,
+    });
+    return { ir, reads: () => reads };
+  };
+  const known = chain(text('button'));
+  validateComponent(known.ir);
+  const wrong = chain(text('no-role'));
+  assert.throws(() => validateComponent(wrong.ir), /Accessible role received invalid value/);
+  const unknown = chain({ kind: 'prop', id: 'free' });
+  validateComponent(unknown.ir);
+  for (const { reads } of [known, wrong, unknown]) assert.ok(reads() < 10, `${reads()} reads`);
 });

@@ -162,7 +162,7 @@ fn enter_and_space_on_the_focused_button_each_click_it_once(cx: &mut TestAppCont
         match message {
             PeerToHostMessage::ExposeSignal(signal) if signal.name == "click" => clicked.set(true),
             PeerToHostMessage::DefaultActionPrevent(prevent)
-                if prevent.request.reason.as_deref() == Some("button.space-activation") =>
+                if prevent.request.reason.as_deref() == Some("key.down.prevent-default") =>
             {
                 *prevented.borrow_mut() = Some(prevent.request.sample_id.clone());
             }

@@ -15,11 +15,11 @@ lifecycleRationale:
 summary: Define an independent Proto language authored in valid TS, real semantic lowering, automatic reactivity, synchronous-segment transactions, owned async and five-target delivery.
 statement:
   zh-CN: >-
-    本合同适用于 0.4 新语言及其编译产物，不把旧 runtime/controller API 的显式 update 策略带入新语言， 也不改写这些 API 在既有 Runtime/Adapter 中的历史含义。共享组件行为要求须独立核对；旧 parser 接受或拒绝、旧生成代码和旧测试均不定义新语言。 一个程序编译完成，意味着其全部可达声明与行为都具有已验证的类型、阶段、绑定、效果、捕获和目标实现， 并已降低为目标语言结构或明确的宿主原语。声明构造和编译 IR 不留给最终运行时重新解释。 动态数据、回调、状态、事务、异步任务和资源释放所需的运行时代码仍然存在，并由真实模块或 crate 提供有界原语。 外部可观察行为由以下 criteria 决定；具体 API 拼写、内部数据布局和目标实现属于不改变这些行为的工程选择。
+    本合同适用于 0.4 新语言及其编译产物，且其 0.4 生成（emission）要求统一适用于以原 npm 包名 `@proto.ui/cli` 安装的既有 legacy CLI 所生成的 facade 与生成源码（包括 `proto-ui add` 生成的 TS/JS 组件 facade 及根入口文件），不把旧 runtime/controller API 的显式 update 策略带入新语言， 也不改写这些 API 在既有 Runtime/Adapter 中的历史含义。共享组件行为要求须独立核对；旧 parser 接受或拒绝、旧生成代码和旧测试均不定义新语言。 一个程序编译完成，意味着其全部可达声明与行为都具有已验证的类型、阶段、绑定、效果、捕获和目标实现， 并已降低为目标语言结构或明确的宿主原语。声明构造和编译 IR 不留给最终运行时重新解释。 动态数据、回调、状态、事务、异步任务和资源释放所需的运行时代码仍然存在，并由真实模块或 crate 提供有界原语。 外部可观察行为由以下 criteria 决定；具体 API 拼写、内部数据布局和目标实现属于不改变这些行为的工程选择。
 
 
   en: >-
-    This contract governs the new 0.4 language and its generated programs. It does not import the old runtime/controller explicit-update policy, nor rewrite those APIs' historical Runtime/Adapter meaning. Shared component behavior must be checked independently; old parser admission, generated output and tests do not define the new language. Compilation is complete only when every reachable declaration and behavior has checked types, phases, bindings, effects, captures and target realizations, lowered into target-language constructs or explicit host primitives. Declaration construction and compiler IR are not left for the final runtime to interpret. Runtime code necessary for dynamic data, callbacks, state, transactions, owned tasks and cleanup remains legitimate and uses bounded primitives in real modules or crates. The following criteria define observable behavior; API spelling, internal layouts and target implementation are engineering choices that preserve it.
+    This contract governs the new 0.4 language and its generated programs, and its 0.4 emission requirements apply uniformly to the generated facades and generated source emitted by the legacy CLI installed under its original npm package name `@proto.ui/cli` (including the TS and JS component facades and root entry files produced by `proto-ui add`). It does not import the old runtime/controller explicit-update policy, nor rewrite those APIs' historical Runtime/Adapter meaning. Shared component behavior must be checked independently; old parser admission, generated output and tests do not define the new language. Compilation is complete only when every reachable declaration and behavior has checked types, phases, bindings, effects, captures and target realizations, lowered into target-language constructs or explicit host primitives. Declaration construction and compiler IR are not left for the final runtime to interpret. Runtime code necessary for dynamic data, callbacks, state, transactions, owned tasks and cleanup remains legitimate and uses bounded primitives in real modules or crates. The following criteria define observable behavior; API spelling, internal layouts and target implementation are engineering choices that preserve it.
 
 
 criteria:
@@ -371,4 +371,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Extend 0.4 emission requirements uniformly to legacy @proto.ui/cli TS/JS facades, presets and root entries while retaining the @proto.ui/cli package identity.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]

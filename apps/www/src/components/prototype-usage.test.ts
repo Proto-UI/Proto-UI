@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addComponentToConfig,
@@ -17,8 +18,16 @@ import { getConcept } from '../data/concepts';
 import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
 import { initCodeExamples } from './code-example-client';
 import { inlineCodeSegments } from './inline-code-segments';
-import type { CodeExampleHostId, CodeExampleProps } from './code-example-types';
-import { buildPrototypeUsage } from './prototype-usage-model';
+import type {
+  CodeExampleHostId,
+  CodeExampleProps,
+  PrototypeUsagePageSpec,
+} from './code-example-types';
+import {
+  buildPagePrototypeUsage,
+  buildPrototypeUsage,
+  renderPageAppFiles,
+} from './prototype-usage-model';
 import {
   getPrototypeUsage,
   listPrototypeUsagePageKeys,
@@ -305,7 +314,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         const zh = locale === 'zh-cn';
         const built = buildPrototypeUsage(def, locale);
         expect(built.layout).toBe('browser');
-        expect(Object.keys(built.files).sort()).toEqual([...HOSTS].sort());
+        expect(Object.keys(built.files).sort()).toEqual([...HOSTS, 'gpui', 'flutter'].sort());
 
         for (const host of HOSTS) {
           const files = built.files[host]!;
@@ -411,7 +420,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
             );
             expect(built.commands[host]).toBeUndefined();
             expect(mapping.steps.length).toBe(4);
-            expect(facadeFile.hint).toContain('workspace');
+            expect(facadeFile.hint).toMatch(zh ? /工作区/ : /Workspace/i);
           } else {
             expect(files.some((f) => f.name.startsWith('proto-ui/components/'))).toBe(false);
             expect(built.commands[host]).toBeUndefined();
@@ -420,15 +429,38 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           }
         }
 
-        expect(Object.keys(built.commands).length).toBe(spec.mode === 'cli' ? 4 : 0);
+        expect(Object.keys(built.commands).length).toBe(spec.mode === 'cli' ? 6 : 2);
+        expect(built.pendingHosts).toEqual([]);
+        expect('qt' in built.files).toBe(false);
+        expect('qt' in built.commands).toBe(false);
+        expect('qt' in built.mappings).toBe(false);
 
-        for (const id of ['gpui', 'qt', 'flutter'] as const) {
-          const pending = built.pendingHosts.find((entry) => entry.id === id);
-          expect(pending?.message.trim()).toBeTruthy();
-          expect(/[\u4e00-\u9fff]/.test(pending!.message)).toBe(zh);
-          expect(id in built.files).toBe(false);
-          expect(id in built.commands).toBe(false);
-          expect(id in built.mappings).toBe(false);
+        for (const id of ['gpui', 'flutter'] as const) {
+          const targetFiles = built.files[id]!;
+          expect(targetFiles.length).toBe(1 + (def.prototypeSources?.length ?? 0));
+          expect(targetFiles[0]!.name).toBe(def.prototypeFileName);
+          expect(targetFiles[0]!.code).toBe(def.prototypeCode);
+          const cmd = built.commands[id]!;
+          expect(cmd.label).toBe(zh ? '终端' : 'Terminal');
+          expect(cmd.heading).toBe(zh ? '编译命令' : 'Compile');
+          expect(cmd.code).toContain(
+            `node packages/compiler/src/cli-entry.mjs compile ${def.prototypeSourcePath} --target ${id} --name `
+          );
+          expect(cmd.code).toMatch(
+            id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/
+          );
+          const targetMapping = built.mappings[id]!;
+          expect(targetMapping.steps.length).toBe(3);
+          expect(targetMapping.steps[0]!.fileName).toBe(def.prototypeFileName);
+          expect(targetMapping.steps[1]!.commandAnchor).toBe(true);
+          expect(/[\u4e00-\u9fff]/.test(targetMapping.summary)).toBe(zh);
+          expect(built.guidance[id]?.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(built.guidance[id]!)).toBe(zh);
+          for (const term of targetMapping.concepts ?? []) {
+            expect(getConcept(term.slug)).toBeDefined();
+            expect(term.summary!.length).toBeGreaterThan(30);
+            expect(/[\u4e00-\u9fff]/.test(term.summary!)).toBe(zh);
+          }
         }
 
         for (const value of Object.values(built.labels)) {
@@ -454,8 +486,8 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         );
       }
     }
-    // Unsupported native targets never normalize to a runnable host.
-    for (const target of ['gpui', 'qt', 'flutter']) expect(normalizeHost(target)).toBeNull();
+    // Compiled native targets are not Web runtime adapter hosts.
+    for (const target of ['gpui', 'flutter']) expect(normalizeHost(target)).toBeNull();
   });
 
   it('CLI-installed add pages write the exact displayed facade through writeGeneratedIndexes', async () => {
@@ -522,14 +554,13 @@ const inlineHtml = (value: string) =>
 
 function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
   const built = buildPrototypeUsage(usage!, 'zh-cn');
-  const hostOrder: CodeExampleHostId[] = [...HOSTS, 'gpui', 'qt', 'flutter'];
-  const labelFor: Record<string, string> = {
+  const hostOrder: CodeExampleHostId[] = [...HOSTS, 'gpui', 'flutter'];
+  const labelFor: Record<CodeExampleHostId, string> = {
     wc: 'Web Components',
     react: 'React',
     vue: 'Vue',
     vue2: 'Vue 2',
     gpui: 'GPUI',
-    qt: 'Qt',
     flutter: 'Flutter',
   };
   const panelId = (h: string) => `${idPrefix}-${h}-panel`;
@@ -541,8 +572,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
         ${hostOrder
           .map((h, i) => {
             const active = h === 'wc';
-            const pending = built.pendingHosts.find((p) => p.id === h);
-            return `<a id="${idPrefix}-host-tab-${i}" href="#${panelId(h)}" data-code-host-tab data-code-host="${h}" aria-controls="${panelId(h)}" aria-selected="${active}" tabindex="${active ? 0 : -1}" ${pending ? `data-code-host-availability="开发中"` : ''}>${labelFor[h]}${pending ? `<span data-code-host-status> · 开发中</span>` : ''}</a>`;
+            return `<a id="${idPrefix}-host-tab-${i}" href="#${panelId(h)}" data-code-host-tab data-code-host="${h}" aria-controls="${panelId(h)}" aria-selected="${active}" tabindex="${active ? 0 : -1}">${labelFor[h]}</a>`;
           })
           .join('')}
       </nav>
@@ -550,17 +580,14 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
     ${hostOrder
       .map((h) => {
         const active = h === 'wc';
-        const pendingHost = built.pendingHosts.find((p) => p.id === h);
-        if (pendingHost) {
-          return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-            <div class="code-example__wip" data-code-example-wip><p><strong>WIP · ${esc(pendingHost.label)}</strong></p><p>${esc(pendingHost.message)}</p></div>
-          </section>`;
-        }
-        const files = built.files[h as 'wc']!;
-        const mapping = built.mappings[h as 'wc']!;
-        const command = built.commands[h as 'wc'];
+        const files = built.files[h]!;
+        const mapping = built.mappings[h]!;
+        const command = built.commands[h];
+        const commandHeading =
+          command?.heading ??
+          (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
         return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(built.labels.install)} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
+          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(commandHeading ?? '')} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
           <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
           <section class="code-example__mapping" data-code-example-mapping data-mapping-host="${h}" aria-label="${esc(`${built.labels.mapping}: ${mapping.title}`)}">
             <p class="code-example__mapping-title">${esc(mapping.title)}</p>
@@ -594,7 +621,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
               )
               .join('')}</div>
           </section>
-          <p data-code-example-guidance>${inlineHtml(built.guidance[h as 'wc']!)}</p>
+          <p data-code-example-guidance>${inlineHtml(built.guidance[h]!)}</p>
           <div class="code-file-browser" data-code-file-browser>
             <aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="相关文件">
               ${files
@@ -653,7 +680,7 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     const hostTab = (host: string) =>
       root.querySelector<HTMLElement>(`[data-code-host-tab][data-code-host="${host}"]`)!;
 
-    // Host tab order is wc, react, vue, vue2, gpui, qt, flutter.
+    // Host tab order is wc, react, vue, vue2, gpui, flutter (no qt).
     hostTab('wc').focus();
     hostTab('wc').dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
@@ -777,19 +804,21 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     hostTab('vue2').click();
     expect(selectedFileName(root, 'vue2')).toBe('trigger.proto.ts');
 
-    // WIP targets stay honest and localized: zero code panels, mappings, or commands.
-    for (const id of ['gpui', 'qt', 'flutter'] as const) {
+    // GPUI and Flutter show real compiler commands and prototype source (no WIP, no Qt).
+    expect(root.querySelector('[data-code-host="qt"]')).toBeNull();
+    for (const id of ['gpui', 'flutter'] as const) {
       hostTab(id).click();
-      const wipPanel = root.querySelector<HTMLElement>(
+      const targetPanel = root.querySelector<HTMLElement>(
         `[data-code-host-panel][data-code-host="${id}"]`
       )!;
-      expect(wipPanel.hidden).toBe(false);
-      expect(wipPanel.querySelector('[data-code-example-wip]')).not.toBeNull();
-      expect(
-        wipPanel.querySelectorAll(
-          '[data-code-file-panel], [data-code-mapping-jump], pre, [data-code-example-command]'
-        ).length
-      ).toBe(0);
+      expect(targetPanel.hidden).toBe(false);
+      expect(targetPanel.querySelector('[data-code-example-wip]')).toBeNull();
+      const cmdPre = targetPanel.querySelector('[data-code-example-command] pre');
+      expect(cmdPre?.textContent).toContain(`--target ${id}`);
+      expect(cmdPre?.textContent).toContain(usage.prototypeSourcePath);
+      const visibleSource = visiblePanels(targetPanel, '[data-code-file-panel]');
+      expect(visibleSource).toHaveLength(1);
+      expect(visibleSource[0]!.querySelector('pre')!.textContent).toBe(usage.prototypeCode);
     }
 
     // Keyboard navigation inside nested file tablist stays inside that host.
@@ -807,14 +836,21 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(selectedFileName(root, 'react')).toBe(reactFileTabs[1]!.dataset.codeFilePath);
   });
 
-  it('keeps workspace-source and package-mode pages honest in the DOM (no add commands, real source links)', () => {
-    // Workspace-source page: no terminal add command in any host panel; source and part chips work.
+  it('keeps workspace-source and package-mode pages honest in the DOM (no Web add commands, real compiler commands for GPUI/Flutter)', () => {
+    // Workspace-source page: no terminal add command on Web hosts; GPUI/Flutter expose compile commands.
     const wsUsage = getPrototypeUsage('duostrap/select');
     document.body.innerHTML = usageMarkup(wsUsage, 'ws');
     initCodeExamples(document);
     const wsRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
     expect(wsRoot.dataset.usageMode).toBe('workspace-source');
-    expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    for (const h of HOSTS) {
+      expect(
+        wsRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
+      ).toBe(0);
+    }
+    expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     wsRoot
       .querySelector<HTMLAnchorElement>(
         '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="proto-ui/components/react/index.ts"]'
@@ -826,22 +862,27 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     )!;
     const wsVisible = visiblePanels(wsReactPanel, '[data-code-file-panel]');
     expect(wsVisible.length).toBe(1);
-    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain(
-      'workspace'
-    );
+    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain('工作区');
     expect(wsVisible[0]!.querySelector('pre')!.textContent).toBe(
       wsUsage.hosts.find((h) => h.host === 'react')!.facadeCode
     );
 
     document.dispatchEvent(new Event('astro:before-swap'));
 
-    // Package-mode page (Lucide): no facade file, chain is Proto source -> Package+Adapter -> App file.
+    // Package-mode page (Lucide): no facade file, no Web add command; GPUI/Flutter expose compile commands.
     const pkgUsage = getPrototypeUsage('lucide/index');
     document.body.innerHTML = usageMarkup(pkgUsage, 'pkg');
     initCodeExamples(document);
     const pkgRoot = document.querySelector<HTMLElement>('[data-code-example]')!;
     expect(pkgRoot.dataset.usageMode).toBe('package');
-    expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(0);
+    for (const h of HOSTS) {
+      expect(
+        pkgRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
+      ).toBe(0);
+    }
+    expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     expect(
       pkgRoot.querySelectorAll('[data-code-mapping-jump="proto-ui/components/react/index.ts"]')
         .length
@@ -887,5 +928,457 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     root.querySelector<HTMLElement>('[data-code-host-tab][data-code-host="wc"]')!.click();
     expect(currentHost()).toBe('react');
     expect(selectedFileName(root, 'react')).toBe(reactFileBefore);
+  });
+});
+
+describe('Usage app-file AST emission and adapter consumer bindings', () => {
+  const EXPECTED_FACTORY: Record<(typeof HOSTS)[number], string> = {
+    react: 'createReactAdapter',
+    vue: 'createVueAdapter',
+    vue2: 'createVue2Adapter',
+    wc: 'AdaptToWebComponent',
+  };
+
+  function scriptOf(file: { code: string; lang: string }): string {
+    if (file.lang !== 'vue') return file.code;
+    const match = /<script[^>]*>\n([\s\S]*?)\n<\/script>/.exec(file.code);
+    expect(match, 'SFC app file has a script block').not.toBeNull();
+    return match![1];
+  }
+
+  function expectCleanModuleSource(
+    code: string,
+    fileName: string,
+    scriptKind: ts.ScriptKind
+  ): void {
+    const sf = ts.createSourceFile(fileName, code, ts.ScriptTarget.ES2022, true, scriptKind);
+    const diagnostics = ((sf as unknown as { parseDiagnostics?: readonly ts.Diagnostic[] })
+      .parseDiagnostics ?? []) as readonly ts.Diagnostic[];
+    expect(
+      diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+      `${fileName} must parse cleanly as TypeScript`
+    ).toEqual([]);
+  }
+
+  function namedImportsFromModule(
+    code: string,
+    modulePath: string,
+    fileName = 'app.ts'
+  ): { names: string[]; declarationCount: number } {
+    const sf = ts.createSourceFile(fileName, code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    const names: string[] = [];
+    let declarationCount = 0;
+    for (const stmt of sf.statements) {
+      if (
+        !ts.isImportDeclaration(stmt) ||
+        !ts.isStringLiteral(stmt.moduleSpecifier) ||
+        stmt.moduleSpecifier.text !== modulePath
+      ) {
+        continue;
+      }
+      declarationCount += 1;
+      const bindings = stmt.importClause?.namedBindings;
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const el of bindings.elements) {
+          names.push(el.propertyName ? el.propertyName.text : el.name.text);
+        }
+      }
+    }
+    return { names, declarationCount };
+  }
+
+  function executeTsModule(
+    source: string,
+    fileName: string,
+    modules: Record<string, unknown>,
+    globals: Record<string, unknown> = {}
+  ): { exports: Record<string, unknown>; requiredIds: string[] } {
+    const result = ts.transpileModule(source, {
+      fileName,
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
+      reportDiagnostics: true,
+    });
+    expect(
+      (result.diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+    ).toEqual([]);
+    const module = { exports: {} as Record<string, unknown> };
+    const requiredIds: string[] = [];
+    const requireStub = (id: string): unknown => {
+      requiredIds.push(id);
+      if (Object.hasOwn(modules, id)) return modules[id];
+      if (id.endsWith('.css')) return {};
+      throw new Error(`Unexpected module import: ${id}`);
+    };
+    const keys = Object.keys(globals);
+    const fn = new Function('require', 'module', 'exports', ...keys, result.outputText);
+    fn(requireStub, module, module.exports, ...keys.map((k) => globals[k]));
+    return { exports: module.exports, requiredIds };
+  }
+
+  it('reports adapterFactory and adapterPackage that match real facade and app-file imports on every catalog page', () => {
+    for (const key of listPrototypeUsagePageKeys()) {
+      const def = getPrototypeUsage(key);
+      for (const h of def.hosts) {
+        expect(h.adapterFactory, `${key} ${h.host} adapterFactory`).toBe(EXPECTED_FACTORY[h.host]);
+        expect(h.adapterPackage).toBe(getAdapter(h.host)!.packageName);
+
+        if (h.facadeCode !== undefined) {
+          const imports = namedImportsFromModule(h.facadeCode, h.adapterPackage);
+          expect(imports.names, `${key} ${h.host} facade imports factory`).toContain(
+            h.adapterFactory
+          );
+          expectCleanModuleSource(h.facadeCode, h.facadePath!, ts.ScriptKind.TS);
+        }
+
+        if (def.mode === 'package') {
+          for (const file of h.appFiles) {
+            if (file.lang === 'html') continue;
+            const script = scriptOf(file);
+            const scriptName = file.lang === 'vue' ? 'script.ts' : file.name;
+            expectCleanModuleSource(
+              script,
+              scriptName,
+              file.lang === 'tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+            );
+            const imports = namedImportsFromModule(script, h.adapterPackage);
+            expect(imports.names, `${key} ${h.host} app imports factory`).toContain(
+              h.adapterFactory
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('executes package-mode app scripts against real prototype bindings and adapter runtimes', () => {
+    const reactDomPortal = () => 'portal';
+    const fakeReact = { marker: 'react-namespace' };
+    const fakeVue = { marker: 'vue-namespace' };
+    const fakeVue2 = { marker: 'vue2-default' };
+
+    for (const pageKey of [
+      'base/checkbox',
+      'base/native-file-input',
+      'brutalist/components/tooltip',
+      'lucide/index',
+    ]) {
+      const spec = PROTOTYPE_USAGE_PAGE_DATA[pageKey];
+      expect(spec.mode).toBe('package');
+      const app = renderPageAppFiles(spec);
+      const sentinelProtos: Record<string, object> = {};
+      for (const item of spec.items) {
+        sentinelProtos[item.prototypeImport] = { __prototype: item.prototypeImport };
+      }
+      const protoModule = { ...sentinelProtos };
+      const usedIndices = new Set<number>();
+      const collect = (nodes: typeof spec.tree) => {
+        for (const n of nodes) {
+          if (n.kind === 'element') {
+            if (n.isProto && n.itemIdx >= 0) usedIndices.add(n.itemIdx);
+            collect(n.children);
+          }
+        }
+      };
+      collect(spec.tree);
+      const usedItems = spec.items.filter((_, i) => usedIndices.has(i));
+      const hasProps = (() => {
+        let found = false;
+        const walk = (nodes: typeof spec.tree) => {
+          for (const n of nodes) {
+            if (n.kind === 'element') {
+              if (n.isProto && Object.values(n.props).some((v) => v !== undefined && v !== null)) {
+                found = true;
+              }
+              walk(n.children);
+            }
+          }
+        };
+        walk(spec.tree);
+        return found;
+      })();
+
+      // React: App() must render the adapted local bindings and pass React + createPortal to factory.
+      {
+        let adapterRuntime: Record<string, unknown> | undefined;
+        const adapted = new Map<unknown, object>();
+        const createReactAdapter = (runtime: Record<string, unknown>) => {
+          adapterRuntime = runtime;
+          return (proto: unknown) => {
+            if (!proto || !Object.values(sentinelProtos).includes(proto as object)) {
+              throw new Error('adapt received a non-prototype value');
+            }
+            const component = { __adaptedComponent: proto };
+            adapted.set(proto, component);
+            return component;
+          };
+        };
+        const jsx = (type: unknown, props: Record<string, unknown>) => ({ type, props });
+        const { exports: appExports } = executeTsModule(app.react[0].code, 'src/App.tsx', {
+          '@proto.ui/adapter-react': { createReactAdapter },
+          react: fakeReact,
+          'react-dom': { createPortal: reactDomPortal },
+          'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+          [spec.packageImport]: protoModule,
+        });
+        expect(adapterRuntime).toMatchObject({ marker: 'react-namespace' });
+        expect(adapterRuntime!.createPortal).toBe(reactDomPortal);
+        const rendered = (
+          appExports.default as () => { type: unknown; props?: { children?: unknown } }
+        )();
+        const renderedTypes = new Set<unknown>();
+        const visit = (node: unknown): void => {
+          if (!node || typeof node !== 'object') return;
+          if ('type' in node) renderedTypes.add((node as { type: unknown }).type);
+          const children = (node as { props?: { children?: unknown } }).props?.children;
+          if (Array.isArray(children)) children.forEach(visit);
+          else visit(children);
+        };
+        visit(rendered);
+        for (const item of usedItems) {
+          const expectedComponent = adapted.get(sentinelProtos[item.prototypeImport]!)!;
+          expect(
+            renderedTypes.has(expectedComponent),
+            `${pageKey} react renders ${item.reactExport}`
+          ).toBe(true);
+        }
+      }
+
+      // Vue 3: <script setup> imports Vue namespace, builds adapt, and adapts each prototype import.
+      {
+        const adaptedInputs: unknown[] = [];
+        let vueAdapterRuntime: unknown;
+        const createVueAdapter = (runtime: unknown) => {
+          vueAdapterRuntime = runtime;
+          return (proto: unknown) => {
+            adaptedInputs.push(proto);
+            return { __vueAdapted: proto };
+          };
+        };
+        executeTsModule(scriptOf(app.vue[0]), 'vue-script.ts', {
+          '@proto.ui/adapter-vue': { createVueAdapter },
+          vue: fakeVue,
+          [spec.packageImport]: protoModule,
+        });
+        expect(vueAdapterRuntime).toMatchObject({ marker: 'vue-namespace' });
+        expect(adaptedInputs).toEqual(
+          usedItems.map((item) => sentinelProtos[item.prototypeImport])
+        );
+      }
+
+      // Vue 2: components option registers adapted prototypes and passes the Vue default export at runtime.
+      {
+        let vue2Runtime: unknown;
+        const createVue2Adapter = (runtime: unknown) => {
+          vue2Runtime = runtime;
+          return (proto: unknown) => ({ __vue2Adapted: proto });
+        };
+        const { exports: vue2Exports } = executeTsModule(scriptOf(app.vue2[0]), 'vue2-script.ts', {
+          '@proto.ui/adapter-vue2': { createVue2Adapter },
+          vue: fakeVue2,
+          [spec.packageImport]: protoModule,
+        });
+        expect(vue2Runtime).toBe(fakeVue2);
+        const options = vue2Exports.default as {
+          components: Record<string, { __vue2Adapted: unknown }>;
+        };
+        for (const item of usedItems) {
+          expect(options.components[item.vueExport]?.['__vue2Adapted']).toBe(
+            sentinelProtos[item.prototypeImport]
+          );
+        }
+      }
+
+      // WC: registers custom elements under their exact tags and applies props via setElementProps.
+      {
+        const registrations: Array<{ proto: unknown; tag: string }> = [];
+        const setPropsCalls: Array<{ element: unknown; props: Record<string, unknown> }> = [];
+        const elementsById = new Map<string, object>();
+        let counter = 0;
+        const adapterModule: Record<string, unknown> = {
+          AdaptToWebComponent: (proto: unknown, opts: { registerAs: string }) => {
+            registrations.push({ proto, tag: opts.registerAs });
+            return class {};
+          },
+        };
+        if (hasProps) {
+          adapterModule.setElementProps = (element: unknown, props: Record<string, unknown>) => {
+            setPropsCalls.push({ element, props });
+          };
+        }
+        const fakeDocument = {
+          getElementById: (id: string) => {
+            if (!elementsById.has(id)) {
+              counter += 1;
+              elementsById.set(id, { __elementId: id, seq: counter });
+            }
+            return elementsById.get(id)!;
+          },
+        };
+        const { requiredIds } = executeTsModule(
+          app.wc[0].code,
+          'main.ts',
+          {
+            '@proto.ui/adapter-web-component': adapterModule,
+            [spec.packageImport]: protoModule,
+          },
+          { document: fakeDocument }
+        );
+        expect(registrations).toEqual(
+          usedItems.map((item) => ({
+            proto: sentinelProtos[item.prototypeImport],
+            tag: item.elementName,
+          }))
+        );
+        if (hasProps) {
+          expect(setPropsCalls.length).toBeGreaterThan(0);
+          for (const call of setPropsCalls) {
+            expect(call.element).toBeDefined();
+            expect(call.props).toBeTypeOf('object');
+          }
+          const wcImports = namedImportsFromModule(
+            app.wc[0].code,
+            '@proto.ui/adapter-web-component'
+          );
+          expect(wcImports.declarationCount).toBe(1);
+          expect(wcImports.names).toEqual(
+            expect.arrayContaining(['AdaptToWebComponent', 'setElementProps'])
+          );
+        } else {
+          expect(setPropsCalls).toEqual([]);
+          expect(
+            namedImportsFromModule(app.wc[0].code, '@proto.ui/adapter-web-component').names
+          ).not.toContain('setElementProps');
+        }
+        expect(requiredIds.includes('./styles/proto-ui-style.css')).toBe(spec.family !== 'lucide');
+      }
+    }
+  });
+
+  it('renders generic package-mode specs without component-name special cases and escapes props via AST', () => {
+    const customSpec: PrototypeUsagePageSpec = {
+      key: 'custom/widget',
+      title: 'Custom Widget',
+      family: 'custom-family',
+      mode: 'package',
+      packageImport: '@example/protos-widget',
+      prototypeExport: 'widgetProtoExport',
+      stylePreset: null,
+      primarySource: { fileName: 'widget.proto.ts', sourcePath: 'custom/widget.proto.ts' },
+      extraSources: [],
+      items: [
+        {
+          prototypeImport: 'widgetProtoExport',
+          reactExport: 'CustomWidgetComponent',
+          vueExport: 'CustomWidgetComponent',
+          wcExport: 'CustomWidgetElement',
+          elementName: 'x-custom-widget',
+          prototypeId: 'custom-widget',
+        },
+      ],
+      tree: [
+        {
+          kind: 'element',
+          tag: '',
+          isProto: true,
+          itemIdx: 0,
+          props: { label: 'Say "hi" & bye', enabled: true, count: 3 },
+          children: [{ kind: 'text', text: 'Label text' }],
+        },
+      ],
+    };
+
+    const app = renderPageAppFiles(customSpec);
+    const proto = { __customProto: true };
+    const setPropsCalls: Array<{ element: unknown; props: Record<string, unknown> }> = [];
+    const element = { tag: 'x-custom-widget' };
+
+    const wcRun = executeTsModule(
+      app.wc[0].code,
+      'main.ts',
+      {
+        '@proto.ui/adapter-web-component': {
+          AdaptToWebComponent: (p: unknown, opts: { registerAs: string }) => {
+            expect(p).toBe(proto);
+            expect(opts).toEqual({ registerAs: 'x-custom-widget' });
+            return class {};
+          },
+          setElementProps: (el: unknown, props: Record<string, unknown>) => {
+            setPropsCalls.push({ element: el, props });
+          },
+        },
+        '@example/protos-widget': { widgetProtoExport: proto },
+      },
+      { document: { getElementById: (id: string) => (id === 'example-node-1' ? element : null) } }
+    );
+    expect(wcRun.requiredIds).toContain('./styles/proto-ui-style.css');
+    expect(setPropsCalls).toEqual([
+      { element, props: { label: 'Say "hi" & bye', enabled: true, count: 3 } },
+    ]);
+
+    const { exports: reactExports } = executeTsModule(app.react[0].code, 'src/App.tsx', {
+      '@proto.ui/adapter-react': {
+        createReactAdapter: () => (p: unknown) => {
+          expect(p).toBe(proto);
+          return 'AdaptedCustomWidget';
+        },
+      },
+      react: {},
+      'react-dom': { createPortal: () => null },
+      'react/jsx-runtime': {
+        jsx: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
+        jsxs: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
+        Fragment: 'Fragment',
+      },
+      '@example/protos-widget': { widgetProtoExport: proto },
+    });
+    const rendered = (reactExports.default as () => { type: unknown })();
+    expect(rendered.type).toBe('AdaptedCustomWidget');
+  });
+
+  it('keeps non-package WC main.ts setElementProps imports working alongside side-effect facade imports', () => {
+    const spec = PROTOTYPE_USAGE_PAGE_DATA['base/button'];
+    const app = renderPageAppFiles(spec);
+    const main = app.wc[0].code;
+    expectCleanModuleSource(main, 'src/main.ts', ts.ScriptKind.TS);
+    const adapterImports = namedImportsFromModule(main, '@proto.ui/adapter-web-component');
+    expect(adapterImports.names).toContain('setElementProps');
+
+    const setPropsCalls: unknown[] = [];
+    const { requiredIds } = executeTsModule(
+      main,
+      'src/main.ts',
+      {
+        '@proto.ui/adapter-web-component': {
+          setElementProps: (...args: unknown[]) => setPropsCalls.push(args),
+        },
+        '../proto-ui/components/wc': {},
+      },
+      { document: { getElementById: () => ({}) } }
+    );
+    expect(setPropsCalls.length).toBeGreaterThan(0);
+    expect(requiredIds).toContain('../proto-ui/components/wc');
+    expect(requiredIds).toContain('@proto.ui/adapter-web-component');
+  });
+
+  it('builds page usage metadata from the AST contract without mutating shared specs', () => {
+    const spec = PROTOTYPE_USAGE_PAGE_DATA['base/checkbox'];
+    const sources = Object.fromEntries(
+      [spec.primarySource, ...spec.extraSources].map((r) => [
+        r.sourcePath,
+        `definePrototype('${r.fileName}')`,
+      ])
+    );
+    const def = buildPagePrototypeUsage(spec, sources);
+    expect(def.mode).toBe('package');
+    expect(def.cliVersion).toBe('0.3.0');
+    for (const h of def.hosts) {
+      expect(h.adapterFactory).toBe(EXPECTED_FACTORY[h.host]);
+      expect(h.appFiles[0].code).toContain(h.adapterPackage);
+    }
   });
 });

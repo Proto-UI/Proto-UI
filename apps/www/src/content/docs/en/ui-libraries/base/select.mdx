@@ -24,7 +24,7 @@ An unstyled single-selection dropdown following the APG select-only combobox pat
 
 ## Installation
 
-Available in `0.3.0` and later releases (CLI target: `base-select`).
+Available in the `0.4.0-alpha.0` workspace train (CLI target: `base-select`).
 
 The preview code panels use `@proto.ui/cli`, `@proto.ui/prototypes-base`, `@proto.ui/prototypes-lucide`, and the matching host Adapter package (Vue 2 uses Vue `>=2.6.0 <2.7`):
 
@@ -44,8 +44,6 @@ node node_modules/@proto.ui/cli/bin/proto-ui.js init --yes --no-interactive --pr
 In each host, Web Components supply `accessibleLabel`, `placeholder`, and item values via `setElementProps` before connecting elements; React passes `createPortal` from `react-dom` to `createReactAdapter` for `Content` portalling; Vue and Vue 2 register each component part. Set `accessibleLabel` on `Trigger` to keep the accessible name independent of the selected option.
 
 ## Usage
-
-Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
 
 <CodeExample
   usage={getPrototypeUsage('base/select')}

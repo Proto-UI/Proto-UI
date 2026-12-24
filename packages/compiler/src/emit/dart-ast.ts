@@ -124,6 +124,7 @@ export type Class = {
   mods?: string;
   name: string;
   extends?: Type;
+  implements?: Type[];
   /** Members; `undefined` prints a blank line between groups. */
   members: (Member | undefined)[];
 };
@@ -338,6 +339,29 @@ const pad = (n: number) => ' '.repeat(n);
 const fits = (col: number, text: string, tail: number) =>
   !text.includes('\n') && col + text.length + tail <= WIDTH;
 
+/** `target.first(…).last()` on one line per call: a last call without arguments cannot split. A
+ * getter after a call takes a line too; those before the first call stay with the target. */
+function chain(e: Expr, indent: number, tail: number) {
+  const links: string[] = [];
+  let getters: string[] = [];
+  let on: Expr = e;
+  let target: Expr = e;
+  for (;;) {
+    if (on.kind === 'member' && !on.nullAware) {
+      getters.unshift(`\n${pad(indent + 4)}.${on.name}`);
+      on = children(on.on);
+    } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
+      const args = on.args.map(flatArg).join(', ');
+      links.unshift(`\n${pad(indent + 4)}.${on.fn.name}(${args})`, ...getters);
+      getters = [];
+      target = on = children(on.fn.on);
+    } else break;
+  }
+  return links.length > 1 && links.every((link) => link.length - 1 + tail <= WIDTH)
+    ? `${flat(target)}${links.join('')}`
+    : undefined;
+}
+
 /**
  * Lay out `e` starting at column `col`, with `indent` as the block indentation of the
  * statement or argument that holds it and `tail` characters that must follow on its last line.
@@ -349,6 +373,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
   switch (e.kind) {
     case 'paren':
       return `(${layout(e.expr, indent, col + 1, tail + 1)})`;
+    case 'member':
+      return chain(e, indent, tail) ?? text;
     case 'unary':
       return `${e.op}${layout(e.expr, indent, col + e.op.length, tail)}`;
     case 'call': {
@@ -360,7 +386,7 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         (only.kind === 'list' || (only.kind === 'closure' && Array.isArray(only.body)))
       )
         return `${head}${layout(only, indent, col + head.length, tail + 1)})`;
-      if (!e.args.length) return text;
+      if (!e.args.length) return chain(e, indent, tail) ?? text;
       const last = e.args[e.args.length - 1]!;
       if (
         e.args.length >= 2 &&
@@ -394,20 +420,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     }
     case 'arrow':
       return `() =>${assigned(e.value, indent, col + 6, tail)}`;
-    case 'cond': {
-      // An else-if chain prints every test and arm at one indentation.
-      const inner = indent + 4;
-      const lines = [layout(e.test, inner, col, 0)];
-      let rest: Expr = e;
-      for (; rest.kind === 'cond'; rest = rest.else) {
-        const c = children(rest) as Extract<Expr, { kind: 'cond' }>;
-        // An operand that splits is indented from its own start, after `? ` or `: `.
-        if (rest !== e) lines.push(`${pad(inner)}: ${layout(c.test, inner + 2, inner + 2, 0)}`);
-        lines.push(`${pad(inner)}? ${layout(c.then, inner + 2, inner + 2, 0)}`);
-      }
-      lines.push(`${pad(inner)}: ${layout(rest, inner + 2, inner + 2, tail)}`);
-      return lines.join('\n');
-    }
+    case 'cond':
+      return splitCond(e, indent, col, tail);
     case 'binary': {
       if (e.op === '=') {
         const left = flat(e.left);
@@ -465,7 +479,26 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
   }
 }
 
-/** Closures with statements always print as blocks, and an else-if chain always splits. */
+/** A conditional on several lines. */
+function splitCond(e: Expr, indent: number, col: number, tail: number): string {
+  if (e.kind !== 'cond') return layout(e, indent, col, tail);
+  // An else-if chain prints every test and arm at one indentation.
+  const inner = indent + 4;
+  const lines = [layout(e.test, inner, col, 0)];
+  let rest: Expr = e;
+  for (; rest.kind === 'cond'; rest = rest.else) {
+    const c = children(rest) as Extract<Expr, { kind: 'cond' }>;
+    // An operand that splits is indented from its own start, after `? ` or `: `.
+    if (rest !== e) lines.push(`${pad(inner)}: ${layout(c.test, inner + 2, inner + 2, 0)}`);
+    // An arm that is a conditional itself splits with this one.
+    const arm = c.then.kind === 'cond' ? splitCond : layout;
+    lines.push(`${pad(inner)}? ${arm(c.then, inner + 2, inner + 2, 0)}`);
+  }
+  lines.push(`${pad(inner)}: ${layout(rest, inner + 2, inner + 2, tail)}`);
+  return lines.join('\n');
+}
+
+/** Closures with statements always print as blocks, and nested conditionals always split. */
 function hasBlock(e: Expr): boolean {
   switch (e.kind) {
     case 'closure':
@@ -473,7 +506,9 @@ function hasBlock(e: Expr): boolean {
     case 'call':
       return e.args.some((a) => hasBlock(argValue(a)));
     case 'cond':
-      return e.else.kind === 'cond' || [e.test, e.then, e.else].some(hasBlock);
+      return (
+        e.then.kind === 'cond' || e.else.kind === 'cond' || [e.test, e.then, e.else].some(hasBlock)
+      );
     case 'binary':
       return hasBlock(e.left) || hasBlock(e.right);
     case 'list':
@@ -529,9 +564,15 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
       e.expr.kind === 'call' &&
       e.expr.args.length > 0 &&
       col + e.op.length + (e.expr.const ? 6 : 0) + callHead(e.expr).length + 1 <= WIDTH) ||
-    /^(cond|list|closure|record|cascade)$/.test(e.kind)
+    (e.kind === 'cond' && !layout(e.test, indent + 4, col, 0).includes('\n')) ||
+    /^(list|closure|record|cascade)$/.test(e.kind)
   )
     return ` ${layout(e, indent, col, tail)}`;
+  const split =
+    e.kind === 'member' || (e.kind === 'call' && !e.args.length)
+      ? chain(e, indent, tail)
+      : undefined;
+  if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
 }
@@ -718,9 +759,20 @@ function printMember(m: Member, indent: number): string {
 
 function printClass(c: Class): string {
   const own = `${c.mods ? `${c.mods} ` : ''}class ${c.name}`;
-  const parent = c.extends ? `extends ${printType(c.extends)}` : '';
-  const line = parent ? `${own} ${parent}` : own;
-  const head = line.length + 2 <= WIDTH || !parent ? line : `${own}\n    ${parent}`;
+  const clauses = [
+    ...(c.extends ? [`extends ${printType(c.extends)}`] : []),
+    ...(c.implements?.length ? [`implements ${c.implements.map(printType).join(', ')}`] : []),
+  ];
+  const line = [own, ...clauses].join(' ');
+  // Only `implements` moves down when `extends` still fits after the name.
+  const parent = [own, ...clauses.slice(0, -1)].join(' ');
+  const head =
+    line.length + 2 <= WIDTH
+      ? line
+      : clauses.length > 1 && parent.length <= WIDTH
+        ? `${parent}\n    ${clauses.at(-1)}`
+        : [own, ...clauses].join('\n    ');
+  if (!c.members.length) return `${head} {}\n`;
   const body = c.members.map((m) => (m ? printMember(m, 2) : '\n')).join('');
   return `${head} {\n${body}}\n`;
 }

@@ -7,7 +7,6 @@ import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
-  lowerLocalModule,
   type LocalHost,
   type LocalHostBinding,
   type DeclarationBinding,
@@ -66,7 +65,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 }
 
 /** A public name may not reuse a built-in member, a callback or a reserved host property. */
-export function checkWebComponentsName(
+function checkWebComponentsName(
   name: string,
   reserved: readonly string[],
   source: ComponentBody['source'],
@@ -182,6 +181,8 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
   'aria-valuetext',
   'aria-orientation',
 ]);
+/** Withdrawn the same way, unless the author wrote a literal. */
+const NAMED: ReadonlySet<string> = new Set(['role', 'aria-label']);
 const method = (name: string, statements: readonly ts.Statement[]) =>
   f.createMethodDeclaration(
     undefined,
@@ -343,7 +344,7 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
   };
 };
 
-export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
+export function nativeButtonLocalBinding(unit: LoweredUnit) {
   const { ir } = unit,
     view = ir.view;
   if (
@@ -363,10 +364,7 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
     ir.families?.length
   )
     return;
-  return lowerLocalModule(unit, bindNativeButton, {
-    ...(publicName === undefined ? {} : { publicName }),
-    localName: '$Element',
-  });
+  return { bind: bindNativeButton, localName: '$Element' };
 }
 
 /** Inputs are element properties and handle members are element members. A view without an
@@ -1208,7 +1206,7 @@ export function webComponentsLocalBinding({
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
         const constant = key === 'role' || key === 'data-pui-a11y-actions';
-        if (WITHDRAWABLE.has(key) || (key === 'role' && !ts.isStringLiteral(value))) {
+        if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
           const next = names.take('$aria');
           patch.push(
             variable(next, value),
@@ -2364,7 +2362,6 @@ export function webComponentsLocalBinding({
           : []),
         ...(publishers.has(name) ? [stmt(memberIfSet(opened, publishers.get(name)![0]))] : []),
       ];
-      const setPropsName = inputs.length ? names.take('setProps') : '';
       const nextPropsName = inputs.length ? names.take('$nextProps') : '';
       const inputRecordType = f.createTypeReferenceNode('Partial', [
         f.createTypeLiteralNode(
@@ -2378,7 +2375,7 @@ export function webComponentsLocalBinding({
             f.createMethodDeclaration(
               undefined,
               undefined,
-              setPropsName,
+              'setProps',
               undefined,
               undefined,
               [param(nextPropsName, inputRecordType)],

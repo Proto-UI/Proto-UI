@@ -30,6 +30,7 @@ import {
 } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import {
+  canonicalSpanFileName,
   decodeSourceMapV3,
   decodeVlq,
   encodeVlq,
@@ -644,6 +645,121 @@ test('VLQ encoder/decoder round-trips signed integers and rejects malformed inpu
   assert.throws(() => decodeVlq('!', 0), /Invalid Base64 VLQ/);
   assert.throws(() => decodeVlq('g', 0), /Unexpected end of Base64 VLQ/);
   assert.throws(() => decodeVlq('ggggggggggggA', 0), /exceeds safe integer range/);
+});
+
+test('canonicalSpanFileName matches producer span filenames and omits ambiguous basenames', (t) => {
+  const root = path.join(path.sep, 'proto-span-root', 'workspace');
+  const inside = (rel) => path.join(root, rel);
+  const outside = (rel) => path.resolve(root, '..', rel);
+
+  assert.equal(
+    canonicalSpanFileName(inside('src/deep/Button.proto.ts'), root),
+    'src/deep/Button.proto.ts'
+  );
+  assert.equal(canonicalSpanFileName(`${root}/./src/Button.proto.ts`, root), 'src/Button.proto.ts');
+  assert.equal(
+    canonicalSpanFileName(inside('.proto/.hidden.proto.ts'), root),
+    '.proto/.hidden.proto.ts'
+  );
+  assert.equal(canonicalSpanFileName(outside('../shared/helper.ts'), root), 'helper.ts');
+  assert.equal(canonicalSpanFileName(outside('../.hidden.proto.ts'), root), '.hidden.proto.ts');
+  assert.equal(canonicalSpanFileName(outside('a/helper.ts'), root), 'helper.ts');
+  assert.equal(
+    canonicalSpanFileName(inside('src\\win\\Button.proto.ts'), root),
+    path.sep === '/' ? 'src\\win\\Button.proto.ts' : 'src/win/Button.proto.ts'
+  );
+
+  const ws = tempWorkspace(t, {
+    'src/nested/deep/step.ts':
+      'export function stepValue(x: number): number {\n  return x + 1;\n}\n',
+    '.config/dot.ts': 'export function dotValue(x: number): number {\n  return x * 2;\n}\n',
+  });
+  const ext = tempWorkspace(t, {
+    'a/shared.ts': 'export function leftValue(x: number): number {\n  return x + 10;\n}\n',
+    'b/shared.ts': 'export function rightValue(x: number): number {\n  return x + 20;\n}\n',
+  });
+  const entryPath = ws.file('src/nested/main.proto.ts');
+  const importSpec = (file) =>
+    path.relative(path.dirname(entryPath), file).split(path.sep).join('/');
+  const entryText = [
+    "import { definePrototype } from '@proto.ui/core/authoring';",
+    "import { stepValue } from './deep/step';",
+    "import { dotValue } from '../../.config/dot';",
+    `import { leftValue } from '${importSpec(ext.file('a/shared'))}';`,
+    `import { rightValue } from '${importSpec(ext.file('b/shared'))}';`,
+    '',
+    'export default definePrototype({',
+    "  name: 'span-file-probe',",
+    '  setup(def) {',
+    "    const props = def.props.define({ n: { type: 'number', default: 1 } });",
+    '    const total = def.derive(',
+    "      'total',",
+    '      (read) =>',
+    '        stepValue(read.get(props.n)) +',
+    '        dotValue(read.get(props.n)) +',
+    '        leftValue(read.get(props.n)) +',
+    '        rightValue(read.get(props.n))',
+    '    );',
+    "    return (view) => view.el('div', {}, [view.get(total) > 0 ? 'positive' : 'zero']);",
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+  writeFileSync(entryPath, entryText);
+
+  const program = createProtoProgram({ rootNames: [entryPath], currentDirectory: ws.cwd });
+  const produced = produceComponentIR(program, {
+    fileName: entryPath,
+    publicName: 'SpanFileProbe',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+
+  const spanFiles = new Set();
+  const visit = (value) => {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.file === 'string' && typeof value.start === 'number')
+      spanFiles.add(value.file);
+    for (const child of Object.values(value)) visit(child);
+  };
+  visit(produced.component);
+
+  const expectedSpanFiles = new Set(
+    program.getSourceFiles().map((sf) => canonicalSpanFileName(sf.fileName, ws.cwd))
+  );
+  for (const expected of [
+    'src/nested/main.proto.ts',
+    'src/nested/deep/step.ts',
+    '.config/dot.ts',
+    'shared.ts',
+  ]) {
+    assert.ok(
+      spanFiles.has(expected),
+      `expected producer span file ${expected} in ${[...spanFiles]}`
+    );
+  }
+  for (const file of spanFiles) {
+    assert.ok(expectedSpanFiles.has(file), `unexpected producer span file ${file}`);
+    assert.ok(!path.isAbsolute(file), `span file must not be absolute: ${file}`);
+  }
+
+  const sources = sourceTextsFromProgram(program, ws.cwd);
+  assert.equal(sources.get('src/nested/main.proto.ts'), entryText);
+  assert.equal(
+    sources.get('src/nested/deep/step.ts'),
+    'export function stepValue(x: number): number {\n  return x + 1;\n}\n'
+  );
+  assert.equal(
+    sources.get('.config/dot.ts'),
+    'export function dotValue(x: number): number {\n  return x * 2;\n}\n'
+  );
+  assert.equal(sources.has('shared.ts'), false, 'ambiguous external basenames must be omitted');
+  const nonDeclarationFiles = program
+    .getSourceFiles()
+    .filter((sf) => !sf.isDeclarationFile)
+    .map((sf) => canonicalSpanFileName(sf.fileName, ws.cwd));
+  for (const key of sources.keys()) {
+    assert.equal(nonDeclarationFiles.filter((name) => name === key).length, 1, key);
+  }
 });
 
 test('TypeScript/Web targets emit valid Source Map v3 and round-trip multi-file actions, writes, observers, derived helpers, and views', (t) => {

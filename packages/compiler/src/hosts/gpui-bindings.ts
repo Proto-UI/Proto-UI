@@ -75,7 +75,7 @@ const capInput = (cap: CapabilityUse | undefined, name: string) =>
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
 export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
-  root && Boolean(caps.focusDisabled || caps.focusPublish);
+  root && Boolean(caps.focusDisabled || caps.focusPublish || caps.focusHeld);
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
 const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
@@ -198,6 +198,9 @@ export const gpuiStorage: RustStorageBinding = {
 /** Resolved native GPUI capability declarations for one component body. */
 export interface GpuiCapabilities {
   readonly focus: boolean;
+  /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
+   * the press, which an inactive window makes it forget. */
+  readonly focusHeld: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   /** The action that receives each focus change. */
@@ -229,6 +232,14 @@ export interface GpuiCapabilities {
     | undefined;
 }
 
+/** Whether a click on the root runs an action. */
+export const gpuiRootPresses = (body: ComponentBody): boolean =>
+  Boolean(
+    body.connections?.some((c) => !c.scope && c.event === 'press.commit') ||
+    (body.view.kind === 'element' && body.view.activate) ||
+    capabilityOf(body.capabilities, 'accessible')?.callback
+  );
+
 export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
   const focus = capabilityOf(body.capabilities, 'focus');
@@ -247,9 +258,21 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const hasElementStyle = [...viewNodes(body.view)].some(
     (viewNode) => viewNode.kind === 'element' && Boolean(viewNode.style)
   );
+  const focusHeld =
+    !info.realizations.has('focus') &&
+    gpuiRootPresses(body) &&
+    Boolean(
+      body.connections?.some(
+        (c) => !c.scope && (c.event === 'press.cancel' || c.event === 'pointer.cancel')
+      )
+    );
+  const rootDisabled =
+    (body.view.kind === 'element' ? body.view.disabled : undefined) ??
+    capInput(accessible, 'disabled');
   return {
-    focus: info.realizations.has('focus'),
-    focusDisabled: capInput(focus, 'disabled'),
+    focus: focusHeld || info.realizations.has('focus'),
+    focusHeld,
+    focusDisabled: focusHeld ? rootDisabled : capInput(focus, 'disabled'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     preferences:
@@ -927,11 +950,12 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
-/** Wrap the element with busy and disabled state. */
+/** Wrap the element with busy and disabled state. One that takes presses forgets its own. */
 export function wrapGpuiElement(
   b: RustBody,
   root: boolean,
   disabledFn: string | undefined,
+  pressable: boolean,
   caps: GpuiCapabilities,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
@@ -940,7 +964,12 @@ export function wrapGpuiElement(
       ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
       : node;
   return present(
-    disabledFn ? rCall('p::button_availability', [announced, rPath('disabled')]) : announced
+    disabledFn
+      ? rCall(pressable ? 'p::button_availability' : 'p::accessible_disabled', [
+          announced,
+          rPath('disabled'),
+        ])
+      : announced
   );
 }
 

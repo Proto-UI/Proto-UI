@@ -276,6 +276,27 @@ pub fn view_geometry<T: 'static, E: IntoElement>(
         owner,
         owner_id,
         on_sample,
+        settled: false,
+    }
+}
+
+/// The same for a sample that looks up parts, which the frame places after its layout.
+pub fn view_geometry_with_parts<T: 'static, E: IntoElement>(
+    element: E,
+    geometry: ViewGeometryHandle,
+    revision: f64,
+    owner: WeakEntity<T>,
+    owner_id: EntityId,
+    on_sample: Option<fn(&mut T, &mut Context<T>, GeometrySample)>,
+) -> impl IntoElement {
+    Measured {
+        element: element.into_element(),
+        geometry,
+        revision,
+        owner,
+        owner_id,
+        on_sample,
+        settled: true,
     }
 }
 
@@ -286,6 +307,8 @@ struct Measured<T: 'static, E> {
     owner: WeakEntity<T>,
     owner_id: EntityId,
     on_sample: Option<fn(&mut T, &mut Context<T>, GeometrySample)>,
+    /// Whether samples wait until the parts of the frame are in order.
+    settled: bool,
 }
 
 #[cfg(not(feature = "gpui-blanket-into-element"))]
@@ -353,7 +376,7 @@ impl<T: 'static, E: Element> Element for Measured<T, E> {
         let owner = self.owner.clone();
         let on_sample = self.on_sample;
         let observed = measured.clone();
-        window.defer(app, move |_window, app| {
+        let sample = move |_: &mut Window, app: &mut App| {
             if !geometry.is_live(generation) {
                 return;
             }
@@ -375,7 +398,13 @@ impl<T: 'static, E: Element> Element for Measured<T, E> {
                     }
                 });
             }
-        });
+        };
+        if self.settled {
+            // The parts settle in callbacks that prepaint has yet to defer.
+            window.defer(app, move |window, app| window.defer(app, sample));
+        } else {
+            window.defer(app, sample);
+        }
         let (layout_id, inner) = self.element.request_layout(id, inspector, window, app);
         (layout_id, (inner, measured))
     }

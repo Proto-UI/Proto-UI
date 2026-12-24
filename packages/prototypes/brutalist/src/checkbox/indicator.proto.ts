@@ -1,82 +1,58 @@
-import { definePrototype, delay, type RendererHandle, tw } from '@proto.ui/core';
-import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox';
-import type { BrutalistCheckboxIndicatorExposes, BrutalistCheckboxIndicatorProps } from './types';
+import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
+import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
 
 const INDICATOR_SURFACE_TOKENS =
   'flex size-4 items-center justify-center text-main-foreground transition-none';
 
-function glyphPath(checked: boolean, indeterminate: boolean): string | null {
-  if (indeterminate) return 'M5 12h14';
-  if (checked) return 'm20 6-11 11-5-5';
-  return null;
-}
+type GlyphKind = 'none' | 'checked' | 'indeterminate';
 
-function renderGlyph(renderer: Pick<RendererHandle<any>, 'svg'>, path: string | null) {
-  if (!path) return null;
-  return renderer.svg.root(
-    {
-      viewBox: '0 0 24 24',
-      'aria-hidden': 'true',
-      width: '100%',
-      height: '100%',
-      fill: 'none',
-      stroke: 'currentColor',
-      strokeWidth: 2,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-    },
-    renderer.svg.path({ d: path })
-  );
-}
+const GLYPHS = {
+  none: (_svg: SvgFactories): readonly SvgNode[] => [],
+  checked: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: 'm20 6-11 11-5-5' })],
+  indeterminate: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: 'M5 12h14' })],
+};
 
-const checkboxIndicator = definePrototype<
-  BrutalistCheckboxIndicatorProps,
-  BrutalistCheckboxIndicatorExposes
->({
+const checkboxIndicator = definePrototype({
   name: 'brutalist-checkbox-indicator',
   setup(def) {
-    const state = asCheckboxIndicator().stateHandles;
-    if (!state) {
-      throw new Error(
-        '[brutalist-checkbox-indicator] asCheckboxIndicator must project Checkbox indicator state handles.'
-      );
-    }
-    const { checked, indeterminate } = state;
-
-    def.feedback.style.use(tw(INDICATOR_SURFACE_TOKENS));
-    def.rule({
-      when: (when) => when.state(checked).eq(true),
-      intent: (intent) => intent.feedback.style.use(tw('opacity-100')),
-    });
-    def.rule({
-      when: (when) => when.state(indeterminate).eq(true),
-      intent: (intent) => intent.feedback.style.use(tw('opacity-100')),
-    });
-    def.rule({
-      when: (when) => when.all(when.state(checked).eq(false), when.state(indeterminate).eq(false)),
-      intent: (intent) => intent.feedback.style.use(tw('opacity-0')),
+    const { checked, indeterminate } = asCheckboxIndicator();
+    const glyph = def.derive<GlyphKind>('glyph', (read) => {
+      const isIndeterminate = read.get(indeterminate);
+      const isChecked = read.get(checked);
+      return isIndeterminate ? 'indeterminate' : isChecked ? 'checked' : 'none';
     });
 
-    let pendingRender: { cancel(): void } | null = null;
-    const requestRender = (run: { update(): void }, event: { type: string }) => {
-      if (event.type !== 'next') return;
-      pendingRender?.cancel();
-      pendingRender = delay(0, () => {
-        pendingRender = null;
-        run.update();
-      });
-    };
-    checked.watch(requestRender);
-    indeterminate.watch(requestRender);
-    def.lifecycle.onUnmounted(() => {
-      pendingRender?.cancel();
-      pendingRender = null;
+    def.rule({
+      when: () => true,
+      style: tw(INDICATOR_SURFACE_TOKENS),
+    });
+    def.rule({
+      when: (read) => read.get(checked) || read.get(indeterminate),
+      style: tw('opacity-100'),
+    });
+    def.rule({
+      when: (read) => !read.get(checked) && !read.get(indeterminate),
+      style: tw('opacity-0'),
     });
 
-    return (renderer) => [
-      renderer.r.slot(),
-      renderGlyph(renderer, glyphPath(checked.get(), indeterminate.get())),
-    ];
+    return (r) =>
+      r.el('div', {}, [
+        r.slot(),
+        r.svg.root(
+          {
+            viewBox: '0 0 24 24',
+            'aria-hidden': 'true',
+            width: '100%',
+            height: '100%',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 2,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          },
+          GLYPHS[r.get(glyph)](r.svg)
+        ),
+      ]);
   },
 });
 

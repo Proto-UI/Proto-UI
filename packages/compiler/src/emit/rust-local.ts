@@ -7,6 +7,7 @@ import {
   componentBodies,
   inputFields,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type CapabilityUse,
@@ -20,7 +21,6 @@ import {
 } from '../ir.ts';
 import {
   affectedObservers,
-  trivialPureValue,
   type BodyAnalysis,
   type ContextRequirement,
   type LoweredUnit,
@@ -49,7 +49,6 @@ import { argument, memberName, rustName } from './rust-names.ts';
 import { rustShared, type RustShared } from './rust-shared.ts';
 import {
   ANATOMY_LOOKUPS,
-  looksUpParts,
   privatePartItems,
   rustBodyParts,
   rustLookups,
@@ -75,6 +74,7 @@ const CAPABILITIES = new Set([
 ]);
 const OPERATIONS = new Set([
   'text.contains',
+  'text.fromNumber',
   'clock.now',
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);
@@ -616,7 +616,7 @@ function lowerBody(
   // its listener can look them up. Those authored after it wait too, in order.
   const fromFirstLookup = (fns: readonly string[]) => {
     const first = fns.findIndex(
-      (fn) => looksUpParts(facts(fn)) || (parts.joins.length > 0 && facts(fn).emits.size > 0)
+      (fn) => info.partActions.has(fn) || (parts.joins.length > 0 && facts(fn).emits.size > 0)
     );
     return first < 0 ? [] : fns.slice(first);
   };

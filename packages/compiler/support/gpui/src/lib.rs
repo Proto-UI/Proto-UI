@@ -5,14 +5,16 @@ pub mod control_label;
 mod focus;
 pub mod input_boundary;
 mod key;
-mod preferences;
+mod number_format;
 pub mod owned_tasks;
+mod preferences;
 pub mod svg;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;
+pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use svg::SvgBuilder;
 
@@ -225,8 +227,12 @@ pub mod context {
     }
 }
 
+/// Marks a control unavailable. It also forgets the press that it holds.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
-    let el = input_boundary::disabled_press(el, disabled);
+    accessible_disabled(input_boundary::disabled_press(el, disabled), disabled)
+}
+/// Marks the element's accessibility node disabled; GPUI has no builder for this AccessKit flag.
+pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
     Wrap(el, disabled, ak::Node::set_disabled)
 }
 /// Marks the element's accessibility node busy; GPUI has no builder for this AccessKit flag.

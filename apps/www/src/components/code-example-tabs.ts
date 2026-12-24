@@ -40,9 +40,8 @@ export function enhanceCodeExampleTabs(options: {
     return { select() {}, destroy() {} };
   }
   const family = runtimePreviewFamily(list);
-  // CodeExample host strips carry an explicit horizontal-overflow hint and may
-  // reveal clipped tabs. File tabs wrap in place like standard Tabs and never
-  // become a scroll container in the page.
+  // Host strips stay on a single row with native prototype Tabs styling and
+  // reveal clipped tabs horizontally on narrow viewports. File strips wrap.
   const isHostStrip = list.hasAttribute('data-code-host-tabs');
   const definitions = familyDefinitions[family];
   const entries = {
@@ -79,16 +78,13 @@ export function enhanceCodeExampleTabs(options: {
   });
   root.dataset.codeExampleTabsProjection = family;
   const projectedList = element('list', {
-    variant: isHostStrip && family === 'shadcn' ? 'line' : 'default',
+    variant: 'default',
     a11yLabel: list.getAttribute('aria-label') ?? 'Code example',
     loop: false,
     surfaceStyle: isHostStrip
       ? {
           maxWidth: '100%',
           overflowX: 'auto',
-          height: 'auto',
-          minHeight: '2.75rem',
-          alignItems: 'center',
           justifyContent: 'flex-start',
           flexWrap: 'nowrap',
         }
@@ -117,7 +113,7 @@ export function enhanceCodeExampleTabs(options: {
     const trigger = element('trigger', {
       value: String(index),
       surfaceStyle: isHostStrip
-        ? { minHeight: '2.75rem', flex: 'none' }
+        ? { flex: 'none', whiteSpace: 'nowrap' }
         : {
             flex: '0 1 auto',
             minWidth: '0',
@@ -156,7 +152,6 @@ export function enhanceCodeExampleTabs(options: {
   const strip = list.parentElement?.hasAttribute('data-code-toolbar') ? list.parentElement : list;
   const previousHidden = strip.hidden;
   const reveal = () => {
-    if (hint) hint.hidden = projectedList.scrollWidth <= projectedList.clientWidth + 1;
     revealCodeExampleTab(triggers[value], projectedList);
   };
   let revealFrame: number | undefined;
@@ -178,10 +173,6 @@ export function enhanceCodeExampleTabs(options: {
     const index = triggers.findIndex((trigger) => trigger.contains(event.target as Node));
     if (index >= 0) revealCodeExampleTab(triggers[index], projectedList);
   };
-  const hint = isHostStrip
-    ? list.closest('[data-code-example]')?.querySelector<HTMLElement>('[data-code-host-overflow]')
-    : null;
-  const hintMarker = hint ? doc.createComment('code-example-host-hint') : null;
   const updateOverflow = () => {
     if (destroyed) return;
     scheduleReveal();
@@ -221,8 +212,6 @@ export function enhanceCodeExampleTabs(options: {
     root.removeEventListener('valueChange', change);
     projectedList.removeEventListener('focusin', onFocus);
     resize?.disconnect();
-    if (hint && hintMarker?.parentNode) hintMarker.replaceWith(hint);
-    if (hint) hint.hidden = false;
     for (const { panel, marker, role, labelledBy } of originals) {
       if (marker.parentNode) marker.replaceWith(panel);
       if (role !== null) panel.setAttribute('role', role);
@@ -255,10 +244,6 @@ export function enhanceCodeExampleTabs(options: {
     if (strip.contains(doc.activeElement)) {
       destroy();
       return { select() {}, destroy() {} };
-    }
-    if (hint && hintMarker) {
-      hint.before(hintMarker);
-      projectedList.after(hint);
     }
     strip.hidden = true;
     projectedList.addEventListener('focusin', onFocus);

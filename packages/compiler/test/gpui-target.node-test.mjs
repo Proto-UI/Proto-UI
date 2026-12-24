@@ -917,7 +917,16 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   writeFileSync(
     join(crate, 'src', 'host_bindings.rs'),
-    ['AsyncRegion', 'BusyPanel', 'Choice', 'Shortcut', 'PressWatch', 'Popup']
+    [
+      'AsyncRegion',
+      'BusyPanel',
+      'Choice',
+      'Shortcut',
+      'PressWatch',
+      'Popup',
+      'PlainPress',
+      'Region',
+    ]
       .map((name) => {
         const produced = authoredHostBinding(name);
         assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
@@ -928,7 +937,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     { flag: 'wx' }
   );
   // A list and its rows, from separate modules that share the family and from one module.
-  const [list, row, rows, motion] = ['List', 'Row', 'default', 'MotionList'].map((name) => {
+  const [list, row, rows, motion, measured, button] = [
+    'List',
+    'Row',
+    'default',
+    'MotionList',
+    'MeasuredList',
+    'ButtonRow',
+  ].map((name) => {
     const produced = authoredParts(name);
     assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
     return produced.component;
@@ -943,6 +959,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       row_part: emitGpui(row, { shared }),
       rows: emitGpui(rows),
       motion: emitGpui(motion),
+      measured: emitGpui(measured, { shared }),
+      button_row: emitGpui(button, { shared }),
     })
       .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
       .join('\n'),
@@ -1126,6 +1144,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_hidden_row_stays_and_a_measured_row_never_joins',
       'every_window_keeps_its_own_places',
       'a_preference_that_arrives_with_a_frame_reads_the_order_of_that_frame',
+      'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
+      'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
@@ -1133,11 +1153,13 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
     /^test host_bindings::input_around_a_bare_or_portalled_root_reaches_its_listeners \.\.\. ok\r?$/m,
     /^test official_button::it_forgets_a_press_that_a_drag_or_its_window_or_disabling_took \.\.\. ok\r?$/m,
     /^test official_button::it_shows_focus_after_a_key_and_loses_it_with_its_window \.\.\. ok\r?$/m,
+    /^test official_button::it_draws_each_focus_change \.\.\. ok\r?$/m,
     /^test official_button::it_reports_no_focus_while_it_is_hidden \.\.\. ok\r?$/m,
     /^test official_button::it_takes_its_name_from_bare_text_in_the_slot \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,

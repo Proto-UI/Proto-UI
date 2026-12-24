@@ -24,7 +24,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 ## 安装
 
-已在 `0.3.0` 及后续版本中提供（CLI 目标为 `base-select`；接入方式见[快速开始](/zh-cn/start-here/quick-start/)）。
+在 `0.4.0-alpha.0` 工作区预发布线中提供（CLI 目标为 `base-select`；接入方式见[快速开始](/zh-cn/start-here/quick-start/)）。
 
 预览面板的完整代码使用 `@proto.ui/cli`、`@proto.ui/prototypes-base`、`@proto.ui/prototypes-lucide` 以及对应宿主的 Adapter 包（Vue 2 需使用 Vue `>=2.6.0 <2.7`）：
 
@@ -44,8 +44,6 @@ node node_modules/@proto.ui/cli/bin/proto-ui.js init --yes --no-interactive --pr
 在各宿主中，Web Components 在连接到文档前通过 `setElementProps` 设置 `accessibleLabel`、`placeholder` 与选项值；React 将 `react-dom` 的 `createPortal` 传入 `createReactAdapter` 以托管弹层传送门；Vue 与 Vue 2 注册所使用的各部件。通过 `Trigger` 的 `accessibleLabel` 可为控件设置独立于选中值的无障碍名称。
 
 ## 用法
-
-下方可切换目标宿主对照原型到目标的映射；点击映射步骤或部件源码标签会直接跳转到对应文件，悬停概念标签可查看说明。
 
 <CodeExample
   usage={getPrototypeUsage('base/select')}

@@ -118,11 +118,48 @@ export const Popup = definePrototype({
           facts.key === 'Escape' || (facts.ctrlKey && facts.key === ' '),
       }
     );
+    def.event.onGlobal(
+      'key.down',
+      def.action('space', () => {}),
+      { preventDefault: (_read, facts) => facts.key === ' ' }
+    );
     def.event.on(
       'press.commit',
       def.action('press', () => {})
     );
     return (view) => view.el('div', { tabIndex: -1 }, []);
+  },
+});
+
+/** A button that nobody asked to be focusable, which hears a cancelled press. */
+export const PlainPress = definePrototype({
+  name: 'plain-press',
+  setup(def) {
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    asAccessible().state('disabled', props.disabled);
+    const pressed = def.state.define('pressed', { initialize: () => 0 });
+    const cancelled = def.state.define('cancelled', { initialize: () => 0 });
+    def.expose.state('pressed', pressed);
+    def.expose.state('cancelled', cancelled);
+    def.event.on(
+      'press.commit',
+      def.action('press', (run) => run.set(pressed, run.get(pressed) + 1))
+    );
+    def.event.on(
+      'press.cancel',
+      def.action('cancel', (run) => run.set(cancelled, run.get(cancelled) + 1))
+    );
+    return (view) => view.el('div', {}, []);
+  },
+});
+
+/** A region that can be disabled and takes no press. */
+export const Region = definePrototype({
+  name: 'region',
+  setup(def) {
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    asAccessible().state('disabled', props.disabled);
+    return (view) => view.el('div', {}, [view.slot()]);
   },
 });
 

@@ -1,8 +1,10 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
+import 'dart:async' show scheduleMicrotask;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
@@ -14,6 +16,8 @@ import 'package:flutter/services.dart'
         kWebToLogicalKey,
         kWebToPhysicalKey;
 import 'package:flutter/widgets.dart';
+
+import 'proto_async.dart';
 
 export 'proto_async.dart';
 
@@ -88,6 +92,15 @@ bool sameOptNumber(double? a, double? b) =>
     a == null ? b == null : (b != null && sameNumber(a, b));
 
 bool sameValue(Object? a, Object? b) => a == b;
+
+String protoFormatNumber(double value) {
+  if (value.isNaN) return 'NaN';
+  if (value.isInfinite) return value.isNegative ? '-Infinity' : 'Infinity';
+  if (value == 0.0) return '0';
+  final s = value.toString();
+  if (s.endsWith('.0')) return s.substring(0, s.length - 2);
+  return s.replaceFirst('.0e', 'e');
+}
 
 bool protoStepInvalid(double value, double base, double step) {
   final nearest = ((value - base) / step).roundToDouble();
@@ -192,6 +205,167 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
   @override
   bool updateShouldNotify(ProtoContextProvider<K, T> old) =>
       !identical(old.token, token) || !spec.same(old.snapshot, snapshot);
+}
+
+/// The mounted parts that hold one role under one family root.
+final class ProtoParts<T extends Object> {
+  static int _families = 0;
+  final int _id = ++_families;
+  final Map<T, ({BuildContext at, String? Function()? key})> _members = {};
+  List<T>? _afterFrame;
+  Map<String, int>? _keys;
+
+  /// [key] is the accessibility key while the part shows in the semantics tree.
+  void join(BuildContext at, T part, {String? Function()? key}) =>
+      _members[part] = (at: at, key: key);
+  void leave(T part) => _members.remove(part);
+
+  /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
+  /// building has moved the widgets, and not yet the elements.
+  List<T> get ordered {
+    assert(
+      !_members.values.any(
+        (member) => (member.at as Element).owner?.debugBuilding ?? false,
+      ),
+      'Related parts were read during a build, before the tree is whole. '
+      'Read them from an event, or after the frame.',
+    );
+    if (_members.length < 2) return _members.keys.toList();
+    final parts = <Element, T>{};
+    // The elements above the parts, each with its children on the way to one.
+    final below = <Element, Set<Element>>{};
+    late Element top;
+    for (final MapEntry(key: part, value: member) in _members.entries) {
+      var child = member.at as Element;
+      parts[child] = part;
+      var joined = false;
+      child.visitAncestorElements((element) {
+        final known = below[element];
+        if (known == null) {
+          below[element] = {child};
+        } else {
+          known.add(child);
+        }
+        child = element;
+        return !(joined = known != null);
+      });
+      if (!joined) top = child;
+    }
+    final order = <T>[];
+    void visit(Element element) {
+      if (parts[element] case final part?) order.add(part);
+      final next = below[element];
+      if (next == null) return;
+      if (next.length == 1) return visit(next.single);
+      element.visitChildren((child) {
+        if (next.contains(child)) visit(child);
+      });
+    }
+
+    visit(top);
+    return order;
+  }
+
+  /// [ordered] for the checks after one frame, which share it.
+  List<T> get _checked {
+    if (_afterFrame case final parts?) return parts;
+    scheduleMicrotask(() => _afterFrame = null);
+    return _afterFrame = ordered;
+  }
+
+  /// The semantics identifier of the part with [key].
+  String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
+
+  /// The identifier for a part that controls [key]: none unless exactly one part shows with it.
+  String? controlled(String key) => _shown[key] == 1 ? idOf(key) : null;
+
+  /// How many parts show with each key, for the checks after one frame.
+  Map<String, int> get _shown {
+    if (_keys case final keys?) return keys;
+    scheduleMicrotask(() => _keys = null);
+    final keys = <String, int>{};
+    for (final member in _members.values) {
+      if (member.key?.call() case final key?) {
+        keys[key] = (keys[key] ?? 0) + 1;
+      }
+    }
+    return _keys = keys;
+  }
+}
+
+/// Provides one root's parts to the components below it.
+final class ProtoPartScope<F extends Object> extends InheritedWidget {
+  const ProtoPartScope({super.key, required this.parts, required super.child});
+  final F parts;
+  @override
+  bool updateShouldNotify(ProtoPartScope<F> old) =>
+      !identical(old.parts, parts);
+}
+
+/// One component's membership in the family of the nearest root above it.
+final class ProtoPart<F extends Object, T extends Object> {
+  ProtoPart(this.part, this.role, {this.key});
+  final T part;
+  final String? Function()? key;
+  final ProtoParts<T> Function(F parts) role;
+  F? _parts;
+
+  F? get maybeParts => _parts;
+  F get parts => _parts ?? (throw StateError('Missing anatomy root for $T.'));
+
+  /// Joins after a mount or a move, from `didChangeDependencies`.
+  void attach(BuildContext context) {
+    detach();
+    _parts = context
+        .dependOnInheritedWidgetOfExactType<ProtoPartScope<F>>()
+        ?.parts;
+    if (_parts case final parts?) role(parts).join(context, part, key: key);
+  }
+
+  void detach() {
+    if (_parts case final parts?) role(parts).leave(part);
+  }
+}
+
+/// Calls [changed] after a frame that added, removed or reordered the parts of
+/// one role. A keyed reorder tells no part, so each frame compares the order.
+void protoWatchParts<T extends Object>(
+  State owner,
+  ProtoParts<T>? Function() role,
+  void Function(List<T> parts) changed,
+) {
+  List<T>? seen;
+  _afterEachFrame(owner, () {
+    final previous = seen;
+    final parts = seen = role()?._checked ?? [];
+    if (previous != null && !listEquals(previous, parts)) changed(parts);
+  });
+}
+
+/// Calls [changed] after a frame that changed which controlled parts show, as `aria-controls` on
+/// the web follows its target.
+void protoWatchControls(
+  State owner,
+  List<String?> Function() targets,
+  void Function(Set<String>? ids) changed,
+) {
+  Set<String>? seen;
+  _afterEachFrame(owner, () {
+    final found = targets().nonNulls.toSet();
+    final ids = found.isEmpty ? null : found;
+    if (!setEquals(seen, ids)) changed(seen = ids);
+  });
+}
+
+void _afterEachFrame(State owner, void Function() check) {
+  void run(Duration _) {
+    if (!owner.mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback(run);
+    protoFinishFrame();
+    check();
+  }
+
+  WidgetsBinding.instance.addPostFrameCallback(run);
 }
 
 class TokenTheme extends InheritedWidget {

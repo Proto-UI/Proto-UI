@@ -5,19 +5,13 @@ description: 'The current scope, expectations, and stage of Proto UI'
 
 # Current Status
 
-Proto UI remains in its **v0** stage, with **0.3.0** published as the current stable release. [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) is available under npm `latest`; all public `@proto.ui/*` dependencies in one application must stay aligned at the exact same version. Follow the [Quick Start](/en/start-here/quick-start/) to get started.
+Proto UI is in its **v0** stage on the **`0.4.0-alpha.0`** prerelease train (`V-PROTO-UI-0016`, introducing the 0.4 authoring API and `@proto.ui/compiler`). Keep all public `@proto.ui/*` dependencies in an application aligned at the same version. Follow the [Quick Start](/en/start-here/quick-start/) to get started.
 
-Stable npm availability and project maturity describe different boundaries. The `0.3.0` package release is published on npm, while Proto UI is still a v0 protocol project: active, draft, deprecated, and removed spec entities remain the authority for individual semantic guarantees. Publishing a package in `0.3.0` did not automatically promote every draft prototype or capability.
+Package versions and spec entity lifecycles are separate: `active`, `draft`, `deprecated`, and `removed` spec entities remain the authority for individual semantic guarantees. The preceding published stable release is [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0) (`V-PROTO-UI-0012`; see [0.3.0 release notes](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.md) and its [tagged package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json)).
 
-The reviewed release facts are preserved in the [0.3.0 release notes](https://github.com/Proto-UI/Proto-UI/blob/main/internal/releases/0.3.0/release-notes.md), the [tagged package BOM](https://github.com/Proto-UI/Proto-UI/blob/v0.3.0/internal/releases/0.3.0/package-bom.json), and the immutable assets attached to the GitHub Release.
+The current workspace version is tracked by [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) and [V-PROTO-UI-0016](https://github.com/Proto-UI/Proto-UI/blob/main/spec/versions/V-PROTO-UI-0016.yaml). In `0.4.0-alpha.0`, `@proto.ui/compiler` targets Web Components, React, Vue 3, Vue 2.6, GPUI (Rust), and Flutter (Dart), while official prototype libraries migrate progressively to 0.4 authoring. See the [Compiler Guide](/en/build/compiler-guide/).
 
-Current development follows the [0.3 delivery plan](https://github.com/Proto-UI/Proto-UI/blob/main/internal/governance/release-0.3-plan.md), which owns the committed scope, target dates and acceptance stages. Planned delivery and completed release acceptance remain separate.
-
-The development workspace is identified by [`VERSION`](https://github.com/Proto-UI/Proto-UI/blob/main/VERSION) and its corresponding [version entity](https://github.com/Proto-UI/Proto-UI/tree/main/spec/versions); a draft train does not establish publication. The old private compiler is retired. Its 0.4 replacement compiles the versioned readonly Badge into TypeScript for React and native Rust for GPUI. A Chromium consumer verified its DOM and a native GPUI consumer verified its paint. Both read its public label and tone as inputs changed.
-
-The versioned controlled Toggle also ran on both targets. Chromium and native GPUI observed repeated presses issue typed `activeChange` requests while the controlled value waited for host acceptance. An uncontrolled instance retained its own state. The async Tabs example, full semantic analysis, Vue 2, Vue 3 and Web Components remain 0.4 work. See the [Compiler Guide](/en/build/compiler-guide/).
-
-Existing compiler consumers should read the [retirement and migration guidance](/en/build/compiler-guide/#existing-compiler-consumers) before updating their pin. [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31) is this change's pre-retirement baseline. Keep an already-validated earlier pin, or explicitly migrate affected components to Runtime/Adapters; old compiler exports are unavailable after the reset.
+The old private compiler is retired (baseline [`67fd94f58372cf35fa929f24ef731416b5817e31`](https://github.com/Proto-UI/Proto-UI/tree/67fd94f58372cf35fa929f24ef731416b5817e31)); see the [retirement and migration guidance](/en/build/compiler-guide/#existing-compiler-consumers).
 
 ## What is currently being built?
 

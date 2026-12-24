@@ -207,7 +207,7 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
                 .querySelector('[data-previewer-id]')
                 ?.querySelectorAll('[role="checkbox"]') ?? []),
             ]
-              .map((checkbox) => checkbox.querySelectorAll('svg').length)
+              .map((checkbox) => checkbox.querySelectorAll('svg path').length)
               .join(',') === '0,1,1,1,1',
           undefined,
           { timeout: 10_000 }
@@ -226,7 +226,7 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
               nestedTabStops: [...root.querySelectorAll<HTMLElement>('*')].filter(
                 (element) => element.tabIndex >= 0
               ).length,
-              glyphCount: indicator?.querySelectorAll('svg').length ?? 0,
+              glyphCount: indicator?.querySelectorAll('svg path').length ?? 0,
               glyphHidden: indicator?.querySelector('svg')?.getAttribute('aria-hidden') ?? null,
               glyphPath: indicator?.querySelector('svg path')?.getAttribute('d') ?? null,
             };
@@ -397,7 +397,7 @@ describe.sequential('Brutalist Checkbox browser acceptance', () => {
           );
           await page.keyboard.press('Space');
           await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('false');
-          await expect.poll(() => checkbox.locator('svg').count()).toBe(0);
+          await expect.poll(() => checkbox.locator('svg path').count()).toBe(0);
           expect(
             await checkbox.evaluate((element) => document.activeElement === element),
             `${label}/space-focus`

@@ -253,6 +253,107 @@ test('StructuralPresence settles mounting and unmounting when delay expires duri
   controller.abort();
 });
 
+test('StructuralPresence settles when the delay expires during a write that is undone', async (t) => {
+  mockResizeObserver(t);
+  const geometry = new ViewGeometry();
+  const controller = new AbortController();
+  const phases = [];
+  const input = { present: true, duration: 10 };
+  const publish = () => geometry.publishInputs(input.present, input.duration);
+  const elapse = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+  geometry.attach(createGeometryNode(), controller.signal);
+  new StructuralPresence().attach(
+    geometry,
+    controller.signal,
+    'transition',
+    () => input,
+    () => {},
+    (sample) => phases.push(sample.phase)
+  );
+  publish();
+  geometry.commit(0);
+  await elapse();
+  input.present = false;
+  publish();
+  geometry.commit(1);
+  input.duration = 500;
+  publish();
+  await elapse();
+  assert.deepEqual(phases, ['mounting', 'present', 'unmounting']);
+  // The host renders nothing new for the undone write, so no commit follows.
+  input.duration = 10;
+  publish();
+  await Promise.resolve();
+  assert.deepEqual(phases, ['mounting', 'present', 'unmounting', 'absent']);
+  controller.abort();
+});
+
+test('ViewGeometry keeps waiting for a write that a late commit does not contain', (t) => {
+  mockResizeObserver(t);
+  const controller = new AbortController();
+  const open = () => {
+    const geometry = new ViewGeometry();
+    geometry.attach(createGeometryNode(), controller.signal);
+    geometry.publishInputs('A');
+    geometry.commit(0);
+    return geometry;
+  };
+  /** What a host does with a render: it publishes the rendered inputs, then commits. */
+  const land = (geometry, inputs, revision) => {
+    geometry.publishInputs(inputs);
+    geometry.commit(revision);
+  };
+  t.after(() => controller.abort());
+
+  // B renders, A is written again, then the commit of B lands.
+  const undone = open();
+  undone.publishInputs('B');
+  const renderedB = undone.revisionFor('B');
+  undone.publishInputs('A');
+  assert.equal(undone.current()?.revision, 0);
+  land(undone, 'B', renderedB);
+  assert.equal(undone.current(), undefined);
+  land(undone, 'A', undone.revisionFor('A'));
+  assert.ok(undone.current().revision > renderedB);
+
+  // An unrelated render of A lands after C was written.
+  const unrelated = open();
+  const renderedA = unrelated.revisionFor('A');
+  unrelated.publishInputs('C');
+  land(unrelated, 'A', renderedA);
+  assert.equal(unrelated.current(), undefined);
+  land(unrelated, 'C', unrelated.revisionFor('C'));
+  assert.ok(unrelated.current());
+
+  // The same write is undone before that render, which then has nothing left to wait for.
+  unrelated.publishInputs('D');
+  unrelated.publishInputs('C');
+  land(unrelated, 'C', unrelated.revisionFor('C'));
+  assert.ok(unrelated.current());
+
+  // While B commits, a child writes A back and then C. The commit still shows B, not C.
+  const nested = open();
+  nested.publishInputs('B');
+  const shown = nested.revisionFor('B');
+  nested.publishInputs('B');
+  nested.publishInputs('A');
+  nested.publishInputs('C');
+  nested.commit(shown);
+  nested.publishInputs('C');
+  assert.equal(nested.current(), undefined);
+  land(nested, 'C', nested.revisionFor('C'));
+  assert.ok(nested.current());
+
+  // A list that is computed again on each read is the same list, also with NaN in it.
+  const list = open();
+  land(list, [NaN, 1], list.revisionFor([NaN, 1]));
+  list.publishInputs([2]);
+  list.publishInputs([NaN, 1]);
+  assert.ok(list.current());
+  controller.abort();
+});
+
 test('createTextControl preserves live value when defaultValue updates on an undirtied input or textarea', () => {
   for (const tag of ['input', 'textarea']) {
     // 1. Initial mount with controlled empty value + non-empty defaultValue.

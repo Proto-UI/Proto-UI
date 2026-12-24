@@ -81,7 +81,7 @@ test('accessible and control-label components lower natively on Web Components',
   // The name is the authored derive, lowered as its pure helper on every host (React and Vue
   // print `"aria-label": acc_name()` too); the Chromium trace below checks the DOM reads "Mute".
   assert.match(outputs.button, /function acc_name\(\): Data0 \{\s*return "Mute";/);
-  assert.match(outputs.button, /setAttribute\("aria-label", acc_name\(\)\)/);
+  assert.match(outputs.button, /= acc_name\(\) \|\| undefined/);
   assert.match(outputs.button, /setAttribute\("aria-pressed",/);
   assert.match(outputs.button, /setAttribute\("aria-disabled",/);
   assert.match(outputs.button, /\bbindPress\(/);

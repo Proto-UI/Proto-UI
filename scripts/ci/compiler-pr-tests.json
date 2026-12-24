@@ -204,6 +204,11 @@
       "reason": "Focused PR guard for F01 analysis cache admission: cache reuse and target scoping, stale-cache invalidation, array/non-JSON key collisions, prototype-visible fields, and BigInt/cyclic located diagnostics."
     },
     {
+      "file": "packages/compiler/test/part-relations-hosts.node-test.mjs",
+      "required": true,
+      "reason": "Parts of a family name each other on the four Web targets, in either mount order."
+    },
+    {
       "file": "packages/compiler/test/diagnostic-catalog.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for compiler diagnostic catalog ownership: public code byte preservation, lint rule metadata binding, producer/frontend/CLI catalog membership, and checked-IR passthrough separation."
@@ -216,7 +221,12 @@
     {
       "file": "packages/compiler/test/target-dispatch.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and GPUI ENOENT generator-missing descriptor classification through compileUnit."
+      "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and uniform generic internal descriptor and compile failure (exit 1) classification for ENOENT across all targets including GPUI through compileUnit."
+    },
+    {
+      "file": "packages/compiler/test/number-to-string.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for portable text.fromNumber: authoring/setup lowering, IR validation, canonical formatting across React, Vue 3, Vue 2, Web Components, Flutter, and GPUI, live 4-Web Progress-like execution, and fail-closed diagnostics."
     }
   ],
   "prGates": [
@@ -240,6 +250,10 @@
     {
       "file": "packages/compiler/test/analysis-traversal.node-test.mjs",
       "reason": "Full compiler analysis suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/part-relations-browser.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/anatomy-hosts.node-test.mjs",
@@ -392,6 +406,10 @@
     {
       "file": "packages/compiler/test/feedback.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/flutter-anatomy.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
       "file": "packages/compiler/test/flutter-native.node-test.mjs",

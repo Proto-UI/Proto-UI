@@ -78,9 +78,18 @@ const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
   );
 };
 
+const MAX_TRUSTED_SOURCE_ENTRIES = 1024;
+const trustedSourceCache = new Map<string, boolean>();
+
 export function isTrustedRuntimeImplementationSource(fileName: string): boolean {
+  const cached = trustedSourceCache.get(fileName);
+  if (cached !== undefined) {
+    trustedSourceCache.delete(fileName);
+    trustedSourceCache.set(fileName, cached);
+    return cached;
+  }
   const resolved = path.resolve(ts.sys.realpath?.(fileName) ?? fileName);
-  return (
+  const trusted =
     isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(TYPES_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
@@ -90,8 +99,11 @@ export function isTrustedRuntimeImplementationSource(fileName: string): boolean 
     isRuntimeSourceDescendant(COLLECTION_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(EXPOSE_RUNTIME_SOURCE_ROOT, resolved) ||
     isRuntimeSourceDescendant(STATE_RUNTIME_SOURCE_ROOT, resolved) ||
-    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved)
-  );
+    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved);
+  trustedSourceCache.set(fileName, trusted);
+  if (trustedSourceCache.size > MAX_TRUSTED_SOURCE_ENTRIES)
+    trustedSourceCache.delete(trustedSourceCache.keys().next().value!);
+  return trusted;
 }
 
 const AUTH_MODULE = '@proto.ui/core/authoring';
@@ -262,6 +274,11 @@ const isPreludeDeclaration = (file: string): boolean =>
 const sourceFileOptionsKey = ts.createDocumentRegistry().getKeyForCompilationSettings;
 const MAX_SHARED_DECLARATIONS = 16;
 const sharedDeclarations = new Map<string, ts.SourceFile>();
+// Non-prelude modules share one parse/bind per compilation-settings key, as TypeScript's own
+// DocumentRegistry does. Each checker keeps its symbol and node links outside the tree, and every
+// host callback below still records its probes, resolutions and missing entries per Program.
+const MAX_SHARED_SOURCE_FILES = 256;
+const sharedSourceFiles = new Map<string, ts.SourceFile>();
 
 /**
  * One parsed and bound file for every Program that reads the same declaration text under the
@@ -270,7 +287,9 @@ const sharedDeclarations = new Map<string, ts.SourceFile>();
  * edited declaration never meets an earlier parse. The least recently used entry leaves at the
  * cap.
  */
-function sharedDeclaration(
+function sharedSourceFile(
+  cache: Map<string, ts.SourceFile>,
+  cap: number,
   fileName: string,
   { sha256, text }: FileSnapshot,
   options: ts.CompilerOptions,
@@ -283,12 +302,27 @@ function sharedDeclaration(
     // The base of `paths` follows the project and only decides module resolution.
     sourceFileOptionsKey({ ...options, pathsBasePath: undefined }),
   ].join('\0');
-  const file = sharedDeclarations.get(key) ?? ts.createSourceFile(fileName, text, parse, true);
-  sharedDeclarations.delete(key);
-  sharedDeclarations.set(key, file);
-  if (sharedDeclarations.size > MAX_SHARED_DECLARATIONS)
-    sharedDeclarations.delete(sharedDeclarations.keys().next().value!);
+  const file = cache.get(key) ?? ts.createSourceFile(fileName, text, parse, true);
+  cache.delete(key);
+  cache.set(key, file);
+  if (cache.size > cap) cache.delete(cache.keys().next().value!);
   return file;
+}
+
+function sharedDeclaration(
+  fileName: string,
+  snapshot: FileSnapshot,
+  options: ts.CompilerOptions,
+  parse: ts.ScriptTarget | ts.CreateSourceFileOptions
+): ts.SourceFile {
+  return sharedSourceFile(
+    sharedDeclarations,
+    MAX_SHARED_DECLARATIONS,
+    fileName,
+    snapshot,
+    options,
+    parse
+  );
 }
 
 /** A module that declares nothing outside itself. */
@@ -332,7 +366,33 @@ function semanticDiagnostics(program: ts.Program): readonly ts.Diagnostic[] {
 
 export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const cwd = path.resolve(input.currentDirectory ?? process.cwd());
-  const abs = (file: string) => path.resolve(cwd, file);
+  // createProtoProgram is synchronous, so kernel existence answers hold for this whole call.
+  // recordProbe still runs on every callback in identical order; only duplicate syscalls are
+  // skipped, and these Maps are cleared before returning so the host retains none of them.
+  const absCache = new Map<string, string>();
+  const abs = (file: string): string => {
+    const cached = absCache.get(file);
+    if (cached !== undefined) return cached;
+    const resolved = path.resolve(cwd, file);
+    absCache.set(file, resolved);
+    return resolved;
+  };
+  const fileExistsCache = new Map<string, boolean>();
+  const fileExistsOnDisk = (absPath: string): boolean => {
+    const cached = fileExistsCache.get(absPath);
+    if (cached !== undefined) return cached;
+    const exists = ts.sys.fileExists(absPath);
+    fileExistsCache.set(absPath, exists);
+    return exists;
+  };
+  const directoryExistsCache = new Map<string, boolean>();
+  const directoryExistsOnDisk = (absDir: string): boolean => {
+    const cached = directoryExistsCache.get(absDir);
+    if (cached !== undefined) return cached;
+    const exists = ts.sys.directoryExists(absDir);
+    directoryExistsCache.set(absDir, exists);
+    return exists;
+  };
   const roots = [...new Set(input.rootNames.map(abs))];
   const overrides = new Map<string, string>();
   for (const [key, text] of Object.entries(input.sourceOverrides ?? {})) {
@@ -391,7 +451,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return text;
     } catch (error) {
       failed.add(absPath);
-      if (recordProbe('file', absPath, overrides.has(absPath) || ts.sys.fileExists(absPath)))
+      if (recordProbe('file', absPath, overrides.has(absPath) || fileExistsOnDisk(absPath)))
         missing.push({ path: absPath, reason: `Read failed: ${error}` });
       return undefined;
     }
@@ -406,14 +466,16 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     getCurrentDirectory: () => cwd,
     readFile: readSnapshot,
     readDirectory: () => [],
-    fileExists: (name) =>
-      recordProbe('file', name, overrides.has(abs(name)) || ts.sys.fileExists(abs(name))),
+    fileExists: (name) => {
+      const absPath = abs(name);
+      return recordProbe('file', name, overrides.has(absPath) || fileExistsOnDisk(absPath));
+    },
     directoryExists: (dir) => {
       const absDir = abs(dir),
         prefix = absDir.endsWith(path.sep) ? absDir : `${absDir}${path.sep}`;
       for (const key of overrides.keys())
         if (key.startsWith(prefix)) return recordProbe('directory', absDir, true);
-      return recordProbe('directory', absDir, ts.sys.directoryExists(absDir));
+      return recordProbe('directory', absDir, directoryExistsOnDisk(absDir));
     },
   };
 
@@ -488,16 +550,24 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
 
   const stdlibDir = path.resolve(path.dirname(ts.getDefaultLibFilePath(options)));
+  const realpathCache = new Map<string, string>(),
+    ambientCache = new Map<string, boolean>();
   const isAmbient = (file: string): boolean => {
-    const absPath = abs(file),
-      real = path.resolve(
-        ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath
-      );
-    return (
+    const absPath = abs(file);
+    const cached = ambientCache.get(absPath);
+    if (cached !== undefined) return cached;
+    let realPath = realpathCache.get(absPath);
+    if (realPath === undefined) {
+      realPath = fileExistsOnDisk(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath;
+      realpathCache.set(absPath, realPath);
+    }
+    const real = path.resolve(realPath);
+    const ambient =
       (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
       (real.includes(`${path.sep}node_modules${path.sep}`) &&
-        real.includes(`${path.sep}@types${path.sep}`))
-    );
+        real.includes(`${path.sep}@types${path.sep}`));
+    ambientCache.set(absPath, ambient);
+    return ambient;
   };
   const record: ProgramRecord = {
     cwd,
@@ -535,7 +605,14 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       fileName = normalizeTsPath(absPath),
       sourceFile = isPreludeDeclaration(fileName)
         ? sharedDeclaration(fileName, files.get(absPath)!, options, languageVersion)
-        : ts.createSourceFile(fileName, text, languageVersion, true);
+        : sharedSourceFile(
+            sharedSourceFiles,
+            MAX_SHARED_SOURCE_FILES,
+            fileName,
+            files.get(absPath)!,
+            options,
+            languageVersion
+          );
     for (const ref of sourceFile.referencedFiles) {
       const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
@@ -612,14 +689,18 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     });
 
-  const program = ts.createProgram({
-    rootNames: [PRELUDE_PATH, AUTHORING_DECLARATIONS, ...roots],
-    options,
-    host,
-  });
+  // Authoring declarations resolve through module resolution (respecting project .d.ts overrides)
+  // rather than an unconditional root, so compiler-owned authoring.d.ts never leaks into a project
+  // source closure that maps @proto.ui/core/authoring elsewhere.
+  const program = ts.createProgram({ rootNames: [PRELUDE_PATH, ...roots], options, host });
   for (const root of roots)
     if (!program.getSourceFile(root)) missing.push({ path: root, reason: 'Root missing.' });
   programRecords.set(program, record);
+  absCache.clear();
+  fileExistsCache.clear();
+  directoryExistsCache.clear();
+  realpathCache.clear();
+  ambientCache.clear();
   return program;
 }
 
@@ -648,10 +729,12 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
         specifier: res.specifier,
         reason: 'Dependency not loaded.',
       });
-  const dedup = <T>(items: T[]) =>
-    [...new Map(items.map((item) => [canonicalJson(item), item])).values()].sort((a, b) =>
-      compareCanonicalText(canonicalJson(a), canonicalJson(b))
-    );
+  const dedup = <T>(items: T[]) => {
+    const byKey = new Map<string, T>(items.map((item): [string, T] => [canonicalJson(item), item]));
+    return [...byKey.entries()]
+      .sort(([left], [right]) => compareCanonicalText(left, right))
+      .map(([, item]) => item);
+  };
   const resolutionFiles = [...record.files.values()]
     .filter((file) => !loaded.has(file.path))
     .map(stripText)

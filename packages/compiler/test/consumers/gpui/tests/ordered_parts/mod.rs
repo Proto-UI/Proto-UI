@@ -531,4 +531,109 @@ mod places {
         cx.update(|app| app.set_reduce_motion(true));
         assert_eq!(seen(cx), "no-preference:b reduce:b ");
     }
+    #[gpui::test]
+    fn a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame(
+        cx: &mut TestAppContext,
+    ) {
+        use generated_gpui_consumer::ordered_parts::{
+            measured::{ContextScope, MeasuredList, MeasuredListProps},
+            row_part,
+        };
+        use proto_ui_gpui_support::ActionOutcome;
+        let scope = ContextScope::default();
+        let list = cx.update(|app| MeasuredList::mount(MeasuredListProps::new(), &scope, app));
+        let list = list.ok().unwrap();
+        let scope = list.read_with(cx, |list, _| list.child_scope());
+        let scope = row_part::ContextScope::default().with_anatomy(scope.anatomy());
+        let rows = ["a", "b", "c"].map(|label| {
+            let props = row_part::RowProps {
+                label: label.into(),
+            };
+            cx.update(|app| row_part::Row::mount(props, &scope, app))
+                .ok()
+                .unwrap()
+        });
+        let (shown, view) = (Shown::default(), list.clone());
+        let content = shown.clone();
+        list.update(cx, |list, cx| {
+            list.set_content(move |_, _| content.draw(), cx)
+        });
+        shown.set(&[&rows[0], &rows[1]]);
+        cx.add_window(|_, _| Surface(vec![view.into()]));
+        cx.run_until_parked();
+        shown.set(&[&rows[0], &rows[1], &rows[2]]);
+        list.update(cx, |list, cx| {
+            let mut props = MeasuredListProps::new();
+            props.revision = 2.;
+            list.set_props(props, cx);
+        });
+        cx.run_until_parked();
+        list.update(cx, |list, cx| {
+            assert_eq!(list.projection().counts(), "two three ");
+            assert_eq!(list.actions(cx).judge(2.), ActionOutcome::Committed);
+        });
+        list.update(cx, |list, cx| {
+            let ActionOutcome::Failed(failure) = list.actions(cx).judge(3.) else {
+                panic!("the state has one value, but its part is missing");
+            };
+            assert_eq!(failure.reason, "missing-anatomy-part");
+            assert_eq!(list.projection().tones(), 1.);
+        });
+    }
+
+    #[gpui::test]
+    fn a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press(
+        cx: &mut TestAppContext,
+    ) {
+        use generated_gpui_consumer::ordered_parts::button_row::{
+            ButtonRow, ButtonRowProps, ContextScope as ButtonScope,
+        };
+        use gpui::{point, Modifiers, MouseButton, VisualTestContext};
+        let (list, shown) = new_list(cx, &ContextScope::default());
+        let scope = list.read_with(cx, |list, _| list.child_scope());
+        let a = new_row(cx, "a", &within(&scope));
+        let scope = ButtonScope::default().with_anatomy(scope.anatomy());
+        let props = |disabled| ButtonRowProps {
+            label: "b".into(),
+            disabled,
+        };
+        let b = cx
+            .update(|app| ButtonRow::mount(props(false), &scope, app))
+            .ok()
+            .unwrap();
+        let rows = (a.clone(), b.clone());
+        shown.show(move || {
+            let button = div().size(px(40.)).child(plain(&rows.1));
+            div().child(button).child(plain(&rows.0)).into_any_element()
+        });
+        let ui = &mut VisualTestContext::from_window(open(cx, &list).into(), cx);
+        ui.run_until_parked();
+        let at = point(px(5.), px(5.));
+        let set = |ui: &mut VisualTestContext, disabled| {
+            b.update(ui, |row, cx| row.set_props(props(disabled), cx));
+            ui.run_until_parked();
+        };
+        let presses = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().presses());
+
+        let noticed = |ui: &VisualTestContext| b.read_with(ui, |row, _| row.projection().noticed());
+        ui.update(|window, _| window.activate_window());
+        ui.run_until_parked();
+        assert_eq!(noticed(ui), -1.);
+        ui.update(|window, app| window.focus_next(app));
+        ui.run_until_parked();
+        assert_eq!(
+            noticed(ui),
+            0.,
+            "focus alone draws the frame that the observer waits for"
+        );
+
+        ui.simulate_mouse_down(at, MouseButton::Left, Modifiers::default());
+        set(ui, true);
+        assert_eq!(locate(ui, &a).1, 1., "the reset keeps the part before it");
+        set(ui, false);
+        ui.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
+        assert_eq!((presses(ui), locate(ui, &a).1), (0., 1.));
+        ui.simulate_click(at, Modifiers::default());
+        assert_eq!(presses(ui), 1.);
+    }
 }

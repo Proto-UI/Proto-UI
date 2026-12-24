@@ -9,18 +9,25 @@ import { promisify } from 'node:util';
 import {
   emitTargetComponent,
   loadTargetDeclarationEmitter,
+  targetDeclarationModule,
   targetErrorDescriptor,
 } from '@proto.ui/compiler/target-dispatch';
+import * as targetDispatch from '../src/target-dispatch.ts';
 import { compileUnit, exitStatus } from '../../app/src/compile.ts';
 import { PROTO_TARGETS } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { createProtoProgram } from '../src/frontend.ts';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { emitGpui, emitGpuiDeclaration } from '../src/targets/gpui.ts';
-import { emitReact, emitReactDeclaration } from '../src/targets/react.ts';
-import { emitVue2, emitVue2Declaration } from '../src/targets/vue2.ts';
-import { emitVue3, emitVue3Declaration } from '../src/targets/vue3.ts';
-import { emitWebComponents, emitWebComponentsDeclaration } from '../src/targets/web-components.ts';
+import { sourceTextsFromProgram } from '../src/sourcemap.ts';
+import { emitFlutter, emitFlutterDeclaration } from '../src/targets/flutter.ts';
+import { emitGpui, emitGpuiDeclaration, emitGpuiWithSourceMap } from '../src/targets/gpui.ts';
+import { emitReact, emitReactDeclaration, emitReactWithSourceMap } from '../src/targets/react.ts';
+import { emitVue2, emitVue2Declaration, emitVue2WithSourceMap } from '../src/targets/vue2.ts';
+import { emitVue3, emitVue3Declaration, emitVue3WithSourceMap } from '../src/targets/vue3.ts';
+import {
+  emitWebComponents,
+  emitWebComponentsDeclaration,
+  emitWebComponentsWithSourceMap,
+} from '../src/targets/web-components.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 
 const examplesDir = fileURLToPath(new URL('../../../internal/compiler/examples/', import.meta.url));
@@ -35,8 +42,6 @@ const tabsSource = readFileSync(
   'utf8'
 );
 
-const GENERATOR_MISSING_MESSAGE =
-  'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.';
 const execFileAsync = promisify(execFile);
 
 function makeWorkspace(t) {
@@ -88,7 +93,7 @@ function directEmit(target, component, { bindings, minimumReact, trustedHostType
     case 'gpui':
       return emitGpui(component, { bindings: bindings.gpui, shared });
     case 'flutter':
-      return emitFlutter(component, { bindings: bindings.flutter });
+      return emitFlutter(component, { bindings: bindings.flutter, shared });
     default:
       throw new Error(`Unexpected test target ${target}`);
   }
@@ -106,6 +111,8 @@ function directDeclaration(target, component, id) {
       return emitWebComponentsDeclaration(component, id);
     case 'gpui':
       return emitGpuiDeclaration(component, id);
+    case 'flutter':
+      return emitFlutterDeclaration(component, id);
     default:
       throw new Error(`Unexpected declaration target ${target}`);
   }
@@ -149,8 +156,14 @@ test('target-dispatch package subpath resolves to the source module without a sh
   );
   assert.equal(packageModule.targetDeclarationModule, sourceModule.targetDeclarationModule);
   assert.equal(packageModule.targetErrorDescriptor, sourceModule.targetErrorDescriptor);
+  for (const name of ['emitTargetSync', 'emitTargetWithSourceMap', 'hasTargetSourceMap']) {
+    assert.equal(packageModule[name], sourceModule[name], `${name} subpath identity`);
+  }
   assert.deepEqual(Object.keys(packageModule).sort(), [
     'emitTargetComponent',
+    'emitTargetSync',
+    'emitTargetWithSourceMap',
+    'hasTargetSourceMap',
     'loadTargetDeclarationEmitter',
     'targetDeclarationModule',
     'targetErrorDescriptor',
@@ -277,7 +290,7 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
 
 test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
   const root = makeWorkspace(t);
-  const everyTarget = tabsSource.replace('targets: [', "targets: ['gpui', ");
+  const everyTarget = tabsSource.replace('targets: [', "targets: ['flutter', 'gpui', ");
   const {
     source,
     component: tabs,
@@ -285,28 +298,11 @@ test('shared declarations and shared import specifiers dispatch by target throug
   } = produceIn(root, 'tabs.proto.ts', everyTarget, {
     exportName: 'AsyncTabPanel',
   });
-  const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
   assert.ok(declarations.size > 0, 'tabs fixture declares shared Context keys');
   const ids = [...declarations.keys()];
 
   for (const target of PROTO_TARGETS) {
     const loadDeclaration = await loadTargetDeclarationEmitter(target);
-    if (target === 'flutter') {
-      assert.equal(loadDeclaration, undefined, `${target} has no declaration module emitter`);
-      assert.equal(
-        await emitTargetComponent(target, badge, {
-          bindings: bindingsFor(target, badge),
-          trustedHostTypes: true,
-          shared: new Map([['ctxk:unused', './unused']]),
-        }),
-        directEmit(target, badge, {
-          bindings: bindingsFor(target, badge),
-          trustedHostTypes: true,
-        })
-      );
-      continue;
-    }
-
     assert.equal(typeof loadDeclaration, 'function', `${target} loads a declaration emitter`);
     for (const id of ids) {
       assert.equal(loadDeclaration(tabs, id), directDeclaration(target, tabs, id));
@@ -316,7 +312,7 @@ test('shared declarations and shared import specifiers dispatch by target throug
     const probeSpecifiers = new Map(
       ids.map((id, index) => [
         id,
-        target === 'gpui' ? `super::probe_${index}` : `./probe-shared-${index}`,
+        targetDeclarationModule(target, `probe-shared-${index}`).specifier,
       ])
     );
     const forwarded = await emitTargetComponent(target, tabs, {
@@ -351,12 +347,7 @@ test('shared declarations and shared import specifiers dispatch by target throug
     for (const [index, id] of ids.entries()) {
       assert.equal(unit.shared[index].text, directDeclaration(target, tabs, id));
     }
-    const emittedSpecifiers = new Map(
-      ids.map((id, index) => {
-        const { name } = unit.shared[index];
-        return [id, target === 'gpui' ? `super::${name}` : `./${name}`];
-      })
-    );
+    const emittedSpecifiers = new Map(ids.map((id, index) => [id, unit.shared[index].specifier]));
     assert.equal(
       unit.text,
       directEmit(target, tabs, {
@@ -370,23 +361,14 @@ test('shared declarations and shared import specifiers dispatch by target throug
   }
 });
 
-test('targetErrorDescriptor classifies generator-missing and generic errors by target', () => {
+test('targetErrorDescriptor maps errors to generic internal descriptors for every target', () => {
   const enoent = Object.assign(new Error('spawn cargo ENOENT'), { code: 'ENOENT' });
   for (const target of PROTO_TARGETS) {
-    const descriptor = targetErrorDescriptor(target, enoent);
-    if (target === 'gpui') {
-      assert.deepEqual(descriptor, {
-        code: 'generator',
-        category: 'host-unavailable',
-        message: GENERATOR_MISSING_MESSAGE,
-      });
-    } else {
-      assert.deepEqual(descriptor, {
-        code: 'internal',
-        category: 'internal',
-        message: 'spawn cargo ENOENT',
-      });
-    }
+    assert.deepEqual(targetErrorDescriptor(target, enoent), {
+      code: 'internal',
+      category: 'internal',
+      message: 'spawn cargo ENOENT',
+    });
     assert.deepEqual(
       targetErrorDescriptor(target, Object.assign(new Error('denied'), { code: 'EACCES' })),
       { code: 'internal', category: 'internal', message: 'denied' }
@@ -534,7 +516,7 @@ export default definePrototype({ name: 'panel', setup(def) {
   assert.equal(configFailure.diagnostics[0].category, 'configuration');
 });
 
-test('compileUnit lazy-loads only the requested target and keeps ENOENT classification end-to-end', async (t) => {
+test('compileUnit lazy-loads only the requested target and maps ENOENT to generic compile failure', async (t) => {
   const root = makeWorkspace(t);
   const { component: badge } = produceIn(root, 'src/badge.proto.ts', badgeSource);
   const source = path.join(root, 'src/badge.proto.ts');
@@ -671,26 +653,433 @@ fs.writeFileSync(process.env.RESULT_PATH, JSON.stringify(summary));
       INJECT_MESSAGE: 'spawn cargo ENOENT',
     }),
   ]);
+  assert.deepEqual(gpuiEnoent.loadedAtImport, []);
   assert.deepEqual(gpuiEnoent.loadedDuringCompile, ['targets/gpui.ts']);
-  assert.deepEqual(gpuiEnoent.result, {
-    ok: false,
-    failure: 'unavailable',
-    diagnostics: [
-      {
-        code: 'generator',
-        category: 'host-unavailable',
-        message: GENERATOR_MISSING_MESSAGE,
-      },
-    ],
-    exitStatus: 2,
-  });
-
-  for (const enoent of [reactEnoent, flutterEnoent]) {
+  for (const enoent of [gpuiEnoent, reactEnoent, flutterEnoent]) {
     assert.deepEqual(enoent.result, {
       ok: false,
       failure: 'compile',
       diagnostics: [{ code: 'internal', category: 'internal', message: 'spawn cargo ENOENT' }],
       exitStatus: 1,
     });
+  }
+});
+
+const allTargetNames = ['flutter', 'gpui', 'react', 'vue2', 'vue3', 'web-components'];
+
+function directRawEmit(target, component, options) {
+  switch (target) {
+    case 'react':
+      return emitReact(component, options);
+    case 'gpui':
+      return emitGpui(component, options);
+    case 'vue2':
+      return emitVue2(component, options);
+    case 'vue3':
+      return emitVue3(component, options);
+    case 'web-components':
+      return emitWebComponents(component, options);
+    case 'flutter':
+      return emitFlutter(component, options);
+    default:
+      throw new Error(`Unexpected test target ${target}`);
+  }
+}
+
+function directSourceMapEmit(target, component, options) {
+  switch (target) {
+    case 'react':
+      return emitReactWithSourceMap(component, options);
+    case 'gpui':
+      return emitGpuiWithSourceMap(component, options);
+    case 'vue2':
+      return emitVue2WithSourceMap(component, options);
+    case 'vue3':
+      return emitVue3WithSourceMap(component, options);
+    case 'web-components':
+      return emitWebComponentsWithSourceMap(component, options);
+    default:
+      throw new Error(`Target ${target} has no sourcemap emitter`);
+  }
+}
+
+function observedUrls() {
+  return {
+    dispatch: new URL('../src/target-dispatch.ts', import.meta.url).href,
+    compileCli: new URL('../src/compile-cli.mjs', import.meta.url).href,
+    lintCli: new URL('../src/lint-cli.mjs', import.meta.url).href,
+  };
+}
+
+function makeObservedWorkspace(t) {
+  const root = makeWorkspace(t);
+  writeFileSync(
+    path.join(root, 'hooks.mjs'),
+    `import fs from 'node:fs';
+const EMITTER_RE = /\\/src\\/targets\\/(react|vue2|vue3|web-components|gpui|flutter)\\.ts$/;
+export async function load(url, context, nextLoad) {
+  if (process.env.LOAD_LOG && EMITTER_RE.test(url)) {
+    fs.appendFileSync(process.env.LOAD_LOG, url + '\\n');
+  }
+  return nextLoad(url, context);
+}
+`
+  );
+  writeFileSync(
+    path.join(root, 'register.mjs'),
+    `import { register } from 'node:module';\nregister('./hooks.mjs', import.meta.url);\n`
+  );
+  writeFileSync(
+    path.join(root, 'runner.mjs'),
+    `import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const TARGET_FILES = new Set([
+  'react.ts',
+  'gpui.ts',
+  'vue2.ts',
+  'vue3.ts',
+  'web-components.ts',
+  'flutter.ts',
+]);
+const require = createRequire(process.env.REQUIRE_BASE);
+const loadLog = process.env.LOAD_LOG;
+const isTargetPath = (p) => p.includes('/src/targets/') && TARGET_FILES.has(path.basename(p));
+const requireCacheTargets = () =>
+  Object.keys(require.cache)
+    .filter(isTargetPath)
+    .map((p) => 'targets/' + path.basename(p))
+    .sort();
+const mark = (line) => fs.appendFileSync(loadLog, line + '\\n');
+const makeIo = () => {
+  const state = { stdout: '', stderr: '' };
+  return {
+    state,
+    io: {
+      stdout: { write(chunk) { state.stdout += String(chunk); return true; } },
+      stderr: { write(chunk) { state.stderr += String(chunk); return true; } },
+    },
+  };
+};
+
+const spec = JSON.parse(fs.readFileSync(process.env.SPEC_PATH, 'utf8'));
+await import(spec.urls.dispatch);
+const compileMod = await import(spec.urls.compileCli);
+const lintMod = await import(spec.urls.lintCli);
+mark('__IMPORT_DONE__');
+const requireCacheAtImport = requireCacheTargets();
+
+const out = {};
+if (spec.action === 'compile') {
+  const { state, io } = makeIo();
+  const exitCode = await compileMod.runCompileCli(spec.args, io);
+  mark('__ACTION_DONE__');
+  out.result = { exitCode, stdout: state.stdout, stderr: state.stderr };
+} else if (spec.action === 'lint') {
+  const { state, io } = makeIo();
+  const raw = lintMod.runLintCli(spec.args, io);
+  const returnedType = typeof raw;
+  mark('__ACTION_DONE__');
+  out.result = { returnedType, exitCode: raw, stdout: state.stdout, stderr: state.stderr };
+}
+const requireCacheAfterAction = requireCacheTargets();
+
+const lines = fs.existsSync(loadLog)
+  ? fs.readFileSync(loadLog, 'utf8').split('\\n').filter(Boolean)
+  : [];
+const importIdx = lines.indexOf('__IMPORT_DONE__');
+const doneIdx = lines.indexOf('__ACTION_DONE__');
+const fromLines = (slice) =>
+  slice
+    .filter((line) => line.startsWith('file://') && isTargetPath(fileURLToPath(line)))
+    .map((line) => 'targets/' + path.basename(fileURLToPath(line)));
+
+const esmAtImport = fromLines(lines.slice(0, importIdx));
+const esmDuringAction = doneIdx > importIdx ? fromLines(lines.slice(importIdx + 1, doneIdx)) : [];
+out.esmAtImport = esmAtImport;
+out.esmDuringAction = esmDuringAction;
+out.requireCacheAtImport = requireCacheAtImport;
+out.requireCacheAfterAction = requireCacheAfterAction;
+out.targetsAtImport = [...new Set([...esmAtImport, ...requireCacheAtImport])].sort();
+out.targetsDuringAction = [
+  ...new Set([
+    ...esmDuringAction,
+    ...requireCacheAfterAction.filter((t) => !requireCacheAtImport.includes(t)),
+  ]),
+].sort();
+fs.writeFileSync(process.env.RESULT_PATH, JSON.stringify(out));
+`
+  );
+  return root;
+}
+
+async function runObserved(root, name, spec) {
+  const loadLog = path.join(root, `${name}.loads.log`);
+  const resultPath = path.join(root, `${name}.result.json`);
+  const specPath = path.join(root, `${name}.spec.json`);
+  writeFileSync(loadLog, '');
+  writeFileSync(specPath, JSON.stringify(spec));
+  await execFileAsync(
+    process.execPath,
+    ['--import', path.join(root, 'register.mjs'), path.join(root, 'runner.mjs')],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        LOAD_LOG: loadLog,
+        RESULT_PATH: resultPath,
+        SPEC_PATH: specPath,
+        REQUIRE_BASE: fileURLToPath(new URL('../src/lint-cli.mjs', import.meta.url)),
+      },
+    }
+  );
+  return JSON.parse(readFileSync(resultPath, 'utf8'));
+}
+
+test('target-dispatch, compile-cli and lint-cli import without loading any target printer', async (t) => {
+  const root = makeObservedWorkspace(t);
+  const observed = await runObserved(root, 'imports', {
+    action: 'none',
+    urls: observedUrls(),
+  });
+  assert.deepEqual(
+    observed.esmAtImport,
+    [],
+    'zero target URLs in loader hook log at import marker'
+  );
+  assert.deepEqual(
+    observed.requireCacheAtImport,
+    [],
+    'zero target files in require.cache at import'
+  );
+  assert.deepEqual(observed.targetsAtImport, []);
+  assert.deepEqual(observed.targetsDuringAction, []);
+});
+
+test('compile CLI dispatches only the requested target lazily and preserves sourcemap contracts', async (t) => {
+  assert.equal(typeof targetDispatch.emitTargetSync, 'function');
+  assert.equal(typeof targetDispatch.emitTargetWithSourceMap, 'function');
+  assert.equal(typeof targetDispatch.hasTargetSourceMap, 'function');
+
+  const root = makeObservedWorkspace(t);
+  const urls = observedUrls();
+  const { source, component } = produceIn(root, 'src/badge.proto.ts', badgeSource);
+
+  const plain = await runObserved(root, 'compile-react', {
+    action: 'compile',
+    urls,
+    args: [source, '--target', 'react'],
+  });
+  const expectedCode = emitReact(component, {
+    bindings: undefined,
+    trustedHostTypes: undefined,
+    minimumReact: undefined,
+  });
+  assert.equal(plain.result.exitCode, 0, plain.result.stderr);
+  assert.equal(plain.result.stderr, '');
+  assert.equal(plain.result.stdout, expectedCode);
+  assert.deepEqual(plain.targetsAtImport, []);
+  assert.deepEqual(plain.targetsDuringAction, ['targets/react.ts']);
+
+  const sm = await runObserved(root, 'compile-react-sourcemap', {
+    action: 'compile',
+    urls,
+    args: [source, '--target', 'react', '--sourcemap', '--json'],
+  });
+  assert.equal(sm.result.exitCode, 0, sm.result.stderr);
+  assert.equal(sm.result.stderr, '');
+  const program = createProtoProgram({ rootNames: [source], currentDirectory: root });
+  const produced = produceComponentIR(program, { fileName: source });
+  assert.equal(produced.status, 'produced');
+  const expectedArtifact = emitReactWithSourceMap(produced.component, {
+    bindings: undefined,
+    trustedHostTypes: undefined,
+    minimumReact: undefined,
+    file: undefined,
+    sources: sourceTextsFromProgram(program, root),
+  });
+  const parsed = JSON.parse(sm.result.stdout);
+  assert.equal(parsed.status, 'ok');
+  assert.equal(parsed.target, 'react');
+  assert.equal(parsed.code, expectedArtifact.code);
+  assert.deepEqual(parsed.sourceMap, expectedArtifact.sourceMap);
+  assert.deepEqual(parsed.origins, expectedArtifact.origins);
+  assert.equal(parsed.sourceMap.version, 3);
+  assert.ok(parsed.sourceMap.mappings.length > 0, 'sourceMap mappings present');
+  assert.ok(parsed.origins.length > 0, 'sourcemap origins present');
+  assert.deepEqual(sm.targetsAtImport, []);
+  assert.deepEqual(sm.targetsDuringAction, ['targets/react.ts']);
+
+  const help = await runObserved(root, 'compile-help', {
+    action: 'compile',
+    urls,
+    args: ['--help'],
+  });
+  assert.equal(help.result.exitCode, 0);
+  assert.deepEqual(help.targetsDuringAction, []);
+
+  const flutterSm = await runObserved(root, 'compile-flutter-sourcemap', {
+    action: 'compile',
+    urls,
+    args: [source, '--target', 'flutter', '--sourcemap'],
+  });
+  assert.equal(flutterSm.result.exitCode, 64);
+  assert.equal(flutterSm.result.stdout, '');
+  assert.equal(
+    flutterSm.result.stderr,
+    `--sourcemap is not supported for target flutter.\n${help.result.stdout}`
+  );
+  assert.deepEqual(flutterSm.targetsAtImport, []);
+  assert.deepEqual(flutterSm.targetsDuringAction, []);
+  assert.deepEqual(flutterSm.esmDuringAction, []);
+  assert.deepEqual(flutterSm.requireCacheAfterAction, []);
+
+  const flutterSmJson = await runObserved(root, 'compile-flutter-sourcemap-json', {
+    action: 'compile',
+    urls,
+    args: [source, '--target', 'flutter', '--sourcemap', '--json'],
+  });
+  assert.equal(flutterSmJson.result.exitCode, 64);
+  assert.equal(flutterSmJson.result.stdout, '');
+  const jsonError = JSON.parse(flutterSmJson.result.stderr);
+  assert.equal(jsonError.status, 'error');
+  assert.equal(jsonError.diagnostics.length, 1);
+  assert.equal(
+    jsonError.diagnostics[0].message,
+    '--sourcemap is not supported for target flutter.'
+  );
+  assert.deepEqual(flutterSmJson.targetsAtImport, []);
+  assert.deepEqual(flutterSmJson.targetsDuringAction, []);
+  assert.deepEqual(flutterSmJson.requireCacheAfterAction, []);
+});
+
+test('lint CLI stays synchronous and loads target printers only for target admission', async (t) => {
+  assert.equal(typeof targetDispatch.emitTargetSync, 'function');
+
+  const root = makeObservedWorkspace(t);
+  const urls = observedUrls();
+
+  const invalidSource = path.join(root, 'invalid.proto.ts');
+  writeFileSync(invalidSource, 'export const label: string = 1;\n');
+  const invalid = await runObserved(root, 'lint-invalid', {
+    action: 'lint',
+    urls,
+    args: [invalidSource, '--json'],
+  });
+  assert.equal(invalid.result.returnedType, 'number');
+  assert.notEqual(invalid.result.exitCode, 0);
+  assert.equal(JSON.parse(invalid.result.stdout).sourceValid, false);
+  assert.deepEqual(invalid.targetsAtImport, []);
+  assert.deepEqual(invalid.targetsDuringAction, []);
+  assert.deepEqual(invalid.esmDuringAction, []);
+  assert.deepEqual(invalid.requireCacheAfterAction, []);
+
+  const noPrototypeSource = path.join(root, 'helpers.ts');
+  writeFileSync(
+    noPrototypeSource,
+    'export function same(a: number, b: number): boolean { return a == b; }\n'
+  );
+  const noPrototype = await runObserved(root, 'lint-no-prototype', {
+    action: 'lint',
+    urls,
+    args: [noPrototypeSource, '--json'],
+  });
+  assert.equal(noPrototype.result.returnedType, 'number');
+  assert.equal(noPrototype.result.exitCode, 0, noPrototype.result.stderr);
+  assert.deepEqual(noPrototype.targetsAtImport, []);
+  assert.deepEqual(noPrototype.targetsDuringAction, []);
+  assert.deepEqual(noPrototype.requireCacheAfterAction, []);
+
+  const { source, component } = produceIn(root, 'badge.proto.ts', badgeSource);
+  const expectedTargets = Object.fromEntries(
+    PROTO_TARGETS.map((target) => {
+      try {
+        directRawEmit(target, component, {});
+        return [target, { compilable: true }];
+      } catch {
+        return [target, { compilable: false, reason: 'backend-missing' }];
+      }
+    })
+  );
+  const valid = await runObserved(root, 'lint-valid-react', {
+    action: 'lint',
+    urls,
+    args: [source, '--target', 'react', '--json'],
+  });
+  assert.equal(valid.result.returnedType, 'number');
+  assert.equal(valid.result.exitCode, 0, valid.result.stderr);
+  assert.equal(valid.result.stderr, '');
+  const report = JSON.parse(valid.result.stdout);
+  assert.deepEqual(Object.keys(report.targets).sort(), allTargetNames);
+  assert.deepEqual(report.targets, expectedTargets);
+  assert.deepEqual(valid.targetsAtImport, []);
+  assert.deepEqual(
+    valid.targetsDuringAction,
+    allTargetNames.map((target) => `targets/${target}.ts`)
+  );
+});
+
+test('sync dispatch helpers match direct emitters byte-for-byte and rethrow original IR diagnostics', async (t) => {
+  const root = makeWorkspace(t);
+  const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
+  const { component: tabs } = produceIn(root, 'tabs.proto.ts', tabsSource);
+
+  for (const target of PROTO_TARGETS) {
+    const directOut = directRawEmit(target, badge, {});
+    const actual = targetDispatch.emitTargetSync(target, badge, {});
+    assert.equal(typeof actual, 'string', `${target} synchronous string`);
+    assert.equal(actual, directOut, `${target} {} options equivalence`);
+
+    const options = {
+      bindings: bindingsFor(target, badge)[target],
+      ...(target !== 'gpui' && target !== 'flutter' ? { trustedHostTypes: true } : {}),
+      ...(target === 'react' ? { minimumReact: '19.2' } : {}),
+    };
+    assert.equal(
+      targetDispatch.emitTargetSync(target, badge, options),
+      directRawEmit(target, badge, options),
+      `${target} options pass-through equivalence`
+    );
+
+    let directError;
+    try {
+      directRawEmit(target, tabs, {});
+    } catch (error) {
+      directError = error;
+    }
+    assert.ok(directError instanceof ComponentIRDiagnostic, `${target} direct diagnostic`);
+    assert.throws(
+      () => targetDispatch.emitTargetSync(target, tabs, {}),
+      (error) => {
+        assert.ok(error instanceof ComponentIRDiagnostic, `${target} instanceof`);
+        assert.equal(error.code, directError.code);
+        assert.equal(error.message, directError.message);
+        assert.equal(error.category, directError.category);
+        return true;
+      }
+    );
+  }
+
+  assert.equal(targetDispatch.hasTargetSourceMap('flutter'), false);
+  for (const target of PROTO_TARGETS) {
+    assert.equal(
+      targetDispatch.hasTargetSourceMap(target),
+      target !== 'flutter',
+      `${target} hasTargetSourceMap`
+    );
+    if (!targetDispatch.hasTargetSourceMap(target)) continue;
+    const smOptions = {
+      bindings: undefined,
+      trustedHostTypes: false,
+      minimumReact: undefined,
+      file: undefined,
+      sources: undefined,
+    };
+    const actualArtifact = targetDispatch.emitTargetWithSourceMap(target, badge, smOptions);
+    assert.equal(typeof actualArtifact.code, 'string');
+    assert.deepEqual(actualArtifact, directSourceMapEmit(target, badge, smOptions), target);
   }
 });

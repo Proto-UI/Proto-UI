@@ -191,9 +191,10 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.places.get(&owner).map_or(-1., |index| *index as f64)
     }
 
-    /// Whether the last frame gave every part its place.
-    pub fn placed(&self) -> bool {
-        self.windows.iter().all(|shown| !shown.completing)
+    /// Whether the last frame of `window` gave every part its place there.
+    pub fn placed(&self, window: WindowId) -> bool {
+        let mut shown = self.windows.iter();
+        shown.all(|shown| shown.window != window || !shown.completing)
     }
 
     /// A joined part committed new exposed values.
@@ -306,7 +307,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         if self.tree.held.get() > 0 {
             let parts = cx.weak_entity();
             cx.defer(move |app| drop(parts.update(app, Self::announce)));
-        } else if self.placed() && self.order != self.announced {
+        } else if self.windows.iter().all(|shown| !shown.completing) && self.order != self.announced {
             self.announced.clone_from(&self.order);
             cx.emit(PartsChanged);
         }
@@ -334,19 +335,21 @@ impl AfterFrame {
     /// holds the roots it is a part of until it is idle again.
     pub fn drawn<V: 'static>(
         &self,
+        window: &Window,
         cx: &mut Context<V>,
         holds: impl FnOnce(&App) -> Vec<Option<Hold>>,
-        run: fn(&mut V, &mut Context<V>),
+        run: fn(&mut V, WindowId, &mut Context<V>),
         idle: fn(&V) -> bool,
     ) {
         if self.0.is_empty() {
             return;
         }
         let (view, holds) = (cx.weak_entity(), holds(cx));
+        let window = window.window_handle().window_id();
         // The roles settle in callbacks that this frame has yet to defer.
         cx.defer(move |app| {
             app.defer(move |app| {
-                if view.update(app, run).is_ok() {
+                if view.update(app, |view, cx| run(view, window, cx)).is_ok() {
                     release(view, holds, idle, app);
                 }
             })

@@ -489,6 +489,55 @@ test('TypeScript bridge codes and checked-IR passthrough codes keep exact public
   }
 });
 
+test('F-04: bad tsconfig JSON and missing target lowering keep capability identity aligned with exit codes', async (t) => {
+  async function invoke(args) {
+    let stdout = '';
+    let stderr = '';
+    const exitCode = await runCompileCli(args, {
+      stdout: {
+        write: (text) => {
+          stdout += text;
+        },
+      },
+      stderr: {
+        write: (text) => {
+          stderr += text;
+        },
+      },
+    });
+    assert.equal(stdout, '');
+    return { exitCode, body: JSON.parse(stderr) };
+  }
+
+  const dir = mkdtempSync(path.join(tmpdir(), 'proto-diag-f04-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const entry = path.join(dir, 'entry.proto.ts');
+  const tsconfig = path.join(dir, 'tsconfig.json');
+  writeFileSync(
+    entry,
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'panel', setup(def) {\n  const act = def.action('constructor', () => undefined);\n  def.expose.action('constructor', act);\n  return v => v.el('div');\n} });\n"
+  );
+
+  writeFileSync(tsconfig, '{ "compilerOptions": ');
+  const badProject = await invoke([entry, '--project', tsconfig, '--target', 'react', '--json']);
+  assert.equal(badProject.exitCode, 64);
+  assert.equal(badProject.body.diagnostics[0].code, 'PUI_PROJECT_ERROR');
+  assert.equal(badProject.body.diagnostics[0].category, 'configuration');
+  assert.equal(badProject.body.diagnostics[0].severity, 'error');
+
+  rmSync(tsconfig);
+  const hostName = await invoke([entry, '--target', 'web-components', '--json']);
+  assert.equal(hostName.exitCode, 2);
+  const [diag] = hostName.body.diagnostics;
+  assert.equal(diag.code, 'host-name');
+  assert.equal(diag.category, 'backend-missing');
+  assert.equal(diag.severity, 'info');
+  assert.equal(diag.capabilityKey, 'target/web-components/host-name');
+  assert.ok('trackingRef' in diag);
+  assert.ok(diag.trackingRef === null || typeof diag.trackingRef === 'string');
+  assert.ok(Array.isArray(diag.criterion) && diag.criterion.length > 0);
+});
+
 test('compile CLI --json error envelopes emit catalog codes with exact public bytes and exit codes', async (t) => {
   async function invoke(args) {
     let stdout = '';
@@ -516,7 +565,7 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
     assert.equal(body.diagnostics.length, 1);
     const [d] = body.diagnostics;
     assert.equal(d.code, 'PUI_CLI_USAGE');
-    assert.equal(d.category, 'source-invalid');
+    assert.equal(d.category, 'configuration');
     assert.equal(d.severity, 'error');
     assert.equal(d.message, 'Unknown option: --bogus-flag');
     assert.ok(catalogCodes.has(d.code));
@@ -544,7 +593,7 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
     assert.equal(body.diagnostics.length, 1);
     const [d] = body.diagnostics;
     assert.equal(d.code, 'PUI_PROJECT_ERROR');
-    assert.equal(d.category, 'source-invalid');
+    assert.equal(d.category, 'configuration');
     assert.equal(d.severity, 'error');
     assert.ok(d.message.includes('missing-tsconfig.json'), d.message);
     assert.ok(catalogCodes.has(d.code));
@@ -565,7 +614,7 @@ test('compile CLI --json error envelopes emit catalog codes with exact public by
     assert.equal(body.diagnostics.length, 1);
     const [d] = body.diagnostics;
     assert.equal(d.code, 'PUI_COMPILE_ERROR');
-    assert.equal(d.category, 'compiler-missing');
+    assert.equal(d.category, 'internal');
     assert.equal(d.severity, 'error');
     assert.ok(d.message.length > 0);
     assert.ok(catalogCodes.has(d.code));

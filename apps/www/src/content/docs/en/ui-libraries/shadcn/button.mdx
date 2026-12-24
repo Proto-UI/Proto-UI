@@ -23,7 +23,7 @@ Shadcn Button inherits activation, keyboard handling, focus, and disabled semant
 
 ## Installation
 
-Use the `0.3.0` CLI to [initialize your application](/en/start-here/quick-start/) and add the button (`wc`, `react`, `vue`, or `vue2` for Vue 2.6). The preview shows the workspace Button, including its Rhea style and extended sizes.
+Use the published `0.3.0` CLI to [initialize your application](/en/start-here/quick-start/) and add the button (`wc`, `react`, `vue`, or `vue2` for Vue 2.6). The preview shows the workspace Button, including its Rhea style and extended sizes.
 
 <InstallCommandCard
   commands={{
@@ -37,9 +37,7 @@ Replace `wc` with `react` or `vue` to generate the facade for your target framew
 
 ## Usage
 
-Every target tab follows the same chain: `button.proto.ts` prototype source → `CLI add` with the target Adapter → the generated local facade `proto-ui/components/<host>` → your application files. On stable `0.3.0`, that local facade executes the prototype through its Adapter (React, Vue 3, Vue 2, or Web Components) at runtime rather than copying prototype source into your app. The Compiler's static compilation targets lower `.proto.ts` directly to target code; online recompilation to arbitrary languages is future work once the compiler matures.
-
-Switch targets below, then pick a file in the file list or a file step in the mapping chain; hover or click concept terms for summary cards. Import the generated `src/styles/proto-ui-style.css` once at your application entry point (`./styles/proto-ui-style.css` relative to `src/`), then render the button.
+Import `src/styles/proto-ui-style.css` once at your app entry (`./styles/proto-ui-style.css` relative to `src/`) before rendering the button. Web targets use `@proto.ui/cli@0.3.0` to generate local entries; GPUI and Flutter compile `button.proto.ts` directly with `@proto.ui/compiler`.
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/button')}

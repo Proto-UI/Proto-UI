@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt:1272-1504: GPUI: no part in this module claims the role row. Compile the family as a shared module to find parts of other modules."
+  "message": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt:1344-1576: GPUI: no part in this module claims the role row. Compile the family as a shared module to find parts of other modules."
 }
