@@ -2,8 +2,7 @@ name: Apple Liquid Glass reference
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/apple-glass-reference-*']
+  pull_request:
     paths:
       - experiments/apple-glass-reference/**
       - .github/workflows/apple-glass-reference.yml

@@ -37,3 +37,5 @@ for variant in regular clear; do
 done
 for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
 frame regular-light-0-again -variant regular
+cmp "$out/scene.png" "$out/scene-again.png"
+cmp "$out/regular-light-0.png" "$out/regular-light-0-again.png"
