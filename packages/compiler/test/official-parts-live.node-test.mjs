@@ -370,7 +370,6 @@ const parts = {
     ],
   }),
   'liquid-glass/input/root': {
-    targets: frameworks,
     steps: [
       {
         props: { placeholder: 'Email' },
@@ -392,7 +391,6 @@ const parts = {
     ],
   },
   'liquid-glass/textarea/root': {
-    targets: frameworks,
     steps: [
       {
         props: { placeholder: 'Notes' },
@@ -993,7 +991,7 @@ function snapshot(root, nameOfId, tagOf) {
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
 const drawsRoot =
-  /\/(image\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 

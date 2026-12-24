@@ -18,6 +18,13 @@ export interface WcElementRecord {
   children: readonly ts.Expression[];
 }
 
+/** Inputs forwarded to an inner native control; the custom element wrapper owns no such surface. */
+export const NATIVE_CONTROL_INPUTS: ReadonlySet<string> = new Set([
+  'ariaLabel',
+  'inputMode',
+  'enterKeyHint',
+]);
+
 export interface WcStaticChildRecord {
   create: ts.Expression;
   type: ts.TypeNode;
