@@ -1,0 +1,157 @@
+import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
+import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
+import { readBehavior } from './expressions.ts';
+import { arrow, exprStmt, functionArrow } from './types.ts';
+import ts from 'typescript';
+import type { LowerBodyContext } from './types.ts';
+
+export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
+  const {
+    ir,
+    info,
+    names,
+    imports,
+    publicOwner,
+    typeOf,
+    actions,
+    functions,
+    fnNames,
+    current,
+    accepted,
+    claims,
+    viewGroups,
+    triggerRoute,
+    focusTarget,
+    root,
+    signal,
+    partRelationsName,
+  } = ctx;
+  const owner = publicOwner!.expression;
+  const readOwner = () => call(member(owner, 'read'));
+  for (const claim of claims) {
+    const focusOptions =
+      claim.roleSpec.focusSelf && focusTarget ? names.scope().take('$options') : undefined;
+    const surfaceMembers: ts.ObjectLiteralElementLike[] = [
+      ...(focusOptions && focusTarget
+        ? [
+            property(
+              'focusSelf',
+              functionArrow(
+                [
+                  f.createParameterDeclaration(
+                    undefined,
+                    undefined,
+                    focusOptions,
+                    f.createToken(ts.SyntaxKind.QuestionToken),
+                    f.createTypeReferenceNode(
+                      imports.add(
+                        '@proto.ui/compiler/support/traits',
+                        'FocusRequestOptions',
+                        'FocusRequestOptions',
+                        true
+                      )
+                    )
+                  ),
+                ],
+                call(member(focusTarget, 'focusSelf'), [id(focusOptions)])
+              )
+            ),
+          ]
+        : []),
+      ...claim.roleSpec.states.map((state) => {
+        const projFn = ir.projections.find((item) => item.name === state.name)!.fn;
+        const value = readBehavior(ctx, projFn, accepted);
+        return property(
+          state.name,
+          info.behaviors.get(projFn)!.readsInputs
+            ? arrow(block([variable(current, readOwner()), f.createReturnStatement(value)]))
+            : arrow(value)
+        );
+      }),
+      ...claim.roleSpec.actions.map((action) => {
+        const actionFn = ir.actions.find((item) => item.name === action.name)!.fn;
+        const scope = names.scope();
+        const argNames = action.params.map((_, index) => scope.take(`a${index}`));
+        return property(
+          action.name,
+          functionArrow(
+            action.params.map((type, index) => param(argNames[index]!, typeOf(type))),
+            call(actions('observeNativeAction'), [
+              call(
+                id(fnNames.get(actionFn)!),
+                argNames.map((arg) => id(arg))
+              ),
+            ])
+          )
+        );
+      }),
+    ];
+    const attachArgs: ts.Expression[] = [
+      id(root),
+      id(signal),
+      f.createObjectLiteralExpression(surfaceMembers),
+    ];
+    if (claim.subs.length || partRelationsName) {
+      const subScope = names.scope();
+      const domainParam = subScope.take('$d');
+      attachArgs.push(
+        functionArrow(
+          [param(domainParam)],
+          f.createArrayLiteralExpression([
+            ...(partRelationsName
+              ? [
+                  call(member(id(partRelationsName), 'join'), [
+                    f.createStringLiteral(claim.family.family.id),
+                    id(domainParam),
+                  ]),
+                ]
+              : []),
+            ...claim.subs.map((sub) => {
+              const hasParam = functions.get(sub.fn)!.params.length > 0;
+              const partsParam = hasParam ? subScope.scope().take('$p') : undefined;
+              return call(member(id(domainParam), 'subscribe'), [
+                f.createStringLiteral(sub.role),
+                functionArrow(
+                  partsParam ? [param(partsParam)] : [],
+                  call(actions('observeNativeAction'), [
+                    call(id(fnNames.get(sub.fn)!), partsParam ? [id(partsParam)] : []),
+                  ])
+                ),
+              ]);
+            }),
+          ])
+        )
+      );
+    } else if (triggerRoute) {
+      attachArgs.push(id('undefined'));
+    }
+    if (triggerRoute) attachArgs.push(arrow(member(triggerRoute, 'surface')));
+    viewGroups.push(exprStmt(call(member(id(claim.partName), 'attach'), attachArgs)));
+  }
+}
+
+export function emitPartRelationsAttach(ctx: LowerBodyContext): void {
+  const { claims, viewGroups, root, signal, accessible, partRelationsName } = ctx;
+  const accessiblePartsMeta = accessible?.meta?.parts ?? [];
+  const accessibleRelationsMeta = accessible?.meta?.relations ?? [];
+  if (partRelationsName && (accessiblePartsMeta.length || accessibleRelationsMeta.length)) {
+    const ownPartEntry = accessiblePartsMeta[0];
+    const ownClaim = ownPartEntry
+      ? claims.find((claim) => claim.family.family.id === ownPartEntry.family)
+      : undefined;
+    viewGroups.push(
+      exprStmt(
+        call(member(id(partRelationsName), 'attach'), [
+          ownClaim
+            ? f.createObjectLiteralExpression([
+                property('family', f.createStringLiteral(ownClaim.family.family.id)),
+                property('role', f.createStringLiteral(ownClaim.role)),
+              ])
+            : id('undefined'),
+          id(root),
+          id(signal),
+        ])
+      )
+    );
+  }
+}
