@@ -182,6 +182,9 @@
       "@proto.ui/prototypes-base/dropdown/shortcut/proto": [
         "packages/prototypes/base/src/dropdown/shortcut.proto.ts"
       ],
+      "@proto.ui/prototypes-base/dropdown/trigger/proto": [
+        "packages/prototypes/base/src/dropdown/trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],

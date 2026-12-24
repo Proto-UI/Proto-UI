@@ -33,6 +33,15 @@ export type DropdownRootExposes = {
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
   requestOpen: ExposeMethod<(request: DropdownOpenRequest) => boolean>;
+  requestFromTrigger: ExposeMethod<
+    (
+      open: boolean,
+      reason: string,
+      focusReason: DropdownFocusReason,
+      entry: '' | 'first' | 'last'
+    ) => void
+  >;
+  clearActive: ExposeMethod<() => void>;
   openChange: ExposeEvent<{
     open: boolean;
     reason: string | null;

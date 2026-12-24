@@ -144,6 +144,12 @@
       "import": "./dist/dropdown/shortcut.proto.js",
       "default": "./dist/dropdown/shortcut.proto.js"
     },
+    "./dropdown/trigger/proto": {
+      "proto": "./src/dropdown/trigger.proto.ts",
+      "types": "./dist/dropdown/trigger.proto.d.ts",
+      "import": "./dist/dropdown/trigger.proto.js",
+      "default": "./dist/dropdown/trigger.proto.js"
+    },
     "./hover-card": {
       "proto": "./src/hover-card/index.ts",
       "types": "./dist/hover-card/index.d.ts",

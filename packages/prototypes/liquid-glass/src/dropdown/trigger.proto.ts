@@ -1,10 +1,8 @@
-import { COMMAND_FOCUS_INSET, COMMAND_DISABLED_FOCUSABLE } from '../interactive-surface';
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownTrigger,
-  type DropdownTriggerProps as BaseDropdownTriggerProps,
-  type DropdownTriggerExposes,
-} from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import type { DropdownTriggerProps as BaseDropdownTriggerProps } from '@proto.ui/prototypes-base/dropdown';
+import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown/trigger/proto';
+import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
+import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from '../interactive-surface';
 import {
   EDGE,
   FILL_DISABLED,
@@ -24,102 +22,91 @@ export interface DropdownTriggerProps extends BaseDropdownTriggerProps {
   indicator?: boolean;
 }
 
-export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
+const dropdownTrigger = definePrototype({
   name: 'liquid-glass-dropdown-trigger',
-  modules: asDropdownTrigger.modules,
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-      prominence: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      indicator: { type: 'boolean', empty: 'fallback' },
+    const props = def.props.define({
+      material: {
+        type: 'enum',
+        options: ['auto', 'opaque'] as const,
+        default: 'auto',
+        empty: 'fallback',
+      },
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent'] as const,
+        default: 'regular',
+        empty: 'fallback',
+      },
+      indicator: { type: 'boolean', default: false, empty: 'fallback' },
     });
-    def.props.setDefaults({ material: 'auto', prominence: 'regular', indicator: false });
-    const behavior = asDropdownTrigger();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('Dropdown Trigger capture missing');
-    // One shared optical slot consumes the existing Dropdown command state.
-    // Unsupported source/host/preferences retain the complete opaque recipe.
+    const { disabled, pressed, focusVisible } = asDropdownTrigger();
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
+    def.rule({ when: () => true, style: tw(GLASS_COMMAND, FILL_REGULAR, 'min-w-0') });
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
-    });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    for (const prominence of ['regular', 'prominent'] as const) {
-      for (const isPressed of [false, true]) {
-        def.rule({
-          when: (w) =>
-            w.all(
-              w.prop('prominence').eq(prominence),
-              w.prop('material').eq('auto'),
-              w.state(state.pressed).eq(isPressed),
-              w.state(state.disabled).eq(false)
-            ),
-          intent: (i) =>
-            i.feedback.material.use({
-              intent: 'liquid-glass',
-              ...(prominence === 'prominent' ? { tint: 'style-fill' as const } : {}),
-              deformation: {
-                kind: 'press',
-                phase: isPressed ? 'pressed' : 'rest',
-                contact: 'pointer',
-              },
-            }),
-        });
-      }
-    }
-    def.feedback.style.use(tw(GLASS_COMMAND, FILL_REGULAR, 'min-w-0'));
-    def.rule({
-      when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS_INSET)),
+      when: (read) => read.get(props.prominence) === 'prominent',
+      style: tw(FILL_PROMINENT),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.prop('prominence').eq('prominent'), w.meta('preference.contrast').eq('more')),
-      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
+      when: (read) => read.get(props.prominence) === 'prominent' && read.get(contrast) === 'more',
+      style: tw(FILL_PROMINENT_STRONG),
+    });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS_INSET) });
+    // A disabled glass command keeps its glass and grays only its label.
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED),
     });
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      // Preserve the complete opaque fallback and governed foreground contrast.
-      // Whole-host opacity composites both over an uncontrolled backdrop.
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
+      when: (read) => read.get(disabled) && read.get(props.prominence) === 'regular',
+      style: tw(FILL_DISABLED_GLASS),
+    });
+
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({
+      when: (read) =>
+        read.get(props.material) === 'auto' && read.get(props.prominence) === 'regular',
+      material: { intent: 'liquid-glass', variant: 'regular' },
     });
     def.rule({
-      when: (w) => w.all(w.prop('prominence').eq('regular'), w.state(state.disabled).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(FILL_DISABLED_GLASS)),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.prominence) === 'prominent' &&
+        !read.get(disabled),
+      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
-    // A disabled glass command stays glass and does not react to touch.
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('prominence').eq('regular'),
-          w.prop('material').eq('auto'),
-          w.state(state.disabled).eq(true)
-        ),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+
+    // A held menu button moves as a Button does.
+    const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
+    def.view.motion({
+      grow: def.derive('grow', (read) =>
+        read.get(held) && read.get(reducedMotion) === 'no-preference' ? HELD_GROWTH : 0
+      ),
+      response: def.derive('response', (read) =>
+        read.get(held) ? PRESS.response : RELEASE.response
+      ),
+      damping: def.derive('damping', (read) => (read.get(held) ? PRESS.damping : RELEASE.damping)),
+      pull: def.derive('pull', (read) => (read.get(held) ? 1 : 0)),
+      light: def.derive('light', (read) =>
+        read.get(held) && read.get(contrast) !== 'more' && read.get(forcedColors) !== 'active'
+          ? 1
+          : 0
+      ),
     });
-    def.props.watch(['indicator'], (run) => {
-      run.update();
-    });
-    return (renderer) => {
-      const props = renderer.read.props.get();
-      return [
-        renderer.r.slot(),
-        props.indicator === true
-          ? renderer.svg.root(
+
+    return (r) =>
+      r.get(props.indicator)
+        ? r.el('div', {}, [
+            r.slot(),
+            r.svg.root(
               {
                 viewBox: '0 0 24 24',
                 'aria-hidden': 'true',
@@ -131,10 +118,11 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
                 strokeLinecap: 'round',
                 strokeLinejoin: 'round',
               },
-              renderer.svg.path({ d: 'm6 9 6 6 6-6' })
-            )
-          : null,
-      ];
-    };
+              [r.svg.path({ d: 'm6 9 6 6 6-6' })]
+            ),
+          ])
+        : r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownTrigger;

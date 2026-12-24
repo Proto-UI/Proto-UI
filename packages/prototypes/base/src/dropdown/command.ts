@@ -8,14 +8,14 @@ import {
 
 export type DropdownCommand = Omit<InteractiveCommandSubstrate, 'resetInteraction'>;
 
-/** Dropdown-owned command substrate shared by Trigger and Item. */
+/** Dropdown-owned command substrate of Item. */
 export function setupDropdownCommand(
   def: DefHandle<CommandSubstrateProps, any>,
   reasonPrefix: string,
   options?: InteractiveCommandOptions
 ): DropdownCommand {
   // P-BASE-DROPDOWN-MENU-PROTOCOL-INDEPENDENCE
-  // P-BASE-DROPDOWN-MENU-TRIGGER-COMMAND, P-BASE-DROPDOWN-MENU-ITEM-DISABLED
+  // P-BASE-DROPDOWN-MENU-ITEM-DISABLED
   const { resetInteraction: _unused, ...command } = setupInteractiveCommand(
     def,
     reasonPrefix,

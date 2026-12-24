@@ -9,12 +9,14 @@ import {
   type DropdownGroupProps,
   type DropdownSeparatorProps,
   type DropdownShortcutProps,
+  type DropdownTriggerExposes,
 } from '@proto.ui/prototypes-base/dropdown';
 import { createLiquidGlassMenuExtensions } from '../menu-extensions';
 import dropdownGroupProto from './group.proto';
 import dropdownLabelProto, { type DropdownLabelProps } from './label.proto';
 import dropdownSeparatorProto from './separator.proto';
 import dropdownShortcutProto from './shortcut.proto';
+import dropdownTriggerProto, { type DropdownTriggerProps } from './trigger.proto';
 
 const dropdownGroup: Prototype<DropdownGroupProps> =
   dropdownGroupProto as Prototype<DropdownGroupProps>;
@@ -30,7 +32,8 @@ export type { DropdownLabelProps } from './label.proto';
 
 export { default as dropdownRoot } from './root.proto';
 
-export { default as dropdownTrigger } from './trigger.proto';
+export const dropdownTrigger: Prototype<DropdownTriggerProps, DropdownTriggerExposes> =
+  dropdownTriggerProto as Prototype<DropdownTriggerProps, DropdownTriggerExposes>;
 export type { DropdownTriggerProps } from './trigger.proto';
 export type { DropdownTriggerExposes } from '@proto.ui/prototypes-base/dropdown';
 
