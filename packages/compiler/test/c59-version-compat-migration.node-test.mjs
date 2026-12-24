@@ -1766,107 +1766,756 @@ async function c59ExtBundleRuntime(projectDir, bootstrapName, extraExternal = []
   return mod.exports;
 }
 
-// Bounded per-symbol 0.4 authoring setup bodies for the four known external 0.3 components.
-const c59ExtMigrationRules = {
-  ExternalToggle: {
-    imports: ["import { definePrototype, tw } from '@proto.ui/core/authoring';"],
-    body: `const props = def.props.define({
-      active: { type: 'boolean', optional: true },
-      defaultActive: { type: 'boolean', default: false },
-      disabled: { type: 'boolean', default: false },
-    });
-    const active = def.state.define<boolean>('active', {
-      initialize: (read) => {
-        const controlled = read.get(props.active);
-        return controlled.kind === 'present' ? controlled.value : read.get(props.defaultActive);
-      },
-    });
-    const disabled = def.state.define<boolean>('disabled', {
-      initialize: (read) => read.get(props.disabled),
-    });
-    const activeChange = def.expose.event<{ active: boolean }>('activeChange');
-    def.expose.state('active', active);
-    def.expose.state('disabled', disabled);
-    def.observe(
-      props.active,
-      def.action('syncActive', (run) => {
-        const controlled = run.get(props.active);
-        if (controlled.kind === 'present') run.set(active, controlled.value);
-      })
-    );
-    def.observe(
-      props.disabled,
-      def.action('syncDisabled', (run) => {
-        run.set(disabled, run.get(props.disabled));
-      })
-    );
-    def.rule({ when: (read) => read.get(active), style: tw('bg-primary') });
-    def.rule({ when: (read) => !read.get(active), style: tw('bg-muted') });
-    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50') });
-    const toggle = def.action('toggle', (run) => {
-      if (run.get(disabled)) return;
-      const next = !run.get(active);
-      if (run.get(props.active).kind === 'omitted') run.set(active, next);
-      run.emit(activeChange, { active: next });
-    });
-    def.event.on('press.commit', toggle);
-    return (r) => r.el('div', {}, [r.slot()]);`,
-  },
-  ExternalCounter: {
-    imports: ["import { definePrototype, tw } from '@proto.ui/core/authoring';"],
-    body: `const props = def.props.define({
-      step: { type: 'number', default: 1 },
-      disabled: { type: 'boolean', default: false },
-      label: { type: 'string', optional: true },
-    });
-    const count = def.state.define<number>('count', { initialize: () => 0 });
-    const disabled = def.state.define<boolean>('disabled', {
-      initialize: (read) => read.get(props.disabled),
-    });
-    const countChange = def.expose.event<{ count: number }>('countChange');
-    def.expose.state('count', count);
-    def.expose.state('disabled', disabled);
-    def.observe(
-      props.disabled,
-      def.action('syncDisabled', (run) => {
-        run.set(disabled, run.get(props.disabled));
-      })
-    );
-    def.rule({ when: (read) => read.get(count) >= 1, style: tw('text-primary') });
-    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50') });
-    const increment = def.action('increment', (run) => {
-      if (run.get(disabled)) return;
-      const next = run.get(count) + run.get(props.step);
-      run.set(count, next);
-      run.emit(countChange, { count: next });
-    });
-    def.event.on('press.commit', increment);
-    return (r) => r.el('div', {}, [r.slot()]);`,
-  },
-  ExternalThemeBadge: {
-    imports: [
-      "import { definePrototype, tw } from '@proto.ui/core/authoring';",
-      "import { EXTERNAL_THEME_TONE_KEY } from './theme-context.ts';",
-    ],
-    body: `const tone = def.context.consume(EXTERNAL_THEME_TONE_KEY);
-    def.expose.state('tone', tone);
-    def.rule({ when: (read) => read.get(tone) === 'accent', style: tw('bg-primary') });
-    def.rule({ when: (read) => read.get(tone) === 'neutral', style: tw('bg-muted') });
-    return (r) => r.el('span', {}, [r.get(tone)]);`,
-  },
-  ExternalThemePanel: {
-    imports: [
-      "import { definePrototype } from '@proto.ui/core/authoring';",
-      "import { EXTERNAL_THEME_TONE_KEY } from './theme-context.ts';",
-      "import { ExternalThemeBadge } from './theme-badge.proto.ts';",
-    ],
-    body: `const props = def.props.define({
-      tone: { type: 'enum', options: ['neutral', 'accent'], default: 'neutral' },
-    });
-    def.context.provide(EXTERNAL_THEME_TONE_KEY, (read) => read.get(props.tone));
-    return (r) => r.el('div', {}, [r.child(ExternalThemeBadge, { key: 'badge', props: {} })]);`,
-  },
+// Bounded 0.3 -> 0.4 AST-driven codemod: all semantic literals (prop types/defaults/options,
+// state initializers, rule tokens and thresholds, event/expose names, context keys and field names,
+// payload fields) are read from the input file AST; only idiomatic 0.4 structure skeletons are fixed.
+
+const C59_EXT_STATE_TYPE_MAP = {
+  bool: 'boolean',
+  numberDiscrete: 'number',
+  string: 'string',
 };
+const C59_EXT_WHEN_OP_MAP = {
+  eq: '===',
+  neq: '!==',
+  gte: '>=',
+  lte: '<=',
+  gt: '>',
+  lt: '<',
+};
+
+function c59ExtPropKeyText(name, sf) {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
+  return name.getText(sf);
+}
+
+function c59ExtFindObjectPropNode(obj, key) {
+  if (!obj || !ts.isObjectLiteralExpression(obj)) return undefined;
+  return obj.properties.find(
+    (p) => ts.isPropertyAssignment(p) && c59ExtPropKeyText(p.name, obj.getSourceFile()) === key
+  );
+}
+
+function c59ExtWalkNodes(root, fn) {
+  const visit = (n) => {
+    fn(n);
+    ts.forEachChild(n, visit);
+  };
+  visit(root);
+}
+
+function c59ExtIsDefNsCall(node, ns, method) {
+  if (!node || !ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
+    return false;
+  }
+  const access = node.expression;
+  if (access.name.text !== method) return false;
+  const target = access.expression;
+  if (!ts.isPropertyAccessExpression(target)) return false;
+  return target.name.text === ns && target.expression.getText(node.getSourceFile()) === 'def';
+}
+
+function c59ExtFindDefCall(setupNode, ns, method) {
+  const sf = setupNode.getSourceFile();
+  let found;
+  const visit = (n) => {
+    if (found) return;
+    if (ts.isCallExpression(n)) {
+      const ok =
+        ns === ''
+          ? ts.isPropertyAccessExpression(n.expression) &&
+            n.expression.name.text === method &&
+            n.expression.expression.getText(sf) === 'def'
+          : c59ExtIsDefNsCall(n, ns, method);
+      if (ok) {
+        found = n;
+        return;
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(setupNode);
+  return found;
+}
+
+function c59ExtFindAllDefCalls(setupNode, ns, method) {
+  const sf = setupNode.getSourceFile();
+  const out = [];
+  c59ExtWalkNodes(setupNode, (n) => {
+    if (!ts.isCallExpression(n)) return;
+    const ok =
+      ns === ''
+        ? ts.isPropertyAccessExpression(n.expression) &&
+          n.expression.name.text === method &&
+          n.expression.expression.getText(sf) === 'def'
+        : c59ExtIsDefNsCall(n, ns, method);
+    if (ok) out.push(n);
+  });
+  return out;
+}
+
+function c59ExtFindTwTokenText(ruleObj) {
+  let tokenNode;
+  c59ExtWalkNodes(ruleObj, (n) => {
+    if (
+      tokenNode === undefined &&
+      ts.isCallExpression(n) &&
+      ts.isIdentifier(n.expression) &&
+      n.expression.text === 'tw' &&
+      n.arguments[0] &&
+      ts.isStringLiteral(n.arguments[0])
+    ) {
+      tokenNode = n.arguments[0];
+    }
+  });
+  assert.ok(tokenNode, 'def.rule AST contains tw(stringLiteral) token');
+  return tokenNode.getText();
+}
+
+function c59ExtTranslateWhenExpr(whenExpr) {
+  assert.ok(
+    ts.isCallExpression(whenExpr) &&
+      ts.isPropertyAccessExpression(whenExpr.expression) &&
+      ts.isCallExpression(whenExpr.expression.expression),
+    'bounded codemod expects w.state(ref).<op>(value) when expression'
+  );
+  const opAccess = whenExpr.expression;
+  const stateCall = opAccess.expression;
+  const op = opAccess.name.text;
+  const jsOp = C59_EXT_WHEN_OP_MAP[op];
+  assert.ok(jsOp, `bounded codemod supports comparison operator ${op}`);
+  const stateArg = stateCall.arguments[0];
+  assert.ok(stateArg && ts.isIdentifier(stateArg), 'when state reference is a local identifier');
+  const stateVar = stateArg.text;
+  const cmpArg = whenExpr.arguments[0];
+  assert.ok(cmpArg, 'comparison argument present');
+  const cmpText = cmpArg.getText();
+  if (op === 'eq' && cmpArg.kind === ts.SyntaxKind.TrueKeyword) return `read.get(${stateVar})`;
+  if (op === 'eq' && cmpArg.kind === ts.SyntaxKind.FalseKeyword) return `!read.get(${stateVar})`;
+  return `read.get(${stateVar}) ${jsOp} ${cmpText}`;
+}
+
+function c59ExtIsProvidedPropName(expr) {
+  let found;
+  c59ExtWalkNodes(expr, (n) => {
+    if (
+      !found &&
+      ts.isCallExpression(n) &&
+      ts.isPropertyAccessExpression(n.expression) &&
+      n.expression.name.text === 'isProvided' &&
+      n.arguments[0] &&
+      ts.isStringLiteral(n.arguments[0])
+    ) {
+      found = n.arguments[0].text;
+    }
+  });
+  assert.ok(found, 'isProvided prop literal argument found');
+  return found;
+}
+
+function c59ExtPropsPropNameFromExpr(expr, snapshotVars) {
+  const sf = expr.getSourceFile();
+  let found;
+  c59ExtWalkNodes(expr, (n) => {
+    if (found || !ts.isPropertyAccessExpression(n)) return;
+    const prop = n.name.text;
+    if (prop === 'get' || prop === 'props' || prop === 'isProvided') return;
+    const baseNode = n.expression;
+    const isPropsGetCall =
+      ts.isCallExpression(baseNode) &&
+      ts.isPropertyAccessExpression(baseNode.expression) &&
+      baseNode.expression.name.text === 'get' &&
+      ts.isPropertyAccessExpression(baseNode.expression.expression) &&
+      baseNode.expression.expression.name.text === 'props';
+    if (snapshotVars.has(baseNode.getText(sf)) || isPropsGetCall) {
+      found = prop;
+    }
+  });
+  assert.ok(
+    found,
+    'props property access found in expression AST: ' +
+      expr.getText(sf) +
+      ' snapshots=' +
+      Array.from(snapshotVars).join(',')
+  );
+  return found;
+}
+
+function c59ExtFindStateSetCalls(expr, stateVarSet) {
+  const out = [];
+  c59ExtWalkNodes(expr, (n) => {
+    if (
+      ts.isCallExpression(n) &&
+      ts.isPropertyAccessExpression(n.expression) &&
+      n.expression.name.text === 'set' &&
+      ts.isIdentifier(n.expression.expression) &&
+      stateVarSet.has(n.expression.expression.text)
+    ) {
+      out.push(n);
+    }
+  });
+  return out;
+}
+
+function c59ExtBuildPressExpr(node, stateVarSet, reader) {
+  if (ts.isIdentifier(node) || ts.isNumericLiteral(node) || ts.isStringLiteral(node)) {
+    return node.getText();
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
+    return node.getText();
+  }
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+    return `!${c59ExtBuildPressExpr(node.operand, stateVarSet, reader)}`;
+  }
+  if (ts.isBinaryExpression(node)) {
+    const op = node.operatorToken.getText();
+    return `(${c59ExtBuildPressExpr(node.left, stateVarSet, reader)} ${op} ${c59ExtBuildPressExpr(node.right, stateVarSet, reader)})`;
+  }
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === 'get' &&
+    ts.isIdentifier(node.expression.expression) &&
+    stateVarSet.has(node.expression.expression.text)
+  ) {
+    return `${reader}.get(${node.expression.expression.text})`;
+  }
+  if (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'Number' &&
+    node.arguments[0]
+  ) {
+    const inner = node.arguments[0];
+    const target = ts.isBinaryExpression(inner) ? inner.left : inner;
+    return `${reader}.get(props.${c59ExtPropsPropNameFromExpr(target, new Set())})`;
+  }
+  throw new Error('Bounded codemod cannot translate expression AST node');
+}
+
+function c59ExtInferPayloadFieldType(expr, localInits, statesByVar, seen = new Set()) {
+  if (ts.isStringLiteral(expr)) return 'string';
+  if (ts.isNumericLiteral(expr)) return 'number';
+  if (ts.isPrefixUnaryExpression(expr) && expr.operator === ts.SyntaxKind.ExclamationToken)
+    return 'boolean';
+  if (ts.isBinaryExpression(expr))
+    return c59ExtInferPayloadFieldType(expr.left, localInits, statesByVar, seen);
+  if (
+    ts.isCallExpression(expr) &&
+    ts.isPropertyAccessExpression(expr.expression) &&
+    expr.expression.name.text === 'get' &&
+    ts.isIdentifier(expr.expression.expression)
+  ) {
+    const st = statesByVar.get(expr.expression.expression.text);
+    if (st) return st.tsType;
+  }
+  if (ts.isIdentifier(expr)) {
+    if (seen.has(expr.text)) throw new Error('recursive local payload binding');
+    if (statesByVar.has(expr.text)) return statesByVar.get(expr.text).tsType;
+    const init = localInits.get(expr.text);
+    if (init) {
+      const next = new Set(seen);
+      next.add(expr.text);
+      return c59ExtInferPayloadFieldType(init, localInits, statesByVar, next);
+    }
+  }
+  throw new Error('Cannot infer event payload field type from AST');
+}
+
+function c59ExtExtractSetupFn(sourceFile) {
+  const metas = c59ExtInspectPrototypeModule(sourceFile.text, sourceFile.fileName);
+  assert.equal(metas.length, 1, `${sourceFile.fileName} declares one definePrototype export`);
+  let setupNode;
+  for (const st of sourceFile.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations) {
+      if (d.initializer && ts.isCallExpression(d.initializer)) {
+        const obj = d.initializer.arguments[0];
+        if (obj && ts.isObjectLiteralExpression(obj)) {
+          const p = obj.properties.find(
+            (m) =>
+              (ts.isPropertyAssignment(m) || ts.isMethodDeclaration(m)) &&
+              c59ExtPropKeyText(m.name, sourceFile) === 'setup'
+          );
+          if (p) setupNode = ts.isMethodDeclaration(p) ? p.body : p.initializer;
+        }
+      }
+    }
+  }
+  assert.ok(setupNode, 'setup function body found');
+  return { setupNode, meta: metas[0] };
+}
+
+function c59ExtFindImportSpecifier(sourceFile, localName) {
+  for (const st of sourceFile.statements) {
+    if (
+      ts.isImportDeclaration(st) &&
+      st.moduleSpecifier &&
+      ts.isStringLiteral(st.moduleSpecifier) &&
+      st.importClause &&
+      st.importClause.namedBindings &&
+      ts.isNamedImports(st.importClause.namedBindings) &&
+      st.importClause.namedBindings.elements.some((el) => el.name.text === localName)
+    ) {
+      return st.moduleSpecifier.text;
+    }
+  }
+  return undefined;
+}
+
+function c59ExtExtractLegacyModel(sourceText, fileName) {
+  const sf = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.ES2022,
+    true,
+    ts.ScriptKind.TS
+  );
+  const { setupNode, meta } = c59ExtExtractSetupFn(sf);
+
+  const defineCall = c59ExtFindDefCall(setupNode, 'props', 'define');
+  const defaultsCall = c59ExtFindDefCall(setupNode, 'props', 'setDefaults');
+  const defaultsMap = new Map();
+  if (
+    defaultsCall &&
+    defaultsCall.arguments[0] &&
+    ts.isObjectLiteralExpression(defaultsCall.arguments[0])
+  ) {
+    for (const p of defaultsCall.arguments[0].properties) {
+      if (ts.isPropertyAssignment(p))
+        defaultsMap.set(c59ExtPropKeyText(p.name, sf), p.initializer.getText(sf));
+    }
+  }
+  const props = [];
+  if (
+    defineCall &&
+    defineCall.arguments[0] &&
+    ts.isObjectLiteralExpression(defineCall.arguments[0])
+  ) {
+    for (const p of defineCall.arguments[0].properties) {
+      if (!ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) continue;
+      const name = c59ExtPropKeyText(p.name, sf);
+      const spec = p.initializer;
+      const typeProp = c59ExtFindObjectPropNode(spec, 'type');
+      assert.ok(typeProp && ts.isStringLiteral(typeProp.initializer), `prop ${name} string type`);
+      const typeNode = typeProp.initializer;
+      const optionsProp = c59ExtFindObjectPropNode(spec, 'options');
+      const defaultInSpec = c59ExtFindObjectPropNode(spec, 'default');
+      const defaultExprText = defaultInSpec
+        ? defaultInSpec.initializer.getText(sf)
+        : defaultsMap.has(name)
+          ? defaultsMap.get(name)
+          : undefined;
+      props.push({
+        name,
+        typeLit: typeNode.getText(sf),
+        typeValue: typeNode.text,
+        optionsText: optionsProp ? optionsProp.initializer.getText(sf) : null,
+        defaultText: defaultExprText ?? null,
+        hasDefault: defaultExprText !== undefined,
+      });
+    }
+  }
+
+  const states = [];
+  for (const st of setupNode.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations) {
+      if (!ts.isIdentifier(d.name) || !d.initializer || !ts.isCallExpression(d.initializer))
+        continue;
+      const call = d.initializer;
+      if (!ts.isPropertyAccessExpression(call.expression)) continue;
+      const access = call.expression;
+      if (!ts.isPropertyAccessExpression(access.expression)) continue;
+      if (
+        access.expression.expression.getText(sf) !== 'def' ||
+        access.expression.name.text !== 'state'
+      )
+        continue;
+      const method = access.name.text;
+      const tsType = C59_EXT_STATE_TYPE_MAP[method];
+      assert.ok(tsType, `bounded codemod supports def.state.${method}`);
+      assert.ok(ts.isStringLiteral(call.arguments[0]), 'state name literal');
+      states.push({
+        varName: d.name.text,
+        method,
+        tsType,
+        stateName: call.arguments[0].text,
+        initText: call.arguments[1] ? call.arguments[1].getText(sf) : 'undefined',
+      });
+    }
+  }
+  const stateVarSet = new Set(states.map((s) => s.varName));
+  const statesByVar = new Map(states.map((s) => [s.varName, s]));
+
+  const exposeStates = c59ExtFindAllDefCalls(setupNode, 'expose', 'state').map((c) => ({
+    nameLit: c.arguments[0].getText(sf),
+    handleText: c.arguments[1].getText(sf),
+  }));
+  const exposeEvents = c59ExtFindAllDefCalls(setupNode, 'expose', 'event').map((c) => ({
+    eventName: c.arguments[0].text,
+    nameLit: c.arguments[0].getText(sf),
+  }));
+
+  const rules = c59ExtFindAllDefCalls(setupNode, '', 'rule').map((c) => {
+    const obj = c.arguments[0];
+    assert.ok(obj && ts.isObjectLiteralExpression(obj), 'rule object literal');
+    const whenProp = c59ExtFindObjectPropNode(obj, 'when');
+    assert.ok(whenProp && ts.isArrowFunction(whenProp.initializer), 'rule when arrow');
+    return {
+      whenText: c59ExtTranslateWhenExpr(whenProp.initializer.body),
+      styleText: c59ExtFindTwTokenText(obj),
+    };
+  });
+
+  const snapshotVars = new Set();
+  c59ExtWalkNodes(setupNode, (n) => {
+    if (
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.initializer &&
+      ts.isCallExpression(n.initializer) &&
+      ts.isPropertyAccessExpression(n.initializer.expression) &&
+      n.initializer.expression.name.text === 'get' &&
+      ts.isPropertyAccessExpression(n.initializer.expression.expression) &&
+      n.initializer.expression.expression.name.text === 'props'
+    ) {
+      snapshotVars.add(n.name.text);
+    }
+  });
+
+  const onCreatedCall = c59ExtFindDefCall(setupNode, 'lifecycle', 'onCreated');
+  const onCreatedByState = new Map();
+  if (onCreatedCall && onCreatedCall.arguments[0]) {
+    for (const setCall of c59ExtFindStateSetCalls(onCreatedCall.arguments[0], stateVarSet)) {
+      const sv = setCall.expression.expression.text;
+      if (!onCreatedByState.has(sv)) onCreatedByState.set(sv, setCall);
+    }
+  }
+
+  const watchCalls = c59ExtFindAllDefCalls(setupNode, 'props', 'watch');
+  const observeActions = [];
+  for (const wc of watchCalls) {
+    const cb = wc.arguments[1];
+    if (!cb || !ts.isArrowFunction(cb) || !ts.isBlock(cb.body)) continue;
+    for (const st of cb.body.statements) {
+      if (ts.isIfStatement(st)) {
+        const sets = c59ExtFindStateSetCalls(st.thenStatement, stateVarSet);
+        if (!sets.length) continue;
+        const stateVar = sets[0].expression.expression.text;
+        const propName = c59ExtIsProvidedPropName(st.expression);
+        const actionName = `sync${stateVar.charAt(0).toUpperCase()}${stateVar.slice(1)}`;
+        observeActions.push(
+          [
+            `    def.observe(props.${propName},`,
+            `      def.action(${JSON.stringify(actionName)}, (run) => {`,
+            `        const controlled = run.get(props.${propName});`,
+            `        if (controlled.kind === 'present') run.set(${stateVar}, controlled.value);`,
+            '      })',
+            '    );',
+          ].join('\n')
+        );
+      } else if (
+        ts.isExpressionStatement(st) &&
+        ts.isCallExpression(st.expression) &&
+        ts.isPropertyAccessExpression(st.expression.expression) &&
+        st.expression.expression.name.text === 'set' &&
+        ts.isIdentifier(st.expression.expression.expression) &&
+        stateVarSet.has(st.expression.expression.expression.text)
+      ) {
+        const stateVar = st.expression.expression.expression.text;
+        const propName = c59ExtPropsPropNameFromExpr(st.expression.arguments[0], snapshotVars);
+        const actionName = `sync${stateVar.charAt(0).toUpperCase()}${stateVar.slice(1)}`;
+        observeActions.push(
+          [
+            `    def.observe(props.${propName},`,
+            `      def.action(${JSON.stringify(actionName)}, (run) => {`,
+            `        run.set(${stateVar}, run.get(props.${propName}));`,
+            '      })',
+            '    );',
+          ].join('\n')
+        );
+      }
+    }
+  }
+
+  const isContextConsumerSetup = Boolean(c59ExtFindDefCall(setupNode, 'context', 'subscribe'));
+  const stateInitLines = (isContextConsumerSetup ? [] : states).map((s) => {
+    const setCall = onCreatedByState.get(s.varName);
+    let initExpr;
+    if (setCall) {
+      const arg = setCall.arguments[0];
+      if (ts.isConditionalExpression(arg)) {
+        const pWhen = c59ExtIsProvidedPropName(arg.condition);
+        const pElse = c59ExtPropsPropNameFromExpr(arg.whenFalse, snapshotVars);
+        initExpr = [
+          '(read) => {',
+          `        const controlled = read.get(props.${pWhen});`,
+          `        return controlled.kind === 'present' ? controlled.value : read.get(props.${pElse});`,
+          '      }',
+        ].join('\n');
+      } else {
+        const propName = c59ExtPropsPropNameFromExpr(arg, snapshotVars);
+        initExpr = `(read) => read.get(props.${propName})`;
+      }
+    } else {
+      initExpr = `() => ${s.initText}`;
+    }
+    return `    const ${s.varName} = def.state.define<${s.tsType}>(${JSON.stringify(s.stateName)}, {\n      initialize: ${initExpr},\n    });`;
+  });
+
+  const eventCall = c59ExtFindAllDefCalls(setupNode, 'event', 'on').find(
+    (c) =>
+      c.arguments[0] && ts.isStringLiteral(c.arguments[0]) && c.arguments[0].text === 'press.commit'
+  );
+  const handlerBody =
+    eventCall && eventCall.arguments[1] && ts.isArrowFunction(eventCall.arguments[1])
+      ? eventCall.arguments[1].body
+      : ts.factory.createBlock([]);
+  const localInits = new Map();
+  if (ts.isBlock(handlerBody)) {
+    for (const st of handlerBody.statements) {
+      if (ts.isVariableStatement(st)) {
+        for (const d of st.declarationList.declarations) {
+          if (ts.isIdentifier(d.name) && d.initializer) localInits.set(d.name.text, d.initializer);
+        }
+      }
+    }
+  }
+
+  const usedIdents = new Set([...stateVarSet, 'props', 'run', 'read', ...localInits.keys()]);
+  const eventHandles = exposeEvents.map((e) => {
+    let candidate = e.eventName.replace(/[^A-Za-z0-9_$]/g, '_');
+    if (!/^[A-Za-z_$]/.test(candidate)) candidate = 'ev_' + candidate;
+    while (usedIdents.has(candidate)) candidate += 'Handle';
+    usedIdents.add(candidate);
+    return { ...e, handleVar: candidate };
+  });
+  const handleByEventName = new Map(eventHandles.map((h) => [h.eventName, h.handleVar]));
+
+  const translateStatement = (st) => {
+    if (ts.isReturnStatement(st)) {
+      return '      return;';
+    }
+    if (ts.isIfStatement(st)) {
+      const cond = st.expression;
+      let condText;
+      if (ts.isPrefixUnaryExpression(cond) && cond.operator === ts.SyntaxKind.ExclamationToken) {
+        const pName = c59ExtIsProvidedPropName(cond.operand);
+        condText = `run.get(props.${pName}).kind === 'omitted'`;
+      } else if (
+        ts.isCallExpression(cond) &&
+        ts.isPropertyAccessExpression(cond.expression) &&
+        cond.expression.name.text === 'get' &&
+        ts.isIdentifier(cond.expression.expression)
+      ) {
+        condText = `run.get(${cond.expression.expression.text})`;
+      } else {
+        throw new Error('Unsupported handler if condition in bounded codemod');
+      }
+      const thenNode = st.thenStatement;
+      const inner = ts.isBlock(thenNode)
+        ? thenNode.statements.map(translateStatement).join(' ')
+        : translateStatement(thenNode).trim();
+      return `      if (${condText}) ${inner}`;
+    }
+    if (ts.isVariableStatement(st)) {
+      return st.declarationList.declarations
+        .map((d) => {
+          assert.ok(ts.isIdentifier(d.name) && d.initializer);
+          return `      const ${d.name.text} = ${c59ExtBuildPressExpr(d.initializer, stateVarSet, 'run')};`;
+        })
+        .join('\n');
+    }
+    if (ts.isExpressionStatement(st) && ts.isCallExpression(st.expression)) {
+      const call = st.expression;
+      if (ts.isPropertyAccessExpression(call.expression)) {
+        const access = call.expression;
+        if (
+          access.name.text === 'set' &&
+          ts.isIdentifier(access.expression) &&
+          stateVarSet.has(access.expression.text)
+        ) {
+          return `      run.set(${access.expression.text}, ${c59ExtBuildPressExpr(call.arguments[0], stateVarSet, 'run')});`;
+        }
+        if (
+          access.name.text === 'emit' &&
+          ts.isPropertyAccessExpression(access.expression) &&
+          access.expression.name.text === 'expose' &&
+          access.expression.expression.getText(sf) === 'run'
+        ) {
+          const evName = call.arguments[0].text;
+          const handleVar = handleByEventName.get(evName);
+          assert.ok(handleVar, `press handler emits declared expose event ${evName}`);
+          const payloadText = call.arguments[1] ? call.arguments[1].getText(sf) : '{}';
+          return `      run.emit(${handleVar}, ${payloadText});`;
+        }
+      }
+    }
+    throw new Error('Unsupported press.commit statement in bounded codemod');
+  };
+
+  const pressStatements = eventCall
+    ? ts.isBlock(handlerBody)
+      ? handlerBody.statements.map(translateStatement)
+      : [translateStatement(handlerBody)]
+    : [];
+  const primaryEvent = exposeEvents[0];
+
+  const subscribeCall = c59ExtFindDefCall(setupNode, 'context', 'subscribe');
+  const provideCall = c59ExtFindDefCall(setupNode, 'context', 'provide');
+
+  let consumeStateVar = null;
+  if (subscribeCall && subscribeCall.arguments[1]) {
+    c59ExtWalkNodes(subscribeCall.arguments[1], (n) => {
+      if (
+        !consumeStateVar &&
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        n.expression.name.text === 'set' &&
+        ts.isIdentifier(n.expression.expression)
+      ) {
+        consumeStateVar = n.expression.expression.text;
+      }
+    });
+    assert.ok(consumeStateVar, 'context consumer subscribe assigns a state variable');
+  }
+
+  return {
+    exportName: meta.exportName,
+    protoName: meta.protoName,
+    propNames: meta.propNames,
+    props,
+    states,
+    exposeStates,
+    eventHandles,
+    rules,
+    stateInitLines,
+    exposeStateLines: exposeStates.map(
+      (e) => `    def.expose.state(${e.nameLit}, ${e.handleText});`
+    ),
+    observeActions,
+    press: {
+      evTypeLit: eventCall && eventCall.arguments[0].getText(sf),
+      statements: pressStatements,
+      actionVar: primaryEvent ? `${handleByEventName.get(primaryEvent.eventName)}Action` : null,
+      actionName: primaryEvent
+        ? `handle${primaryEvent.eventName.charAt(0).toUpperCase()}${primaryEvent.eventName.slice(1)}`
+        : null,
+    },
+    subscribe: subscribeCall
+      ? {
+          keyText: subscribeCall.arguments[0].getText(sf),
+          keyLocalName: subscribeCall.arguments[0].getText(sf),
+          importSpec: c59ExtFindImportSpecifier(sf, subscribeCall.arguments[0].getText(sf)),
+        }
+      : null,
+    provide: provideCall
+      ? {
+          keyText: provideCall.arguments[0].getText(sf),
+          importSpec: c59ExtFindImportSpecifier(sf, provideCall.arguments[0].getText(sf)),
+          fieldName: (() => {
+            const valObj = provideCall.arguments[1];
+            if (valObj && ts.isObjectLiteralExpression(valObj) && valObj.properties[0]) {
+              return c59ExtPropKeyText(valObj.properties[0].name, sf);
+            }
+            const enumProp = props.find((p) => p.typeValue === 'enum');
+            return enumProp ? enumProp.name : props[0].name;
+          })(),
+        }
+      : null,
+    consumeStateVar,
+    payloadTypeByEvent: (() => {
+      const map = new Map();
+      if (!handlerBody) return map;
+      c59ExtWalkNodes(handlerBody, (n) => {
+        if (
+          ts.isCallExpression(n) &&
+          ts.isPropertyAccessExpression(n.expression) &&
+          n.expression.name.text === 'emit' &&
+          ts.isPropertyAccessExpression(n.expression.expression) &&
+          n.expression.expression.name.text === 'expose' &&
+          ts.isStringLiteral(n.arguments[0]) &&
+          n.arguments[1] &&
+          ts.isObjectLiteralExpression(n.arguments[1])
+        ) {
+          const evName = n.arguments[0].text;
+          const fields = n.arguments[1].properties
+            .filter((p) => ts.isPropertyAssignment(p))
+            .map((p) => {
+              const fname = c59ExtPropKeyText(p.name, sf);
+              const ftype = c59ExtInferPayloadFieldType(p.initializer, localInits, statesByVar);
+              return `${fname}: ${ftype}`;
+            });
+          map.set(evName, `{ ${fields.join('; ')} }`);
+        }
+      });
+      return map;
+    })(),
+  };
+}
+
+function c59ExtRenderPropsDefineLines(model, indent = '      ') {
+  return model.props.map((p) => {
+    const parts = [`type: ${p.typeLit}`];
+    if (p.optionsText) parts.push(`options: ${p.optionsText}`);
+    parts.push(p.hasDefault ? `default: ${p.defaultText}` : 'optional: true');
+    return `${indent}${p.name}: { ${parts.join(', ')} },`;
+  });
+}
+
+function c59ExtBuildMigratedComponentText(model, extraImports, childIdent) {
+  const lines = [...extraImports, ''];
+  lines.push(`export const ${model.exportName} = definePrototype({`);
+  lines.push(`  name: ${JSON.stringify(model.protoName)},`);
+  lines.push('  setup(def) {');
+
+  if (model.provide) {
+    lines.push('    const props = def.props.define({');
+    lines.push(...c59ExtRenderPropsDefineLines(model, '      '));
+    lines.push('    });');
+    lines.push(
+      `    def.context.provide(${model.provide.keyText}, (read) => read.get(props.${model.provide.fieldName}));`
+    );
+    lines.push(
+      `    return (r) => r.el('div', {}, [r.child(${childIdent}, { key: 'badge', props: {} })]);`
+    );
+  } else if (model.subscribe) {
+    const consumedStateVar = model.consumeStateVar;
+    lines.push(`    const ${consumedStateVar} = def.context.consume(${model.subscribe.keyText});`);
+    lines.push(`    def.expose.state(${model.exposeStates[0].nameLit}, ${consumedStateVar});`);
+    for (const r of model.rules) {
+      lines.push(`    def.rule({ when: (read) => ${r.whenText}, style: tw(${r.styleText}) });`);
+    }
+    lines.push(`    return (r) => r.el('span', {}, [r.get(${consumedStateVar})]);`);
+  } else {
+    lines.push('    const props = def.props.define({');
+    lines.push(...c59ExtRenderPropsDefineLines(model, '      '));
+    lines.push('    });');
+    lines.push(...model.stateInitLines);
+    for (const h of model.eventHandles) {
+      const payloadType = model.payloadTypeByEvent.get(h.eventName) ?? 'unit';
+      lines.push(`    const ${h.handleVar} = def.expose.event<${payloadType}>(${h.nameLit});`);
+    }
+    lines.push(...model.exposeStateLines);
+    lines.push(...model.observeActions);
+    for (const r of model.rules) {
+      lines.push(`    def.rule({ when: (read) => ${r.whenText}, style: tw(${r.styleText}) });`);
+    }
+    lines.push(
+      `    const ${model.press.actionVar} = def.action(${JSON.stringify(model.press.actionName)}, (run) => {`
+    );
+    lines.push(...model.press.statements);
+    lines.push('    });');
+    lines.push(`    def.event.on(${model.press.evTypeLit}, ${model.press.actionVar});`);
+    lines.push(`    return (r) => r.el('div', {}, [r.slot()]);`);
+  }
+
+  lines.push('  },');
+  lines.push('});');
+  lines.push('');
+  return lines.join('\n');
+}
 
 function c59ExtInspectPrototypeModule(sourceText, fileName) {
   const sf = ts.createSourceFile(
@@ -1927,13 +2576,23 @@ function c59ExtInspectPrototypeModule(sourceText, fileName) {
 
 function c59ExtMigrateProjectOnDisk(projectDir) {
   const srcDir = path.join(projectDir, 'src');
+  const sourceFilesOnDisk = readdirSync(srcDir)
+    .filter((f) => f.endsWith('.proto.ts'))
+    .sort();
+  const parsedModules = new Map();
+  for (const f of sourceFilesOnDisk) {
+    const full = path.join(srcDir, f);
+    const text = readFileSync(full, 'utf8');
+    parsedModules.set(f, { text, model: c59ExtExtractLegacyModel(text, f) });
+  }
+
   const filesMigrated = [];
   const components = [];
   for (const fileName of readdirSync(srcDir).sort()) {
     if (!fileName.endsWith('.ts')) continue;
     if (!fileName.endsWith('.proto.ts') && fileName !== 'theme-context.ts') continue;
     const filePath = path.join(srcDir, fileName);
-    const before = readFileSync(filePath, 'utf8');
+    const before = parsedModules.get(fileName)?.text ?? readFileSync(filePath, 'utf8');
     assert.ok(
       before.includes("'@proto.ui/core'"),
       `${fileName} must import legacy 0.3 @proto.ui/core before migration`
@@ -1958,7 +2617,22 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
           ) {
             const arg = d.initializer.arguments[0];
             assert.ok(arg && ts.isStringLiteral(arg), 'context key name must be a string literal');
-            found = { exportName: d.name.text, keyName: arg.text };
+            const typeArgs = d.initializer.typeArguments;
+            let valueTypeText = 'string';
+            if (typeArgs && typeArgs.length === 1) {
+              const tArg = typeArgs[0];
+              if (
+                ts.isTypeLiteralNode(tArg) &&
+                tArg.members[0] &&
+                ts.isPropertySignature(tArg.members[0]) &&
+                tArg.members[0].type
+              ) {
+                valueTypeText = tArg.members[0].type.getText(sf);
+              } else if (ts.isKeywordTypeNode(tArg)) {
+                valueTypeText = tArg.getText(sf);
+              }
+            }
+            found = { exportName: d.name.text, keyLit: arg.getText(sf), valueTypeText };
           }
         }
       }
@@ -1966,39 +2640,64 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
       const next = [
         "import { createContextKey } from '@proto.ui/core/authoring';",
         '',
-        `export const ${found.exportName} = createContextKey<string>(${JSON.stringify(found.keyName)});`,
+        `export const ${found.exportName} = createContextKey<${found.valueTypeText}>(${found.keyLit});`,
         '',
       ].join('\n');
       writeFileSync(filePath, next, 'utf8');
       filesMigrated.push(fileName);
       continue;
     }
-    const metas = c59ExtInspectPrototypeModule(before, fileName);
-    assert.equal(metas.length, 1, `${fileName} declares exactly one prototype export`);
-    const meta = metas[0];
-    const rule = c59ExtMigrationRules[meta.exportName];
-    assert.ok(rule, `bounded migration rule exists for ${meta.exportName}`);
-    const next = [
-      ...rule.imports,
-      '',
-      `export const ${meta.exportName} = definePrototype({`,
-      `  name: ${JSON.stringify(meta.protoName)},`,
-      '  setup(def) {',
-      `    ${rule.body}`,
-      '  },',
-      '});',
-      '',
-    ].join('\n');
+
+    const model = parsedModules.get(fileName).model;
+    const extraImports = model.provide
+      ? ["import { definePrototype } from '@proto.ui/core/authoring';"]
+      : ["import { definePrototype, tw } from '@proto.ui/core/authoring';"];
+    let childIdent = null;
+    if (model.subscribe && model.subscribe.importSpec) {
+      extraImports.push(
+        `import { ${model.subscribe.keyLocalName} } from ${JSON.stringify(model.subscribe.importSpec)};`
+      );
+    }
+    if (model.provide && model.provide.importSpec) {
+      extraImports.push(
+        `import { ${model.provide.keyText} } from ${JSON.stringify(model.provide.importSpec)};`
+      );
+    }
+    if (model.provide) {
+      let siblingMatch;
+      for (const [sibFile, sibEntry] of parsedModules.entries()) {
+        if (sibFile === fileName) continue;
+        if (
+          sibEntry.model.subscribe &&
+          sibEntry.model.subscribe.keyLocalName === model.provide.keyText
+        ) {
+          siblingMatch = { fileName: sibFile, exportName: sibEntry.model.exportName };
+          break;
+        }
+      }
+      assert.ok(siblingMatch, 'context provider finds context consumer sibling module on disk');
+      extraImports.push(
+        `import { ${siblingMatch.exportName} } from ${JSON.stringify('./' + siblingMatch.fileName)};`
+      );
+      childIdent = siblingMatch.exportName;
+    }
+
+    const next = c59ExtBuildMigratedComponentText(model, extraImports, childIdent);
     writeFileSync(filePath, next, 'utf8');
 
     const readBack = readFileSync(filePath, 'utf8');
     const afterMetas = c59ExtInspectPrototypeModule(readBack, fileName);
     assert.equal(afterMetas.length, 1);
-    assert.equal(afterMetas[0].exportName, meta.exportName);
-    assert.equal(afterMetas[0].protoName, meta.protoName);
-    assert.deepEqual(afterMetas[0].propNames, meta.propNames);
+    assert.equal(afterMetas[0].exportName, model.exportName);
+    assert.equal(afterMetas[0].protoName, model.protoName);
+    assert.deepEqual(afterMetas[0].propNames, model.propNames);
     filesMigrated.push(fileName);
-    components.push({ fileName, ...meta });
+    components.push({
+      fileName,
+      exportName: model.exportName,
+      protoName: model.protoName,
+      propNames: model.propNames,
+    });
   }
 
   for (const spec of c59ExtComponentSpecs) {
@@ -3664,4 +4363,139 @@ test('C59 external invalid disk modules report located diagnostics on real exter
       .slice(hookDiag.location.column - 1, hookDiag.location.column - 1 + hookDiag.location.length)
       .includes('onMounted')
   );
+});
+test('C59 external migration derives defaults, tokens and thresholds from on-disk legacy source rather than fixed templates', async (t) => {
+  const dir = c59ExtCopyFixture(t);
+  const lock = JSON.parse(readFileSync(c59ExtAbiLockPath, 'utf8'));
+
+  const replaceOnce = (text, needle, replacement) => {
+    assert.ok(text.includes(needle), `legacy source contains ${needle}`);
+    return text.replace(needle, replacement);
+  };
+
+  // Perturb original 0.3 input files on disk BEFORE migration runs.
+  const counterPath = path.join(dir, 'src/counter.proto.ts');
+  let counterLegacy = readFileSync(counterPath, 'utf8');
+  counterLegacy = replaceOnce(
+    counterLegacy,
+    'def.props.setDefaults({ step: 1, disabled: false });',
+    'def.props.setDefaults({ step: 3, disabled: false });'
+  );
+  counterLegacy = replaceOnce(
+    counterLegacy,
+    'when: (w) => w.state(count).gte(1),',
+    'when: (w) => w.state(count).gte(5),'
+  );
+  counterLegacy = replaceOnce(counterLegacy, "tw('text-primary')", "tw('text-emerald-600')");
+  writeFileSync(counterPath, counterLegacy, 'utf8');
+
+  const togglePath = path.join(dir, 'src/toggle.proto.ts');
+  const toggleLegacy = replaceOnce(
+    readFileSync(togglePath, 'utf8'),
+    'def.props.setDefaults({ defaultActive: false, disabled: false });',
+    'def.props.setDefaults({ defaultActive: true, disabled: false });'
+  );
+  writeFileSync(togglePath, toggleLegacy, 'utf8');
+
+  c59ExtMigrateProjectOnDisk(dir);
+
+  // 1. Written migrated source text carries perturbed values and drops template values.
+  const migratedPropDefaultText = (fileText, propName) => {
+    const sf = ts.createSourceFile(
+      'migrated.proto.ts',
+      fileText,
+      ts.ScriptTarget.ES2022,
+      true,
+      ts.ScriptKind.TS
+    );
+    let found;
+    c59ExtWalkNodes(sf, (n) => {
+      if (found || !ts.isPropertyAssignment(n)) return;
+      if (c59ExtPropKeyText(n.name, sf) !== propName) return;
+      if (ts.isObjectLiteralExpression(n.initializer)) {
+        const d = c59ExtFindObjectPropNode(n.initializer, 'default');
+        if (d) found = d.initializer.getText(sf);
+      }
+    });
+    return found;
+  };
+
+  const counterMigratedText = readFileSync(counterPath, 'utf8');
+  assert.ok(
+    counterMigratedText.includes('text-emerald-600'),
+    'new style token present in migrated text'
+  );
+  assert.ok(!counterMigratedText.includes('text-primary'), 'template text-primary token absent');
+  assert.match(counterMigratedText, /read\.get\(count\)\s*>=\s*5/, 'perturbed threshold 5 present');
+  assert.ok(
+    !/read\.get\(count\)\s*>=\s*1\b/.test(counterMigratedText),
+    'template threshold >= 1 absent'
+  );
+  assert.equal(migratedPropDefaultText(counterMigratedText, 'step'), '3');
+  assert.ok(!/step:\s*\{\s*type:\s*'number',\s*default:\s*1\b/.test(counterMigratedText));
+
+  const toggleMigratedText = readFileSync(togglePath, 'utf8');
+  assert.equal(migratedPropDefaultText(toggleMigratedText, 'defaultActive'), 'true');
+
+  // 2. All perturbed migrated components compile from disk cleanly.
+  const irs = {};
+  for (const spec of c59ExtComponentSpecs) {
+    irs[spec.exportName] = c59ExtCompileFromDisk(dir, spec).ir;
+  }
+
+  // 3. IR ABI defaults and content digests differ from original lock.
+  const computed = c59ExtComputeAbiAndDigests(dir);
+  assert.notEqual(computed.digests.ir, lock.digests.ir);
+  assert.notEqual(computed.digests.overall, lock.digests.overall);
+  const mismatches = c59ExtLockMismatches(computed, lock);
+  assert.ok(mismatches.includes('digests.ir') && mismatches.includes('digests.overall'));
+  const counterIrStep = computed.abi.ir.components.ExternalCounter.props.find(
+    (p) => p.name === 'step'
+  );
+  assert.equal(counterIrStep.default, 3);
+  assert.equal(counterIrStep.hasDefault, true);
+  const toggleIrDefaultActive = computed.abi.ir.components.ExternalToggle.props.find(
+    (p) => p.name === 'defaultActive'
+  );
+  assert.equal(toggleIrDefaultActive.default, true);
+
+  // 4. Behavior on compiled React output confirms step=3, threshold=5, new token, and defaultActive=true.
+  const counterCode = emitReact(irs.ExternalCounter);
+  typecheckNativeModule([counterCode], 'react');
+  const counterMounted = await mountCompiled('react', counterCode, 'ExternalCounter', {});
+  try {
+    const tokensNow = () => classTokens(counterMounted.rootEl());
+    assert.equal(counterMounted.handle().count, 0);
+    assert.equal(tokensNow().has('text-emerald-600'), false);
+    await counterMounted.run(() => dispatchPressCommit(counterMounted.rootEl()));
+    assert.equal(counterMounted.handle().count, 3, 'first press adds perturbed default step 3');
+    assert.equal(
+      tokensNow().has('text-emerald-600'),
+      false,
+      'count 3 below threshold 5 keeps token off'
+    );
+    await counterMounted.run(() => dispatchPressCommit(counterMounted.rootEl()));
+    assert.equal(counterMounted.handle().count, 6, 'second press reaches 6');
+    assert.equal(
+      tokensNow().has('text-emerald-600'),
+      true,
+      'count 6 meets threshold 5 so new token turns on'
+    );
+    assert.equal(tokensNow().has('text-primary'), false, 'old token never emitted');
+  } finally {
+    await counterMounted.dispose();
+  }
+
+  const toggleCode = emitReact(irs.ExternalToggle);
+  typecheckNativeModule([toggleCode], 'react');
+  const toggleMounted = await mountCompiled('react', toggleCode, 'ExternalToggle', {});
+  try {
+    assert.equal(
+      toggleMounted.handle().active,
+      true,
+      'omitted defaultActive uses perturbed default true'
+    );
+  } finally {
+    await toggleMounted.dispose();
+  }
 });
