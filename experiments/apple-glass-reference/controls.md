@@ -128,7 +128,7 @@ Both movements are springs, written as in SwiftUI:
 | Movement | Response | Damping ratio | Wide button |
 | -------- | -------- | ------------- | ----------- |
 | Press    | 0.26 s   | 0.62          | 0.30, 0.64  |
-| Release  | 0.40 s   | 0.36          | 0.36, 0.60  |
+| Release  | 0.42 s   | 0.36          | 0.38, 0.60  |
 
 A press goes 1.2 to 2 pt too far. After a release the button is 4 to 5 pt narrower than at rest for a moment, 0.26 to 0.28 s after the finger has left. The wide button only goes 1.5 pt below.
 
@@ -231,10 +231,19 @@ Both ends move: with a pull to the right the near edge goes 2.9 pt and the far e
 The pull fits this rule, per axis. `d` is the way of the finger since the press, `side` the side at rest, `edge` the way from the pressed point to the edge of the held shape:
 
 ```
-pull = side * min(1, 80 / longest side) * (0.000094 * min(d, edge) + 0.00041 * max(d - edge, 0))
+pull = side * give * (0.000094 * min(d, edge) + 0.00041 * max(d - edge, 0))
 ```
 
-Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That the slope changes at the edge, and not after half the side, was seen on a menu pressed 20 pt from its right edge and pulled by 80: 2.66 pt measured, 2.12 with the edge, 0.60 with half the side. The factor for longer sides is weak: it rests on one button of 240 pt. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. After the release it is the spring of the size.
+Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That the slope changes at the edge, and not after half the side, was seen on a menu pressed 20 pt from its right edge and pulled by 80: 2.66 pt measured, 2.12 with the edge, 0.60 with half the side.
+
+| Shape at rest    | `give`, x / y | Way back, response / damping |
+| ---------------- | ------------- | ---------------------------- |
+| 74 x 50, 82 x 50 | 0.98 to 1.06  | 0.42 s / 0.36                |
+| Circle of 56     | 0.92 / 0.94   | 0.42 s / 0.36                |
+| 240 x 50         | 0.34 / 0.33   | 0.38 s / 0.60                |
+| 44 x 160         | 0.36 / 0.38   | 0.38 s / 0.60                |
+
+66 of the 133 drags were kept out of the fit and agree with it. Between 82 and 160 pt nothing is settled. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. The body keeps its speed when the finger lets go, so after a flick the pull still grows for a moment. Size and place come back together. Our Button does not know its width, so on a wide Button only the pull uses the calmer spring, not the size.
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 

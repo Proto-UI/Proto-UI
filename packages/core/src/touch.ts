@@ -19,13 +19,24 @@ export type TouchLook = Readonly<{
  * G: a guess that a later recording can change.
  */
 export const TOUCH = Object.freeze({
-  /** F. Leads the body to the finger. Letting go uses the spring of the size. */
+  /** F. Leads the body to the finger. */
   pullSpring: { response: 0.42, damping: 0.7 } as Spring,
+  /** F. Leads it back from its last speed. Measured up to 82 px and from 160 px: G between. */
+  pullBack: {
+    short: { response: 0.42, damping: 0.36 } as Spring,
+    long: { response: 0.38, damping: 0.6 } as Spring,
+    from: 120,
+  },
   /** F. Share of the side per px of the way, up to the edge of the held shape and beyond it. */
   pullInside: 0.000094,
   pullOutside: 0.00041,
-  /** F to 240 px, G between. Longer shapes give way less. */
-  pullSide: 80,
+  /**
+   * How much a shape gives way. F: 1 up to 82 px, 0.34 for 240 x 50, 0.94 for a circle, 0.37 for
+   * 44 x 160. G between: a tall shape loses more with its length than a wide one.
+   */
+  pullSide: 82,
+  pullTall: 1.49,
+  pullRound: 0.94,
   /** M. Diameter of the spot, in shorter sides of the shape at rest, and its limit in px. */
   spot: 1.5,
   spotLimit: 160,
@@ -57,20 +68,32 @@ export const TOUCH = Object.freeze({
   evenGo: 0.07,
 });
 
+/** Share of the full way that a shape of this size at rest gives. */
+export function touchGive(width: number, height: number): number {
+  const share = Math.min(1, TOUCH.pullSide / Math.max(width, height, 1));
+  if (Math.abs(width - height) < 1) return TOUCH.pullRound * share;
+  return height > width ? share ** TOUCH.pullTall : share;
+}
+
+/** The spring of the way back. */
+export function touchBack(longest: number): Spring {
+  const { short, long, from } = TOUCH.pullBack;
+  return longest < from ? short : long;
+}
+
 /**
  * Way of the body on one axis for a way `d` of the finger. `held` is the side while held, `from`
- * the pressed point, counted from the middle.
+ * the pressed point, counted from the middle. `give` comes from the shape.
  */
 export function touchPull(
   d: number,
   side: number,
   held: number,
-  longest: number,
+  give: number,
   from: number
 ): number {
   const way = Math.abs(d);
   const inside = Math.min(way, Math.max(0, held / 2 - Math.sign(d) * from));
-  const give = longest > 0 ? Math.min(1, TOUCH.pullSide / longest) : 0;
   return (
     Math.sign(d) * side * give * (TOUCH.pullInside * inside + TOUCH.pullOutside * (way - inside))
   );

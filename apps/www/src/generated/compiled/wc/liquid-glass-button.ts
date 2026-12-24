@@ -325,7 +325,7 @@ class LiquidGlassButton extends HTMLElement {
         };
         const $motion = new RootMotion();
         function $publishMotion(): void {
-            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
@@ -587,7 +587,7 @@ class LiquidGlassButton extends HTMLElement {
                 return !disabled;
             });
             $motion.attach(_root_2, $signal);
-            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "regular" && $inputs.material === "auto" && disabled, $inputs.preferenceSource, $inputs.materialProvider);
@@ -726,7 +726,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
             $geometry.commitRender($rendered);
-            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
         return this.#view = {
             root: this,
@@ -750,7 +750,7 @@ class LiquidGlassButton extends HTMLElement {
             publishView: () => {
                 if (!this.#root)
                     return;
-                $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+                $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             },
             observe: $observeInputs,
             handle: Object.freeze({

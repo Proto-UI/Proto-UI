@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { TOUCH, touchLook, touchPull, touchSpot, touchStrength, touchWhite } from '../src/touch';
+import {
+  TOUCH,
+  touchBack,
+  touchGive,
+  touchLook,
+  touchPull,
+  touchSpot,
+  touchStrength,
+  touchWhite,
+} from '../src/touch';
 
 // Pulls by 100 px in the recording of Apple's buttons, in pt: way of the finger on one axis, side
 // at rest, longest side, side while held, and how far the middle moved.
@@ -15,14 +24,29 @@ const PULLS = [
 describe('the answer to a finger', () => {
   it('is close to the recorded pulls and none before the finger moves', () => {
     for (const [way, side, longest, held, measured] of PULLS)
-      expect(Math.abs(touchPull(way, side, held, longest, 0) - measured)).toBeLessThan(0.1);
-    expect(touchPull(0, 80, 96, 80, 0)).toBe(0);
+      expect(
+        Math.abs(touchPull(way, side, held, touchGive(longest, 50), 0) - measured)
+      ).toBeLessThan(0.1);
+    expect(touchPull(0, 80, 96, 1, 0)).toBe(0);
     expect(touchPull(20, 0, 0, 0, 0)).toBe(0);
+  });
+
+  it('gives way by its shape', () => {
+    // Shape at rest and the measured share.
+    for (const [width, height, share] of [
+      [74, 50, 0.99],
+      [82, 50, 1.04],
+      [56, 56, 0.93],
+      [240, 50, 0.335],
+      [44, 160, 0.37],
+    ] as const)
+      expect(Math.abs(touchGive(width, height) - share)).toBeLessThan(0.05);
+    expect([touchBack(82).damping, touchBack(160).damping]).toEqual([0.36, 0.6]);
   });
 
   it('pulls harder from where the finger crosses the edge of the held shape', () => {
     const slope = (way: number, from: number) =>
-      touchPull(way + 1, 80, 96, 80, from) - touchPull(way, 80, 96, 80, from);
+      touchPull(way + 1, 80, 96, 1, from) - touchPull(way, 80, 96, 1, from);
     const [weak, strong] = [80 * TOUCH.pullInside, 80 * TOUCH.pullOutside];
     // Pressed 30 to the right of the middle, 18 before the edge.
     expect(slope(16, 30)).toBeCloseTo(weak, 6);

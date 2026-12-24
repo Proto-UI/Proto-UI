@@ -1,4 +1,4 @@
-import { TOUCH, advanceSpring, isAtRest, touchPull } from '@proto.ui/core';
+import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { TouchLight, readTouchLook, showTouchLight } from './touch-light';
 
@@ -53,6 +53,8 @@ export class RootMotion {
   #later: (() => void) | null = null;
   #pullX = STILL;
   #pullY = STILL;
+  /** Leads the pull back. */
+  #back: Spring = TOUCH.pullBack.short;
   readonly #glow = new TouchLight();
   /** Place of the spot in layout px, kept while the light fades. */
   #spot: Point = { x: 0, y: 0 };
@@ -234,11 +236,12 @@ export class RootMotion {
   #lead(): Point {
     if (!this.#contact || this.#pull <= 0) return { x: 0, y: 0 };
     const { width, height } = this.#side();
-    const longest = Math.max(width, height);
+    const give = touchGive(width, height);
+    this.#back = touchBack(Math.max(width, height));
     const way = this.#way();
     const { from, middle, zoom } = this.#contact;
     const lead = (d: number, side: number, start: number) =>
-      this.#pull * touchPull(d, side, side * this.#target, longest, start / zoom);
+      this.#pull * touchPull(d, side, side * this.#target, give, start / zoom);
     return {
       x: lead(way.x, width, from.x - middle.x),
       y: lead(way.y, height, from.y - middle.y),
@@ -289,7 +292,8 @@ export class RootMotion {
     const lead = this.#moves() ? this.#lead() : null;
     if (lead) {
       this.#state = advanceSpring(this.#state, this.#target, this.#spring, seconds);
-      const spring = this.#contact && this.#pull > 0 ? TOUCH.pullSpring : this.#spring;
+      // Speed stays when the spring changes, so a flick carries on for a moment.
+      const spring = this.#contact && this.#pull > 0 ? TOUCH.pullSpring : this.#back;
       this.#pullX = advanceSpring(this.#pullX, lead.x, spring, seconds);
       this.#pullY = advanceSpring(this.#pullY, lead.y, spring, seconds);
     }
