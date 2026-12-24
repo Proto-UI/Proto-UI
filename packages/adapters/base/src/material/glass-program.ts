@@ -128,9 +128,13 @@ void main() {
             vec4(GLASS_LARGE_LIFT_DARK_B, GLASS_LARGE_LUMA_DARK_B, GLASS_LARGE_BEND_DARK_B, GLASS_LARGE_WIDE_LUMA_DARK_B), share)
       : mix(vec4(GLASS_LARGE_LIFT_LIGHT_A, GLASS_LARGE_LUMA_LIGHT_A, GLASS_LARGE_BEND_LIGHT_A, GLASS_LARGE_WIDE_LUMA_LIGHT_A),
             vec4(GLASS_LARGE_LIFT_LIGHT_B, GLASS_LARGE_LUMA_LIGHT_B, GLASS_LARGE_BEND_LIGHT_B, GLASS_LARGE_WIDE_LUMA_LIGHT_B), share);
+    vec2 chroma = dark
+      ? mix(vec2(GLASS_LARGE_CHROMA_DARK_A, GLASS_LARGE_WIDE_CHROMA_DARK_A),
+            vec2(GLASS_LARGE_CHROMA_DARK_B, GLASS_LARGE_WIDE_CHROMA_DARK_B), share)
+      : mix(vec2(GLASS_LARGE_CHROMA_LIGHT_A, GLASS_LARGE_WIDE_CHROMA_LIGHT_A),
+            vec2(GLASS_LARGE_CHROMA_LIGHT_B, GLASS_LARGE_WIDE_CHROMA_LIGHT_B), share);
     glass = dot(gains, vec4(1.0, luma, luma * luma, far))
-      + (dark ? GLASS_LARGE_CHROMA_DARK : GLASS_LARGE_CHROMA_LIGHT) * (local - luma)
-      + (dark ? GLASS_LARGE_WIDE_CHROMA_DARK : GLASS_LARGE_WIDE_CHROMA_LIGHT) * (wide - far);
+      + chroma.x * (local - luma) + chroma.y * (wide - far);
   }
   glass = clamp(glass, 0.0, 1.0);
 

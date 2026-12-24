@@ -28,7 +28,7 @@ export const LIQUID_GLASS_OPTICS = {
   /** pt, shorter side */
   blurSideLarge: 150,
   /** sigma of the wide average, of the shorter side */
-  wideBlur: 0.5,
+  wideBlur: 0.7,
   /** level */
   clearLift: 0.0741,
   /** per channel */
@@ -54,49 +54,57 @@ export const LIQUID_GLASS_OPTICS = {
   /** chroma gain per average luma */
   smallChromaSlopeDark: -0.306,
   /** pt, shorter side of the values that end in -a */
-  largeSideA: 120,
+  largeSideA: 66,
   /** pt, shorter side of the values that end in -b */
   largeSideB: 180,
   /** level */
-  largeLiftLightA: 0.6914,
+  largeLiftLightA: 0.6851,
   /** level */
-  largeLiftLightB: 0.6835,
+  largeLiftLightB: 0.7,
   /** gain of the local luma */
-  largeLumaLightA: 0.3122,
+  largeLumaLightA: 0.3131,
   /** gain of the local luma */
-  largeLumaLightB: 0.3525,
+  largeLumaLightB: 0.3028,
   /** gain of the squared local luma */
-  largeBendLightA: -0.049,
+  largeBendLightA: -0.023,
   /** gain of the squared local luma */
-  largeBendLightB: -0.1082,
+  largeBendLightB: -0.0714,
+  /** gain of the wide luma */
+  largeWideLumaLightA: 0.0071,
+  /** gain of the wide luma */
+  largeWideLumaLightB: 0.0469,
   /** gain of the local chroma */
-  largeChromaLight: 0.45,
-  /** gain of the wide luma */
-  largeWideLumaLightA: 0.0267,
-  /** gain of the wide luma */
-  largeWideLumaLightB: 0.0502,
-  /** gain of the wide chroma */
-  largeWideChromaLight: 0.23,
-  /** level */
-  largeLiftDarkA: 0.0882,
-  /** level */
-  largeLiftDarkB: 0.0882,
-  /** gain of the local luma */
-  largeLumaDarkA: 0.2208,
-  /** gain of the local luma */
-  largeLumaDarkB: 0.2208,
-  /** gain of the squared local luma */
-  largeBendDarkA: -0.0427,
-  /** gain of the squared local luma */
-  largeBendDarkB: -0.0427,
+  largeChromaLightA: 0.558,
   /** gain of the local chroma */
-  largeChromaDark: 0.46,
-  /** gain of the wide luma */
-  largeWideLumaDarkA: 0.0922,
-  /** gain of the wide luma */
-  largeWideLumaDarkB: 0.1039,
+  largeChromaLightB: 0.414,
   /** gain of the wide chroma */
-  largeWideChromaDark: 0.17,
+  largeWideChromaLightA: 0.095,
+  /** gain of the wide chroma */
+  largeWideChromaLightB: 0.312,
+  /** level */
+  largeLiftDarkA: 0.1148,
+  /** level */
+  largeLiftDarkB: 0.0668,
+  /** gain of the local luma */
+  largeLumaDarkA: 0.2385,
+  /** gain of the local luma */
+  largeLumaDarkB: 0.1966,
+  /** gain of the squared local luma */
+  largeBendDarkA: -0.01,
+  /** gain of the squared local luma */
+  largeBendDarkB: -0.0437,
+  /** gain of the wide luma */
+  largeWideLumaDarkA: 0.0055,
+  /** gain of the wide luma */
+  largeWideLumaDarkB: 0.1581,
+  /** gain of the local chroma */
+  largeChromaDarkA: 0.572,
+  /** gain of the local chroma */
+  largeChromaDarkB: 0.364,
+  /** gain of the wide chroma */
+  largeWideChromaDarkA: 0.038,
+  /** gain of the wide chroma */
+  largeWideChromaDarkB: 0.36,
   /** pt */
   rimWidth: 1,
   /** degrees of the light axis, clockwise from the horizontal: top left and bottom right */
@@ -178,10 +186,10 @@ export const LIQUID_GLASS_OPTICS = {
 /** Lowest and highest value that the colour, without the rim, can take over any backdrop. */
 export const LIQUID_GLASS_RANGES = {
   clear: { channel: [0.074, 1], luma: [0.074, 1] },
-  regularLargeLight: { channel: [0.332, 1], luma: [0.683, 0.982] },
+  regularLargeLight: { channel: [0.289, 1], luma: [0.685, 0.983] },
   regularSmallLight: { channel: [0.308, 1], luma: [0.608, 1] },
   regularSmallLightTurned: { channel: [0, 0.777], luma: [0.041, 0.675] },
-  regularLargeDark: { channel: [0, 0.696], luma: [0.088, 0.371] },
+  regularLargeDark: { channel: [0, 0.764], luma: [0.066, 0.381] },
   regularSmallDark: { channel: [0, 0.785], luma: [0.041, 0.675] },
   regularSmallDarkTurned: { channel: [0.308, 1], luma: [0.698, 0.999] },
 } as const;
@@ -198,51 +206,51 @@ export const LIQUID_GLASS_FILTER = {
     ],
   },
   lightLargeA: {
-    side: 120,
+    side: 66,
     local: [
-      0.4207, -0.09855, -0.00995, 0, 0.6914, -0.0293, 0.35145, -0.00995, 0, 0.6914, -0.0293,
-      -0.09855, 0.44005, 0, 0.6914, 0, 0, 0, 1, 0,
+      0.50593, -0.17515, -0.01768, 0, 0.6851, -0.05207, 0.38285, -0.01768, 0, 0.6851, -0.05207,
+      -0.17515, 0.54032, 0, 0.6851, 0, 0, 0, 1, 0,
     ],
     wide: [
-      0.18678, -0.1454, -0.01468, 0, 0, -0.04322, 0.0846, -0.01468, 0, 0, -0.04322, -0.1454,
-      0.21532, 0, 0, 0, 0, 0, 1, 0,
+      0.07631, -0.06287, -0.00635, 0, 0, -0.01869, 0.03213, -0.00635, 0, 0, -0.01869, -0.06287,
+      0.08865, 0, 0, 0, 0, 0, 1, 0,
     ],
-    bend: -0.049,
+    bend: -0.023,
   },
   lightLargeB: {
     side: 180,
     local: [
-      0.42927, -0.06973, -0.00704, 0, 0.6835, -0.02073, 0.38027, -0.00704, 0, 0.6835, -0.02073,
-      -0.06973, 0.44296, 0, 0.6835, 0, 0, 0, 1, 0,
+      0.39036, -0.07953, -0.00803, 0, 0.7, -0.02364, 0.33447, -0.00803, 0, 0.7, -0.02364, -0.07953,
+      0.40597, 0, 0.7, 0, 0, 0, 1, 0,
     ],
     wide: [
-      0.19177, -0.12859, -0.01298, 0, 0, -0.03823, 0.10141, -0.01298, 0, 0, -0.03823, -0.12859,
-      0.21702, 0, 0, 0, 0, 0, 1, 0,
+      0.25564, -0.1896, -0.01914, 0, 0, -0.05636, 0.1224, -0.01914, 0, 0, -0.05636, -0.1896,
+      0.29286, 0, 0, 0, 0, 0, 1, 0,
     ],
-    bend: -0.1082,
+    bend: -0.0714,
   },
   darkLargeA: {
-    side: 120,
+    side: 66,
     local: [
-      0.40915, -0.17108, -0.01727, 0, 0.0882, -0.05085, 0.28892, -0.01727, 0, 0.0882, -0.05085,
-      -0.17108, 0.44273, 0, 0.0882, 0, 0, 0, 1, 0,
+      0.5011, -0.23852, -0.02408, 0, 0.1148, -0.0709, 0.33348, -0.02408, 0, 0.1148, -0.0709,
+      -0.23852, 0.54792, 0, 0.1148, 0, 0, 0, 1, 0,
     ],
     wide: [
-      0.15346, -0.05564, -0.00562, 0, 0, -0.01654, 0.11436, -0.00562, 0, 0, -0.01654, -0.05564,
-      0.16438, 0, 0, 0, 0, 0, 1, 0,
+      0.03109, -0.02324, -0.00235, 0, 0, -0.00691, 0.01476, -0.00235, 0, 0, -0.00691, -0.02324,
+      0.03565, 0, 0, 0, 0, 0, 1, 0,
     ],
-    bend: -0.0427,
+    bend: -0.01,
   },
   darkLargeB: {
     side: 180,
     local: [
-      0.40915, -0.17108, -0.01727, 0, 0.0882, -0.05085, 0.28892, -0.01727, 0, 0.0882, -0.05085,
-      -0.17108, 0.44273, 0, 0.0882, 0, 0, 0, 1, 0,
+      0.32841, -0.11972, -0.01209, 0, 0.0668, -0.03559, 0.24428, -0.01209, 0, 0.0668, -0.03559,
+      -0.11972, 0.35191, 0, 0.0668, 0, 0, 0, 1, 0,
     ],
     wide: [
-      0.15595, -0.04727, -0.00477, 0, 0, -0.01405, 0.12273, -0.00477, 0, 0, -0.01405, -0.04727,
-      0.16523, 0, 0, 0, 0, 0, 1, 0,
+      0.31708, -0.1444, -0.01458, 0, 0, -0.04292, 0.2156, -0.01458, 0, 0, -0.04292, -0.1444,
+      0.34542, 0, 0, 0, 0, 0, 1, 0,
     ],
-    bend: -0.0427,
+    bend: -0.0437,
   },
 } as const;

@@ -55,8 +55,8 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 | Glass               | Channel   | Luma         |
 | ------------------- | --------- | ------------ |
 | Clear, both schemes | 0.07 to 1 | 0.07 to 1    |
-| Regular light       | 0.31 to 1 | 0.61 to 1    |
-| Regular dark        | 0 to 0.79 | 0.07 to 0.45 |
+| Regular light       | 0.29 to 1 | 0.61 to 1    |
+| Regular dark        | 0 to 0.79 | 0.04 to 0.68 |
 
 Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: in the iOS 26.2 simulator, shapes of 64 (240 × 64) and 65 (86 × 65) turn, shapes of 67 (67 × 102) and 68 (240 × 68) do not. `turn-side` is 66, the middle.
 
@@ -70,17 +70,17 @@ Root mean square difference to the simulator in levels of 255:
 | ------------------------------- | ------ | ----------------------- | ------------ |
 | Clear 240 × 120, checks         | 3.5    | 7.6                     | 7.4          |
 | Clear 56 × 56, waves            | 0.9    | 0.9                     | 5.5          |
-| Regular light 240 × 120, checks | 3.0    | 2.2                     | 6.9          |
+| Regular light 240 × 120, checks | 4.0    | 2.4                     | 7.6          |
 | Regular light 56 × 56, checks   | 3.0    | 2.2                     | 8.1          |
-| Regular light 240 × 260, waves  | 4.1    | 3.9                     | 10.1         |
-| Regular dark 240 × 120, checks  | 2.5    | 2.6                     | 12.5         |
+| Regular light 240 × 260, waves  | 2.9    | 3.4                     | 9.3          |
+| Regular dark 240 × 120, checks  | 2.6    | 2.1                     | 12.8         |
 | Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 11.1         |
 
-These shapes were not used to fit a number; only `lens-pull` was also tried on 240 × 260 before it was chosen. The fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame.
+These shapes were not used to fit a number, except 240 × 260: `lens-pull` was tried on it, and the colour of large glass was fitted to it. The fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame.
 
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The dark numbers of the fit without green gave 2.9 on green, at most 5.0; the light rule was not fitted to any fill.
 - **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
-- **Shorter side 66 to 80:** the colour of large glass is 5 to 8 levels off over waves and 1 to 3 over black and white. The large values were fitted at 120 and 180 only.
+- **Colour of large glass:** fitted to 267 shapes with a shorter side of 67 to 300 pt, over 16 groups of backdrops, on the inside of the shape. The two looks were fitted apart and came out almost the same: from 66 to 180 pt the weight of the wide chroma grows from about 0.1 to 0.3 and that of the local chroma falls from about 0.55 to 0.4. It is 4 to 6 levels off over a dark page with fine text.
 - **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Around small light glass it drops at once where the backdrop gets brighter than a mean luma of about 0.951. Not measured: whether that change is animated or held back over a moving backdrop.
 - **Not measured:** press, motion, pressed tint, merging shapes, label colour, and the contrast of small dark glass over averages below 0.42 or above 0.85.
