@@ -61,6 +61,7 @@ import {
   gpuiClosure as closure,
   gpuiDisabledFn,
   gpuiElementRole,
+  gpuiHasTransition,
   captureFields,
   captureInits,
   gpuiCaptures,
@@ -3453,7 +3454,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         );
       return inputs;
     };
-    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped));
+    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped, `${id}/style`));
     if (!scoped) {
       lines.push(
         ...bindGpuiElementEvents(
@@ -3906,7 +3907,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
         [
           selfRef(true),
           param(
-            hasSlot(body.view) || hostStmts.length || anatomy.drawn.length ? 'window' : '_window',
+            hasSlot(body.view) ||
+              hostStmts.length ||
+              anatomy.drawn.length ||
+              gpuiHasTransition(body, caps)
+              ? 'window'
+              : '_window',
             {
               kind: 'ref',
               mut: true,
