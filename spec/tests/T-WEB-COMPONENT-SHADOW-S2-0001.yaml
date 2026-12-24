@@ -41,7 +41,7 @@ implementations:
   - id: website-s2-settings-browser
     kind: runtime-test
     status: passing
-    path: apps/www/test/docs/demo-shadow-split-s2.browser.test.ts
+    path: apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts
     required: true
     consumesCases:
       - T-WEB-COMPONENT-SHADOW-S2-0001-CASE-VISUAL
@@ -49,11 +49,11 @@ implementations:
       - T-WEB-COMPONENT-SHADOW-S2-0001-CASE-COMPOSITION
     notes:
       - Both locales, 48 variant/size/theme combinations per locale across three profiles; endpoints, recipe paint, native Button hold/Tab/Space/Enter, Switch hold/Space, Checkbox pointer/Space, disabled gating, rapid changes, slots, move/reconnect and 320px section overflow. Not a screen-reader or all-browser test.
-      - Intermediate geometry and reversal frames are separately mapped by T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 to scripts/analysis/shadow-s2-motion-browser.mjs. Animated border-width is excluded and rejected; these prototypes retain fixed borders.
+      - Intermediate geometry and reversal frames are separately mapped by T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 to scripts/analysis/shadow-motion-browser.mjs. Animated border-width is excluded and rejected; these prototypes retain fixed borders.
   - id: public-dist-s2-consumer
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s2-public-consumer.mjs
+    path: scripts/analysis/shadow-motion-public-consumer.mjs
     required: true
     consumesCases: [T-WEB-COMPONENT-SHADOW-S2-0001-CASE-CONSUMER]
     notes:

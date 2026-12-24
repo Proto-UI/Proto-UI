@@ -13,7 +13,7 @@ import {
 import { BRUTALIST_THEME_CSS } from '../../../cli/src/legacy/type';
 
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-brutalist-switch-motion');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-brutalist-switch-motion');
 let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string, tokens: string[];
 beforeAll(async () => {
   await mkdir(output, { recursive: true });

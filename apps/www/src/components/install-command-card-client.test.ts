@@ -57,6 +57,27 @@ describe('InstallCommandCard navigation lifetime', () => {
     }
   );
 
+  it('upgrades wc-site buttons and switches variants via setProps on outward activation', async () => {
+    const { registerSiteControls } = await import('./site-shadcn-controls');
+    registerSiteControls();
+    const card = fixture('compiled', 'wc-site-shadcn-button');
+    initInstallCommandCards(card);
+    const npmTab = card.querySelector<HTMLElement>('[data-manager-tab="npm"]')! as HTMLElement & {
+      variant?: string;
+    };
+    const pnpmTab = card.querySelector<HTMLElement>('[data-manager-tab="pnpm"]')! as HTMLElement & {
+      variant?: string;
+    };
+
+    // Outward CustomEvent path updates selection and Button props once.
+    pnpmTab.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+    expect(card.dataset.activeManager).toBe('pnpm');
+    expect(pnpmTab.getAttribute('aria-pressed')).toBe('true');
+    expect(npmTab.getAttribute('aria-pressed')).toBe('false');
+    expect(pnpmTab.variant).toBe('secondary');
+    expect(npmTab.variant).toBe('ghost');
+  });
+
   it('keeps repeated page initialization idempotent and supports native controls', () => {
     const card = fixture('native', 'button');
     const tab = card.querySelector<HTMLElement>('[data-manager-tab="pnpm"]')!;

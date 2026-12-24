@@ -266,7 +266,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('shadcn control documentation browser regressions', () => {
+describe.sequential('shadcn control documentation browser behavior', () => {
   it('paints empty ghost Select text with the interaction foreground', async () => {
     // T-SHADCN-SELECT-TRIGGER-0001-CASE-GHOST
     // Bounded WC public-props coverage; the Header suite covers selected controls

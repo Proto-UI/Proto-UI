@@ -190,7 +190,7 @@ function mockedCase(
       RUNTIME_LABELS: { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' },
       routeFor: manifest.routeFor,
       references: () => ({ comparison: 'pending' }),
-      process: { env: { PUI_FINF_PRESET_CHECK: 'failure' } },
+      process: { env: { PUI_PRESET_CHECK: 'failure' } },
       writeJson: async (file: string, value: unknown) => {
         receipts.set(file, value);
       },

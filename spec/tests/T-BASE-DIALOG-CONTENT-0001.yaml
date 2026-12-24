@@ -118,7 +118,7 @@ implementations:
   - id: s4-closed-paint-browser
     kind: runtime-test
     status: passing
-    path: apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts
+    path: apps/www/test/docs/shadow-paint-cleanup.browser.test.ts
     required: true
     consumesCases: [T-BASE-DIALOG-CONTENT-0001-CASE-CLOSED-PAINT]
     notes:
@@ -126,7 +126,7 @@ implementations:
   - id: s4-complete-dialog-public-browser
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s4-public-browser.mjs
+    path: scripts/analysis/shadow-dialog-public-browser.mjs
     required: true
     consumesCases:
       [
@@ -139,7 +139,7 @@ implementations:
   - id: s4-complete-dialog-website-browser
     kind: workspace-check
     status: passing
-    path: apps/www/test/docs/demo-shadow-split-s4.browser.test.ts
+    path: apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts
     required: true
     consumesCases:
       [
@@ -148,7 +148,7 @@ implementations:
         T-BASE-DIALOG-CONTENT-0001-CASE-CONTROLLED-REENTRANCY,
       ]
     notes:
-      - Both locales share scripts/analysis/shadow-s4-journey.mjs with the isolated public consumer and verify the real demo-matrix after all framework previews are ready.
+      - Both locales share scripts/analysis/shadow-dialog-journey.mjs with the isolated public consumer and verify the real demo-matrix after all framework previews are ready.
   - id: controlled-dismissal-reentrancy
     kind: module-test
     status: passing
