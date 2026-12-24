@@ -1331,6 +1331,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'opacity-100',
     'opacity-50',
     'opacity-80',
+    'opacity-[0.14]',
     'outline-none',
     'overflow-auto',
     'overflow-hidden',

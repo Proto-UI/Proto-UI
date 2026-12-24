@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar';
 import { asTabsList, type TabsListProps } from '@proto.ui/prototypes-base/tabs';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 
@@ -10,6 +11,9 @@ export type FamilyTabsListProps = TabsListProps & {
   material?: 'auto' | 'opaque';
   prominence?: 'regular' | 'prominent';
 };
+
+// Apple's tab bar in the iOS 26.2 simulator: 274 px wide, 288 while held.
+const HELD_GROWTH = 14;
 
 const tabsList = definePrototype({
   name: 'liquid-glass-tabs-list',
@@ -129,6 +133,35 @@ const tabsList = definePrototype({
         variant: 'regular',
         tint: 'style-fill',
       },
+    });
+    const { held } = asHeldBar();
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const answers = def.derive(
+      'answers',
+      (read) =>
+        read.get(held) &&
+        read.get(props.appearance) === 'default' &&
+        read.get(props.variant) === 'default'
+    );
+    // Only the bar is a body of glass. A line of tabs has none.
+    def.view.motion({
+      grow: def.derive('grow', (read) =>
+        read.get(answers) && read.get(reducedMotion) === 'no-preference' ? HELD_GROWTH : 0
+      ),
+      response: def.derive('response', (read) =>
+        read.get(answers) ? BAR_PRESS.response : BAR_RELEASE.response
+      ),
+      damping: def.derive('damping', (read) =>
+        read.get(answers) ? BAR_PRESS.damping : BAR_RELEASE.damping
+      ),
+      pull: def.derive('pull', (read) => (read.get(answers) ? 1 : 0)),
+      light: def.derive('light', (read) =>
+        read.get(answers) && read.get(contrast) !== 'more' && read.get(forcedColors) !== 'active'
+          ? 1
+          : 0
+      ),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

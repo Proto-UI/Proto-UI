@@ -25,6 +25,10 @@ criteria:
     text:
       en: 'With appearance=default, accept variant=default|line and propagate the selected list variant through private family context to descendant Triggers. variant=line renders an unframed transparent Liquid Glass line strip and withdraws the segmented-container glass material contribution while retaining Base roving, orientation and naming semantics for dogfood consumers such as RuntimeBox.'
       zh-CN: '在 appearance=default 下支持 variant=default|line，并通过家族内部 context 向后代 Trigger 传递当前 variant。variant=line 呈现无外壳透明的 Liquid Glass 线条标签条并撤回容器级毛玻璃材质声明，在 RuntimeBox 等自举场景中保持 Base 语义不变。'
+  - id: P-LIQUID-GLASS-TABS-LIST-HELD
+    text:
+      en: With appearance=default and variant=default, the List answers a press on an enabled Trigger as one body. It grows by 14 CSS pixels, gives way to a drag and lights up under the pointer. Underline and line lists do not answer. Reduced motion stops growth and pull and keeps the light. More contrast and forced colors stop the light.
+      zh-CN: 在 appearance=default 且 variant=default 下，按住可用的 Trigger 时 List 作为一个整体响应：增大 14 CSS 像素，随拖动让位，并在指针处发亮。underline 与 line 列表不响应。减弱动态效果时不增大也不让位，光仍保留；提高对比度或强制颜色时没有光。
 openQuestions:
   - id: P-LIQUID-GLASS-TABS-LIST-Q-ADMISSION
     question:
@@ -46,6 +50,9 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The bar answers a held tab with growth, pull and light, measured on Apple's tab bar.
   - version: 0.3.0
     change: refined
     summary: Add variant=default|line with private family list-to-trigger context for dogfood RuntimeBox Tabs while keeping appearance=underline compatibility.

@@ -310,16 +310,14 @@ export function prepareVueModule(
 ): VuePreparedModule {
   let body = initialBody;
   const published = state.ownerBinding?.published;
+  let ownerStatement = state.ownerBinding?.statement;
   if (state.ownerBinding && published) {
     const { statement, liveInputs, reader } = state.ownerBinding;
+    const owner = variable(state.owner, f.createNewExpression(liveInputs, undefined, [published]));
     body = body.flatMap((entry) =>
-      entry === statement
-        ? [
-            variable(published, reader),
-            variable(state.owner, f.createNewExpression(liveInputs, undefined, [published])),
-          ]
-        : [entry]
+      entry === statement ? [variable(published, reader), owner] : [entry]
     );
+    ownerStatement = owner;
   }
   body = [
     ...state.renderedRevisions.map(({ name, type }) => variable(name, undefined, type, true)),
@@ -329,7 +327,7 @@ export function prepareVueModule(
     const declarations = state.hoistedRenderVars.map(({ name, init }) =>
       variable(name, init, undefined, true)
     );
-    const at = state.ownerBinding ? body.indexOf(state.ownerBinding.statement) : -1;
+    const at = ownerStatement ? body.indexOf(ownerStatement) : -1;
     body =
       at >= 0
         ? [...body.slice(0, at + 1), ...declarations, ...body.slice(at + 1)]
