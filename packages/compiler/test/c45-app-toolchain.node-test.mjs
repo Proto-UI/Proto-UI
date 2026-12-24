@@ -1556,7 +1556,8 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
       },
     },
     host: {
-      build: 'cargo check --tests',
+      // Not `cargo check`: `run` uses what this builds, and a check would compile GPUI once more.
+      build: 'cargo build --tests',
       run: 'cargo test --test app_rule_trace',
       package: 'cargo build --lib',
     },
