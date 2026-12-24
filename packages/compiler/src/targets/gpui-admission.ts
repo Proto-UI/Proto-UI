@@ -321,11 +321,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
-      if (
-        axis.policies?.activation === 'directional' &&
-        axis.mode !== 'horizontal' &&
-        axis.mode !== 'vertical'
-      )
+      if (axis.policies?.activation === 'directional' && axis.mode === 'both')
         reject(
           'host-lowering',
           axis.source,

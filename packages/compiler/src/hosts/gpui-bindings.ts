@@ -271,6 +271,8 @@ interface GpuiCapabilities {
   readonly axis:
     | {
         readonly mode: 'horizontal' | 'vertical' | 'both';
+        /** The input that names the axis instead of `mode`. */
+        readonly modeInput: string | undefined;
         readonly activation: 'immediate' | 'directional';
         readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
         readonly reverse?: string;
@@ -388,10 +390,8 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     axis:
       axis && axis.callback
         ? {
-            mode:
-              axis.mode === 'horizontal' || axis.mode === 'vertical' || axis.mode === 'both'
-                ? axis.mode
-                : 'both',
+            mode: axis.mode === 'vertical' || axis.mode === 'both' ? axis.mode : 'horizontal',
+            modeInput: capInput(axis, 'mode'),
             activation: axis.policies?.activation === 'directional' ? 'directional' : 'immediate',
             contactBasis:
               axis.policies?.contactBasis === 'cancel-on-extent-change'
@@ -410,14 +410,14 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
 
 export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
   const axis = caps.axis!;
-  const directionRtl = (): Expr => {
-    if (!axis.direction) return rBool(false);
-    const value = b.value(axis.direction, at);
-    const text =
+  const reads = (input: string | undefined, text: string): Expr => {
+    if (!input) return rBool(false);
+    const value = b.value(input, at);
+    const read =
       value.owned || b.types.data(value.t)?.kind === 'text-literal'
         ? rMethod(value.e, 'as_str')
         : value.e;
-    return rBin('==', text, rStr('rtl'));
+    return rBin('==', read, rStr(text));
   };
   return {
     kind: 'struct',
@@ -426,7 +426,11 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       { name: 'reverse', value: axis.reverse ? b.value(axis.reverse, at).e : rBool(false) },
       { name: 'disabled', value: axis.disabled ? b.value(axis.disabled, at).e : rBool(false) },
       { name: 'read_only', value: axis.readOnly ? b.value(axis.readOnly, at).e : rBool(false) },
-      { name: 'direction_rtl', value: directionRtl() },
+      { name: 'direction_rtl', value: reads(axis.direction, 'rtl') },
+      {
+        name: 'vertical',
+        value: axis.modeInput ? rCall('Some', [reads(axis.modeInput, 'vertical')]) : rPath('None'),
+      },
       {
         name: 'epoch',
         value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
