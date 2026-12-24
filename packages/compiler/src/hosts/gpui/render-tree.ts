@@ -1,0 +1,671 @@
+/**
+ * GPUI render tree and `impl g::Render` lowering: SVG geometry builders, recursive view element
+ * construction, pointer/key/boundary listeners, host statements, geometry & epoch wrapping.
+ */
+import {
+  hasSlot,
+  type EventConnection,
+  type GeometryChoice,
+  type HtmlView,
+  type SourceSpan,
+  type SvgView,
+  type ViewNode,
+} from '../../ir.ts';
+import { svgAttributeName } from '../../capabilities.ts';
+import {
+  GPUI_GLOBAL_POINTER_EVENTS,
+  GPUI_POINTER_EVENTS,
+} from '../../targets/gpui-capabilities.ts';
+import {
+  path,
+  type Block,
+  type Expr,
+  type Item,
+  type Stmt,
+  type Type,
+} from '../../emit/rust-ast.ts';
+import {
+  rBorrow,
+  rCall,
+  rDeref,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  rStr,
+  rType,
+} from '../../emit/rust-data.ts';
+import {
+  applyGpuiPostChildCapabilities,
+  applyGpuiPreChildCapabilities,
+  bindGpuiElementEvents,
+  gpuiActivationSurface,
+  gpuiChangingRole,
+  gpuiClicks,
+  gpuiClosure as closure,
+  gpuiDisabledFn,
+  gpuiElementRole,
+  gpuiManagesFocus,
+  gpuiNamedByContent,
+  gpuiNeedsStatefulId,
+  gpuiPortal,
+  gpuiPreferenceStmts,
+  wrapGpuiElement,
+} from '../gpui-bindings.ts';
+import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
+import type { GpuiComponentContext } from './component-context.ts';
+import { dispatchEntry, eventStatements } from './render-events.ts';
+import {
+  cx,
+  cxType,
+  elementId,
+  fn,
+  node,
+  param,
+  returnStmt,
+  selfPath,
+  selfRef,
+  setNode,
+  stmt,
+  tuplePat,
+} from './rust-ast-helpers.ts';
+
+const RENDER_TRAITS = [
+  'InteractiveElement',
+  'IntoElement',
+  'ParentElement',
+  'StatefulInteractiveElement',
+  'Styled',
+];
+
+const svgHtmlView = (source: SourceSpan): HtmlView => ({
+  kind: 'element',
+  tag: 'div',
+  children: [],
+  source,
+});
+
+function svgGeometry(ctx: GpuiComponentContext, view: SvgView): Expr {
+  let out: Expr = rCall('p::SvgBuilder::new', [rStr(view.tag)]);
+  for (const attribute of view.attributes) {
+    out = rMethod(out, 'attr', [
+      rStr(svgAttributeName(attribute.name)),
+      ctx.b.value(attribute.fn, 'self').e,
+    ]);
+  }
+  for (const child of view.children) {
+    out = rMethod(out, 'child', [
+      child.kind === 'svg' ? svgGeometry(ctx, child) : svgChoice(ctx, child),
+    ]);
+  }
+  return out;
+}
+
+function svgChoice(ctx: GpuiComponentContext, view: GeometryChoice): Expr {
+  const selector = ctx.b.value(view.selector, 'self');
+  const selected = selector.owned ? rMethod(selector.e, 'as_str') : selector.e;
+  const cases = view.cases.map((arm) => {
+    let out: Expr = rCall('p::SvgBuilder::new', [rStr('g')]);
+    for (const child of arm.children)
+      out = rMethod(out, 'child', [
+        child.kind === 'svg' ? svgGeometry(ctx, child) : svgChoice(ctx, child),
+      ]);
+    return {
+      pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: arm.key } },
+      body: out,
+    };
+  });
+  return {
+    kind: 'match',
+    on: selected,
+    arms: [
+      ...cases,
+      {
+        pat: { kind: 'wild' as const },
+        body: rCall('p::SvgBuilder::new', [rStr('g')]),
+      },
+    ],
+  };
+}
+
+function svgElement(ctx: GpuiComponentContext, view: SvgView | GeometryChoice): Expr {
+  const geometry = view.kind === 'svg' ? svgGeometry(ctx, view) : svgChoice(ctx, view);
+  return rMethod(geometry, 'build');
+}
+
+/** Build `impl g::Render for <N>` and the component's view element tree. */
+export function buildRenderImpl(ctx: GpuiComponentContext): Item {
+  const { b, body, N, x, scoped, cleanup, hasGeometry, caps, focus, slotNames, anatomy, inactive } =
+    ctx;
+
+  // Render tree: text values are read first, then element builders in view order.
+  // Text under a button is its bare label child and names it unless `accessible.name` overrides.
+  const texts: Stmt[] = [];
+  const labels: string[] = [];
+  let seq = 0;
+  let childSeq = 0;
+
+  // A handle that stops being focusable also gives up the focus it has.
+  const hostStmts: Stmt[] = [
+    ...gpuiPreferenceStmts(caps, (fnId, args, owner) => dispatchEntry(ctx, fnId, args, owner)),
+    ...(caps.focus ? caps.focusBlocks : []).map((block) =>
+      stmt({
+        kind: 'if',
+        cond: {
+          kind: 'binary',
+          op: '&&',
+          left: b.value(block, 'self').e,
+          right: rMethod(rField(selfPath, 'focus_handle'), 'is_focused', [rPath('window')]),
+        },
+        then: { stmts: [stmt(rMethod(rPath('window'), 'blur', [cx]))] },
+      })
+    ),
+    ...(caps.focusPublish
+      ? [
+          stmt(
+            rMethod(rField(selfPath, 'focus_events'), 'watch', [
+              rBorrow(rField(selfPath, 'focus_handle')),
+              rPath('window'),
+              cx,
+              rPath('Self::__pui_focus_changed'),
+            ])
+          ),
+        ]
+      : []),
+  ];
+
+  const slotCall = rCall('content', [rPath('window'), cx]);
+  const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
+    closure(['content'], slotNames ? rCall('p::slot_text', [slotCall]) : slotCall),
+  ]);
+
+  const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
+    const svgView = view.kind === 'svg' ? view : undefined;
+    const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
+    const geometryView = svgView ?? geometryChoice;
+    const i = seq++;
+    const id = i === 0 ? body.name : `${body.name}/${i}`;
+    const el = geometryView ? svgHtmlView(geometryView.source) : (view as HtmlView);
+    const rootConnections = root ? (body.connections ?? []) : [];
+    const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
+    const pointerConnections = rootConnections.filter(
+      (c) => !c.scope && GPUI_POINTER_EVENTS.has(c.event)
+    );
+    const localKeyDowns = rootConnections.filter((c) => !c.scope && c.event === 'key.down');
+    const localKeyUps = rootConnections.filter((c) => !c.scope && c.event === 'key.up');
+    const globalPointers = rootConnections.filter(
+      (c) => Boolean(c.scope) && GPUI_GLOBAL_POINTER_EVENTS.has(c.event)
+    );
+    // The support crate receives these in an element around the root and finds it by its id.
+    const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
+    const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
+    const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
+    const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
+    const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
+    const wrapped = cancels.length > 0 || globalKeys.length > 0;
+    const button = gpuiActivationSurface(el, root, presses, caps);
+    const role = gpuiElementRole(el, root, presses, caps);
+    const namedByContent = gpuiNamedByContent(el, root, role, caps);
+    const clicks = gpuiClicks(el, root, presses, caps);
+    const disabledFn = gpuiDisabledFn(el, root, caps);
+    const controlLabel = root ? caps.controlLabel : undefined;
+    const labelRoot = presentsLabel(controlLabel, button);
+    const singleText = namedByContent || inButton || labelRoot;
+    const named = labels.length;
+    const children = geometryView
+      ? [{ multi: false, expr: svgElement(ctx, geometryView) }]
+      : el.children.map((child): { multi: boolean; expr: Expr } => {
+          if (child.kind === 'child') {
+            seq++;
+            const ci = childSeq++;
+            return {
+              multi: true,
+              expr: rMethod(rMethod(rField(selfPath, `child_${ci}`), 'as_ref'), 'map', [
+                {
+                  kind: 'closure',
+                  params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
+                  body: rMethod(rPath('c'), 'clone'),
+                },
+              ]),
+            };
+          }
+          if (child.kind === 'slot') return { multi: true, expr: content };
+          if (child.kind === 'text') {
+            const t = seq++;
+            const name = `text_${t}`;
+            texts.push({
+              kind: 'let',
+              pat: rIdent(name),
+              init: rCall('Str::from', [b.value(child.value, 'self').e]),
+            });
+            if (singleText) {
+              labels.push(name);
+              return { multi: false, expr: rPath(name) };
+            }
+            return {
+              multi: false,
+              expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+            };
+          }
+          return {
+            multi: false,
+            expr: { kind: 'block', block: element(child, false, singleText) },
+          };
+        });
+    const ownText = labels.slice(named);
+    const label = namedByContent ? ownText : [];
+    if (!inButton) labels.length = named;
+    const before: Stmt[] = [];
+    let base: Expr = rCall('g::div');
+    if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
+    if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
+      base = rMethod(base, 'id', [
+        { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
+      ]);
+      const changing = root ? caps.accessibleRole : undefined;
+      if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
+      if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
+    }
+    const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
+    const pointerInputs = (): Stmt[] => {
+      if (!root || (!pointerConnections.length && !localKeyDowns.length && !localKeyUps.length))
+        return [];
+      const unavailable: Expr[] = [
+        ...(scoped ? [inactive(rPath('view'))] : []),
+        ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+      ];
+      const guard = unavailable.length
+        ? unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c }))
+        : undefined;
+      const inputs: Stmt[] = [];
+      const eventListener = (
+        event: string,
+        eventType: Type,
+        connections: readonly EventConnection[]
+      ): Expr =>
+        rMethod(cx, 'listener', [
+          {
+            kind: 'closure',
+            params: [
+              { pat: rIdent('view') },
+              { pat: rIdent('ev'), type: { kind: 'ref', to: eventType } },
+              { pat: rIdent('window') },
+              { pat: rIdent('cx') },
+            ],
+            body: {
+              kind: 'block',
+              block: { stmts: eventStatements(ctx, event, connections, guard) },
+            },
+          },
+        ]);
+      if (localKeyDowns.length && !(!scoped && caps.boundary?.callback))
+        inputs.push(
+          setNode(
+            rMethod(node, 'on_key_down', [
+              eventListener('key.down', rType('g::KeyDownEvent'), localKeyDowns),
+            ])
+          )
+        );
+      if (localKeyUps.length)
+        inputs.push(
+          setNode(
+            rMethod(node, 'on_key_up', [
+              eventListener('key.up', rType('g::KeyUpEvent'), localKeyUps),
+            ])
+          )
+        );
+      for (const [event, method, eventType] of [
+        ['pointer.down', 'on_any_mouse_down', 'g::MouseDownEvent'],
+        ['pointer.move', 'on_mouse_move', 'g::MouseMoveEvent'],
+      ] as const) {
+        const connections = pointerConnections.filter((c) => c.event === event);
+        if (connections.length)
+          inputs.push(
+            setNode(rMethod(node, method, [eventListener(event, rType(eventType), connections)]))
+          );
+      }
+      const up = pointerConnections.filter((c) => c.event === 'pointer.up');
+      if (up.length)
+        inputs.push(
+          stmt(
+            rMethod(rMethod(node, 'interactivity'), 'on_any_mouse_up', [
+              eventListener('pointer.up', rType('g::MouseUpEvent'), up),
+            ])
+          )
+        );
+      return inputs;
+    };
+    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped));
+    if (!scoped) {
+      lines.push(
+        ...bindGpuiElementEvents(
+          b,
+          el,
+          root,
+          button,
+          disabledFn,
+          clicks,
+          caps,
+          localKeyDowns,
+          (conns) => eventStatements(ctx, 'key.down', conns)
+        )
+      );
+      lines.push(...pointerInputs());
+    } else {
+      // A button is focusable and commits on click unless its disabled value holds, which the
+      // listener reads again from the view it is delivered to.
+      const inputs: Stmt[] = [];
+      if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
+        inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
+      if (clicks.length) {
+        const unavailable: Expr[] = [
+          ...(scoped ? [inactive(rPath('view'))] : []),
+          ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+        ];
+        const guard: Stmt[] = unavailable.length
+          ? [
+              stmt({
+                kind: 'if',
+                cond: unavailable.reduce((a, c) => ({
+                  kind: 'binary',
+                  op: '||',
+                  left: a,
+                  right: c,
+                })),
+                then: { stmts: [returnStmt()] },
+              }),
+            ]
+          : [];
+        const listener: Expr = {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+            { pat: { kind: 'wild' } },
+            { pat: rIdent('cx') },
+          ],
+          body: {
+            kind: 'block',
+            block: { stmts: [...guard, ...clicks.map((fnId) => dispatchEntry(ctx, fnId))] },
+          },
+        };
+        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+      }
+      inputs.push(...pointerInputs());
+      if (disabledFn) {
+        lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(disabledFn, 'self').e });
+        if (inputs.length)
+          lines.push(
+            stmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
+              then: { stmts: inputs },
+            })
+          );
+      } else lines.push(...inputs);
+    }
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    const associationGuard = [
+      ...(scoped ? [inactive(rPath('view'))] : []),
+      ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+    ];
+    const association =
+      controlLabel &&
+      presentControlLabel(
+        b,
+        controlLabel,
+        ownText,
+        labelRoot ? role : undefined,
+        controlLabel.activate
+          ? [
+              ...(associationGuard.length
+                ? [
+                    stmt({
+                      kind: 'if',
+                      cond: associationGuard.reduce((a, c) => ({
+                        kind: 'binary',
+                        op: '||',
+                        left: a,
+                        right: c,
+                      })),
+                      then: { stmts: [returnStmt()] },
+                    }),
+                  ]
+                : []),
+              ...(focus ? [focusTarget()] : []),
+              dispatchEntry(ctx, controlLabel.activate),
+            ]
+          : []
+      );
+    if (association) lines.push(...association.stmts);
+    for (const child of children)
+      lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
+    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
+    let tail = plain;
+    /** A window listener on the view, which stops listening while it is unavailable. */
+    const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
+      const unavailable: Expr[] = [
+        ...(scoped ? [inactive(rPath('view'))] : []),
+        ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+      ];
+      const guard: Stmt[] = unavailable.length
+        ? [
+            stmt({
+              kind: 'if',
+              cond: unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c })),
+              then: { stmts: [stmt({ kind: 'return' })] },
+            }),
+          ]
+        : [];
+      return rMethod(cx, 'listener', [
+        {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            {
+              pat: event === '_' ? { kind: 'wild' } : rIdent(event),
+              type: { kind: 'ref', to: eventType },
+            },
+            { pat: rIdent('window') },
+            { pat: rIdent('cx') },
+          ],
+          body:
+            Array.isArray(run) || guard.length
+              ? {
+                  kind: 'block',
+                  block: { stmts: [...guard, ...(Array.isArray(run) ? run : [stmt(run)])] },
+                }
+              : run,
+        },
+      ]);
+    };
+    if (enters.length || leaves.length)
+      tail = rCall('p::input_boundary::pointer_boundary', [
+        tail,
+        windowListener('ev', rType('p::input_boundary::PointerBoundaryEvent'), [
+          stmt({
+            kind: 'if',
+            cond: rField(rPath('ev'), 'entered'),
+            then: { stmts: eventStatements(ctx, 'pointer.enter', enters) },
+            else: { stmts: eventStatements(ctx, 'pointer.leave', leaves) },
+          }),
+        ]),
+      ]);
+    if (globalPointers.length)
+      tail = rCall('p::input_boundary::global_pointer_input', [
+        tail,
+        windowListener('ev', rType('p::input_boundary::GlobalPointerEvent'), {
+          kind: 'match',
+          on: rField(rPath('ev'), 'kind'),
+          arms: [
+            ...[...GPUI_GLOBAL_POINTER_EVENTS].map((event) => ({
+              pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
+              body: {
+                kind: 'block' as const,
+                block: {
+                  stmts: eventStatements(
+                    ctx,
+                    event,
+                    globalPointers.filter((c) => c.event === event),
+                    undefined,
+                    true
+                  ),
+                },
+              },
+            })),
+            { pat: { kind: 'wild' as const }, body: { kind: 'block', block: { stmts: [] } } },
+          ],
+        }),
+      ]);
+    // A drag cancels the pointer and its press. Every other interruption cancels the press alone.
+    if (cancels.length || pointerCancels.length)
+      tail = rCall('p::input_boundary::press_interruption', [
+        tail,
+        windowListener('ev', rType('p::input_boundary::Interruption'), [
+          ...(pointerCancels.length
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '==',
+                    left: rDeref(rPath('ev')),
+                    right: rPath('p::input_boundary::Interruption::Dragged'),
+                  },
+                  then: { stmts: eventStatements(ctx, 'pointer.cancel', pointerCancels) },
+                }),
+              ]
+            : []),
+          ...eventStatements(ctx, 'press.cancel', cancels),
+        ]),
+      ]);
+    if (globalKeys.length)
+      tail = rCall('p::input_boundary::global_keys', [
+        tail,
+        focus ? rCall('Some', [rMethod(rField(selfPath, 'focus_handle'), 'clone')]) : rPath('None'),
+        windowListener(
+          'ev',
+          rType('p::input_boundary::GlobalKeyEvent'),
+          eventStatements(ctx, 'key.down', globalKeys, undefined, true)
+        ),
+      ]);
+    if (tail !== plain && caps.overlay?.portal) {
+      lines.push({ kind: 'let', pat: rIdent('shown'), init: tail });
+      tail = rPath('shown');
+    }
+    return { stmts: lines, tail: gpuiPortal(b, root, caps, tail) };
+  };
+
+  const root: Block =
+    body.view.kind === 'slot'
+      ? {
+          stmts: [],
+          tail: rMethod(content, 'unwrap_or_else', [
+            closure([], rMethod(rPath('g::Empty'), 'into_any_element')),
+          ]),
+        }
+      : element(body.view, true, false);
+
+  const renderGeometryStmts: Stmt[] = caps.geometry
+    ? [
+        {
+          kind: 'let',
+          pat: rIdent('__pui_geometry_revision'),
+          init: b.value(caps.geometry.revision, 'self').e,
+        },
+        stmt(
+          rMethod(rField(selfPath, 'view_geometry'), 'publish', [
+            rPath('__pui_geometry_revision'),
+            caps.geometry.request
+              ? b.value(caps.geometry.request, 'self').e
+              : rPath('__pui_geometry_revision'),
+          ])
+        ),
+      ]
+    : [];
+
+  const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
+  const wrappedTail = (): Expr => {
+    let wrapped = anatomy.wrap(root.tail!);
+    if (caps.geometry) {
+      const { callback } = caps.geometry;
+      const wrap =
+        callback && b.info.partActions.has(callback) ? 'view_geometry_with_parts' : 'view_geometry';
+      wrapped = rCall(`p::view_geometry::${wrap}`, [
+        wrapped,
+        rMethod(rField(selfPath, 'view_geometry'), 'handle'),
+        rPath('__pui_geometry_revision'),
+        rMethod(cx, 'weak_entity'),
+        rMethod(cx, 'entity_id'),
+        caps.geometry.callback
+          ? rCall('Some', [rPath('Self::__pui_geometry_sample')])
+          : rPath('None'),
+      ]);
+    }
+    if (cleanup) {
+      wrapped = rCall('p::view_epoch::view_epoch', [
+        wrapped,
+        rMethod(rField(selfPath, 'view_epoch'), 'clone'),
+        rMethod(cx, 'entity'),
+        rPath('Self::__pui_unmounted'),
+      ]);
+    }
+    return wrapped;
+  };
+
+  return {
+    kind: 'impl',
+    trait: path('g::Render'),
+    self: rType(N),
+    items: [
+      fn(
+        'render',
+        [
+          selfRef(true),
+          param(
+            hasSlot(body.view) || hostStmts.length || anatomy.drawn.length ? 'window' : '_window',
+            {
+              kind: 'ref',
+              mut: true,
+              to: rType('g::Window'),
+            }
+          ),
+          param('cx', cxType),
+        ],
+        { kind: 'impl', bounds: [{ kind: 'path', path: path('g::IntoElement') }] },
+        {
+          stmts: [
+            ...RENDER_TRAITS.map(
+              (t): Stmt => ({
+                kind: 'item',
+                item: { kind: 'use', tree: { path: ['g', t], alias: '_' } },
+              })
+            ),
+            // A fact that is published here can leave a hook for the frame being drawn.
+            ...hostStmts,
+            ...anatomy.drawn,
+            ...renderGeometryStmts,
+            ...texts,
+            ...root.stmts,
+          ],
+          // View geometry binds layout bounds to revisions; view epoch reports window departure;
+          // a part stays joined, and a root is watched, while its view is drawn.
+          tail:
+            cleanup || hasGeometry || joined
+              ? scoped
+                ? {
+                    kind: 'if',
+                    cond: inactive(selfPath),
+                    then: { stmts: [], tail: rMethod(root.tail!, 'into_any_element') },
+                    else: {
+                      stmts: [],
+                      tail: rMethod(wrappedTail(), 'into_any_element'),
+                    },
+                  }
+                : wrappedTail()
+              : root.tail,
+        }
+      ),
+    ],
+  };
+}
