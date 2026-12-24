@@ -29,6 +29,7 @@ function pointerClick(el: HTMLElement) {
       composed: true,
       pointerId: 1,
       button: 0,
+      isPrimary: true,
       clientX: 10,
       clientY: 10,
     })
@@ -39,6 +40,7 @@ function pointerClick(el: HTMLElement) {
       composed: true,
       pointerId: 1,
       button: 0,
+      isPrimary: true,
       clientX: 10,
       clientY: 10,
     })

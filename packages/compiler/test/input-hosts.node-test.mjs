@@ -138,10 +138,78 @@ function canceledPresses() {
   key('keydown', 'Escape');
   key('keyup', ' ');
   const escape = phases();
+  key('keydown', ' ');
+  button.dispatchEvent(new FocusEvent('focusout', { relatedTarget: document.body }));
+  key('keyup', ' ');
+  const focusout = phases();
+  key('keydown', ' ');
+  window.dispatchEvent(new Event('blur'));
+  key('keyup', ' ');
+  const spaceBlur = phases();
   key('keydown', 'Enter');
   button.dispatchEvent(new FocusEvent('focusout', { relatedTarget: document.body }));
+  window.dispatchEvent(new Event('blur'));
   key('keyup', 'Enter');
-  return { canceled, outside, blur, escape, focusout: phases() };
+  const enterAfterCommit = phases();
+  return { canceled, outside, blur, escape, focusout, spaceBlur, enterAfterCommit };
+}
+
+function keyboardPressTimelines() {
+  const { entries } = window.input;
+  const button = document.querySelector('button');
+  const phases = () =>
+    entries.splice(0).filter((name) => ['start', 'end', 'commit', 'cancel'].includes(name));
+  const key = (type, value, repeat = false) =>
+    button.dispatchEvent(
+      new KeyboardEvent(type, { key: value, repeat, bubbles: true, cancelable: true })
+    );
+  phases();
+
+  key('keydown', 'Enter');
+  const enterKeydownOnly = phases();
+  key('keyup', 'Enter');
+  const enterKeyupAfterCommit = phases();
+
+  key('keydown', 'Enter');
+  key('keydown', 'Enter', true);
+  key('keydown', 'Enter', true);
+  const enterRepeatsBeforeKeyup = phases();
+  key('keyup', 'Enter');
+  const enterRepeatsAfterKeyup = phases();
+
+  key('keydown', ' ');
+  const spaceKeydownOnly = phases();
+  key('keydown', ' ', true);
+  key('keydown', ' ', true);
+  const spaceRepeats = phases();
+  key('keyup', ' ');
+  const spaceKeyup = phases();
+  key('keyup', ' ');
+  const spaceSecondKeyup = phases();
+
+  key('keydown', ' ');
+  const overlapSpaceKeydown = phases();
+  key('keydown', 'Enter');
+  const enterWhileSpaceArmed = phases();
+  key('keyup', 'Enter');
+  const overlapEnterKeyup = phases();
+  key('keyup', ' ');
+  const spaceAfterEnterOverlap = phases();
+
+  return {
+    enterKeydownOnly,
+    enterKeyupAfterCommit,
+    enterRepeatsBeforeKeyup,
+    enterRepeatsAfterKeyup,
+    spaceKeydownOnly,
+    spaceRepeats,
+    spaceKeyup,
+    spaceSecondKeyup,
+    overlapSpaceKeydown,
+    enterWhileSpaceArmed,
+    overlapEnterKeyup,
+    spaceAfterEnterOverlap,
+  };
 }
 
 function retireDuringDispatch() {
@@ -275,6 +343,8 @@ test('compiled Web inputs honor native deadlines, committed state and view lifet
           blur: cancel,
           escape: cancel,
           focusout: cancel,
+          spaceBlur: cancel,
+          enterAfterCommit: ['start', 'end', 'commit'],
         });
         const button = page.locator('button');
         const phases = () =>
@@ -299,6 +369,44 @@ test('compiled Web inputs honor native deadlines, committed state and view lifet
         assert.deepEqual(await phases(), ['start', 'end', 'cancel']);
         await button.evaluate((el) => el.click());
         assert.deepEqual(await phases(), ['commit']);
+        assert.deepEqual(await page.evaluate(keyboardPressTimelines), {
+          enterKeydownOnly: ['start', 'end', 'commit'],
+          enterKeyupAfterCommit: [],
+          enterRepeatsBeforeKeyup: [
+            'start',
+            'end',
+            'commit',
+            'start',
+            'end',
+            'commit',
+            'start',
+            'end',
+            'commit',
+          ],
+          enterRepeatsAfterKeyup: [],
+          spaceKeydownOnly: ['start'],
+          spaceRepeats: [],
+          spaceKeyup: ['end', 'commit'],
+          spaceSecondKeyup: [],
+          overlapSpaceKeydown: ['start'],
+          enterWhileSpaceArmed: ['start', 'end', 'commit'],
+          overlapEnterKeyup: [],
+          spaceAfterEnterOverlap: ['end', 'commit'],
+        });
+        // Trusted key holds also prove keyboard-synthesized clicks do not double-commit.
+        await button.focus();
+        await page.keyboard.down('Enter');
+        await page.keyboard.down('Enter');
+        const trustedEnterDown = await phases();
+        await page.keyboard.up('Enter');
+        assert.deepEqual(trustedEnterDown, ['start', 'end', 'commit', 'start', 'end', 'commit']);
+        assert.deepEqual(await phases(), []);
+        await page.keyboard.down('Space');
+        await page.keyboard.down('Space');
+        const trustedSpaceDown = await phases();
+        await page.keyboard.up('Space');
+        assert.deepEqual(trustedSpaceDown, ['start']);
+        assert.deepEqual(await phases(), ['end', 'commit']);
         assert.deepEqual(await page.evaluate(retireDuringDispatch), {
           beforeGlobal: true,
           after: true,

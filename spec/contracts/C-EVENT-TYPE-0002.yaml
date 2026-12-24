@@ -42,6 +42,34 @@ criteria:
     text:
       zh-CN: Adapter 负责解释宿主输入并产生 core event；core event 不得被定义为 DOM `click`、`keydown`、`keyup` 或任一具体宿主事件的别名。
       en: Adapters are responsible for interpreting host input and producing core events; core events must not be defined as aliases for DOM `click`, `keydown`, `keyup`, or any concrete host event.
+  - id: C-EVENT-TYPE-0002-H
+    text:
+      zh-CN: "键盘激活 press target 时，所有产出 leg（Web adapters 与 compiler-emitted Web hosts）必须一致地发出四阶段生命周期：activation intent 开始时发出 `press.start`，该 activation intent 结束时（在 commit 或 cancel 之前）发出 `press.end`；Enter 必须在 `keydown` 确认（紧跟在同一 `keydown` 内的 `press.start` 与 `press.end` 之后发出 `press.commit`，不得推迟到 `keyup`），Space（`' '`）必须在 `keyup` 于 `press.end` 之后确认 `press.commit`。已经完成 keydown 确认的 Enter 在随后匹配的 `keyup` 时不得再发出任何额外的 `press.*` 事件（物理释放由 `key.up` 表达）。Enter、Space 或主指针的一次正常完整按压都必须产生 `press.start` → `press.end` → `press.commit` 序列。"
+      en: "For keyboard activation of a press target, both producing legs (Web adapters and compiler-emitted Web hosts) must emit the four-phase lifecycle consistently: `press.start` when activation intent begins and `press.end` when that activation intent ends (before commit or cancel), with Enter confirming `press.commit` at `keydown` (immediately after `press.start` and `press.end` within that keydown, never deferred to `keyup`) and Space (`' '`) confirming `press.commit` at `keyup` after `press.end`. The matching `keyup` of an Enter press already confirmed at `keydown` must not emit any additional `press.*` event (physical release is carried by `key.up`). A single normal press of Enter, Space, or primary pointer must all yield `press.start` → `press.end` → `press.commit`."
+    rationale:
+      zh-CN: '2026-12-24 maintainer 跨 leg 裁定（`native_split`）：统一两条产出 leg 的 Enter keydown 确认与 Space keyup 确认边界，并明确 `press.end` 是 activation intent 结束而非物理按键释放；宿主时刻是语义确认边界而非 DOM 事件别名，与 `-C` 和 `-G` 一致。'
+      en: 'Maintainer cross-leg ruling of 2026-12-24 (`native_split`): pins Enter keydown confirmation and Space keyup confirmation across both producing legs and clarifies that `press.end` marks activation-intent end rather than physical key release; host moments are semantic confirmation boundaries, not DOM event aliases, consistent with `-C` and `-G`.'
+  - id: C-EVENT-TYPE-0002-I
+    text:
+      zh-CN: '两条产出 leg 都不得在 press 路径上静默丢弃自动重复的 `keydown` 事件（`KeyboardEvent.repeat === true`）：对于在 keydown 确认的 Enter，每次 repeat `keydown` 都确认一次额外的 activation，并各自发出完整且独立的 `press.start` → `press.end` → `press.commit` 循环（K 次 Enter keydown 产生 K 个 `press.commit`，每个都由配对的 `press.start` 与 `press.end` 包围，绝不允许出现无配对的孤立 commit）；对于在 keyup 确认的 Space，repeat `keydown` 不得重新 arm，也不得发出重复的 `start`、`end` 或 `commit`，Space 仍在 `keyup` 只确认一次。'
+      en: 'Neither producing leg may silently drop auto-repeat `keydown` events (`KeyboardEvent.repeat === true`) on the press path: for keydown-confirmed Enter each repeat `keydown` confirms an additional activation and emits its own complete `press.start` → `press.end` → `press.commit` cycle (K Enter keydowns produce K `press.commit` events, each paired with its own `press.start` and `press.end`, never bare orphan commits); for keyup-confirmed Space repeat keydowns must neither re-arm nor emit duplicate `start`, `end`, or `commit`, and Space confirms only once at `keyup`.'
+    rationale:
+      zh-CN: '2026-12-24 maintainer 裁定（`commit_repeats`）：按住 Enter 的每次重复按键都是一次真实激活意图，而 Space 的语义是持续按住直到释放；统一该策略避免编译器丢弃 `e.repeat` 而适配器行为分叉。'
+      en: 'Maintainer ruling of 2026-12-24 (`commit_repeats`): each held Enter repeat is a real activation intent whereas Space means held-until-release; one shared policy prevents compilers from dropping `e.repeat` while adapters diverge.'
+  - id: C-EVENT-TYPE-0002-J
+    text:
+      zh-CN: '两条产出 leg 都必须在符合条件的主指针 `pointerdown` arm 时发出 `press.start`，在目标上的有效 `pointerup`（满足命中测试与 pointer capture/位置守卫）上通过 `press.end` 紧跟 `press.commit` 来确认（即在 `pointerup` 提交，而不是等待原生 DOM `click`），并在取消时（在目标外释放、`pointercancel`、激活期间失去 capture、`Escape`、焦点离开目标或激活期间 window `blur`）发出 `press.end` 随后紧跟 `press.cancel`，且绝不发出 `press.commit`。Web adapters 必须发出全部四个阶段（`press.start`、`press.end`、`press.cancel`、`press.commit`），注册 `press.start` 或 `press.end` handler 在任一 leg 上都不得静默地永远不触发。'
+      en: 'Both legs must emit `press.start` on an eligible primary `pointerdown` arm, confirm on a valid `pointerup` on the target (satisfying hit-testing and pointer-capture/position guards) via `press.end` followed immediately by `press.commit` (committing on `pointerup` rather than waiting for a native DOM `click`), and on cancellation (release outside the target, `pointercancel`, loss of capture while active, `Escape`, focus leaving the target, or window blur while armed) emit `press.end` followed by `press.cancel` and never `press.commit`. Web adapters must emit all four phases (`press.start`, `press.end`, `press.cancel`, `press.commit`); registering `press.start` or `press.end` handlers must never silently never fire on any leg.'
+    rationale:
+      zh-CN: '2026-12-24 maintainer 裁定（`pointerup_model` 与 `emit_all_four`）：以 `pointerup` 守卫结果而非 DOM `click` 作为指针确认来源，并要求所有 leg 真实投递全部四个 `press.*` 阶段。'
+      en: 'Maintainer ruling of 2026-12-24 (`pointerup_model` and `emit_all_four`): bases pointer confirmation on guarded `pointerup` rather than DOM `click` and requires every leg to deliver all four `press.*` phases.'
+  - id: C-EVENT-TYPE-0002-K
+    text:
+      zh-CN: '对于以零详情 `click`（`event.detail === 0`）投递的瞬时非手势激活，只要它不是由已处理的键盘 press 合成的后续 click（且目标处于 enabled/`ok()` 状态），两条产出 leg 都必须仅通过发出 `press.commit`（不伴随 `press.start`/`press.end`）来确认，使编程式 `el.click()` 与辅助技术激活在 adapter 与 compiler leg 上行为一致；由已完成确认的键盘 press 合成的后续 `click` 事件不得重复发出 `press.commit`。Core event 仍然是按 `-G` 从宿主输入映射的语义意图，而不是 DOM 事件别名。'
+      en: 'An instantaneous non-gesture activation delivered as a zero-detail `click` (`event.detail === 0`) that is not the follow-up click synthesized from a handled keyboard press (and when the target is enabled and `ok()`) confirms via `press.commit` alone (without `press.start` or `press.end`) on both legs, so programmatic `el.click()` and assistive-technology activation behave identically on adapter and compiler legs; follow-up `click` events synthesized from an already-confirmed keyboard press must not emit a duplicate `press.commit`. Core events remain semantic intents mapped from host input per `-G`, not DOM event aliases.'
+    rationale:
+      zh-CN: '2026-12-24 maintainer 裁定：保留编程式与辅助技术零详情 click 的单发 `press.commit` 回退及键盘合成 click 去重，同时重申宿主时刻是确认边界而非事件别名（`-G`）。'
+      en: 'Maintainer ruling of 2026-12-24: retains the single `press.commit` fallback for programmatic and assistive-technology zero-detail clicks with keyboard-synthesized click deduplication, while reaffirming that host moments are confirmation boundaries rather than event aliases (`-G`).'
 openQuestions:
   - id: C-EVENT-TYPE-0002-Q-ACTIVATION-NAMING
     question:
@@ -69,6 +97,9 @@ revisions:
   - version: 0.1.0
     change: introduced
     summary: Captured portable protocol core event semantics for v0.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Pin cross-leg keyboard confirmation timing (Enter at keydown, Space at keyup), commit_repeats for Enter with held-Space repeat policy, pointerup commit source, end-then-cancel pairing, all-four press phase delivery and the zero-detail click fallback per the 2026-12-24 maintainer ruling.
 tags:
   - event
   - event-type

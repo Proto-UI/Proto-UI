@@ -265,8 +265,12 @@ describe('PrototypePreviewer demo-renderer / wc', () => {
     expect(trigger?.tabIndex).toBe(-1);
     expect(triggerButton?.tabIndex).toBe(0);
 
-    triggerButton?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    triggerButton?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    triggerButton?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, isPrimary: true })
+    );
+    triggerButton?.dispatchEvent(
+      new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0, isPrimary: true })
+    );
     triggerButton?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await settle();
 
