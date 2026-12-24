@@ -10,17 +10,14 @@ import {
   type ReservedHostProp,
   type TargetDescription,
 } from './target-description.ts';
-import { CAPABILITY_REGISTRY } from './capabilities.ts';
 import { lowerDomains } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
   capabilityActionIds,
   capabilityOf,
   componentBodies,
-  childExprs,
   inputFields,
   lookupDataType,
-  rootBehaviorIds,
   viewNodes,
   walkExpr,
   walkStmts,
@@ -39,6 +36,15 @@ import {
   type Stmt,
   type ValueType,
 } from './ir.ts';
+import {
+  collectObservationAndViewReads,
+  collectRawBehaviorFacts,
+} from './middle/behavior-facts.ts';
+import {
+  collectReachedBehaviorFacts,
+  collectUndrawnInputs,
+  selectBodyCapabilities,
+} from './middle/body-selection.ts';
 import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import {
@@ -456,109 +462,6 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
   return { ...ir, ...rewriteBody(ir), components: ir.components.map(rewriteBody) };
 }
 
-/** Backward liveness pass marking last-use local references for Rust move semantics. */
-function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
-  const lastUses = new Set<Expr>();
-  const exits = new Map<string, Set<string>>();
-  const borrowedFrom = new Map<string, ReadonlySet<string>>();
-  const borrowedLocals = (expr: Expr, out = new Set<string>()): Set<string> => {
-    if (expr.kind === 'ref') {
-      out.add(expr.id);
-      const roots = borrowedFrom.get(expr.id);
-      if (roots) for (const root of roots) out.add(root);
-    } else if (expr.kind === 'field') borrowedLocals(expr.value, out);
-    else if (expr.kind === 'cond') {
-      borrowedLocals(expr.then, out);
-      borrowedLocals(expr.else, out);
-    }
-    return out;
-  };
-  const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
-    target.clear();
-    for (const set of branches) for (const id of set) target.add(id);
-  };
-  const scanExpr = (expr: Expr, live: Set<string>): void => {
-    if (expr.kind === 'ref') {
-      const borrowed = borrowedFrom.get(expr.id);
-      if (borrowed) {
-        for (const root of borrowed) live.add(root);
-        live.add(expr.id);
-        return;
-      }
-      if (!live.has(expr.id)) {
-        lastUses.add(expr);
-        live.add(expr.id);
-      }
-      return;
-    }
-    if (expr.kind === 'prepared') {
-      live.add(expr.slot);
-      return;
-    }
-    if (expr.kind === 'cond') {
-      const thenLive = new Set(live),
-        elseLive = new Set(live);
-      scanExpr(expr.then, thenLive);
-      scanExpr(expr.else, elseLive);
-      mergeInto(live, [thenLive, elseLive]);
-      scanExpr(expr.test, live);
-      return;
-    }
-    const children = childExprs(expr);
-    for (let i = children.length - 1; i >= 0; i--) scanExpr(children[i]!, live);
-  };
-  const scanStmts = (list: readonly Stmt[], live: Set<string>): void => {
-    for (let i = list.length - 1; i >= 0; i--) {
-      const stmt = list[i]!;
-      if (stmt.kind === 'let') {
-        live.delete(stmt.binding.id);
-        scanExpr(stmt.value, live);
-      } else if (stmt.kind === 'effect-slot') live.delete(stmt.id);
-      else if (stmt.kind === 'prepare') {
-        live.delete(stmt.slot);
-        for (let j = stmt.values.length - 1; j >= 0; j--) scanExpr(stmt.values[j]!, live);
-      } else if (stmt.kind === 'scope') {
-        exits.set(stmt.label, new Set(live));
-        scanStmts(stmt.body, live);
-        exits.delete(stmt.label);
-      } else if (stmt.kind === 'exit') mergeInto(live, [exits.get(stmt.label) ?? new Set()]);
-      else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
-      else if (stmt.kind === 'return') {
-        if (stmt.value) scanExpr(stmt.value, live);
-      } else if (stmt.kind === 'commit') {
-        scanStmts(stmt.effects, live);
-        for (const effect of stmt.effects) if (effect.guard) live.add(effect.guard);
-      } else if (stmt.kind === 'call' || stmt.kind === 'await') {
-        if (stmt.kind === 'await' && stmt.binding) live.delete(stmt.binding.id);
-        for (let j = stmt.args.length - 1; j >= 0; j--) scanExpr(stmt.args[j]!, live);
-      } else if (stmt.kind === 'if') {
-        const thenLive = new Set(live),
-          elseLive = new Set(live);
-        scanStmts(stmt.then, thenLive);
-        scanStmts(stmt.else, elseLive);
-        mergeInto(live, [thenLive, elseLive]);
-        scanExpr(stmt.test, live);
-      } else if (stmt.kind === 'match') {
-        const borrowed = borrowedLocals(stmt.value);
-        const armLives = stmt.cases.map((arm) => {
-          const armLive = new Set(live);
-          if (arm.binding) borrowedFrom.set(arm.binding.id, borrowed);
-          scanStmts(arm.body, armLive);
-          if (arm.binding) {
-            borrowedFrom.delete(arm.binding.id);
-            armLive.delete(arm.binding.id);
-          }
-          return armLive;
-        });
-        mergeInto(live, armLives);
-        scanExpr(stmt.value, live);
-      }
-    }
-  };
-  scanStmts(stmts, new Set());
-  return lastUses;
-}
-
 /** Authoritative control-flow termination check over checked HIR statements. */
 export function statementsTerminate(
   stmts: readonly Stmt[],
@@ -787,18 +690,6 @@ function planPartActions(
   return actions;
 }
 
-const ANATOMY_INPUT_OPS = new Set([
-  'anatomy.partsOf',
-  'anatomy.parts',
-  'anatomy.indexOfSelf',
-  'anatomy.idOfSelf',
-  'anatomy.tableCell',
-  'anatomy.prevOfSelf',
-  'anatomy.nextOfSelf',
-  'anatomy.has',
-  'anatomy.descendantsOf',
-]);
-
 /** A single nullary button commit needs no native sampling or press phases. */
 export function buttonCommit(body: ComponentBody) {
   const connections = body.connections;
@@ -823,46 +714,6 @@ function childIds(body: ComponentBody): string[] {
   return result;
 }
 
-/** Portable IR validation has already checked the kind and callback binding. */
-function selectCapability(
-  use: CapabilityUse,
-  description: TargetDescription,
-  callbackArity: number | undefined
-): CapabilityImplementation | string {
-  const { name: target, realizations } = description;
-  const binding = realizations[use.kind];
-  if (binding.role === 'unsupported')
-    return `${target} does not implement capability ${use.kind}. ${binding.reason}`;
-  for (const input of use.inputs) {
-    if (binding.inputs && !binding.inputs.includes(input.name))
-      return [
-        `${target} does not implement ${use.kind} input ${input.name}.`,
-        binding.hostLimits?.[input.name],
-      ]
-        .filter(Boolean)
-        .join(' ');
-  }
-  if (use.mode && binding.modes && !binding.modes.includes(use.mode))
-    return `${target} does not implement ${use.kind} mode ${use.mode}.`;
-  for (const [name, value] of Object.entries(use.policies ?? {})) {
-    if (binding.policies && !binding.policies[name]?.includes(value))
-      return `${target} does not implement ${use.kind} policy ${name}=${value}.`;
-  }
-  for (const [name, value] of Object.entries(use.meta ?? {})) {
-    if (value !== undefined && binding.metadata && !binding.metadata.includes(name))
-      return `${target} does not implement ${use.kind} metadata ${name}.`;
-    const choices = binding.metadataValues?.[name];
-    if (value !== undefined && choices && !choices.some((candidate) => candidate === value))
-      return `${target} does not implement ${use.kind} metadata ${name}=${String(value)}.`;
-  }
-  if (use.callback) {
-    if (binding.callback === 'none') return `${target} does not implement ${use.kind} callbacks.`;
-    if (binding.callback === 'nullary' && callbackArity !== 0)
-      return `${target} implements ${use.kind} callbacks without a payload only.`;
-  }
-  return binding;
-}
-
 function selectBody(
   body: ComponentBody,
   description: TargetDescription,
@@ -870,369 +721,23 @@ function selectBody(
   forwardsWindow: boolean
 ): BodyAnalysis {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-  const realizations = new Map<CapabilityKind, CapabilityImplementation>();
-  const reservedProps: ReservedHostProp[] = [];
-  const reserve = (binding: CapabilityImplementation) => {
-    for (const name of binding.reservedProps ?? [])
-      if (!reservedProps.includes(name)) reservedProps.push(name);
-  };
-  let needsCapabilityRecord = false;
-  for (const cap of body.capabilities) {
-    const binding = selectCapability(
-      cap,
-      description,
-      cap.callback ? byId.get(cap.callback)?.params.length : 0
-    );
-    if (typeof binding === 'string')
-      reject('host-lowering', cap.source, binding, [
-        body.id,
-        ...(cap.callback ? [cap.callback] : []),
-      ]);
-    if (binding.roots) {
-      const root = body.view;
-      const kind = root.kind === 'element' && root.tag === 'native-control' ? root.tag : root.kind;
-      if (!binding.roots.includes(kind))
-        reject(
-          'host-lowering',
-          cap.source,
-          `${description.name} does not implement ${cap.kind} on root kind ${kind}. Supported roots: ${binding.roots.join(', ')}.`,
-          [body.id]
-        );
-    }
-    realizations.set(cap.kind, binding);
-    reserve(binding);
-    needsCapabilityRecord ||= binding.needsSyncRecord === true;
-  }
-  if (forwardsWindow && !realizations.has('window')) {
-    const binding = description.realizations.window;
-    if (binding.role !== 'unsupported') reserve(binding);
-  }
-  const fieldIds = new Set(body.fields.map((field) => field.binding.id));
-  const inputIds = new Set([
-    ...body.props.map((prop) => prop.id),
-    ...body.consumes.map((ctx) => ctx.binding.id),
-  ]);
-  const keys = [
-    'reads',
-    'writes',
-    'publishedFields',
-    'emits',
-    'starts',
-    'cancels',
-    'awaits',
-    'capOps',
-  ] as const;
-  type Raw = Record<(typeof keys)[number] | 'calls', Set<string>> & {
-    mayFail: boolean;
-    usedLocals: Set<string>;
-    exitedScopes: Set<string>;
-    capOpSites: Extract<Expr, { kind: 'capOp' }>[];
-    lastUse: ReadonlySet<Expr>;
-  };
-  // A language without exceptions leaves the action where a lookup fails, before its commit.
-  const returnsFailures = description.ownership === 'move';
-  const ownRoots = new Set(
-    body.capabilities.flatMap((cap) =>
-      cap.kind === 'anatomy' && cap.meta?.role === 'root' ? [cap.meta.family] : []
-    )
+  const { realizations, reservedProps, needsCapabilityRecord } = selectBodyCapabilities(
+    body,
+    description,
+    byId,
+    forwardsWindow
   );
-  const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
-    op === 'at' ||
-    ((op === 'partsOf' || op === 'indexOfSelf') &&
-      !(
-        family?.kind === 'lit' &&
-        family.value.kind === 'text' &&
-        ownRoots.has(family.value.value)
-      ));
-  const constrainedFields = new Set(
-    body.fields.filter((field) => field.constraints !== undefined).map((field) => field.binding.id)
-  );
-  const rawMap = new Map<string, Raw>();
-
-  for (const fn of body.behaviors) {
-    const raw: Raw = {
-      reads: new Set(),
-      writes: new Set(),
-      publishedFields: new Set(),
-      calls: new Set(),
-      emits: new Set(),
-      starts: new Set(),
-      cancels: new Set(),
-      awaits: new Set(),
-      capOps: new Set(),
-      mayFail: false,
-      usedLocals: new Set(),
-      exitedScopes: new Set(),
-      capOpSites: [],
-      lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
-    };
-    // Arguments before their operation, matching evaluation order.
-    const capOpSites = (expr: Expr): void => {
-      childExprs(expr).forEach(capOpSites);
-      if (expr.kind === 'capOp') raw.capOpSites.push(expr);
-    };
-    const scanExpr = (expr: Expr) => {
-      capOpSites(expr);
-      walkExpr(expr, (node) => {
-        if (
-          node.kind === 'prop' ||
-          node.kind === 'state' ||
-          node.kind === 'capture' ||
-          node.kind === 'context'
-        )
-          raw.reads.add(node.id);
-        else if (node.kind === 'ref') raw.usedLocals.add(node.id);
-        else if (node.kind === 'prepared') raw.usedLocals.add(node.slot);
-        else if (node.kind === 'derived') raw.calls.add(node.id);
-        else if (node.kind === 'call') raw.calls.add(node.fn);
-        else if (node.kind === 'capOp') {
-          raw.capOps.add(`${node.cap}.${node.op}`);
-          if (
-            node.cap === 'anatomy' &&
-            (node.op === 'partsOf' || node.op === 'indexOfSelf') &&
-            node.args[0]?.kind === 'lit' &&
-            node.args[0].value.kind === 'text'
-          )
-            raw.capOps.add(`anatomy:${node.args[0].value.value}`);
-          if (node.cap === 'anatomy' && returnsFailures && lookupMayFail(node)) raw.mayFail = true;
-        }
-      });
-    };
-    const walkLive = (stmts: readonly Stmt[]): boolean => {
-      for (const stmt of stmts) {
-        if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
-        else if (stmt.kind === 'if') scanExpr(stmt.test);
-        else if (stmt.kind === 'set') {
-          raw.writes.add(stmt.target);
-          if (constrainedFields.has(stmt.target)) raw.mayFail = true;
-          scanExpr(stmt.value);
-        } else if (stmt.kind === 'emit') {
-          raw.emits.add(stmt.target);
-          scanExpr(stmt.value);
-        } else if (stmt.kind === 'return') {
-          if (stmt.value) scanExpr(stmt.value);
-          return true;
-        } else if (stmt.kind === 'fail') {
-          raw.mayFail = true;
-          return true;
-        } else if (stmt.kind === 'commit') {
-          stmt.fields.forEach((field) => raw.publishedFields.add(field));
-          for (const effect of stmt.effects) if (effect.guard) raw.usedLocals.add(effect.guard);
-          walkLive(stmt.effects);
-        } else if (stmt.kind === 'prepare') {
-          stmt.values.forEach(scanExpr);
-        } else if (stmt.kind === 'scope') {
-          walkLive(stmt.body);
-        } else if (stmt.kind === 'exit') {
-          raw.exitedScopes.add(stmt.label);
-          return true;
-        } else if (stmt.kind === 'await') {
-          raw.awaits.add(stmt.extern);
-          stmt.args.forEach(scanExpr);
-        } else if (stmt.kind === 'call') {
-          const bucket =
-            stmt.effect === 'start'
-              ? raw.starts
-              : stmt.effect === 'cancel'
-                ? raw.cancels
-                : stmt.effect === 'cap'
-                  ? raw.capOps
-                  : raw.calls;
-          bucket.add(
-            stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn
-          );
-          stmt.args.forEach(scanExpr);
-        }
-        if (stmt.kind === 'if') {
-          const tDone = walkLive(stmt.then),
-            eDone = walkLive(stmt.else);
-          if (tDone && eDone) return true;
-        }
-        if (stmt.kind === 'match') {
-          // Partial matches fall through; typed normalization removes exhaustive dead tails.
-          stmt.cases.forEach((arm) => walkLive(arm.body));
-        }
-      }
-      return false;
-    };
-    walkLive(fn.body);
-    rawMap.set(fn.binding.id, raw);
-  }
-
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const raw of rawMap.values())
-      for (const calleeId of raw.calls) {
-        const callee = rawMap.get(calleeId);
-        if (!callee) continue;
-        for (const key of keys)
-          for (const item of callee[key])
-            if (!raw[key].has(item)) {
-              raw[key].add(item);
-              changed = true;
-            }
-        for (const site of callee.capOpSites)
-          if (!raw.capOpSites.includes(site)) {
-            raw.capOpSites.push(site);
-            changed = true;
-          }
-        if (callee.mayFail && !raw.mayFail) {
-          raw.mayFail = true;
-          changed = true;
-        }
-      }
-  }
-
-  // Observers, projections, providers and response predicates are all behavior roots.
-  const obsList = body.observers ?? [];
-  const obsReads = new Map(
-    obsList.flatMap((obs) =>
-      obs.watched.map((fnId) => [fnId, rawMap.get(fnId)?.reads ?? new Set<string>()] as const)
-    )
-  );
-  const obsDeps = new Set([...obsReads.values()].flatMap((set) => [...set]));
+  const rawMap = collectRawBehaviorFacts(body, description);
   const controlled = dynamicPairs(body);
-  const dynamicProps = new Set(controlled.map((pair) => pair.prop));
-  const observers: ObserverPlan = {
-    observers: obsList,
-    reads: obsReads,
-    fieldDependencies: new Set(
-      body.fields.map((field) => field.binding.id).filter((id) => obsDeps.has(id))
-    ),
-    inputDependencies: [
-      ...body.props.map((prop) => prop.id).filter((id) => obsDeps.has(id) || dynamicProps.has(id)),
-      ...body.consumes.map((ctx) => ctx.binding.id).filter((id) => obsDeps.has(id)),
-    ],
-  };
-  const observedFields = new Set<string>(observers.fieldDependencies);
-  for (const fnId of [
-    ...body.projections.map((p) => p.fn),
-    ...body.provides.map((p) => p.fn),
-    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
-  ]) {
-    for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
-  }
+  const { obsList, dynamicProps, observers, observedFields, renderReads, viewReads } =
+    collectObservationAndViewReads(body, rawMap, controlled);
+  const { reachedBehaviors, behaviors, writtenFields, emittedSignals } =
+    collectReachedBehaviorFacts(
+      { body, description, byId, rawMap, observedFields, controlled, obsList, hasChildren },
+      planTask
+    );
+  const undrawnInputs = collectUndrawnInputs(body, rawMap, writtenFields, byId);
 
-  const renderRoots = [
-    ...body.provides.map((p) => p.fn),
-    ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
-  ];
-  for (const node of viewNodes(body.view)) {
-    if (node.kind === 'text') renderRoots.push(node.value);
-    else if (node.kind === 'child') renderRoots.push(node.key, ...node.props.map((p) => p.fn));
-    else if (node.kind === 'element')
-      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) renderRoots.push(id);
-  }
-  const readsOf = (roots: readonly string[]) =>
-    new Set(roots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
-  const renderReads = readsOf(renderRoots);
-  const viewReads = readsOf([
-    ...body.projections.map((p) => p.fn),
-    ...obsList.flatMap((obs) => obs.watched),
-    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
-    ...renderRoots,
-  ]);
-  for (const id of dynamicProps) viewReads.add(id);
-
-  const reachedBehaviors = new Set<string>();
-  const reach = (id: string) => {
-    if (id && rawMap.has(id)) reachedBehaviors.add(id);
-  };
-  rootBehaviorIds(body).forEach(reach);
-  const behaviors = new Map<string, BehaviorFacts>(),
-    writtenFields = new Set<string>(),
-    emittedSignals = new Set<string>();
-  const mayReenter =
-    hasChildren ||
-    obsList.length > 0 ||
-    body.provides.length > 0 ||
-    body.tasks.length > 0 ||
-    (body.unmounted?.length ?? 0) > 0;
-  // Set iteration visits newly reached behaviors once, in discovery order.
-  for (const id of reachedBehaviors) {
-    const raw = rawMap.get(id)!;
-    raw.calls.forEach(reach);
-    raw.starts.forEach(reach);
-    raw.cancels.forEach(reach);
-    raw.writes.forEach((fieldId) => writtenFields.add(fieldId));
-    raw.emits.forEach((sigId) => emittedSignals.add(sigId));
-
-    const behavior = byId.get(id)!;
-    const effects = raw.emits.size + raw.starts.size + raw.cancels.size + raw.capOps.size > 0;
-    const synchronousWrite =
-      description.publication === 'synchronous' &&
-      [...raw.writes].some((field) => observedFields.has(field));
-    let writes = 0;
-    if (synchronousWrite)
-      walkStmts(behavior.body, (statement) => {
-        if (statement.kind === 'set') writes++;
-      });
-    // A proven local, infallible write can use native storage directly. Synchronous host
-    // observers still require staging when more than one write may be visible in a segment.
-    const stageWrites =
-      raw.writes.size > 0 &&
-      (behavior.phase === 'task' ||
-        raw.mayFail ||
-        effects ||
-        obsList.length > 0 ||
-        [...raw.reads].some((id) => body.consumes.some((context) => context.binding.id === id)) ||
-        writes > 1);
-    behaviors.set(id, {
-      ...raw,
-      execution: {
-        resolved: behavior.phase === 'action' || behavior.phase === 'task',
-        stageWrites,
-        effects,
-        reenter: effects || mayReenter || synchronousWrite,
-      },
-      ...(behavior.phase === 'task' ? { task: planTask(behavior.body) } : {}),
-      hasEffects: effects || raw.awaits.size > 0,
-      readsInputs:
-        [...raw.reads].some((item) => inputIds.has(item)) ||
-        [...raw.capOps].some((operation) => ANATOMY_INPUT_OPS.has(operation)),
-    });
-  }
-  // Input acceptance is its own publication, even when no action writes the local.
-  // Keep behavior write sets specific to their actual segments.
-  for (const pair of controlled) writtenFields.add(pair.local);
-  const drawnReads = new Set<string>();
-  const drawExpr = (expr: Expr): void => {
-    if (expr.kind === 'state' || expr.kind === 'context') drawnReads.add(expr.id);
-    else if (expr.kind === 'derived') drawBehavior(expr.id);
-    else if (expr.kind === 'call') drawBehavior(expr.fn);
-    if (expr.kind === 'cond') drawExpr(expr.test);
-    else if (expr.kind === 'bin' && (expr.op === 'and' || expr.op === 'or')) drawExpr(expr.left);
-    else childExprs(expr).forEach(drawExpr);
-  };
-  /** Only what every evaluation reads: the values up to the first branch. */
-  const drawBehavior = (id: string): void => {
-    for (const stmt of byId.get(id)?.body ?? []) {
-      if ((stmt.kind === 'let' || stmt.kind === 'return') && stmt.value) drawExpr(stmt.value);
-      if (stmt.kind !== 'let') return;
-    }
-  };
-  const gate =
-    capabilityOf(body.capabilities, 'overlay')?.inputs.find((input) => input.name === 'open') ??
-    capabilityOf(body.capabilities, 'presence')?.inputs.find((input) => input.name === 'present');
-  // A closed gate draws no child, so only the gate itself is always read.
-  for (const node of body.view.kind === 'element' ? body.view.children : []) {
-    if (gate) drawBehavior(gate.fn);
-    else if (node.kind === 'text') drawBehavior(node.value);
-  }
-  const contexts = new Set(body.consumes.map((read) => read.binding.id));
-  const undrawnInputs = body.capabilities.flatMap((use) => {
-    if (CAPABILITY_REGISTRY[use.kind].category !== 'presentation' && use.kind !== 'material-rule')
-      return [];
-    // A field write applies these two at once, so only a Context change waits for a render.
-    const immediate = use.kind === 'hitParticipation' || use.kind === 'focusEntry';
-    return use.inputs.flatMap(({ fn }) => {
-      const waits = (id: string) =>
-        !drawnReads.has(id) && (contexts.has(id) || (!immediate && writtenFields.has(id)));
-      if (![...(rawMap.get(fn)?.reads ?? [])].some(waits)) return [];
-      drawBehavior(fn);
-      return [fn];
-    });
-  });
   const needsSyncRecord =
     body.tasks.some((task) => reachedBehaviors.has(task.fn)) ||
     obsList.length > 0 ||
