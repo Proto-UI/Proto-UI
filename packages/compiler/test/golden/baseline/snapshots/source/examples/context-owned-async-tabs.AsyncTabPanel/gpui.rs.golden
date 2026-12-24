@@ -18,7 +18,6 @@ mod __pui_generated {
     type Prov<K> = g::Entity<pc::Provider<K>>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
-    type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct AsyncTabPanelData0 {
@@ -213,10 +212,6 @@ mod __pui_generated {
         pub error: AsyncTabPanelData5,
     }
 
-    fn __pui_changed_9(l: &AsyncTabPanelData9, r: &AsyncTabPanelData9) -> bool {
-        __pui_changed_5(&l.error, &r.error)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub enum AsyncTabPanelData10 {
         Case0(AsyncTabPanelData9),
@@ -254,31 +249,11 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_10(l: &AsyncTabPanelData10, r: &AsyncTabPanelData10) -> bool {
-        match (l, r) {
-            (AsyncTabPanelData10::Case0(a), AsyncTabPanelData10::Case0(b)) => __pui_changed_9(a, b),
-            (AsyncTabPanelData10::Case1(a), AsyncTabPanelData10::Case1(b)) => __pui_changed_0(a, b),
-            _ => true,
-        }
-    }
-
     pub type TabSelectionValue = AsyncTabPanelData0;
     pub type LoadTabResult = AsyncTabPanelData10;
     pub type LoadTabResultErr = AsyncTabPanelData9;
     pub type LoadTabResultErrError = AsyncTabPanelData5;
     pub type LoadTabResultOk = AsyncTabPanelData0;
-
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
-    impl MissingContext {
-        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
-    }
 
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
@@ -303,53 +278,29 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
-    #[derive(Clone)]
-    pub struct ContextScope {
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
-        resolve_token: Option<Res>,
     }
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
-    impl ContextScope {
-        pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self {
-            Self {
-                provider_0: None,
-                resolve_token: Some(::std::rc::Rc::new(r)),
-            }
-        }
-
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-                && match (&self.resolve_token, &o.resolve_token) {
-                    (Some(a), Some(b)) => ::std::rc::Rc::ptr_eq(a, b),
-                    (None, None) => true,
-                    _ => false,
-                }
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {
             self.provider_0.take();
-            if let Some(r) = self.resolve_token.take() {
-                if ::std::rc::Rc::strong_count(&r) == 1 {
-                    p::release_after_update(cx, r);
-                }
-            }
         }
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<AsyncTabPanelData10> =
@@ -462,16 +413,12 @@ mod __pui_generated {
             p::replace_opt(app, &mut self.style_projection, None);
         }
 
-        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
-            self.__pui_release(cx);
-        }
-
         pub fn mount(
             props: AsyncTabPanelProps,
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
@@ -497,8 +444,9 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
-                let field_0 = Self::__pui_fn_0();
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
+                let field_0 = AsyncTabPanelData8::Case2(AsyncTabPanelData1 {});
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
@@ -544,10 +492,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-                resolve_token: self.scope.resolve_token.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -555,7 +500,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
@@ -590,9 +535,11 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();
@@ -632,22 +579,10 @@ mod __pui_generated {
             })
         }
 
-        fn __pui_link(
-            &mut self,
-            props: AsyncTabPanelProps,
-            scope: &ContextScope,
-            cx: &mut Cx<Self>,
-        ) {
-            self.__pui_submit(
-                AsyncTabPanelCommand::Sync(Some(scope.clone()), Some(props)),
-                cx,
-            );
-        }
-
         pub fn projection(&self) -> AsyncTabPanelProjection {
             AsyncTabPanelProjection {
                 panel: (&self.field_0).clone(),
-                label: Self::__pui_fn_2(&self.field_0),
+                label: Self::__pui_fn_1(&self.field_0),
             }
         }
 
@@ -835,10 +770,6 @@ mod __pui_generated {
             ))
         }
 
-        fn __pui_fn_0() -> AsyncTabPanelData8 {
-            AsyncTabPanelData8::Case2(AsyncTabPanelData1 {})
-        }
-
         fn __pui_fn_1(arg_0: &AsyncTabPanelData8) -> String {
             match arg_0 {
                 AsyncTabPanelData8::Case0(arm_1) => {
@@ -861,14 +792,6 @@ mod __pui_generated {
                 }
             }
         }
-
-        fn __pui_fn_2(f0: &AsyncTabPanelData8) -> String {
-            Self::__pui_fn_1(f0)
-        }
-
-        fn __pui_fn_7(f0: &AsyncTabPanelData8) -> String {
-            Self::__pui_fn_2(f0)
-        }
     }
 
     impl g::Render for AsyncTabPanel {
@@ -878,19 +801,15 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_7(&self.field_0));
+            let text_1 = Str::from(Self::__pui_fn_1(&self.field_0));
             let mut node = g::div()
                 .id(("AsyncTabPanel", cx.entity_id()))
                 .role(g::Role::Section);
-            if let Some(r) = &self.scope.resolve_token {
-                let tokens = {
-                    static T: &[Str] = &[Str::new_static("authoring-tab-panel")];
-                    g::ArcCow::Borrowed(T)
-                };
-                for t in tokens.iter() {
-                    r(t.as_str(), node.style());
-                }
-            }
+            p::style_tokens(
+                &["authoring-tab-panel"],
+                self.scope.resolve_token.as_deref(),
+                node.style(),
+            );
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

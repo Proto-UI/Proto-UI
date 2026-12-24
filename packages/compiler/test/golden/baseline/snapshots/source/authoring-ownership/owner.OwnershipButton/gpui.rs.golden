@@ -43,10 +43,6 @@ mod __pui_generated {
         pub right: f64,
     }
 
-    fn __pui_changed_2(l: &OwnershipButtonData2, r: &OwnershipButtonData2) -> bool {
-        p::diff_f64(l.left, r.left) || p::diff_f64(l.right, r.right)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct OwnershipButtonData3 {
         pub quiet: bool,
@@ -57,14 +53,6 @@ mod __pui_generated {
     }
 
     pub type LevelValue = f64;
-
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
 
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
@@ -89,32 +77,20 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
     }
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
-
-    impl ContextScope {
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-        }
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct OwnershipButtonProps {
@@ -270,7 +246,7 @@ mod __pui_generated {
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
             use g::AppContext as _;
-            let Some(upstream_0) = &scope.provider_0 else {
+            let Some(upstream_0) = &scope.providers.provider_0 else {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
@@ -286,11 +262,11 @@ mod __pui_generated {
                 let field_3 = 0.0;
                 let observer_value_0 = field_2;
                 let observer_value_1 = field_3;
-                let observer_value_2 = Self::__pui_fn_12(field_2);
+                let observer_value_2 = Self::__pui_fn_4(field_2);
                 let observer_value_3 = (&props.active).clone();
                 let observer_value_4 = field_0;
                 let observer_value_5 = props.disabled;
-                let observer_value_6 = Self::__pui_fn_20(*context_0.read());
+                let observer_value_6 = Self::__pui_fn_18(*context_0.read());
                 Self::__pui_observe_release(cx);
                 Self {
                     props,
@@ -324,9 +300,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -334,7 +308,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt",
@@ -360,7 +334,7 @@ mod __pui_generated {
             if self.scope.same(&scope) {
                 return;
             }
-            if let Some(provider) = &scope.provider_0 {
+            if let Some(provider) = &scope.providers.provider_0 {
                 if self.context_0.provider() != Some(provider) {
                     self.context_0 = Self::__pui_bind_0(provider, cx);
                 }
@@ -393,7 +367,7 @@ mod __pui_generated {
                 changed
             };
             let observer_changed_6 = {
-                let next = Self::__pui_fn_20(*self.context_0.read());
+                let next = Self::__pui_fn_18(*self.context_0.read());
                 let changed = __pui_changed_3(&self.observer_value_6, &next);
                 self.observer_value_6 = next;
                 changed
@@ -568,7 +542,7 @@ mod __pui_generated {
                 changed
             };
             let observer_changed_2 = {
-                let next = Self::__pui_fn_12(self.field_2);
+                let next = Self::__pui_fn_4(self.field_2);
                 let changed = __pui_changed_1(&self.observer_value_2, &next);
                 self.observer_value_2 = next;
                 changed
@@ -608,7 +582,7 @@ mod __pui_generated {
                 changed
             };
             let observer_changed_2 = {
-                let next = Self::__pui_fn_12(self.field_2);
+                let next = Self::__pui_fn_4(self.field_2);
                 let changed = __pui_changed_1(&self.observer_value_2, &next);
                 self.observer_value_2 = next;
                 changed
@@ -787,24 +761,8 @@ mod __pui_generated {
             OwnershipButtonData1 { zero: f2 == 0.0 }
         }
 
-        fn __pui_fn_12(f2: f64) -> OwnershipButtonData1 {
-            Self::__pui_fn_4(f2)
-        }
-
         fn __pui_fn_18(c0: f64) -> OwnershipButtonData3 {
             OwnershipButtonData3 { quiet: c0 == 0.0 }
-        }
-
-        fn __pui_fn_20(c0: f64) -> OwnershipButtonData3 {
-            Self::__pui_fn_18(c0)
-        }
-
-        fn __pui_fn_28(f0: bool) -> String {
-            if f0 {
-                String::from("On")
-            } else {
-                String::from("Off")
-            }
         }
 
         fn __pui_fn_29(p0: &OwnershipButtonData0, p1: bool) -> bool {
@@ -826,7 +784,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_28(self.field_0));
+            let text_1 = Str::from(if self.field_0 {
+                String::from("On")
+            } else {
+                String::from("Off")
+            });
             let mut node = g::div()
                 .id(("OwnershipButton", cx.entity_id()))
                 .role(g::Role::Button);

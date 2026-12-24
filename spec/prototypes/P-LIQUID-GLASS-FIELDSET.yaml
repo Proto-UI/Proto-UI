@@ -19,8 +19,8 @@ criteria:
       en: Consume asFieldsetRoot once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner.
   - id: P-LIQUID-GLASS-FIELDSET-PRESENTATION
     text:
-      zh-CN: 普通圆角边框内边距内容分组，gap-3；不声明 material slot、candidate 或隐式材质。disabled 与名称/描述关系继续由继承的 Base owner 管理，不因家族名称而给内容增加玻璃。
-      en: Ordinary rounded bordered padded content group with gap-3; declare no material slot, candidate or implicit material. Disabled policy and naming/description relations remain with the inherited Base owner; the family name does not turn content into glass.
+      zh-CN: 外层是圆角 26px、无描边的卡片，嵌套分组是同一卡片中细线下方的一节，gap-3；不声明 material slot、candidate 或隐式材质。disabled 与名称/描述关系继续由继承的 Base owner 管理，不因家族名称而给内容增加玻璃。
+      en: The outer group is a padded card with a 26px radius and no outline; a nested group is a section of that card below a hairline, gap-3; declare no material slot, candidate or implicit material. Disabled policy and naming/description relations remain with the inherited Base owner; the family name does not turn content into glass.
 dependsOn:
   contracts:
     - C-FIELDSET-0001
@@ -48,6 +48,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Introduced draft Fieldset definition with explicit evidence limits; no stable admission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drew the group as a card on the grouped page background, without an outline.
 tags:
   - fieldset
   - draft

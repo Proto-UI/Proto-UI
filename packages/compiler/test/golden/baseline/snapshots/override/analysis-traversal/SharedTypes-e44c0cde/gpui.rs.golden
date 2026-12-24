@@ -23,18 +23,10 @@ mod __pui_generated {
         pub value: f64,
     }
 
-    fn __pui_changed_0(l: &SharedTypesData0, r: &SharedTypesData0) -> bool {
-        p::diff_f64(l.value, r.value)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct SharedTypesData1 {
         pub a: SharedTypesData0,
         pub b: SharedTypesData0,
-    }
-
-    fn __pui_changed_1(l: &SharedTypesData1, r: &SharedTypesData1) -> bool {
-        __pui_changed_0(&l.a, &r.a) || __pui_changed_0(&l.b, &r.b)
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -43,18 +35,10 @@ mod __pui_generated {
         pub b: SharedTypesData1,
     }
 
-    fn __pui_changed_2(l: &SharedTypesData2, r: &SharedTypesData2) -> bool {
-        __pui_changed_1(&l.a, &r.a) || __pui_changed_1(&l.b, &r.b)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct SharedTypesData3 {
         pub a: SharedTypesData2,
         pub b: SharedTypesData2,
-    }
-
-    fn __pui_changed_3(l: &SharedTypesData3, r: &SharedTypesData3) -> bool {
-        __pui_changed_2(&l.a, &r.a) || __pui_changed_2(&l.b, &r.b)
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -63,18 +47,10 @@ mod __pui_generated {
         pub b: SharedTypesData3,
     }
 
-    fn __pui_changed_4(l: &SharedTypesData4, r: &SharedTypesData4) -> bool {
-        __pui_changed_3(&l.a, &r.a) || __pui_changed_3(&l.b, &r.b)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct SharedTypesData5 {
         pub a: SharedTypesData4,
         pub b: SharedTypesData4,
-    }
-
-    fn __pui_changed_5(l: &SharedTypesData5, r: &SharedTypesData5) -> bool {
-        __pui_changed_4(&l.a, &r.a) || __pui_changed_4(&l.b, &r.b)
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -83,28 +59,16 @@ mod __pui_generated {
         pub b: SharedTypesData5,
     }
 
-    fn __pui_changed_6(l: &SharedTypesData6, r: &SharedTypesData6) -> bool {
-        __pui_changed_5(&l.a, &r.a) || __pui_changed_5(&l.b, &r.b)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct SharedTypesData7 {
         pub a: SharedTypesData6,
         pub b: SharedTypesData6,
     }
 
-    fn __pui_changed_7(l: &SharedTypesData7, r: &SharedTypesData7) -> bool {
-        __pui_changed_6(&l.a, &r.a) || __pui_changed_6(&l.b, &r.b)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct SharedTypesData8 {
         pub a: SharedTypesData7,
         pub b: SharedTypesData7,
-    }
-
-    fn __pui_changed_8(l: &SharedTypesData8, r: &SharedTypesData8) -> bool {
-        __pui_changed_7(&l.a, &r.a) || __pui_changed_7(&l.b, &r.b)
     }
 
     #[derive(Clone, Debug)]

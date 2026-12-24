@@ -1,5 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 import type { FieldValidationRequest } from '@proto.ui/prototypes-base/field';
+import { groupCard, groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
 
 export function createFieldDemo(family: string): DemoSpec {
   const atom = (
@@ -114,6 +115,12 @@ export function createFieldDemo(family: string): DemoSpec {
         ]
       : [];
 
+  // Glass buttons stand on the grouped page, not on a card.
+  const actions: DemoNode = {
+    kind: 'box',
+    className: 'flex flex-wrap items-center gap-2 pt-1',
+    children: [button('validate', 'Save changes'), button('reset', 'Reset validation', 'outline')],
+  };
   const formContent: DemoNode = {
     kind: 'box',
     className:
@@ -159,14 +166,7 @@ export function createFieldDemo(family: string): DemoSpec {
         'Contact your administrator to change plans.'
       ),
       ...additionalControls,
-      {
-        kind: 'box',
-        className: 'flex flex-wrap items-center gap-2 pt-1',
-        children: [
-          button('validate', 'Save changes'),
-          button('reset', 'Reset validation', 'outline'),
-        ],
-      },
+      ...(family === 'liquid-glass' ? [] : [actions]),
     ],
   };
 
@@ -174,11 +174,7 @@ export function createFieldDemo(family: string): DemoSpec {
     type: 'demo',
     root:
       family === 'liquid-glass'
-        ? {
-            kind: 'box',
-            className: 'flex w-full justify-center',
-            children: [formContent],
-          }
+        ? groupedPage([groupCard([formContent]), actions])
         : {
             kind: 'box',
             className: 'flex w-full justify-center p-2',

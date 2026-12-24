@@ -613,7 +613,7 @@ test('GPUI (Rust) and Flutter (Dart) emit optional context without required pref
   const gpuiOpt = emitGpui(optIR);
   assert.match(gpuiOpt, /context_0:\s*Option<pc::BoundContext<__PuiContextKey0>>/);
   assert.match(gpuiOpt, /match &self\.context_0/);
-  assert.match(gpuiOpt, /scope\.provider_0\.as_ref\(\)\.map\(/);
+  assert.match(gpuiOpt, /scope\s*\.providers\s*\.provider_0\s*\.as_ref\(\)\s*\.map\(/);
   assert.doesNotMatch(gpuiOpt, /return Err\(MissingContext\s*\{/);
 
   const gpuiMixed = emitGpui(mixedIR);

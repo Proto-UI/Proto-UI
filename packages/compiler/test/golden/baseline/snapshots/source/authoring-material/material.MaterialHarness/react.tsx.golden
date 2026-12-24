@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
@@ -33,6 +34,14 @@ export interface SceneSurfaceProps {
     readonly materialProvider?: MaterialHostProvider;
     readonly onSample?: (value: Data4) => void;
 }
+export interface GlassInputProps {
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+}
+export interface GlassTextareaProps {
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+}
 type Data0 = readonly string[];
 type Data3 = {
     readonly kind: "none";
@@ -62,7 +71,7 @@ function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
 }
 function MaterialHarness(_props: MaterialHarnessProps) {
-    return createElement("div", null, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }));
+    return createElement("div", null, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }), createElement(GlassInput, { key: "glass-input" }), createElement(GlassTextarea, { key: "glass-textarea" }));
 }
 export { MaterialHarness };
 export interface GlassButtonProjection {
@@ -415,3 +424,86 @@ function SceneSurface(props_4: SceneSurfaceProps) {
     }, "Scene");
 }
 export { SceneSurface };
+function GlassInput(props_5: GlassInputProps) {
+    const [$bindView_5] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
+        $nativeControl.attach(_root_6, $signal_6);
+        $geometry_5.attach(_root_6, $signal_6, undefined);
+        const $inputs_6 = $owner_6.read();
+        $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+        $material_5.attach($geometry_5, _root_6, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            const $candidates: MaterialCandidate[] = [];
+            if (true) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            return $candidates;
+        }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
+    const $owner_6 = useRetainedInputs({
+        preferenceSource: props_5.preferenceSource,
+        materialProvider: props_5.materialProvider
+    });
+    const [$nativeControl] = useState(() => createTextControl(true));
+    useLayoutEffect(() => {
+        $nativeControl.update({ defaultValue: "input" });
+    }, []);
+    const [$geometry_5] = useState(() => new ViewGeometry());
+    const [$material_5] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material_5.update(props_5.preferenceSource, props_5.materialProvider);
+    }, [props_5.preferenceSource, props_5.materialProvider]);
+    const $rendered_5: readonly unknown[] = [true, props_5.preferenceSource, props_5.materialProvider];
+    useInsertionEffect(() => {
+        $geometry_5.land();
+    });
+    useLayoutEffect(() => {
+        $geometry_5.commitRender($rendered_5);
+    });
+    return createElement("input", {
+        ref: $bindView_5,
+        className: "glass-native"
+    });
+}
+export { GlassInput };
+function GlassTextarea(props_6: GlassTextareaProps) {
+    const [$bindView_6] = useState(() => bindViewEpoch((_root_7, $signal_7) => {
+        $nativeControl_2.attach(_root_7, $signal_7);
+        $geometry_6.attach(_root_7, $signal_7, undefined);
+        const $inputs_7 = $owner_7.read();
+        $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+        $material_6.attach($geometry_6, _root_7, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            const $candidates: MaterialCandidate[] = [];
+            if (true) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            return $candidates;
+        }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
+    const $owner_7 = useRetainedInputs({
+        preferenceSource: props_6.preferenceSource,
+        materialProvider: props_6.materialProvider
+    });
+    const [$nativeControl_2] = useState(() => createTextControl(true));
+    useLayoutEffect(() => {
+        $nativeControl_2.update({ defaultValue: "textarea" });
+    }, []);
+    const [$geometry_6] = useState(() => new ViewGeometry());
+    const [$material_6] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material_6.update(props_6.preferenceSource, props_6.materialProvider);
+    }, [props_6.preferenceSource, props_6.materialProvider]);
+    const $rendered_6: readonly unknown[] = [true, props_6.preferenceSource, props_6.materialProvider];
+    useInsertionEffect(() => {
+        $geometry_6.land();
+    });
+    useLayoutEffect(() => {
+        $geometry_6.commitRender($rendered_6);
+    });
+    return createElement("textarea", {
+        ref: $bindView_6,
+        defaultValue: "textarea",
+        className: "glass-native"
+    });
+}
+export { GlassTextarea };

@@ -369,6 +369,45 @@ const parts = {
       { ...press, state: { active: true }, events: 0 },
     ],
   }),
+  'liquid-glass/input/root': {
+    steps: [
+      {
+        props: { placeholder: 'Email' },
+        has: ['h-[34px]', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        is: { tag: 'input', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-background', 'cursor-not-allowed'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        has: ['bg-secondary'],
+        lacks: ['cursor-not-allowed'],
+        state: { disabled: false, readOnly: true },
+      },
+    ],
+  },
+  'liquid-glass/textarea/root': {
+    steps: [
+      {
+        props: { placeholder: 'Notes' },
+        has: ['resize-y', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        is: { tag: 'textarea', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-background', 'cursor-not-allowed'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        lacks: ['cursor-not-allowed'],
+        state: { disabled: false, readOnly: true },
+      },
+    ],
+  },
   'liquid-glass/button/button': text({
     events: ['click'],
     steps: [
@@ -950,7 +989,7 @@ function snapshot(root, nameOfId, tagOf) {
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
 const drawsRoot =
-  /\/(image\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 

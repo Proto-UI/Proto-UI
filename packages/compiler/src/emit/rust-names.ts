@@ -38,6 +38,7 @@ const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
   'Disposed',
   'Failed',
   'ContextScope',
+  'ContextSlots',
   'MissingContext',
   'ChildKeyConflict',
   'ScopeKey',

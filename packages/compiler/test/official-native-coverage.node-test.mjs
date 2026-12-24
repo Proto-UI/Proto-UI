@@ -246,11 +246,7 @@ const targets = {
     ],
   },
 };
-const web = {
-  rejects: {
-    'host-lowering': ['liquid-glass/input/root', 'liquid-glass/textarea/root'],
-  },
-};
+const web = { rejects: {} };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -258,14 +254,9 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['liquid-glass/input/root', 'liquid-glass/textarea/root'],
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
         'base/native-file-input/root',
-        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
-          `${library}/input/root`,
-          `${library}/textarea/root`,
-        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),

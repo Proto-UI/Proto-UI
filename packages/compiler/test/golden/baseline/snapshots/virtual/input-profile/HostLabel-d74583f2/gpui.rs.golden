@@ -76,14 +76,6 @@ mod __pui_generated {
                 cx.notify();
             }
         }
-
-        fn __pui_fn_2(f0: bool) -> String {
-            if f0 {
-                String::from("On")
-            } else {
-                String::from("Off")
-            }
-        }
     }
 
     impl g::Render for HostLabel {
@@ -94,7 +86,11 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_1 = Str::from(self.props.label.as_str());
-            let text_2 = Str::from(Self::__pui_fn_2(self.field_0));
+            let text_2 = Str::from(if self.field_0 {
+                String::from("On")
+            } else {
+                String::from("Off")
+            });
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

@@ -12,7 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -24,20 +24,12 @@ mod __pui_generated {
         pub before: String,
     }
 
-    fn __pui_changed_0(l: &SynchronousCreatedData0, r: &SynchronousCreatedData0) -> bool {
-        l.after != r.after || l.before != r.before
-    }
+    pub use pc::MissingContext;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {}
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct SynchronousCreatedProps {
@@ -147,7 +139,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {}
+            ContextScope::default()
         }
 
         pub fn rebind(

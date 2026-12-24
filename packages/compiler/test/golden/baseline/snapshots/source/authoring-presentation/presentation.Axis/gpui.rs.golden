@@ -32,19 +32,6 @@ mod __pui_generated {
         pub totalY: f64,
     }
 
-    fn __pui_changed_0(l: &AxisData0, r: &AxisData0) -> bool {
-        p::diff_f64(l.deltaX, r.deltaX)
-            || p::diff_f64(l.deltaY, r.deltaY)
-            || p::diff_f64(l.generation, r.generation)
-            || l.phase != r.phase
-            || p::diff_f64(l.ratioX, r.ratioX)
-            || p::diff_f64(l.ratioY, r.ratioY)
-            || l.reason != r.reason
-            || p::diff_f64(l.revision, r.revision)
-            || p::diff_f64(l.totalX, r.totalX)
-            || p::diff_f64(l.totalY, r.totalY)
-    }
-
     #[derive(Clone, Debug)]
     pub struct AxisProps {
         pub reverse: bool,

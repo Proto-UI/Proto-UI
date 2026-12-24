@@ -76,10 +76,6 @@ mod __pui_generated {
         pub fn set_props(&mut self, props: FixedProps, cx: &mut Cx<Self>) {
             self.props = props;
         }
-
-        fn __pui_fn_1(p0: f64) -> f64 {
-            p0 * 2.0
-        }
     }
 
     impl g::Render for Fixed {
@@ -96,7 +92,7 @@ mod __pui_generated {
             node = node.child(
                 p::SvgBuilder::new("svg")
                     .attr("viewBox", "0 0 24 24")
-                    .attr("width", Self::__pui_fn_1(self.props.size))
+                    .attr("width", self.props.size * 2.0)
                     .attr("height", self.props.size)
                     .attr("stroke-width", self.props.strokeWidth)
                     .attr("stroke", self.props.stroke.as_str())

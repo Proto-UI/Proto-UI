@@ -39,8 +39,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Following Apple's [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) guidelines:
 
 - **Keep text off stacked glass**: Long-form reading and page headings belong on the opaque content canvas. Labels inside a floating Liquid Glass control or bar use `tone="inherit"` to pick up crisp foreground ink—never turn Text itself into a glass surface or stack glass on glass.
-- **Regular vs. prominent contrast**: Inside a regular translucent surface (`material="auto"`), pair inherited primary ink with `tone="muted"` captions; inside a prominent tinted surface (`solid`), use `tone="inherit"` so primary white ink remains legible.
-- **Reduced transparency and increased contrast**: When users enable reduced transparency or increased contrast—or when a host opts into `material="opaque"`—semantic foreground variables paired with `tone="inherit"` preserve strong legibility without opacity washout.
+- **Ink**: On a page or a card, pair primary ink with `tone="muted"` captions. On an accent fill (`solid`), use `tone="inherit"` so the white ink stays.
+- **Contrast**: The ink comes from theme colors, not from opacity, so it holds when the user asks for more contrast.
 - **Leading, tracking, and selection**: `leading="size"` gives each size the line height of Apple's text style (`base` is Body, 17/22 px), `leading="tighter"` maps to `1.1`, and `tracking="tighter"` maps to `-0.05em`. Text never overrides `user-select`; wrap with native `h1`, `p`, `label`, `a`, or `button` elements for document or interactive semantics.
 
 ## Examples
@@ -67,7 +67,7 @@ Lead copy, italic pull quotes, inline monospace tokens, underlined links, and st
 
 ### Translucent glass, prominent tint, and opaque canvas
 
-Compares crisp text over a single regular glass surface (`material="auto"`), a prominent tinted surface (`solid`), and an opaque canvas fallback (`material="opaque"`) over a colorful backdrop.
+The same text on an outlined surface, an accent fill and a card.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-text-surfaces"

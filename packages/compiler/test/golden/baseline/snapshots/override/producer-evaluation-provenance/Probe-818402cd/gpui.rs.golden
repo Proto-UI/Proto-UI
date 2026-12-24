@@ -23,10 +23,6 @@ mod __pui_generated {
         pub n: g::ArcCow<'static, [Str]>,
     }
 
-    fn __pui_changed_0(l: &ProbeData0, r: &ProbeData0) -> bool {
-        l.n != r.n
-    }
-
     #[derive(Clone, Debug)]
     pub struct ProbeProps {}
 
@@ -126,16 +122,6 @@ mod __pui_generated {
                 return ActionOutcome::Queued;
             }
             self.__pui_run(cmd, cx)
-        }
-
-        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-            self.publication.publishing = false;
-            while !self.publication.publishing {
-                let Some(cmd) = self.publication.q.pop_front() else {
-                    break;
-                };
-                self.__pui_run(cmd, cx);
-            }
         }
 
         fn __pui_run(&mut self, cmd: ProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {

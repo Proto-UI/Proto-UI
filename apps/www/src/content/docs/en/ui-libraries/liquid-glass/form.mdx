@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Form composes `Root`, `Field`, `Submit`, and `Reset` to validate registered fields (including async checks), emit form values keyed by field name on submit, and reset fields cleanly while keeping fields on a legible content surface and reserving glass for floating actions.
+Liquid Glass Form composes `Root`, `Field`, `Submit` and `Reset`. It validates the registered fields, including async checks, emits the values by field name on submit, and resets the fields.
 
 ## Preview
 
@@ -34,17 +34,17 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Form usage example"
 />
 
-### Material Hierarchy & Accessibility Fallbacks
+### Paint and state
 
-- **Avoid glass-on-glass**: Keep form fields and helper text on a legible content surface, and use `material="auto"` on floating action buttons (`Submit` defaults to tinted `prominent` glass; `Reset` defaults to `regular` glass). Inside translucent sheets or cards, switch action controls to `material="opaque"` so glass layers never stack.
-- **System preference fallbacks**: When Reduce Transparency (`reducedTransparency`) or Increase Contrast (`increasedContrast`) is active, action buttons withdraw optical glass to their opaque style fills. When Reduce Motion (`reducedMotion`) is active, press deformation is suppressed. Disabled buttons withdraw glass while preserving readable contrast.
+- **No glass**: fields and actions belong to the content, so both are flat. `Submit` is a filled accent capsule and `Reset` a gray one, each 44px high with 17px semibold text.
+- **State**: a press lightens the fill of a colored action. A disabled action turns gray and ignores the pointer.
 - **Validation and submission**: Activating `Submit` (or pressing `Enter` in a focused single-line input) validates all enabled registered fields and emits `submit` with keyed values. Disabled fields are excluded, duplicate names throw `FORM_DUPLICATE_NAME` during serialization, and invalid `FormField` parts switch to `text-destructive`.
 
 ## Examples
 
 ### Profile form
 
-Showcases clear separation between the legible form content surface and floating Liquid Glass action controls over a colorful backdrop:
+A form on a card:
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-form-profile"
@@ -52,12 +52,12 @@ Showcases clear separation between the legible form content surface and floating
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Material hierarchy and opaque fallback
+### Actions
 
-Compare `material="auto"` (`prominent` tinted glass + `regular` glass) against `material="opaque"` (for avoiding glass-on-glass inside translucent surfaces, including `destructive` actions):
+One prominent action, a quiet one and a destructive one:
 
 <PrototypePreviewer
-  demoId="demo-liquid-glass-form-material"
+  demoId="demo-liquid-glass-form-actions"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -111,7 +111,6 @@ Exposed states: `disabled`, `pending`, `submitted`. Methods: `getValues()`, `req
       type: "'regular' | 'prominent' | 'destructive'",
       default: "'prominent' / 'regular'",
     },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
   ]}
 />
 
