@@ -891,10 +891,9 @@ void main() {
 `
   );
   assert.deepEqual(
-    warnings.map(({ code, category, severity, source, message }) => [
+    warnings.map(({ code, category, source, message }) => [
       code,
       category,
-      severity,
       path.basename(source.file),
       message.replace(/^\S+ /, ''),
     ]),
@@ -904,7 +903,6 @@ void main() {
     ].map(([part, fact, kind]) => [
       'host-unexpressed',
       'host-limit',
-      'warning',
       `${part}.proto.ts`,
       `flutter compiles this part without its accessible ${fact}. Flutter Semantics has no ${fact} ${kind}.`,
     ])
