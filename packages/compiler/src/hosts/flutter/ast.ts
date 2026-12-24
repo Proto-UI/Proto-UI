@@ -230,52 +230,21 @@ export function createHostLocals(ctx: FlutterBodyContext): NameAllocator {
   ]);
 }
 
+export type ExprStmt = Extract<Stmt, { kind: 'expr' }>;
+
 export function cleanupStmts(
-  fw: (n: string) => string,
-  operations: readonly Stmt[],
-  errorsName: string,
-  errorName: string,
-  stackName: string
-): Stmt[] {
-  return operations.map((operation) => {
-    if (operation.kind === 'expr')
-      return {
-        kind: 'expr',
-        expr: call(name('protoCleanup'), [
-          { kind: 'arrow', value: operation.expr },
-          name(errorsName),
-        ]),
-      };
-    return {
-      kind: 'try',
-      body: [operation],
-      error: errorName,
-      stack: stackName,
-      catchBody: [
-        {
-          kind: 'expr',
-          expr: call(member(name(errorsName), 'add'), [
-            call(name(fw('FlutterErrorDetails')), [
-              named('exception', name(errorName)),
-              named('stack', name(stackName)),
-              named('library', { kind: 'string', value: 'proto_ui' }),
-            ]),
-          ]),
-        },
-      ],
-    };
-  });
+  support: (n: string) => string,
+  operations: readonly ExprStmt[],
+  errorsName: string
+): ExprStmt[] {
+  return operations.map(({ expr }) => ({
+    kind: 'expr',
+    expr: call(name(support('protoCleanup')), [{ kind: 'arrow', value: expr }, name(errorsName)]),
+  }));
 }
 
-export function reportCleanup(
-  _fw: (n: string) => string,
-  errorsName: string,
-  _errorName: string
-): Stmt {
-  return {
-    kind: 'expr',
-    expr: call(name('protoReportErrors'), [name(errorsName)]),
-  };
+export function reportCleanup(support: (n: string) => string, errorsName: string): ExprStmt {
+  return { kind: 'expr', expr: call(name(support('protoReportErrors')), [name(errorsName)]) };
 }
 
 export function lifecycleMethod(

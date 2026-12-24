@@ -220,7 +220,6 @@ function allocateBodyPrivates(
   lib: FlutterLibraryContext
 ): BodyPrivates {
   const {
-    widget,
     capOf,
     textCap,
     focusCap,
@@ -359,7 +358,7 @@ function buildBodyDartHost(
   setup: FlutterLibrarySetup
 ): DartHost {
   const { useSupport, externNames } = setup;
-  const { widget, partSelf, hasDispatcher, featureFormatting } = features;
+  const { partSelf, hasDispatcher, featureFormatting } = features;
   const {
     dispatcher,
     retiring,
@@ -632,7 +631,6 @@ function buildBodyContext(
 function buildBodyDeclarations(ctx: FlutterBodyContext): Decl[] {
   const { body, stateCls, handleCls, hasHandle, joined, lowered } = ctx;
   const { flags } = ctx.lib;
-  const { type } = ctx.lowered;
   const widgetClass = buildWidgetClass(ctx);
   const { handleMembers, partTypes } = buildHandleDecls(ctx);
   /** A part subscription's action takes the current parts, or nothing. */

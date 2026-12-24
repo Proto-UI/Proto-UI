@@ -59,9 +59,8 @@ class ProbeState extends State<Probe> {
       errors,
     );
     protoCleanup(
-      () => FocusManager.instance.removeHighlightModeListener(
-        _highlightChanged,
-      ),
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
       errors,
     );
     protoCleanup(() => _focusNode.dispose(), errors);
