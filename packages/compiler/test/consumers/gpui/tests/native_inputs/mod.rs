@@ -459,3 +459,138 @@ fn rebind_preserves_single_native_key_and_pointer_dispatch(cx: &mut TestAppConte
     cx.run_until_parked();
     assert_eq!(&*log.borrow(), &["root-down", "root-up"]);
 }
+
+#[gpui::test]
+fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppContext) {
+    use generated_gpui_consumer::performance_key::{
+        PerformanceKey, PerformanceKeyProps, PerformanceKeySignal,
+    };
+
+    // portable_key preserves single-char key caps even when key_char is None (e.g. KeyUpEvent / parse).
+    let parsed_a = Keystroke::parse("a").unwrap();
+    assert_eq!(proto_ui_gpui_support::portable_key(&parsed_a), "a");
+    let shift_a = Keystroke::parse("shift-a").unwrap();
+    assert_eq!(proto_ui_gpui_support::portable_key(&shift_a), "A");
+    let alt_k = Keystroke::parse("alt-k").unwrap();
+    assert_eq!(proto_ui_gpui_support::portable_key(&alt_k), "k");
+    let unknown = Keystroke {
+        modifiers: Modifiers::default(),
+        key: "unknown".into(),
+        key_char: None,
+    };
+    assert_eq!(proto_ui_gpui_support::portable_key(&unknown), "Unidentified");
+
+    let key_view = cx.new(|cx| PerformanceKey::new(PerformanceKeyProps::default(), cx));
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let out = log.clone();
+    let _watch = cx.update(|app| {
+        app.subscribe(&key_view, move |_, signal, _| match signal {
+            PerformanceKeySignal::log(value) => out.borrow_mut().push(value.clone()),
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        view: Some(key_view.clone().into()),
+    });
+    cx.update_window(window.into(), |_, window, app| {
+        window.activate_window();
+        key_view.update(app, |view, cx| view.actions(cx).focusSelf(window));
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    let send_down = |cx: &mut TestAppContext, spec: &'static str, is_held: bool| {
+        let keystroke = Keystroke::parse(spec).unwrap();
+        let outcome = cx
+            .update_window(window.into(), |_, window, app| {
+                window.dispatch_event(
+                    KeyDownEvent {
+                        keystroke,
+                        is_held,
+                        prefer_character_input: false,
+                    }
+                    .to_platform_input(),
+                    app,
+                )
+            })
+            .unwrap();
+        cx.run_until_parked();
+        outcome
+    };
+    let send_up = |cx: &mut TestAppContext, spec: &'static str| {
+        let keystroke = Keystroke::parse(spec).unwrap();
+        let outcome = cx
+            .update_window(window.into(), |_, window, app| {
+                window.dispatch_event(KeyUpEvent { keystroke }.to_platform_input(), app)
+            })
+            .unwrap();
+        cx.run_until_parked();
+        outcome
+    };
+
+    // 1. Fresh key.down on 'a' activates, disarms, and prevents default.
+    let down_a = send_down(cx, "a", false);
+    assert!(down_a.default_prevented, "initial 'a' key.down must call window.prevent_default()");
+    assert_eq!(&*log.borrow(), &["down:a:-----"]);
+    key_view.read_with(cx, |view, _| {
+        assert_eq!(view.projection().active(), true);
+        assert_eq!(view.projection().armed(), false);
+        assert_eq!(view.projection().activations(), 1.);
+    });
+
+    // 2. Held repeat key.down on 'a' reports repeat=true and skips re-activation & preventDefault.
+    log.borrow_mut().clear();
+    let held_a = send_down(cx, "a", true);
+    assert!(!held_a.default_prevented, "held repeat must not preventDefault");
+    assert_eq!(&*log.borrow(), &["down:a:r----"]);
+    key_view.read_with(cx, |view, _| assert_eq!(view.projection().activations(), 1.));
+
+    // 3. KeyUpEvent on 'a' (key_char=None) resolves 'a', deactivates, and prevents default.
+    log.borrow_mut().clear();
+    let up_a = send_up(cx, "a");
+    assert!(up_a.default_prevented, "'a' key.up must preventDefault");
+    assert_eq!(&*log.borrow(), &["up:a:-----"]);
+    key_view.read_with(cx, |view, _| assert_eq!(view.projection().active(), false));
+
+    // 4. Multi-listener entry-state ordering on Space: first listener disarms, second predicate
+    //    still observes armed==true at entry (so second predicate does not fire while armed, then
+    //    does fire on the subsequent disarmed Space press).
+    log.borrow_mut().clear();
+    key_view.update(cx, |view, cx| {
+        view.actions(cx).rearm();
+    });
+    cx.run_until_parked();
+    let space_armed = send_down(cx, "space", false);
+    assert!(space_armed.default_prevented);
+    assert_eq!(&*log.borrow(), &["down: :-----", "second:disarmed"]);
+
+    log.borrow_mut().clear();
+    let space_disarmed = send_down(cx, "space", false);
+    assert!(
+        space_disarmed.default_prevented,
+        "second preventDefault predicate must preventDefault when disarmed at entry"
+    );
+    assert_eq!(&*log.borrow(), &["down: :-----", "second:disarmed"]);
+
+    // 5. Modifier booleans and non-trigger key preserve default_prevented=false.
+    log.borrow_mut().clear();
+    let chord = send_down(cx, "ctrl-shift-b", false);
+    assert!(!chord.default_prevented);
+    assert_eq!(&*log.borrow(), &["down:B:-sc--"]);
+
+    log.borrow_mut().clear();
+    let alt_meta = send_down(cx, "alt-cmd-b", false);
+    assert!(!alt_meta.default_prevented);
+    assert_eq!(&*log.borrow(), &["down:b:---am"]);
+
+    // 6. Disabled component suppresses key.down/key.up dispatch and preventDefault.
+    log.borrow_mut().clear();
+    key_view.update(cx, |view, cx| {
+        view.set_props(PerformanceKeyProps { disabled: true }, cx);
+    });
+    cx.run_until_parked();
+    let disabled_down = send_down(cx, "a", false);
+    let disabled_up = send_up(cx, "a");
+    assert!(!disabled_down.default_prevented);
+    assert!(!disabled_up.default_prevented);
+    assert!(log.borrow().is_empty());
+}
