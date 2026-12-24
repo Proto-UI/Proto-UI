@@ -8,6 +8,7 @@ import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 import {
   EDGE,
   FILL_DISABLED,
+  FILL_DISABLED_GLASS,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
@@ -93,6 +94,20 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
     def.rule({
       when: (w) => w.state(disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, FILL_DISABLED)),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('prominence').eq('regular'), w.state(disabled).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(FILL_DISABLED_GLASS)),
+    });
+    // A disabled glass command stays glass and does not react to touch.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('prominence').eq('regular'),
+          w.prop('material').eq('auto'),
+          w.state(disabled).eq(true)
+        ),
+      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
   },
 });

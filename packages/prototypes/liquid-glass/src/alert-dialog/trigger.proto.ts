@@ -10,6 +10,7 @@ import {
   FILL_DESTRUCTIVE,
   FILL_DESTRUCTIVE_STRONG,
   FILL_DISABLED,
+  FILL_DISABLED_GLASS,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
@@ -103,6 +104,20 @@ export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTr
     def.rule({
       when: (w) => w.state(disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('variant').eq('regular'), w.state(disabled).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(FILL_DISABLED_GLASS)),
+    });
+    // A disabled glass command stays glass and does not react to touch.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('variant').eq('regular'),
+          w.prop('material').eq('auto'),
+          w.state(disabled).eq(true)
+        ),
+      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
     return behavior.render;
   },

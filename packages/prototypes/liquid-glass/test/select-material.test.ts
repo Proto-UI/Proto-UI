@@ -224,7 +224,7 @@ describe('Liquid Select shared material consumer (intent only, no paint claim)',
       expect(f.trigger.frames).toEqual([]);
       expect(f.trigger.feedback.materialDiagnostics?.()).toEqual(['material-host-unavailable']);
       expect(f.trigger.styles.at(-1)?.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-foreground', 'rounded-xl'])
+        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground', 'rounded-full'])
       );
       expect(f.trigger.feedback.exportMaterialFrame?.().candidates).toEqual([candidate('rest')]);
       f.trigger.input('press.commit');

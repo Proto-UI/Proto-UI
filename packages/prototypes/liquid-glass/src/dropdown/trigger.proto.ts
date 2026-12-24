@@ -8,6 +8,7 @@ import {
 import {
   EDGE,
   FILL_DISABLED,
+  FILL_DISABLED_GLASS,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
@@ -95,6 +96,20 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
       // Preserve the complete opaque fallback and governed foreground contrast.
       // Whole-host opacity composites both over an uncontrolled backdrop.
       intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('prominence').eq('regular'), w.state(state.disabled).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(FILL_DISABLED_GLASS)),
+    });
+    // A disabled glass command stays glass and does not react to touch.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('prominence').eq('regular'),
+          w.prop('material').eq('auto'),
+          w.state(state.disabled).eq(true)
+        ),
+      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
     });
     def.props.watch(['indicator'], (run) => {
       run.update();

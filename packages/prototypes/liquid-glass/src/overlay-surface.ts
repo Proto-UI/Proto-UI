@@ -24,6 +24,8 @@ export const FILL_DESTRUCTIVE = 'bg-destructive text-destructive-foreground';
 export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
 export const FILL_DESTRUCTIVE_STRONG = 'bg-destructive-strong text-strong-foreground';
 export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
+/** A disabled glass command keeps its glass and grays only its label. */
+export const FILL_DISABLED_GLASS = 'bg-secondary text-disabled-foreground';
 export const FILL_FLAT = 'bg-fill text-foreground';
 export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';
 export const FILL_FLAT_PRESSED = 'bg-fill-pressed';

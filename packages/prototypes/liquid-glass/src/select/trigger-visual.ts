@@ -4,7 +4,7 @@ import type {
   SelectTriggerProps,
 } from '@proto.ui/prototypes-base/select';
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
-import { EDGE, FILL_DISABLED, FILL_REGULAR, GLASS_COMMAND } from '../overlay-surface';
+import { EDGE, FILL_DISABLED_GLASS, FILL_REGULAR, GLASS_COMMAND } from '../overlay-surface';
 
 /** Shared liquid-glass Select trigger projection; Base owns interaction, Field owns invalid. */
 export function setupSelectTriggerVisual(
@@ -60,7 +60,12 @@ export function setupSelectTriggerVisual(
   });
   def.rule({
     when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
+    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED_GLASS)),
+  });
+  // A disabled glass command stays glass and does not react to touch.
+  def.rule({
+    when: (w) => w.state(disabled).eq(true),
+    intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
   });
   if (invalid) {
     def.rule({
