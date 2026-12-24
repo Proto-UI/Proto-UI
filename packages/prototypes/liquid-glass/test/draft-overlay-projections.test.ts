@@ -263,7 +263,9 @@ describe('liquid-glass dialog projection', () => {
       // Neutral label parts stay style-only with no expose authority.
       expect(f.title.exposes).toEqual({});
       expect(f.description.exposes).toEqual({});
-      expect(f.title.frame().style.tokens).toEqual(expect.arrayContaining(['text-[1.0625rem]', 'font-semibold']));
+      expect(f.title.frame().style.tokens).toEqual(
+        expect.arrayContaining(['text-[1.0625rem]', 'font-semibold'])
+      );
       expect(f.description.frame().style.tokens).toEqual(
         expect.arrayContaining(['text-muted-foreground'])
       );

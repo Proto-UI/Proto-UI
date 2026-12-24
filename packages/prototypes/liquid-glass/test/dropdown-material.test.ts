@@ -210,7 +210,7 @@ describe('Liquid Dropdown shared material consumer (source-less fallback, no opt
       );
       try {
         const frame = f.trigger.frames.at(-1)!;
-        expect(frame.material.candidates).toEqual([]);
+        expect(frame.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
         sink.commit(frame);
         expect(
           host.dataset.materialQuality,
@@ -260,7 +260,7 @@ describe('Liquid Dropdown shared material consumer (source-less fallback, no opt
       f.trigger.input('pointer.down');
       f.trigger.set({ disabled: true });
       expect(f.trigger.exposes.pressed.get()).toBe(false);
-      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       f.trigger.input('press.commit');
       expect(f.root.exposes.open.get()).toBe(false);
       expect(f.trigger.frames.at(-1)?.style.tokens).not.toContain('opacity-50');
@@ -306,7 +306,7 @@ describe('Liquid Dropdown shared material consumer (source-less fallback, no opt
       expect(f.trigger.styles.at(-1)?.tokens).toEqual(
         expect.arrayContaining([
           'bg-secondary',
-          'text-secondary-foreground',
+          'text-disabled-foreground',
           'cursor-default',
           'shadow-none',
         ])

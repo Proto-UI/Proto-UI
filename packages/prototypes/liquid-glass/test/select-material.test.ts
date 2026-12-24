@@ -204,7 +204,7 @@ describe('Liquid Select shared material consumer (intent only, no paint claim)',
       f.trigger.input('pointer.down');
       f.root.set({ disabled: true });
       expect(f.trigger.exposes.pressed.get()).toBe(false);
-      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(f.trigger.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       // Setup can project an unresolved empty candidate with the opaque fallback;
       // no complete frame may combine conflicting rest/pressed candidates.
       expect(f.trigger.frames.every((frame) => frame.material.candidates.length <= 1)).toBe(true);

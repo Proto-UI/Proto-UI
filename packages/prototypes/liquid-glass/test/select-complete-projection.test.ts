@@ -436,7 +436,7 @@ describe('Liquid Field Select Trigger (intent only)', () => {
       // Disabled through Field suppresses the press candidates.
       field.set({ invalid: true, errors: ['Required'], disabled: true });
       expect(trigger.exposes.disabled.get()).toBe(true);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       field.set({ invalid: false });
       expect(trigger.exposes.invalid.get()).toBe(false);
       expect(trigger.frames.at(-1)?.style.tokens).not.toContain('border-destructive');

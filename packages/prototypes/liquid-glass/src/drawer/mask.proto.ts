@@ -9,8 +9,7 @@ export default definePrototype<DrawerMaskProps, DrawerMaskExposes>({
   name: 'liquid-glass-drawer-mask',
   setup(def) {
     const behavior = asDrawerMask();
-    // Soft backdrop dimming preserves underlying vibrancy behind the translucent sheet.
-    def.feedback.style.use(tw('fixed inset-0 bg-black/30'));
+    def.feedback.style.use(tw('fixed inset-0 bg-dim'));
     behavior.asTransition.configure({
       enterDuration: 240,
       leaveDuration: 200,

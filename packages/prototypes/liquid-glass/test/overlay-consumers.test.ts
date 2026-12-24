@@ -280,6 +280,39 @@ function expectOpaqueFallback(unit: Unit) {
     expect(colorContrast(style.fill!, style.foreground!)).toBeGreaterThanOrEqual(4.5);
   }
 }
+/** One theme colour of a part, from 0 to 1 with its alpha. */
+function paint(unit: Unit, prefix: 'bg-' | 'text-', theme: 'light' | 'dark') {
+  const colors = THEME[theme] as Record<string, string>;
+  const roles = unit
+    .tokens()
+    .filter((token) => token.startsWith(prefix))
+    .map((token) => token.slice(prefix.length))
+    .filter((role) => role in colors);
+  expect(roles).toHaveLength(1);
+  const value = colors[roles[0]!]!;
+  if (value.startsWith('#'))
+    return [...[1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255), 1];
+  const [r, g, b, alpha = 1] = value.match(/[\d.]+/g)!.map(Number);
+  return [r! / 255, g! / 255, b! / 255, alpha];
+}
+/** A flat command is a wash over its panel; its label must read on the two together. */
+function expectReadableOn(unit: Unit, panel: Unit) {
+  for (const theme of ['light', 'dark'] as const) {
+    const fill = paint(unit, 'bg-', theme);
+    const under = paint(panel, 'bg-', theme);
+    const mix = (i: number) => fill[i]! * fill[3]! + under[i]! * (1 - fill[3]!);
+    const [r, g, b] = paint(unit, 'text-', theme);
+    expect(colorContrast([mix(0), mix(1), mix(2), 1], [r!, g!, b!, 1])).toBeGreaterThanOrEqual(4.5);
+  }
+}
+/** Disabled labels are Apple's gray and exempt from the contrast minimum. */
+function expectDisabledFill(unit: Unit) {
+  expect(unit.tokens().some((token) => /^opacity-/.test(token))).toBe(false);
+  for (const theme of ['light', 'dark'] as const) {
+    expect(paint(unit, 'bg-', theme)[3]).toBe(1);
+    expect(paint(unit, 'text-', theme)[3]).toBe(1);
+  }
+}
 function expectOrdinary(unit: Unit) {
   expect(unit.material()).toEqual({ slot: null, candidates: [] });
 }
@@ -353,7 +386,6 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       } else if (mask) expectOrdinary(mask);
       const triggerCandidate = {
         intent: 'liquid-glass',
-        variant: 'regular',
         deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
       };
       expect(trigger.material()).toEqual({ slot, candidates: [triggerCandidate] });
@@ -389,8 +421,9 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(true);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([]);
-      expectOpaqueFallback(close);
+      expectDisabledFill(close);
       close.set({});
+      expectReadableOn(close, content);
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(false);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([
@@ -408,17 +441,18 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       root.set({ open: true });
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'AlertDialog' && extra) {
+        extra.set({ variant: 'regular' });
+        const rest = extra.tokens();
         extra.input('pointer.enter');
-        expect(extra.tokens()).toContain('shadow-md');
+        expect(extra.tokens()).toEqual(rest);
         extra.input('pointer.down');
-        expect(extra.tokens()).toContain('shadow-xs');
+        expect(extra.tokens()).toContain('bg-fill-pressed');
         extra.set({ disabled: true });
         extra.input('press.commit');
-        expect(extra.tokens()).toContain('shadow-none');
-        expect(extra.tokens()).not.toContain('shadow-md');
-        expect(extra.tokens()).not.toContain('shadow-xs');
+        expect(extra.tokens()).toContain('bg-disabled-fill');
+        expect(extra.tokens()).not.toContain('bg-fill-pressed');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([]);
-        expectOpaqueFallback(extra);
+        expectDisabledFill(extra);
         extra.set({});
         extra.input('press.commit');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([
@@ -431,13 +465,15 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(trigger.exposes.disabled.get()).toBe(true);
       trigger.input('press.commit');
       expect(root.exposes.open.get()).toBe(false);
-      expect(trigger.material().candidates).toEqual([]);
+      // Glass stays; only the label turns gray.
+      expect(trigger.material().candidates).toEqual([candidate]);
+      expect(trigger.tokens()).toContain('text-disabled-foreground');
       if (parts.name === 'Drawer') {
         await vi.advanceTimersByTimeAsync(0);
         expect(content.exposes.transitionState.get()).toBe('closed');
         expect(content.material().candidates).toEqual([]);
       }
-      expectOpaqueFallback(trigger);
+      expectDisabledFill(trigger);
       const view = content.frame().view;
       await content.session.unmount();
       expect(content.released).toContain(view);
@@ -634,8 +670,8 @@ it.each([
     else {
       expect(trigger.material().candidates).toHaveLength(1);
       trigger.set({ disabled: true });
-      expect(trigger.material().candidates).toEqual([]);
-      expectOpaqueFallback(trigger);
+      expect(trigger.material().candidates).toEqual(parts.name === 'Dropdown' ? [candidate] : []);
+      expectDisabledFill(trigger);
     }
   } finally {
     await h.dispose();
@@ -682,7 +718,7 @@ it('Dropdown opaque opt-out and raw removal retain one Base command and current-
     expect(trigger.material().candidates).toEqual([pressedCandidate('pressed')]);
     trigger.set({ disabled: true });
     expect(trigger.exposes.pressed.get()).toBe(false);
-    expect(trigger.material().candidates).toEqual([]);
+    expect(trigger.material().candidates).toEqual([candidate]);
     trigger.set({});
     expect(trigger.material().candidates).toEqual([pressedCandidate('rest')]);
     expect(root.actions.filter((event) => event.name === 'openChange')).toHaveLength(1);

@@ -1,69 +1,49 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  COMMAND_BLOCKED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 import { asDrawerTrigger, type DrawerTriggerExposes } from '@proto.ui/prototypes-base/drawer';
 import type { DrawerTriggerProps } from './types';
-
-const FILLS = {
-  regular: 'bg-secondary text-secondary-foreground',
-  prominent: 'bg-primary text-primary-foreground',
-} as const;
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_DISABLED_GLASS,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  FILL_REGULAR,
+  GLASS_COMMAND,
+} from '../overlay-surface';
 
 export default definePrototype<DrawerTriggerProps, DrawerTriggerExposes>({
   name: 'liquid-glass-drawer-trigger',
   setup(def) {
     const behavior = asDrawerTrigger();
     def.props.define({
-      variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+      material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
+      variant: { type: 'enum', empty: 'fallback', options: ['regular', 'prominent'] },
     });
-    def.props.setDefaults({ variant: 'regular', material: 'auto' });
-
+    def.props.setDefaults({ material: 'auto', variant: 'regular' });
+    def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0 whitespace-nowrap'));
+    def.rule({
+      when: (w) => w.prop('variant').eq('regular'),
+      intent: (i) => i.feedback.style.use(tw(FILL_REGULAR)),
+    });
+    def.rule({
+      when: (w) => w.prop('variant').eq('prominent'),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
+    });
     const state = behavior.getState!;
-    const hovered = state('hovered')!;
     const pressed = state('pressed')!;
     const focusVisible = state('focusVisible')!;
     const disabled = state('disabled')!;
 
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border border-border px-5 py-2 text-sm font-medium whitespace-nowrap select-none cursor-pointer shadow-sm outline-none'
-      )
-    );
-    (Object.keys(FILLS) as Array<keyof typeof FILLS>).forEach((variant) => {
-      def.rule({
-        when: (w) => w.prop('variant').eq(variant),
-        intent: (i) => i.feedback.style.use(tw(FILLS[variant])),
-      });
-    });
-
+    // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false)
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
-    def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-    });
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED)),
-    });
-
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -83,14 +63,44 @@ export default definePrototype<DrawerTriggerProps, DrawerTriggerExposes>({
           intent: (i) =>
             i.feedback.material.use({
               intent: 'liquid-glass',
-              variant: 'regular',
               ...(variant === 'prominent' ? { tint: 'style-fill' as const } : {}),
-              deformation: { kind: 'press', phase: phase ? 'pressed' : 'rest', contact: 'pointer' },
+              deformation: {
+                kind: 'press',
+                phase: phase ? 'pressed' : 'rest',
+                contact: 'pointer',
+              },
             }),
         });
       }
     }
 
+    def.rule({
+      when: (w) => w.state(focusVisible).eq(true),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.prop('variant').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
+    });
+    def.rule({
+      when: (w) => w.state(disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, FILL_DISABLED)),
+    });
+    def.rule({
+      when: (w) => w.all(w.prop('variant').eq('regular'), w.state(disabled).eq(true)),
+      intent: (i) => i.feedback.style.use(tw(FILL_DISABLED_GLASS)),
+    });
+    // A disabled glass command stays glass and does not react to touch.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('variant').eq('regular'),
+          w.prop('material').eq('auto'),
+          w.state(disabled).eq(true)
+        ),
+      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+    });
     return behavior.render;
   },
 });
