@@ -390,14 +390,15 @@ export class HostRoot {
   }
 
   styles(next: Partial<CSSStyleDeclaration> | undefined): void {
-    const style = this.#el.style as unknown as Record<string, string>;
-    const values = (next ?? {}) as Record<string, string | undefined>;
-    for (const key of new Set([...this.#styles.keys(), ...Object.keys(values)]))
+    const style = this.#el.style;
+    const keys = new Set([...this.#styles.keys(), ...Object.keys(next ?? {})]);
+    // Every key names a text property of the style, as `color` does.
+    for (const key of keys as Set<'color'>)
       write(
         this.#styles,
         key,
-        values[key] || undefined,
-        () => style[key]!,
+        next?.[key] || undefined,
+        () => style[key],
         (value) => (style[key] = value ?? '')
       );
   }
