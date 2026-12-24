@@ -9,19 +9,19 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { material: 'auto' },
+        props: { size: 'lg', material: 'auto' },
         children: ['Auto Glass'],
       },
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { material: 'opaque' },
+        props: { size: 'lg', material: 'opaque' },
         children: ['Opaque'],
       },
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { variant: 'prominent', material: 'opaque' },
+        props: { size: 'lg', variant: 'prominent', material: 'opaque' },
         children: ['Prominent Opaque'],
       },
     ],

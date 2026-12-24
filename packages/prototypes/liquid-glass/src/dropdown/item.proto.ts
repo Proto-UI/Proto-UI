@@ -38,7 +38,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
     });
     def.rule({
       when: (w) => w.all(w.state(state.disabled).eq(false), w.prop('variant').eq('destructive')),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     def.rule({
       when: (w) =>
@@ -64,7 +64,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
             w.state(state.active).eq(true)
           )
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive-ink')),
     });
     def.rule({
       when: (w) =>

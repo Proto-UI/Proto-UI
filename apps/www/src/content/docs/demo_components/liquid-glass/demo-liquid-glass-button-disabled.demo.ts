@@ -9,13 +9,13 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { disabled: true },
+        props: { size: 'lg', disabled: true },
         children: ['Unavailable'],
       },
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { variant: 'prominent', disabled: true },
+        props: { size: 'lg', variant: 'prominent', disabled: true },
         children: ['Submitting'],
       },
     ],

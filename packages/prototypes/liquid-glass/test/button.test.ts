@@ -51,11 +51,47 @@ describe('liquid-glass Button draft projection', () => {
     expect(controller.getRuleStyleTokens()).not.toContain('bg-primary');
     await invokeUnmounted();
   });
-  it('derives press, focus and disabled feedback from Base state', async () => {
+  it('has the measured box and label of each size, and no medium weight', async () => {
+    const { controller, invokeUnmounted } = mount();
+    const sizes = {
+      sm: ['px-2.5', 'py-1', 'text-[0.9375rem]', 'leading-[1.25rem]'],
+      default: ['px-3', 'py-1.5', 'text-[1.0625rem]', 'leading-[1.375rem]'],
+      lg: ['px-5', 'py-3.5', 'text-[1.0625rem]', 'leading-[1.375rem]'],
+      'icon-sm': ['size-7'],
+      icon: ['size-[2.125rem]'],
+      'icon-lg': ['size-[3.125rem]'],
+    };
+    for (const [size, tokens] of Object.entries(sizes)) {
+      for (const variant of ['regular', 'prominent', 'destructive']) {
+        controller.applyRawProps({ size, variant });
+        expect(controller.getRuleStyleTokens(), size).toEqual(
+          expect.arrayContaining([...tokens, 'rounded-full', 'font-normal'])
+        );
+      }
+    }
+    await invokeUnmounted();
+  });
+  it('uses the grey disabled pair on tinted buttons and only a grey label on glass', async () => {
+    const { controller, invokeUnmounted } = mount({ disabled: true });
+    expect(controller.getRuleStyleTokens()).toEqual(
+      expect.arrayContaining(['bg-secondary', 'text-disabled-foreground'])
+    );
+    for (const variant of ['prominent', 'destructive']) {
+      controller.applyRawProps({ disabled: true, variant });
+      expect(controller.getRuleStyleTokens()).toEqual(
+        expect.arrayContaining(['bg-disabled-fill', 'text-disabled-fill-foreground'])
+      );
+      expect(controller.getRuleStyleTokens()).not.toContain('bg-primary');
+    }
+    await invokeUnmounted();
+  });
+  it('leaves hover and press to the glass, and shows focus and disabled', async () => {
     const { controller, root, global, invokeUnmounted } = mount();
+    const rest = controller.getRuleStyleTokens();
+    expect(rest.some((token) => /^(border|shadow|ring)/.test(token))).toBe(false);
     root.dispatchEvent(new CustomEvent('pointer.enter'));
     root.dispatchEvent(new CustomEvent('pointer.down'));
-    expect(controller.getRuleStyleTokens().some((token) => token.startsWith('shadow-'))).toBe(true);
+    expect(controller.getRuleStyleTokens()).toEqual(rest);
     root.dispatchEvent(new CustomEvent('pointer.up'));
     root.dispatchEvent(new CustomEvent('pointer.leave'));
     global.dispatchEvent(new CustomEvent('key.down'));

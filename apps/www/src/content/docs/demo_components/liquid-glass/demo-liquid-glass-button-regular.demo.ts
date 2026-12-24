@@ -6,9 +6,9 @@ export default {
     kind: 'box',
     className: 'flex flex-wrap items-center justify-center gap-4',
     children: [
-      { kind: 'proto', prototypeId: 'liquid-glass-button', children: ['Back'] },
-      { kind: 'proto', prototypeId: 'liquid-glass-button', children: ['Details'] },
-      { kind: 'proto', prototypeId: 'liquid-glass-button', children: ['Share'] },
+      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Back'] },
+      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Details'] },
+      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Share'] },
     ],
   },
 } satisfies DemoSpec;
