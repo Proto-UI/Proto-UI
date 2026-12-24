@@ -252,6 +252,12 @@ private struct Page: View {
           }
           Button("Below") {}.padding(.top, 8)
           Button("Lower") {}.padding(.top, 24)
+          HStack(spacing: 0) {
+            Button("Blue") {}
+            Button("Next") {}.padding(.leading, 8)
+          }
+          .buttonStyle(.glassProminent).padding(.top, 60)
+          Button {} label: { Text("Wide").frame(width: 200) }.padding(.top, 60)
         }
         .buttonStyle(.glass).controlSize(.large)
       case "more": More(wheels: false)

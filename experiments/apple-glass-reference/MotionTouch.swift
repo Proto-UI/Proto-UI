@@ -206,21 +206,31 @@ final class MotionTouch: XCTestCase {
   }
 
   @MainActor func testGlow() { glow(speed: 1, rest: 1.5) }
-  @MainActor func testGlowSlow() { glow(speed: 0.1, rest: 8) }
+  @MainActor func testGlowSlow() { glow(speed: 0.1, rest: 6) }
 
-  /// Presses one glass button at its left end, its middle and its right end.
+  /// Holds a finger at three places of a button, then slides it from end to end and out of the shape.
   @MainActor private func glow(speed: Double, rest: Double) {
-    for scheme in ["light", "dark"] {
-      for backdrop in ["plain", "refraction"] {
-        let app = launch("glow", speed, rest, look: ["-scheme", scheme, "-backdrop", backdrop])
-        let button = app.buttons["Pressed"]
-        for name in ["Pressed", "8", "24", "Below", "Lower"] {
-          print("MEASURED glow \(scheme) \(backdrop) \(name) \(app.buttons[name].frame)")
+    for (scheme, backdrop) in [("light", "plain"), ("dark", "plain"), ("light", "refraction"), ("dark", "refraction")] {
+      let app = launch("glow", speed, rest, look: ["-scheme", scheme, "-backdrop", backdrop])
+      for name in ["Pressed", "8", "24", "Below", "Lower", "Blue", "Next", "Wide"] {
+        print("MEASURED glow \(scheme) \(backdrop) \(name) \(app.buttons[name].frame)")
+      }
+      for name in ["Pressed", "Blue", "Wide"] {
+        let box = app.buttons[name].frame
+        func at(_ x: CGFloat, _ y: CGFloat = 0.5) -> XCUICoordinate {
+          app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: box.minX + box.width * x, dy: box.minY + box.height * y))
         }
-        for x in [0.1, 0.5, 0.9] {
-          button.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).press(forDuration: rest)
+        for x in [0.15, 0.5, 0.85] {
+          at(x).press(forDuration: rest)
           Thread.sleep(forTimeInterval: rest)
         }
+        // The slow film would only show the finger ten times faster than the light.
+        let velocity = XCUIGestureVelocity(speed == 1 ? 60 : 10)
+        at(0.15).press(forDuration: 0.5, thenDragTo: at(0.85), withVelocity: velocity, thenHoldForDuration: rest)
+        Thread.sleep(forTimeInterval: rest)
+        at(0.5).press(forDuration: 0.5, thenDragTo: at(0.5, 4), withVelocity: velocity, thenHoldForDuration: rest)
+        Thread.sleep(forTimeInterval: rest)
       }
     }
   }
