@@ -140,7 +140,7 @@ test('isFixtureFile covers fixture directories, golden baselines, and loose fixt
   assert.equal(isFixtureFile('packages/spec/fixtures/package.json'), false);
   assert.equal(isFixtureFile('packages/compiler/test/golden/baseline/snapshots.index.json'), true);
   assert.equal(isFixtureFile('packages/compiler/test/golden/capture.mjs'), false);
-  assert.equal(isFixtureFile('packages/runtime/test/rule.matrix.fixture.ts'), true);
+  assert.equal(isFixtureFile('packages/runtime/test/rule-grid.fixture.ts'), true);
   assert.equal(isFixtureFile('scripts/gpui/generate-event-fixture.mts'), false);
   assert.equal(isFixtureFile('packages/a/test/fixture.test.ts'), false);
 });

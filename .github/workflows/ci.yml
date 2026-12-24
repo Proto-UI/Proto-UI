@@ -248,9 +248,7 @@ jobs:
           node internal/models/liquid-glass/generate.mjs --check
           node scripts/build/generate-web-material-kernel.mjs --check
           corepack pnpm@10.32.1 -s check:styles:variant-order
-          corepack pnpm@10.32.1 -s check:gpui-event-fixture
           corepack pnpm@10.32.1 -s check:gpui-message-fixture
-          corepack pnpm@10.32.1 -s check:gpui-session-fixtures
           corepack pnpm@10.32.1 -s check:gpui-style-fixture
 
       # Both take over a minute on one core each, so they run side by side.

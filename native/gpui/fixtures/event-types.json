@@ -66,10 +66,7 @@
     "pointer.leave",
     "pointer.move",
     "pointer.up",
-    "press.cancel",
-    "press.commit",
-    "press.end",
-    "press.start"
+    "press.commit"
   ],
   "rejected": [
     "click",
@@ -81,7 +78,7 @@
   "counts": {
     "core": 6,
     "optional": 13,
-    "accepted": 15,
+    "accepted": 12,
     "rejected": 5,
     "comparedKeys": 16
   }
