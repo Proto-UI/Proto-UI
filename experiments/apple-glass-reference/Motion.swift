@@ -301,7 +301,8 @@ private struct Page: View {
 
 /// The system's glass buttons at fixed places for the set "touch". -items holds "NAME,X,Y,WIDTH,HEIGHT ...": the middle
 /// and the size; "system" has a word and finds its size itself. -look regular|clear|blue|red. Glass around a button
-/// of another style does not react to the finger, so every shape is a button in the system's own style.
+/// of another style does not react to the finger, so every shape is a button in the system's own style, with a letter
+/// in its middle. "probe-empty" has no word and "probe-faint" an invisible one: they show which label reacts.
 private struct Touched: View {
   private let items = (UserDefaults.standard.string(forKey: "items") ?? "").split(separator: " ").map {
     $0.split(separator: ",").map(String.init)
@@ -312,11 +313,13 @@ private struct Touched: View {
     Button {
       Log.add("activated", field[0])
     } label: {
-      if field[0] == "system" {
-        Text("Glass")
-      } else {
-        // The style adds 20 points on the left and right, and 15 above and below.
-        Color.clear.frame(width: CGFloat(Double(field[3])!) - 40, height: CGFloat(Double(field[4])!) - 30)
+      // The style adds 20 points on the left and right, and 15 above and below.
+      let width = CGFloat(Double(field[3])!) - 40, height = CGFloat(Double(field[4])!) - 30
+      switch field[0] {
+      case "system": Text("Glass")
+      case "probe-empty": Color.clear.frame(width: width, height: height)
+      case "probe-faint": Text("A").foregroundStyle(.clear).frame(width: width, height: height)
+      default: Text("A").frame(width: width, height: height)
       }
     }
     .buttonBorderShape(.capsule).controlSize(.large)

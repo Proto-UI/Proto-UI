@@ -64,7 +64,7 @@ Parts 14 to 17 hold the presses: regular, clear, blue and red glass. Part 18 hol
 
 A part gives two films, one with the blind gestures, and next to each a log. The log has the finger, whether the button was activated, and the box and transform of every layer in every frame, on the clock that the film shows as squares. The film is compressed: a flat colour is right within about 2 levels of 255. Compare a press with the same place before the press, in the same film.
 
-Each part starts with one press on every shape. When a shape does not grow under the finger or has the wrong size at rest, the part fails there, before the long run. `matrix.py reacted LOG` is this check; it runs on the long logs too.
+Each part starts with one press on every shape, and on two buttons without a visible word, which are only reported. When a shape does not grow under the finger or has the wrong size at rest, the part fails there, before the long run. `matrix.py reacted LOG` is this check; it runs on the long logs too.
 
 ## Results so far
 

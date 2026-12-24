@@ -316,8 +316,10 @@ def touches(part, kind):
     """The plan for one part. A third of its gestures, drawn with a fixed seed, is blind."""
     if kind == "first":
         # One press on the middle of every shape; part 20 has other pages, so it only shows that the system button reacts.
-        print(page(FOUR, LOOKS[part - 14] if part <= 17 else "blue", "light", "grey"))
-        for name, (x, y, _, _) in FOUR.items():
+        # The probes have a label without a visible word. They are only reported, and may stay still.
+        first = {**FOUR, "probe-empty": (70, 460, 74, 50), "probe-faint": (320, 460, 74, 50)}
+        print(page(first, LOOKS[part - 14] if part <= 17 else "blue", "light", "grey"))
+        for name, (x, y, _, _) in first.items():
             print(path(f"first-{name}", [(x, y, 0), (x, y, 0.8)]))
         return
     every = list(gestures(part))
@@ -339,7 +341,9 @@ def reacted(log):
 
     def close():
         for name, rest, widest, planned in waiting:
-            if rest is None or widest < rest[2] + 1.5:
+            if name.startswith("probe-"):
+                print(name, "reacts" if rest and widest >= rest[2] + 1.5 else "stays still", rest, f"widest {widest:.1f}")
+            elif rest is None or widest < rest[2] + 1.5:
                 faults.append(f"{name}: rest {rest}, widest {widest:.1f}")
             elif name != "system" and max(abs(rest[2] - planned[0]), abs(rest[3] - planned[1])) > 3:
                 faults.append(f"{name}: size {rest[2]:.1f} x {rest[3]:.1f} instead of {planned}")
