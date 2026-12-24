@@ -219,12 +219,19 @@ export function createFollowerHelpers(ctx: LowerBodyContext): FollowerHelpers {
   const reportFacts = (callback: string | undefined): ts.Expression => {
     if (!callback) return id('undefined');
     const facts = names.scope().take('$facts');
-    const args = functions.get(callback)?.params.length === 1 ? [id(facts)] : [];
+    const args = functions.get(callback)?.params.length === 1 ? [facts] : [];
     return functionArrow(
-      [param(facts)],
+      args.map((name) => param(name)),
       block([
         exprStmt(
-          call(actions('observeNativeAction'), [invokeBehavior(ctx, callback, args, snapshot)])
+          call(actions('observeNativeAction'), [
+            invokeBehavior(
+              ctx,
+              callback,
+              args.map((name) => id(name)),
+              snapshot
+            ),
+          ])
         ),
       ])
     );
@@ -459,12 +466,14 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
 
   if (scroll && scrollGeometryName) {
     const geometry = id(scrollGeometryName);
-    const hasInputValues = ir.props.length > 0 || ir.consumes.length > 0;
     const report = reportFacts(scroll.callback);
+    const freshInputs = scroll.inputs.some(({ fn }) => info.behaviors.get(fn)!.readsInputs)
+      ? () => [variable(id(current), readOwner())]
+      : () => [];
     const readScrollInputs = functionArrow(
       [],
       block([
-        ...(hasInputValues ? [variable(id(current), readOwner())] : []),
+        ...freshInputs(),
         f.createReturnStatement(
           f.createObjectLiteralExpression(
             scroll.inputs.map((input) =>
@@ -477,7 +486,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     );
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-      ...(hasInputValues ? [variable(id(current), readOwner())] : []),
+      ...freshInputs(),
       exprStmt(
         call(
           member(geometry, 'publishInputs'),

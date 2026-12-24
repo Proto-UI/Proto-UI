@@ -34,7 +34,6 @@ export function bindSignal(
 ): ReturnType<LocalHost['signal']> {
   state.signals.push(spec);
   if (!state.hasOwner) return undefined;
-  state.capturesHost = true;
   const window = f.createPropertyAccessChain(
     member(member(id(state.self), 'ownerDocument'), 'defaultView'),
     f.createToken(ts.SyntaxKind.QuestionDotToken),
@@ -44,7 +43,7 @@ export function bindSignal(
     f.createBinaryExpression(window, ts.SyntaxKind.QuestionQuestionToken, id('CustomEvent'))
   );
   return (args) =>
-    call(member(id(state.self), 'dispatchEvent'), [
+    call(member(capturedHost(state), 'dispatchEvent'), [
       f.createNewExpression(event, undefined, [
         f.createStringLiteral(spec.name),
         f.createObjectLiteralExpression([
