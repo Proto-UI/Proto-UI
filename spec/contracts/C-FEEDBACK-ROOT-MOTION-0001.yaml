@@ -1,0 +1,53 @@
+id: C-FEEDBACK-ROOT-MOTION-0001
+type: contract
+title: A part changes the painted size of its root with a spring
+status: draft
+since: 0.4.0-alpha.0
+summary: def.view.motion states a target size and a spring; one host owner paints it and keeps size and speed when it is interrupted.
+statement:
+  en: >-
+    def.view.motion({ scale | grow, response, damping }) leads the painted size of the root to a target with a damped spring. Constants and derived values are accepted. It changes no state, style target, material or layout.
+
+
+criteria:
+  - id: C-FEEDBACK-ROOT-MOTION-0001-OWNER
+    text:
+      en: "A part declares its root motion once, in setup. The host owner of this motion is the only writer of the painted size. The element's own transform, positioning and translation stay in effect, and the centre of the box keeps its place."
+  - id: C-FEEDBACK-ROOT-MOTION-0001-SIZE
+    text:
+      en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-SPRING
+    text:
+      en: 'response is the period in seconds of the undamped spring and damping its damping ratio. The size follows the exact solution of the spring from the time that has passed, not from the number of frames, so a late frame shows the size of its own time.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
+    text:
+      en: 'A new input keeps the size and speed of the last drawn frame and changes the target and the spring only. Press and release can so use different springs.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-INVALID
+    text:
+      en: 'A constant response or damping that is not a finite number above 0, a constant scale that is negative or not finite and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-SETTLE
+    text:
+      en: 'The first size of a mounted root is shown without movement. Reduced or unknown motion and a hidden page go to the target at once. A part shows the state in another way when motion is reduced.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-PAINT
+    text:
+      en: 'The motion is paint only. Layout, the authored hit area and the accessible bounds do not change. On the Web a CSS scale also scales the area that the browser hit-tests while the part is larger; a host that can keep the area at the layout size does so.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
+    text:
+      en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-HOST
+    text:
+      en: 'A host that cannot move the size compiles the part without it and warns. All hosts that can are held to one shared table of spring values.'
+lifecycleRationale:
+  en: Draft while the native hosts still compile the part without its motion and no film beside the measured control exists.
+sources:
+  - path: packages/core/src/spring.ts
+  - path: packages/core/src/authoring-contract.ts
+  - path: packages/modules/feedback/src/web/root-motion.ts
+  - path: packages/adapters/base/src/motion/web-root-motion.ts
+verifies:
+  tests:
+    - T-FEEDBACK-ROOT-MOTION-0001
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Define the spring of the painted root size, its interruption, invalid values and host limits.

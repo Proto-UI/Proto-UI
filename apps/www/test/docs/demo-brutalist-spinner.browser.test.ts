@@ -107,7 +107,7 @@ afterAll(async () => {
   await browser.close();
 }, 60_000);
 
-describe.sequential('Brutalist Spinner documentation browser regressions', () => {
+describe.sequential('Brutalist Spinner documentation browser behavior', () => {
   it('matches bracket-valued token selectors and paints the same leading open edge', async () => {
     const page = await browser.newPage();
     try {

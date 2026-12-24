@@ -6,6 +6,7 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -41,6 +42,9 @@ type Data0 = {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data0): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
+function held(disabled_3: boolean, pressed_2: boolean): boolean {
+    return pressed_2 && !disabled_3;
+}
 export interface LiquidGlassButtonProjection {
     readonly disabled: boolean;
     readonly hovered: boolean;
@@ -59,6 +63,7 @@ type LiquidGlassButtonView = {
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
     readonly retire: () => void;
+    readonly publishView: () => void;
     readonly observe: () => void;
     readonly handle: LiquidGlassButtonHandle;
 };
@@ -72,6 +77,7 @@ class LiquidGlassButton extends HTMLElement {
     #in_disabled: boolean | undefined;
     set disabled(value: boolean | undefined) {
         this.#in_disabled = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -83,6 +89,7 @@ class LiquidGlassButton extends HTMLElement {
     set variant(value: ("regular" | "prominent" | "destructive") | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -94,6 +101,7 @@ class LiquidGlassButton extends HTMLElement {
     set size(value: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined) {
         this.#has_size = true;
         this.#in_size = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -105,6 +113,7 @@ class LiquidGlassButton extends HTMLElement {
     set wrap(value: boolean | undefined) {
         this.#has_wrap = true;
         this.#in_wrap = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -116,6 +125,7 @@ class LiquidGlassButton extends HTMLElement {
     set material(value: ("auto" | "opaque") | undefined) {
         this.#has_material = true;
         this.#in_material = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -125,6 +135,7 @@ class LiquidGlassButton extends HTMLElement {
     }
     set puiTriggerParent(value: TriggerRoute | undefined) {
         this.#in_puiTriggerParent = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_preferenceSource: WebPreferenceSource | undefined;
@@ -133,6 +144,7 @@ class LiquidGlassButton extends HTMLElement {
     }
     set preferenceSource(value: WebPreferenceSource | undefined) {
         this.#in_preferenceSource = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_materialProvider: MaterialHostProvider | undefined;
@@ -141,6 +153,7 @@ class LiquidGlassButton extends HTMLElement {
     }
     set materialProvider(value: MaterialHostProvider | undefined) {
         this.#in_materialProvider = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_styleProjection: ((projection: LiquidGlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -157,6 +170,7 @@ class LiquidGlassButton extends HTMLElement {
     }
     set instanceAssociations(value: InstanceAssociations | undefined) {
         this.#in_instanceAssociations = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -175,6 +189,7 @@ class LiquidGlassButton extends HTMLElement {
             this.disabled = $nextProps["disabled"] as boolean | undefined;
         else if (this.#in_disabled !== undefined) {
             this.#in_disabled = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -183,6 +198,7 @@ class LiquidGlassButton extends HTMLElement {
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -191,6 +207,7 @@ class LiquidGlassButton extends HTMLElement {
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -199,6 +216,7 @@ class LiquidGlassButton extends HTMLElement {
         else if (this.#has_wrap) {
             this.#has_wrap = false;
             this.#in_wrap = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -207,6 +225,7 @@ class LiquidGlassButton extends HTMLElement {
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -214,18 +233,21 @@ class LiquidGlassButton extends HTMLElement {
             this.puiTriggerParent = $nextProps["puiTriggerParent"] as TriggerRoute | undefined;
         else if (this.#in_puiTriggerParent !== undefined) {
             this.#in_puiTriggerParent = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
         else if (this.#in_preferenceSource !== undefined) {
             this.#in_preferenceSource = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "materialProvider"))
             this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
         else if (this.#in_materialProvider !== undefined) {
             this.#in_materialProvider = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProjection"))
@@ -238,6 +260,7 @@ class LiquidGlassButton extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
     }
@@ -268,12 +291,13 @@ class LiquidGlassButton extends HTMLElement {
         let focusVisible: boolean = false;
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
+        let preference_reducedMotion: string = "unknown";
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors"]);
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -299,6 +323,10 @@ class LiquidGlassButton extends HTMLElement {
                     observeCallback(syncDisabled());
             })))($after_2, $before_2);
         };
+        const $motion = new RootMotion();
+        function $publishMotion(): void {
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0);
+        }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
@@ -324,6 +352,7 @@ class LiquidGlassButton extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -344,6 +373,7 @@ class LiquidGlassButton extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -359,6 +389,7 @@ class LiquidGlassButton extends HTMLElement {
                 pendingEffect = [];
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("click", { detail: null, bubbles: true, cancelable: true }));
                 });
@@ -377,6 +408,7 @@ class LiquidGlassButton extends HTMLElement {
                 }
                 if (!Object.is(hovered, hovered = hovered_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -390,6 +422,7 @@ class LiquidGlassButton extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -403,6 +436,7 @@ class LiquidGlassButton extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -414,6 +448,7 @@ class LiquidGlassButton extends HTMLElement {
                 }
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -423,6 +458,7 @@ class LiquidGlassButton extends HTMLElement {
                 pressed_2 = false;
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -440,23 +476,30 @@ class LiquidGlassButton extends HTMLElement {
                     $invalidate();
                 if (!Object.is(focusVisible, focusVisible = focusVisible_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
-        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassButton.publishPreferences.value0");
             readText(value1, "LiquidGlassButton.publishPreferences.value1");
+            readText(value2, "LiquidGlassButton.publishPreferences.value2");
             return dispatchAction($owner, () => {
                 let preference_contrast_2: string = preference_contrast;
                 let preference_forcedColors_2: string = preference_forcedColors;
+                let preference_reducedMotion_2: string = preference_reducedMotion;
                 preference_contrast_2 = value0;
                 preference_forcedColors_2 = value1;
+                preference_reducedMotion_2 = value2;
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
                     $invalidate();
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -484,7 +527,7 @@ class LiquidGlassButton extends HTMLElement {
                 return !(disabled || $inputs.disabled);
             }, $triggerRoute);
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
             }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
@@ -543,6 +586,8 @@ class LiquidGlassButton extends HTMLElement {
                     }] }, () => {
                 return !disabled;
             });
+            $motion.attach(_root_2, $signal);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "regular" && $inputs.material === "auto" && disabled, $inputs.preferenceSource, $inputs.materialProvider);
@@ -633,7 +678,29 @@ class LiquidGlassButton extends HTMLElement {
                         $t.push("bg-destructive-strong", "text-strong-foreground");
                 }
             }
-            else {
+            if (preference_reducedMotion !== "no-preference") {
+                if (held(disabled, pressed)) {
+                    if ($renderInputs.variant === "regular") {
+                        if (preference_contrast !== "more")
+                            $t.push("bg-fill-pressed");
+                        else
+                            $t.push("bg-fill-pressed");
+                    }
+                    else if ($renderInputs.variant === "prominent") {
+                        if (preference_contrast !== "more")
+                            $t.push("bg-primary-strong");
+                        else
+                            $t.push("bg-primary-strong/80");
+                    }
+                    else if ($renderInputs.variant === "destructive") {
+                        if (preference_contrast !== "more")
+                            $t.push("bg-destructive-strong");
+                        else
+                            $t.push("bg-destructive-strong/80");
+                    }
+                }
+            }
+            if (disabled) {
                 if ($renderInputs.variant === "regular")
                     $t.push("bg-secondary", "text-disabled-foreground");
                 else
@@ -659,6 +726,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
             $geometry.commitRender($rendered);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0);
         };
         return this.#view = {
             root: this,
@@ -678,6 +746,11 @@ class LiquidGlassButton extends HTMLElement {
             retire: () => {
                 $owner.release();
                 this.#hostRoot.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.4, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0);
             },
             observe: $observeInputs,
             handle: Object.freeze({

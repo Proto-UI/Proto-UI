@@ -586,7 +586,7 @@ describe.each(['wc', 'react', 'vue', 'vue2'] as const)(
 
 // Add `import { definePrototype } from '@proto.ui/core';` above.
 // Append after existing helpers/tests in demo-renderer.dynamic-children.test.ts.
-describe('WC dynamic regression guards', () => {
+describe('WC dynamic children behavior guards', () => {
   it('stops the remaining author inserts when mounted lifecycle reenters the same host', async () => {
     const host = document.createElement('div');
     document.body.append(host);

@@ -1214,17 +1214,21 @@ test('external Rust consumer renders and interacts with generated views in headl
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),
   });
+  const warned = [];
   writeFileSync(
     join(crate, 'src', 'official.rs'),
     parts
       .map(({ module, ...source }) => {
         const produced = produceComponentIR(officialProgram, source);
         assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+        const onWarning = ({ message }) =>
+          warned.push(`${module}: ${message.split('without ')[1]}`);
+        return `pub mod ${module} {\n${emitGpui(produced.component, { onWarning })}\n}\n`;
       })
       .join('\n'),
     { flag: 'wx' }
   );
+  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1252,9 +1256,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     'override/react-value-readers/SharedReaders-0b7ea32c',
     'override/react-value-readers/SharedReaders-489a47c6',
     'override/react-value-readers/SharedReaders-ef8159b3',
-    'override/wave5-middle-producer-regressions/default-9f654c05',
-    'override/wave5-middle-producer-regressions/default-e8589f55',
-    'override/wave5-middle-producer-regressions/default-f1b56837',
+    'override/producer-context-read-order/default-9f654c05',
+    'override/producer-context-read-order/default-e8589f55',
+    'override/producer-context-read-order/default-f1b56837',
     'source/authoring-created/created.SynchronousCreated',
     'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
     'virtual/authored-action-retirement-web-components/Created-48c36649',

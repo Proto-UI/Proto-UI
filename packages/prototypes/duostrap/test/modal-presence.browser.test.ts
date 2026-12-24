@@ -80,8 +80,8 @@ let output: string, script: string, css: string;
 let sourceEvidence: Record<string, unknown>;
 
 beforeAll(async () => {
-  output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR
-    ? path.join(process.env.PUI_FINF_FEATURE_EVIDENCE_DIR, 'bootstrap-modal-presence')
+  output = process.env.PUI_FEATURE_EVIDENCE_DIR
+    ? path.join(process.env.PUI_FEATURE_EVIDENCE_DIR, 'bootstrap-modal-presence')
     : await mkdtemp(path.join(tmpdir(), 'pui-bootstrap-modal-presence-'));
   await mkdir(output, { recursive: true });
   try {

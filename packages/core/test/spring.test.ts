@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceSpring, isAtRest, type SpringState } from '../src/spring';
+import values from './fixtures/spring-values.json';
 
 const start: SpringState = { position: 1.176, velocity: -0.4 };
 
@@ -26,6 +27,15 @@ describe('spring', () => {
       expect(whole.velocity).toBeCloseTo(velocity, 3);
     }
   );
+
+  // Hosts in other languages are tested against the same table.
+  it('agrees with the shared table of values', () => {
+    for (const { start: from, target, spring, seconds, position, velocity } of values) {
+      const state = advanceSpring(from, target, spring, seconds);
+      expect(state.position).toBeCloseTo(position, 8);
+      expect(state.velocity).toBeCloseTo(velocity, 7);
+    }
+  });
 
   it('keeps position and velocity when the target changes', () => {
     const spring = { response: 0.37, damping: 0.34 };

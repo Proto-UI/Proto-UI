@@ -15,7 +15,7 @@ import {
 import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
 
 const output = path.join(
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? tmpdir(),
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? tmpdir(),
   'pui-toast-stack-native'
 );
 let browser: Awaited<ReturnType<typeof launchBrowser>>;

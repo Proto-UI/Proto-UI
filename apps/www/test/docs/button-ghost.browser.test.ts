@@ -27,7 +27,7 @@ import { rheaGhostPaintFailures } from './ghost-paint-oracle';
 
 const route = '/zh-cn/ui-libraries/shadcn/button/';
 const demoId = 'demo-button-ghost';
-const output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost');
+const output = process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const references = {

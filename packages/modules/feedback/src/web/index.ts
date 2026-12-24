@@ -83,6 +83,7 @@ export interface MaterialGeometryHost {
   listen(signal: AbortSignal, listener: (frame: MaterialLayoutFrame) => void): void;
 }
 
+export { RootMotion } from './root-motion';
 export { transparencyUnreportable } from './preference-support';
 
 export interface MaterialPreferenceSource {

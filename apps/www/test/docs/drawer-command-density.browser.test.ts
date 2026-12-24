@@ -29,7 +29,7 @@ type Family = (typeof families)[number];
 const routeFor = (family: Family) =>
   `/en/ui-libraries/${family === 'brutalist' ? 'brutalist/components' : family}/drawer/`;
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-command-density');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-command-density');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const references = {

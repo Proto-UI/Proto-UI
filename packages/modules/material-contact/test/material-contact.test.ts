@@ -699,7 +699,7 @@ describe('material contact input lifetime fences', () => {
   });
 });
 
-describe('independent-review regressions', () => {
+describe('material contact review edge cases', () => {
   it('never delivers an older sample after clear synchronously emits a newer session', () => {
     const w = world(),
       p = w.pair(),
@@ -1046,7 +1046,7 @@ describe('exact cleanup failure values', () => {
   }
 });
 
-describe('handshake, reentrancy, and teardown regressions', () => {
+describe('handshake, reentrancy, and teardown behavior', () => {
   it('recovers cleanly instead of leaving a dead non-ready connection when input.subscribe transiently invalidates', () => {
     const w = world();
     const owner = w.member('root');

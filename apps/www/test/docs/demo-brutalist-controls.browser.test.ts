@@ -845,7 +845,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('Brutalist control documentation browser regressions', () => {
+describe.sequential('Brutalist control documentation browser behavior', () => {
   it('gives every Switch a non-empty accessible name in all runtimes', async () => {
     const { context, page, previewer } = await openRoute(SWITCH_ROUTE, {
       width: 1440,

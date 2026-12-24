@@ -137,19 +137,22 @@ const gpui = [
 ];
 const targets = {
   gpui: {
-    emit: emitGpui,
+    emit: (component, onWarning) => emitGpui(component, { onWarning }),
+    warns: ['liquid-glass/button/button motion'],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
-    emit: (component) =>
+    emit: (component, onWarning) =>
       emitGpui(component, {
+        onWarning,
         shared: new Map(
           [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
             ({ id }, index) => [id, `super::shared_${index}`]
           )
         ),
       }),
+    warns: ['liquid-glass/button/button motion'],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -353,7 +356,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       for (const [id, component] of components) {
         try {
           const code = emit(component, ({ message }) =>
-            warned.push(`${id} ${message.match(/accessible (\w+)/)[1]}`)
+            warned.push(`${id} ${message.match(/without its (?:accessible )?(\w+)/)[1]}`)
           );
           assert.ok(code.length > 0, id);
           modules.set(id, code);
