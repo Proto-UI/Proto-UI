@@ -6,6 +6,7 @@ import { ownsPublicInstance } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
+import { htmlElementMembers } from '../support/typescript-lib-members.ts';
 import {
   type LocalHost,
   type LocalHostBinding,
@@ -31,39 +32,8 @@ import {
 } from '../emit/typescript-flow.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
-
-function htmlElementMembers(): ReadonlySet<string> {
-  if (cachedDomMembers) return cachedDomMembers;
-  const opts: ts.CompilerOptions = {
-    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
-    types: [],
-    noEmit: true,
-  };
-  const host = ts.createCompilerHost(opts);
-  const probe = '__pui_el__.ts';
-  const origGet = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, ...rest) =>
-    name === probe
-      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
-      : origGet(name, ...rest);
-  const program = ts.createProgram([probe], opts, host);
-  const checker = program.getTypeChecker();
-  const decl = (program.getSourceFile(probe)!.statements[0] as ts.VariableStatement).declarationList
-    .declarations[0]!;
-  cachedDomMembers = new Set([
-    'constructor',
-    'connectedCallback',
-    'disconnectedCallback',
-    'connectedMoveCallback',
-    'adoptedCallback',
-    'attributeChangedCallback',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(decl.name)).map((sym) => sym.name),
-  ]);
-  return cachedDomMembers;
-}
 
 /** A public name may not reuse a built-in member, a callback or a reserved host property. */
 function checkWebComponentsName(

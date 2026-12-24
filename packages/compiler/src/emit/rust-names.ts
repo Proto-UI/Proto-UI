@@ -20,7 +20,7 @@ const IDENT_RE = /^[\p{XID_Start}_][\p{XID_Continue}]*$/u;
 
 /** Type-namespace identifiers already bound inside a generated GPUI module or required
  * unqualified from Rust's primitive types and 2021 prelude by generated declarations. */
-export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
+const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
   // Generated module imports and type aliases (hosts/gpui.ts).
   'g',
   'p',
@@ -82,11 +82,7 @@ export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
 
 /** Methods derived onto `<Component>Projection` (`#[derive(Clone, Debug)]`) that an inherent
  * getter of the same name would shadow. */
-export const RESERVED_PROJECTION_METHODS: ReadonlySet<string> = new Set([
-  'clone',
-  'clone_from',
-  'fmt',
-]);
+const RESERVED_PROJECTION_METHODS: ReadonlySet<string> = new Set(['clone', 'clone_from', 'fmt']);
 
 /** Inherent/derived names on generated tagged enums (`#[derive(Clone, Debug, PartialEq)]`). */
 export const RESERVED_TAGGED_METHODS: ReadonlySet<string> = new Set([
@@ -135,7 +131,7 @@ export function pascalCase(name: string): string {
     .join('');
 }
 
-export interface BoundaryAlias {
+interface BoundaryAlias {
   alias: string;
   type: ValueType;
   id: string;

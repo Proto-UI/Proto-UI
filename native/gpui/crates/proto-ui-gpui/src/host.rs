@@ -860,14 +860,6 @@ struct AccessibilityFlags<E = Stateful<Div>> {
     tree_hidden: bool,
 }
 
-impl<E: Element> IntoElement for AccessibilityFlags<E> {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl<E: Element> Element for AccessibilityFlags<E> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;
@@ -1045,14 +1037,6 @@ fn native_label_text(
 }
 
 struct NativeLabelText(Stateful<Div>, SharedString);
-
-impl IntoElement for NativeLabelText {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
 
 impl Element for NativeLabelText {
     type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;

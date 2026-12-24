@@ -85,12 +85,16 @@ fn a_click_checks_the_box_and_the_indicator_follows(cx: &mut TestAppContext) {
     let mut fixture = Fixture::start_all(cx, checkbox(json!({})));
 
     fixture.click(ON_INDICATOR);
-    fixture.session_state_becomes(ROOT, "checked", json!(true));
-    fixture.session_state_becomes(INDICATOR, "checked", json!(true));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(true)),
+        (INDICATOR, "checked", json!(true)),
+    ]);
 
     fixture.click(ON_INDICATOR);
-    fixture.session_state_becomes(ROOT, "checked", json!(false));
-    fixture.session_state_becomes(INDICATOR, "checked", json!(false));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(false)),
+        (INDICATOR, "checked", json!(false)),
+    ]);
 
     fixture.settle();
     assert_eq!(
@@ -118,8 +122,10 @@ fn a_controlled_box_announces_the_next_value_and_shows_what_its_owner_sets(
 
     // Set from outside, not activated: nothing more is announced.
     fixture.with_view(|view| view.set_props(ROOT, props(json!({ "checked": true }))));
-    fixture.session_state_becomes(ROOT, "checked", json!(true));
-    fixture.session_state_becomes(INDICATOR, "checked", json!(true));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(true)),
+        (INDICATOR, "checked", json!(true)),
+    ]);
     fixture.settle();
     assert_eq!(*fixture.heard.borrow(), [checked_change(true)]);
 }
@@ -136,8 +142,10 @@ fn an_indeterminate_box_becomes_checked_and_says_so(cx: &mut TestAppContext) {
     assert_eq!(reported(&mut fixture), Some(Toggled::Mixed));
 
     fixture.click(ON_INDICATOR);
-    fixture.session_state_becomes(ROOT, "checked", json!(true));
-    fixture.session_state_becomes(INDICATOR, "checked", json!(true));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(true)),
+        (INDICATOR, "checked", json!(true)),
+    ]);
     fixture.settle();
     assert_eq!(
         exposed(&mut fixture, ROOT, "indeterminate"),
@@ -170,10 +178,12 @@ fn space_checks_the_focused_box_and_enter_does_not(cx: &mut TestAppContext) {
 
     // Space commits before the key press reaches the Checkbox, which then
     // asks the host not to run Space's default action for that very press.
+    // InputResponse's `preventDefault` reports `key.down.prevent-default`
+    // (core/src/authoring.ts `listen`), as asserted for Button in button_t0.rs.
     fixture.cx.simulate_keystrokes("space");
     let seen = fixture.pump_until(|message| {
         matches!(message, PeerToHostMessage::DefaultActionPrevent(prevent)
-            if prevent.request.reason.as_deref() == Some("checkbox.space-activation"))
+            if prevent.request.reason.as_deref() == Some("key.down.prevent-default"))
     });
     let Some(PeerToHostMessage::DefaultActionPrevent(prevent)) = seen.last() else {
         unreachable!("pumped until a prevention")

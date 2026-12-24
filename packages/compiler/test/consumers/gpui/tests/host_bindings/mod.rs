@@ -12,7 +12,7 @@ use generated_gpui_consumer::host_bindings::{
 };
 use gpui::{
     accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
-    MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollWheelEvent, TestAppContext,
+    MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollEvent, TestAppContext,
     VisualTestContext, Window,
 };
 
@@ -123,7 +123,7 @@ fn input_around_a_bare_or_portalled_root_reaches_its_listeners(cx: &mut TestAppC
         assert_eq!((state.closed(), state.created(), state.focused()), (1., true, false));
     });
     // It names the chord itself, so it takes a Space that GPUI's click ignores.
-    let open = |ui: &mut VisualTestContext, key: &str| {
+    let open = |ui: &mut VisualTestContext, key: &'static str| {
         let keystroke = Keystroke::parse(key).unwrap();
         let event = KeyDownEvent { keystroke, is_held: false, prefer_character_input: false };
         ui.update(|window, app| window.dispatch_event(PlatformInput::KeyDown(event), app).propagate)
@@ -181,7 +181,7 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
     });
     let window = cx.add_window(|_, _| Surface(region.clone().into()));
     let mut ui = VisualTestContext::from_window(window.into(), cx);
-    ui.simulate_event(ScrollWheelEvent {
+    ui.simulate_event(ScrollEvent {
         position: at,
         delta: ScrollDelta::Pixels(point(px(0.), px(-80.))),
         ..Default::default()

@@ -162,7 +162,8 @@ export function loadCompiled(target, component) {
 /**
  * Mounts a tree of `{ name, use, props, events, children }` nodes. `use` is a component, or a tag
  * name for a plain element. `setProps` replaces the whole props object of a named node, the way a
- * parent renders again. Events go to `log` as `[name, event, detail]`.
+ * parent renders again. Events in a list go to `log` as `[name, event, detail]`. An object gives
+ * each event its own listener.
  */
 export async function mount(target, tree, log = []) {
   const document = globalThis.document;
@@ -175,8 +176,12 @@ export async function mount(target, tree, log = []) {
     node.children?.forEach(walk);
   };
   walk(tree);
+  const listeners = (node) =>
+    Array.isArray(node.events)
+      ? node.events.map((event) => [event, record(node, event)])
+      : Object.entries(node.events ?? {});
   const handlers = (node) =>
-    Object.fromEntries((node.events ?? []).map((e) => [handlerName(e), record(node, e)]));
+    Object.fromEntries(listeners(node).map(([event, listen]) => [handlerName(event), listen]));
 
   if (target === 'react' || target === 'adapter') {
     const React = require('react');
@@ -263,7 +268,7 @@ export async function mount(target, tree, log = []) {
             const children = (node.children ?? []).map(element);
             if (typeof node.use === 'string') return h(node.use, {}, children);
             const on = Object.fromEntries(
-              (node.events ?? []).map((e) => [kebab(e), record(node, e)])
+              listeners(node).map(([event, listen]) => [kebab(event), listen])
             );
             return h(node.use, { ref: node.name, props: this.state[node.name], on }, children);
           };
@@ -293,10 +298,10 @@ export async function mount(target, tree, log = []) {
     }
     const el = document.createElement(tag);
     if (node.name) elements[node.name] = el;
-    for (const event of node.events ?? [])
+    for (const [event, listen] of listeners(node))
       el.addEventListener(event, (e) => {
         // A CustomEvent without a detail has null.
-        if (e instanceof globalThis.CustomEvent) record(node, event)(e.detail ?? undefined);
+        if (e instanceof globalThis.CustomEvent) listen(e.detail ?? undefined);
       });
     Object.assign(el, node.props);
     el.append(...(node.children ?? []).map(element));

@@ -134,12 +134,12 @@ const REQUIRED_ADAPTER_FAMILIES = Object.freeze(['react', 'vue', 'vue2']);
 const REVIEWED_WEB_COMPONENT_HOST_MODULE =
   'apps/www/src/components/PrototypePreviewer/wc-registry.ts';
 const REVIEWED_WEBSITE_CONTROL_MODULE = 'apps/www/src/components/site-shadcn-controls.ts';
-// Existing exact source owners in WEBSITE_RAW_IMPORT_ALLOWLIST. Native links
-// have their own Surface/Text WC bridge; neither boundary admits React/Vue.
+// Exact source owners still using the WC runtime adapter (site-native-controls.ts
+// is 100% compiled; library-card-client.ts retains only liquid-glass-surface
+// pending slot-root material lowering in proto-compiler/slim-90).
 const REVIEWED_WEBSITE_CONTROL_APIS = new Set([
   'apps/www/src/components/library-card-client.ts',
   REVIEWED_WEBSITE_CONTROL_MODULE,
-  'apps/www/src/components/site-native-controls.ts',
 ]);
 // Exact Adapter modules reviewed for the site-control bridge closure.
 // #801 adds the two source providers imported by the same WC adapt entry;

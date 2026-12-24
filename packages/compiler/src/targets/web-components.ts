@@ -5,7 +5,8 @@ import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { emitSharedModule } from '../emit/typescript-local/module-declarations.ts';
 import { reject, type EmitWarningOptions } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
@@ -62,13 +63,7 @@ export function emitWebComponents(
 /** Emit the module that declares one Context key or anatomy family of `authored`. */
 export function emitWebComponentsDeclaration(authored: ComponentIR, declaration: string): string {
   return printFile(
-    lowerSharedModule(
-      authored,
-      declaration,
-      webComponentsDeclarations,
-      '.ts',
-      WEB_COMPONENT_GLOBALS
-    )
+    emitSharedModule(authored, declaration, webComponentsDeclarations, '.ts', WEB_COMPONENT_GLOBALS)
   );
 }
 

@@ -115,7 +115,7 @@ An implicit revision follows the declaration's inputs. After a write, the view w
 
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter also needs it for the type, because Dart types are nominal. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
-**Known gap:** GPUI still prints a private copy of each Context key, so parts there that read each other's Context have to be compiled into one module. The project build does not pass `shared` to GPUI yet, so a root that looks up parts from other files is diagnosed there.
+[The GPUI host](gpui-host.md#private-and-shared-declarations) states how a crate declares these files.
 
 ### Scroll and other geometry
 

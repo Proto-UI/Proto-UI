@@ -226,14 +226,6 @@ struct GlobalKeys {
     install: Option<(Option<FocusHandle>, Listener<GlobalKeyEvent>)>,
 }
 
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl IntoElement for GlobalKeys {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for GlobalKeys {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -369,19 +361,6 @@ struct Boundary<E, P, F> {
     prepare: P,
     install: Option<F>,
 }
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E, P, F> IntoElement for Boundary<E, P, F>
-where
-    E: Element,
-    P: Fn(Option<&GlobalElementId>, &mut Window) + 'static,
-    F: FnOnce(Option<&GlobalElementId>, Option<Hitbox>, &mut Window, &mut App) + 'static,
-{
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<E, P, F> Element for Boundary<E, P, F>
 where
     E: Element,

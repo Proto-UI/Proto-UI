@@ -271,3 +271,26 @@ export function nativeControlNormalization(): string[] {
 export function escapeCssString(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/'/g, "\\'");
 }
+
+/**
+ * Serializes a complete CSS string literal including its quote delimiters.
+ * Line breaks and control characters use hex escapes with a trailing space so
+ * they stay inside one single-line string token. U+0000 and unpaired surrogates
+ * map to U+FFFD, matching CSS input preprocessing.
+ */
+export function serializeCssString(value: string, quote: "'" | '"' = "'"): string {
+  let escaped = '';
+  for (const char of value) {
+    const code = char.codePointAt(0)!;
+    if (char === '\\' || char === quote) {
+      escaped += `\\${char}`;
+    } else if (code === 0 || (code >= 0xd800 && code <= 0xdfff)) {
+      escaped += '\\FFFD ';
+    } else if (code <= 0x1f || code === 0x7f || code === 0x2028 || code === 0x2029) {
+      escaped += `\\${code.toString(16).toUpperCase()} `;
+    } else {
+      escaped += char;
+    }
+  }
+  return `${quote}${escaped}${quote}`;
+}

@@ -34,6 +34,7 @@ import {
   C45_RULES_V2,
   materializeC45AppSources,
 } from './fixtures/c45-app-fixture.mjs';
+import { writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import { findRustTool, isRustToolsRequired, resolveRustTools } from './fixtures/rust-tools.mjs';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -42,8 +43,6 @@ const require = createRequire(import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const compilerCli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const appCli = fileURLToPath(new URL('../../app/src/cli-entry.mjs', import.meta.url));
-const gpuiSupportPath = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const gpuiSeedLock = fileURLToPath(new URL('../../../native/gpui/Cargo.lock', import.meta.url));
 const tabsExample = readFileSync(
   path.join(repoRoot, 'internal/compiler/examples/context-owned-async-tabs.proto.ts.txt'),
   'utf8'
@@ -53,8 +52,14 @@ const badgeExample = readFileSync(
   'utf8'
 );
 
-const GPUI_SDK_REPO = 'https://github.com/zed-industries/zed';
-const GPUI_SDK_REV = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
+/** The module of the application's Context key. Its GPUI users name it as their sibling. */
+const WORKSPACE_CTX_MODULE = 'WORKSPACE_CTX_bea75530';
+
+const sharedOutputs = (units) =>
+  units
+    .filter((unit) => unit.shared)
+    .map((unit) => path.basename(unit.output))
+    .sort();
 
 function shellWord(value) {
   return process.platform === 'win32'
@@ -899,9 +904,12 @@ appendFileSync('stages.log', stage + '\\n');
   assert.equal(audited.status, 0, audited.stderr);
   const report = JSON.parse(audited.stdout);
   assert.equal(report.ok, true);
-  // The two React units import one module for their Context key.
-  assert.equal(report.units.length, 4);
-  assert.equal(report.units.filter((unit) => unit.shared).length, 1);
+  // Each target has one module for the Context key that its units share.
+  assert.equal(report.units.length, 5);
+  assert.deepEqual(sharedOutputs(report.units), [
+    'TAB_SELECTION-7090ed27.ts',
+    'TAB_SELECTION_4aa265da.rs',
+  ]);
   const reactOwner = report.units.find((u) => u.name === 'AsyncTabsOwner');
   const gpuiOwner = report.units.find((u) => u.name === 'AsyncTabsOwnerGpui');
   assert.ok(reactOwner.audit.minifiedBundleBytes > 0);
@@ -961,15 +969,19 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
     },
   });
 
-  // 1. Cold build writes all 5 units and the Context module that the two React app units
+  // 1. Cold build writes all 5 units and the Context module that each target's two app units
   //    import; second build skips them all (unchanged bytes & mtimes).
   const project = await loadProject(root);
   const first = await appBuild(project);
   assert.equal(first.ok, true, JSON.stringify(first.units));
   assert.deepEqual(
     first.units.map((u) => u.status),
-    Array(6).fill('written')
+    Array(7).fill('written')
   );
+  assert.deepEqual(sharedOutputs(first.units), [
+    'WORKSPACE_CTX-6e423f33.ts',
+    `${WORKSPACE_CTX_MODULE}.rs`,
+  ]);
   const outFiles = [
     'RecordsWorkspace.ts',
     'RecordEditor.ts',
@@ -983,7 +995,7 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
   const second = await appBuild(await loadProject(root));
   assert.deepEqual(
     second.units.map((u) => u.status),
-    Array(6).fill('unchanged')
+    Array(7).fill('unchanged')
   );
   assert.deepEqual(
     outFiles.map((f) => statSync(path.join(root, 'src/generated', f), { bigint: true }).mtimeNs),
@@ -1000,10 +1012,10 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
 
   writeFileSync(path.join(root, 'src/rules.ts'), C45_RULES_V2, 'utf8');
   const rebuiltUnits = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const ev = await events.next((e) => e.type === 'built' || e.type === 'failed');
     assert.equal(ev.type, 'built', JSON.stringify(ev));
-    // The rules do not reach the shared Context module.
+    // The rules do not reach the shared Context modules.
     if (ev.unit.shared) assert.equal(ev.unit.status, 'unchanged');
     else {
       assert.equal(ev.unit.status, 'written');
@@ -1331,8 +1343,11 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
   const checkedV1 = await appCheck(await loadProject(root));
   assert.equal(checkedV1.ok, true);
   assert.deepEqual(
-    checkedV1.units.map((u) => u.status),
-    ['fresh', 'fresh']
+    checkedV1.units.map((u) => [path.basename(u.output), u.status]),
+    ['RecordEditor.rs', 'RecordsWorkspace.rs', `${WORKSPACE_CTX_MODULE}.rs`].map((file) => [
+      file,
+      'fresh',
+    ])
   );
 
   const editorRsV1 = readFileSync(path.join(root, 'src/generated/RecordEditor.rs'), 'utf8');
@@ -1386,40 +1401,15 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
   resolveRustTools(t, ['rustfmt', 'cargo'], 'C45 GPUI app build/run/package');
 
   const pkgName = `proto-c45-gpui-app-${randomUUID()}`;
-  writeFileSync(
-    path.join(root, 'Cargo.toml'),
-    `[package]
-name = "${pkgName}"
-version = "0.1.0"
-edition = "2021"
-publish = false
-
-[lib]
-name = "c45_gpui_app"
-
-[workspace]
-resolver = "2"
-
-[workspace.dependencies]
-gpui = { git = "${GPUI_SDK_REPO}", rev = "${GPUI_SDK_REV}", default-features = false }
-
-[dependencies]
-gpui.workspace = true
-proto-ui-gpui-support = { path = ${JSON.stringify(gpuiSupportPath)} }
-
-[dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
-`,
-    'utf8'
-  );
-  if (existsSync(gpuiSeedLock)) {
-    writeFileSync(path.join(root, 'Cargo.lock'), readFileSync(gpuiSeedLock, 'utf8'), 'utf8');
-  }
+  writeGpuiPackage(root, { name: pkgName, lib: 'c45_gpui_app' });
   writeFileSync(
     path.join(root, 'src/lib.rs'),
     `#[path = "generated/RecordEditor.rs"]
 pub mod record_editor;
 pub mod store;
+#[allow(non_snake_case)]
+#[path = "generated/${WORKSPACE_CTX_MODULE}.rs"]
+mod ${WORKSPACE_CTX_MODULE};
 `,
     'utf8'
   );

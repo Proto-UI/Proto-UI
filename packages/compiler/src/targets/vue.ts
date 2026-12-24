@@ -3,7 +3,8 @@ import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { emitSharedModule } from '../emit/typescript-local/module-declarations.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { validateVueProps } from './host-props.ts';
 import type { EmitWarningOptions } from './validate.ts';
@@ -35,7 +36,7 @@ export function emitVueDeclaration(
   declaration: string
 ): string {
   return printFile(
-    lowerSharedModule(authored, declaration, host.declarations, '.ts', VUE_RESERVED_GLOBALS)
+    emitSharedModule(authored, declaration, host.declarations, '.ts', VUE_RESERVED_GLOBALS)
   );
 }
 

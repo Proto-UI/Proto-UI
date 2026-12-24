@@ -1332,11 +1332,7 @@ for (const [entry, owner] of siteOwners) {
       }
     }
   }
-  for (const api of [
-    'site-shadcn-controls.ts',
-    'site-native-controls.ts',
-    'library-card-client.ts',
-  ]) {
+  for (const api of ['site-shadcn-controls.ts', 'library-card-client.ts']) {
     test(`bridge origin: ${entry} accepts exact ${api} and its helper but rejects helper bypass`, () => {
       const { graph, root } = siteGraph();
       const target = 'packages/adapters/web-component/src/adapt.ts';
@@ -1370,6 +1366,26 @@ for (const [entry, owner] of siteOwners) {
       const id = `apps/www/src/components/${api}?foreign`;
       root.moduleIds.push(id);
       graph.modules.push({ id, imports: [target], dynamicImports: [] });
+      assert.ok(
+        collectWebsiteProductionBundleIssues({ graph }).some(
+          (issue) => issue.includes(id) && issue.includes(target)
+        )
+      );
+    });
+  }
+  for (const retiredApi of ['site-native-controls.ts']) {
+    test(`bridge origin: ${entry} rejects retired adapter API ${retiredApi}`, () => {
+      const { graph, root } = siteGraph();
+      const target = 'packages/adapters/web-component/src/adapt.ts';
+      addReviewedBridgeTarget(graph, target);
+      const id = `apps/www/src/components/${retiredApi}`;
+      let source = graph.modules.find((item) => item.id === id);
+      if (!source) {
+        source = { id, imports: [], dynamicImports: [] };
+        graph.modules.push(source);
+        root.moduleIds.push(id);
+      }
+      source.imports.push(target);
       assert.ok(
         collectWebsiteProductionBundleIssues({ graph }).some(
           (issue) => issue.includes(id) && issue.includes(target)

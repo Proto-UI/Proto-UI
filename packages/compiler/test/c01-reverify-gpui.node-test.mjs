@@ -13,7 +13,7 @@
 // Set PROTO_UI_GPUI_CONSUMER_DIR to retain the generated crates.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -24,6 +24,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { EDGE_ROWS, referenceText } from './fixtures/c01-edge-rows.mjs';
+import { writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import {
   noDefaultSwitch,
   staticSwitch,
@@ -31,10 +32,6 @@ import {
   taggedSwitch,
 } from './fixtures/switch-programs.mjs';
 
-const sdkRepository = 'https://github.com/zed-industries/zed';
-const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
-const support = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const seedLock = new URL('../../../native/gpui/Cargo.lock', import.meta.url);
 const root = new URL('./fixtures/c01-reverify/', import.meta.url);
 const entry = fileURLToPath(new URL('main.ts', root));
 
@@ -250,32 +247,7 @@ function rustTest(row, generated, expected) {
 function writeCrate(directory, modules, tests) {
   mkdirSync(join(directory, 'src'), { recursive: true });
   mkdirSync(join(directory, 'tests'));
-  writeFileSync(
-    join(directory, 'Cargo.toml'),
-    `[package]
-name = "proto-c01-reverify"
-version = "0.1.0"
-edition = "2021"
-publish = false
-
-[lib]
-name = "generated_c01"
-
-[workspace]
-resolver = "2"
-
-[workspace.dependencies]
-gpui = { git = "${sdkRepository}", rev = "${sdkRevision}", default-features = false }
-
-[dependencies]
-gpui.workspace = true
-proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
-
-[dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
-`
-  );
-  if (existsSync(seedLock)) writeFileSync(join(directory, 'Cargo.lock'), readFileSync(seedLock));
+  writeGpuiPackage(directory, { name: 'proto-c01-reverify', lib: 'generated_c01' });
   writeFileSync(
     join(directory, 'src', 'lib.rs'),
     Object.keys(modules)

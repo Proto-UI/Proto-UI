@@ -781,3 +781,286 @@ test('missing relative import reports identical missing entries, probes and diag
     assert.equal(next.producedStatus, first.producedStatus);
   }
 });
+
+function runPrototypeAt(directory, entryName, publicName, extra = {}) {
+  const entry = path.join(directory, entryName);
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: directory,
+    project: path.join(directory, 'tsconfig.json'),
+    ...extra,
+  });
+  const analysis = analyzeProtoProgram(program, { target: 'react' });
+  const produced = produceComponentIR(program, {
+    fileName: entry,
+    exportName: 'default',
+    publicName,
+  });
+  const output = produced.status === 'produced' ? emitReact(produced.component) : undefined;
+  return {
+    closureDigest: analysis.sourceClosure.digest,
+    analysisDiagnosticsJson: JSON.stringify(analysis.diagnostics),
+    producedStatus: produced.status,
+    producedDiagnosticsJson: JSON.stringify(produced.diagnostics),
+    componentJson: produced.status === 'produced' ? JSON.stringify(produced.component) : null,
+    output,
+    outputSha256: output === undefined ? null : sha256HexLocal(output),
+  };
+}
+
+const sha256HexLocal = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+test('on-demand setup modules emit byte-identical warm output and isolate alternating components', (t) => {
+  const { directory, write } = multiFixture(t);
+  write(
+    'labels-a.ts',
+    `import { innerTag } from './inner-a';\nexport function labelOf(value: string): string { return innerTag(value) + 'A'; }\n`
+  );
+  write(
+    'inner-a.ts',
+    `export function innerTag(value: string): string { return 'alpha:' + value; }\n`
+  );
+  write(
+    'labels-b.ts',
+    `import { innerTag } from './inner-b';\nexport function labelOf(value: string): string { return innerTag(value) + 'B'; }\n`
+  );
+  write(
+    'inner-b.ts',
+    `export function innerTag(value: string): string { return 'beta:' + value; }\n`
+  );
+  write(
+    'stateful.ts',
+    `export function makePrefix(text: string): (value: string) => string {\n  return (value: string) => text + ':' + value;\n}\nconst labelPrefix = makePrefix('shared');\nexport function addTokens(value: string): string { return labelPrefix(value); }\n`
+  );
+  const makeEntry = (mod, extraImport = '') =>
+    badgeSource
+      .replace(
+        authoringImport,
+        `${authoringImport}\nimport { labelOf } from './${mod}';\n${extraImport}`
+      )
+      .replace(badgeRead, 'labelOf(renderer.get(props.label))');
+  write('alpha.proto.ts', makeEntry('labels-a'));
+  write('beta.proto.ts', makeEntry('labels-b'));
+  write(
+    'counter.proto.ts',
+    badgeSource
+      .replace(authoringImport, `${authoringImport}\nimport { addTokens } from './stateful';`)
+      .replace(badgeRead, 'addTokens(renderer.get(props.label))')
+  );
+  write(
+    'tsconfig.json',
+    JSON.stringify({ files: ['alpha.proto.ts', 'beta.proto.ts', 'counter.proto.ts'] }, null, 2)
+  );
+
+  const a0 = runPrototypeAt(directory, 'alpha.proto.ts', 'Alpha');
+  const b0 = runPrototypeAt(directory, 'beta.proto.ts', 'Beta');
+  const c0 = runPrototypeAt(directory, 'counter.proto.ts', 'Counter');
+  assert.equal(a0.producedStatus, 'produced');
+  assert.equal(b0.producedStatus, 'produced');
+  assert.equal(c0.producedStatus, 'produced');
+  assert.notEqual(a0.outputSha256, b0.outputSha256);
+  assert.ok(c0.componentJson.includes('shared'));
+
+  for (let round = 0; round < 4; round++) {
+    churnOtherPrograms(t);
+    const seq = [
+      ['alpha.proto.ts', 'Alpha', a0],
+      ['beta.proto.ts', 'Beta', b0],
+      ['alpha.proto.ts', 'Alpha', a0],
+      ['counter.proto.ts', 'Counter', c0],
+      ['beta.proto.ts', 'Beta', b0],
+    ];
+    for (const [file, publicName, expected] of seq) {
+      const next = runPrototypeAt(directory, file, publicName);
+      assert.deepEqual(next, expected, `${file} drifted on round ${round}`);
+    }
+  }
+});
+
+test('editing deep transitive helpers and source overrides never reuse stale setup modules', (t) => {
+  const { directory, write } = multiFixture(t);
+  write(
+    'level-one.ts',
+    `import { deepValue } from './level-two';\nexport function tag(value: string): string { return deepValue(value); }\n`
+  );
+  write(
+    'level-two.ts',
+    `export function deepValue(value: string): string { return value + '|deep-one'; }\n`
+  );
+  const entryText = badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { tag } from './level-one';`)
+    .replace(badgeRead, 'tag(renderer.get(props.label))');
+  write('entry.proto.ts', entryText);
+  write('tsconfig.json', JSON.stringify({ files: ['entry.proto.ts'] }, null, 2));
+
+  const base = runPrototypeAt(directory, 'entry.proto.ts', 'DeepProbe');
+  assert.equal(base.producedStatus, 'produced');
+  assert.ok(base.componentJson.includes('deep-one'), base.componentJson);
+
+  const twoPath = path.join(directory, 'level-two.ts');
+  write(
+    'level-two.ts',
+    `export function deepValue(value: string): string { return value + '|deep-two'; }\n`
+  );
+  const edited = runPrototypeAt(directory, 'entry.proto.ts', 'DeepProbe');
+  assert.equal(edited.producedStatus, 'produced');
+  assert.ok(edited.componentJson.includes('deep-two'), edited.componentJson);
+  assert.ok(!edited.componentJson.includes('deep-one'));
+  assert.notEqual(edited.outputSha256, base.outputSha256);
+  assert.notEqual(edited.closureDigest, base.closureDigest);
+
+  const overrideLeaf = path.join(directory, 'level-one.ts');
+  const overrideText = `export function tag(value: string): string { return value + '|override-only'; }\n`;
+  const overridden = runPrototypeAt(directory, 'entry.proto.ts', 'DeepProbe', {
+    sourceOverrides: { [overrideLeaf]: overrideText },
+  });
+  assert.equal(overridden.producedStatus, 'produced');
+  assert.ok(overridden.componentJson.includes('override-only'), overridden.componentJson);
+
+  const backToDisk = runPrototypeAt(directory, 'entry.proto.ts', 'DeepProbe');
+  assert.deepEqual(backToDisk, edited);
+  assert.equal(readFileSync(twoPath, 'utf8').includes('deep-two'), true);
+
+  write(
+    'entry.proto.ts',
+    entryText.replace('tag(renderer.get(props.label))', "tag(renderer.get(props.label)) + '!'")
+  );
+  const entryEdited = runPrototypeAt(directory, 'entry.proto.ts', 'DeepProbe');
+  assert.equal(entryEdited.producedStatus, 'produced');
+  assert.notEqual(entryEdited.outputSha256, edited.outputSha256);
+});
+
+test('getter refusals in executed and never-loaded imported modules stay identical warm and cold', (t) => {
+  const { directory, write } = multiFixture(t);
+  write(
+    'getter-helper.ts',
+    `export type G = { value: string };\nexport const boxed = { get value(): string { return 'boxed'; } };\n`
+  );
+  const executedEntry = badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { boxed } from './getter-helper';`)
+    .replace(badgeRead, 'boxed.value + renderer.get(props.label)');
+  const typeOnlyEntry = badgeSource
+    .replace(
+      authoringImport,
+      `${authoringImport}\nimport type { G } from './getter-helper';\nexport type { G } from './getter-helper';`
+    )
+    .replace('ButtonProps', 'ButtonProps & Partial<G>');
+  write('executed-getter.proto.ts', executedEntry.replace('ButtonProps', 'ButtonProps'));
+  write('type-only-getter.proto.ts', typeOnlyEntry);
+  write(
+    'tsconfig.json',
+    JSON.stringify({ files: ['executed-getter.proto.ts', 'type-only-getter.proto.ts'] }, null, 2)
+  );
+
+  const coldExecuted = runPrototypeAt(directory, 'executed-getter.proto.ts', 'ExecGetter');
+  assert.equal(coldExecuted.producedStatus, 'unavailable');
+  assert.ok(
+    coldExecuted.producedDiagnosticsJson.includes('getter'),
+    coldExecuted.producedDiagnosticsJson
+  );
+
+  const coldTypeOnly = runPrototypeAt(directory, 'type-only-getter.proto.ts', 'TypeGetter');
+  assert.equal(coldTypeOnly.producedStatus, 'unavailable');
+  assert.ok(
+    coldTypeOnly.producedDiagnosticsJson.includes('getter'),
+    coldTypeOnly.producedDiagnosticsJson
+  );
+
+  for (let round = 0; round < 3; round++) {
+    churnOtherPrograms(t);
+    assert.deepEqual(
+      runPrototypeAt(directory, 'type-only-getter.proto.ts', 'TypeGetter'),
+      coldTypeOnly
+    );
+    assert.deepEqual(
+      runPrototypeAt(directory, 'executed-getter.proto.ts', 'ExecGetter'),
+      coldExecuted
+    );
+  }
+});
+
+test('modules with top-level throws execute only when value-required and stay deterministic', (t) => {
+  const { directory, write } = multiFixture(t);
+  write(
+    'throws-at-init.ts',
+    `throw new Error('top-level-boom-marker');\nexport type Marker = { tag: string };\nexport const value = 'never-read';\n`
+  );
+  const valueImportEntry = badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { value } from './throws-at-init';`)
+    .replace(badgeRead, `value + renderer.get(props.label)`);
+  const typeImportEntry = badgeSource.replace(
+    authoringImport,
+    `${authoringImport}\nimport type { Marker } from './throws-at-init';`
+  );
+  write('value-throw.proto.ts', valueImportEntry);
+  write('type-throw.proto.ts', typeImportEntry);
+  write(
+    'tsconfig.json',
+    JSON.stringify({ files: ['value-throw.proto.ts', 'type-throw.proto.ts'] }, null, 2)
+  );
+
+  const coldValue = runPrototypeAt(directory, 'value-throw.proto.ts', 'ValueThrow');
+  assert.equal(coldValue.producedStatus, 'unavailable');
+  assert.ok(
+    coldValue.producedDiagnosticsJson.includes('top-level-boom-marker'),
+    coldValue.producedDiagnosticsJson
+  );
+
+  const coldType = runPrototypeAt(directory, 'type-throw.proto.ts', 'TypeThrow');
+  assert.equal(coldType.producedStatus, 'produced');
+
+  for (let round = 0; round < 3; round++) {
+    churnOtherPrograms(t);
+    assert.deepEqual(runPrototypeAt(directory, 'type-throw.proto.ts', 'TypeThrow'), coldType);
+    assert.deepEqual(runPrototypeAt(directory, 'value-throw.proto.ts', 'ValueThrow'), coldValue);
+  }
+});
+
+test('circular local imports in setup preserve lazy exports, cycle refusals and fresh runs', (t) => {
+  const { directory, write } = multiFixture(t);
+  write(
+    'cycle-ok-a.ts',
+    `import { suffixB } from './cycle-ok-b';\nexport const prefixA = 'A';\nexport function fullA(value: string): string { return value + prefixA + suffixB(); }\n`
+  );
+  write(
+    'cycle-ok-b.ts',
+    `import { prefixA } from './cycle-ok-a';\nexport function suffixB(): string { return 'B' + prefixA; }\n`
+  );
+  const okEntry = badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { fullA } from './cycle-ok-a';`)
+    .replace(badgeRead, 'fullA(renderer.get(props.label))');
+  write('cycle-ok.proto.ts', okEntry);
+
+  write(
+    'cycle-tdz-a.ts',
+    `import { earlyB } from './cycle-tdz-b';\nexport const earlyA = 'A' + earlyB;\nexport function tagLabel(a: string, b: string): string { return a + b; }\n`
+  );
+  write(
+    'cycle-tdz-b.ts',
+    `import { earlyA } from './cycle-tdz-a';\nexport const earlyB = earlyA + 'B';\n`
+  );
+  const tdzEntry = badgeSource
+    .replace(authoringImport, `${authoringImport}\nimport { earlyA } from './cycle-tdz-a';`)
+    .replace(badgeRead, 'tagLabel(earlyA, renderer.get(props.label))');
+  write('cycle-tdz.proto.ts', tdzEntry);
+  write(
+    'tsconfig.json',
+    JSON.stringify({ files: ['cycle-ok.proto.ts', 'cycle-tdz.proto.ts'] }, null, 2)
+  );
+
+  const okFirst = runPrototypeAt(directory, 'cycle-ok.proto.ts', 'CycleOk');
+  assert.equal(okFirst.producedStatus, 'produced');
+  const tdzFirst = runPrototypeAt(directory, 'cycle-tdz.proto.ts', 'CycleTdz');
+  assert.equal(tdzFirst.producedStatus, 'unavailable');
+  assert.ok(
+    tdzFirst.producedDiagnosticsJson.includes('import cycle') ||
+      tdzFirst.producedDiagnosticsJson.includes('cycle'),
+    tdzFirst.producedDiagnosticsJson
+  );
+
+  for (let round = 0; round < 3; round++) {
+    churnOtherPrograms(t);
+    assert.deepEqual(runPrototypeAt(directory, 'cycle-ok.proto.ts', 'CycleOk'), okFirst);
+    assert.deepEqual(runPrototypeAt(directory, 'cycle-tdz.proto.ts', 'CycleTdz'), tdzFirst);
+  }
+});
