@@ -47,7 +47,11 @@ Context methods, including task awaits, require the actual authoring context bin
 | `R1-raw-parameter-position` | Binding with `fn.parameters[i]` or positional `paramsOf(...).forEach((p, i)` argument indexing | A `this` parameter consumes no argument; defaults, rest and omitted arguments need one binding rule; `paramsOf` index-callback loops indexing `args[i]`/`args.slice(i)` bypass a bare `.parameters[` count |
 | `R1-cache-keyed-by-declaration` | Caching helpers only by declaration | Two closures of one declaration can retain different values |
 
-`R1-raw-parameter-position` ratchet note: besides `.parameters[`, the rule counts `paramsOf(...).forEach((param, index)` index-callback loops so positional binding cannot evade the gate via a `paramsOf` alias. One existing occurrence is explicitly baselined in `src/producer/static-eval.ts` (the `evalStatic` helper-parameter fold loop using `args[i]` / `args.slice(i)`; C58 F-07 audit ruling): `src/producer.ts` and `src/frontend.ts` stay at `0`, and the `src/producer/static-eval.ts` baseline of `1` may only decrease toward `0` by converging on the shared binding rule when static parameter evaluation is next touched.
+`R1-raw-parameter-position` also counts paramsOf index-callback loops (forEach with a parameter index) alongside parameter subscripts, so positional binding cannot evade the gate through a paramsOf alias.
+
+Current documented baseline at C58 F-07 closure (ratchets only downward toward zero; producer.ts and frontend.ts stay at zero):
+
+- `src/producer/static-eval.ts` holds 1 counted occurrence: the `evalStatic` helper-parameter fold loop indexing `args` by position. Converge it to the shared binding rule when static parameter evaluation is next touched.
 
 ## R2: an unreadable value produces a diagnostic
 
