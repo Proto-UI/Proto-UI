@@ -64,6 +64,10 @@ class BaseLiveRegionRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "role", "aria-live", "aria-atomic"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseLiveRegionRootView | undefined;
     #open(): BaseLiveRegionRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -71,7 +75,6 @@ class BaseLiveRegionRoot extends HTMLElement {
             atomic: readFallbackBool(this.#has_atomic, this.#in_atomic, prevProp($prev, "atomic"), true)
         })));
         const $initialInputs = $owner.read();
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -86,6 +89,7 @@ class BaseLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.attribute("role", acc_role($renderInputs.politeness) || undefined);
             this.#hostRoot.attribute("aria-live", $renderInputs.politeness);
             this.#hostRoot.attribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
@@ -107,7 +111,13 @@ class BaseLiveRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

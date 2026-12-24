@@ -202,6 +202,10 @@ class BaseSurfaceRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseSurfaceRootView | undefined;
     #open(): BaseSurfaceRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -217,7 +221,6 @@ class BaseSurfaceRoot extends HTMLElement {
             current: readFallbackBool(this.#has_current, this.#in_current, prevProp($prev, "current"), false)
         })));
         const $initialInputs = $owner.read();
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -232,6 +235,7 @@ class BaseSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -250,7 +254,13 @@ class BaseSurfaceRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

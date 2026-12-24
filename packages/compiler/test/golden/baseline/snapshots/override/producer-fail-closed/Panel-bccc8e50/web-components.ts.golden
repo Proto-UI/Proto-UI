@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 export interface PanelProjection {
     readonly first: number;
@@ -41,37 +41,36 @@ class Panel extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 first: -0,
                 second: Number.NaN,
                 third: Number.POSITIVE_INFINITY
             })));
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get first(): number {
@@ -104,7 +103,8 @@ class Panel extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
         view.render();
     }
     disconnectedCallback(): void {
@@ -117,6 +117,7 @@ class Panel extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

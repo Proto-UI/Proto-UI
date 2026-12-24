@@ -164,6 +164,10 @@ class BaseCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseCollapsibleRootView | undefined;
     #open(): BaseCollapsibleRootView {
         const $host = this;
@@ -365,7 +369,6 @@ class BaseCollapsibleRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { open: () => open, disabled: () => disabled, requestOpen: (a0: boolean, a1: string) => observeNativeAction(requestOpen(a0, a1)) }, $d => [$d.subscribe("trigger", () => observeNativeAction(rejectDuplicateTrigger())), $d.subscribe("content", () => observeNativeAction(rejectDuplicateContent()))]);
         });
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -380,6 +383,7 @@ class BaseCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
@@ -464,9 +468,15 @@ class BaseCollapsibleRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

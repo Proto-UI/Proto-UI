@@ -455,6 +455,10 @@ class ShadcnToggle extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnToggleView | undefined;
     #open(): ShadcnToggleView {
         const $host = this;
@@ -905,8 +909,14 @@ class ShadcnToggle extends HTMLElement {
             view = this.#open();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

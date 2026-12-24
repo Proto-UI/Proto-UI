@@ -300,6 +300,10 @@ class LiquidGlassButton extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassButtonView | undefined;
     #open(): LiquidGlassButtonView {
         const $host = this;
@@ -745,9 +749,15 @@ class LiquidGlassButton extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.bind(view.root);
-        view.render();
-        view.mount(false);
+        try {
+            view.bind(view.root);
+            view.render();
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

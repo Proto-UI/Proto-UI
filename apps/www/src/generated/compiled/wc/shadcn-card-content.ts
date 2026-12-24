@@ -78,6 +78,10 @@ class ShadcnCardContent extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #context0: () => ContextOption<string> = absentContext;
     #off0: (() => void) | undefined;
     #context1: () => ContextOption<string> = absentContext;
@@ -165,7 +169,13 @@ class ShadcnCardContent extends HTMLElement {
                 $render();
         };
         this.#root = this;
-        $render();
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

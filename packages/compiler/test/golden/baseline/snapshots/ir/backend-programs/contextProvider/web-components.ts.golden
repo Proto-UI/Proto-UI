@@ -31,11 +31,14 @@ class ContextProvider extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     readonly #provider0 = new ElementProvider(this, LEVEL, () => this.#in_value as unknown === undefined ? missingInput("ContextProvider.value") : readText(this.#in_value, "ContextProvider.value"));
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -50,9 +53,16 @@ class ContextProvider extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const value = this.#in_value as unknown === undefined ? missingInput("ContextProvider.value") : readText(this.#in_value, "ContextProvider.value");
+            this.#hostRoot.classes("");
         };
         this.#root = this;
-        $render();
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

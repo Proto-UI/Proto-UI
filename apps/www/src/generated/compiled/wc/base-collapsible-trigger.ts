@@ -155,6 +155,10 @@ class BaseCollapsibleTrigger extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-expanded", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseCollapsibleTriggerView | undefined;
     #open(): BaseCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
@@ -498,7 +502,6 @@ class BaseCollapsibleTrigger extends HTMLElement {
             $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -514,6 +517,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
@@ -670,9 +674,15 @@ class BaseCollapsibleTrigger extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

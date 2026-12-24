@@ -129,6 +129,10 @@ class ShadcnCardHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnCardHeaderView | undefined;
     #open(): ShadcnCardHeaderView {
         const context_shadcn_style_scope_04 = () => {
@@ -232,7 +236,13 @@ class ShadcnCardHeader extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

@@ -174,7 +174,7 @@ mod __pui_generated {
                 let weak = cx.weak_entity();
                 cx.defer(move |a| {
                     if let Some(o) = weak.upgrade() {
-                        o.update(a, |o, cx| {
+                        o.update(a, |o: &mut Self, cx| {
                             p::dispatch_action(
                                 !o.retired && !o.publication.publishing,
                                 o,

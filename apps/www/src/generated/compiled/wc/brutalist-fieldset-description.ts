@@ -71,6 +71,10 @@ class BrutalistFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistFieldsetDescriptionView | undefined;
     #open(): BrutalistFieldsetDescriptionView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "description">("description", false);
@@ -247,9 +251,15 @@ class BrutalistFieldsetDescription extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

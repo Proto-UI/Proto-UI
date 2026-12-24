@@ -307,6 +307,10 @@ class BrutalistCheckboxRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-checked", "aria-readonly", "aria-required", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistCheckboxRootView | undefined;
     #open(): BrutalistCheckboxRootView {
         const $host = this;
@@ -893,9 +897,15 @@ class BrutalistCheckboxRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

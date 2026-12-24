@@ -65,6 +65,10 @@ class LiquidGlassLiveRegionRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "role", "aria-live", "aria-atomic"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassLiveRegionRootView | undefined;
     #open(): LiquidGlassLiveRegionRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -108,7 +112,13 @@ class LiquidGlassLiveRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

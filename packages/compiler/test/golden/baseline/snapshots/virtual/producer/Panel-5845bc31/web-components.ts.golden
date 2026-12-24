@@ -21,6 +21,10 @@ class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: PanelView | undefined;
     #open(): PanelView {
         const $part_fam_0 = new PartParticipant<ProviderPartsParts, "root">("root", true);
@@ -43,7 +47,6 @@ class Panel extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -57,6 +60,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -120,9 +124,15 @@ class Panel extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

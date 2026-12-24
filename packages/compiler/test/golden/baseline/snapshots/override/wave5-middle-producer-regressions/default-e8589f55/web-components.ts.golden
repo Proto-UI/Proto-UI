@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 const Flag = createElementContext<boolean>("flag");
 export { Flag };
@@ -66,7 +66,6 @@ class Input extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #view: InputView | undefined;
     #open(): InputView {
         const context_flag = () => {
@@ -112,31 +111,31 @@ class Input extends HTMLElement {
                 return deferAction($owner, $run);
             return $run($owner.read());
         }
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Input.styleProjection")?.(Object.freeze({
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Input.styleProjection")?.(Object.freeze({
                 out: out
             })));
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get out(): number {
@@ -228,7 +227,8 @@ class Input extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
         view.render();
     }
     disconnectedCallback(): void {
@@ -251,6 +251,7 @@ class Input extends HTMLElement {
             this.#off2?.();
             this.#off2 = undefined;
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 type Data0 = {
     readonly value: number;
@@ -90,7 +90,6 @@ class NestedTaggedProbe extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #view: NestedTaggedProbeView | undefined;
     #open(): NestedTaggedProbeView {
         const $owner = new LiveInputs(() => undefined);
@@ -108,21 +107,22 @@ class NestedTaggedProbe extends HTMLElement {
                 return deferAction($owner, $run);
             return $run();
         }
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("span");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "NestedTaggedProbe.styleProjection")?.(Object.freeze({
                 value: value(outcome),
                 error: error(outcome),
                 aliasedValue: aliasedValue(outcome),
@@ -130,12 +130,11 @@ class NestedTaggedProbe extends HTMLElement {
             })));
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get value(): number {
@@ -179,7 +178,8 @@ class NestedTaggedProbe extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
         view.render();
     }
     disconnectedCallback(): void {
@@ -192,6 +192,7 @@ class NestedTaggedProbe extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

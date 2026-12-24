@@ -252,6 +252,10 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-expanded", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassCollapsibleTriggerView | undefined;
     #open(): LiquidGlassCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
@@ -816,9 +820,15 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.bind(view.root);
-        view.render();
-        view.mount(false);
+        try {
+            view.bind(view.root);
+            view.render();
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

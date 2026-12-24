@@ -1,5 +1,5 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 export interface PairProjection {
     readonly left: boolean;
@@ -40,38 +40,37 @@ class Pair extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #view: PairView | undefined;
     #open(): PairView {
         const $owner = new LiveInputs(() => undefined);
         const left_2: boolean = false;
         const right_2: boolean = true;
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "Pair.styleProjection")?.(Object.freeze({
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "Pair.styleProjection")?.(Object.freeze({
                 left: left_2,
                 right: right_2
             })));
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get left(): boolean {
@@ -97,7 +96,8 @@ class Pair extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
         view.render();
     }
     disconnectedCallback(): void {
@@ -110,6 +110,7 @@ class Pair extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

@@ -24,6 +24,7 @@ function provide_base_scroll_area(): Data1 {
 type BaseScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
     readonly bind: (root: Element | null) => void;
     readonly retire: () => void;
 };
@@ -31,6 +32,10 @@ class BaseScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseScrollAreaRootView | undefined;
     #open(): BaseScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
@@ -42,10 +47,13 @@ class BaseScrollAreaRoot extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        this.#hostRoot.classes("");
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
         return this.#view = {
             root: this,
             owner: $owner,
+            render: $render,
             bind: $bindView,
             retire: () => {
                 $owner.release();
@@ -76,7 +84,14 @@ class BaseScrollAreaRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

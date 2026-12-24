@@ -241,6 +241,10 @@ class BrutalistTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistTabsListView | undefined;
     #open(): BrutalistTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -512,9 +516,15 @@ class BrutalistTabsList extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

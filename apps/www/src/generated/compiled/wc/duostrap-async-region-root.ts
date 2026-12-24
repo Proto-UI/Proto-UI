@@ -61,6 +61,10 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "aria-busy"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapAsyncRegionRootView | undefined;
     #open(): DuostrapAsyncRegionRootView {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
@@ -92,7 +96,6 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
                 return;
             });
         }
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -107,6 +110,7 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy
             })));
@@ -139,7 +143,13 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

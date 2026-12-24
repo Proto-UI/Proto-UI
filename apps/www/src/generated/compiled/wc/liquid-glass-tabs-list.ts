@@ -324,6 +324,10 @@ class LiquidGlassTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassTabsListView | undefined;
     #open(): LiquidGlassTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -643,9 +647,15 @@ class LiquidGlassTabsList extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.bind(view.root);
-        view.render();
-        view.mount(false);
+        try {
+            view.bind(view.root);
+            view.render();
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

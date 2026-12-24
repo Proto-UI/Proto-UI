@@ -14,6 +14,7 @@ const SameDomain_2 = createElementContext<PartDomain<SameParts_2>>("SameDomain_2
 type SelectorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
     readonly bind: (root: Element | null) => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
@@ -22,6 +23,10 @@ class Selector extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: SelectorView | undefined;
     #open(): SelectorView {
         const $part_fam_0 = new PartParticipant<SameParts, "root">("root", true);
@@ -34,10 +39,13 @@ class Selector extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $part_fam_1.attach(_root_2, $signal, {});
         });
-        this.#hostRoot.classes("");
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
         return this.#view = {
             root: this,
             owner: $owner,
+            render: $render,
             bind: $bindView,
             rebindAnatomy: () => {
                 {
@@ -78,7 +86,14 @@ class Selector extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         this.#root = this;
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

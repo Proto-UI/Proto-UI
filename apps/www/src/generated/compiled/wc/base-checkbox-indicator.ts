@@ -76,6 +76,10 @@ class BaseCheckboxIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseCheckboxIndicatorView | undefined;
     #open(): BaseCheckboxIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "indicator">("indicator", false);
@@ -150,7 +154,6 @@ class BaseCheckboxIndicator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, indeterminate: () => indeterminate });
         });
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -164,6 +167,7 @@ class BaseCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,
                 indeterminate: indeterminate
@@ -277,9 +281,15 @@ class BaseCheckboxIndicator extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

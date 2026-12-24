@@ -70,6 +70,10 @@ class BaseFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseFieldsetDescriptionView | undefined;
     #open(): BaseFieldsetDescriptionView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "description">("description", false);
@@ -135,7 +139,6 @@ class BaseFieldsetDescription extends HTMLElement {
             $partRelations.attach({ family: "fam:0", role: "description" }, _root_2, $signal);
         });
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -149,6 +152,7 @@ class BaseFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
@@ -246,9 +250,15 @@ class BaseFieldsetDescription extends HTMLElement {
         view.rebindAnatomy();
         view.observe();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

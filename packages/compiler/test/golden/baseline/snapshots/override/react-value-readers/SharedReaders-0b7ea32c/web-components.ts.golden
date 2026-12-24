@@ -1,5 +1,5 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 const SHARED = createElementContext<Data6>("shared");
 export { SHARED };
 type Data0 = {
@@ -34,7 +34,6 @@ class SharedReaders extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #context0: () => Data6 = missingProvider("shared", "SharedReaders.shared");
     #off0: (() => void) | undefined;
     connectedCallback(): void {
@@ -68,15 +67,15 @@ class SharedReaders extends HTMLElement {
         const context_shared = () => {
             return this.#context0();
         };
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
@@ -87,7 +86,8 @@ class SharedReaders extends HTMLElement {
             if (!$stale)
                 $render();
         };
-        this.#root = this;
+        this.#root = _root;
+        this.append(_root);
         $render();
     }
     disconnectedCallback(): void {
@@ -103,8 +103,8 @@ class SharedReaders extends HTMLElement {
             this.#off0?.();
             this.#off0 = undefined;
             this.#rerender = undefined;
-            this.#hostRoot.release();
             this.#root = undefined;
+            _root.remove();
         });
     }
 }

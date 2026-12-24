@@ -68,6 +68,10 @@ class ShadcnStyleScope extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnStyleScopeView | undefined;
     #open(): ShadcnStyleScopeView {
         const context_shadcn_style_scope_04 = () => {
@@ -82,7 +86,6 @@ class ShadcnStyleScope extends HTMLElement {
             const $inputs = $owner.read();
             return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -97,6 +100,7 @@ class ShadcnStyleScope extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -156,7 +160,13 @@ class ShadcnStyleScope extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

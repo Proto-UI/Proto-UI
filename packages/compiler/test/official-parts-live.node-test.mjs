@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
-import { analyzeComponent } from '../src/middle.ts';
 import { createControlLabelRef, createLabelParticipant } from '../src/support/control-label.ts';
 import { dispatchPointer, dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 import {
@@ -905,8 +904,14 @@ function snapshot(root, nameOfId, tagOf) {
   };
 }
 
-const isHostRoot = (target, ir) =>
-  target === 'web-components' && analyzeComponent(ir, target).bodies.get(ir.id).hostRoot;
+/**
+ * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
+ * content, and content that a presence or overlay withholds. Every other element is the root.
+ */
+const drawsRoot =
+  /\/(image\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
+/** The tag that the Adapter gives to the root. The custom element has its own name instead. */
+const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
 /** Runs the steps of a tree on one host. Returns what each named node shows after each step. */
 async function trace(target, { tree, steps, find = {} }, components, stateNames = {}) {
@@ -917,14 +922,13 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   const named = [];
   const resolve = (node) => {
     if (typeof node === 'string') return node;
-    const { ir, [target]: use } = components[node.part ?? node.name] ?? {};
+    const { id, ir, [target]: use } = components[node.part ?? node.name] ?? {};
     if (ir)
       named.push({
         name: node.name,
         text: node.children?.[0],
         slot: ir.view.kind === 'slot',
-        // A custom element that is its own root has its own name, not the authored tag.
-        tag: isHostRoot(target, ir) ? ir.view.tag?.toUpperCase() : undefined,
+        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
       });
     return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
   };
@@ -1039,7 +1043,10 @@ const adapted = await adaptParts([...irs.keys()], (id) => {
 /** Checks a case on the Adapter, then compares every compiled target with it. */
 async function compare({ targets = all, ...spec }, uses, ir) {
   const components = Object.fromEntries(
-    Object.entries(uses).map(([name, id]) => [name, { ir: irs.get(id), adapter: adapted.get(id) }])
+    Object.entries(uses).map(([name, id]) => [
+      name,
+      { id, ir: irs.get(id), adapter: adapted.get(id) },
+    ])
   );
   const expected = await trace('adapter', spec, components);
   for (const [index, step] of spec.steps.entries())

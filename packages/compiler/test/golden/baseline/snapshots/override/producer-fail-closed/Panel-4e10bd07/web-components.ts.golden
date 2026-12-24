@@ -13,6 +13,10 @@ class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => undefined);
@@ -21,10 +25,10 @@ class Panel extends HTMLElement {
             $geometry.attach(_root_2, $signal, undefined);
             $geometry.publishInputs();
         });
-        this.#hostRoot.classes("");
         const $render = () => {
             const $revision = $geometry.revisionFor();
             $geometry.publishInputs();
+            this.#hostRoot.classes("");
             $geometry.commit($revision);
         };
         return this.#view = {
@@ -55,8 +59,14 @@ class Panel extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.bind(view.root);
-        view.render();
+        try {
+            view.bind(view.root);
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

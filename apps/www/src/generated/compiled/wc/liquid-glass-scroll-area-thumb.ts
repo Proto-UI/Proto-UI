@@ -102,6 +102,10 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassScrollAreaThumbView | undefined;
     #open(): LiquidGlassScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
@@ -251,8 +255,14 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         this.#root = this;
-        view.bind(view.root);
-        view.render();
+        try {
+            view.bind(view.root);
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

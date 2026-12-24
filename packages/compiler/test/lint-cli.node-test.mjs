@@ -344,13 +344,13 @@ export default definePrototype({ name: 'status-panel', setup(def) {
 
 test('CLI target admission differs between react and gpui when only gpui lowering is missing', () =>
   fixture((cwd, run) => {
-    const file = 'pointer-cancel.proto.ts';
+    const file = 'press-start.proto.ts';
     writeFileSync(
       path.join(cwd, file),
       `import { definePrototype } from '@proto.ui/core/authoring';
-export default definePrototype({ name: 'pointer-cancel', setup(def) {
-  const onCancel = def.action('onCancel', () => {});
-  def.event.on('pointer.cancel', onCancel);
+export default definePrototype({ name: 'press-start', setup(def) {
+  const onStart = def.action('onStart', () => {});
+  def.event.on('press.start', onStart);
   return view => view.el('div');
 } });
 `

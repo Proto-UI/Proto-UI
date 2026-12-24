@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readBool } from "@proto.ui/compiler/support/values";
 export interface PanelProjection {
 }
@@ -39,7 +39,6 @@ class Panel extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
     #view: PanelView | undefined;
     #open(): PanelView {
         const $owner = new LiveInputs(() => ({
@@ -61,15 +60,15 @@ class Panel extends HTMLElement {
                 return deferAction($owner, $run);
             return $run($owner.read());
         }
-        this.#hostRoot.classes("");
+        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
@@ -78,12 +77,11 @@ class Panel extends HTMLElement {
             const $renderInputs = $owner.read();
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 act: act
@@ -99,7 +97,8 @@ class Panel extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = this;
+        this.#root = view.root;
+        this.append(view.root);
         view.render();
     }
     disconnectedCallback(): void {
@@ -112,6 +111,7 @@ class Panel extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
+            _root.remove();
             view.retire();
         });
     }

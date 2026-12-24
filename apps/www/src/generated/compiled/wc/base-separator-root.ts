@@ -86,6 +86,10 @@ class BaseSeparatorRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-hidden", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseSeparatorRootView | undefined;
     #open(): BaseSeparatorRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -93,7 +97,6 @@ class BaseSeparatorRoot extends HTMLElement {
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));
         const $initialInputs = $owner.read();
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -108,6 +111,7 @@ class BaseSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
@@ -149,7 +153,13 @@ class BaseSeparatorRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

@@ -34,6 +34,13 @@ const both = [
   'shadcn/card/header',
   'shadcn/style-scope/scope04',
   'shadcn/text/root',
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+    `${library}/button/button`,
+    `${library}/toggle/toggle`,
+  ]),
+  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
+  'shadcn/card/root',
+  'shadcn/input-shell/root',
 ];
 const targets = {
   gpui: {
@@ -51,18 +58,25 @@ const targets = {
       'brutalist/checkbox/indicator',
       'brutalist/scroll-area/root',
       'brutalist/scroll-area/scrollbar',
+      'brutalist/scroll-area/thumb',
       'duostrap/async-region/root',
       'duostrap/checkbox/indicator',
       'duostrap/scroll-area/root',
       'duostrap/scroll-area/scrollbar',
+      'duostrap/scroll-area/thumb',
+      'duostrap/switch/thumb',
       'duostrap/tabs/indicator',
       'liquid-glass/async-region/root',
       'liquid-glass/checkbox/indicator',
       'liquid-glass/scroll-area/root',
+      'liquid-glass/scroll-area/scrollbar',
+      'liquid-glass/switch/thumb',
       'liquid-glass/tabs/indicator',
       'shadcn/async-region/root',
       'shadcn/checkbox/indicator',
       'shadcn/scroll-area/root',
+      'shadcn/scroll-area/scrollbar',
+      'shadcn/scroll-area/thumb',
       'shadcn/tabs/indicator',
     ],
   },
@@ -70,13 +84,6 @@ const targets = {
     emit: emitFlutter,
     compiles: [
       ...both,
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-        `${library}/button/button`,
-        `${library}/toggle/toggle`,
-      ]),
-      ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
-      'shadcn/card/root',
-      'shadcn/input-shell/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,

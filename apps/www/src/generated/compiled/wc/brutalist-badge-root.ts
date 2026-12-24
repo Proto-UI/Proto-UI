@@ -50,6 +50,10 @@ class BrutalistBadgeRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistBadgeRootView | undefined;
     #open(): BrutalistBadgeRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -89,7 +93,13 @@ class BrutalistBadgeRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

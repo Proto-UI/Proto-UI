@@ -16,6 +16,7 @@ const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaP
 type BaseScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
     readonly bind: (root: Element | null) => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
@@ -24,6 +25,10 @@ class BaseScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseScrollAreaThumbView | undefined;
     #open(): BaseScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
@@ -31,10 +36,13 @@ class BaseScrollAreaThumb extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        this.#hostRoot.classes("");
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
         return this.#view = {
             root: this,
             owner: $owner,
+            render: $render,
             bind: $bindView,
             rebindAnatomy: () => {
                 {
@@ -69,7 +77,14 @@ class BaseScrollAreaThumb extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         this.#root = this;
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

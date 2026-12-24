@@ -460,6 +460,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(uncontrolled.style.display).toBe('');
 
     expect(uncontrolled.textContent).toBe('Pin');
+    expect(uncontrolled.getAttribute('role')).toBe('button');
     expect(uncontrolled.getAttribute('aria-pressed')).toBe('false');
     expect(uncontrolled.getAttribute('tabindex')).toBe('0');
     expect((api.getExposes('uncontrolled')?.active as { get(): boolean }).get()).toBe(false);
@@ -590,6 +591,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     baseBtn.addEventListener('click', (e) => {
       if (e instanceof CustomEvent) baseClicks += 1;
     });
+    expect(baseBtn.getAttribute('role')).toBe('button');
     expect(baseBtn.textContent).toBe('Run action');
     expect(baseBtn.getAttribute('aria-disabled')).toBe('false');
     expect(baseBtn.getAttribute('tabindex')).toBe('0');
@@ -621,6 +623,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     shadcnBtn.addEventListener('click', (e) => {
       if (e instanceof CustomEvent) shadcnClicks += 1;
     });
+    expect(shadcnBtn.getAttribute('role')).toBe('button');
     expect(shadcnBtn.textContent).toBe('Delete');
     expect(shadcnBtn.className).toContain('bg-destructive/10');
     expect(shadcnBtn.className).toContain('text-destructive');
@@ -654,6 +657,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     shadcnToggle.addEventListener('activeChange', (e) => {
       if (e instanceof CustomEvent) toggleEvents.push(e.detail as { active: boolean });
     });
+    expect(shadcnToggle.getAttribute('role')).toBe('button');
     expect(shadcnToggle.textContent).toBe('Outline');
     expect(shadcnToggle.getAttribute('aria-pressed')).toBe('false');
     expect(shadcnToggle.className).toContain('border-input');
@@ -727,6 +731,8 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(btoggle).toBeInstanceOf(BrutalistToggle);
     expect(btoggle.hasAttribute('data-pui-root')).toBe(false);
 
+    expect(btoggle.getAttribute('role')).toBe('button');
+    expect(btoggleDisabled.getAttribute('role')).toBe('button');
     expect(btoggle.getAttribute('aria-pressed')).toBe('false');
     expect(btoggle.className).toContain('border-2');
     expect(btoggle.className).toContain('inline-flex');
@@ -839,12 +845,14 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       btn.addEventListener('click', (e) => {
         if (e instanceof CustomEvent) clicks += 1;
       });
+      expect(btn.getAttribute('role')).toBe('button');
       expect(btn.className.length).toBeGreaterThan(0);
       btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     }
     duoToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(clicks).toBe(3);
+    expect(duoToggle.getAttribute('role')).toBe('button');
     expect(duoToggle.getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -1034,7 +1042,9 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
 
     // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
+    expect(scopedBtn.getAttribute('role')).toBe('button');
     expect(scopedBtn.className).toContain('rounded-lg');
+    expect(scopedToggle.getAttribute('role')).toBe('button');
     expect(scopedToggle.className).toContain('rounded-lg');
 
     // Updating outer scope to rhea propagates through inheriting inner scope
@@ -1089,6 +1099,8 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
     const glassToggleRoot = glassToggle.querySelector<HTMLElement>('[role="button"]')!;
     expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('false');
+    glasexpect(sToggleRoot.getAttribute('role')).toBe('button');
+    glasexpect(dToggleRoot.getAttribute('role')).toBe('button');
     glassToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('true');
@@ -1167,6 +1179,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
     expect(baseText.textContent).toBe('Plain');
     expect(brutalText.className).toContain('font-mono');
+    expect(baseLive.getAttribute('role')).toBe('alert');
     expect(baseLive.getAttribute('aria-live')).toBe('assertive');
     expect(baseLabel.className).toContain('select-none');
     expect(brutalLabel.className).toContain('font-sans');
@@ -1417,6 +1430,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     // 1. BaseSeparatorRoot: orientation + decorative ARIA semantics
     const sep = host.querySelector<HTMLElement>('[data-demo-ref="sep"]')!;
     expect(sep).toBeInstanceOf(BaseSeparatorRoot);
+    expect(sep.getAttribute('role')).toBe('separator');
     expect(sep.getAttribute('aria-orientation')).toBe('vertical');
     api.setProps('sep', { orientation: 'horizontal', decorative: true });
     await settle();
@@ -1731,6 +1745,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     // 2. Scoped compiled ShadcnSeparatorRoot receives live SHADCN_STYLE_SCOPE_04 updates via bridge
     const scopedSep = host.querySelector<HTMLElement>('[data-demo-ref="scopedSep"]')!;
     expect(scopedSep).toBeInstanceOf(ShadcnSeparatorRoot);
+    expect(scopedSep.getAttribute('role')).toBe('separator');
     expect(scopedSep.getAttribute('aria-orientation')).toBe('vertical');
     expect(scopedSep.className).toContain('w-px');
     expect(scopedSep.className).toContain('self-stretch');
@@ -1810,6 +1825,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
 
     expect(tabsList).toBeInstanceOf(LiquidGlassTabsList);
+    expect(tabsList.getAttribute('role')).toBe('tablist');
     expect(tabsList.getAttribute('aria-orientation')).toBe('horizontal');
     expect(tabsList.className).toContain('rounded-full');
     expect(tabsList.className).toContain('bg-secondary');
@@ -1883,6 +1899,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(host);
     await settle();
 
+    expect(trigger.getAttribute('role')).toBe('tab');
     expect(trigger.getAttribute('aria-selected')).toBe('true');
     expect(trigger.className).toContain('rounded-full');
     expect(trigger.className).toContain('bg-background');

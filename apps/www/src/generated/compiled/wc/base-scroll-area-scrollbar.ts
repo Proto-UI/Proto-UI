@@ -73,6 +73,10 @@ class BaseScrollAreaScrollbar extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseScrollAreaScrollbarView | undefined;
     #open(): BaseScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
@@ -108,7 +112,6 @@ class BaseScrollAreaScrollbar extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, { orientation: () => orientation });
         });
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -123,6 +126,7 @@ class BaseScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
@@ -175,8 +179,14 @@ class BaseScrollAreaScrollbar extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

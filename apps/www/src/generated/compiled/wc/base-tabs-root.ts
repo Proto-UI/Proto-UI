@@ -208,6 +208,10 @@ class BaseTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseTabsRootView | undefined;
     #open(): BaseTabsRootView {
         const $host = this;
@@ -464,7 +468,6 @@ class BaseTabsRoot extends HTMLElement {
                 }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
         });
         let $created = false;
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -479,6 +482,7 @@ class BaseTabsRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -575,9 +579,15 @@ class BaseTabsRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

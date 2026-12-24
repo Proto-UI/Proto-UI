@@ -1549,27 +1549,27 @@ export default definePrototype({
   assert.match(gpuiCode, /pub fn actions<'a, 'app>\(/);
 
   // GPUI must fail closed (never silently fall back) on an event it never reports.
-  const cancelSource = `import { definePrototype } from '@proto.ui/core/authoring';
+  const startSource = `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
-  name: 'gpui-cancel-reject',
+  name: 'gpui-start-reject',
   setup(def) {
-    def.event.on('pointer.cancel', def.action('cancel', () => undefined));
+    def.event.on('press.start', def.action('start', () => undefined));
     return (r) => r.el('div');
   },
 });
 `;
-  const { dir: cancelDir, tsconfigPath: cancelTsconfig } = createTempProject(t, {
-    'cancel.proto.ts': cancelSource,
+  const { dir: startDir, tsconfigPath: startTsconfig } = createTempProject(t, {
+    'start.proto.ts': startSource,
   });
-  const cancelIR = produceFromFile(
-    path.join(cancelDir, 'cancel.proto.ts'),
-    cancelDir,
-    cancelTsconfig,
+  const startIR = produceFromFile(
+    path.join(startDir, 'start.proto.ts'),
+    startDir,
+    startTsconfig,
     'default',
-    'GpuiCancelReject'
+    'GpuiStartReject'
   ).result.component;
   assert.throws(
-    () => emitGpui(cancelIR),
+    () => emitGpui(startIR),
     (err) => {
       assert.ok(err instanceof ComponentIRDiagnostic);
       assert.equal(err.code, 'host-lowering');

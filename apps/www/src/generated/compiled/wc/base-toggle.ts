@@ -177,6 +177,10 @@ class BaseToggle extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseToggleView | undefined;
     #open(): BaseToggleView {
         const $host = this;
@@ -433,7 +437,6 @@ class BaseToggle extends HTMLElement {
                 observeNativeAction(activate());
             }, $triggerRoute);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
-        this.#hostRoot.classes("");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -449,6 +452,7 @@ class BaseToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
+            this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
@@ -536,8 +540,14 @@ class BaseToggle extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

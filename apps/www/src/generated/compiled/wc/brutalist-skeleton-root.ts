@@ -7,6 +7,10 @@ class BrutalistSkeletonRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "aria-hidden"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
@@ -15,7 +19,13 @@ class BrutalistSkeletonRoot extends HTMLElement {
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         this.#root = this;
-        $render();
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

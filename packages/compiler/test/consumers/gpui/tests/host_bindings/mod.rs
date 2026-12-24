@@ -4,9 +4,15 @@ use generated_gpui_consumer::host_bindings::{
     async_region::{AsyncRegion, AsyncRegionProps},
     busy_panel::{BusyPanel, BusyPanelProps},
     choice::{Choice, ChoiceProps, ContextScope},
+    plain_press::{PlainPress, PlainPressProps},
+    popup::{self, Popup},
+    press_watch::PressWatch,
+    region::{Region, RegionProps},
+    shortcut::Shortcut,
 };
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, Modifiers, TestAppContext,
+    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollWheelEvent, TestAppContext,
     VisualTestContext, Window,
 };
 
@@ -76,4 +82,114 @@ fn accessible_activation_toggles_a_named_checkbox_until_it_is_disabled(cx: &mut 
     click(&mut ui);
     check(&mut ui, accesskit::Toggled::True, true);
     choice.read_with(&ui, |view, _| assert_eq!(view.projection().mounts(), 1.));
+}
+
+#[gpui::test]
+fn input_around_a_bare_or_portalled_root_reaches_its_listeners(cx: &mut TestAppContext) {
+    let shortcut = cx.new(|_| Shortcut::new(Default::default()));
+    let window = cx.add_window(|_, _| Surface(shortcut.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    // A chord types no character. The key that it names still is one, as in a browser.
+    for (typed, key) in [("a", "a"), ("ctrl-k", "k"), ("cmd-shift-k", "K"), ("escape", "Escape")] {
+        ui.simulate_keystrokes(typed);
+        shortcut.read_with(&ui, |view, _| assert_eq!(view.projection().pressed(), key));
+    }
+
+    let watch = cx.new(|_| {
+        PressWatch::new(Default::default()).with_style_projection(|_, style| {
+            style.size.width = Some(px(40.).into());
+            style.size.height = Some(px(40.).into());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface(watch.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_mouse_down(point(px(5.), px(5.)), MouseButton::Left, Modifiers::default());
+    ui.simulate_mouse_up(point(px(90.), px(90.)), MouseButton::Left, Modifiers::default());
+    watch.read_with(&ui, |view, _| assert_eq!(view.projection().cancelled(), 1.));
+
+    let popup = cx
+        .update(|app| Popup::mount(Default::default(), &popup::ContextScope::default(), app))
+        .unwrap();
+    let window = cx.add_window(|_, _| Surface(popup.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, app| {
+        window.activate_window();
+        window.focus_next(app);
+        assert!(window.focused(app).is_none(), "a negative index is no tab stop");
+    });
+    ui.simulate_keystrokes("escape");
+    popup.read_with(&ui, |view, _| {
+        let state = view.projection();
+        assert_eq!((state.closed(), state.created(), state.focused()), (1., true, false));
+    });
+    // It names the chord itself, so it takes a Space that GPUI's click ignores.
+    let open = |ui: &mut VisualTestContext, key: &str| {
+        let keystroke = Keystroke::parse(key).unwrap();
+        let event = KeyDownEvent { keystroke, is_held: false, prefer_character_input: false };
+        ui.update(|window, app| window.dispatch_event(PlatformInput::KeyDown(event), app).propagate)
+    };
+    let shown = popup.clone();
+    ui.update(|window, app| shown.update(app, |view, cx| view.actions(cx).focusSelf(window)));
+    ui.run_until_parked();
+    assert!(popup.read_with(&ui, |view, _| view.projection().focused()));
+    assert!(!open(&mut ui, "ctrl-space") && open(&mut ui, "shift-space"));
+}
+
+#[gpui::test]
+fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut TestAppContext) {
+    let sized = |side: f32| move |style: &mut gpui::StyleRefinement| {
+        style.size.width = Some(px(side).into());
+        style.size.height = Some(px(side).into());
+    };
+    let (at, none) = (point(px(5.), px(5.)), Modifiers::default());
+    let press = cx.new(|cx| {
+        PlainPress::new(Default::default(), cx)
+            .with_style_projection(move |_, style| sized(40.)(style))
+    });
+    let window = cx.add_window(|_, _| Surface(press.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    let counts = |ui: &VisualTestContext| {
+        press.read_with(ui, |view, _| (view.projection().pressed(), view.projection().cancelled()))
+    };
+    ui.simulate_mouse_down(at, MouseButton::Left, none);
+    ui.deactivate_window();
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    ui.simulate_mouse_up(at, MouseButton::Left, none);
+    assert_eq!(counts(&ui), (0., 1.));
+    ui.simulate_keystrokes("enter");
+    ui.simulate_event(KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() });
+    assert_eq!(counts(&ui), (1., 1.), "the button still has the focus");
+    for disabled in [true, false] {
+        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled }, cx));
+        ui.run_until_parked();
+        assert!(ui.update(|window, app| window.focused(app).is_none()), "disabling gives it up");
+    }
+
+    let region = cx.new(|_| {
+        Region::new(Default::default())
+            .with_style_projection(move |_, style| {
+                sized(100.)(style);
+                style.overflow.y = Some(Overflow::Scroll);
+            })
+            .with_content(|_, _| {
+                let mark = div().size(px(10.)).debug_selector(|| "mark".into());
+                div().h(px(1000.)).child(mark).into_any_element()
+            })
+    });
+    let window = cx.add_window(|_, _| Surface(region.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_event(ScrollWheelEvent {
+        position: at,
+        delta: ScrollDelta::Pixels(point(px(0.), px(-80.))),
+        ..Default::default()
+    });
+    ui.run_until_parked();
+    for disabled in [true, false] {
+        region.update(&mut ui, |view, cx| view.set_props(RegionProps { disabled }, cx));
+        ui.run_until_parked();
+        assert_eq!(ui.debug_bounds("mark").unwrap().origin.y, px(-80.));
+    }
 }
