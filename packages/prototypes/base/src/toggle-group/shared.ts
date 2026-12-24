@@ -1,46 +1,65 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
-export const TOGGLE_GROUP_FAMILY = createAnatomyFamily('base-toggle-group', {
-  roles: { root: { cardinality: { min: 1, max: 1 } }, item: { cardinality: { min: 0, max: '*' } } },
-  relations: [{ kind: 'contains', parent: 'root', child: 'item' }],
-});
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+  type Option,
+} from '@proto.ui/core/authoring';
+
+export type ToggleGroupOrientation = 'horizontal' | 'vertical';
+
 export type ToggleGroupContext = {
   value: string[];
   disabled: boolean;
   readOnly: boolean;
-  current: string;
+  /** Tagged roving item id; `{ kind: 'none' }` replaces the empty-string sentinel. */
+  current: Option<string>;
 };
+
+export const TOGGLE_GROUP_FAMILY = createAnatomyFamily('base-toggle-group', {
+  roles: {
+    root: {
+      states: { disabled: 'boolean' },
+      actions: {
+        setCurrent: ['string'],
+        requestToggle: ['string'],
+        reconcileSelection: [],
+      },
+    },
+    item: {
+      states: {
+        value: 'string',
+        disabled: 'boolean',
+        active: 'boolean',
+      },
+      focusSelf: true,
+    },
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    item: { min: 0, max: '*' },
+  },
+  relations: [{ kind: 'contains', parent: 'root', child: 'item' }],
+});
+
+export type ToggleGroupFamily =
+  typeof TOGGLE_GROUP_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
 export const TOGGLE_GROUP_CONTEXT = createContextKey<ToggleGroupContext>('base-toggle-group');
-let sequence = 0;
-export const createToggleGroupItemId = () => `pui-toggle-group-${++sequence}`;
-export function groupCommand(run: RunHandle<any>, name: string, value: string): unknown {
-  try {
-    const fn = run.anatomy.partsOf(TOGGLE_GROUP_FAMILY, 'root')[0]?.getExpose(name);
-    return typeof fn === 'function' ? fn(value) : false;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
+
+export function containsString(values: readonly string[], target: string): boolean {
+  for (let index = 0; index < values.length; index++) {
+    if (values[index] === target) return true;
   }
+  return false;
 }
-export function getItems(run: RunHandle<any>): { id: string; value: string; disabled: boolean }[] {
-  let parts: readonly import('@proto.ui/core').AnatomyPartView[];
-  try {
-    parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return [];
-    throw error;
+
+export function normalizeValues(value: readonly string[], multiple: boolean): string[] {
+  let result: string[] = [];
+  for (let index = 0; index < value.length; index++) {
+    const item = value[index];
+    if (item === '' || containsString(result, item)) continue;
+    if (!multiple && result.length >= 1) continue;
+    result = [...result, item];
   }
-  return parts.flatMap((part) => {
-    const fn = part.getExpose('__collectionItem');
-    const raw = typeof fn === 'function' ? fn() : fn;
-    return raw && typeof raw === 'object'
-      ? [raw as { id: string; value: string; disabled: boolean }]
-      : [];
-  });
-}
-export function normalizeValues(value: unknown, multiple: boolean): string[] {
-  if (!Array.isArray(value)) return [];
-  const values = [
-    ...new Set(value.filter((v): v is string => typeof v === 'string' && v.length > 0)),
-  ];
-  return multiple ? values : values.slice(0, 1);
+  return result;
 }

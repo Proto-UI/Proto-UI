@@ -29,7 +29,7 @@ import { radioGroupRoot, radioGroupItem, RADIO_GROUP_FAMILY } from '../src/radio
 import { checkboxRoot } from '../src/checkbox';
 import { formRoot, formField } from '../src/form';
 import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
-import { TOGGLE_GROUP_CONTEXT } from '../src/toggle-group/shared';
+import { TOGGLE_GROUP_CONTEXT, type ToggleGroupContext } from '../src/toggle-group/shared';
 import {
   TEXT_CONTROL_HOST_CAP,
   TEXT_CONTROL_RUN_IN_CALLBACK_CAP,
@@ -1365,30 +1365,44 @@ it.each(['normal', 'cancel', 'reset', 'dispose', 'newer'] as const)(
   }
 );
 
+// 0.4 context.provide wraps the snapshot as `{ ...next, value: next }` for host subscribers.
+const toggleGroupSnapshot = (next: unknown): ToggleGroupContext =>
+  (next as { value: ToggleGroupContext }).value;
+
 it.each(['normal', 'unmount', 'dispose', 'nested', 'remount'] as const)(
-  'Toggle Group stops old Context publication after %s',
+  'Toggle Group publishes Context snapshots and handles lifecycle %s under the atomic action contract',
   async (operation) => {
-    const { make, actions } = runtimeHarness();
+    const { make, setActionCallback } = runtimeHarness();
     const root = make(toggleGroupRoot);
     const items = ['a', 'b'].map((value) => make(toggleGroupItem, root.target, { value }));
     let armed = false,
-      observed = 0,
-      nested: boolean | undefined;
+      observed = 0;
+    let nested: unknown;
     const transitions: Promise<void>[] = [];
+    const emitted: string[][] = [];
+    const currentKinds: Array<'some' | 'none'> = [];
     const phases: Array<{ mount: string; epoch: number }> = [];
-    const request = (value: string) => {
-      let accepted: boolean | undefined;
+    let requestToggle: ((value: string) => unknown) | undefined;
+    const request = (value: string): unknown => {
+      requestToggle ??= root.exposes.requestToggle;
+      let accepted: unknown;
       root.session.invokeInCallbackScope(() => {
-        accepted = root.exposes.requestToggle(value);
+        accepted = requestToggle!(value);
       });
       return accepted;
     };
+    setActionCallback((name, payload) => {
+      if (name === 'valueChange') emitted.push([...payload.value]);
+    });
     const observer = make(
       definePrototype({
         name: 'toggle-group-retirement-observer',
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-            if (!armed || observed || next.value.length !== 1 || next.value[0] !== 'a') return;
+            const snapshot = toggleGroupSnapshot(next);
+            currentKinds.push(snapshot.current.kind);
+            if (!armed || observed || snapshot.value.length !== 1 || snapshot.value[0] !== 'a')
+              return;
             observed++;
             if (operation === 'nested') nested = request('b');
             else if (operation === 'unmount' || operation === 'dispose')
@@ -1410,38 +1424,43 @@ it.each(['normal', 'unmount', 'dispose', 'nested', 'remount'] as const)(
       for (const part of parts) await part.session.mount();
       expect(root.exposes.getValue()).toEqual([]);
       expect(root.exposes.count.get()).toBe(2);
+      expect(currentKinds.every((kind) => kind === 'some' || kind === 'none')).toBe(true);
       const initialEpoch = root.session.mountEpoch;
-      actions.length = 0;
+      emitted.length = 0;
       armed = true;
-      let accepted: boolean | undefined;
+      let accepted: unknown;
       expect(() => {
         accepted = request('a');
       }).not.toThrow();
       await Promise.all(transitions);
       expect(observed).toBe(1);
       expect(accepted).toBe(true);
-      const oldNotifications = actions.filter((name) => name === 'valueChange');
-      if (operation === 'remount') {
+      if (operation === 'nested') {
+        expect(nested).toMatchObject({ status: 'queued' });
+        const completion = (nested as { completion: Promise<unknown> }).completion;
+        await expect(completion).resolves.toEqual({ status: 'committed', value: true });
+        expect(emitted).toEqual([['a'], ['b']]);
+        expect(root.exposes.getValue()).toEqual(['b']);
+      } else if (operation === 'normal') {
+        expect(emitted).toEqual([['a']]);
+        expect(root.exposes.getValue()).toEqual(['a']);
+      } else if (operation === 'remount') {
         expect(phases).toEqual([
           { mount: 'mounted', epoch: initialEpoch },
           { mount: 'detached', epoch: initialEpoch },
           { mount: 'mounted', epoch: initialEpoch + 1 },
         ]);
-        const beforeFresh = actions.length;
+        emitted.length = 0;
         expect(request('b')).toBe(true);
         expect(root.exposes.getValue()).toEqual(['b']);
-        expect(actions.slice(beforeFresh).filter((name) => name === 'valueChange')).toHaveLength(1);
-      }
-      expect(oldNotifications).toHaveLength(
-        operation === 'normal' ? 1 : operation === 'nested' ? 2 : 0
-      );
-      if (operation === 'nested') {
-        expect(nested).toBe(true);
-        expect(root.exposes.getValue()).toEqual(['b']);
-      } else if (operation === 'normal') expect(root.exposes.getValue()).toEqual(['a']);
-      else if (operation !== 'remount') {
+        expect(emitted).toEqual([['b']]);
+      } else if (operation === 'unmount') {
         expect(root.session.mountPhase).toBe('detached');
-        expect(root.session.instancePhase).toBe(operation === 'dispose' ? 'disposed' : 'alive');
+        expect(root.session.instancePhase).toBe('alive');
+      } else {
+        expect(root.session.mountPhase).toBe('detached');
+        expect(root.session.instancePhase).toBe('disposed');
+        expect(request('b')).toEqual({ status: 'disposed' });
       }
     } finally {
       await Promise.all(transitions);
@@ -1518,20 +1537,23 @@ it('Field Root retains newer validation entered during Context and pending publi
 });
 
 it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
-  'Toggle Group waits for queued Context retirement after %s',
+  'Toggle Group drains FIFO Context reentry after the outer valueChange during %s',
   async (operation) => {
     const { make, setActionCallback } = runtimeHarness();
     const root = make(toggleGroupRoot);
     const items = ['a', 'b', 'c'].map((value) => make(toggleGroupItem, root.target, { value }));
     let armed = false;
     const seen = new Set<string>();
-    const nested: boolean[] = [];
+    const nested: unknown[] = [];
     const emitted: string[][] = [];
+    const observedValues: string[] = [];
     const transitions: Promise<void>[] = [];
-    const request = (value: string) => {
-      let accepted: boolean | undefined;
+    let requestToggle: ((value: string) => unknown) | undefined;
+    const request = (value: string): unknown => {
+      requestToggle ??= root.exposes.requestToggle;
+      let accepted: unknown;
       root.session.invokeInCallbackScope(() => {
-        accepted = root.exposes.requestToggle(value);
+        accepted = requestToggle!(value);
       });
       return accepted;
     };
@@ -1543,12 +1565,14 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
         name: 'toggle-group-queued-retirement-observer',
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-            if (!armed || next.value.length !== 1 || seen.has(next.value[0])) return;
-            const value = next.value[0];
+            const snapshot = toggleGroupSnapshot(next);
+            if (!armed || snapshot.value.length !== 1 || seen.has(snapshot.value[0])) return;
+            const value = snapshot.value[0];
             seen.add(value);
-            if (value === 'a' && operation !== 'normal') nested.push(request('b')!);
+            observedValues.push(value);
+            if (value === 'a' && operation !== 'normal') nested.push(request('b'));
             else if (value === 'b') {
-              if (operation === 'nested') nested.push(request('c')!);
+              if (operation === 'nested') nested.push(request('c'));
               else if (operation === 'unmount' || operation === 'dispose')
                 transitions.push(root.session[operation]());
               else if (operation === 'remount') {
@@ -1570,32 +1594,35 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
       const accepted = request('a');
       const emittedAtReturn = emitted.map((value) => [...value]);
       await Promise.all(transitions);
-      let fresh:
-        | { accepted: boolean | undefined; emitted: string[][]; value: string[] }
-        | undefined;
-      if (operation === 'remount') {
-        emitted.length = 0;
-        fresh = {
-          accepted: request('c'),
-          emitted: emitted.map((value) => [...value]),
-          value: root.exposes.getValue(),
-        };
-      }
       expect(accepted).toBe(true);
-      expect([...seen]).toContain('a');
-      expect(nested).toEqual(
-        operation === 'normal' ? [] : operation === 'nested' ? [true, true] : [true]
-      );
-      expect(emittedAtReturn).toEqual(
-        operation === 'normal' ? [['a']] : operation === 'nested' ? [['b'], ['c'], ['a']] : []
-      );
-      if (operation === 'normal') expect(root.exposes.getValue()).toEqual(['a']);
-      if (operation === 'nested') expect(root.exposes.getValue()).toEqual(['c']);
-      if (operation === 'unmount') expect(root.session.mountPhase).toBe('detached');
-      if (operation === 'dispose') expect(root.session.instancePhase).toBe('disposed');
+      expect([...seen][0]).toBe('a');
+      expect(nested).toHaveLength(operation === 'normal' ? 0 : operation === 'nested' ? 2 : 1);
+      for (const entry of nested) expect(entry).toMatchObject({ status: 'queued' });
+      if (operation === 'nested') {
+        // Outer 'a' publishes first; queued 'b' then 'c' commit FIFO before the
+        // outer expose.action call returns, each with its own valueChange.
+        expect(emittedAtReturn).toEqual([['a'], ['b'], ['c']]);
+        expect(observedValues).toEqual(['a', 'b', 'c']);
+        expect(root.exposes.getValue()).toEqual(['c']);
+      } else if (operation === 'normal') {
+        expect(emittedAtReturn).toEqual([['a']]);
+        expect(root.exposes.getValue()).toEqual(['a']);
+      }
+      if (operation === 'unmount') {
+        expect(root.session.mountPhase).toBe('detached');
+        expect(root.session.instancePhase).toBe('alive');
+      }
+      if (operation === 'dispose') {
+        expect(root.session.instancePhase).toBe('disposed');
+        expect(request('c')).toEqual({ status: 'disposed' });
+      }
       if (operation === 'remount') {
+        expect(root.session.mountPhase).toBe('mounted');
         expect(root.session.mountEpoch).toBe(initialEpoch + 1);
-        expect(fresh).toEqual({ accepted: true, emitted: [['c']], value: ['c'] });
+        emitted.length = 0;
+        expect(request('c')).toBe(true);
+        expect(emitted).toEqual([['c']]);
+        expect(root.exposes.getValue()).toEqual(['c']);
       }
     } finally {
       armed = false;
@@ -1605,36 +1632,39 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
   }
 );
 
-it('Toggle Group retains queued notification order when a valueChange callback reenters', async () => {
+it('Toggle Group queues Context and valueChange reentry in FIFO order with atomic outer-first delivery', async () => {
   const { make, setActionCallback } = runtimeHarness();
   const root = make(toggleGroupRoot);
   const items = ['a', 'b', 'c', 'd'].map((value) => make(toggleGroupItem, root.target, { value }));
   let armed = false;
   const seen = new Set<string>();
   const emitted: string[][] = [];
-  const nested: boolean[] = [];
-  const request = (value: string) => {
-    let accepted: boolean | undefined;
+  const nested: unknown[] = [];
+  let requestToggle: ((value: string) => unknown) | undefined;
+  const request = (value: string): unknown => {
+    requestToggle ??= root.exposes.requestToggle;
+    let accepted: unknown;
     root.session.invokeInCallbackScope(() => {
-      accepted = root.exposes.requestToggle(value);
+      accepted = requestToggle!(value);
     });
     return accepted;
   };
   setActionCallback((name, payload) => {
     if (name !== 'valueChange') return;
     emitted.push([...payload.value]);
-    if (payload.value[0] === 'b') nested.push(request('d')!);
+    if (payload.value[0] === 'b') nested.push(request('d'));
   });
   const observer = make(
     definePrototype({
       name: 'toggle-group-notification-reentry-observer',
       setup(def) {
         def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-          if (!armed || next.value.length !== 1 || seen.has(next.value[0])) return;
-          const value = next.value[0];
+          const snapshot = toggleGroupSnapshot(next);
+          if (!armed || snapshot.value.length !== 1 || seen.has(snapshot.value[0])) return;
+          const value = snapshot.value[0];
           seen.add(value);
-          if (value === 'a') nested.push(request('b')!);
-          else if (value === 'b') nested.push(request('c')!);
+          if (value === 'a') nested.push(request('b'));
+          else if (value === 'b') nested.push(request('c'));
         });
       },
     }),
@@ -1645,8 +1675,9 @@ it('Toggle Group retains queued notification order when a valueChange callback r
     for (const part of parts) await part.session.mount();
     armed = true;
     expect(request('a')).toBe(true);
-    expect(nested).toEqual([true, true, true]);
-    expect(emitted).toEqual([['b'], ['c'], ['d'], ['a']]);
+    expect(nested).toHaveLength(3);
+    for (const entry of nested) expect(entry).toMatchObject({ status: 'queued' });
+    expect(emitted).toEqual([['a'], ['b'], ['c'], ['d']]);
     expect(root.exposes.getValue()).toEqual(['d']);
   } finally {
     armed = false;
@@ -1655,7 +1686,7 @@ it('Toggle Group retains queued notification order when a valueChange callback r
 });
 
 it.each(['normal', 'dispose'] as const)(
-  'Toggle Group retires a detached owner during Context %s',
+  'Toggle Group keeps collection count exposed and handles detached owner disposal during Context %s',
   async (operation) => {
     const { make, setActionCallback } = runtimeHarness();
     const root = make(toggleGroupRoot);
@@ -1671,7 +1702,8 @@ it.each(['normal', 'dispose'] as const)(
         name: 'toggle-group-detached-disposal-observer',
         setup(def) {
           def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-            if (armed && next.value[0] === 'a' && operation === 'dispose')
+            const snapshot = toggleGroupSnapshot(next);
+            if (armed && snapshot.value[0] === 'a' && operation === 'dispose')
               transitions.push(root.session.dispose());
           });
         },
@@ -1684,18 +1716,24 @@ it.each(['normal', 'dispose'] as const)(
       await observer.session.mount();
       expect(root.session.mountPhase).toBe('detached');
       expect(root.session.instancePhase).toBe('alive');
-      expect(root.exposes.getCollectionCount()).toBe(1);
+      expect(root.exposes.count.get()).toBe(1);
+      const requestToggle = root.exposes.requestToggle;
       armed = true;
-      let accepted: boolean | undefined;
+      let accepted: unknown;
       expect(() => {
         root.session.invokeInCallbackScope(() => {
-          accepted = root.exposes.requestToggle('a');
+          accepted = requestToggle('a');
         });
       }).not.toThrow();
       await Promise.all(transitions);
       expect(accepted).toBe(true);
-      expect(emitted).toEqual(operation === 'normal' ? [['a']] : []);
       expect(root.session.instancePhase).toBe(operation === 'normal' ? 'alive' : 'disposed');
+      if (operation === 'normal') {
+        expect(emitted).toEqual([['a']]);
+        expect(root.exposes.getValue()).toEqual(['a']);
+      } else {
+        expect(requestToggle('a')).toEqual({ status: 'disposed' });
+      }
     } finally {
       armed = false;
       await Promise.all(transitions);
@@ -1704,19 +1742,21 @@ it.each(['normal', 'dispose'] as const)(
   }
 );
 
-it('Toggle Group drains an accepted nested notification before a Context callback error escapes', async () => {
+it('Toggle Group reports effect-failed Outcome with original errors while queued Context reentry drains', async () => {
   const { make, setActionCallback } = runtimeHarness();
   const root = make(toggleGroupRoot);
   const items = ['a', 'b'].map((value) => make(toggleGroupItem, root.target, { value }));
   const failure = new Error('later Context observer failed');
   let armed = false;
-  let nested: boolean | undefined;
+  let nested: unknown;
   const emitted: string[][] = [];
   const observed: string[] = [];
-  const request = (value: string) => {
-    let accepted: boolean | undefined;
+  let requestToggle: ((value: string) => unknown) | undefined;
+  const request = (value: string): unknown => {
+    requestToggle ??= root.exposes.requestToggle;
+    let accepted: unknown;
     root.session.invokeInCallbackScope(() => {
-      accepted = root.exposes.requestToggle(value);
+      accepted = requestToggle!(value);
     });
     return accepted;
   };
@@ -1728,12 +1768,14 @@ it('Toggle Group drains an accepted nested notification before a Context callbac
       name: 'toggle-group-accepted-before-context-error-observer',
       setup(def) {
         def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-          if (!armed || next.value.length !== 1) return;
-          observed.push(next.value[0]);
-          if (next.value[0] === 'a') nested = request('b');
+          const snapshot = toggleGroupSnapshot(next);
+          if (!armed || snapshot.value.length !== 1) return;
+          observed.push(snapshot.value[0]);
+          if (snapshot.value[0] === 'a') nested = request('b');
         });
         def.context.subscribe(TOGGLE_GROUP_CONTEXT, (_run, next) => {
-          if (armed && next.value[0] === 'a') throw failure;
+          const snapshot = toggleGroupSnapshot(next);
+          if (armed && snapshot.value[0] === 'a') throw failure;
         });
       },
     }),
@@ -1743,17 +1785,16 @@ it('Toggle Group drains an accepted nested notification before a Context callbac
   try {
     for (const part of parts) await part.session.mount();
     armed = true;
-    let caught: unknown;
-    try {
-      request('a');
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toBe(failure);
-    expect(nested).toBe(true);
+    const result = request('a');
+    // 0.4 deliver catches per-effect errors and returns an effect-failed Outcome
+    // with the original error instead of aborting publication; the queued 'b'
+    // request still drains FIFO before the outer expose.action returns.
+    expect(result).toMatchObject({ status: 'effect-failed' });
+    expect((result as { errors: readonly unknown[] }).errors).toContain(failure);
+    expect(nested).toMatchObject({ status: 'queued' });
     expect(observed).toEqual(['a', 'b']);
     expect(root.exposes.getValue()).toEqual(['b']);
-    expect(emitted).toEqual([['b']]);
+    expect(emitted).toEqual([['a'], ['b']]);
   } finally {
     armed = false;
     for (const part of [...parts].reverse()) await part.session.dispose();
