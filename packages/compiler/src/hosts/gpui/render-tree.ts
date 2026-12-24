@@ -51,7 +51,7 @@ import {
   gpuiNeedsStatefulId,
   gpuiPortal,
   gpuiPreferenceStmts,
-  pressCommitArgs,
+  pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
 } from '../gpui-bindings.ts';
@@ -404,11 +404,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               }),
             ]
           : [];
+        const bindings = clicks.map((fnId, k) =>
+          pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${k}`)
+        );
         const listener: Expr = {
           kind: 'closure',
           params: [
             { pat: rIdent('view') },
-            { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+            {
+              pat: bindings.some((binding) => binding.args.length)
+                ? rIdent('ev')
+                : { kind: 'wild' },
+              type: { kind: 'ref', to: rType('g::ClickEvent') },
+            },
             { pat: { kind: 'wild' } },
             { pat: rIdent('cx') },
           ],
@@ -417,7 +425,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             block: {
               stmts: [
                 ...guard,
-                ...clicks.map((fnId) => dispatchEntry(ctx, fnId, pressCommitArgs(b, fnId))),
+                ...clicks.flatMap((fnId, k) => [
+                  ...bindings[k]!.stmts,
+                  dispatchEntry(ctx, fnId, bindings[k]!.args),
+                ]),
               ],
             },
           },
