@@ -1,6 +1,11 @@
 import { asFieldControl } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
-import { type DefHandle, type RendererHandle, type RunHandle } from '@proto.ui/core';
+import {
+  type DefHandle,
+  type FocusRequestOptions,
+  type RendererHandle,
+  type RunHandle,
+} from '@proto.ui/core';
 import { asAccessible, asFocusable, asControlLabel } from '@proto.ui/hooks';
 import { SLIDER_FAMILY, SLIDER_CONTEXT, sliderMethod } from './shared';
 import type { SliderPartProps } from './types';
@@ -62,8 +67,8 @@ export function setupSliderPart(def: DefHandle<SliderPartProps>, role: string, f
   if (focus) {
     focus.configure({ disabled: false });
     def.expose.state('focusVisible', focus.focusVisible);
-    def.expose.method('focusSelf', () => {
-      if (!disabled.get()) focus.focusSelf();
+    def.expose.method('focusSelf', (options?: FocusRequestOptions) => {
+      if (!disabled.get()) focus.focusSelf(options);
     });
     a.role('slider');
     a.name(label);

@@ -108,6 +108,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/menu-extensions-family.browser.test.ts',
   'packages/web-conformance/test/search-grouping.browser.test.ts',
   'packages/web-conformance/test/command-context-menu.browser.test.ts',
+  'packages/web-conformance/test/slider-focus-ring.browser.test.ts',
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',

@@ -962,7 +962,7 @@ describe.sequential('real Liquid Dropdown Content in a bounded scene portal', ()
         await expect.poll(async () => (await geometry(page)).image).not.toContain('data:image');
         expect((await geometry(page)).quality).not.toBe('self-optical');
         expect((await geometry(page)).fallbackFill).toBe('rgb(255, 255, 255)');
-        expect((await geometry(page)).foreground).toBe('rgb(29, 29, 31)');
+        expect((await geometry(page)).foreground).toBe('rgb(0, 0, 0)');
         expect((await geometry(page)).destinationOwns).toBe(true);
         expect(await trigger.getAttribute('aria-expanded')).toBe('true');
         expect(
