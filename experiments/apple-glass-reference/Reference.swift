@@ -406,10 +406,7 @@ private struct Film: View {
   }
 
   /// The pictures drift-0 to drift-23 of scenes.py, 12 a second.
-  private static let drift = name("drift") ? (0..<24).compactMap { stored("drift-\($0)") } : []
-  private static func name(_ start: String) -> Bool {
-    UserDefaults.standard.string(forKey: "film")?.hasPrefix(start) == true
-  }
+  private static let drift: [Image] = (0..<24).compactMap { stored("drift-\($0)") }
 
   private func page(_ time: Double) -> some View {
     ZStack(alignment: .topLeading) {
