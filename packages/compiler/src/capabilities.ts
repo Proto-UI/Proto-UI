@@ -73,6 +73,8 @@ type CapabilityMetadataShape = 'text' | 'bool' | 'record' | 'list' | readonly (s
 interface CapabilityDeclaration {
   category: 'presentation' | 'native' | 'trait' | 'anatomy' | 'rule';
   modes?: readonly string[];
+  /** The modes a read handle may give instead of a fixed mode, as the input `mode`. */
+  modeInput?: readonly string[];
   inputs: Readonly<Record<string, CapabilityInputKind>>;
   required?: readonly string[];
   /** An optional group must be supplied together; a partial group has no portable meaning. */
@@ -131,6 +133,7 @@ const CAPABILITY_ROWS = {
   axis: {
     category: 'presentation',
     inputs: {
+      mode: 'text',
       reverse: 'bool',
       disabled: 'bool',
       readOnly: 'bool',
@@ -138,6 +141,7 @@ const CAPABILITY_ROWS = {
       epoch: 'number',
     },
     modes: ['horizontal', 'vertical', 'both'],
+    modeInput: ['horizontal', 'vertical'],
     policies: {
       activation: ['immediate', 'directional'],
       contactBasis: ['preserve-start', 'cancel-on-extent-change'],
