@@ -40,6 +40,7 @@ import {
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
   gpuiActivationSurface,
+  gpuiAxisOptionsExpr,
   gpuiChangingRole,
   gpuiClicks,
   gpuiClosure as closure,
@@ -61,6 +62,7 @@ import {
   cxType,
   elementId,
   fn,
+  mutBorrow,
   node,
   param,
   returnStmt,
@@ -136,8 +138,21 @@ function svgElement(ctx: GpuiComponentContext, view: SvgView | GeometryChoice): 
 
 /** Build `impl g::Render for <N>` and the component's view element tree. */
 export function buildRenderImpl(ctx: GpuiComponentContext): Item {
-  const { b, body, N, x, scoped, cleanup, hasGeometry, caps, focus, slotNames, anatomy, inactive } =
-    ctx;
+  const {
+    b,
+    body,
+    N,
+    x,
+    scoped,
+    cleanup,
+    hasGeometry,
+    hasAxis,
+    caps,
+    focus,
+    slotNames,
+    anatomy,
+    inactive,
+  } = ctx;
 
   // Render tree: text values are read first, then element builders in view order.
   // Text under a button is its bare label child and names it unless `accessible.name` overrides.
@@ -175,9 +190,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       : []),
   ];
 
+  // The text of an accessible part, which names or describes its root.
+  const partText = rPath('part_text');
+  const holdsText = anatomy.accessibleParts.length > 0;
   const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
-    closure(['content'], slotNames ? rCall('p::slot_text', [slotCall]) : slotCall),
+    closure(
+      ['content'],
+      holdsText
+        ? rCall('ap::slot_text', [slotCall, mutBorrow(partText)])
+        : slotNames
+          ? rCall('p::slot_text', [slotCall])
+          : slotCall
+    ),
   ]);
 
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
@@ -214,8 +239,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const singleText = namedByContent || inButton || labelRoot;
     const named = labels.length;
     const children = geometryView
-      ? [{ multi: false, expr: svgElement(ctx, geometryView) }]
-      : el.children.map((child): { multi: boolean; expr: Expr } => {
+      ? [{ multi: false, expr: svgElement(ctx, geometryView), text: undefined }]
+      : el.children.map((child): { multi: boolean; expr: Expr; text?: string } => {
           if (child.kind === 'child') {
             seq++;
             const ci = childSeq++;
@@ -241,11 +266,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             });
             if (singleText) {
               labels.push(name);
-              return { multi: false, expr: rPath(name) };
+              return { multi: false, expr: rPath(name), text: name };
             }
             return {
               multi: false,
               expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+              text: name,
             };
           }
           return {
@@ -440,7 +466,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       );
     if (association) lines.push(...association.stmts);
     for (const child of children)
-      lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
+      lines.push(
+        ...(holdsText && child.text
+          ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
+          : []),
+        setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr]))
+      );
     const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
@@ -585,9 +616,30 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]
     : [];
 
+  const renderAxisStmts: Stmt[] = caps.axis
+    ? [
+        {
+          kind: 'let',
+          pat: rIdent('__pui_axis_options'),
+          init: gpuiAxisOptionsExpr(b, caps, 'self'),
+        },
+        stmt(rMethod(rField(selfPath, 'view_axis'), 'publish', [rPath('__pui_axis_options')])),
+      ]
+    : [];
+
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(root.tail!);
+    if (caps.axis) {
+      wrapped = rCall('p::view_axis::view_axis', [
+        wrapped,
+        rMethod(rField(selfPath, 'view_axis'), 'handle'),
+        rPath('__pui_axis_options'),
+        rMethod(cx, 'weak_entity'),
+        rMethod(cx, 'entity_id'),
+        rPath('Self::__pui_axis_sample'),
+      ]);
+    }
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -651,13 +703,23 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...hostStmts,
             ...anatomy.drawn,
             ...renderGeometryStmts,
+            ...renderAxisStmts,
             ...texts,
+            ...(holdsText
+              ? [
+                  {
+                    kind: 'let' as const,
+                    pat: rIdent('part_text', true),
+                    init: rCall('String::new'),
+                  },
+                ]
+              : []),
             ...root.stmts,
           ],
-          // View geometry binds layout bounds to revisions; view epoch reports window departure;
-          // a part stays joined, and a root is watched, while its view is drawn.
+          // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
+          // view epoch reports window departure; a part stays joined while its view is drawn.
           tail:
-            cleanup || hasGeometry || joined
+            cleanup || hasGeometry || hasAxis || joined
               ? scoped
                 ? {
                     kind: 'if',

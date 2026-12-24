@@ -25,6 +25,7 @@ import { rustNumberInvalid, rustNumberListInvalid } from '../../emit/rust-flow.t
 import { rustName } from '../../emit/rust-names.ts';
 import {
   captureFields,
+  gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
@@ -70,6 +71,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     hasFallback,
     facade,
     sites,
@@ -255,6 +257,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
         ...(hasGeometry
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
+        ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
         ...b.contexts.map((k) => ({
@@ -480,6 +483,7 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...b.fieldInits(),
         ...b.observerInits(),
         ...gpuiGeometryInitStmts(b, caps),
+        ...gpuiAxisInitStmts(b, caps),
       ],
       tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
     }),

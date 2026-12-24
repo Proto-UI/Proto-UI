@@ -169,6 +169,30 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(missingFieldRejected.entered, false);
   assert.equal(missingFieldRejected.error.code, 'host-lowering');
   assert.match(missingFieldRejected.error.message, /GeometrySample record/);
+
+  const axis = JSON.parse(
+    baseline.get('source/authoring-presentation/presentation.Axis/ir.json.golden')
+  );
+  const axisAdmitted = rejected(axis);
+  assert.equal(axisAdmitted.entered, true);
+  assert.match(axisAdmitted.error.message, /GPUI printer entered/);
+
+  const directionalBoth = structuredClone(axis);
+  directionalBoth.capabilities[0].policies = { activation: 'directional' };
+  const directionalBothRejected = rejected(directionalBoth);
+  assert.equal(directionalBothRejected.entered, false);
+  assert.equal(directionalBothRejected.error.code, 'host-lowering');
+  assert.match(
+    directionalBothRejected.error.message,
+    /directional axis activation requires a single-axis/
+  );
+
+  const badAxisRecord = structuredClone(axis);
+  badAxisRecord.types[0].fields.pop();
+  const badAxisRecordRejected = rejected(badAxisRecord);
+  assert.equal(badAxisRecordRejected.entered, false);
+  assert.equal(badAxisRecordRejected.error.code, 'host-lowering');
+  assert.match(badAxisRecordRejected.error.message, /AxisSample record/);
 });
 
 test('shared GPUI capability and event tables match target description and stay subset-consistent', () => {

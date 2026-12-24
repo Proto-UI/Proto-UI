@@ -57,6 +57,7 @@ export function buildScopedSyncAndChildrenMethods(
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     hasEntries,
     sites,
     rawPropsName,
@@ -246,6 +247,7 @@ export function buildScopedSyncAndChildrenMethods(
         stmts: [
           retiredGuard(),
           ...(hasGeometry ? [stmt(rMethod(selfPath, '__pui_publish_geometry'))] : []),
+          ...(hasAxis ? [stmt(rMethod(selfPath, '__pui_publish_axis'))] : []),
           ...b.provides
             .filter((pr) => !pr.fixed)
             .map((pr) =>

@@ -279,6 +279,11 @@
       "required": true,
       "reason": "Printed modules without support code. The browser case is left out. The regression cycle runs the whole file.",
       "namePattern": "^(a |native |public )"
+    },
+    {
+      "file": "packages/compiler/test/gpui-native-axis.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for GPUI F2 def.view.axis lowering: horizontal/vertical/both modes, directional activation, cancel-on-extent-change, rtl/epoch inputs, scoped disposal, rustfmt hygiene, and fail-closed diagnostics for unsupported regions and callbacks."
     }
   ],
   "prGates": [
