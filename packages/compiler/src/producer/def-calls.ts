@@ -6,7 +6,6 @@ import {
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_MOTION_INPUTS,
   motionInputError,
-  motionSizeError,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringPropEmptyMode,
   numberConstraintViolation,
@@ -758,8 +757,6 @@ function defViewCapability(
           `motion.${name} ${why}.`
         );
     }
-    const why = motionSizeError({ scale: pick(o, 'scale'), grow: pick(o, 'grow') });
-    if (why) rejectSource(DIAGNOSTIC_CODES.motionInput, 'motion', site, `motion ${why}.`);
     host.lowerCap(comp, 'motion', site, o);
   } else {
     host.lowerCap(comp, method as IR.CapabilityKind, site, o);

@@ -146,9 +146,6 @@ test('a constant that no spring can use is a compile error', () => {
   for (const [motion, why] of [
     ['{ scale: 1.2, response: 0, damping: 1 }', 'motion.response must be greater than 0.'],
     ['{ scale: 1.2, response: 0.3, damping: -1 }', 'motion.damping must be greater than 0.'],
-    ['{ scale: 1.2, damping: 1 }', 'motion.response is required.'],
-    ['{ scale: 1.2, grow: 16, response: 0.3, damping: 1 }', 'either scale or grow, not both.'],
-    ['{ response: 0.3, damping: 1 }', 'either scale or grow, not both.'],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);
@@ -159,5 +156,15 @@ test('a constant that no spring can use is a compile error', () => {
       ),
       JSON.stringify(result.diagnostics)
     );
+  }
+  // The types already refuse a wrong set of inputs.
+  for (const motion of [
+    '{ scale: 1.2, damping: 1 }',
+    '{ response: 0.3, damping: 1 }',
+    '{ scale: 1.2, grow: 16, response: 0.3, damping: 1 }',
+  ]) {
+    const result = produce(motion);
+    assert.notEqual(result.status, 'produced', motion);
+    assert.ok(result.diagnostics.some((item) => item.code === 'PUI_TYPESCRIPT_2345'));
   }
 });
