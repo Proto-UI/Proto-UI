@@ -226,6 +226,9 @@ interface GpuiCapabilities {
   readonly accessibleOrientation: string | undefined;
   readonly accessibleLive: string | undefined;
   readonly accessibleAtomic: string | undefined;
+  /** The value of a range, and the bounds that it lies between. */
+  readonly accessibleRange: readonly { readonly set: string; readonly fn: string }[];
+  readonly accessibleValueText: string | undefined;
   /** Keeps the element on screen and takes it from assistive technology. */
   readonly treeHidden: string | undefined;
   /** Hides the element from everyone, as the HTML attribute does. */
@@ -308,6 +311,15 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleOrientation: capInput(accessible, 'orientation'),
     accessibleLive: capInput(accessible, 'live'),
     accessibleAtomic: capInput(accessible, 'atomic'),
+    accessibleRange: [
+      ['valueMin', 'aria_min_numeric_value'],
+      ['valueMax', 'aria_max_numeric_value'],
+      ['valueNow', 'aria_numeric_value'],
+    ].flatMap(([name, set]) => {
+      const fn = capInput(accessible, name!);
+      return fn ? [{ set: set!, fn }] : [];
+    }),
+    accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
@@ -490,7 +502,11 @@ export function gpuiNeedsStatefulId(
   return (
     isActivationSurface(el, root ? caps.accessible : undefined, presses) ||
     gpuiElementRole(el, root, presses, caps) !== undefined ||
-    (root && (caps.focus || Boolean(caps.boundary) || Boolean(caps.controlLabel)))
+    (root &&
+      (caps.focus ||
+        Boolean(caps.boundary) ||
+        Boolean(caps.controlLabel) ||
+        Boolean(caps.accessible?.meta?.parts?.length)))
   );
 }
 
@@ -766,6 +782,30 @@ function applyGpuiAccessible(
     );
     lines.push(bind, { kind: 'let', pat: rIdent('__pui_live'), init: match });
   }
+  // A value that is not finite is no value, as an indeterminate one is.
+  if (root)
+    for (const { set, fn } of caps.accessibleRange)
+      lines.push(
+        { kind: 'let', pat: rIdent('__pui_value'), init: b.value(fn, 'self').e },
+        gpuiStmt({
+          kind: 'if',
+          cond: rMethod(rPath('__pui_value'), 'is_finite'),
+          then: { stmts: [setNode(rMethod(node, set, [rPath('__pui_value')]))] },
+        })
+      );
+  if (root && caps.accessibleValueText)
+    lines.push(
+      {
+        kind: 'let',
+        pat: rIdent('__pui_value'),
+        init: rCall('Str::from', [b.value(caps.accessibleValueText, 'self').e]),
+      },
+      gpuiStmt({
+        kind: 'if',
+        cond: { kind: 'unary', op: '!', expr: rMethod(rPath('__pui_value'), 'is_empty') },
+        then: { stmts: [setNode(rMethod(node, 'aria_value', [rPath('__pui_value')]))] },
+      })
+    );
   if (root && caps.accessibleName) {
     lines.push(
       setNode(

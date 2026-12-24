@@ -1,6 +1,6 @@
 import type { ComponentBody, ControlledPair, Expr, Stmt } from '../ir.ts';
 import type { TargetDescription } from '../target-description.ts';
-import { childExprs, viewNodes, walkExpr } from '../ir.ts';
+import { accessibleKeys, childExprs, viewNodes, walkExpr } from '../ir.ts';
 
 type BehaviorScanOptions = {
   description: TargetDescription;
@@ -332,6 +332,7 @@ export function collectObservationAndViewReads(
   const renderRoots = [
     ...body.provides.map((p) => p.fn),
     ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
+    ...accessibleKeys(body),
   ];
   for (const node of viewNodes(body.view)) {
     if (node.kind === 'text') renderRoots.push(node.value);
