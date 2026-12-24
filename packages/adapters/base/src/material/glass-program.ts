@@ -129,23 +129,19 @@ void main() {
   }
   glass = clamp(glass, 0.0, 1.0);
 
-  float below = max(depth, 0.0);
-  if (below < GLASS_RIM_WIDTH) {
-    float strength = mix(GLASS_RIM_SMALL, GLASS_RIM_LARGE, between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE))
-      * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * abs(inward.x + inward.y) * 0.70710678)
-      * (1.0 - GLASS_RIM_SLOPE * below);
-    float peak = max(glass.r, max(glass.g, glass.b));
-    float tone = dot(glass, LUMA);
-    float reached = dot(tint, vec3(GLASS_TINT_RIM_RED, GLASS_TINT_RIM_GREEN, GLASS_TINT_RIM_BLUE));
-    vec3 added = tinted
-      ? dark
-        ? GLASS_TINT_RIM_DARK_LIFT + GLASS_TINT_RIM_DARK_GAIN * tint + GLASS_TINT_RIM_DARK_TONE * reached
-        : 1.0 + GLASS_TINT_RIM_LIGHT_GAIN * tint - (1.0 + GLASS_TINT_RIM_LIGHT_GAIN) * reached
-      : dark && !clear
-      ? GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_GAIN * glass + GLASS_RIM_DARK_PEAK * peak + GLASS_RIM_DARK_LUMA * tone
-      : 1.0 - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone
-          - (1.0 - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA) * glass;
-    glass = clamp(glass + strength * added, 0.0, 1.0);
+  float strength = glassRim(max(depth, 0.0), inward, GLASS_RIM_ANGLE);
+  if (strength > 0.0) {
+    vec3 light;
+    if (tinted) {
+      light = dark ? glassRimTintDark(tint) : glassRimClear(tint);
+    } else if (clear) {
+      light = glassRimClear(local);
+    } else {
+      float away = side < GLASS_TURN_SIDE ? GLASS_RIM_OUTSIDE_SMALL * side : GLASS_RIM_OUTSIDE_LARGE;
+      vec3 outside = texture(blurred, (origin + point - inward * away) / scene).rgb;
+      light = dark ? glassRimDark(glass, outside) : glassRimLight(glass, outside);
+    }
+    glass = clamp(mix(glass, light, strength), 0.0, 1.0);
   }
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   color = vec4(glass * covered, covered);

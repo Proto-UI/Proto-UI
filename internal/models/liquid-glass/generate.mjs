@@ -29,6 +29,62 @@ const steps = (values, clamp) =>
     )
     .join('\n    + ');
 
+/**
+ * The rim as shader functions. Lay it with `clamp(mix(colour, light, strength), 0.0, 1.0)`; the light
+ * itself may fall below 0. An executor without a light sensor passes GLASS_RIM_ANGLE.
+ */
+const rimSource = (vec2, vec3, float, define, constant, result) => {
+  const luma = (from) => `dot(${from}, ${vec3}(0.2126, 0.7152, 0.0722))`;
+  return [
+    `// Strength of the rim. normal is the unit direction out of the shape, angle the light axis in degrees.
+${define('glass%i', { depth: float, normal: vec2, angle: float }, float)} {
+  ${constant(vec2, 'axis')} = ${vec2}(cos(radians(angle)), sin(radians(angle)));
+  ${constant(float, 'strength')} = (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * abs(dot(normal, axis))) * (1.0 - GLASS_RIM_SLOPE * depth);
+  return ${result};
+}`,
+    `// Light over clear glass, from the backdrop that it reads there, and over an opaque fill in the light look.
+${define('glass%iClear', { source: vec3 }, vec3)} {
+  return min(${vec3}(GLASS_RIM_CLEAR_LIFT + GLASS_RIM_CLEAR_LUMA * ${luma('source')}) + GLASS_RIM_CLEAR_GAIN * source, ${vec3}(1.0));
+}`,
+    `// Light over an opaque fill in the dark look.
+${define('glass%iTintDark', { fill: vec3 }, vec3)} {
+  return min(${vec3}(GLASS_RIM_TINT_DARK_LIFT + GLASS_RIM_TINT_DARK_LUMA * ${luma('fill')}) + GLASS_RIM_TINT_DARK_GAIN * fill, ${vec3}(1.0));
+}`,
+    `// Light over regular glass. outside is the blurred backdrop GLASS_RIM_OUTSIDE_SMALL or _LARGE outside the pixel.
+${define('glass%iLight', { glass: vec3, outside: vec3 }, vec3)} {
+  return min(GLASS_RIM_LIGHT_LIFT + GLASS_RIM_LIGHT_CHROMA * (glass - ${luma('glass')}) + GLASS_RIM_LIGHT_OUTSIDE * (outside - ${luma('outside')}), ${vec3}(1.0));
+}`,
+    `${define('glass%iDark', { glass: vec3, outside: vec3 }, vec3)} {
+  ${constant(float, 'near')} = ${luma('glass')};
+  return min(GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_LUMA * near + GLASS_RIM_DARK_CHROMA * (glass - near) + GLASS_RIM_DARK_OUTSIDE * (outside - ${luma('outside')}), ${vec3}(1.0));
+}`,
+  ].join('\n\n');
+};
+const glslRim = rimSource(
+  'vec2',
+  'vec3',
+  'float',
+  (name, inputs, output) =>
+    `${output} ${name.replace('%i', 'Rim')}(${Object.entries(inputs)
+      .map(([input, type]) => `${type} ${input}`)
+      .join(', ')})`,
+  (type, name) => `${type} ${name}`,
+  'depth < 0.0 || depth >= GLASS_RIM_WIDTH ? 0.0 : strength'
+);
+const wgslRim = rimSource(
+  'vec2f',
+  'vec3f',
+  'f32',
+  (name, inputs, output) =>
+    `fn ${name.replace('%i', 'Rim').replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}(${Object.entries(
+      inputs
+    )
+      .map(([input, type]) => `${input}: ${type}`)
+      .join(', ')}) -> ${output}`,
+  (_, name) => `let ${name}`,
+  'select(strength, 0.0, depth < 0.0 || depth >= GLASS_RIM_WIDTH)'
+);
+
 /** Table lines the way rustfmt breaks them. */
 const rows = (values) =>
   values
@@ -52,6 +108,8 @@ ${tables
       `// ${what}\nfloat glass${pascal(name)}(float x) {\n  return ${steps(values, (x) => `clamp(${x}, 0.0, 1.0)`)};\n}`
   )
   .join('\n\n')}
+
+${glslRim}
 `;
 const wgsl = `${shaderHead}
 ${constants.map(([name, [value, what]]) => `const ${upper(name)}: f32 = ${float(value)}; // ${what}`).join('\n')}
@@ -62,6 +120,8 @@ ${tables
       `// ${what}\nfn glass_${name.replaceAll('-', '_')}(x: f32) -> f32 {\n  return ${steps(values, (x) => `clamp(${x}, 0.0, 1.0)`)};\n}`
   )
   .join('\n\n')}
+
+${wgslRim}
 `;
 const rust = `//! ${head}
 //! Lengths are logical pixels, colours sRGB-encoded channels from 0 to 1.

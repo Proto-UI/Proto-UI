@@ -4,10 +4,10 @@ import {
   direction,
   measures,
   optics,
+  outsideShift,
   rim,
   shift,
   withRim,
-  withTintRim,
 } from '../../../../../internal/models/liquid-glass/optics.mjs';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -107,18 +107,20 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
       const inside = Math.max(0, depth);
       const to = direction(variant, inward, place, { width, height });
       const length = shift(sizes, inside);
-      const light = rim(side, inside, inward);
-      if (tint) {
-        colours.set(withTintRim(look, tint, light), 3 * (row * columns + column));
-        depths[row * columns + column] = depth;
-        continue;
-      }
-      const glass = colour(
-        { variant, scheme, side, average },
-        sample(local, x + left + to.x * length, y + top + to.y * length),
-        sample(wide, x + left, y + top)
+      const strength = rim(inside, inward);
+      const near = sample(local, x + left + to.x * length, y + top + to.y * length);
+      const away = outsideShift(side);
+      const seen = {
+        local: near,
+        outside: sample(local, x + left - inward.x * away, y + top - inward.y * away),
+      };
+      const glass =
+        tint ?? colour({ variant, scheme, side, average }, near, sample(wide, x + left, y + top));
+      const kind = tint ? 'tinted' : variant;
+      colours.set(
+        withRim({ variant: kind, look }, glass, seen, strength),
+        3 * (row * columns + column)
       );
-      colours.set(withRim(look, glass, light), 3 * (row * columns + column));
       depths[row * columns + column] = depth;
     }
   return {

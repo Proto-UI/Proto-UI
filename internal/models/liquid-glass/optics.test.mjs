@@ -68,30 +68,45 @@ test('large regular glass also pulls towards the centre, small and clear glass d
   assert.ok(Math.abs(sideways * shift(measures('regular', 120), 2.5) - 9.3) <= 1.5);
 });
 
-test('the rim keeps the hue of the backdrop', () => {
-  // First pixel row of `waves-clear-light-2` and the colour that the glass has there without its rim.
-  // A plain blend to white misses these by up to 84 levels; the rim is still the least exact term.
-  const strength = rim(120, 1 / 6, { x: 0, y: -1 });
-  for (const [base, expected] of [
-    [
-      [51, 183, 80],
-      [82, 230, 119],
-    ],
-    [
-      [249, 183, 247],
-      [255, 210, 254],
-    ],
-    [
-      [104, 183, 48],
-      [144, 230, 71],
-    ],
+test('the rim keeps the hue of the glass and of what lies outside', () => {
+  // First pixel row in the middle of a long side, from `waves-clear-light-2`, `waves-regular-light-1`
+  // and `waves-regular-dark-2`: the glass without its rim, what `withRim` reads, and Apple's colour.
+  // A blend to white misses these by up to 100 levels.
+  const strength = rim(1 / 6, { x: 0, y: -1 });
+  const scale = (levels) => levels.map((level) => level / 255);
+  for (const [variant, look, glass, read, expected] of [
+    ['clear', 'light', [49, 183, 84], [29, 158, 63], [80, 230, 126]],
+    ['clear', 'light', [242, 183, 60], [215, 158, 40], [252, 223, 59]],
+    ['clear', 'light', [52, 183, 237], [32, 158, 210], [73, 230, 250]],
+    ['regular', 'light', [185, 234, 152], [80, 51, 173], [210, 243, 197]],
+    ['regular', 'light', [205, 229, 211], [202, 51, 45], [244, 240, 220]],
+    ['regular', 'light', [169, 235, 146], [122, 51, 225], [203, 243, 202]],
+    ['regular', 'dark', [83, 60, 13], [105, 147, 145], [127, 110, 20]],
+    ['regular', 'dark', [61, 63, 50], [180, 147, 222], [128, 99, 119]],
+    ['regular', 'dark', [46, 64, 98], [139, 147, 76], [80, 102, 150]],
+    // Prominent buttons: an opaque fill, which reads nothing.
+    ['tinted', 'dark', [13, 141, 253], [0, 0, 0], [0, 212, 254]],
+    ['tinted', 'dark', [255, 52, 56], [0, 0, 0], [255, 42, 51]],
+    ['tinted', 'dark', [49, 198, 87], [0, 0, 0], [0, 234, 56]],
   ])
     withRim(
-      'light',
-      base.map((level) => level / 255),
+      { variant, look },
+      scale(glass),
+      { local: scale(read), outside: scale(read) },
       strength
     ).forEach((channel, index) => {
       const error = channel * 255 - expected[index];
-      assert.ok(Math.abs(error) <= 20, `${base} channel ${index}: ${error.toFixed(1)}`);
+      assert.ok(
+        // Dark regular glass is the least exact: its rim turns towards the colour outside.
+        Math.abs(error) <= (variant === 'regular' && look === 'dark' ? 21 : 8),
+        `${variant} ${look} ${glass} channel ${index}: ${error.toFixed(1)}`
+      );
     });
+});
+
+test('only the rim turns with the light', () => {
+  const corner = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
+  assert.equal(rim(0, corner), rim(0, corner, 45));
+  assert.ok(Math.abs(rim(0, corner) - 0.995) < 1e-9);
+  assert.ok(Math.abs(rim(0, corner, 135) - 0.09) < 1e-9);
 });

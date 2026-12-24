@@ -211,6 +211,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
             ? [
                 {
                   kind: 'box' as const,
+                  tag: 'span' as const,
                   attrs: { 'aria-hidden': 'true' },
                   children: [
                     {
@@ -222,9 +223,10 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
                 },
               ]
             : []),
-          { kind: 'box', className: 'sr-only', children: [label] },
+          { kind: 'box', tag: 'span', className: 'sr-only', children: [label] },
           {
             kind: 'box',
+            tag: 'span',
             attrs: { 'aria-hidden': 'true' },
             className:
               command === 'open'
@@ -238,6 +240,7 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
             ? [
                 {
                   kind: 'box' as const,
+                  tag: 'span' as const,
                   attrs: { 'aria-hidden': 'true' },
                   className: 'site-search-shortcut sl-hidden md:sl-flex',
                   children: [siteSearchShortcutLabel(root.dataset.ctrlLabel || 'Ctrl')],
