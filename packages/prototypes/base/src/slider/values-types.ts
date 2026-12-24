@@ -3,6 +3,7 @@ import type {
   ExposeEvent,
   ExposeMethod,
   ExposeState,
+  FocusRequestOptions,
   State,
 } from '@proto.ui/core';
 
@@ -106,7 +107,7 @@ export type SliderValuesThumbExposes = SliderValuesPartExposes & {
   dragging: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
   hovered: ExposeState<boolean>;
-  focusSelf: ExposeMethod<() => void>;
+  focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   getSlotInfo: ExposeMethod<() => { index: number; disabled: boolean; readOnly: boolean }>;
 };
 export type SliderValuesThumbAsHookContract = {

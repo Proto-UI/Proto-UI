@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Context Menu places the open menu strictly in the floating control layer above content, pairing a `16px` outer radius and `4px` inset with concentric `12px` items. `Trigger` remains an ordinary non-glass surface to avoid stacking glass-on-glass, and `Content` falls back cleanly to a high-contrast opaque surface under reduced-transparency, increased-contrast, or `material="opaque"`.
+Liquid Glass Context Menu opens a glass panel at the pointer, with the sizes of the iOS 26 menu: 250px wide, 32px corners and rows 42px high. `Trigger` stays an ordinary surface without glass. `Content` falls back to an opaque surface under reduced transparency, increased contrast or `material="opaque"`.
 
 ## Preview
 
@@ -40,11 +40,13 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ContextMenuRoot
 ├── ContextMenuTrigger (ordinary surface)
 └── ContextMenuContent (Liquid Glass floating layer)
-    ├── ContextMenuItem (concentric rounded-xl)
-    └── ContextMenuItem (concentric rounded-xl)
+    ├── ContextMenuItem
+    └── ContextMenuItem
 ```
 
 - **Layering and concentric geometry**: `Trigger` stays on the content layer without material intent, while `Content` requests `liquid-glass` only while open. Disabled items use muted ink rather than opacity dimming so opaque fallbacks stay legible.
+- **Current row**: a flat gray fill. Opening a menu with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
+- **Red labels**: Destructive labels use Apple's normal red, about 3.6:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row (our choice for contrast, not Apple's look), with `prefers-contrast: more`, and on hosts that cannot report the preference. With `prefers-contrast: more` the fill of a red row is half as strong, so the label reaches 4.5:1 on it too.
 - **Motion and preference fallbacks**: Open/close transitions automatically yield to `reducedMotion`, and `material="opaque"` lets any surface opt out of translucency explicitly.
 
 ## Examples

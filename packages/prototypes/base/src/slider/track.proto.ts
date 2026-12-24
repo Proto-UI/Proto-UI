@@ -98,7 +98,7 @@ function setup(def: DefHandle<SliderPartProps>) {
       } catch (error) {
         if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
       }
-      if (typeof focus === 'function') focus();
+      if (typeof focus === 'function') focus({ reason: 'pointer' });
     }
     const c = readContext(run);
     if (!accepted || !rootAvailable || !thumbAvailable || !c || c.interactionPhase !== 'active') {

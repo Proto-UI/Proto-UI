@@ -10,7 +10,7 @@ const selectViewport = definePrototype({
     // from being clipped, matching the withdrawn legacy Content padding.
     def.rule({
       when: () => true,
-      style: tw('relative flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto p-2'),
+      style: tw('relative flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto p-2.5'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

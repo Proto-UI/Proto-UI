@@ -5,6 +5,21 @@ export interface FocusTargetRoute {
   subscribe(change: () => void, signal: AbortSignal): void;
 }
 
+/**
+ * A browser may show the keyboard focus ring for a scripted focus, even during
+ * a pointer press. A request that a pointer caused therefore says so.
+ */
+export function nativeFocusOptions(
+  options?: FocusRequestOptions
+): (FocusOptions & { focusVisible?: boolean }) | undefined {
+  const pointer = options?.reason === 'pointer';
+  if (!pointer && typeof options?.preventScroll !== 'boolean') return undefined;
+  return {
+    ...(typeof options?.preventScroll === 'boolean' && { preventScroll: options.preventScroll }),
+    ...(pointer && { focusVisible: false }),
+  };
+}
+
 export function focusElement(
   target: HTMLElement | null | undefined,
   options?: FocusRequestOptions
@@ -15,7 +30,7 @@ export function focusElement(
     target.closest('[inert]')
   )
     return false;
-  target.focus({ preventScroll: options?.preventScroll });
+  target.focus(nativeFocusOptions(options));
   return target.matches(':focus');
 }
 

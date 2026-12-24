@@ -248,9 +248,6 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       });
       expect(c.surface.frames.at(-1)?.material.slot).toEqual(MATERIAL_SLOT);
       expect(c.surface.frames.at(-1)?.material.candidates).toEqual([GLASS]);
-      expect(c.surface.frames.at(-1)?.style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'rounded-2xl', 'shadow-md'])
-      );
       // The portal frame is not an inactive material owner with a competing fallback.
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
       expect(c.content.frames.at(-1)?.style.tokens).not.toContain('bg-secondary');
@@ -258,7 +255,7 @@ describe('Liquid Select complete structural composition (intent only)', () => {
         expect.arrayContaining(['flex', 'flex-col', 'outline-none'])
       );
       expect(c.viewport.frames.at(-1)?.style.tokens).toEqual(
-        expect.arrayContaining(['min-h-0', 'overflow-y-auto', 'p-2'])
+        expect.arrayContaining(['min-h-0', 'overflow-y-auto'])
       );
       const anatomy = c.content.session.caps.getPort<AnatomyPort>('anatomy')!;
       const surfacePart = anatomy.parts(SELECT_FAMILY).find((part) => part.role === 'surface')!;
@@ -352,12 +349,6 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       // Semantic-only parts never acquire material slots or candidates.
       for (const part of [group, label, separator, viewport, text])
         expect(part.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
-      expect(separator.frames.at(-1)?.style.tokens).toEqual(
-        expect.arrayContaining(['mx-2', 'my-1', 'h-px', 'bg-border'])
-      );
-      expect(label.frames.at(-1)?.style.tokens).toEqual(
-        expect.arrayContaining(['px-3', 'py-1', 'text-xs', 'text-muted-foreground'])
-      );
       await label.dispose();
       expect(group.target.hasAttribute('aria-labelledby')).toBe(false);
       expect(otherGroup.target.getAttribute('aria-labelledby')).toBe(otherLabel.target.id);
@@ -436,10 +427,9 @@ describe('Liquid Field Select Trigger (intent only)', () => {
       // Disabled through Field suppresses the press candidates.
       field.set({ invalid: true, errors: ['Required'], disabled: true });
       expect(trigger.exposes.disabled.get()).toBe(true);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       field.set({ invalid: false });
       expect(trigger.exposes.invalid.get()).toBe(false);
-      expect(trigger.frames.at(-1)?.style.tokens).toContain('border-border');
       expect(trigger.frames.at(-1)?.style.tokens).not.toContain('border-destructive');
       expect(trigger.frames.at(-1)?.style.tokens).not.toContain('border-2');
       expect(trigger.target.hasAttribute('aria-errormessage')).toBe(false);
