@@ -1,8 +1,5 @@
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-function text(loading_2: boolean): string {
-    return loading_2 ? "Loading" : "Ready";
-}
 const AsyncRegion = defineComponent({
     name: "AsyncRegion",
     props: {
@@ -23,7 +20,7 @@ const AsyncRegion = defineComponent({
                 role: "region",
                 "aria-label": label || undefined,
                 "aria-busy": loading ? "true" : "false"
-            }, [text(loading)]);
+            }, [loading ? "Loading" : "Ready"]);
         };
     }
 });

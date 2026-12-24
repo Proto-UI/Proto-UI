@@ -1,7 +1,4 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-function text(count_2: number): string {
-    return count_2 === 2 ? "two" : count_2 === 1 ? "one" : "zero";
-}
 const LocalCounterKey = Symbol();
 const readLocalCounterOwner = (vm: object) => (vm as {
     [LocalCounterKey]: {
@@ -38,7 +35,7 @@ const LocalCounter = Vue.extend({
                     attrs: {
                         type: "button"
                     }
-                }, [text(count)]),
+                }, [count === 2 ? "two" : count === 1 ? "one" : "zero"]),
                 activated() {
                     $viewActive = true;
                 },

@@ -60,10 +60,6 @@ class SelectionControlState extends State<SelectionControl> {
     return _capturedPrefix + selectionArg;
   }
 
-  String _label() {
-    return _decorate(_actual());
-  }
-
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
       var editCount = _editCount;
@@ -105,7 +101,7 @@ class SelectionControlState extends State<SelectionControl> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.disabled ? null : _activate,
-        child: Text(_label()),
+        child: Text(_decorate(_actual())),
       ),
     );
   }

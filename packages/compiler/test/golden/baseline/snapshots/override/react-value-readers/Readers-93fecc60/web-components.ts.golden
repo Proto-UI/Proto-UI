@@ -1,5 +1,5 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, createElementContext } from "@proto.ui/compiler/support/elements";
 const RECORD = createElementContext<Data1>("record");
 export { RECORD };
 const PRESENCE = createElementContext<Data2>("presence");
@@ -19,12 +19,6 @@ type Data2 = {
     readonly kind: "present";
     readonly value: Data1;
 };
-type Data3 = {
-    readonly value: Data1;
-};
-type Data4 = {
-    readonly error: string;
-};
 type Data5 = {
     readonly kind: "err";
     readonly error: string;
@@ -38,99 +32,43 @@ function caption(record: Data1, presence: Data2, result: Data5): string {
     const t = result;
     return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
 }
-function text(record: Data1, presence: Data2, result: Data5): string {
-    return caption(record, presence, result);
-}
 class Readers extends HTMLElement {
     #invalidate: (() => void) | undefined;
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #context0: () => Data1 = missingProvider("record", "Readers.record");
-    #off0: (() => void) | undefined;
-    #context1: () => Data2 = missingProvider("presence", "Readers.presence");
-    #off1: (() => void) | undefined;
-    #context2: () => Data5 = missingProvider("result", "Readers.result");
-    #off2: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data1>(missingProvider("record", "Readers.record"));
+    readonly #ctx1 = new ContextSlot<Data2>(missingProvider("presence", "Readers.presence"));
+    readonly #ctx2 = new ContextSlot<Data5>(missingProvider("result", "Readers.result"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, RECORD, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, RECORD, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        if (!this.#ctx1.subscribe(this, PRESENCE, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("record", "Readers.record");
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx2.subscribe(this, RESULT, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off_2 = requestContext(this, PRESENCE, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined)
-            this.#context1 = missingProvider("presence", "Readers.presence");
-        {
-            const $previous_3 = this.#off2;
-            this.#off2 = undefined;
-            $previous_3?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_3 = requestContext(this, RESULT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context2 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_3?.();
-            return;
-        }
-        this.#off2 = $off_3;
-        if ($off_3 === undefined)
-            this.#context2 = missingProvider("result", "Readers.result");
         if (this.#root) {
             this.#rerender?.();
             return;
         }
         const context_record = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_presence = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const context_result = () => {
-            return this.#context2();
+            return this.#ctx2.read();
         };
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -144,7 +82,7 @@ class Readers extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            text_2.data = text(context_record(), context_presence(), context_result());
+            text.data = caption(context_record(), context_presence(), context_result());
         };
         this.#rerender = () => {
             if (!$stale)
@@ -157,21 +95,18 @@ class Readers extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
-            this.#off2?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
+            this.#ctx2.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
-            this.#off2?.();
-            this.#off2 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
+            this.#ctx2.unsubscribe(true);
             this.#rerender = undefined;
             this.#root = undefined;
             _root.remove();

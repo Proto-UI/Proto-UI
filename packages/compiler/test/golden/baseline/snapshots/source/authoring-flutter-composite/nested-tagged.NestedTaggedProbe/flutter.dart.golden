@@ -104,12 +104,8 @@ class NestedTaggedProbeState extends State<NestedTaggedProbe> {
     return NestedTaggedProbeData2_ok(NestedTaggedProbeData0(value: 7.0));
   }
 
-  NestedTaggedProbeData3 _holder() {
-    return NestedTaggedProbeData3(outcome: _outcome);
-  }
-
   double _value() {
-    final snapshot = _holder();
+    final snapshot = NestedTaggedProbeData3(outcome: _outcome);
     return snapshot.outcome.kind == 'ok'
         ? (snapshot.outcome as NestedTaggedProbeData2_ok).payload.value
         : 0.0;

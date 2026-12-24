@@ -71,10 +71,6 @@ class TallyState extends State<Tally> {
     return;
   }
 
-  String _text() {
-    return _on ? '+' : '-';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -84,7 +80,7 @@ class TallyState extends State<Tally> {
         onTap: _flip,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [Text(widget.label), Text(_text())],
+          children: [Text(widget.label), Text(_on ? '+' : '-')],
         ),
       ),
     );

@@ -1,5 +1,4 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface WrapperProjection {
@@ -41,7 +40,7 @@ const Wrapper = defineComponent({
         return () => {
             const $renderInputs = $owner.read();
             return h("section", {
-                class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                class: active.value ? "active" : ""
             }, [$renderInputs.label, h("div", null, [...$slots.default?.() ?? []]), "after"]);
         };
     }

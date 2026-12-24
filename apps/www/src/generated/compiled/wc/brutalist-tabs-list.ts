@@ -4,9 +4,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -52,16 +52,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -79,30 +69,6 @@ function sameData3(a: Data3, b: Data3): boolean {
 type Data4 = {
     readonly variant: string;
 };
-function provide_brutalist_tabs_list_variant(variant_2: string): Data4 {
-    return Object.freeze({ variant: variant_2 });
-}
-function when(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default";
-}
-function when_2(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_3 === "horizontal";
-}
-function when_3(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_3 === "vertical";
-}
-function when_4(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_3 === "horizontal";
-}
-function when_5(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_3 === "vertical";
-}
-function when_6(appearance_2: string, orientation_3: string): boolean {
-    return appearance_2 === "underline" && orientation_3 === "horizontal";
-}
-function when_7(appearance_2: string, orientation_3: string): boolean {
-    return appearance_2 === "underline" && orientation_3 === "vertical";
-}
 export interface BrutalistTabsListProjection {
     readonly orientation: string;
     readonly a11yLabel: string;
@@ -249,7 +215,7 @@ class BrutalistTabsList extends HTMLElement {
     #open(): BrutalistTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
         const context_base_tabs = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
@@ -347,7 +313,7 @@ class BrutalistTabsList extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_brutalist_tabs_list_variant($inputs.variant);
+            return Object.freeze({ variant: $inputs.variant });
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusRoving.attach(_root_2, $signal, () => ({
@@ -373,7 +339,7 @@ class BrutalistTabsList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["inline-flex", "max-w-full", "overflow-x-auto", "rounded-base", "border-2", "border-black", "bg-background", "p-1", "text-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-12", "items-center"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-fit", "shrink-0", "flex-col", "items-stretch", "gap-1"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "border-b-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "border-l-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes($renderInputs.appearance === "default" ? $renderInputs.variant === "default" ? ["inline-flex max-w-full overflow-x-auto rounded-base border-2 border-black bg-background p-1 text-foreground", orientation === "horizontal" ? "h-12 items-center" : orientation === "vertical" ? "h-fit shrink-0 flex-col items-stretch gap-1" : ""].filter(Boolean).join(" ") : $renderInputs.variant === "line" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 border-b-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 border-l-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "" : $renderInputs.appearance === "underline" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -399,9 +365,9 @@ class BrutalistTabsList extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_tabsDomain, read => {
                     $part_fam_0.bind(read());
@@ -455,8 +421,7 @@ class BrutalistTabsList extends HTMLElement {
     focusSelected(...args: Parameters<BrutalistTabsListHandle["focusSelected"]>) {
         return (this.#view ?? this.#open()).handle.focusSelected(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #provide0: (() => Data4) | undefined;
     readonly #provider0 = new ElementProvider(this, BRUTALIST_TABS_LIST_VARIANT, () => {
         if (!this.#view)
@@ -468,17 +433,7 @@ class BrutalistTabsList extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, TABS_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -486,24 +441,8 @@ class BrutalistTabsList extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -530,7 +469,7 @@ class BrutalistTabsList extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -539,8 +478,7 @@ class BrutalistTabsList extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

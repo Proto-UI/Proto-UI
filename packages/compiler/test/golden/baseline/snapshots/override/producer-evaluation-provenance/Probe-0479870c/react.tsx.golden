@@ -6,7 +6,6 @@ export interface ProbeProps {
     readonly styleProjection?: (projection: ProbeProjection) => CSSProperties;
     readonly ref?: Ref<ProbeHandle>;
 }
-type Data0 = {};
 type Data1 = {
     readonly kind: "a";
 } | {

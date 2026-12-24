@@ -3,15 +3,6 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
-function svg_width(size_2: number): number {
-    return size_2 > 0 && size_2 < Number.POSITIVE_INFINITY ? size_2 : 24;
-}
-function svg_height(size_2: number): number {
-    return size_2 > 0 && size_2 < Number.POSITIVE_INFINITY ? size_2 : 24;
-}
-function svg_strokeWidth(strokeWidth_2: number): number {
-    return strokeWidth_2 > 0 && strokeWidth_2 < Number.POSITIVE_INFINITY ? strokeWidth_2 : 2;
-}
 class LucideListIcon extends HTMLElement {
     constructor() {
         super();
@@ -117,11 +108,11 @@ class LucideListIcon extends HTMLElement {
             const stroke = this.#in_stroke as unknown === undefined ? "currentColor" : readText(this.#in_stroke, "LucideListIcon.stroke");
             const fill = this.#in_fill as unknown === undefined ? "none" : readText(this.#in_fill, "LucideListIcon.fill");
             _root.setAttribute("viewBox", "0 0 24 24");
-            _root.setAttribute("width", String(svg_width(size)));
-            _root.setAttribute("height", String(svg_height(size)));
+            _root.setAttribute("width", String(size > 0 && size < Number.POSITIVE_INFINITY ? size : 24));
+            _root.setAttribute("height", String(size > 0 && size < Number.POSITIVE_INFINITY ? size : 24));
             _root.setAttribute("fill", String(fill));
             _root.setAttribute("stroke", String(stroke));
-            _root.setAttribute("stroke-width", String(svg_strokeWidth(strokeWidth)));
+            _root.setAttribute("stroke-width", String(strokeWidth > 0 && strokeWidth < Number.POSITIVE_INFINITY ? strokeWidth : 2));
             _root.setAttribute("stroke-linecap", "round");
             _root.setAttribute("stroke-linejoin", "round");
             node.setAttribute("d", "M3 5h.01");

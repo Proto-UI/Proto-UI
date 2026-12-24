@@ -1,9 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function text(): string {
-    return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
-}
 export interface BidiTextProjection {
     readonly label: string;
 }
@@ -34,7 +31,7 @@ const BidiText = Vue.extend({
                     style: readCallback($vm.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
                         label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
                     }))
-                }, [text()]),
+                }, ["a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"]),
                 handle: Object.freeze({
                     get label(): string {
                         $owner.read();

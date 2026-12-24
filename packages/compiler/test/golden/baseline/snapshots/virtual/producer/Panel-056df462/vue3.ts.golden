@@ -1,11 +1,8 @@
 import { defineComponent, h } from "vue";
-function text(): string {
-    return 1 === 1 ? "first" : "second";
-}
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("span", null, [text()]);
+        return () => h("span", null, [1 === 1 ? "first" : "second"]);
     }
 });
 export { Panel };

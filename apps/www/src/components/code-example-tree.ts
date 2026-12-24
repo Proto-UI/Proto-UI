@@ -145,18 +145,26 @@ export function enhanceCodeExampleTree(options: {
         glyph.setAttribute('aria-hidden', 'true');
         glyph.hidden = direction === 'right';
         glyph.size = family === 'shadcn' ? 16 : 14;
+        // Keep display on the stylesheet rule so the [hidden] toggle in publish()
+        // always wins; an inline display would override UA [hidden] { display:none }.
         glyph.style.flex = 'none';
+        glyph.style.alignItems = 'center';
+        glyph.style.justifyContent = 'center';
+        glyph.style.lineHeight = '0';
+        glyph.style.transformOrigin = 'center';
         glyph.style.pointerEvents = 'none';
         item.append(glyph);
       }
     }
+    if (node.fileIndex !== undefined || !hasChildren) {
+      const spacer = doc.createElement('span');
+      spacer.dataset.codeTreeChevronSpacer = '';
+      spacer.setAttribute('aria-hidden', 'true');
+      const slotWidth = family === 'shadcn' ? '1rem' : '0.875rem';
+      spacer.style.cssText = `width:${slotWidth};flex:none;pointer-events:none`;
+      item.append(spacer);
+    }
     if (family === 'shadcn') {
-      if (node.fileIndex !== undefined || !hasChildren) {
-        const spacer = doc.createElement('span');
-        spacer.setAttribute('aria-hidden', 'true');
-        spacer.style.cssText = 'width:1rem;flex:none';
-        item.append(spacer);
-      }
       const iconKind = node.fileIndex === undefined ? 'folder' : codeFileIcon(node.key);
       const icon = doc.createElement(
         `pui-code-example-chevron-${iconKind}`
@@ -164,6 +172,10 @@ export function enhanceCodeExampleTree(options: {
       icon.dataset.codeTreeIcon = iconKind;
       icon.setAttribute('aria-hidden', 'true');
       icon.size = 16;
+      icon.style.display = 'inline-flex';
+      icon.style.alignItems = 'center';
+      icon.style.justifyContent = 'center';
+      icon.style.lineHeight = '0';
       icon.style.flex = 'none';
       icon.style.pointerEvents = 'none';
       item.append(icon);
@@ -176,8 +188,10 @@ export function enhanceCodeExampleTree(options: {
     // The full canonical path remains available on hover and in the source caption.
     label.title = node.key;
     item.title = node.key;
-    if (family === 'shadcn')
-      label.style.cssText = `min-width:${node.fileIndex === undefined ? 'max-content' : '10ch'};flex:1 ${node.fileIndex === undefined ? '0' : '1'} auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`;
+    label.style.cssText =
+      family === 'shadcn'
+        ? `min-width:${node.fileIndex === undefined ? 'max-content' : '10ch'};flex:1 ${node.fileIndex === undefined ? '0' : '1'} auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center`
+        : 'min-width:0;flex:1 1 auto;overflow-wrap:anywhere;align-self:center';
     item.append(label);
     if (node.fileIndex === undefined && !hasChildren) {
       const empty = doc.createElement('small');

@@ -1,8 +1,5 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-function svg_width(size_2: number): number {
-    return size_2 * 2;
-}
 const Fixed = defineComponent({
     name: "Fixed",
     props: {
@@ -31,7 +28,7 @@ const Fixed = defineComponent({
             const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Fixed.fill");
             return h("svg", {
                 viewBox: "0 0 24 24",
-                width: svg_width(size),
+                width: size * 2,
                 height: size,
                 "stroke-width": strokeWidth,
                 stroke: stroke,

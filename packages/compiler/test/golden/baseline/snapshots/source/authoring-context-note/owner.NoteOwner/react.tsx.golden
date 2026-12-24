@@ -11,9 +11,6 @@ export interface NoteOwnerProps {
 }
 export interface NoteReaderProps {
 }
-function provide_span(from_2: string, to_2: string): string {
-    return from_2 + ".." + to_2;
-}
 export interface NoteOwnerProjection {
 }
 export interface NoteOwnerHandle extends NoteOwnerProjection {
@@ -35,7 +32,7 @@ const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((_props, ref) => {
             return;
         });
     }
-    const contextValue = useProvidedContext(SPAN, provide_span(from, to), () => provide_span(fromRef.current, toRef.current));
+    const contextValue = useProvidedContext(SPAN, from + ".." + to, () => fromRef.current + ".." + toRef.current);
     const $handle = useRef<NoteOwnerHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         move: move

@@ -1,8 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
-function svg_width(size_2: number): number {
-    return size_2 * 2;
-}
 class Fixed extends HTMLElement {
     constructor() {
         super();
@@ -108,7 +105,7 @@ class Fixed extends HTMLElement {
             const stroke = this.#in_stroke as unknown === undefined ? "currentColor" : readText(this.#in_stroke, "Fixed.stroke");
             const fill = this.#in_fill as unknown === undefined ? "none" : readText(this.#in_fill, "Fixed.fill");
             _root.setAttribute("viewBox", "0 0 24 24");
-            _root.setAttribute("width", String(svg_width(size)));
+            _root.setAttribute("width", String(size * 2));
             _root.setAttribute("height", String(size));
             _root.setAttribute("stroke-width", String(strokeWidth));
             _root.setAttribute("stroke", String(stroke));

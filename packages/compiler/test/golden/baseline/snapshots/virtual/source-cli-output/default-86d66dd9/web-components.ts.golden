@@ -16,12 +16,6 @@ function badgeStyle(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface EntryProjection {
     readonly label: string;
     readonly tone: string;
@@ -95,7 +89,7 @@ class Entry extends HTMLElement {
         const _root = this.ownerDocument.createElement("span");
         const node = this.ownerDocument.createElement("i");
         _root.append(node);
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -110,14 +104,14 @@ class Entry extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = style_3($renderInputs.tone).join(" ");
+            _root.className = badgeStyle($renderInputs.tone).join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Entry.styleProjection")?.(Object.freeze({
                 label: $renderInputs.label,
                 tone: $renderInputs.tone
             })));
             node.className = "shenko-status-dot";
-            text_2.data = $renderInputs.label;
+            text.data = $renderInputs.label;
         };
         return this.#view = {
             root: _root,

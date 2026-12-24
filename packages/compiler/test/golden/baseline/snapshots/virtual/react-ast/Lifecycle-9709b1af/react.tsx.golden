@@ -4,9 +4,6 @@ import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleProps {
 }
-function text(closed_2: boolean): string {
-    return closed_2 ? "closed" : "open";
-}
 function Lifecycle(_props: LifecycleProps) {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
@@ -21,6 +18,6 @@ function Lifecycle(_props: LifecycleProps) {
     }
     return createElement("span", {
         ref: $bindView.view
-    }, text(closed));
+    }, closed ? "closed" : "open");
 }
 export { Lifecycle };

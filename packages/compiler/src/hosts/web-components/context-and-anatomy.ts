@@ -77,7 +77,7 @@ export function bindContextRead(
   state.readers.push({ key, type: readerType, missing, optional: isOptional, providers: [] });
   // A stable source: logical reads and renders reach the current provider.
   return {
-    initialize: arrow([f.createReturnStatement(call(priv(`#context${index}`)))]),
+    initialize: arrow([f.createReturnStatement(call(member(priv(`#ctx${index}`), 'read')))]),
     value: (source) => call(source),
   };
 }
@@ -156,68 +156,71 @@ export function buildContextSubscription(
   // connection or disconnection during delivery advances.
   const version = names.take('$epoch');
   const superseded = () => f.createStrictInequality(id(version), epoch);
+  const live = () => f.createStrictEquality(id(version), epoch);
   const unsubscribe = (clear: boolean) =>
-    readers.flatMap((_, index) => release(priv(`#off${index}`), clear));
+    readers.map((_, index) =>
+      stmt(call(member(priv(`#ctx${index}`), 'unsubscribe'), clear ? [f.createTrue()] : []))
+    );
   const unsubscribeAnatomy = (clear: boolean) =>
     anatomyBindings.flatMap(({ offField }) => release(priv(offField), clear));
   const subscribe: ts.Statement[] = readers.length
     ? [variable(version, f.createPrefixIncrement(epoch))]
     : [];
-  readers.forEach(({ key, missing, optional: isOptional, providers: dependents }, index) => {
-    const off = priv(`#off${index}`),
-      previous = names.take('$previous'),
-      granted = names.take('$off'),
-      obs = inputObserver?.captureName ? names.take('$obs') : undefined,
-      wrapRead = (nextRead: ts.Expression) =>
-        isOptional
-          ? call(id(imports.add('@proto.ui/compiler/support/context', 'someContext')), [nextRead])
-          : nextRead,
-      notifyUpdate = (nextValue: ts.Expression, obsVar?: string): ts.Statement[] => [
-        leave(superseded()),
-        assign(priv(`#context${index}`), nextValue),
-        ...(obsVar
-          ? [variable(obsVar, memberIfSet(opened, 'captureObserved')), leave(superseded())]
-          : []),
-        ...(liveViewPublishes.length
-          ? [stmt(memberIfSet(opened, 'publishView')), leave(superseded())]
-          : []),
-        ...(schedules ? [stmt(callIfSet(scheduler))] : []),
-        ...dependents.flatMap((at) => [publishProvider(state, at), leave(superseded())]),
-        ...(obsVar ? [stmt(callIfSet(id(obsVar))), leave(superseded())] : []),
-      ];
-    subscribe.push(
-      block([variable(previous, off), assign(off, id('undefined')), stmt(callIfSet(id(previous)))]),
-      leave(superseded()),
-      variable(
-        granted,
-        call(elementsSupport(state, 'requestContext'), [
+  const liveFn = readers.length
+    ? f.createArrowFunction(undefined, undefined, [], undefined, undefined, live())
+    : undefined;
+  const liveVar = readers.length > 1 ? names.take('$live') : undefined;
+  if (liveVar && liveFn) subscribe.push(variable(liveVar, liveFn));
+  const liveRef = () => (liveVar ? id(liveVar) : liveFn!);
+  readers.forEach(({ key, optional: isOptional, providers: dependents }, index) => {
+    const obs = inputObserver?.captureName ? names.take('$obs') : undefined;
+    const updateBody: ts.Statement[] = [
+      ...(obs ? [variable(obs, memberIfSet(opened, 'captureObserved')), leave(superseded())] : []),
+      ...(liveViewPublishes.length
+        ? [stmt(memberIfSet(opened, 'publishView')), leave(superseded())]
+        : []),
+      ...(schedules ? [stmt(callIfSet(scheduler))] : []),
+      ...dependents.flatMap((at) => [publishProvider(state, at), leave(superseded())]),
+      ...(obs ? [stmt(callIfSet(id(obs))), leave(superseded())] : []),
+    ];
+    const onUpdate = updateBody.length
+      ? f.createArrowFunction(
+          undefined,
+          undefined,
+          [],
+          undefined,
+          undefined,
+          updateBody.length === 1 && ts.isExpressionStatement(updateBody[0]!)
+            ? updateBody[0]!.expression
+            : block(updateBody)
+        )
+      : id('undefined');
+    const onMissing = isOptional
+      ? undefined
+      : inputObserver?.resetName
+        ? f.createArrowFunction(
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            memberIfSet(opened, 'resetObserved')
+          )
+        : f.createArrowFunction(undefined, undefined, [], undefined, undefined, block([]));
+    const args: ts.Expression[] = isOptional
+      ? [
           f.createThis(),
           key,
-          f.createArrowFunction(
-            undefined,
-            undefined,
-            [param('read')],
-            undefined,
-            undefined,
-            block(notifyUpdate(wrapRead(id('read')), obs))
-          ),
-        ])
-      ),
-      f.createIfStatement(
-        superseded(),
-        block([stmt(callIfSet(id(granted))), f.createReturnStatement()])
-      ),
-      assign(off, id(granted)),
-      f.createIfStatement(
-        f.createStrictEquality(id(granted), id('undefined')),
-        isOptional
-          ? block(notifyUpdate(missing, obs ? names.take('$obs') : undefined))
-          : inputObserver?.resetName
-            ? block([
-                assign(priv(`#context${index}`), missing),
-                stmt(memberIfSet(opened, 'resetObserved')),
-              ])
-            : assign(priv(`#context${index}`), missing)
+          liveRef(),
+          id(imports.add('@proto.ui/compiler/support/context', 'someContext')),
+          ...(updateBody.length ? [onUpdate] : []),
+        ]
+      : [f.createThis(), key, liveRef(), onUpdate, ...(onMissing ? [onMissing] : [])];
+    subscribe.push(
+      leave(
+        f.createLogicalNot(
+          call(member(priv(`#ctx${index}`), isOptional ? 'subscribeWith' : 'subscribe'), args)
+        )
       )
     );
   });
@@ -273,16 +276,15 @@ export function buildContextAndAnatomyFields(state: WcHostState): {
   // The element answers its descendants for its whole life. With a public owner the
   // read follows the current view, which a request before the first connection opens.
   const fields = [
-    ...readers.flatMap(({ type, missing }, index) => [
+    ...readers.map(({ type, missing }, index) =>
       f.createPropertyDeclaration(
+        readonly,
+        f.createPrivateIdentifier(`#ctx${index}`),
         undefined,
-        f.createPrivateIdentifier(`#context${index}`),
         undefined,
-        f.createFunctionTypeNode(undefined, [], type),
-        missing
-      ),
-      field(`#off${index}`, optionalThunk()),
-    ]),
+        f.createNewExpression(elementsSupport(state, 'ContextSlot'), [type], [missing])
+      )
+    ),
     ...providers.flatMap(({ index, key, type, read }) => {
       const made = provider(
         key,

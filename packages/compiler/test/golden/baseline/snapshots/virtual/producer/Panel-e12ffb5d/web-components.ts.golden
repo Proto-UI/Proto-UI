@@ -19,12 +19,6 @@ function describe(same: boolean): string {
     }
     return "different";
 }
-function label(first_2: Data0, second_2: Data0): string {
-    return describe(equalData0(first_2, second_2));
-}
-function text(first_2: Data0, second_2: Data0): string {
-    return label(first_2, second_2);
-}
 class Panel extends HTMLElement {
     constructor() {
         super();
@@ -74,7 +68,7 @@ class Panel extends HTMLElement {
         const first: Data0 = init_first(a);
         const second: Data0 = init_second(b);
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -90,7 +84,7 @@ class Panel extends HTMLElement {
         const $render = () => {
             const a = this.#in_a as unknown === undefined ? "x" : readText(this.#in_a, "Panel.a");
             const b = this.#in_b as unknown === undefined ? "x" : readText(this.#in_b, "Panel.b");
-            text_2.data = text(first, second);
+            text.data = describe(equalData0(first, second));
         };
         this.#root = _root;
         this.append(_root);

@@ -1,5 +1,5 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, createElementContext } from "@proto.ui/compiler/support/elements";
 const SHARED = createElementContext<Data4>("shared");
 export { SHARED };
 type Data0 = {
@@ -26,38 +26,20 @@ class SharedReaders extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #context0: () => Data4 = missingProvider("shared", "SharedReaders.shared");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data4>(missingProvider("shared", "SharedReaders.shared"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, SHARED, () => $epoch_2 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, SHARED, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("shared", "SharedReaders.shared");
         if (this.#root) {
             this.#rerender?.();
             return;
         }
         const context_shared = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const _root = this.ownerDocument.createElement("div");
         let $stale = false;
@@ -85,15 +67,14 @@ class SharedReaders extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
             this.#root = undefined;
             _root.remove();

@@ -34,9 +34,6 @@ function active(active_3: Data0, constructor_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : constructor_2;
 }
-function text(active_3: Data0, constructor_2: boolean): string {
-    return active(active_3, constructor_2) ? "On" : "Off";
-}
 export interface ToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -160,7 +157,7 @@ class Toggle extends HTMLElement {
                 return;
             observeNativeAction(activate());
         });
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -181,7 +178,7 @@ class Toggle extends HTMLElement {
                 active: active($renderInputs.active, constructor),
                 disabled: $renderInputs.disabled
             })));
-            text_2.data = text($renderInputs.active, constructor);
+            text.data = active($renderInputs.active, constructor) ? "On" : "Off";
         };
         return this.#view = {
             root: _root,
