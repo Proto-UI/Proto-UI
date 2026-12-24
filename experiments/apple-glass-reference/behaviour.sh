@@ -25,72 +25,71 @@ page waves-regular-light-2 waves "240,120,0 240,120,8 240,120,24 240,120,40" -va
 page waves-regular-light-2-again waves "240,120,0 240,120,8 240,120,24 240,120,40" -variant regular
 cmp "$out/waves-regular-light-2.png" "$out/waves-regular-light-2-again.png"
 
-# Label and glass over every grey, close steps where small glass turns.
-greys=("000000 101010 202020 303030" "343434 383838 3c3c3c 404040" "505050 707070 909090 b0b0b0"
-  "d0d0d0 e0e0e0 e4e4e4 e8e8e8" "ececec f0f0f0 f8f8f8 ffffff")
-for look in "$light" "$dark" "$clear" "$clearDark"; do
+# Label and glass over greys, with close steps where small glass turns.
+labels() {
+  local look=$1 variant scheme number=0 list; shift
   read -r variant scheme <<< "$look"
-  for number in "${!greys[@]}"; do
-    colors "label-$variant-$scheme-$number" 240,56,28 "${greys[$number]}" -variant $variant -scheme $scheme -label 1
-    case $number in 0 | 2 | 4)
-      colors "label-large-$variant-$scheme-$number" 240,120,24 "${greys[$number]}" -variant $variant -scheme $scheme -label 1 ;;
-    esac
+  for list in "$@"; do
+    colors "label-$variant-$scheme-$number" 240,56,28 "$list" -variant "$variant" -scheme "$scheme" -label 1
+    number=$((number + 1))
   done
-done
+  colors "label-large-$variant-$scheme" 240,120,24 "000000 808080 ffffff" \
+    -variant "$variant" -scheme "$scheme" -label 1
+}
+dim="000000 202020 303030 343434" low="383838 3c3c3c 404040 606060"
+high="a0a0a0 c0c0c0 e0e0e0 e4e4e4" bright="e8e8e8 ececec f0f0f0 ffffff"
+labels "$light" "$dim" "$low" "$high" "$bright"
+labels "$dark" "$dim" "$low" "$high" "$bright"
+labels "$clear" "$dim" "404040 606060 808080 a0a0a0" "$bright"
+labels "$clearDark" "$dim" "404040 606060 808080 a0a0a0" "$bright"
 
 # What the average covers: a colour that ends 0 to 24 points beyond the shape.
-for pair in 808080:000000 808080:ffffff 303030:ffffff ff0000:808080; do
-  items=""
-  for reach in 0 8 16 24; do items+="patch:$pair:$reach,56,56,28 "; done
-  for scheme in light dark; do frame "patch-${pair/:/-}-$scheme" -items "$items" -variant regular -scheme $scheme; done
-done
+patch() {
+  local reach items=""
+  for reach in 0 8 16 24; do items+="patch:$1:$reach,56,56,28 "; done
+  frame "patch-${1/:/-}-$2" -items "$items" -variant regular -scheme "$2"
+}
+patch 808080:000000 light
+patch 303030:ffffff light
+patch ff0000:808080 light
+patch 808080:ffffff dark
 looks "$light" "$dark" -- split split:000000:ffffff "240,56,28 120,56,28 56,56,28 240,120,24" -label 1
 
 # The size at which glass stops turning: by height, then by width.
-heights=("240,56,12 240,64,12 240,72,12 240,80,12" "240,88,12 240,96,12 240,104,12 240,112,12")
+low="240,56,12 240,64,12 240,72,12 240,80,12" high="240,88,12 240,96,12 240,104,12 240,112,12"
 widths="56,56,12 72,56,12 120,56,12 340,56,12"
-for number in 0 1; do
-  looks "$light" -- "turn-height-$number-000000" 000000 "${heights[$number]}"
-  looks "$dark" -- "turn-height-$number-ffffff" ffffff "${heights[$number]}"
-  looks "$light" "$dark" -- "turn-height-$number-808080" 808080 "${heights[$number]}"
-done
-looks "$light" -- turn-width-000000 000000 "$widths"
-looks "$dark" -- turn-width-ffffff ffffff "$widths"
-looks "$light" "$dark" -- turn-width-808080 808080 "$widths"
+looks "$light" -- turn-height-low 000000 "$low"
+looks "$light" -- turn-height-high 000000 "$high"
+looks "$light" -- turn-width 000000 "$widths"
+looks "$dark" -- turn-height-low ffffff "$low"
+looks "$dark" -- turn-height-high ffffff "$high"
+looks "$dark" -- turn-width ffffff "$widths"
 
-# Shifts, blur and rim that the first two runs lack.
-between="240,64,12 240,72,12 240,96,12 240,104,12"
-taller="240,140,12 240,160,12 240,200,12"
-capsules="240,56,28,circular 240,120,60,circular 120,56,28,circular 56,56,28"
-sizes="240,24,12 240,40,12 240,56,12 240,80,12 240,120,12"
-for scene in ramp-x ramp-y edge-y waves; do
-  looks "$light" "$dark" -- "between-$scene" $scene "$between"
-  looks "$light" -- "taller-$scene" $scene "$taller"
-  looks "$dark" -- "sizes-$scene" $scene "$sizes"
+# Shift, colour and rim that the first two runs lack.
+for scene in ramp-y waves; do
+  looks "$light" "$dark" -- "between-$scene" $scene "240,64,12 240,72,12 240,88,12 240,104,12"
+  looks "$dark" -- "sizes-$scene" $scene "240,24,12 240,40,12 240,56,12 240,80,12 240,120,12"
 done
-for scene in ramp-x waves; do
-  looks "$light" "$dark" "$clear" -- "capsules-$scene" $scene "$capsules"
-  looks "$clearDark" -- "corners-$scene" $scene "240,120,0 240,120,8 240,120,24 240,120,40"
-done
+looks "$light" -- taller-waves waves "240,140,12 240,160,12 240,200,12"
+looks "$light" "$dark" "$clear" -- capsules-waves waves \
+  "240,56,28,circular 240,120,60,circular 120,56,28,circular 56,56,28"
+looks "$clearDark" -- corners-waves waves "240,120,0 240,120,8 240,120,24 240,120,40"
+looks "$light" -- interactive-waves waves "240,56,28 240,120,24" -interactive 1
 
-# Tint over greys and over waves.
+# Tint over greys; one tint over waves and on clear glass.
 for tint in 0a60ff ffe680 101010; do
   for scheme in light dark; do
-    for size in 240,56,28 240,120,24; do
-      name="tint-$tint-${size//,/x}-$scheme"
-      colors "$name-0" $size "000000 303030 404040 808080" -variant regular -scheme $scheme -tint $tint -label 1
-      colors "$name-1" $size "c0c0c0 e0e0e0 f0f0f0 ffffff" -variant regular -scheme $scheme -tint $tint -label 1
-    done
-    page "tint-$tint-waves-$scheme" waves "240,56,28 240,120,24 56,56,28" -variant regular -scheme $scheme -tint $tint
+    colors "tint-$tint-$scheme" 240,56,28 "000000 404040 808080 ffffff" \
+      -variant regular -scheme $scheme -tint $tint -label 1
+    colors "tint-large-$tint-$scheme" 240,120,24 "000000 808080 ffffff" \
+      -variant regular -scheme $scheme -tint $tint -label 1
   done
-  colors "tint-$tint-clear" 240,56,28 "000000 404040 808080 ffffff" -variant clear -tint $tint -label 1
 done
+looks "$light" "$dark" "$clear" -- tint-waves waves "240,56,28 240,120,24 56,56,28" -tint 0a60ff
 
-# Two circles in one container, by gap and by the distance at which the container starts to join them.
-for spacing in 20 40; do
-  looks "$light" "$clear" -- "pair-$spacing" waves \
-    "56,56,28,gap=0 56,56,28,gap=8 56,56,28,gap=20 56,56,28,gap=40" -spacing $spacing
-done
+# Two circles in one container, by gap.
+looks "$light" "$clear" -- pair waves \
+  "56,56,28,gap=0 56,56,28,gap=8 56,56,28,gap=20 56,56,28,gap=40" -spacing 40
 
 # film NAME SECONDS ARGUMENTS... records a page that states its own time in every frame.
 film() {

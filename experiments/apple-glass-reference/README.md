@@ -37,6 +37,7 @@ The set `behaviour` (`behaviour.sh`) changes one property per group.
 | `turn-height-*`, `turn-width-*` | one side of the shape | The size at which glass stops turning |
 | `between-*`, `taller-*`, `sizes-*`, `corners-*` | size, dark scheme | Shift, blur and rim that the set `rest` lacks |
 | `capsules-*` | round ends drawn as half circles | The rim on the outline that other targets draw |
+| `interactive-*` | interactive glass that nobody touches | Whether it differs from other glass before a touch |
 | `tint-*` | tint | Colour of tinted glass, and whether it still turns |
 | `pair-*` | gap between two shapes in one container | Where they join |
 
