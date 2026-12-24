@@ -97,6 +97,3 @@ export type SliderThumbExposes = SliderPartExposes & {
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   resetValue: ExposeMethod<() => boolean>;
 };
-export type SliderFieldThumbExposes = SliderThumbExposes & {
-  [K in keyof import('../field').FieldControlBindingStates]: ExposeState<boolean>;
-};

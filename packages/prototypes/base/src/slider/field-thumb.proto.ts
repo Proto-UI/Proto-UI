@@ -1,4 +1,4 @@
-import type { SliderFieldThumbExposes } from './types';
+import type { SliderFieldThumbExposes } from './field-thumb-types';
 import type { ObservedStateHandle, State } from '@proto.ui/core';
 import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import { setupSliderFieldThumb } from './field-thumb-setup';
