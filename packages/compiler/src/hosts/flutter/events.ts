@@ -54,17 +54,42 @@ export function invokeConns(
   }));
 }
 
-function keyFact(ctx: FlutterBodyContext, payloadType: ValueType, event: Expr): Expr {
+function modifierFacts(): Arg[] {
   const modifier = (key: string) =>
     member(member(name('HardwareKeyboard'), 'instance'), `is${key}Pressed`);
-  return call(name(ctx.lowered.type(payloadType).name), [
-    named('key', call(name(ctx.host.support('protoKey')), [event])),
-    named('code', call(name(ctx.host.support('protoKeyCode')), [event])),
-    named('repeat', { kind: 'is', expr: event, type: { name: 'KeyRepeatEvent' } }),
+  return [
     named('altKey', modifier('Alt')),
     named('ctrlKey', modifier('Control')),
     named('metaKey', modifier('Meta')),
     named('shiftKey', modifier('Shift')),
+  ];
+}
+
+function keyFact(ctx: FlutterBodyContext, payloadType: ValueType, event: Expr): Expr {
+  return call(name(ctx.lowered.type(payloadType).name), [
+    named('key', call(name(ctx.host.support('protoKey')), [event])),
+    named('code', call(name(ctx.host.support('protoKeyCode')), [event])),
+    named('repeat', { kind: 'is', expr: event, type: { name: 'KeyRepeatEvent' } }),
+    ...modifierFacts(),
+  ]);
+}
+
+/** The facts of a commit. `event` is the key that caused it, or null when no key did. */
+function pressFact(ctx: FlutterBodyContext, payloadType: ValueType, event?: Expr): Expr {
+  const none: Expr = { kind: 'string', value: '' };
+  return call(name(ctx.lowered.type(payloadType).name), [
+    named(
+      'key',
+      event
+        ? {
+            kind: 'cond',
+            test: bin('==', event, { kind: 'null' }),
+            then: none,
+            else: call(name(ctx.host.support('protoKey')), [event]),
+          }
+        : none
+    ),
+    ...modifierFacts(),
   ]);
 }
 
@@ -130,7 +155,21 @@ export function keyBranches(
   });
 }
 
-function pressHandler(ctx: FlutterBodyContext, group: PressGroup): Expr {
+/** What a press runs. A listener that takes the facts of the commit gets them from `key`, the
+ * parameter of a keyboard press; a tap has none. */
+function pressHandler(ctx: FlutterBodyContext, group: PressGroup, key?: string): Expr {
+  if (group.list.some((conn) => conn.payload))
+    return {
+      kind: 'closure',
+      ...(key ? { params: [{ name: key }] } : {}),
+      body: group.list.map((conn) => ({
+        kind: 'expr',
+        expr: call(
+          ctx.lowered.entry(conn.fn),
+          conn.payload ? [pressFact(ctx, conn.payload, key ? name(key) : undefined)] : []
+        ),
+      })),
+    };
   return !group.takesArg && group.list.length === 1
     ? ctx.lowered.entry(group.list[0]!.fn)
     : {
@@ -274,14 +313,15 @@ export function wrapFocusAndKeys(
   tree = call(name(hasLocalKeys || computed ? host.support('ProtoFocus') : fw('Focus')), args);
   // A focused surface takes the keys the app maps to activation, as Flutter's buttons do.
   const press = pressGroups.find((group) => group.event === 'press.commit');
+  const key = press?.list.some((conn) => conn.payload) ? 'key' : undefined;
   if (focusCap && (press || root?.activate))
-    tree = call(name(host.support('ProtoPress')), [
+    tree = call(name(host.support(key ? 'ProtoKeyPress' : 'ProtoPress')), [
       named(
         'onPress',
         gateExpr(
           lowered,
           root?.disabled,
-          press ? pressHandler(ctx, press) : lowered.entry(root!.activate!)
+          press ? pressHandler(ctx, press, key) : lowered.entry(root!.activate!)
         )
       ),
       named('child', tree),
