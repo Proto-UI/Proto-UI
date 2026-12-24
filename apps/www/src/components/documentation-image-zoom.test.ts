@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountDocumentationImagePreview } from './documentation-image-preview';
 import type { PreviewControl } from './documentation-image-controls';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 
 let dispose: (() => void) | undefined;
 afterEach(() => {
@@ -92,9 +93,10 @@ describe('borderless image presentation / maintainer request #796', () => {
     expect(content.getAttribute('aria-modal')).toBe('true');
     expect(document.querySelector('[data-docs-image-zoom]')).toBeNull();
     expect(content.querySelector('header')).toBeNull();
-    expect(
-      content.querySelector('[data-docs-image-canvas]')?.getAttribute('data-pui-style')
-    ).toContain('bg-background');
+    const canvas = content.querySelector<HTMLElement>('[data-docs-image-canvas]')!;
+    expect(canvas).toBeInstanceOf(ShadcnSurfaceRoot);
+    expect(canvas.hasAttribute('data-pui-root')).toBe(false);
+    expect(canvas.className).toContain('bg-background');
     expect(content.querySelector('[data-docs-image-close]')).not.toBeNull();
     expect(content.querySelector('.docs-image-accessible-description')?.textContent).toContain(
       'Diagram caption'
@@ -176,9 +178,7 @@ describe('borderless image presentation / maintainer request #796', () => {
     await settle();
     expect(content.dataset.docsImageReturn).toBe('fade');
     expect(content.style.getPropertyValue('--docs-image-origin-transform')).toBe('none');
-    expect(
-      content.querySelector('[data-docs-image-canvas]')?.getAttribute('data-pui-style')
-    ).toContain('opacity-0');
+    expect(content.querySelector('[data-docs-image-canvas]')?.className).toContain('opacity-0');
   });
   it('does not recover an invalid return rectangle merely because focus scrolls the source back', async () => {
     let sourceTop = 40;
