@@ -1,32 +1,38 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown';
-import type { ShadcnDropdownLabelProps } from './types';
-import { SHADCN_STYLE_IDS } from '../style-scope';
-import { MENU_PROFILES, setupMenuStyle } from './visual';
-export default definePrototype<ShadcnDropdownLabelProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { DROPDOWN_LABEL_RECIPES } from './visual-authoring';
+
+const dropdownLabel = definePrototype({
   name: 'shadcn-dropdown-label',
-  modules: asDropdownLabel.modules,
   setup(def) {
     asDropdownLabel();
     // P-SHADCN-DROPDOWN-MENU-LABEL-INSET: family paint only; Base owns naming.
-    def.props.define({ inset: { type: 'boolean', empty: 'fallback' } });
-    def.props.setDefaults({ inset: false });
-    const style = setupMenuStyle(def);
-    for (const id of SHADCN_STYLE_IDS) {
+    const props = def.props.define({
+      inset: { type: 'boolean', default: false, empty: 'fallback' },
+    });
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    for (let i = 0; i < DROPDOWN_LABEL_RECIPES.length; i++) {
+      const profile = DROPDOWN_LABEL_RECIPES[i]![0];
+      const baseTokens = DROPDOWN_LABEL_RECIPES[i]![1];
+      const leftTokens = DROPDOWN_LABEL_RECIPES[i]![2];
+      const insetTokens = DROPDOWN_LABEL_RECIPES[i]![3];
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) =>
-          i.feedback.style.use(tw(MENU_PROFILES[`${id}-label`], MENU_PROFILES[`${id}-right`])),
+        when: (read) => read.get(style) === profile,
+        style: tw(baseTokens),
       });
       // Physical left remains physical left in RTL, as in the retained source.
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.prop('inset').eq(false)),
-        intent: (i) => i.feedback.style.use(tw(MENU_PROFILES[`${id}-left`])),
+        when: (read) => read.get(style) === profile && !read.get(props.inset),
+        style: tw(leftTokens),
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.prop('inset').eq(true)),
-        intent: (i) => i.feedback.style.use(tw(MENU_PROFILES[`${id}-inset`])),
+        when: (read) => read.get(style) === profile && read.get(props.inset),
+        style: tw(insetTokens),
       });
     }
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownLabel;

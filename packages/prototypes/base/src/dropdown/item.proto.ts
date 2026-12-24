@@ -4,6 +4,7 @@ import { setupDropdownCommand } from './command';
 import {
   DROPDOWN_CONTEXT,
   DROPDOWN_EXTENSIONS,
+  DROPDOWN_ITEM_AUTHORING_CONTEXT,
   DROPDOWN_ITEM_CONTEXT,
   DROPDOWN_FAMILY,
   requestDropdownOpen,
@@ -17,6 +18,9 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   const command = setupDropdownCommand(def, 'dropdown item', { focusableWhenDisabled: true });
   const active = def.state.bool('active', false);
   def.context.provide(DROPDOWN_ITEM_CONTEXT, { active: false, disabled: false });
+  def.context.provide(DROPDOWN_ITEM_AUTHORING_CONTEXT, {
+    value: { active: false, disabled: false },
+  });
   const collectionItem = asCollectionItem();
   collectionItem.configure({
     family: DROPDOWN_FAMILY,
@@ -102,6 +106,14 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
       active: nextActive,
       disabled: command.disabled.get(),
     });
+    if (currentRun) {
+      run.context.update(DROPDOWN_ITEM_AUTHORING_CONTEXT, {
+        value: {
+          active: nextActive,
+          disabled: command.disabled.get(),
+        },
+      });
+    }
   };
   def.context.subscribe(DROPDOWN_CONTEXT, (run, next) => {
     syncDisabled(run);
@@ -118,6 +130,9 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   def.lifecycle.onMounted(syncFromCurrent);
   def.lifecycle.onUpdated(syncFromCurrent);
   def.lifecycle.onUnmounted(() => {
+    currentRun = null;
+  });
+  def.lifecycle.onBeforeDispose(() => {
     currentRun = null;
   });
   def.props.watch(['value', 'disabled'], (run, next) => {

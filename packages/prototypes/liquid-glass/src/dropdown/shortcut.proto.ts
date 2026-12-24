@@ -1,18 +1,22 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownShortcut, type DropdownShortcutProps } from '@proto.ui/prototypes-base/dropdown';
-export default definePrototype<DropdownShortcutProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/proto';
+
+const dropdownShortcut = definePrototype({
   name: 'liquid-glass-dropdown-shortcut',
-  modules: asDropdownShortcut.modules,
   setup(def) {
-    const state = asDropdownShortcut();
-    def.feedback.style.use(tw('ml-auto text-xs text-muted-foreground'));
-    if (!state.stateHandles) throw new Error('Dropdown Shortcut capture missing');
+    const { active } = asDropdownShortcut();
     def.rule({
-      when: (w) => w.state(state.stateHandles!.active).eq(true),
+      when: () => true,
+      style: tw('ml-auto text-xs text-muted-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(active),
       // Active can also mean a focusable disabled Item. Inherit that Item's
       // current foreground instead of assuming an enabled accent background.
-      intent: (i) => i.feedback.style.use(tw('text-inherit')),
+      style: tw('text-inherit'),
     });
-    return state.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownShortcut;
