@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Popover 在触发按钮附近呈现半透明悬浮材质面板，支持常规与强调层级、同心圆角几何及降低透明度/高对比度/减少动态效果的自动回退，不锁定背景滚动或限制 `Tab` 导航。
+Liquid Glass Popover 在触发按钮附近呈现半透明悬浮材质面板，支持常规与强调按钮及降低透明度/高对比度/减少动态效果的自动回退，不锁定背景滚动或限制 `Tab` 导航。
 
 ## 预览
 
@@ -56,7 +56,7 @@ LiquidGlassPopoverRoot
     └── LiquidGlassPopoverClose
 ```
 
-- **材质层级与禁止玻璃叠玻璃**：`Content` 仅在展开且 `material="auto"` 时声明 `liquid-glass` 材质；`Close` 采用同心圆角不透明控件（`rounded-xl` 嵌套在 `rounded-2xl` 外壳内），避免在玻璃浮层内部再次叠加玻璃材质控件。
+- **材质**：`Content` 仅在展开且 `material="auto"` 时为玻璃，圆角为 iOS 26 弹出框的 27px，没有箭头。`Close` 是平面灰色胶囊，因此不会出现玻璃叠玻璃。
 - **无障碍自动回退**：当用户开启系统“降低透明度”（`prefers-reduced-transparency: reduce`）或“强制颜色模式”（`forced-colors: active`）时，自动撤回半透明材质并切换为高对比度不透明表面；开启“减少动态效果”（`prefers-reduced-motion: reduce`）时禁用缩放与过渡动效。
 - **定位与关闭**：支持 `side`、`align`、`sideOffset`、`alignOffset` 与 `collisionPadding`；点击外部、按下 `Escape`、激活 `Close` 或焦点移出弹层均会请求关闭。
 
@@ -74,7 +74,7 @@ LiquidGlassPopoverRoot
 
 ### 材质与强调层级
 
-对比 `prominence="regular"`（常规玻璃）、`prominence="prominent"`（强调玻璃）以及显式 `material="opaque"`（不透明回退）。
+在 `Trigger` 与 `Close` 上使用 `prominence` 标记主要操作，在 `Content` 上使用 `material="opaque"` 关闭玻璃。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-popover-prominence"
@@ -120,7 +120,7 @@ LiquidGlassPopoverRoot
     { name: 'collisionPadding (Content)', type: 'number', default: '8' },
     { name: 'material (Content)', type: "'auto' | 'opaque'", default: "'auto'" },
     {
-      name: 'prominence (Trigger / Content / Close)',
+      name: 'prominence (Trigger / Close)',
       type: "'regular' | 'prominent'",
       default: "'regular'",
     },

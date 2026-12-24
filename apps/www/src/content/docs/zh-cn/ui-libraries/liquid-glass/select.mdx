@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Select 基于 [Base Select](/zh-cn/ui-libraries/base/select/)，由十一个可组合部件构成，将玻璃材质集中在 `Trigger` 与展开态 `Surface` 上，采用同心圆角几何与高对比度不透明回退，避免嵌套叠层玻璃。
+Liquid Glass Select 基于 [Base Select](/zh-cn/ui-libraries/base/select/)，由十一个可组合部件构成，将玻璃材质集中在 `Trigger` 与展开态 `Surface` 上，并提供不透明回退，不会出现玻璃叠玻璃。
 
 ## 预览
 
@@ -58,16 +58,16 @@ SelectRoot
 ├── SelectTrigger (liquid-glass slot)
 │   └── SelectValue
 └── SelectContent (portal & placement frame)
-    └── SelectSurface (sole popup liquid-glass slot, rounded-2xl)
+    └── SelectSurface (sole popup liquid-glass slot)
         └── SelectViewport (p-2 scrollport)
             ├── SelectGroup
             │   ├── SelectLabel
-            │   └── SelectItem (rounded-lg concentric radius)
+            │   └── SelectItem
             │       └── SelectItemText
             └── SelectSeparator
 ```
 
-- **单一玻璃层与同心圆角**：`Content` 仅负责 Portal 与定位，不叠加材质；`Surface` 作为弹层唯一玻璃载体使用 `rounded-2xl` 搭配 `Viewport` `p-2` 与 `Item` `rounded-lg` 形成同心圆角，并附加微妙内圈高光边界。
+- **单一玻璃面**：`Content` 仅负责 Portal 与定位，不绘制任何内容。`Surface` 是玻璃面板，尺寸取自 iOS 26 菜单：宽度不小于 250px、圆角 32px、行高 42px。选中的 `Item` 在文字前显示对勾。
 - **无障碍与偏好回退**：开启系统减弱动态效果（`prefers-reduced-motion`）时自动取消按压形变；禁用态撤回光学材质并保持高对比度可读文字，而非整体降低不透明度。
 - 如需搜索过滤或自由输入，请使用 [Combobox](/zh-cn/ui-libraries/liquid-glass/combobox/) 或 [Autocomplete](/zh-cn/ui-libraries/liquid-glass/autocomplete/)。
 

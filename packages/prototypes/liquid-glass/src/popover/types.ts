@@ -9,7 +9,6 @@ export type LiquidGlassProminence = 'regular' | 'prominent';
 
 export type PopoverContentProps = BasePopoverContentProps & {
   material?: LiquidGlassMaterialMode;
-  prominence?: LiquidGlassProminence;
 };
 
 export type PopoverTriggerProps = BasePopoverTriggerProps & {

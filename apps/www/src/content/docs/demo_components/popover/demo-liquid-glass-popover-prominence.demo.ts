@@ -20,17 +20,17 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-popover-content',
-            props: { material: 'auto', prominence: 'regular' },
+            props: { material: 'auto' },
             children: [
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-popover-title',
-                children: ['Regular prominence'],
+                children: ['Regular'],
               },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-popover-description',
-                children: ['Default floating Liquid Glass layer over dynamic backgrounds.'],
+                children: ['Plain glass buttons for everything else.'],
               },
               {
                 kind: 'box',
@@ -61,17 +61,17 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-popover-content',
-            props: { material: 'auto', prominence: 'prominent' },
+            props: { material: 'auto' },
             children: [
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-popover-title',
-                children: ['Prominent emphasis'],
+                children: ['Prominent'],
               },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-popover-description',
-                children: ['Stronger elevation and edge definition for primary actions.'],
+                children: ['Tinted buttons mark the main action.'],
               },
               {
                 kind: 'box',

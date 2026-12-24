@@ -56,7 +56,7 @@ LiquidGlassPopoverRoot
     └── LiquidGlassPopoverClose
 ```
 
-- **Material layering (never stack glass-on-glass)**: `Content` activates the `liquid-glass` material only while open with `material="auto"`. `Close` stays an opaque concentric control (`rounded-xl` inside the `rounded-2xl` container) so nested controls never stack glass over glass.
+- **Material**: `Content` is glass only while open with `material="auto"`. Its corners have the 27px radius of the iOS 26 popover; there is no arrow. `Close` is a flat gray capsule, so glass never lies on glass.
 - **Accessibility fallbacks**: When Reduced Transparency (`prefers-reduced-transparency: reduce`) or Forced Colors (`forced-colors: active`) is enabled, the material candidate withdraws automatically to the high-contrast opaque fallback surface. Reduced Motion (`prefers-reduced-motion: reduce`) disables enter/leave animations and transitions.
 - **Positioning & dismissal**: Supports `side`, `align`, `sideOffset`, `alignOffset`, and `collisionPadding`. Outside presses, `Escape`, `Close`, and focus moving outside both `Trigger` and `Content` request dismissal.
 
@@ -74,7 +74,7 @@ A floating Liquid Glass popover showcased over a translucent gradient canvas.
 
 ### Material & Prominence
 
-Compare `prominence="regular"`, `prominence="prominent"`, and explicit `material="opaque"` surfaces.
+Use `prominence` on `Trigger` and `Close` to mark the main action, and `material="opaque"` on `Content` to leave out the glass.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-popover-prominence"
@@ -120,7 +120,7 @@ Pass `open` and handle `openChange` to synchronize open state with parent state.
     { name: 'collisionPadding (Content)', type: 'number', default: '8' },
     { name: 'material (Content)', type: "'auto' | 'opaque'", default: "'auto'" },
     {
-      name: 'prominence (Trigger / Content / Close)',
+      name: 'prominence (Trigger / Close)',
       type: "'regular' | 'prominent'",
       default: "'regular'",
     },

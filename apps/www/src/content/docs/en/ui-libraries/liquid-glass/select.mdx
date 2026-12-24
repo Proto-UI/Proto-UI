@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Select builds on [Base Select](/en/ui-libraries/base/select/) with eleven composable parts. Glass material requests belong exclusively to `Trigger` and open `Surface` with concentric corner geometry and high-contrast opaque fallbacks, never stacking glass on glass.
+Liquid Glass Select builds on [Base Select](/en/ui-libraries/base/select/) with eleven composable parts. Glass material requests belong exclusively to `Trigger` and open `Surface`, with opaque fallbacks. Glass never lies on glass.
 
 ## Preview
 
@@ -58,16 +58,16 @@ SelectRoot
 ├── SelectTrigger (liquid-glass slot)
 │   └── SelectValue
 └── SelectContent (portal & placement frame)
-    └── SelectSurface (sole popup liquid-glass slot, rounded-2xl)
+    └── SelectSurface (sole popup liquid-glass slot)
         └── SelectViewport (p-2 scrollport)
             ├── SelectGroup
             │   ├── SelectLabel
-            │   └── SelectItem (rounded-lg concentric radius)
+            │   └── SelectItem
             │       └── SelectItemText
             └── SelectSeparator
 ```
 
-- **Single glass surface & concentric radii**: `Content` owns portal mounting and collision positioning without painting glass. `Surface` is the sole popup material owner (`rounded-2xl` with `p-2` `Viewport` and `rounded-lg` `Item` concentric corners plus a subtle inset specular rim).
+- **One glass surface**: `Content` owns the portal and the position and paints nothing. `Surface` is the glass panel, with the sizes of the iOS 26 menu: 250px wide or wider, 32px corners and rows 42px high. The selected `Item` has a check mark in front of its label.
 - **Accessibility & preference fallbacks**: Pointer press deformation automatically withdraws when `prefers-reduced-motion: reduce` is active. Disabled controls and items withdraw glass optics and stay legible with semantic foreground fallbacks rather than whole-host opacity.
 - For searchable options or free text, use [Combobox](/en/ui-libraries/liquid-glass/combobox/) or [Autocomplete](/en/ui-libraries/liquid-glass/autocomplete/).
 

@@ -14,7 +14,7 @@ criteria:
       en: Invoke asMenubar* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-MENUBAR-VISUAL
     text:
-      en: 'Root/Trigger/Content/Item preserve the horizontal menubar and roving-focus owner; the navigation bar/popup owns functional presentation without moving selection or focus ownership. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root/Trigger/Content/Item preserve the horizontal menubar and roving-focus owner; the navigation bar/popup owns functional presentation without moving selection or focus ownership. The open panel has the measured shape of the iOS 26 menu, 32px corners and 42px rows, without a border of its own; a line returns only for increased contrast or forced colors. The current row is a flat fill with concentric corners and never glass. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-MENUBAR-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -39,6 +39,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Take shape, sizes and row paint from the iOS 26 menu and leave the edge to the glass.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Menubar projection cataloged as a draft family projection over the implemented source slice.

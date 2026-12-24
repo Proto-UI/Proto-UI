@@ -34,7 +34,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Dropdown Menu usage example"
 />
 
-- **Concentric geometry & layering**: The floating menu panel pairs a `rounded-2xl` outer container and `p-2` padding with `rounded-lg` items for concentric corner radii; menu items remain non-glass surfaces so glass is never stacked on glass.
+- **Geometry**: Sizes follow the iOS 26 menu: 250px wide with 32px corners, and rows 42px high with 17px labels that start 10px from every edge. Rows never get glass of their own. The current row is a flat gray fill whose corners are concentric with the panel.
 - **Optical material & fallback**: `Trigger` and `Content` request `liquid-glass` optical material when an in-app backdrop source is available and fall back automatically to readable opaque surfaces when portaled outside the canvas or when accessibility preferences restrict transparency. Use `material="opaque"` to opt out explicitly.
 
 ## Examples

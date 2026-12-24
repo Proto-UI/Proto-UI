@@ -10,11 +10,9 @@ export default definePrototype<PopoverContentProps, PopoverContentExposes>({
     const behavior = asPopoverContent();
     def.props.define({
       material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
-      prominence: { type: 'enum', empty: 'fallback', options: ['regular', 'prominent'] },
     });
     def.props.setDefaults({
       material: 'auto',
-      prominence: 'regular',
     });
     def.feedback.style.use(
       tw(
