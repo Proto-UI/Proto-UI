@@ -1,10 +1,10 @@
 #!/bin/bash
 # Builds Reference.swift for the iOS simulator and saves one picture per frame.
 # The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
-# colour, content, neighbours and touch.
+# colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|trial|behaviour]}
 set=${2:-rest}
 id=ui.proto.apple-glass-reference
 app=$(mktemp -d)/Reference.app
@@ -27,10 +27,25 @@ xcrun simctl install "$device" "$app"
 
 { sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
 
+# The app writes this file when its page appears. Without it, a slow start gives a white frame.
+ready="$(xcrun simctl get_app_container "$device" "$id" data)/tmp/ready"
+
+launch() {
+  rm -f "$ready"
+  xcrun simctl launch --terminate-running-process "$device" "$id" "$@" > /dev/null
+  local try
+  for try in {1..60}; do
+    if [ -e "$ready" ]; then return; fi
+    sleep 0.5
+  done
+  echo "The page did not appear: $*" >&2
+  return 1
+}
+
 frame() {
   local name=$1; shift
-  xcrun simctl launch --terminate-running-process "$device" "$id" "$@" > /dev/null
-  sleep 3
+  launch "$@"
+  sleep 2.5
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png"
 }
 
@@ -41,7 +56,7 @@ page() {
   for size in $sizes; do items+="$scene,$size "; done
   frame "$name" -items "$items" "$@"
 }
-if [ "$set" = behaviour ]; then
+if [ "$set" != rest ]; then
   source "$here/behaviour.sh"
   exit
 fi

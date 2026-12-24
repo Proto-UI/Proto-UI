@@ -285,6 +285,7 @@ private struct Film: View {
           Color.clear.frame(width: 56, height: 56).glassEffect(glass, in: .circle).offset(x: 75, y: 390)
         }
       }
+      .onAppear { try? Data().write(to: URL.temporaryDirectory.appending(path: "ready")) }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(.black)
       .ignoresSafeArea()

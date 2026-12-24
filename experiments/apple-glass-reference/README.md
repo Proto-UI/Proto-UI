@@ -2,7 +2,7 @@
 
 Proto UI draws its own Liquid Glass on every target. These pictures show what it is compared with: the effect of the system, over a scene that any renderer can repeat.
 
-`capture.sh OUTPUT_DIRECTORY [rest|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
+`capture.sh OUTPUT_DIRECTORY [rest|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
 ## Scene
 
@@ -28,7 +28,7 @@ The other frames measure one property at a time. Each shape sits in the middle o
 
 ## What changes with size, colour, content, neighbours and touch
 
-The set `behaviour` (`behaviour.sh`) changes one property per group.
+The set `behaviour` (`behaviour.sh`) changes one property per group. Run `trial` first: it takes three frames and the press, and so finds an error in the Swift code within minutes.
 
 | Frames | Property | Question |
 | --- | --- | --- |
