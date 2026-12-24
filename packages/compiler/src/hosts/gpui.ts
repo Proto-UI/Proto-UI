@@ -75,6 +75,7 @@ import {
   gpuiReportFailure as report,
   gpuiStorage,
   resolveGpuiCapabilities,
+  gpuiChangingRole,
   gpuiPortal,
   gpuiSlotNames,
   wrapGpuiElement,
@@ -901,15 +902,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   {
                     stmts: [
                       { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
-                      ...(caps.focusDisabled
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: b.value(caps.focusDisabled, 'view').e,
-                              then: { stmts: [returnStmt()] },
-                            }),
-                          ]
-                        : []),
+                      ...caps.focusBlocks.map((fn) =>
+                        stmt({
+                          kind: 'if',
+                          cond: b.value(fn, 'view').e,
+                          then: { stmts: [returnStmt()] },
+                        })
+                      ),
                       { kind: 'let', pat: rIdent('cx'), init: mutBorrow(rDeref(ctx)) },
                       focusTarget(),
                     ],
@@ -3374,15 +3373,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const ownText = labels.slice(named);
     const label = namedByContent ? ownText : [];
     if (!inButton) labels.length = named;
+    const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
-      if (role) base = rMethod(base, 'role', [rPath(`g::Role::${role}`)]);
+      const changing = root ? caps.accessibleRole : undefined;
+      if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
+      if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
     }
-    const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
+    const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
       if (!root || (!pointerConnections.length && !localKeyDowns.length && !localKeyUps.length))
         return [];
@@ -3803,20 +3805,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, dispatchEntry),
-    ...(caps.focusDisabled
-      ? [
-          stmt({
-            kind: 'if',
-            cond: {
-              kind: 'binary',
-              op: '&&',
-              left: b.value(caps.focusDisabled, 'self').e,
-              right: rMethod(rField(self, 'focus_handle'), 'is_focused', [rPath('window')]),
-            },
-            then: { stmts: [stmt(rMethod(rPath('window'), 'blur', [cx]))] },
-          }),
-        ]
-      : []),
+    ...(caps.focus ? caps.focusBlocks : []).map((fn) =>
+      stmt({
+        kind: 'if',
+        cond: {
+          kind: 'binary',
+          op: '&&',
+          left: b.value(fn, 'self').e,
+          right: rMethod(rField(self, 'focus_handle'), 'is_focused', [rPath('window')]),
+        },
+        then: { stmts: [stmt(rMethod(rPath('window'), 'blur', [cx]))] },
+      })
+    ),
     ...(caps.focusPublish
       ? [
           stmt(

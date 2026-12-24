@@ -16,6 +16,7 @@ import type {
 } from '@proto.ui/prototypes-base/tree';
 import { definePrototype, tw, type DefHandle, type State } from '@proto.ui/core';
 import { asTreeRoot, asTreeItem, asTreeGroup, asTreeToggle } from '@proto.ui/prototypes-base/tree';
+import { setupBrutalistActionMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/tree';
 export type BrutalistTreeToggleSize = 'default' | 'icon';
 export interface BrutalistTreeToggleProps extends TreeToggleProps {
@@ -144,6 +145,7 @@ export const treeToggle = definePrototype<BrutalistTreeToggleProps, TreeToggleEx
         'rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] bg-secondary-background text-foreground min-w-0 max-w-full inline-flex shrink-0 items-center justify-center font-heading font-bold text-sm select-none cursor-pointer'
       )
     );
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.prop('size').eq('default'),
       intent: (i) => i.feedback.style.use(tw('min-h-8 px-2.5 py-1')),

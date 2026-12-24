@@ -1,5 +1,7 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
 import type { ToastCloseProps, ToastCloseExposes } from '@proto.ui/prototypes-base/toast';
+import { setupBrutalistActionMotion } from '../motion';
+import { BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS } from '../style';
 
 /** Pointer paint only. Base Toast retains the single activation and dismissal route. */
 export function setupToastCommandPress<P extends ToastCloseProps, E extends ToastCloseExposes>(
@@ -20,8 +22,10 @@ export function setupToastCommandPress<P extends ToastCloseProps, E extends Toas
       if (event.type === 'next' && event.next) clear();
     });
   }
+  setupBrutalistActionMotion(def);
   def.rule({
     when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(true)),
-    intent: (i) => i.feedback.style.use(tw('translate-x-1 translate-y-1 shadow-none')),
+    intent: (i) =>
+      i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
   });
 }

@@ -129,7 +129,7 @@ describe('prototypes/brutalist: select', () => {
     expect(styleContains(trigger, depth)).toBe(false);
     for (const state of ['hovered', 'pressed']) {
       expect(styleContains(trigger, `data-[${state}]:translate-x-1`)).toBe(false);
-      expect(styleContains(trigger, `data-[${state}]:shadow-none`)).toBe(false);
+      expect(styleContains(trigger, `data-[${state}]:shadow-[0_0_0_0_#000]`)).toBe(false);
     }
     trigger.setProps({ appearance: 'elevated', size: 'sm' });
     await flush();
@@ -141,7 +141,7 @@ describe('prototypes/brutalist: select', () => {
     for (const token of [
       'translate-x-1',
       'translate-y-1',
-      'shadow-none',
+      'shadow-[0_0_0_0_#000]',
       'hit-envelope-translate-1',
     ]) {
       expect(styleContains(trigger, token)).toBe(true);
@@ -158,7 +158,7 @@ describe('prototypes/brutalist: select', () => {
     for (const token of [
       'translate-x-1',
       'translate-y-1',
-      'shadow-none',
+      'shadow-[0_0_0_0_#000]',
       'hit-envelope-translate-1',
     ]) {
       expect(styleContains(trigger, token)).toBe(true);
@@ -193,7 +193,7 @@ describe('prototypes/brutalist: select', () => {
     expect(styleContains(trigger, 'translate-y-1')).toBe(false);
     for (const state of ['hovered', 'pressed']) {
       expect(styleContains(trigger, `data-[${state}]:translate-x-1`)).toBe(false);
-      expect(styleContains(trigger, `data-[${state}]:shadow-none`)).toBe(false);
+      expect(styleContains(trigger, `data-[${state}]:shadow-[0_0_0_0_#000]`)).toBe(false);
     }
   });
 

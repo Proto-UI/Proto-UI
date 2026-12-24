@@ -101,7 +101,7 @@ describe('prototypes/brutalist: hover-card', () => {
     expect(trigger.hasAttribute('data-hovered')).toBe(true);
     expect(styleContains(trigger, 'data-[hovered]:translate-x-1')).toBe(true);
     expect(styleContains(trigger, 'data-[hovered]:translate-y-1')).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:shadow-none')).toBe(true);
+    expect(styleContains(trigger, 'data-[hovered]:shadow-[0_0_0_0_#000]')).toBe(true);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(trigger, 'matches').mockReturnValue(true);

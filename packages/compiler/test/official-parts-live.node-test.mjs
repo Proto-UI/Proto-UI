@@ -293,7 +293,7 @@ const parts = {
         ],
       },
       { ...preferring(noPreference), has: ['transition-all'] },
-      { ...hover, has: ['translate-x-1', 'shadow-none', 'hit-envelope-translate-1'] },
+      { ...hover, has: ['translate-x-1', 'shadow-[0_0_0_0_#000]', 'hit-envelope-translate-1'] },
       { ...press, events: 1 },
       {
         props: { variant: 'noShadow', color: 'mint', size: 'lg', wrap: true },

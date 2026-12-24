@@ -350,16 +350,14 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   );
 
   // GPUI fails closed cleanly on web-only ARIA states.
-  for (const state of ['expanded', 'hasPopup', 'live', 'modal', 'rowCount']) {
+  for (const state of ['expanded', 'hasPopup', 'modal', 'rowCount']) {
     const ir = produce(
       ARCHETYPES[
         state === 'expanded' || state === 'hasPopup'
           ? 'DialogTrigger'
-          : state === 'live'
-            ? 'FormLiveStatus'
-            : state === 'modal'
-              ? 'DialogContent'
-              : 'DataTableRoot'
+          : state === 'modal'
+            ? 'DialogContent'
+            : 'DataTableRoot'
       ],
       `GpuiReject_${state}`
     );

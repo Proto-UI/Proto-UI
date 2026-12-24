@@ -1,6 +1,10 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_FLAT_MOTION_TOKENS,
+} from '../style';
 
 export type BrutalistToggleSize = 'default' | 'sm' | 'lg';
 export type BrutalistToggleVariant = 'default' | 'outline';
@@ -33,10 +37,17 @@ const toggle = definePrototype({
       size: { type: 'enum', options: TOGGLE_SIZES, default: 'default', empty: 'fallback' },
     });
 
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
     // P-BRUTALIST-TOGGLE-VISUAL-GRAMMAR
     def.rule({
       when: () => true,
       style: tw(TOGGLE_BASE_TOKENS),
+    });
+
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
 
     for (let i = 0; i < TOGGLE_SIZES.length; i++) {

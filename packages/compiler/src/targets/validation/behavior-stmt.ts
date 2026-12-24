@@ -2,7 +2,7 @@
  * Statement and block validation for Component IR behaviors.
  */
 import type { Stmt } from '../../ir.ts';
-import { isScalarText } from '../../support/value-domain.ts';
+import { isScalarText } from '@proto.ui/core/value-equality';
 import {
   bindLocal,
   checkArity,

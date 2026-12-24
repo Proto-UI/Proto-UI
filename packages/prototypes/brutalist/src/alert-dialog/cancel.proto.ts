@@ -12,6 +12,7 @@ import {
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
 } from '../style';
+import { setupBrutalistActionMotion } from '../motion';
 
 // Passive family Button paint; the inherited AlertDialog command keeps sole action ownership.
 // Keep the valid borrowed getState pattern. Source collector coverage is a separate owner.
@@ -27,6 +28,7 @@ export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>
     );
     def.feedback.style.use(tw(BRUTALIST_STRUCTURE_TOKENS));
     def.feedback.style.use(tw('bg-secondary-background text-foreground'));
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) =>
         w.all(w.state(state('hovered')!).eq(true), w.state(state('disabled')!).eq(false)),

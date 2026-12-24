@@ -19,6 +19,18 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  ...['meter', 'progress'].flatMap((name) => [
+    `base/${name}/indicator`,
+    `base/${name}/track`,
+    `base/${name}/value`,
+  ]),
+  // These hide themselves from assistive technology with `tree({ hidden })`.
+  ...['meter', 'progress'].flatMap((name) => [
+    ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/${name}/track`),
+    ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+      (library) => `${library}/${name}/value`
+    ),
+  ]),
   'base/surface/root',
   'base/text/root',
   'brutalist/badge/root',
@@ -26,6 +38,8 @@ const both = [
   'brutalist/card/footer',
   'brutalist/card/header',
   'brutalist/card/root',
+  'brutalist/skeleton/root',
+  'brutalist/spinner/root',
   'brutalist/text/root',
   'shadcn/style-scope/scope04',
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
@@ -35,28 +49,36 @@ const both = [
 ];
 const gpui = [
   ...both,
-  'base/async-region/root',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/checkbox/indicator`
   ),
+  'base/async-region/root',
+  'base/live-region/root',
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
+  'base/separator/root',
   'base/switch/thumb',
   'base/tabs/indicator',
+  'brutalist/live-region/root',
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
+  'brutalist/separator/root',
   'duostrap/scroll-area/root',
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
+  'duostrap/separator/root',
   'duostrap/tabs/indicator',
+  'liquid-glass/live-region/root',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
+  'liquid-glass/separator/root',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
+  'shadcn/separator/root',
   'shadcn/tabs/indicator',
 ];
 const targets = {
@@ -203,7 +225,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 194;
+const partCount = 206;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

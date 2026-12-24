@@ -719,11 +719,7 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     subLayer: 'target-description',
     rule: 'ir-target-description',
   });
-  assert.deepEqual(getLayerAssignment('support/value-domain.ts'), {
-    layer: 'semantic',
-    subLayer: 'value-domain',
-    rule: 'semantic-value-domain',
-  });
+  assert.equal(getLayerAssignment('support/values.ts').layer, 'runtime-bridge');
   assert.deepEqual(getLayerAssignment('support/typescript-lib-members.ts'), {
     layer: 'parser',
     subLayer: 'parser',
@@ -848,17 +844,24 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     ),
     'target-description.ts:9 -> support/native-controls.ts type-only leak stays reported'
   );
-  // 3. Host runtime value reader -> value-domain predicate module (value, reverse of allowed direction).
+  // 3. Host runtime value reader no longer imports semantic value-domain predicates:
+  // canonical predicates come from @proto.ui/core/internal (outside compiler/src), so
+  // support/values.ts has no cross-layer violations and runtime-bridge has zero outgoing ones.
   assert.ok(
-    r.violations.value.some(
-      (v) =>
-        v.from === 'support/values.ts' &&
-        v.line === 1 &&
-        v.to === 'support/value-domain.ts' &&
-        v.fromLayer === 'runtime-bridge' &&
-        v.toLayer === 'semantic'
-    ),
-    'support/values.ts:1 -> support/value-domain.ts reverse edge stays reported'
+    !r.files.some((f) => f.path === 'support/value-domain.ts'),
+    'special-case support/value-domain.ts module is removed from compiler/src'
+  );
+  assert.ok(
+    !r.violations.all.some((v) => v.from === 'support/values.ts' || v.to === 'support/values.ts'),
+    'support/values.ts is absent as a cross-layer violation endpoint'
+  );
+  assert.ok(
+    !r.violations.all.some((v) => v.fromLayer === 'runtime-bridge'),
+    'runtime-bridge has zero outgoing cross-layer violations'
+  );
+  assert.ok(
+    !r.unresolvedImports.some((u) => u.reason === 'missing-target'),
+    'no unresolved relative imports with missing-target reason'
   );
 
   // Accidental violations caused by mislabeling are gone:
@@ -872,8 +875,8 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     'middle.ts / capabilities.ts reading target descriptor contract is canonical, not a violation'
   );
   assert.ok(
-    !r.violations.all.some((v) => v.to === 'support/value-domain.ts' && v.fromLayer === 'semantic'),
-    'semantic validators importing value-domain semantics is intra-layer'
+    !r.violations.all.some((v) => v.fromLayer === 'semantic' && v.toLayer === 'runtime-bridge'),
+    'semantic validators never import runtime-bridge support modules'
   );
   assert.equal(
     r.cycles.value.length,

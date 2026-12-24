@@ -11,6 +11,7 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
 
 // Passive brutalist Button paint; Base Form remains the sole action owner.
@@ -31,7 +32,7 @@ export default definePrototype<FormActionProps, FormActionExposes>({
     // P-BRUTALIST-FORM-ACTION-MOTION: paint timing only; Base owns action.
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw('transition-all')),
+      intent: (i) => i.feedback.style.use(tw(BRUTALIST_ACTION_MOTION_TOKENS)),
     });
     def.rule({
       when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),

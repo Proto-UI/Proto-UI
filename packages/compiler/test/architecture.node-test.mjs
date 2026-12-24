@@ -41,8 +41,8 @@ const RULES = [
   },
   {
     id: 'R1-raw-parameter-position',
-    pattern: /\.parameters\[/g,
-    baseline: { 'src/producer.ts': 0 },
+    pattern: /\.parameters\[|paramsOf\([^)]*\)\.forEach\(\s*\([^)]*,\s*\w+\s*\)/g,
+    baseline: { 'src/producer.ts': 0, 'src/producer/static-eval.ts': 1 },
   },
   {
     id: 'R1-cache-keyed-by-declaration',
@@ -149,6 +149,30 @@ test('host and svg layering boundaries hold', () => {
     'middle.ts must not define trivialPureValue'
   );
   assert.match(read('src/ir.ts'), /export\s+function\s+trivialPureValue\b/);
+});
+
+// R1 self-test: positional binding through paramsOf(...).forEach((p, i) must not evade the rule.
+test('R1-raw-parameter-position self-test covers paramsOf index-callback bypass', () => {
+  const rule = RULES.find((item) => item.id === 'R1-raw-parameter-position');
+  assert.ok(rule, 'R1-raw-parameter-position must exist');
+  assert.ok(
+    (rule.scope ?? DEFAULT_SCOPE).includes('src/producer/static-eval.ts'),
+    'R1-raw-parameter-position scope must cover src/producer/static-eval.ts'
+  );
+  const matchCount = (source) => (source.match(rule.pattern) ?? []).length;
+  for (const bad of [
+    'fn.parameters[i]',
+    'paramsOf(sig).forEach((p, i) => use(args[i]))',
+    'paramsOf( sig ).forEach((param, index) => bind(param, index))',
+  ]) {
+    assert.ok(matchCount(bad) > 0, `must catch positional binding pattern: ${bad}`);
+  }
+  for (const clean of [
+    'paramsOf(sig).forEach((p) => bindNamed(p));',
+    'for (const p of paramsOf(sig)) bind(p);',
+  ]) {
+    assert.equal(matchCount(clean), 0, `must allow non-positional iteration: ${clean}`);
+  }
 });
 
 // R4 self-tests: exercise the rule regexes, scopes and baselines on inline source samples so a
