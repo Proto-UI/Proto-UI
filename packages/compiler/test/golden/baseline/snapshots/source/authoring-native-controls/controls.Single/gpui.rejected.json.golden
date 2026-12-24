@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt:1257-1270: gpui does not implement focus input disabled."
+  "message": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt:1386-1690: gpui does not implement capability text-control. There is no native editor binding."
 }

@@ -33,9 +33,9 @@ node packages/compiler/test/benchmarks/official-library-inventory.mjs \
   --out /tmp/proto-official-library.json
 ```
 
-The same command sends one unchanged source per family through the controlled frontend and producer: each Button plus Lucide Activity. If production succeeds, it runs all five required emitters. The report keeps source digests, diagnostic categories and every failed target. Missing lowering never removes an export from the inventory.
+The same command sends one unchanged source per family through the controlled frontend and producer: each Button plus Lucide Activity. If production succeeds, it runs all five required emitters. The report retains source closure and configuration digests, diagnostic categories, and every failed target. Missing lowering never removes an export from the inventory.
 
-Generated source, a native build, independent behavioral conformance and application acceptance are separate report fields.
+These are six source admission probes, not all-export execution. Generated source, a native build, independent behavioral conformance and application acceptance are separate report fields. The command does not mark native builds or traces verified merely because emission succeeds.
 
 The full export denominator and remaining migration waves are listed in the [official gap map](prototype-03-gap-map.md). The independent handwritten host cost baseline is described in [application consumers](application-consumers.md).
 
@@ -63,7 +63,9 @@ React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default s
 
 Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
 
-GPUI rejects a slot inside a button that has no authored accessible name, because it takes the name from the button's own text. It also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+The compiler sees only part of what the caller nests in a slot. [The GPUI host](gpui-host.md#names-and-slots) states which names come from it.
+
+### Vector icons
 
 A module factory captures a shape builder and returns `{ asHook, prototype }`. A fixed component emits its selected path. A finite `name` prop selects a registry branch on update. The Web outputs use native SVG, including `viewBox` and stroke attributes. The Rust receiver validates these declarations and reports the missing GPUI operation at its source. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt) · [Output and receiver tests](../../packages/compiler/test/feedback.node-test.mjs)
 
@@ -113,15 +115,6 @@ The project build prints one more module for each Context key or anatomy family 
 
 **Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
 
-### Styles that read a state
-
-A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The Web roots write that custom property in the same update as the style, with the name and the text of the Adapters. A part publishes only the states that a style reads. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
-
-- A custom property inherits. When only a part around the reader exposes the state, that part publishes it. Both must be in one module, and the part around must compose the reader or contain its role in a family.
-- A `style-variable` error at the style reports a state without a number value there. A state of a family member in another module gets it too. Expose the state from the reader, as the official parts do.
-- GPUI and Flutter reject such a style, because their style resolver receives only the tokens.
-- **Known gap:** any other name counts as a variable of the theme, because the names of a theme are unknown to the compiler.
-
 ### Scroll and other geometry
 
 `def.view.scroll` measures the viewport and applies a normalized position.
@@ -169,10 +162,6 @@ The portable-traits fixture checks an outer Button and its inner Toggle against 
 
 GPUI supports ordered style rules and bounded focus/accessibility capabilities. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
 
-### Types with one text value
-
-A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)
-
 ### Root bindings on the native hosts
 
 [One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
@@ -185,9 +174,13 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` and `group` |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
-| `asTrigger` | Diagnoses | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
-| Keyboard press | GPUI's focused click | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
-| Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| `asTrigger` | As on Flutter, also behind components that are no trigger. A trigger in the slot joins the outer one for pointer presses. | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
+| Focus | `asFocusable` makes the root a tab stop with its own focus handle, unless `tabIndex` is negative. While disabled it is not focusable and gives up the focus it has. | `asFocusable` makes a `Focus` node with the same `disabled` rule. |
+| Keyboard press | GPUI's focused click, which takes Enter and Space without a modifier. | A focusable root runs `press.commit` through Flutter's `ActivateIntent`, so the app's activation keys apply. As with Flutter's own buttons, a held key repeats the press, and keys do not run `press.start`, `press.end` or `press.cancel`. |
+| Global `key.down`, `key.up` | `key.down` in the window that shows the view, before GPUI's key bindings. Reading `code` or `repeat` diagnoses, and so does `key.up`. Prevention is described below. | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
+| Local key facts | Every fact except `code`, which diagnoses when read. | Every fact |
+| `press.cancel`, `pointer.cancel` | A release outside the root, an inactive window and a GPUI drag cancel a press. A drag also cancels the pointer. A window-global `pointer.cancel` diagnoses. | `Listener.onPointerCancel` and the press recognizer |
+| `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 | Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
@@ -195,4 +188,6 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
 | `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
-[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)
+[The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.
+
+[Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [GPUI Button](../../packages/compiler/test/consumers/gpui/tests/official_button/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

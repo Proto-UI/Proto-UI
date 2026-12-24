@@ -580,8 +580,14 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     })!;
     const tailMarks = takeMarks();
     const text = `${lead}${tail}${close}`;
-    const reserve = (c.trail ?? 0) + close.length + (inner.kind === 'closure' ? 1 : 0);
-    if (tail.includes('\n') && start(c) + text.split('\n')[0]!.length + reserve <= MAX) {
+    const [first, second] = text.split('\n');
+    // rustfmt first tries a lone closure that holds only an `if`-`else` without the braces around it.
+    const unbraced =
+      items.length === 1 && inner.kind === 'closure' && holdsOnlyIfElse(inner.body)
+        ? second!.trim().length - 1
+        : 0;
+    const reserve = (c.trail ?? 0) + close.length + (inner.kind === 'closure' ? 1 : 0) + unbraced;
+    if (tail.includes('\n') && start(c) + first!.length + reserve <= MAX) {
       if (tracking) {
         const merged: RelativeMark[] = [];
         let cursor = open.length;
@@ -597,6 +603,13 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     }
   }
   return vertical(items, c, open, close);
+}
+
+function holdsOnlyIfElse(body: Expr): boolean {
+  if (body.kind !== 'block') return false;
+  const { stmts, tail } = body.block;
+  const only = tail ?? (stmts[0]?.kind === 'expr' ? stmts[0].expr : undefined);
+  return stmts.length + (tail ? 1 : 0) === 1 && only?.kind === 'if' && only.else !== undefined;
 }
 
 function vertical(items: Expr[], c: Ctx, open: string, close: string): string {

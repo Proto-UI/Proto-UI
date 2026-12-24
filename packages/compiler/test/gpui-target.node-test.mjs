@@ -914,11 +914,48 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   writeFileSync(
     join(crate, 'src', 'host_bindings.rs'),
-    ['AsyncRegion', 'BusyPanel', 'Choice']
+    [
+      'AsyncRegion',
+      'BusyPanel',
+      'Choice',
+      'Shortcut',
+      'PressWatch',
+      'Popup',
+      'PlainPress',
+      'Region',
+    ]
       .map((name) => {
         const produced = authoredHostBinding(name);
         assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
         const module = name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase();
+        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
+  // The official parts, from their unchanged sources. Two Buttons are driven; the others compile.
+  const repository = new URL('../../../', import.meta.url);
+  const parts = ['base', 'brutalist', 'duostrap', 'shadcn']
+    .flatMap((library) => [`${library}/button`, `${library}/toggle`])
+    .map((part) => {
+      const [library, name] = part.split('/');
+      const file = `packages/prototypes/${library}/src/${name}/${name}.proto.ts`;
+      return {
+        module: library === 'base' ? name : `${library}_${name}`,
+        publicName: name[0].toUpperCase() + name.slice(1),
+        fileName: fileURLToPath(new URL(file, repository)),
+      };
+    });
+  const officialProgram = createProtoProgram({
+    rootNames: parts.map((part) => part.fileName),
+    project: fileURLToPath(new URL('tsconfig.json', repository)),
+  });
+  writeFileSync(
+    join(crate, 'src', 'official.rs'),
+    parts
+      .map(({ module, ...source }) => {
+        const produced = produceComponentIR(officialProgram, source);
+        assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
         return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
       })
       .join('\n'),
@@ -1032,8 +1069,18 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
+    /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
+    /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
+    /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
+    /^test host_bindings::input_around_a_bare_or_portalled_root_reaches_its_listeners \.\.\. ok\r?$/m,
+    /^test official_button::it_forgets_a_press_that_a_drag_or_its_window_or_disabling_took \.\.\. ok\r?$/m,
+    /^test official_button::it_shows_focus_after_a_key_and_loses_it_with_its_window \.\.\. ok\r?$/m,
+    /^test official_button::it_draws_each_focus_change \.\.\. ok\r?$/m,
+    /^test official_button::it_reports_no_focus_while_it_is_hidden \.\.\. ok\r?$/m,
+    /^test official_button::it_takes_its_name_from_bare_text_in_the_slot \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
