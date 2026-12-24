@@ -1,0 +1,31 @@
+name: Press
+options:
+  bundleIdPrefix: ui.proto.apple-glass
+  deploymentTarget:
+    iOS: '26.0'
+settings:
+  SWIFT_VERSION: '5.0'
+  GENERATE_INFOPLIST_FILE: YES
+  CODE_SIGNING_ALLOWED: NO
+targets:
+  Reference:
+    type: application
+    platform: iOS
+    sources: [Reference.swift]
+    settings:
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  PressTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Press.swift]
+    dependencies: [target: Reference]
+    settings:
+      TEST_TARGET_NAME: Reference
+schemes:
+  Press:
+    build:
+      targets:
+        Reference: all
+        PressTests: [test]
+    test:
+      targets: [PressTests]

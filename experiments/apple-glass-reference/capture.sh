@@ -1,8 +1,11 @@
 #!/bin/bash
 # Builds Reference.swift for the iOS simulator and saves one picture per frame.
+# The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
+# colour, content, neighbours and touch.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|behaviour]}
+set=${2:-rest}
 id=ui.proto.apple-glass-reference
 app=$(mktemp -d)/Reference.app
 mkdir -p "$out" "$app"
@@ -30,13 +33,6 @@ frame() {
   sleep 3
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png"
 }
-frame scene -glass 0
-frame scene-again -glass 0
-for variant in regular clear; do
-  for scheme in light dark; do frame "$variant-$scheme-0" -variant $variant -scheme $scheme; done
-done
-for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
-frame regular-light-0-again -variant regular
 
 # page NAME SCENE SIZES ARGUMENTS... shows every size over the same scene.
 page() {
@@ -45,6 +41,19 @@ page() {
   for size in $sizes; do items+="$scene,$size "; done
   frame "$name" -items "$items" "$@"
 }
+if [ "$set" = behaviour ]; then
+  source "$here/behaviour.sh"
+  exit
+fi
+
+frame scene -glass 0
+frame scene-again -glass 0
+for variant in regular clear; do
+  for scheme in light dark; do frame "$variant-$scheme-0" -variant $variant -scheme $scheme; done
+done
+for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
+frame regular-light-0-again -variant regular
+
 # The height, the width, the radius and the size of a circle change one at a time.
 pages=(
   "240,260,12 240,180,12 240,120,12"
