@@ -38,7 +38,9 @@ One line of light inside the edge, 1 pt wide, by one rule for every glass, fill 
 
 The light may fall below 0. Clamp the result, not the light: a clamped light makes the dark edge of a green fill up to 28 levels too bright.
 
-**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle as an input, so that a host with a motion sensor can turn it; without one, pass `rim-angle`. Only the rim depends on it. Shadows point straight down in every frame. How the system maps the tilt of a device to the angle is unknown, because the simulator has no sensor.
+**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle as an input, so that a host with a motion sensor can turn it; without one, pass `rim-angle`.
+
+Only the rim depends on it. Shadows point straight down in every frame. How the system maps the tilt of a device to the angle is unknown, because the simulator has no sensor.
 
 There is no glow outside regular glass or tinted fills: next to them, a black page stays at 0 in all eight directions.
 
