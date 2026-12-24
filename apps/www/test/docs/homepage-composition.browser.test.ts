@@ -59,7 +59,7 @@ type CaptureSelection = Array<{
     scenes: Array<{ name: string | null; generation: string | null }>;
   }>;
 }>;
-/** Pure evidence observer, not application behavior; independently negative-tested below. */
+/** Pure evidence observer, not application behavior. */
 export function captureSelectionIssues(
   selection: CaptureSelection,
   runtime: string,
