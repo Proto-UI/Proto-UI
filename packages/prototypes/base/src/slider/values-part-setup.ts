@@ -1,4 +1,4 @@
-import type { DefHandle, RendererHandle, RunHandle } from '@proto.ui/core';
+import type { DefHandle, FocusRequestOptions, RendererHandle, RunHandle } from '@proto.ui/core';
 import { asAccessible, asFocusable } from '@proto.ui/hooks';
 import { percentage } from '../progress/range';
 import { SLIDER_VALUES_CONTEXT, SLIDER_VALUES_FAMILY, sliderValuesMethod } from './values-shared';
@@ -66,8 +66,8 @@ export function setupSliderValuesPart(def: DefHandle<SliderValuesPartProps>, rol
     def.expose.state('focused', focus.focused);
     def.expose.state('dragging', dragging!);
     def.expose.state('hovered', hovered!);
-    def.expose.method('focusSelf', () => {
-      if (active() && !disabled.get()) focus.focusSelf();
+    def.expose.method('focusSelf', (options?: FocusRequestOptions) => {
+      if (active() && !disabled.get()) focus.focusSelf(options);
     });
     def.expose.method('getSlotInfo', () => ({
       index: run && !retired.get() ? slotIndex(run) : -1,

@@ -1,4 +1,10 @@
-import type { ExposeEvent, ExposeMethod, ExposeState, State } from '@proto.ui/core';
+import type {
+  ExposeEvent,
+  ExposeMethod,
+  ExposeState,
+  FocusRequestOptions,
+  State,
+} from '@proto.ui/core';
 export interface SliderRootProps {
   value?: number;
   defaultValue?: number;
@@ -54,7 +60,7 @@ export type SliderThumbExposes = SliderPartExposes & {
   focusVisible: ExposeState<boolean>;
   hovered: ExposeState<boolean>;
   pressed: ExposeState<boolean>;
-  focusSelf: ExposeMethod<() => void>;
+  focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   resetValue: ExposeMethod<() => boolean>;
   __fieldInput: ExposeMethod<() => void>;
 };

@@ -27,6 +27,7 @@ function wrapAccessibleCapability(
   const checkedInput = cap.inputs.find((input) => input.name === 'checked');
   const checked = capInputExpr(lowered, cap, 'checked');
   const readOnly = capInputExpr(lowered, cap, 'readOnly');
+  const required = capInputExpr(lowered, cap, 'required');
   const expanded = capInputExpr(lowered, cap, 'expanded');
   const selected = capInputExpr(lowered, cap, 'selected');
   const valueText = capInputExpr(lowered, cap, 'valueText');
@@ -118,6 +119,7 @@ function wrapAccessibleCapability(
     }
   }
   if (readOnly) args.push(named('readOnly', readOnly));
+  if (required) args.push(named('isRequired', required));
   if (expanded) args.push(named('expanded', expanded));
   if (selected) args.push(named('selected', selected));
   if (valueText)

@@ -41,9 +41,38 @@ Change a number only with a new capture, and write down which one.
 | Red     | `#ff383c` | `#ff4245` | `#e9152d`, dark `#ff6165`   |
 | Green   | `#34c759` | `#30d158` |                             |
 
-The red text of a menu row is not this red. In the recording it is about `#f8252e` in light, while our `#ff383c`, coded as a video in the same way, comes out as about `#fd363e`. The exact value waits for a lossless picture. The red of a filled button is `#ff383c`, measured without loss.
+The red text of a menu row is mixed with what is behind the glass; see [Menu rows](#menu-rows). The red of a filled button is `#ff383c`, measured without loss.
 
 White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
+
+## Menu rows
+
+Positions from Apple's own layout, `stills-menu-*` captures, iOS 26.2. The menu is 250 wide. The numbers count from its left edge.
+
+| Part | Position |
+| --- | --- |
+| Rows | 42 high; the first starts 10 below the top edge, the last ends 10 above the bottom edge |
+| Label | 28; 40 in every row of a menu that has a tick; 32 further when its section has icons |
+| Tick | own column in front of the label: box 13.3 wide and 12.3 high at 13.3 |
+| Icon | about 17 wide, its middle 24 in front of the label |
+| Submenu arrow | 9.3 × 12.7, ends 26.3 before the right edge |
+| Line between sections | from 24 to 226, 1 high, with 10 above and below; black at 8 %, white at 8 % in dark |
+
+A chosen row has only the tick: no fill and no colour. A red row is red in label and icon, also without a fill.
+
+Colours without loss, read from the darkest or brightest pixels of the text:
+
+| Text     | Light, page picture | Light, plain page | Dark, page picture | Dark, plain page |
+| -------- | ------------------- | ----------------- | ------------------ | ---------------- |
+| Normal   | `#0a0a0a`           | `#0a0a0a`         | `#f6f6f7`          | `#f6f6f6`        |
+| Disabled | `#6d7072`           | `#717171`         | `#a3a9af`          | `#9f9f9f`        |
+| Red      | `#f3323b`           | `#fd3539`         | `#ff5963`          | `#ff4a4d`        |
+
+The system mixes text with what is behind the glass, so one fixed colour cannot match all four pictures. Proto UI uses `#f8343a` and `#ff525a` for red and its secondary label colour for disabled rows.
+
+Beside Apple's picture, Proto UI's menu has the same place and size, 250 × 293. The ink of the labels "One" and "Two" is within 0.3 pt, the top of "Three" 0.7 pt lower, the tick within 1 pt. Not matched yet: only rows that can be chosen keep the tick column, so other rows of such a menu start 12 pt too far left.
+
+On a phone a submenu opens over its parent, at the row that was tapped. Its first row repeats that row in semibold with the arrow turned down; a line and the items follow. The parent stays visible behind it, a little smaller and with faded text. Proto UI does not do this yet.
 
 ## Text
 
@@ -188,4 +217,5 @@ The recording has only about ten different frames per second during these moveme
 ## Still missing
 
 - Fits for the switch, slider, segmented control, menu, popover, alert and sheet. The gestures are recorded.
-- A menu in dark, text fields, lists, calendar and progress.
+- A menu over a complex background, and a menu row under a finger.
+- Text fields, lists, calendar and progress.

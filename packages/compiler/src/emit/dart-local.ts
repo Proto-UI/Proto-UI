@@ -95,8 +95,14 @@ export function lowerDartBody(
   for (const c of body.consumes)
     memberName.set(c.binding.id, `_${members.take(`ctx_${c.binding.name}`)}`);
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
+  // A present value alone has lost its nullable type, and a null check on it is an analyzer warning.
+  const inlined = (id: string) => {
+    if (!info.inlinedPureBehaviors.has(id)) return false;
+    const value = pureReturnExpr(byId.get(id));
+    return !(value?.kind === 'tagged' && isPresence(value.type));
+  };
   for (const fn of body.behaviors)
-    if (!trivialPureValue(fn) && !info.inlinedPureBehaviors.has(fn.binding.id))
+    if (!trivialPureValue(fn) && !inlined(fn.binding.id))
       memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
   const readContexts = new Set<string>();
@@ -151,7 +157,7 @@ export function lowerDartBody(
     const behavior = byId.get(id);
     const leaf = args.length
       ? undefined
-      : info.inlinedPureBehaviors.has(id)
+      : inlined(id)
         ? (pureReturnExpr(behavior) ?? trivialPureValue(behavior))
         : trivialPureValue(behavior);
     if (leaf) return exprLowerer.expr(leaf, env);
