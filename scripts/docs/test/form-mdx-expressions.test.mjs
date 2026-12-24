@@ -18,7 +18,7 @@ for (const locale of ['en', 'zh-cn'])
         kind === 'field' ||
         existsSync(path.join(root, `packages/prototypes/base/src/${kind}/index.ts`));
       test(
-        `Finf MDX literal JSON is code, not executable prose: ${locale}/${family}/${kind}`,
+        `Campaign-era MDX literal JSON is code, not executable prose: ${locale}/${family}/${kind}`,
         { skip: !required && !existsSync(file) },
         async () => {
           assert.ok(existsSync(file), `Missing ${file}`);
