@@ -33,38 +33,51 @@ const both = [
     `${library}/toggle/toggle`,
   ]),
 ];
+const gpui = [
+  ...both,
+  'base/async-region/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/checkbox/indicator`
+  ),
+  'base/scroll-area/root',
+  'base/scroll-area/scrollbar',
+  'base/scroll-area/thumb',
+  'base/switch/thumb',
+  'base/tabs/indicator',
+  'brutalist/scroll-area/root',
+  'brutalist/scroll-area/scrollbar',
+  'brutalist/scroll-area/thumb',
+  'duostrap/scroll-area/root',
+  'duostrap/scroll-area/scrollbar',
+  'duostrap/scroll-area/thumb',
+  'duostrap/switch/thumb',
+  'duostrap/tabs/indicator',
+  'liquid-glass/scroll-area/root',
+  'liquid-glass/scroll-area/scrollbar',
+  'liquid-glass/switch/thumb',
+  'liquid-glass/tabs/indicator',
+  'shadcn/scroll-area/root',
+  'shadcn/scroll-area/scrollbar',
+  'shadcn/scroll-area/thumb',
+  'shadcn/tabs/indicator',
+];
 const targets = {
   gpui: {
     emit: emitGpui,
+    compiles: gpui,
+  },
+  // A root that looks up its parts needs the family as a module they all name.
+  'gpui with shared families': {
+    emit: (component) =>
+      emitGpui(component, {
+        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+      }),
     compiles: [
-      ...both,
-      'base/async-region/root',
-      'base/checkbox/indicator',
-      'base/scroll-area/root',
-      'base/scroll-area/scrollbar',
-      'base/scroll-area/thumb',
-      'base/switch/thumb',
-      'base/tabs/indicator',
-      'brutalist/checkbox/indicator',
-      'brutalist/scroll-area/root',
-      'brutalist/scroll-area/scrollbar',
-      'brutalist/scroll-area/thumb',
-      'duostrap/checkbox/indicator',
-      'duostrap/scroll-area/root',
-      'duostrap/scroll-area/scrollbar',
-      'duostrap/scroll-area/thumb',
-      'duostrap/switch/thumb',
-      'duostrap/tabs/indicator',
-      'liquid-glass/checkbox/indicator',
-      'liquid-glass/scroll-area/root',
-      'liquid-glass/scroll-area/scrollbar',
-      'liquid-glass/switch/thumb',
-      'liquid-glass/tabs/indicator',
-      'shadcn/checkbox/indicator',
-      'shadcn/scroll-area/root',
-      'shadcn/scroll-area/scrollbar',
-      'shadcn/scroll-area/thumb',
-      'shadcn/tabs/indicator',
+      ...gpui,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/root`
+      ),
+      'base/tabs/root',
     ],
   },
   flutter: {

@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { authoredParts } from './fixtures/authoring-source.mjs';
+import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { PartParticipant } from '@proto.ui/compiler/support/anatomy';
 import { DisposedInstanceError } from '@proto.ui/compiler/support/actions';
@@ -331,20 +332,121 @@ test('the shared receiver rejects malformed declarations, foreign operands and p
   }
 });
 
-test('GPUI prints no registration for a role its module never looks up and rejects a lookup at its claim', () => {
-  const unit = checked(original, 'Group');
-  const c = claim(unit);
-  assert.throws(
-    () => emitGpui(unit),
-    (err) => {
-      assert.equal(err.code, 'host-lowering', err.message);
-      assert.deepEqual(err.source, c.source);
-      assert.ok(err.bindings.includes(unit.id));
-      assert.match(err.message, /anatomy/);
-      return true;
-    }
-  );
+test('GPUI prints no registration for a role its module never looks up', () => {
   const alone = checked(original, 'Indicator');
   assert.equal(claims(alone).length, 1);
   assert.equal(emitGpui(alone), emitGpui({ ...alone, capabilities: [] }));
+});
+
+test('GPUI rejects a lookup of parts that only another module can hold, unless the family is shared', () => {
+  const lookup = {
+    List: [(body) => claim(body).meta.subscriptions[0].source, 'row'],
+    Row: [
+      (body) =>
+        body.behaviors.find(({ binding }) => binding.id === body.created[0]).body[0].value.source,
+      'root',
+    ],
+  };
+  for (const [name, [source, role]] of Object.entries(lookup)) {
+    const { component } = authoredParts(name);
+    assert.throws(
+      () => emitGpui(component),
+      (err) => {
+        assert.equal(err.code, 'host-lowering', err.message);
+        assert.deepEqual(err.source, source(component));
+        assert.match(err.message, new RegExp(`no part in this module claims the role ${role}`));
+        return true;
+      }
+    );
+    const shared = new Map([[component.families[0].id, 'crate::family']]);
+    assert.match(emitGpui(component, { shared }), /crate::family::RowPart/);
+  }
+  const named = (role, state) => {
+    const { component } = authoredParts('List');
+    const row = component.families[0].roles.find((entry) => entry.name === 'row');
+    Object.assign(row.states[1], { name: state });
+    row.name = role;
+    return [component, row.states[1].source];
+  };
+  const [digit] = named('2nd row', 'type');
+  assert.match(emitGpuiDeclaration(digit, digit.families[0].id), /pub struct Role2ndRowPart \{/);
+  const [invalid, source] = named('row', 'is-open');
+  assert.throws(
+    () => emitGpuiDeclaration(invalid, invalid.families[0].id),
+    (err) => err.code === 'host-name' && err.source === source
+  );
+  assert.doesNotMatch(emitGpui(authoredParts('default').component), /crate::/);
+});
+
+test('GPUI rejects what a part cannot do there, and names it cannot spell, at the source', () => {
+  const probe = (
+    body
+  ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals} from '@proto.ui/core/authoring';
+    const KEY = createContextKey<string>('key');
+    const OTHER = createAnatomyFamily('Other', { roles: { root: {} } });
+    const ROWS = createAnatomyFamily('Rows', { roles: { root: {}, row: {
+      states: { label: 'string' }, actions: { pick: [] }, focusSelf: true } } });
+    export default definePrototype({ name: 'probe', setup(def) {
+      def.anatomy.claim(ROWS, { role: 'root' });
+      const seen = def.state.define<number>('seen', { initialize: () => 0 });
+      const same = def.state.define<boolean>('same', { initialize: () => false });
+      ${body}
+      def.expose.state('seen', seen); def.expose.state('same', same);
+      return view => view.el('div', {}, [view.slot()]);
+    } });`;
+  const emitted = (body, publicName = 'Probe') => {
+    const source = probe(body);
+    const unit = checked(source, 'default');
+    unit.name = publicName;
+    const shared = new Map(unit.families.map(({ id }) => [id, `crate::${id.replace(':', '_')}`]));
+    return { unit, source, shared };
+  };
+  const act = (body) => `def.expose.action('go', def.action('go', (run) => { ${body} }));`;
+  const rows = `run.anatomy.order.partsOf(ROWS, 'row')`;
+  for (const [body, at] of [
+    [act(`${rows}.at(0).call('pick');`), `${rows}.at(0).call('pick')`],
+    [act(`${rows}.at(0).focusSelf();`), `${rows}.at(0).focusSelf()`],
+    [act(`run.set(seen, ${rows}.step(0, 1));`), `${rows}.step(0, 1)`],
+    [act(`run.set(seen, ${rows}.matchPrefix('label', 'a'));`), `${rows}.matchPrefix('label', 'a')`],
+    [act(`run.set(seen, ${rows}.indexOfId(${rows}.at(0).id()));`), `${rows}.at(0).id()`],
+  ]) {
+    const { unit, source, shared } = emitted(body);
+    assert.throws(
+      () => emitGpui(unit, { shared }),
+      (err) => {
+        assert.equal(err.code, 'host-lowering', at);
+        assert.ok(source.slice(err.source.start, err.source.end).includes(at), `${at}: ${err}`);
+        return true;
+      },
+      at
+    );
+  }
+  // The shared validator refuses equality for every target.
+  for (const pair of [`${rows}, ${rows}`, `${rows}.at(0), ${rows}.at(1)`]) {
+    const { diagnostics } = produce(probe(act(`run.set(same, equals(${pair}));`)));
+    assert.match(diagnostics[0].message, /Anatomy parts have no equality/);
+    assert.equal(diagnostics[0].location.length, `run.set(same, equals(${pair}));`.length);
+  }
+  const go = act(`run.set(seen, ${rows}.length);`);
+  const throwsAt = (emit, code, source) =>
+    assert.throws(emit, (err) => {
+      assert.deepEqual([err.code, err.source], [code, source], err.message);
+      return true;
+    });
+  const provided = emitted(`def.context.provide(KEY, () => 'a'); ${go}`);
+  const [{ binding }] = provided.unit.keys;
+  provided.shared.set(binding.id, 'crate::key');
+  throwsAt(() => emitGpui(provided.unit, provided), 'host-lowering', binding.source);
+  assert.throws(() => emitGpuiDeclaration(provided.unit, binding.id), /Context key/);
+  const two = emitted(`def.anatomy.claim(OTHER, { role: 'root' }); ${go}`);
+  const one = new Map([...two.shared.keys()].map((id) => [id, 'crate::one']));
+  throwsAt(() => emitGpui(two.unit, { shared: one }), 'host-lowering', two.unit.families[1].source);
+  for (const name of ['an', '__PuiPart0_1']) {
+    const { unit, shared } = emitted(go, name);
+    assert.throws(
+      () => emitGpui(unit, { shared }),
+      (err) => err.code === 'host-name',
+      name
+    );
+  }
 });

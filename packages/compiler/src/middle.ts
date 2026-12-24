@@ -917,6 +917,21 @@ function selectBody(
     capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
+  // A language without exceptions leaves the action where a lookup fails, before its commit.
+  const returnsFailures = description.ownership === 'move';
+  const ownRoots = new Set(
+    body.capabilities.flatMap((cap) =>
+      cap.kind === 'anatomy' && cap.meta?.role === 'root' ? [cap.meta.family] : []
+    )
+  );
+  const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
+    op === 'at' ||
+    ((op === 'partsOf' || op === 'indexOfSelf') &&
+      !(
+        family?.kind === 'lit' &&
+        family.value.kind === 'text' &&
+        ownRoots.has(family.value.value)
+      ));
   const constrainedFields = new Set(
     body.fields.filter((field) => field.constraints !== undefined).map((field) => field.binding.id)
   );
@@ -967,6 +982,7 @@ function selectBody(
             node.args[0].value.kind === 'text'
           )
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
+          if (node.cap === 'anatomy' && returnsFailures && lookupMayFail(node)) raw.mayFail = true;
         }
       });
     };
