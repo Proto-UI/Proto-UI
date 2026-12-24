@@ -302,7 +302,6 @@ test('rejects a graph without route-owned Web Component host provenance', () => 
   for (const route of [
     '_astro/home-demo.js',
     '_astro/new-projection-families.js',
-    '_astro/liquid-glass-material.js',
     '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
@@ -323,7 +322,6 @@ test('does not mistake an orphaned WC runtime for primary host provenance', () =
   for (const route of [
     '_astro/home-demo.js',
     '_astro/new-projection-families.js',
-    '_astro/liquid-glass-material.js',
     '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
@@ -923,18 +921,9 @@ test('admits only the reviewed new-family demonstration route with isolated runt
   );
 });
 
-test('keeps accepted stage-zero material sources inside their exact demonstration and bridge boundaries', () => {
+test('keeps preference and style support sources inside their exact bridge boundary', () => {
   const graph = graphFixture();
   assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  graph.chunks.find(
-    (entry) => entry.fileName === '_astro/liquid-glass-material.js'
-  ).facadeModuleId =
-    'apps/www/src/pages/en/test/CopiedMaterial.astro?astro&type=script&index=0&lang.ts';
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('Website shell entry')
-    )
-  );
   for (const module of [
     'packages/adapters/base/src/platform/web-preference-source.ts',
     'packages/adapters/base/src/platform/web-style-support-source.ts',
@@ -1207,8 +1196,8 @@ for (const [entry, owner] of siteOwners) {
     );
     graph.modules.find((item) => item.id === modules).imports.push(provider);
     assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-    // A nearby legacy material program has not acquired this owner allowance.
-    const adjacent = 'packages/adapters/base/src/material/program.ts';
+    // A nearby material program has not acquired this owner allowance.
+    const adjacent = 'packages/adapters/base/src/material/glass-program.ts';
     bridge.moduleIds.push(adjacent);
     graph.modules.push({ id: adjacent, imports: [], dynamicImports: [] });
     graph.modules.find((item) => item.id === provider).imports.push(adjacent);
