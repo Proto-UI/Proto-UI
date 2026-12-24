@@ -74,8 +74,6 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
     /** The value a controlled owner was last asked for, until it answers. */
     const asked = def.state.define<number>('asked', { initialize: () => 0 });
     const awaiting = def.state.define<boolean>('awaiting', { initialize: () => false });
-    const hasTrack = def.state.define<boolean>('hasTrack', { initialize: () => false });
-    const hasThumb = def.state.define<boolean>('hasThumb', { initialize: () => false });
 
     const disabled = def.derive<boolean>('disabled', (read) => {
       const owner = read.get(field);
@@ -105,7 +103,6 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
         interactionPhase: read.get(phase),
         session: read.get(session),
         changes: read.get(changes),
-        ready: read.get(hasTrack) && read.get(hasThumb),
         min: read.get(min),
         max: read.get(max),
         step: read.get(step),
@@ -209,11 +206,9 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
     );
     // A removed input part cannot finish its own session, so the Root cancels it.
     def.anatomy.subscribeParts(SLIDER_FAMILY, 'track', (run, parts) => {
-      run.set(hasTrack, parts.length === 1);
       if (parts.length !== 1) cancel(run);
     });
     def.anatomy.subscribeParts(SLIDER_FAMILY, 'thumb', (run, parts) => {
-      run.set(hasThumb, parts.length === 1);
       if (parts.length !== 1) cancel(run);
     });
     def.lifecycle.onUnmounted(cancelInteraction);

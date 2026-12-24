@@ -40,11 +40,12 @@ export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPa
       }
       const position = run.get(facts.orientation) === 'vertical' ? sample.ratioY : sample.ratioX;
       if (sample.phase === 'start') {
-        if (roots.length !== 1 || run.get(context).interactionPhase === 'active') return;
+        const thumbs = run.anatomy.order.partsOf(SLIDER_FAMILY, 'thumb');
+        if (roots.length !== 1 || thumbs.length !== 1) return;
+        if (run.get(context).interactionPhase === 'active') return;
         run.set(accepted, true);
         roots.at(0).call('beginInteraction');
-        const thumbs = run.anatomy.order.partsOf(SLIDER_FAMILY, 'thumb');
-        if (thumbs.length === 1) thumbs.at(0).focusSelf({ reason: 'pointer' });
+        thumbs.at(0).focusSelf({ reason: 'pointer' });
         requestAt(run, position);
         return;
       }
@@ -58,13 +59,11 @@ export const asSliderTrack: AsHook<SliderPartHookResult> = defineAsHook<SliderPa
       mode: facts.orientation,
       direction: facts.direction,
       reverse: def.derive<boolean>('upward', (read) => read.get(facts.orientation) === 'vertical'),
-      disabled: def.derive<boolean>(
-        'retired',
-        (read) => read.get(facts.disabled) || !read.get(context).ready
-      ),
+      disabled: facts.disabled,
       readOnly: facts.readOnly,
       // An interaction that the Root ended must not go on with the pointer that is still down.
       epoch: def.derive<number>('session', (read) => read.get(context).session),
+      // The runtime attaches an axis only through a family, also when every region is this part.
       family: SLIDER_FAMILY,
       inputRole: 'track',
       geometryRole: 'track',

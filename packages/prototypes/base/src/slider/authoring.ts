@@ -46,8 +46,6 @@ export type SliderContext = {
   session: number;
   /** Counts the changes a person made and the owner accepted. */
   changes: number;
-  /** Track and Thumb are both present, which every interaction needs. */
-  ready: boolean;
   min: number;
   max: number;
   step: number;
