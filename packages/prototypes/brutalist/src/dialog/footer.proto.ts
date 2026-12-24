@@ -1,5 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog/authoring';
 
 const dialogFooter = definePrototype({
   name: 'brutalist-dialog-footer',
@@ -8,8 +8,11 @@ const dialogFooter = definePrototype({
     // P-BRUTALIST-DIALOG-FOOTER-ANATOMY: claim DIALOG_FAMILY footer role.
     def.anatomy.claim(DIALOG_FAMILY, { role: 'footer' });
     // P-BRUTALIST-DIALOG-FOOTER-VISUAL-GRAMMAR: flex-col-reverse gap with a 2px top rule in the theme foreground.
-    def.feedback.style.use(tw('flex flex-col-reverse gap-2 pt-3 justify-end'));
-    return (renderer) => renderer.r.slot();
+    def.rule({
+      when: () => true,
+      style: tw('flex flex-col-reverse gap-2 pt-3 justify-end'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

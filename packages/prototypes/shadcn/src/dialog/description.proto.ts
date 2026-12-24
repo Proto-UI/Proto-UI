@@ -1,19 +1,33 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDialogDescription } from '@proto.ui/prototypes-base/dialog';
-import type { ShadcnDialogDescriptionExposes, ShadcnDialogDescriptionProps } from './types';
-import { setupOverlayPaint } from './style';
-import { DIALOG_DESCRIPTION } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogDescription } from '@proto.ui/prototypes-base/dialog/description/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-const dialogDescription = definePrototype<
-  ShadcnDialogDescriptionProps,
-  ShadcnDialogDescriptionExposes
->({
+const dialogDescription = definePrototype({
   name: 'shadcn-dialog-description',
   setup(def) {
     // P-SHADCN-DIALOG-DESCRIPTION-BASE-INHERITANCE,
     // P-SHADCN-DIALOG-DESCRIPTION-CURRENT-VISUAL-SURFACE
     asDialogDescription();
-    setupOverlayPaint(def, DIALOG_DESCRIPTION);
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'maia' ||
+        read.get(style) === 'luma' ||
+        read.get(style) === 'rhea' ||
+        read.get(style) === 'new-york-v4',
+      style: tw('text-sm text-muted-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'lyra' || read.get(style) === 'mira',
+      style: tw('text-xs leading-relaxed text-muted-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'sera',
+      style: tw('text-sm text-muted-foreground leading-relaxed mt-0.5'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

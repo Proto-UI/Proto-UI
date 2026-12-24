@@ -192,6 +192,30 @@
       "@proto.ui/prototypes-base/drawer/footer/proto": [
         "packages/prototypes/base/src/drawer/footer.proto.ts"
       ],
+      "@proto.ui/prototypes-base/dialog/authoring": [
+        "packages/prototypes/base/src/dialog/authoring.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/title/proto": [
+        "packages/prototypes/base/src/dialog/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/description/proto": [
+        "packages/prototypes/base/src/dialog/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/authoring": [
+        "packages/prototypes/base/src/alert-dialog/authoring.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/title/proto": [
+        "packages/prototypes/base/src/alert-dialog/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/description/proto": [
+        "packages/prototypes/base/src/alert-dialog/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/popover/title/proto": [
+        "packages/prototypes/base/src/popover/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/popover/description/proto": [
+        "packages/prototypes/base/src/popover/description.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

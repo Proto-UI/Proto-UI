@@ -1,4 +1,5 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core';
+import { POPOVER_FAMILY } from './authoring';
 
 export type PopoverOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -64,26 +65,6 @@ export function requestPopoverOpen(
   }
 }
 
-export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 100 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    title: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
-    header: { cardinality: { min: 0, max: 1 } },
-    footer: { cardinality: { min: 0, max: 1 } },
-    close: { cardinality: { min: 0, max: 100 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'title' },
-    { kind: 'contains', parent: 'content', child: 'description' },
-    { kind: 'contains', parent: 'content', child: 'header' },
-    { kind: 'contains', parent: 'content', child: 'footer' },
-    { kind: 'contains', parent: 'content', child: 'close' },
-  ],
-});
+export { POPOVER_FAMILY };
 
 export const POPOVER_CONTEXT = createContextKey<PopoverContextValue>('base-popover');
