@@ -1208,16 +1208,6 @@
       "behavior": "Captured browser suite timing cost JSON snapshots from CI runs used by regression baseline and runtime test planning tests."
     },
     {
-      "productLayer": "governance-tooling",
-      "permanentContract": false,
-      "deletable": false,
-      "requiresBrowser": false,
-      "generatorInput": false,
-      "id": "compiler-analysis-report-process-fixtures",
-      "pathPrefixes": ["scripts/test/fixtures/compiler-analysis-report/"],
-      "behavior": "Child-process fixture scripts simulating pass and fail-after-output exit behavior for compiler analysis report runner tests."
-    },
-    {
       "productLayer": "benchmarks",
       "permanentContract": false,
       "deletable": false,

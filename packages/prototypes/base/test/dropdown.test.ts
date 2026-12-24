@@ -170,6 +170,7 @@ describe('prototypes/base: dropdown-menu', () => {
 
     trigger.focus();
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    if (key === ' ') trigger.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
     if (key === 'Enter' || key === ' ') {
       trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
     }
@@ -218,7 +219,7 @@ describe('prototypes/base: dropdown-menu', () => {
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
 
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
     expect(document.activeElement).toBe(items[0]);
   });
 
@@ -234,7 +235,7 @@ describe('prototypes/base: dropdown-menu', () => {
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
 
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
     expect(document.activeElement).toBe(items[1]);
   });
 
