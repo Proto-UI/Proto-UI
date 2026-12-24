@@ -46,7 +46,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
           w.prop('variant').eq('destructive'),
           w.meta('preference.contrast').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
     });
     // Opening moves focus to the first row. Like Apple, a row shows its fill only
     // under the pointer or once the keyboard is in use.
@@ -57,6 +57,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
           // The pointer hands focus on, so a row left by the keyboard loses its fill.
           w.any(
             w.all(w.state(state.hovered).eq(true), w.state(state.focused).eq(true)),
+            w.state(state.pressed).eq(true),
             w.state(state.focusVisible).eq(true)
           )
         ),
@@ -70,6 +71,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
           w.state(state.disabled).eq(false),
           w.any(
             w.all(w.state(state.hovered).eq(true), w.state(state.focused).eq(true)),
+            w.state(state.pressed).eq(true),
             w.state(state.focusVisible).eq(true)
           )
         ),

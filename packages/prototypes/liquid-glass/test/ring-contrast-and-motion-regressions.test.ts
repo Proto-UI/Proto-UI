@@ -143,6 +143,17 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
 
   it('fills a menu row only for the pointer or the keyboard, and keeps the strong red where contrast needs it', async () => {
     const change = stubMatchMedia({ '(prefers-contrast: no-preference)': true });
+    // The test DOM calls every focused element focus-visible; a browser decides by input.
+    let keyboard = false;
+    const matches = Element.prototype.matches;
+    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (
+      this: HTMLElement,
+      selector: string
+    ) {
+      return selector === ':focus-visible'
+        ? keyboard && document.activeElement === this
+        : matches.call(this, selector);
+    });
     const root = document.createElement(dropdownRoot.name);
     const trigger = document.createElement(dropdownTrigger.name);
     const content = document.createElement(dropdownContent.name);
@@ -162,14 +173,16 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await flush();
     expect(document.activeElement).toBe(rows[0]);
     expect(filled()).toEqual([false, false]);
-    expect(tokens(rows[0]!)).toContain('text-destructive');
+    expect(tokens(rows[0]!)).toContain('text-destructive-glass');
 
+    keyboard = true;
     rows[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await flush();
     expect(document.activeElement).toBe(rows[1]);
     expect(filled()).toEqual([false, true]);
     expect(tokens(rows[1]!)).toContain('text-destructive-ink');
 
+    keyboard = false;
     const mouse = { bubbles: true, pointerType: 'mouse', buttons: 0 };
     rows[0]!.dispatchEvent(new PointerEvent('pointerenter', mouse));
     rows[0]!.dispatchEvent(new PointerEvent('pointermove', mouse));
@@ -178,7 +191,7 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
 
     await change({ '(prefers-contrast: no-preference)': false, '(prefers-contrast: more)': true });
     expect(tokens(rows[1]!)).toContain('text-destructive-ink');
-    expect(tokens(rows[1]!)).not.toContain('text-destructive');
+    expect(tokens(rows[1]!)).not.toContain('text-destructive-glass');
   });
 
   it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {

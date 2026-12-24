@@ -61,7 +61,7 @@ function setupLiquidGlassItemRules(
         w.prop('variant').eq('destructive'),
         w.meta('preference.contrast').eq('no-preference')
       ),
-    intent: (i) => i.feedback.style.use(tw('text-destructive')),
+    intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
   });
   if (states.checked) {
     const { checked, indeterminate } = states;
@@ -74,10 +74,16 @@ function setupLiquidGlassItemRules(
     });
   }
   const { highlighted } = states;
-  const activeCond = (w: WhenBuilder<StyledMenuItemProps>) =>
-    highlighted
-      ? w.any(w.state(states.focused).eq(true), w.state(highlighted).eq(true))
-      : w.state(states.focused).eq(true);
+  // Opening moves focus to the first row. Like Apple, a row shows its fill only under
+  // the pointer, once the keyboard is in use, or while its submenu is open.
+  const activeCond = (w: WhenBuilder<StyledMenuItemProps>) => {
+    const pointed = w.all(w.state(states.hovered).eq(true), w.state(states.focused).eq(true));
+    const held = w.state(states.pressed).eq(true);
+    const keyboard = w.state(states.focusVisible).eq(true);
+    return highlighted
+      ? w.any(pointed, held, keyboard, w.state(highlighted).eq(true))
+      : w.any(pointed, held, keyboard);
+  };
   def.rule({
     when: (w) => w.all(w.state(states.disabled).eq(false), activeCond(w)),
     intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),

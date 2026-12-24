@@ -27,6 +27,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     const focused = behavior.getState!('focused')!;
     const focusVisible = behavior.getState!('focusVisible')!;
     const hovered = behavior.getState!('hovered')!;
+    const pressed = behavior.getState!('pressed')!;
 
     def.feedback.style.use(tw(MENU_ROW));
     def.rule({
@@ -50,7 +51,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
           w.state(disabled).eq(false),
           w.meta('preference.contrast').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
@@ -70,6 +71,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
           // The pointer hands focus on, so a row left by the keyboard loses its fill.
           w.any(
             w.all(w.state(hovered).eq(true), w.state(focused).eq(true)),
+            w.state(pressed).eq(true),
             w.state(focusVisible).eq(true)
           )
         ),
@@ -83,6 +85,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
           w.state(disabled).eq(false),
           w.any(
             w.all(w.state(hovered).eq(true), w.state(focused).eq(true)),
+            w.state(pressed).eq(true),
             w.state(focusVisible).eq(true)
           )
         ),

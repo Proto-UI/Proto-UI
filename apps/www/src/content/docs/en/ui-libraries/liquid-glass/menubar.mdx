@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-A horizontal menu bar whose menus open as glass panels with the sizes of the iOS 26 menu: 250px wide, 32px corners and rows 42px high. The bar and its triggers have no glass, so glass never lies on glass.
+A horizontal menu bar whose menus open as glass panels with the sizes of the iOS 26 menu: 250px wide, 32px corners and rows 42px high. The bar is glass too. Its triggers and the rows have none, so glass never lies on glass.
 
 ## Preview
 
@@ -45,7 +45,7 @@ MenubarRoot
 └── ...
 ```
 
-- `Root` and `Trigger` stay ordinary controls without glass. The trigger of the open menu has a flat gray fill.
+- `Root` is glass with `material="auto"`. `Trigger` has no glass; the trigger of the open menu has a flat gray fill.
 - `Content` is glass while open with `material="auto"`, and an opaque surface with `material="opaque"`. It has no border; a line appears only for increased contrast or forced colors.
 - The current `Item` is a flat gray fill whose corners are concentric with the panel. A disabled item uses muted text, not `opacity-50`.
 

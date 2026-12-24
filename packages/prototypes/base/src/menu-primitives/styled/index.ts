@@ -106,6 +106,8 @@ export type StyledMenuItemStates = {
   disabled: State<boolean>;
   focused: State<boolean>;
   focusVisible: State<boolean>;
+  hovered: State<boolean>;
+  pressed: State<boolean>;
   highlighted?: State<boolean>;
   checked?: State<boolean>;
   indeterminate?: State<boolean>;
@@ -212,6 +214,8 @@ export function createStyledMenuExtensions<
           disabled: behavior.getState!('disabled')!,
           focused: behavior.getState!('focused')!,
           focusVisible: behavior.getState!('focusVisible')!,
+          hovered: behavior.getState!('hovered')!,
+          pressed: behavior.getState!('pressed')!,
           checked: behavior.getState!('checked')!,
           indeterminate: behavior.getState!('indeterminate')!,
         },
@@ -243,6 +247,8 @@ export function createStyledMenuExtensions<
             disabled: behavior.getState!('disabled')!,
             focused: behavior.getState!('focused')!,
             focusVisible: behavior.getState!('focusVisible')!,
+            hovered: behavior.getState!('hovered')!,
+            pressed: behavior.getState!('pressed')!,
             checked: behavior.getState!('checked')!,
           },
           true
@@ -276,6 +282,8 @@ export function createStyledMenuExtensions<
           disabled: behavior.getState!('disabled')!,
           focused: behavior.getState!('focused')!,
           focusVisible: behavior.getState!('focusVisible')!,
+          hovered: behavior.getState!('hovered')!,
+          pressed: behavior.getState!('pressed')!,
           highlighted: behavior.getState!('expanded')!,
         },
         false

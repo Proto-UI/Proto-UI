@@ -25,6 +25,8 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
     const disabled = behavior.getState!('disabled')!;
     const focused = behavior.getState!('focused')!;
     const focusVisible = behavior.getState!('focusVisible')!;
+    const hovered = behavior.getState!('hovered')!;
+    const pressed = behavior.getState!('pressed')!;
     def.feedback.style.use(tw(MENU_ROW));
     def.rule({
       when: (w) => w.prop('inset').eq(false),
@@ -47,10 +49,20 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
           w.state(disabled).eq(false),
           w.meta('preference.contrast').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
     });
+    // Opening moves focus to the first row. Like Apple, a row shows its fill only
+    // under the pointer or once the keyboard is in use.
     def.rule({
-      when: (w) => w.all(w.state(focused).eq(true), w.state(disabled).eq(false)),
+      when: (w) =>
+        w.all(
+          w.any(
+            w.all(w.state(hovered).eq(true), w.state(focused).eq(true)),
+            w.state(pressed).eq(true),
+            w.state(focusVisible).eq(true)
+          ),
+          w.state(disabled).eq(false)
+        ),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
     });
     // The fill takes contrast away, so the strong red comes back on it.
@@ -58,7 +70,11 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
       when: (w) =>
         w.all(
           w.prop('variant').eq('destructive'),
-          w.state(focused).eq(true),
+          w.any(
+            w.all(w.state(hovered).eq(true), w.state(focused).eq(true)),
+            w.state(pressed).eq(true),
+            w.state(focusVisible).eq(true)
+          ),
           w.state(disabled).eq(false)
         ),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),

@@ -536,7 +536,9 @@ describe.each(menuBars)('Liquid $name distinct popup identity', (parts) => {
       for (const unit of [...triggers, ...items]) expectOrdinary(unit);
       expect(root.material()).toEqual({
         slot,
-        candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
+        candidates: [
+          parts.name === 'Menubar' ? candidate : { intent: 'liquid-glass', variant: 'regular' },
+        ],
       });
       expectOpaqueFallback(root);
       expect(panels.map((panel) => panel.material().candidates)).toEqual([[candidate], []]);

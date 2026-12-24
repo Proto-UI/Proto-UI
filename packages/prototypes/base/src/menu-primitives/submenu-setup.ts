@@ -257,6 +257,7 @@ export function setupMenuSubTrigger<ParentCtx extends Record<string, any>>(
   def.expose.state('disabled', disabled);
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
+  const pointer = trackMenuItemPointer(def);
   def.expose.method('focusSelf', (options) => {
     if (focusableWhenDisabled || !disabled.get()) focus.focusSelf(options);
   });
@@ -284,6 +285,7 @@ export function setupMenuSubTrigger<ParentCtx extends Record<string, any>>(
     controls.set(subCtx ? `${subCtx.subId}-content` : '', 'reason: menu sub trigger controls');
     focus.setDisabled(focusableWhenDisabled ? false : isDisabled);
     focus.setNavParticipation(subCtx?.parentOpen ? 'auto' : 'none');
+    pointer.sync(!!subCtx?.parentOpen && !isDisabled);
   };
 
   def.context.subscribe(parentContext, sync);
