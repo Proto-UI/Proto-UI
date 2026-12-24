@@ -427,8 +427,8 @@ test('root READMEs exclude internal paths/codenames, stale versions, and hand-wr
     'utf8'
   );
   assert.ok(
-    compatDoc.includes('Emitting `.rs` needs only Node; compiling needs Rust + GPUI crate'),
-    'compatibility-and-migration.md must still state the .rs emission vs Rust+GPUI build boundary'
+    /Emitting `\.rs` needs only Node; compiling needs Rust.*`gpui` crate/.test(compatDoc),
+    'compatibility-and-migration.md must still state the .rs emission (Node-only) vs Rust+gpui crate build boundary'
   );
   for (const file of ['README.md', 'README.zh-CN.md']) {
     const text = readReadme(file);
