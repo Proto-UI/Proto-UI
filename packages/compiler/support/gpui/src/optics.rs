@@ -35,8 +35,8 @@ pub const GLASS_CLEAR_LIFT: f32 = 0.0741;
 pub const GLASS_CLEAR_GAIN: f32 = 1.0405;
 /// pt, a shorter side below this makes small glass; 57 to 119 is not measured
 pub const GLASS_TURN_SIDE: f32 = 80.0;
-/// luma of the average below which light glass turns dark
-pub const GLASS_TURN_LIGHT: f32 = 0.22;
+/// luma of the average below which light glass turns dark; measured between 0.188 and 0.212
+pub const GLASS_TURN_LIGHT: f32 = 0.2;
 /// luma of the average from which dark glass turns light
 pub const GLASS_TURN_DARK: f32 = 0.91;
 /// of the shorter side: how far around the shape the average reaches

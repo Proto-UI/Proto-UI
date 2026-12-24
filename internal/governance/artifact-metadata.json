@@ -130,7 +130,11 @@
       "manualEdit": false,
       "id": "liquid-glass-optics-kernels",
       "pathPrefixes": ["internal/models/liquid-glass/generated/"],
-      "paths": ["packages/compiler/support/gpui/src/optics.rs"],
+      "paths": [
+        "packages/compiler/support/flutter/proto_optics.dart",
+        "packages/compiler/support/flutter/proto_optics.glsl",
+        "packages/compiler/support/gpui/src/optics.rs"
+      ],
       "command": "node internal/models/liquid-glass/generate.mjs",
       "inputs": ["internal/models/liquid-glass/optics.json"],
       "version": "optics.json status=provisional and git revision of optics.json",

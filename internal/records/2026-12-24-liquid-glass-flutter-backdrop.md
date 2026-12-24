@@ -54,6 +54,10 @@ Each `BackdropFilter` copies what lies behind it. Below one `BackdropGroup`, fil
 - A glass part takes the key of the nearest group and never creates a group, because only the app knows whether its parts overlap.
 - Shapes that melt into each other need one filter that draws them all. Two filters cannot see each other's edge, with or without a group.
 
+## A preference that Flutter cannot report
+
+Flutter reports high contrast, but not whether the user asks for less transparency. The owner of the project decided that such a host shows glass. The part tells the application what it does not know, in a notice that is separate from a refusal. A stated wish for less transparency gives the opaque fallback.
+
 ## The captured picture
 
 `RenderRepaintBoundary.toImageSync` takes a picture of the background, and a `CustomPaint` gives it to the shader as a sampler.

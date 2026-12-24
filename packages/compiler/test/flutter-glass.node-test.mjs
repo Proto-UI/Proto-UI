@@ -96,6 +96,7 @@ void main() {
     Brightness scheme = Brightness.light,
     double radius = 34,
     ValueChanged<ProtoGlassRefusal?>? onRefusal,
+    ValueChanged<Set<ProtoGlassNotice>>? onNotice,
     Widget? child,
   }) => Positioned.fromRect(
     rect: box,
@@ -105,6 +106,7 @@ void main() {
       radius: radius,
       fallback: const Color(0xFFFF00FF),
       onRefusal: onRefusal,
+      onNotice: onNotice,
       child: child,
     ),
   );
@@ -190,16 +192,17 @@ ${scenes
     expect(await shoot(tester), moved);
   });
 
-  testWidgets('without glass it paints the fallback and says why', (tester) async {
+  testWidgets('it shows glass unless a preference or the engine refuses, and says why', (tester) async {
     await tester.runAsync(ProtoGlass.load);
     view(tester, 1);
     final refused = impeller
         ? ProtoGlassRefusal.preference
         : ProtoGlassRefusal.engineUnsupported;
     final log = <ProtoGlassRefusal?>[];
+    final notices = <Set<ProtoGlassNotice>>[];
     Future<void> show({bool? reduced = false, bool contrast = false}) => tester.pumpWidget(
       app(
-        glass(const Rect.fromLTWH(80, 90, 240, 120), onRefusal: log.add),
+        glass(const Rect.fromLTWH(80, 90, 240, 120), onRefusal: log.add, onNotice: notices.add),
         reduced: reduced,
         contrast: contrast,
       ),
@@ -218,9 +221,19 @@ ${scenes
     await show(reduced: true);
     expect(await opaque(), isTrue);
     await tester.pumpWidget(const SizedBox());
+    expect(notices, isEmpty);
+    await tester.pumpWidget(const SizedBox());
     await show(reduced: null);
-    expect(await opaque(), isTrue);
-    expect(log, [if (impeller) null, refused, refused, refused]);
+    expect(await opaque(), !impeller);
+    expect(notices, [
+      if (impeller) {ProtoGlassNotice.transparencyUnknown},
+    ]);
+    expect(log, [
+      if (impeller) null,
+      refused,
+      refused,
+      if (impeller) null else refused,
+    ]);
   });
 }
 `;

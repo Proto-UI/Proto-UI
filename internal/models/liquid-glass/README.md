@@ -57,6 +57,8 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. At a shorter side of 56 it turns, at 120 it does not; nothing between has been measured.
 
+Light glass is still dark over a grey of luma 0.188 and already light over pure red, luma 0.212. The limit lies between them. Dark glass is still dark over a grey of 0.878 and light over yellow, 0.928.
+
 ## Known errors
 
 Root mean square difference to the simulator in levels of 255:

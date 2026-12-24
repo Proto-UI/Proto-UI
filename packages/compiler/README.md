@@ -164,7 +164,7 @@ flutter:
 
 - `ProtoGlass` draws the [measured glass](../../internal/models/liquid-glass/README.md) from what is painted behind it, in one shader pass over the engine's blur. A scroll or a moving ancestor causes no build and no paint of the part.
 - It needs Impeller. With Skia and in browsers it paints the opaque `fallback`, and `onRefusal` names the reason.
-- Flutter does not report whether the user asks for less transparency. Until the application states it with `ProtoGlassPreferences`, a part keeps its fallback. High contrast does the same.
+- Flutter does not report whether the user asks for less transparency. The application states it with `ProtoGlassPreferences`; `reducedTransparency: true` gives the fallback, and so does high contrast. While a preference is unknown the part shows glass, and `onNotice` names what is unknown.
 - Parts that do not overlap can share one copy of the backdrop below a `BackdropGroup`. The application adds the group, because only it knows what overlaps.
 - No ancestor may clip the shadow, or save a layer with `Clip.antiAliasWithSaveLayer`.
 - Small glass keeps the scheme of the theme. Press, tint, shapes that melt together and perspective are not drawn. The compiler still refuses `material` on Flutter.

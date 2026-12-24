@@ -16,12 +16,20 @@ enum ProtoGlassRefusal {
   /// The renderer has no backdrop shader, as Skia and every browser.
   engineUnsupported,
 
-  /// A preference asks for no glass, or nobody has stated it.
+  /// The user asks for less transparency or more contrast.
   preference,
 }
 
-/// States what Flutter cannot report: whether the user asks for less transparency. Without it
-/// a part does not know, and shows its fallback.
+/// A preference that a part does not know. It shows glass all the same.
+enum ProtoGlassNotice {
+  /// The application has not stated it with [ProtoGlassPreferences].
+  transparencyUnknown,
+
+  /// There is no [MediaQuery] around the part.
+  contrastUnknown,
+}
+
+/// States what Flutter cannot report: whether the user asks for less transparency.
 class ProtoGlassPreferences extends InheritedWidget {
   const ProtoGlassPreferences({
     super.key,
@@ -45,6 +53,7 @@ class ProtoGlass extends StatefulWidget {
     required this.radius,
     required this.fallback,
     this.onRefusal,
+    this.onNotice,
     this.child,
   });
   final ProtoGlassVariant variant;
@@ -59,6 +68,9 @@ class ProtoGlass extends StatefulWidget {
   /// Null once the part shows glass. It runs after the frame that shows something else than the
   /// last one.
   final ValueChanged<ProtoGlassRefusal?>? onRefusal;
+
+  /// What the part does not know while it shows glass. It runs after the frame when that changes.
+  final ValueChanged<Set<ProtoGlassNotice>>? onNotice;
   final Widget? child;
 
   /// Where the app bundles the shader.
@@ -82,6 +94,7 @@ class ProtoGlass extends StatefulWidget {
 class _ProtoGlassState extends State<ProtoGlass> {
   ui.FragmentShader? _shader;
   (ProtoGlassRefusal?,)? _reported;
+  Set<ProtoGlassNotice> _noticed = const {};
 
   @override
   void initState() {
@@ -106,16 +119,24 @@ class _ProtoGlassState extends State<ProtoGlass> {
 
   @override
   Widget build(BuildContext context) {
-    final stated = context
-        .dependOnInheritedWidgetOfExactType<ProtoGlassPreferences>();
+    final reduced = context
+        .dependOnInheritedWidgetOfExactType<ProtoGlassPreferences>()
+        ?.reducedTransparency;
+    final contrast = MediaQuery.maybeHighContrastOf(context);
     final refusal = !ui.ImageFilter.isShaderFilterSupported
         ? ProtoGlassRefusal.engineUnsupported
-        : MediaQuery.maybeHighContrastOf(context) != false ||
-              stated?.reducedTransparency != false
+        : reduced == true || contrast == true
         ? ProtoGlassRefusal.preference
         : null;
     final shader = refusal == null ? _shader : null;
-    if (refusal != null || shader != null) _report(refusal);
+    if (refusal != null || shader != null) {
+      _report(refusal, {
+        if (shader != null && reduced == null)
+          ProtoGlassNotice.transparencyUnknown,
+        if (shader != null && contrast == null)
+          ProtoGlassNotice.contrastUnknown,
+      });
+    }
     return _GlassSurface(
       shader: shader,
       variant: widget.variant,
@@ -127,11 +148,15 @@ class _ProtoGlassState extends State<ProtoGlass> {
     );
   }
 
-  void _report(ProtoGlassRefusal? refusal) {
-    if (_reported == (refusal,)) return;
+  void _report(ProtoGlassRefusal? refusal, Set<ProtoGlassNotice> notices) {
+    final refused = _reported != (refusal,);
+    final noticed = !setEquals(_noticed, notices);
+    if (!refused && !noticed) return;
     _reported = (refusal,);
+    _noticed = notices;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onRefusal?.call(refusal);
+      if (mounted && refused) widget.onRefusal?.call(refusal);
+      if (mounted && noticed) widget.onNotice?.call(notices);
     });
   }
 }

@@ -467,8 +467,12 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     case 'spread':
       return `...${layout(e.expr, indent, col + 3, tail)}`;
     case 'ifItem': {
-      const head = `if (${layout(e.cond, indent, col + 4, 2)}) `;
-      return `${head}${layout(e.item, indent, col + head.length, tail)}`;
+      // The condition shares its last line with the start of the item.
+      const item = (from: number) => layout(e.item, indent, from + 2, tail);
+      const start = item(col + 4 + flat(e.cond).length).split('\n', 1)[0]!;
+      const cond = layout(e.cond, indent, col + 4, start.length + 2);
+      const line = cond.lastIndexOf('\n');
+      return `if (${cond}) ${item(line < 0 ? col + 4 + cond.length : cond.length - line - 1)}`;
     }
     case 'switchExpr': {
       const arms = e.cases.map((c) => {
@@ -546,8 +550,11 @@ function hasBlock(e: Expr): boolean {
 
 function layoutArg(a: Arg, indent: number): string {
   if (a.kind !== 'named') return layout(a, indent, indent, 1);
-  const head = `${a.name}: `;
-  return `${head}${layout(a.value, indent, indent + head.length, 1)}`;
+  const head = `${a.name}:`;
+  // An operator chain that splits starts on its own line, as after `=`.
+  if (a.value.kind === 'binary' || a.value.kind === 'cond')
+    return `${head}${assigned(a.value, indent, indent + head.length + 1, 1)}`;
+  return `${head} ${layout(a.value, indent, indent + head.length + 1, 1)}`;
 }
 
 /** An expression after `prefix` at `indent`, ending with `suffix`. */
