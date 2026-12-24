@@ -498,6 +498,11 @@ export function createStaticUtilities({
       'transition-duration: 150ms;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
     ],
+    'transition-[width]': [
+      'transition-property: width;',
+      'transition-duration: 150ms;',
+      'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+    ],
     'transition-[color,border-color]': [
       'transition-property: color, border-color;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
@@ -544,7 +549,11 @@ export function createStaticUtilities({
     'duration-150': ['transition-duration: 150ms;', '--pui-animation-duration: 150ms;'],
     'duration-200': ['transition-duration: 200ms;', '--pui-animation-duration: 200ms;'],
     'duration-300': ['transition-duration: 300ms;', '--pui-animation-duration: 300ms;'],
+    'duration-600': ['transition-duration: 600ms;', '--pui-animation-duration: 600ms;'],
     'ease-in-out': ['transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);'],
+    'ease-[cubic-bezier(0.25,0.1,0.25,1)]': [
+      'transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);',
+    ],
     'font-normal': ['font-weight: 400;'],
     'font-medium': ['font-weight: 500;'],
     'font-black': ['font-weight: 900;'],

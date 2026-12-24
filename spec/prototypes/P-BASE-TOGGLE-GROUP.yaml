@@ -7,7 +7,7 @@ lifecycleRationale:
   en: Bounded draft orientation and request-lifecycle slices; complete ToggleGroup cataloging, real-host layout, native and Compiler composition and independent admission remain incomplete.
 summary: Base owns orientation across family layouts and retires accepted request notifications with their originating view.
 statement:
-  en: ToggleGroup Root owns the effective orientation, horizontal when omitted. Existing Props normalization remains authoritative. Accessibility orientation, roving axis and the typed asToggleGroupRoot orientation state describe the same effective value. Family recipes only read this borrowed state; this is a recipe constraint, not a new read-only hook capability. No AppMaker orientation expose is introduced. Accepted request notifications retain their originating owner and view epoch and drain in the local publication queue order.
+  en: ToggleGroup Root owns the effective orientation, horizontal when omitted. Existing Props normalization remains authoritative. Accessibility orientation, roving axis and the typed asToggleGroupRoot orientation state describe the same effective value. Family recipes only read this borrowed state; this is a recipe constraint, not a new read-only hook capability. No AppMaker orientation expose is introduced. Selection changes are authored as pure 0.4 actions that commit state atomically and publish Context before valueChange; Context publishes the roving item id as a tagged Option<string>, and external expose.action calls return the committed action value, a queued Dispatch with completion promise for reentrant requests, or disposed after disposal.
 criteria:
   - id: P-BASE-TOGGLE-GROUP-EXTERNAL-LABEL
     text:
@@ -28,10 +28,10 @@ criteria:
       en: Verify initial and dynamic axes, default horizontal preservation, invalid and empty prop normalization, typed hook boundaries, selection retention and orientation-aware navigation separately from real-host geometry and screenshots. Synthetic host checks alone cannot admit complete visual or native and Compiler conformance.
   - id: P-BASE-TOGGLE-GROUP-REQUEST-RETIREMENT
     text:
-      en: An accepted requestToggle retains its true return even when synchronous Context publication unmounts, disposes or remounts its Root. Its old valueChange notification must not run after that originating owner or view epoch retires. A fresh request after remount remains usable. This does not roll back accepted logical selection or change controlled-owner authority.
+      en: "An accepted outer requestToggle commits its logical value and returns its committed value (true) to external expose.action callers, even when synchronous Context publication unmounts, disposes or remounts its Root. Disposal invalidates later expose.action calls with { status: 'disposed' }. A fresh request after unmount or remount remains usable. This does not change controlled-owner authority."
   - id: P-BASE-TOGGLE-GROUP-NOTIFICATION-ORDER
     text:
-      en: Accepted notifications deferred within one finite Root publication chain retain their queue order. A valueChange callback may enter another accepted request, but its notification joins the same queue behind already queued work. Each delivery rechecks its originating owner and view epoch. This is a local proposal-notification rule, not a global Context order, latest-value-only policy or guarantee for author-created infinite reentry.
+      en: "Reentrant requestToggle calls entered during Context or valueChange delivery do not reenter the active Root action; expose.action returns a queued Dispatch ({ status: 'queued', completion }) and queues the action for FIFO drain after the outer commit finishes. The outer valueChange publishes before queued requests commit their own atomic values and valueChange notifications in FIFO order. This is a local per-owner queue rule, not a global Context order, latest-value-only policy or guarantee for author-created infinite reentry."
 openQuestions:
   - id: P-BASE-TOGGLE-GROUP-Q-ADMISSION
     question:
