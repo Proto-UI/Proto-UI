@@ -1,0 +1,105 @@
+# Apple's controls, measured
+
+The Liquid Glass family of Proto UI follows these numbers. They come from Apple's own controls in the iOS 26.2 simulator, light and dark, at 3 pixels per point. One point is one CSS pixel. The checkbox is the macOS control. Nothing here was compared with a real device.
+
+Change a number only with a new capture, and write down which one.
+
+## How to compare
+
+- Put our control beside Apple's: same background, same size, light and dark, and held if it can be touched. List the visible differences.
+- Glass needs **two** backgrounds. A smooth one shows colour, shadow and size. A complex one with thin lines, text and hard colour edges shows the refraction. A match on a smooth background says nothing about refraction.
+- Motion is compared frame by frame against a recording, not by eye.
+- A test page or a calculation is not the website. Say which one was compared.
+
+## Where glass is used
+
+| Use | Parts |
+| --- | --- |
+| Glass at rest | buttons, toggles, bars, menus, popovers, dialogs, sheets, toasts |
+| Glass only while touched | knob of switch and slider, selected part of a segmented control |
+| No glass | checkbox, radio, text fields, calendar, tables, accordion, progress, meter, tooltip |
+
+## Sizes and colours
+
+| Control | Measured |
+| --- | --- |
+| Button | 28, 34 or 50 high; side padding 10, 12 or 20; label 15, 17 or 17 regular; icon buttons are circles |
+| Disabled button | label `#c4c4c4` light, `#444444` dark; prominent `#ececed` with `#b7b7b8`, dark `#2a2a2c` with `#575758` |
+| Switch | track 63 × 28; knob 37 × 24, inset 2, travel 22; off `#57575d` at 35 % light, `#e5e5ef` at 31 % dark; disabled and on `#99e3ac`, dark `#18692c` |
+| Slider | track 6 high, `#151515` at 11 % light, white at 10 % dark; knob white 37 × 24, soft shadow, no border |
+| Segmented control | track 32, selected part 28, inset 2; track `#808088` at 13 % light, `#767683` at 24 % dark; selected white, dark `#c1c1cc` at 47 % |
+| Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
+| Menu | 250 wide, radius 32, rows 42 |
+| Popover | radius 27, with an arrow; its shadow is wider and darker than that of a menu |
+| Alert | 320 wide, radius 34, flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart |
+| Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
+| Page behind alert and sheet | 80 % of its brightness in light, 52 % in dark; the glass shows this darker page |
+
+| Colour  | Light     | Dark      | Stronger, for more contrast |
+| ------- | --------- | --------- | --------------------------- |
+| Primary | `#0088ff` | `#0091ff` | `#1e6ef4`, dark `#5cb8ff`   |
+| Red     | `#ff383c` | `#ff4245` | `#e9152d`, dark `#ff6165`   |
+| Green   | `#34c759` | `#30d158` |                             |
+
+White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
+
+## Text
+
+Apple devices use their system font. Others get Inter, fitted to the text of these controls. Method and errors: `apps/www/src/styles/assets/font/inter/README.md`.
+
+## Corners
+
+Apple's corners are not circles. Each side of a corner sinks below the circular corner by up to 1.62 % of the radius, as far as the side has room. One rule covers rectangles, capsules and circles. Checked on shapes that were not used for the fit (rms, in pixels at scale 3):
+
+| Shape         | Radius | This rule | Circular corner |
+| ------------- | ------ | --------- | --------------- |
+| Menu          | 32     | 0.2       | 0.8             |
+| Sheet, bottom | 39.75  | 0.2       | 1.0             |
+| Sheet, top    | 36.75  | 0.4       | 1.1             |
+| Alert, light  | 33.5   | 0.5       | 0.9             |
+| Alert, dark   | 33.5   | 1.4       | 1.8             |
+
+The edge of the dark alert is hard to find on the darkened page, so that row is uncertain.
+
+## Refraction
+
+Our formulas, calculated on a CPU, against Apple's glass over hard black and white edges. Error in levels of 255, rms:
+
+| Glass          | Shape     | Outer 10 pt | Rim, outer 1.5 pt |
+| -------------- | --------- | ----------- | ----------------- |
+| Regular, light | 240 × 120 | 0.8 to 1.1  | 5.3 to 6.0        |
+| Regular, light | 120 × 56  | 0.9 to 1.4  | 7.4 to 7.5        |
+| Clear, light   | 240 × 120 | 0.7 to 1.0  | 2.9 to 3.4        |
+| Clear, light   | 120 × 56  | 3.2 to 5.4  | 5.8 to 7.0        |
+
+The constants were fitted on these scenes. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
+
+## Motion
+
+### Button
+
+Held, the whole button is 1.176 times as large: 90.7 × 50.4 becomes 106.6 × 59.3. The label grows with it.
+
+Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings through its size once by 3.5 pt before it rests. In SwiftUI terms this is `spring(response: 0.37, dampingFraction: 0.34)`.
+
+| Seconds after release | 0.01   | 0.12  | 0.25  | 0.35  | 0.46  | 0.55  | 0.67  | 0.78  |
+| --------------------- | ------ | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
+| Width, Apple          | 106.36 | 90.61 | 87.15 | 91.94 | 91.94 | 90.60 | 90.59 | 90.78 |
+| Width, spring         | 106.33 | 90.67 | 86.98 | 91.80 | 91.50 | 90.25 | 90.42 | 90.83 |
+
+The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
+
+### Seen, but not fitted
+
+The recording has only about ten different frames per second during these movements.
+
+- **Press**: a button reaches its full size in about 0.1 s and goes 1.3 pt too far.
+- **Switch, released**: the glass knob turns white, slides and shrinks at the same time, and the track changes colour. All of it takes about 0.25 s.
+- **Slider, pressed**: the knob turns from white to glass and grows from 37 × 24 to 58 × 38 in less than 0.1 s.
+- **Segmented control**: the selected part turns to glass and grows from 28 to 44 high. Released, it turns white within about 0.2 s.
+
+## Still missing
+
+- Motion slowed ten times, for the press, switch, slider, segmented control, menu, popover, alert and sheet.
+- The real controls over a complex background, at rest and held, light and dark.
+- A menu in dark, text fields, lists, calendar and progress.
