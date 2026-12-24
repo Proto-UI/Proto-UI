@@ -118,6 +118,7 @@ beforeEach(() => {
   program.render.mockReset().mockImplementation(() => ({
     image: `data:image/png;base64,${++picture}`,
     shadow: '0 8px 24px 10px rgba(0, 0, 0, 0.08)',
+    color: 'rgb(200, 210, 220)',
   }));
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
     configurable: true,
@@ -131,12 +132,13 @@ afterEach(() => {
 });
 const frames = () => program.render.mock.calls.map(([frame]) => frame as GlassFrame);
 
-it('stays opaque until the glass is decoded, and gives everything back', async () => {
+it('shows the colour of the glass until the picture is decoded, and gives everything back', async () => {
   const { host, commit, release } = part();
   commit(plain);
-  expect(host.dataset.materialReason).toBe('preparing');
-  expect(host.style.backgroundColor).toMatch(/255, 255, 255/);
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  expect(host.style.backgroundColor).toBe('rgb(200, 210, 220)');
   await decode();
+  expect(host.style.backgroundColor).toBe('transparent');
   expect(host.dataset.materialQuality).toBe('self-optical');
   expect(host.style.backgroundImage).toContain('base64,1');
   expect(host.style.boxShadow).toMatch(/--tw-ring-shadow.*24px 10px/);
