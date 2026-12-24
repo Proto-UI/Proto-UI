@@ -462,7 +462,7 @@ it.each(
     pane.append(list);
     document.documentElement.dataset.siteLibraryFamily = family;
     nativeControlsReleases.push(initSiteNativeControls(tree));
-    type PassiveNode = HTMLElement & { getExposes(): Record<string, unknown> };
+    type PassiveNode = HTMLElement & { setProps?: (props: Record<string, unknown>) => void };
     await vi.waitFor(() => expect(link.dataset.siteLinkEnhanced).toBe('true'));
     const leafSurface = link.querySelector<PassiveNode>(`wc-site-${family}-surface`)!;
     const leafText = link.querySelector<PassiveNode>(`wc-site-${family}-text`)!;
@@ -470,9 +470,8 @@ it.each(
     const groupText = disclosure.querySelector<PassiveNode>(`wc-site-${family}-text`)!;
     const passiveNodes = [leafSurface, leafText, groupSurface, groupText];
     await vi.waitFor(() => {
-      for (const node of passiveNodes) expect(typeof node?.getExposes).toBe('function');
+      for (const node of passiveNodes) expect(typeof node?.setProps).toBe('function');
     });
-    const exposed = passiveNodes.map((node) => node.getExposes());
     let retainedEvents = 0;
     link.addEventListener('retained-native-link', () => retainedEvents++);
     const assertNativeComposition = () => {
@@ -484,17 +483,19 @@ it.each(
       expect(link.querySelector(`wc-site-${family}-text`)).toBe(leafText);
       expect(disclosure.querySelector(`wc-site-${family}-surface`)).toBe(groupSurface);
       expect(disclosure.querySelector(`wc-site-${family}-text`)).toBe(groupText);
-      passiveNodes.forEach((node, index) => {
+      passiveNodes.forEach((node) => {
         expect(node.isConnected).toBe(true);
-        expect(node.getExposes()).toEqual(exposed[index]);
+        expect(node.hasAttribute('data-pui-root')).toBe(false);
         expect(node.getAttribute('role')).toBeNull();
         expect(node.getAttribute('tabindex')).toBeNull();
       });
-      const paint = leafSurface.getAttribute('data-pui-style')?.split(/\s+/);
+      const paint = leafSurface.className.split(/\s+/);
       expect(paint).toContain(family === 'shadcn' ? 'bg-accent' : 'bg-canary');
       if (family === 'brutalist') expect(paint).toContain('text-canary-foreground');
       expect(paint).toContain(family === 'shadcn' ? 'rounded-md' : 'rounded-base');
-      expect(leafText.getAttribute('data-pui-style')?.split(/\s+/)).toContain(
+      const textClasses = (family === 'brutalist' ? leafText.firstElementChild! : leafText)
+        .className;
+      expect(textClasses.split(/\s+/)).toContain(
         family === 'shadcn' ? 'font-medium' : 'font-semibold'
       );
       const previousEvents = retainedEvents;

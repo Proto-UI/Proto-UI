@@ -522,7 +522,8 @@ const themeCss = Object.entries(familyThemes)
   :global(:root:is(.dark, [data-theme='dark'])) [data-library='shadcn'] .library-card__logo {
     filter: invert(1);
   }
-  .library-card:not([data-library='duostrap']) :global(.library-card__content) {
+  .library-card:not([data-library='duostrap']) :global(.library-card__content),
+  .library-card[data-library='brutalist'] :global(.library-card__content) > div {
     display: grid;
     gap: 1rem;
   }

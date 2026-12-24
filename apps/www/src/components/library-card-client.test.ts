@@ -14,6 +14,17 @@ import {
 const flush = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
+const ELEM_ROOT_PARTS = new Set<LibraryPart>([
+  'brutalist-text',
+  'brutalist-card',
+  'brutalist-header',
+  'brutalist-content',
+  'brutalist-footer',
+]);
+const paintedClasses = (element: Element, part: LibraryPart): string[] => {
+  const target = ELEM_ROOT_PARTS.has(part) ? (element.firstElementChild ?? element) : element;
+  return target.className.split(/\s+/).filter(Boolean);
+};
 
 it('hands the serialized Library style contribution to the live Surface before native state changes', async () => {
   const owner = document.createElement('article');
@@ -65,7 +76,7 @@ it('retains the serialized public Rhea action through native facts, cleanup and 
   document.body.append(owner);
   const expectFacts = async (facts: Record<string, boolean>) => {
     await flush();
-    const tokens = (surface.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+    const tokens = surface.className.split(/\s+/).filter(Boolean);
     const css = renderSnapshotTokenCss(tokens);
     expect(css).toContain('border-radius: var(--pui-radius-2xl);');
     expect(css).toContain('color: var(--pui-primary-foreground);');
@@ -118,6 +129,7 @@ describe('real library card enhancement', () => {
       const element = document.createElement(`wc-library-${part}`);
       element.dataset.libraryPart = part;
       element.dataset.libraryProps = JSON.stringify(props);
+      element.dataset.libraryStyleSeed = JSON.stringify(tokens);
       if (tokens.length) element.setAttribute('data-pui-style', tokens.join(' '));
       const anchor = document.createElement('a');
       anchor.href = '/zh-cn/ui-libraries/liquid-glass/button/';
@@ -127,10 +139,17 @@ describe('real library card enhancement', () => {
       document.body.append(owner);
       initLibraryCards(owner);
       await flush();
-      expect(
-        (element.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort()
-      ).toEqual([...tokens].sort());
-      expect(element.hasAttribute('data-pui-style')).toBe(tokens.length > 0);
+      if (part === 'liquid-glass-surface') {
+        expect(
+          (element.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean).sort()
+        ).toEqual([...tokens].sort());
+        expect(element.hasAttribute('data-pui-style')).toBe(tokens.length > 0);
+      } else {
+        expect(paintedClasses(element, part).sort()).toEqual([...tokens].sort());
+        expect(element.hasAttribute('data-pui-style')).toBe(false);
+        expect(element.hasAttribute('data-pui-root')).toBe(false);
+      }
+      expect(element.hasAttribute('data-library-style-seed')).toBe(false);
       expect(owner.querySelector('a')).toBe(anchor);
       expect(element.tabIndex).toBe(-1);
       expect(element.hasAttribute('role')).toBe(false);
@@ -161,7 +180,7 @@ it('observes native focus and pointer state without owning navigation, and relea
   await flush();
   link.dispatchEvent(new Event('pointerenter'));
   await flush();
-  expect(surface.getAttribute('data-pui-style')).toContain('bg-primary/80');
+  expect(surface.className).toContain('bg-primary/80');
   let prevented = false;
   link.addEventListener('click', (event) => {
     prevented = event.defaultPrevented;
@@ -172,7 +191,7 @@ it('observes native focus and pointer state without owning navigation, and relea
   release();
   link.dispatchEvent(new Event('pointerenter'));
   await flush();
-  expect(surface.getAttribute('data-pui-style')).not.toContain('bg-primary/80');
+  expect(surface.className).not.toContain('bg-primary/80');
   owner.remove();
 });
 
@@ -221,6 +240,7 @@ it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
       element.dataset.libraryProps = JSON.stringify(props);
       element.textContent = 'Family text';
       const tokens = await snapshotLibraryPart(`${family}-text`, props);
+      element.dataset.libraryStyleSeed = JSON.stringify(tokens);
       element.setAttribute('data-pui-style', tokens.join(' '));
       owner.append(element);
     }
@@ -228,7 +248,7 @@ it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
     const release = initLibraryCards(owner);
     await flush();
     for (const element of owner.children) {
-      const tokens = element.getAttribute('data-pui-style')!.split(/\s+/);
+      const tokens = paintedClasses(element, `${family}-text` as LibraryPart);
       expect(tokens.filter((token) => /^font-(normal|medium|semibold|bold)$/.test(token))).toEqual([
         family === 'brutalist' ? 'font-medium' : 'font-normal',
       ]);
