@@ -21,6 +21,12 @@ import UIKit
 
 private func rounded(_ value: CGFloat) -> Double { (Double(value) * 100).rounded() / 100 }
 
+/// 0 is regular, 0.23 medium, 0.3 semibold, 0.4 bold.
+private func weight(_ font: CTFont) -> Double {
+  let traits = CTFontCopyTraits(font) as NSDictionary
+  return rounded(CGFloat((traits[kCTFontWeightTrait] as? NSNumber)?.doubleValue ?? -9))
+}
+
 private struct Box: ViewModifier {
   let name: String
   func body(content: Content) -> some View {
@@ -54,7 +60,7 @@ private struct Caption: View {
     }
     .onAppear {
       Report.add(
-        "\(name) font", ["points": rounded(used.pointSize), "weight": rounded(used.weight.value), "given": font != nil])
+        "\(name) font", ["points": rounded(used.pointSize), "weight": weight(used.ctFont), "given": font != nil])
     }
   }
 }
@@ -166,12 +172,12 @@ private struct Kit: UIViewRepresentable {
           var values: [String: Any] = [
             "width": rounded(button.bounds.width), "height": rounded(button.bounds.height),
             "top": rounded(used.contentInsets.top), "leading": rounded(used.contentInsets.leading),
-            "corners": "\(used.cornerStyle.rawValue)", "gap": rounded(used.imagePadding),
+            "corners": "\(used.cornerStyle)", "gap": rounded(used.imagePadding),
             "color": "\(button.titleColor(for: .normal) ?? .clear)",
           ]
           if title, let font = button.titleLabel?.font {
             values["points"] = rounded(font.pointSize)
-            values["font"] = font.fontName
+            values["weight"] = weight(font as CTFont)
           }
           if image, let box = button.imageView?.frame {
             values["iconWidth"] = rounded(box.width)
