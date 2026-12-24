@@ -139,8 +139,6 @@ const neutral = (css: CSSStyleDeclaration) =>
   ['transform', 'rotate', 'scale', 'translate'].every(
     (k) => !(css as any)[k] || (css as any)[k] === 'none'
   );
-/** Conservative scene admission. Overlapping siblings and painted ancestors
- * are unavailable rather than silently omitted from an alleged DOM backdrop. */
 /** A pseudo-element has no box to ask for, and may paint outside its element. */
 function hasPseudoPaint(element: Element): boolean {
   return ['::before', '::after'].some((pseudo) => {
@@ -154,6 +152,8 @@ function hasPseudoPaint(element: Element): boolean {
     );
   });
 }
+/** Conservative scene admission. Overlapping siblings and painted ancestors
+ * are unavailable rather than silently omitted from an alleged DOM backdrop. */
 export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFrame | null) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   if (
