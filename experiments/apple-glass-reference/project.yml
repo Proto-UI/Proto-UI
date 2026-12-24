@@ -5,6 +5,7 @@ options:
     iOS: '26.0'
 settings:
   SWIFT_VERSION: '5.0'
+  SWIFT_OPTIMIZATION_LEVEL: '-O'
   GENERATE_INFOPLIST_FILE: YES
   CODE_SIGNING_ALLOWED: NO
 targets:

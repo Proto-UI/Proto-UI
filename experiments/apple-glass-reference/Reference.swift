@@ -222,28 +222,39 @@ private struct Film: View {
   @State private var visible = false
 
   var body: some View {
-    TimelineView(.animation) { context in
-      let time = context.date.timeIntervalSince(start)
-      ZStack(alignment: .topLeading) {
-        if name.hasPrefix("levels") { Color(.sRGB, white: level(time) / 255) } else { image }
-        ForEach(items.indices, id: \.self) { index in
-          let item = items[index]
-          ZStack {
-            if name != "appear" || visible {
-              Pane(item: item, look: look, gap: name == "merge" ? gap(time) : nil)
-            }
-          }
-          .frame(width: item.size.width, height: item.size.height)
-          .offset(x: item.origin.x, y: item.origin.y)
-        }
-        Clock(seconds: time).offset(x: 55, y: 810)
+    ZStack(alignment: .topLeading) {
+      // Glass that is built anew for every frame does not answer a touch, so only moving films do that.
+      if name == "merge" || name.hasPrefix("levels") {
+        TimelineView(.animation) { context in page(context.date.timeIntervalSince(start)) }
+      } else {
+        page(0)
       }
+      TimelineView(.animation) { context in
+        Clock(seconds: context.date.timeIntervalSince(start)).offset(x: 55, y: 810)
+      }
+      .allowsHitTesting(false)
     }
     .task {
       guard name == "appear" else { return }
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(2))
         withAnimation { visible.toggle() }
+      }
+    }
+  }
+
+  private func page(_ time: Double) -> some View {
+    ZStack(alignment: .topLeading) {
+      if name.hasPrefix("levels") { Color(.sRGB, white: level(time) / 255) } else { image }
+      ForEach(items.indices, id: \.self) { index in
+        let item = items[index]
+        ZStack {
+          if name != "appear" || visible {
+            Pane(item: item, look: look, gap: name == "merge" ? gap(time) : nil)
+          }
+        }
+        .frame(width: item.size.width, height: item.size.height)
+        .offset(x: item.origin.x, y: item.origin.y)
       }
     }
   }
