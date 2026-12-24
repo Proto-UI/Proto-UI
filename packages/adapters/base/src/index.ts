@@ -28,6 +28,7 @@ export * from './platform/portal-direction';
 export * from './platform/portal-destination';
 export { createWebAxisInputHost } from './gestures/web-axis-input-host';
 export * from './motion/web-resident-motion';
+export * from './motion/web-root-motion';
 
 export {
   createWebPresencePresentationSink,

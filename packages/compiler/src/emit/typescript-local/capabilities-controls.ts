@@ -367,6 +367,7 @@ export function buildViewLifecycle(ctx: LowerBodyContext): void {
         cap.kind === 'preferences' ||
         cap.kind === 'geometry' ||
         cap.kind === 'hitParticipation' ||
+        cap.kind === 'motion' ||
         cap.kind === 'focusEntry' ||
         cap.kind === 'presence' ||
         cap.kind === 'positioning' ||

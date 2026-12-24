@@ -4,6 +4,8 @@
 import ts from 'typescript';
 import {
   AUTHORING_HIT_PARTICIPATION_MODES,
+  AUTHORING_MOTION_INPUTS,
+  motionInputError,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringPropEmptyMode,
   numberConstraintViolation,
@@ -744,6 +746,18 @@ function defViewCapability(
           : `hitParticipation.mode requires values in ${allowed.join(' | ')}.`
       );
     host.lowerCap(comp, 'hitParticipation', site, o);
+  } else if (method === 'motion') {
+    for (const name of AUTHORING_MOTION_INPUTS) {
+      const why = motionInputError(name, pick(o, name));
+      if (why)
+        rejectSource(
+          DIAGNOSTIC_CODES.motionInput,
+          'motion',
+          host.at(o, name, site),
+          `motion.${name} ${why}.`
+        );
+    }
+    host.lowerCap(comp, 'motion', site, o);
   } else {
     host.lowerCap(comp, method as IR.CapabilityKind, site, o);
   }

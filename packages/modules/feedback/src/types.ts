@@ -16,7 +16,11 @@ export type FeedbackRuntimeStyleDisposer = (options?: { flush?: boolean }) => vo
 
 export interface FeedbackFacade extends ModuleFacade {
   /** Runtime State identity bridge; not exposed on author def/run. */
-  motion: { registerSource(source: object): void };
+  motion: {
+    registerSource(source: object): void;
+    /** Setup-only single owner. The returned setter is called with resolved values. */
+    declareRoot(): (values: import('./motion/sink').RootMotionValues) => void;
+  };
   presence: import('@proto.ui/core').PresenceOwnerRuntime & {
     owner(): import('@proto.ui/core').PresenceOwnerDeclaration<any>;
     /** Runtime setup registry bridge; not exposed on author def/run. */

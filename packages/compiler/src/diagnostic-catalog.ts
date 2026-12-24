@@ -55,6 +55,7 @@ export const DIAGNOSTIC_CODES = {
   exposeMethod: 'PUI_EXPOSE_METHOD',
   focusRequired: 'PUI_FOCUS_REQUIRED',
   hitParticipationMode: 'PUI_HIT_PARTICIPATION_MODE',
+  motionInput: 'PUI_MOTION_INPUT',
   lifecycleAction: 'PUI_LIFECYCLE_ACTION',
   lifecycleMethod: 'PUI_LIFECYCLE_METHOD',
   materialCandidate: 'PUI_MATERIAL_CANDIDATE',
