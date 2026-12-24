@@ -369,13 +369,32 @@ void _afterEachFrame(State owner, void Function() check) {
   WidgetsBinding.instance.addPostFrameCallback(run);
 }
 
+/// Draws the style tokens of generated widgets.
 class TokenTheme extends InheritedWidget {
-  const TokenTheme({super.key, required this.style, required super.child});
-  final Widget Function(List<String> tokens, Widget child) style;
+  const TokenTheme({super.key, required this.style, required super.child})
+    : animated = null;
+
+  /// Also gives [animated] the timing that the tokens declare. Pass it to an
+  /// implicitly animated widget, such as [AnimatedContainer].
+  const TokenTheme.animated({
+    super.key,
+    required this.animated,
+    required super.child,
+  }) : style = null;
+
+  final Widget Function(List<String> tokens, Widget child)? style;
+  final Widget Function(
+    List<String> tokens,
+    TokenTransition transition,
+    Widget child,
+  )?
+  animated;
+
   static TokenTheme? maybeOf(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<TokenTheme>();
   @override
-  bool updateShouldNotify(TokenTheme old) => style != old.style;
+  bool updateShouldNotify(TokenTheme old) =>
+      style != old.style || animated != old.animated;
 }
 
 class TokenStyle extends StatelessWidget {
@@ -383,8 +402,73 @@ class TokenStyle extends StatelessWidget {
   final List<String> tokens;
   final Widget child;
   @override
-  Widget build(BuildContext c) =>
-      TokenTheme.maybeOf(c)?.style(tokens, child) ?? child;
+  Widget build(BuildContext c) {
+    final theme = TokenTheme.maybeOf(c);
+    final animated = theme?.animated;
+    if (animated == null) return theme?.style?.call(tokens, child) ?? child;
+    final still = MediaQuery.maybeDisableAnimationsOf(c) ?? false;
+    return animated(
+      tokens,
+      still ? TokenTransition.none : TokenTransition.of(tokens),
+      child,
+    );
+  }
+}
+
+/// The transition that style tokens declare. As in CSS, a later token replaces
+/// an earlier one. The curve can pass its end and come back.
+@immutable
+class TokenTransition {
+  const TokenTransition(this.duration, this.curve);
+
+  factory TokenTransition.of(List<String> tokens) {
+    var moves = false;
+    var duration = const Duration(milliseconds: 150);
+    Curve curve = _curves['in-out']!;
+    for (final token in tokens) {
+      if (token == 'transition' || _moves.hasMatch(token)) {
+        moves = true;
+      } else if (token == 'transition-none') {
+        moves = false;
+      } else if (_duration.firstMatch(token) case final match?) {
+        duration = Duration(milliseconds: int.parse(match[1] ?? match[2]!));
+      } else if (token.startsWith('ease-')) {
+        curve = _curve(token.substring(5)) ?? curve;
+      }
+    }
+    return moves ? TokenTransition(duration, curve) : none;
+  }
+
+  /// The style changes at once.
+  static const none = TokenTransition(Duration.zero, Curves.linear);
+
+  final Duration duration;
+  final Curve curve;
+
+  static final _moves = RegExp(
+    r'^transition-(?:all|colors|opacity|shadow|transform|\[(?!none\]).+\])$',
+  );
+  static final _duration = RegExp(r'^duration-(?:(\d+)|\[(\d+)ms\])$');
+  static const _curves = <String, Curve>{
+    'linear': Curves.linear,
+    'in': Cubic(0.4, 0, 1, 1),
+    'out': Cubic(0, 0, 0.2, 1),
+    'in-out': Cubic(0.4, 0, 0.2, 1),
+  };
+
+  static Curve? _curve(String name) {
+    const open = '[cubic-bezier(';
+    if (!name.startsWith(open) || !name.endsWith(')]')) return _curves[name];
+    final points = name
+        .substring(open.length, name.length - 2)
+        .split(',')
+        .map((part) => double.tryParse(part.trim()))
+        .nonNulls
+        .toList();
+    return points.length == 4
+        ? Cubic(points[0], points[1], points[2], points[3])
+        : null;
+  }
 }
 
 BoxFit protoBoxFit(String fit) => switch (fit) {

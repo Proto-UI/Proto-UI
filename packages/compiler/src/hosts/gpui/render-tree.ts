@@ -51,6 +51,7 @@ import {
   gpuiPortal,
   gpuiPreferenceStmts,
   wrapGpuiElement,
+  gpuiHasTransition,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -335,7 +336,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         );
       return inputs;
     };
-    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped));
+    lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped, `${id}/style`));
     if (!scoped) {
       lines.push(
         ...bindGpuiElementEvents(
@@ -623,7 +624,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         [
           selfRef(true),
           param(
-            hasSlot(body.view) || hostStmts.length || anatomy.drawn.length ? 'window' : '_window',
+            hasSlot(body.view) ||
+              hostStmts.length ||
+              anatomy.drawn.length ||
+              gpuiHasTransition(body, caps)
+              ? 'window'
+              : '_window',
             {
               kind: 'ref',
               mut: true,

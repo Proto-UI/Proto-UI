@@ -137,6 +137,8 @@ No `[patch]` section is needed to build. GPUI's README lists forks that fix faul
 - `calloop`: many idle callbacks can delay input and drawing.
 - `khronos-egl`: some EGL drivers cause a panic instead of an error.
 
+Style tokens keep their timing on native targets. On GPUI, an element whose tokens name a transition calls `transition` of the support crate, which moves opacity, colors, shadows and pixel insets from what is on screen to the new style; other elements get no code for it. GPUI has no transform, so a resolver draws `translate-` tokens as insets. On Flutter, `TokenTheme.animated` gives the theme the duration and curve for its implicitly animated widgets. Both change at once under reduced motion.
+
 Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
 
 ## Lint and editor-facing analysis

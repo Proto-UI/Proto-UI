@@ -37,6 +37,7 @@ const requiredConsumers = [
   'flutter-target',
   'flutter-segments',
   'flutter-anatomy',
+  'flutter-transition',
   'host-values',
   'host-state-vue2',
   'host-state-vue3',
