@@ -1,6 +1,6 @@
 //! A generated task rolls back its resumed writes while retaining the stage published before await.
 
-use super::support::ObservedText;
+use super::support::{open_window, ObservedText};
 use generated_gpui_consumer::{
     failure_reader::{ContextScope, FailureReader, FailureReaderProps, EXPECTED_DOCUMENT},
     keyed_loader::KeyedFiles,
@@ -73,7 +73,7 @@ fn open_reader(cx: &mut TestAppContext, scope: &ContextScope) -> ObservedReader 
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));
-    let window = cx.update(|app| app.open_window(Default::default(), |_, _| reader.clone())).unwrap();
+    let window = open_window(&reader, &mut cx);
     let publications = Rc::new(RefCell::new(vec![reader.read_with(cx, |reader, _| state(reader))]));
     let observed = publications.clone();
     let _observation = cx.update(|app| app.observe(&reader, move |entity, app| {

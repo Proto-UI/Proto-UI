@@ -1,6 +1,6 @@
 //! The checked CFG first reads the caller's prefix in the block reached after both native reads.
 
-use super::support::ObservedText;
+use super::support::{open_window, ObservedText};
 use generated_gpui_consumer::{
     direct_pair_reader::{ContextScope, PairReader, PairReaderProps, PAIR_ZONE},
     keyed_loader::KeyedFiles,
@@ -43,7 +43,7 @@ fn original_parameter_is_first_read_after_two_awaits_and_a_jump() {
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));
-    let window = cx.update(|app| app.open_window(Default::default(), |_, _| reader.clone())).unwrap();
+    let window = open_window(&reader, &mut cx);
     frame(&mut cx, window, &text, "idle");
 
     let mut stage = String::from("idle");
@@ -89,7 +89,7 @@ fn superseded_second_read_cannot_publish_its_prefix_on_the_same_reader() {
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));
-    let window = cx.update(|app| app.open_window(Default::default(), |_, _| reader.clone())).unwrap();
+    let window = open_window(&reader, &mut cx);
     frame(&mut cx, window, &text, "idle");
 
     let initial = reader.read_with(&cx, |reader, _| reader.projection().stage().to_owned());

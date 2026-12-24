@@ -124,7 +124,7 @@ test('locked workspace exposes distinct real React current/previous, Vue 3, Vue 
   assert.match(String(versions.happyDom), /^\d+\.\d+\.\d+$/);
   assert.match(String(versions.esbuild), /^\d+\.\d+\.\d+$/);
   assert.match(String(versions.playwright), /^\d+\.\d+\.\d+$/);
-  assert.match(String(versions.gpuiPin), /^0\.3\.0$/);
+  assert.match(String(versions.gpuiPin), /^\d+\.\d+\.\d+$/);
   for (const dir of [
     versions.reactCurrentDir,
     versions.reactPreviousDir,

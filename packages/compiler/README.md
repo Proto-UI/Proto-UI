@@ -130,6 +130,8 @@ Compiling it needs Rust 1.100 or later, because GPUI supports only the latest st
 cargo add gpui@=0.3.0 gpui_platform@=0.3.0
 ```
 
+In GPUI 0.3, `App::open_window` returns a `Task`. The app has to keep, await or `detach()` it, because a dropped task opens no window.
+
 No `[patch]` section is needed to build. GPUI's README lists forks that fix faults in its platform dependencies. Cargo reads `[patch]` only in the root manifest of the application, so an application that meets one of those faults adds the entry itself. Two of them concern any Linux app:
 
 - `calloop`: many idle callbacks can delay input and drawing.

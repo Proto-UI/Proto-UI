@@ -52,7 +52,7 @@ impl From<Modifiers> for PortableModifiers {
 /// The keys the web spells differently from GPUI, as `(gpui, web)` pairs.
 ///
 /// The GPUI names are the ones `gpui_macos::events::key_to_native` and
-/// `Keystroke::parse` accept at the pinned revision. Function keys are handled
+/// `Keystroke::parse` accept in the pinned release. Function keys are handled
 /// separately: they follow a rule rather than needing thirty-five entries.
 pub const NAMED_KEYS: &[(&str, &str)] = &[
     ("space", " "),
