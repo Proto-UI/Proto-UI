@@ -19,27 +19,24 @@ impl Cover {
     fn new(shape: &Shape, margin: f32) -> Self {
         let [width, height] =
             (shape.size).map(|length| ((length + 2. * margin) / Self::STEP).ceil() as usize + 2);
-        let kernel = |n: usize| (-0.5 * ((n as f32 - 21.) / 6.).powi(2)).exp();
-        let sum: f32 = (0..43).map(kernel).sum();
+        let kernel: [f32; 43] =
+            std::array::from_fn(|n| (-0.5 * ((n as f32 - 21.) / 6.).powi(2)).exp());
+        let sum: f32 = kernel.iter().sum();
         let mut cells = vec![0.; width * height];
         for (index, cell) in cells.iter_mut().enumerate() {
             let [x, y] = [index % width, index / width].map(|n| n as f32 * Self::STEP - margin);
             let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0;
             *cell = (depth / Self::STEP + 0.5).clamp(0., 1.);
         }
-        for (stride, line, count) in [(1, width, width), (width, 1, height)] {
+        for (stride, count) in [(1, width), (width, height)] {
             let sharp = cells.clone();
             for (index, cell) in cells.iter_mut().enumerate() {
-                let at = if stride == 1 {
-                    index % line
-                } else {
-                    index / width
-                };
-                *cell = (0..43)
-                    .filter_map(|n| {
-                        let to = (at + n).checked_sub(21).filter(|to| *to < count)?;
-                        Some(sharp[index - at * stride + to * stride] * kernel(n))
-                    })
+                let at = index / stride % count;
+                let first = index - at * stride;
+                // There is no shape beyond the grid.
+                let near = at.saturating_sub(21)..(at + 22).min(count);
+                *cell = near
+                    .map(|to| sharp[first + to * stride] * kernel[to + 21 - at])
                     .sum::<f32>()
                     / sum;
             }
