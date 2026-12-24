@@ -18,10 +18,7 @@ const progressLabel: Prototype<ProgressPartProps, ProgressPartExposes> =
 const progressTrack: Prototype<ProgressPartProps, ProgressPartExposes> =
   progressTrackProto as Prototype<ProgressPartProps, ProgressPartExposes>;
 const progressIndicator: Prototype<DuostrapProgressPartProps, ProgressPartExposes> =
-  progressIndicatorProto as unknown as Prototype<
-    DuostrapProgressPartProps,
-    ProgressPartExposes
-  >;
+  progressIndicatorProto as unknown as Prototype<DuostrapProgressPartProps, ProgressPartExposes>;
 const progressValue: Prototype<ProgressPartProps, ProgressPartExposes> =
   progressValueProto as Prototype<ProgressPartProps, ProgressPartExposes>;
 

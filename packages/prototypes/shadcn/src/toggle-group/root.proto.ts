@@ -48,8 +48,7 @@ const toggleGroupRoot = definePrototype({
       const rawSize = read.get(props.size);
       const variant: ShadcnToggleVariant =
         read.get(props.variant) === 'outline' ? 'outline' : 'default';
-      const size: ShadcnToggleSize =
-        rawSize === 'sm' || rawSize === 'lg' ? rawSize : 'default';
+      const size: ShadcnToggleSize = rawSize === 'sm' || rawSize === 'lg' ? rawSize : 'default';
       return {
         orientation: read.get(orientation),
         variant,

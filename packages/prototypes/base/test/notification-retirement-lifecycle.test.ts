@@ -1592,9 +1592,7 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
       await Promise.all(transitions);
       expect(accepted).toBe(true);
       expect([...seen][0]).toBe('a');
-      expect(nested).toHaveLength(
-        operation === 'normal' ? 0 : operation === 'nested' ? 2 : 1
-      );
+      expect(nested).toHaveLength(operation === 'normal' ? 0 : operation === 'nested' ? 2 : 1);
       for (const entry of nested) expect(entry).toMatchObject({ status: 'queued' });
       if (operation === 'nested') {
         // Outer 'a' publishes first; queued 'b' then 'c' commit FIFO before the

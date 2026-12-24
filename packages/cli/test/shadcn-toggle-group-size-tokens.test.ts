@@ -60,10 +60,7 @@ function tokenExpression(text: string): string {
       const properties = config.properties.filter(ts.isPropertyAssignment);
       const when = properties.find((property) => property.name.getText(source) === 'when');
       const style = properties.find((property) => property.name.getText(source) === 'style');
-      if (
-        when?.initializer.getText(source).includes('read.get(resolvedSize) === size') &&
-        style
-      ) {
+      if (when?.initializer.getText(source).includes('read.get(resolvedSize) === size') && style) {
         const findToken = (part: ts.Node): void => {
           if (
             ts.isCallExpression(part) &&

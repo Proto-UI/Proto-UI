@@ -426,8 +426,13 @@ describe.each(['document', 'direct-shadow'] as const)(
             (sample: Sample) => sample.width > reversal.after.width + 2 && sample.width < 319
           )
         ).toBe(true);
-        expect(reversal.returning.samples[reversal.returning.samples.length - 1].width).toBeCloseTo(320, 1);
-        expect(reversal.returning.samples[reversal.returning.samples.length - 1].inlineWidth).toBe('');
+        expect(reversal.returning.samples[reversal.returning.samples.length - 1].width).toBeCloseTo(
+          320,
+          1
+        );
+        expect(reversal.returning.samples[reversal.returning.samples.length - 1].inlineWidth).toBe(
+          ''
+        );
         expect(reversal.history.rootValues).toEqual([20, 80]);
         expect(reversal.history.indicatorValues).toEqual([20, 80]);
       });

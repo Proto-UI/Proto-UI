@@ -240,9 +240,7 @@
       "@proto.ui/prototypes-lucide/snippets": [
         "packages/prototypes/lucide/src/generated/snippets.ts"
       ],
-      "@proto.ui/prototypes-lucide/loaders": [
-        "packages/prototypes/lucide/src/generated/loader.ts"
-      ],
+      "@proto.ui/prototypes-lucide/loaders": ["packages/prototypes/lucide/src/generated/loader.ts"],
       "@proto.ui/prototypes-lucide/all": [
         "packages/prototypes/lucide/src/generated/icon-exports.ts"
       ],
