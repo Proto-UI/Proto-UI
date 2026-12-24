@@ -18,7 +18,7 @@ const GLASS_WIDE_BLUR: f32 = 0.5; // sigma of the wide average, of the shorter s
 const GLASS_CLEAR_LIFT: f32 = 0.0741; // level
 const GLASS_CLEAR_GAIN: f32 = 1.0405; // per channel
 const GLASS_TURN_SIDE: f32 = 80.0; // pt, a shorter side below this makes small glass; 57 to 119 is not measured
-const GLASS_TURN_LIGHT: f32 = 0.22; // luma of the average below which light glass turns dark
+const GLASS_TURN_LIGHT: f32 = 0.2; // luma of the average below which light glass turns dark; measured between 0.188 and 0.212
 const GLASS_TURN_DARK: f32 = 0.91; // luma of the average from which dark glass turns light
 const GLASS_SMALL_MARGIN: f32 = 0.3; // of the shorter side: how far around the shape the average reaches
 const GLASS_SMALL_LUMA_LIGHT: f32 = 0.28; // gain of the local luma around the average
@@ -69,14 +69,19 @@ const GLASS_RIM_TINT_DARK_GAIN: f32 = 3.0; // gain of the fill
 const GLASS_RIM_TINT_DARK_LUMA: f32 = -1.65; // gain of its luma
 const GLASS_RIM_OUTSIDE_SMALL: f32 = 0.14; // of the shorter side: how far outside small regular glass reflects the backdrop
 const GLASS_RIM_OUTSIDE_LARGE: f32 = 18.0; // pt, the same for large regular glass
-const GLASS_SHADOW_BLUR: f32 = 18.0; // pt, sigma; regular glass only
+const GLASS_SHADOW_GROW: f32 = 10.0; // pt, added to the shape and its radius on every side; regular glass only
+const GLASS_SHADOW_BLUR: f32 = 12.0; // pt, sigma
 const GLASS_SHADOW_DOWN: f32 = 8.0; // pt
-const GLASS_SHADOW_COVER_SMALL: f32 = 0.164; // as the two below, for small glass in both schemes
-const GLASS_SHADOW_WIDE_SMALL: f32 = 0.067; // as the two below, for small glass in both schemes
-const GLASS_SHADOW_COVER_LIGHT: f32 = 0.246; // share of the backdrop taken away under full shadow
-const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.143; // share of the wide average added under full shadow
-const GLASS_SHADOW_COVER_DARK: f32 = 0.204; // share of the backdrop taken away under full shadow
-const GLASS_SHADOW_WIDE_DARK: f32 = 0.068; // share of the wide average added under full shadow
+const GLASS_SHADOW_SMALL_LIGHT: f32 = 0.125; // black over the backdrop under full shadow, small light glass
+const GLASS_SHADOW_SMALL_LIGHT_FROM: f32 = 0.4078; // luma of the average from which it gets weaker
+const GLASS_SHADOW_SMALL_LIGHT_HIGH: f32 = 0.083; // the same at shadow-small-light-to
+const GLASS_SHADOW_SMALL_LIGHT_TO: f32 = 0.951; // luma of the average above which it drops at once
+const GLASS_SHADOW_SMALL_LIGHT_WHITE: f32 = 0.0424; // the same above shadow-small-light-to
+const GLASS_SHADOW_SMALL_DARK: f32 = 0.0236; // the same for small dark glass
+const GLASS_SHADOW_COVER_LIGHT: f32 = 0.124; // share of the backdrop taken away under full shadow
+const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.067; // share of the wide average added under full shadow
+const GLASS_SHADOW_COVER_DARK: f32 = 0.163; // share of the backdrop taken away under full shadow
+const GLASS_SHADOW_WIDE_DARK: f32 = 0.083; // share of the wide average added under full shadow
 
 // luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation
 fn glass_small_tone_light(x: f32) -> f32 {

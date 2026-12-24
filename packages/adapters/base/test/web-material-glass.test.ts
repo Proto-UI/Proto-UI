@@ -1,0 +1,251 @@
+import type { MaterialCandidate } from '@proto.ui/core';
+import type { VisualFeedbackFrame } from '@proto.ui/module-feedback';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { GlassFrame } from '../src/material/glass-program';
+import { createWebMaterialSink } from '../src/material/sink';
+import type { CanvasBackdropFrame, CanvasBackdropLease } from '../src/material/source';
+import type { MaterialPaletteSnapshot } from '../src/material/style';
+
+const program = vi.hoisted(() => ({ ready: true, render: vi.fn(), release: vi.fn() }));
+vi.mock('../src/material/glass-program', () => ({ acquireGlassProgram: () => program }));
+
+const rect = (x: number, y: number, width: number, height: number) =>
+  ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height }) as DOMRect;
+const colors = {
+  background: '#ffffff',
+  foreground: '#171717',
+  primary: '#0088ff',
+  'primary-foreground': '#ffffff',
+};
+const plain = ['bg-background', 'text-foreground', 'border-border'];
+const primary = ['bg-primary', 'text-primary-foreground'];
+
+function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }) {
+  const [scope, canvas, host] = ['div', 'canvas', 'button'].map((tag) =>
+    document.createElement(tag)
+  ) as [HTMLElement, HTMLCanvasElement, HTMLButtonElement];
+  scope.append(canvas, host);
+  document.body.append(scope);
+  [canvas.width, canvas.height] = [400, 240];
+  host.style.borderRadius = '20px';
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 400, 240));
+  const place = vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 30, 100, 40));
+  const listeners = new Set<() => void>();
+  const listen = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  let source: CanvasBackdropFrame = {
+    revision: 1,
+    width: 400,
+    height: 240,
+    canvas,
+    scope,
+    pixels: new Uint8Array(4 * 400 * 240).fill(255),
+  };
+  let palette: MaterialPaletteSnapshot = { revision: 1, scheme, colors };
+  let reducedTransparency: 'no-preference' | 'reduce' = 'no-preference';
+  let tokens: string[] = [];
+  const sink = createWebMaterialSink(
+    host,
+    {
+      queueStyle: (style) => void (tokens = style.tokens),
+      requestFlush: () => {
+        host.setAttribute('data-pui-style', tokens.join(' '));
+        host.style.color = tokens.includes('text-foreground') ? '#171717' : '#ffffff';
+      },
+    },
+    {
+      source: { current: () => source, subscribe: listen } as CanvasBackdropLease,
+      palette: { current: () => palette, subscribe: listen },
+      preferences: {
+        current: () => ({
+          reducedMotion: 'no-preference',
+          reducedTransparency,
+          contrast: 'no-preference',
+          forcedColors: 'none',
+        }),
+        subscribe: listen,
+      },
+    }
+  );
+  let revision = 0;
+  return {
+    host,
+    commit(tokens: string[], extra: Partial<MaterialCandidate> = {}) {
+      const frame: VisualFeedbackFrame = {
+        view: 1,
+        revision: ++revision,
+        style: { kind: 'tw', tokens },
+        material: {
+          slot: {
+            version: 2,
+            shape: { kind: 'rounded-rect', geometry: 'style' },
+            source: { kind: 'in-app-backdrop' },
+            fallback: { fill: 'style', foreground: 'style' },
+          },
+          candidates: [{ intent: 'liquid-glass', ...extra } as MaterialCandidate],
+        },
+      };
+      sink.commit(frame);
+    },
+    release: () => sink.release(1),
+    move(x: number) {
+      place.mockReturnValue(rect(x, 30, 100, 40));
+      listeners.forEach((listener) => listener());
+    },
+    reduceTransparency() {
+      reducedTransparency = 'reduce';
+      listeners.forEach((listener) => listener());
+    },
+    redraw() {
+      source = { ...source, revision: source.revision + 1 };
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+let decoded: Array<{ done: () => void; fail: () => void }>;
+const decode = async (outcome: 'done' | 'fail' = 'done') => {
+  decoded.splice(0).forEach((picture) => picture[outcome]());
+  await Promise.resolve();
+  await Promise.resolve();
+};
+beforeEach(() => {
+  decoded = [];
+  program.ready = true;
+  let picture = 0;
+  program.render.mockReset().mockImplementation(() => ({
+    image: `data:image/png;base64,${++picture}`,
+    shadow: '0 8px 24px 10px rgba(0, 0, 0, 0.08)',
+  }));
+  Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+    configurable: true,
+    value: () => new Promise<void>((done, fail) => decoded.push({ done, fail })),
+  });
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+  delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
+});
+const frames = () => program.render.mock.calls.map(([frame]) => frame as GlassFrame);
+
+it('stays opaque until the glass is decoded, and gives everything back', async () => {
+  const { host, commit, release } = part();
+  commit(plain);
+  expect(host.dataset.materialReason).toBe('preparing');
+  expect(host.style.backgroundColor).toMatch(/255, 255, 255/);
+  await decode();
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  expect(host.style.backgroundImage).toContain('base64,1');
+  expect(host.style.boxShadow).toMatch(/--tw-ring-shadow.*24px 10px/);
+  expect(host.style.borderColor).toBe('transparent');
+  release();
+  expect(host.style.backgroundImage).toBe('');
+  expect(host.style.boxShadow).toBe('');
+  expect(host.dataset.materialQuality).toBeUndefined();
+});
+
+it('keeps the last glass while the part moves, is pressed or gets a new backdrop', async () => {
+  const { host, commit, move, redraw } = part();
+  commit(plain);
+  await decode();
+  move(60);
+  expect(host.style.backgroundImage).toContain('base64,1');
+  await decode();
+  expect(host.style.backgroundImage).toContain('base64,2');
+  redraw();
+  commit(plain, { deformation: { kind: 'press', phase: 'pressed' } });
+  expect(host.style.backgroundImage).toContain('base64,2');
+  await decode();
+  expect(host.dataset.materialNotes).toBe('press-held');
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  const drawn = program.render.mock.calls.length;
+  commit(plain);
+  expect(program.render).toHaveBeenCalledTimes(drawn);
+});
+
+it('gives tinted glass its fill, and asks less contrast of it and nothing of an inactive label', async () => {
+  const { host, commit } = part();
+  commit(primary);
+  expect(host.dataset.materialReason).toBe('unresolved-owned-opaque-fallback');
+  expect(program.render).not.toHaveBeenCalled();
+  commit(primary, { tint: 'style-fill' });
+  await decode();
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  expect(frames()[0]!.tint!.map((value) => Math.round(255 * value))).toEqual([0, 136, 255]);
+  (host as HTMLButtonElement).disabled = true;
+  commit(primary);
+  await decode();
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  expect(frames()[1]!.tint).toBeUndefined();
+});
+
+it('is opaque and says why when it cannot draw the glass or should not', async () => {
+  const without = part({});
+  without.commit(plain);
+  expect(without.host.dataset.materialReason).toBe('scheme-missing');
+  program.ready = false;
+  const blind = part();
+  blind.commit(plain);
+  expect(blind.host.dataset.materialReason).toBe('webgl2-unavailable');
+  program.ready = true;
+  const { host, commit, reduceTransparency } = part();
+  commit(plain);
+  await decode();
+  reduceTransparency();
+  expect(host.dataset.materialQuality).toBe('opaque-fallback');
+  expect(host.style.backgroundColor).toMatch(/255, 255, 255/);
+  expect(host.style.boxShadow).toBe('');
+});
+
+it('never shows a picture that came too late or did not decode', async () => {
+  const { host, commit, reduceTransparency, move, redraw } = part();
+  commit(plain);
+  reduceTransparency();
+  await decode();
+  expect(host.style.backgroundImage).toBe('none');
+  const other = part();
+  other.commit(plain);
+  await decode('fail');
+  expect(other.host.dataset.materialReason).toBe('optical-image-decode-failed');
+  const drawn = program.render.mock.calls.length;
+  other.move(40);
+  expect(program.render).toHaveBeenCalledTimes(drawn);
+  other.redraw();
+  await decode();
+  expect(other.host.dataset.materialQuality).toBe('self-optical');
+  move(60);
+  redraw();
+  expect(host.dataset.materialQuality).toBe('opaque-fallback');
+});
+
+it('leaves the background to an author who writes it, until they clear it', async () => {
+  const { host, commit, move } = part();
+  commit(plain);
+  await decode();
+  host.style.backgroundImage = 'linear-gradient(red, blue)';
+  move(60);
+  expect(host.dataset.materialReason).toBe('external-paint-conflict');
+  expect(host.style.backgroundImage).toContain('linear-gradient');
+  host.style.backgroundImage = '';
+  move(40);
+  await decode();
+  expect(host.dataset.materialQuality).toBe('self-optical');
+});
+
+it('gives up the glass of the old document when the part moves to another one', async () => {
+  const { host, commit } = part();
+  commit(plain);
+  await decode();
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const other = frame.contentDocument!;
+  other.body.append(other.adoptNode(host));
+  program.release.mockClear();
+  commit(plain);
+  expect(program.release).toHaveBeenCalledTimes(1);
+  expect(host.style.backgroundImage).not.toContain('data:image');
+  expect(host.dataset.materialQuality).not.toBe('self-optical');
+});
