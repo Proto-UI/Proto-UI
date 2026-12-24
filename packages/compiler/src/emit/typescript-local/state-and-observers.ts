@@ -18,6 +18,7 @@ import {
   lowerObserverDiff,
   tsBlock as block,
   tsParam as param,
+  tsReadParams as readParams,
   tsVariable as variable,
 } from '../typescript-flow.ts';
 import { controlledValue, fixedInputCheck } from '../typescript-input.ts';
@@ -483,12 +484,13 @@ export function emitInputObserversAndPublication(ctx: LowerBodyContext): void {
         ...provided.notify(keys),
       ];
     }
+    const accept = publication(before, after, commit);
     body.push(
       ...publicOwner.observe!(
         reader,
         functionArrow(
-          [param(after.text), ...(prior ? [param(prior.text)] : [])],
-          publication(before, after, commit)
+          readParams([param(after.text), ...(prior ? [param(prior.text)] : [])], accept),
+          accept
         )
       )
     );
@@ -500,22 +502,20 @@ export function emitInputObserversAndPublication(ctx: LowerBodyContext): void {
       ...ir.props.map((input) => [input.id, input.name] as const),
       ...observedContexts,
     ].filter(([key]) => info.observers.inputDependencies.includes(key));
+    const accept = publication(
+      before,
+      after,
+      [],
+      (key) => fields.get(key)!.storage.previous,
+      (key) => (dynamic.has(key) ? fields.get(key)!.storage.rendered : undefined)
+    );
     body.push(
       publicOwner.published(
         f.createObjectLiteralExpression(
           watched.map(([key, name]) => property(name, live.get(key)!)),
           true
         ),
-        functionArrow(
-          [param(before.text), param(after.text)],
-          publication(
-            before,
-            after,
-            [],
-            (key) => fields.get(key)!.storage.previous,
-            (key) => (dynamic.has(key) ? fields.get(key)!.storage.rendered : undefined)
-          )
-        ),
+        functionArrow(readParams([param(before.text), param(after.text)], accept), accept),
         watched.map(([key]) => {
           const value = live.get(key)!;
           const input = ir.props.find((item) => item.id === key);

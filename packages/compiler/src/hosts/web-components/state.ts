@@ -114,6 +114,8 @@ export interface WcHostState {
   readonly anatomyBindings: WcAnatomyBinding[];
   readonly anatomyProviders: WcAnatomyProvider[];
   readonly inputProviders: Map<string, number[]>;
+  /** The providers that something publishes. Any other one only answers requests. */
+  readonly publishedProviders: Set<number>;
   // Controlled inputs: the view member that publishes each write into local state.
   readonly publishers: Map<string, [string, ts.Expression]>;
   readonly renderSetup: ts.Statement[];
@@ -188,6 +190,7 @@ export function createWcHostState(
     anatomyBindings: [],
     anatomyProviders: [],
     inputProviders: new Map(),
+    publishedProviders: new Set(),
     publishers: new Map(),
     renderSetup: [],
     geometryBeforePaint: [],
@@ -213,10 +216,12 @@ export const elementsSupport = (state: WcHostState, name: string) =>
 
 // Storage is written inside function declarations, where only the captured host is the element.
 export const publishProvider = (
+  state: WcHostState,
   index: number,
   host: ts.Expression = f.createThis()
-): ts.Statement =>
-  stmt(
+): ts.Statement => {
+  state.publishedProviders.add(index);
+  return stmt(
     call(
       member(
         f.createPropertyAccessExpression(host, f.createPrivateIdentifier(`#provider${index}`)),
@@ -225,6 +230,7 @@ export const publishProvider = (
       []
     )
   );
+};
 
 export function registerInput(
   state: WcHostState,

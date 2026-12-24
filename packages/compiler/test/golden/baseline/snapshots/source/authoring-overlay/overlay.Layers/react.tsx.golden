@@ -90,7 +90,7 @@ function Trigger(props: TriggerProps) {
     });
     const [$triggerRoute] = useState(() => new TriggerRoute());
     function activate(): ActionDispatch<void> {
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             const operand = $part_fam_0.partsOf("root")[0]!;
             return sendSignals($owner_2, () => {
                 operand().open();
@@ -247,7 +247,7 @@ function Panel(props_3: PanelProps) {
         if (!$owner_5.active())
             return disposed;
         readText(reason_2, "Panel.dismiss.reason");
-        return dispatchAction($owner_5, $inputs_5 => {
+        return dispatchAction($owner_5, () => {
             const operand = $part_fam_0_3.partsOf("root")[0]!;
             const operand_2 = reason_2;
             return sendSignals($owner_5, () => {
@@ -347,7 +347,7 @@ function Dialog(props_4: DialogProps) {
         if (!$owner_6.active())
             return disposed;
         readText(reason_2, "Dialog.dismiss.reason");
-        return dispatchAction($owner_6, $inputs_6 => {
+        return dispatchAction($owner_6, () => {
             const operand = $part_fam_0_4.partsOf("root")[0]!;
             const operand_2 = reason_2;
             return sendSignals($owner_6, () => {

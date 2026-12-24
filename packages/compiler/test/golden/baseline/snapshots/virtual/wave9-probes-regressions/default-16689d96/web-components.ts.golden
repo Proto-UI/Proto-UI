@@ -13,6 +13,14 @@ type SampleView = {
     readonly retire: () => void;
 };
 class Sample extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Wave9_probe_familyDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: SampleView | undefined;
@@ -41,11 +49,6 @@ class Sample extends HTMLElement {
         };
     }
     #anatomyProvide0: (() => PartDomain<Wave9_probe_familyParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Wave9_probe_familyDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

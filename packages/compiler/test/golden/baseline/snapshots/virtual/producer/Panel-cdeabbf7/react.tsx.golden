@@ -28,7 +28,7 @@ function Panel(_props: PanelProps) {
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
-    const $owner = useRetainedInputs(undefined);
+    useRetainedInputs(undefined);
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
         value: $part_fam_0.domain

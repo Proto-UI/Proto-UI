@@ -234,6 +234,11 @@ type ShadcnInputShellRootView = {
 class ShadcnInputShellRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, INPUT_SHELL_PAINT_04, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
         upgradeProperties(this, ["styleProfile", "focusVisible", "disabled", "invalid", "focusIndicator", "preferenceSource"]);
     }
     #invalidate: (() => void) | undefined;
@@ -442,11 +447,6 @@ class ShadcnInputShellRoot extends HTMLElement {
         return this.#provide1!();
     });
     #provide0: (() => Data0) | undefined;
-    readonly #provider0 = new ElementProvider(this, INPUT_SHELL_PAINT_04, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

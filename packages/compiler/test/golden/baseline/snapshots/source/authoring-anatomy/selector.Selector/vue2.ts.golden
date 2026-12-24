@@ -110,7 +110,7 @@ const Group = Vue.extend({
             }
         });
         function reconcile(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
@@ -128,7 +128,7 @@ const Group = Vue.extend({
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let orderChanges_2: number = stateCell.value["st_orderChanges:3"];
                 let active_2: string = stateCell.value["st_active:1"];
                 let pendingEffect: [
@@ -179,7 +179,7 @@ const Group = Vue.extend({
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const target = $part_fam_0.partsOf("choice")[2]!;
                 active_2 = target().label();
@@ -361,7 +361,7 @@ const Choice = (Vue as VueConstructor<Vue & {
         });
         const $focusTarget = createFocusTarget();
         function reindex(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index.value.value;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 index.value = Object.freeze({
@@ -381,7 +381,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             });
         }
         function update(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
                 return sendSignals($owner_3, () => {
                     operand().reconcile();
@@ -392,7 +392,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             if (!$owner_3.active())
                 return disposed;
             event = readData5(event, "Choice.keydown.event");
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let pendingEffect: [
                     Data3,
                     string

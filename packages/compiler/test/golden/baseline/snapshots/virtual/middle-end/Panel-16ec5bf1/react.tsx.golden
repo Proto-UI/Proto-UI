@@ -31,7 +31,7 @@ function Panel(props: PanelProps) {
         fallback: fallback,
         $signal_change: readCallback(props.onChange, "Panel.onChange")
     };
-    const $owner = useRetainedInputs($published);
+    useRetainedInputs($published);
     const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);
     return createElement("span", null, local);
 }
