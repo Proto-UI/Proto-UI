@@ -43,6 +43,7 @@ import {
   buildComponentDeclItems,
   buildDirectConstructionMethods,
   buildFacadeAccessorMethods,
+  buildGlassReport,
   buildProjectionFn,
   buildResolvePropsMethod,
   buildUnscopedSetPropsMethod,
@@ -81,7 +82,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   }
 
   if (ctx.hasFallback) methods.push(buildResolvePropsMethod(ctx));
-  methods.push(...buildFacadeAccessorMethods(ctx));
+  methods.push(...buildFacadeAccessorMethods(ctx), ...buildGlassReport(ctx));
 
   if (ctx.queued) {
     const { commandItems, queueMethods } = buildQueueItemsAndMethods(ctx, changed);
