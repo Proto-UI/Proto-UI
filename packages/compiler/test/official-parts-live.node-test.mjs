@@ -241,6 +241,12 @@ const parts = {
       },
     ],
   },
+  'brutalist/image/root': {
+    steps: [
+      { props: image({ fit: 'cover' }), has: ['border-black', 'block'], is: { fit: 'cover' } },
+      { ...decoded, state: { loadingStatus: 'loaded' } },
+    ],
+  },
   'shadcn/button/button': text({
     events: ['click'],
     steps: [
