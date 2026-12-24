@@ -1,5 +1,5 @@
 import { TOUCH, advanceSpring, isAtRest, touchStrength, touchWhite } from '@proto.ui/core';
-import type { SpringState } from '@proto.ui/core';
+import type { SpringState, TouchLook } from '@proto.ui/core';
 
 const AT_REST: SpringState = { position: 2e-3, velocity: 2e-2 };
 const FULL = { position: 1, velocity: 0 };
@@ -17,12 +17,14 @@ export class TouchLight {
   #from = 0;
   #left = 1;
   #on = false;
+  #look: TouchLook = TOUCH.looks.light;
 
   get on(): boolean {
     return this.#on;
   }
 
-  press(level: number, longest: number): void {
+  press(level: number, longest: number, look: TouchLook): void {
+    this.#look = look;
     const target = level * touchStrength(longest);
     this.#from = this.#on && target > 0 ? Math.min(1, this.strength / target) : 0;
     this.#target = target;
@@ -81,8 +83,14 @@ export class TouchLight {
     return Math.max(0, this.#strength.position) * shown;
   }
 
-  /** Label: 1 while held, then with the spring of the light to 0. */
-  get held(): number {
+  /** Opacity of the label, and white in it. */
+  get label(): { solid: number; white: number } {
+    const { label, labelWhite } = this.#look;
+    return { solid: 1 - (1 - label) * this.#held, white: labelWhite * this.strength };
+  }
+
+  /** 1 while held, then with the spring of the light to 0. */
+  get #held(): number {
     if (!this.#on || this.#target <= 0) return 0;
     if (this.#gone === null) return 1;
     return advanceSpring({ position: 1, velocity: 0 }, 0, TOUCH.spotSpring, this.#gone).position;
@@ -99,7 +107,12 @@ export class TouchLight {
     }
     const radius = (TOUCH.spot * height * size) / 2;
     const stops = Array.from({ length: 13 }, (_, i) => {
-      const white = touchWhite(i / 4, this.strength, even * Math.min(1, this.#target * 1e3));
+      const white = touchWhite(
+        this.#look,
+        i / 4,
+        this.strength,
+        even * Math.min(1, this.#target * 1e3)
+      );
       return `rgb(255 255 255 / ${white.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
     });
     return `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;

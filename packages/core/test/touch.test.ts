@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { touchPull, touchStrength, touchWhite } from '../src/touch';
+import { TOUCH, touchLook, touchPull, touchStrength, touchWhite } from '../src/touch';
 
 // Pulls by 100 px in the recording of Apple's buttons, in pt: way of the finger on one axis, side
 // at rest, longest side, side while held, and how far the middle moved.
@@ -27,7 +27,16 @@ describe('the answer to a finger', () => {
       '0.300',
       '0.300',
     ]);
-    expect(touchWhite(0, 1, 1)).toBeCloseTo(0.45, 2);
-    expect(touchWhite(1, 1, 1)).toBeCloseTo(0.34, 2);
+    // Grey 128 through glass at rest, at the light and 1.8 radii away, in both looks.
+    for (const [look, rest, near, off] of [
+      [touchLook(false, true), 202, 230, 220],
+      [touchLook(true, false), 87, 160, 117],
+    ] as const)
+      for (const [r, seen] of [
+        [0, near],
+        [1.8, off],
+      ] as const)
+        expect(Math.abs(rest + (255 - rest) * touchWhite(look, r, 1, 1) - seen)).toBeLessThan(2);
+    expect(touchLook(false, false)).toBe(TOUCH.looks.coloured);
   });
 });

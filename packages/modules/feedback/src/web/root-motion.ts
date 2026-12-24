@@ -1,4 +1,4 @@
-import { TOUCH, advanceSpring, isAtRest, touchPull } from '@proto.ui/core';
+import { TOUCH, advanceSpring, isAtRest, touchLook, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { TouchLight, showTouchLight } from './touch-light';
 
@@ -19,6 +19,11 @@ const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
 const STILL: SpringState = { position: 0, velocity: 0 };
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
+/** Whether a computed colour is closer to black than to white. */
+const isDark = (color: string) => {
+  const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 * (/^rgb/.test(color) ? 1 : 1 / 255);
+};
 const short = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /**
@@ -203,14 +208,21 @@ export class RootMotion {
       if (this.#lit) return;
       this.#lit = true;
       const { width, height } = this.#side();
-      glow.press(light, Math.max(width, height));
-      if (!this.#written.has('color'))
-        this.#label = this.#window?.getComputedStyle?.(this.#root).color ?? '';
+      const css = this.#window?.getComputedStyle?.(this.#root);
+      if (!this.#written.has('color')) this.#label = css?.color ?? '';
+      glow.press(light, Math.max(width, height), touchLook(this.#dark(css), isDark(this.#label)));
     } else if (this.#lit) {
       this.#lit = false;
       glow.release();
     } else return;
     this.#run();
+  }
+
+  /** The scheme that CSS gives the root. An open choice follows the preference. */
+  #dark(css: CSSStyleDeclaration | undefined): boolean {
+    const [scheme, other] = (css?.colorScheme ?? '').replace('only', '').trim().split(/\s+/);
+    if (!other && (scheme === 'dark' || scheme === 'light')) return scheme === 'dark';
+    return this.#window?.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
   }
 
   /** Way of the finger from the pressed point, in layout px. */
@@ -336,25 +348,18 @@ export class RootMotion {
         `${shift(ownX, (1 - across) * x + pull.x)} ${shift(ownY, (1 - down) * y + pull.y)}`
       );
     }
-    if (lit && this.#root) this.#shine(across, down);
+    if (lit && this.#root) this.#shine();
   }
 
-  #shine(across: number, down: number): void {
+  #shine(): void {
     const { width, height } = this.#side();
     const contact = this.#contact;
     if (contact) {
       const { at, middle, zoom } = contact;
-      const place = (value: number, side: number) => Math.min(side, Math.max(0, value));
-      this.#spot = {
-        x: place(
-          width / 2 + ((at.x - middle.x) / zoom - this.#pullX.position) / across || 0,
-          width
-        ),
-        y: place(
-          height / 2 + ((at.y - middle.y) / zoom - this.#pullY.position) / down || 0,
-          height
-        ),
-      };
+      const place = (way: number, side: number) =>
+        Math.min(side, Math.max(0, side / 2 + way / zoom || 0));
+      // The spot is part of the body. It stays on its place of the material while the body grows.
+      this.#spot = { x: place(at.x - middle.x, width), y: place(at.y - middle.y, height) };
     }
     const glow = this.#glow;
     this.#shown = true;
@@ -362,13 +367,11 @@ export class RootMotion {
       this.#root! as unknown as HTMLElement,
       glow.paint(this.#spot.x, this.#spot.y, height)
     );
-    const held = glow.held;
     if (!this.#label) return;
-    const white = 100 * TOUCH.labelWhite * glow.strength;
-    const solid = 100 * (1 - (1 - TOUCH.label) * held);
+    const { solid, white } = glow.label;
     this.#write(
       'color',
-      `color-mix(in srgb, color-mix(in srgb, ${this.#label}, white ${short(white)}%) ${short(solid)}%, transparent)`
+      `color-mix(in srgb, color-mix(in srgb, ${this.#label}, white ${short(100 * white)}%) ${short(100 * solid)}%, transparent)`
     );
   }
 

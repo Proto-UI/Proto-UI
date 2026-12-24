@@ -1,5 +1,15 @@
 import type { Spring } from './spring.ts';
 
+/** What the light does to one kind of glass. */
+export type TouchLook = Readonly<{
+  /** Share of white across the whole shape, and in the middle of the spot. */
+  even: number;
+  spot: number;
+  /** Opacity of the label while held, and white in it under a full spot. */
+  label: number;
+  labelWhite: number;
+}>;
+
 /**
  * How glass answers a finger. All numbers are in this table, in CSS px and seconds.
  * Source: experiments/apple-glass-reference/controls.md. M: read from the recording. F: fitted.
@@ -15,9 +25,15 @@ export const TOUCH = Object.freeze({
   pullSide: 80,
   /** M. Diameter of the spot, in heights of the shape at rest. */
   spot: 1.5,
-  /** F. Share of white across the whole shape, and in the middle of the spot. */
-  even: 0.13,
-  peak: 0.32,
+  /**
+   * F, all from a button of 82 x 50 px. Coloured glass is a rough reading of a blue button in the
+   * light look. In the dark look it was not measured, so it takes the numbers beside it: G.
+   */
+  looks: {
+    light: { even: 0.27, spot: 0.26, label: 0.75, labelWhite: 0.17 },
+    coloured: { even: 0.13, spot: 0.32, label: 0.75, labelWhite: 0.17 },
+    dark: { even: 0.07, spot: 0.37, label: 1, labelWhite: 0 },
+  } satisfies Record<string, TouchLook>,
   /** F. Width of the bell curve, in radii of the spot. */
   bell: 1.1,
   /** M at both ends, G between. Strength of the spot by the longer side. */
@@ -33,10 +49,6 @@ export const TOUCH = Object.freeze({
   /** M for the end, G for the shape: the even white stays, then goes. */
   evenStay: 0.67,
   evenGo: 0.07,
-  /** M. Opacity of the label while held. */
-  label: 0.75,
-  /** F. White in the label under a full spot. */
-  labelWhite: 0.17,
 });
 
 /** Way of the body on one axis for a way `d` of the finger. `held` is the side while held. */
@@ -49,6 +61,11 @@ export function touchPull(d: number, side: number, held: number, longest: number
   );
 }
 
+/** Glass without colour has a dark label in the light look. */
+export function touchLook(dark: boolean, darkLabel: boolean): TouchLook {
+  return dark ? TOUCH.looks.dark : darkLabel ? TOUCH.looks.light : TOUCH.looks.coloured;
+}
+
 /** Strength of the spot on a shape with this longer side. */
 export function touchStrength(longest: number): number {
   const { full, weak, least } = TOUCH.strength;
@@ -57,6 +74,6 @@ export function touchStrength(longest: number): number {
 }
 
 /** Share of white at `r` radii from the middle of a spot of this strength. */
-export function touchWhite(r: number, strength: number, even: number): number {
-  return TOUCH.even * even + TOUCH.peak * strength * Math.exp(-(r * r) / (2 * TOUCH.bell ** 2));
+export function touchWhite(look: TouchLook, r: number, strength: number, even: number): number {
+  return look.even * even + look.spot * strength * Math.exp(-(r * r) / (2 * TOUCH.bell ** 2));
 }
