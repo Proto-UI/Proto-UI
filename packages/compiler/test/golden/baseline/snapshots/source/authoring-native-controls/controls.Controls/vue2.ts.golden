@@ -157,7 +157,7 @@ const Single = Vue.extend({
             maxLength: $vm_2.maxLength as unknown === undefined ? 64 : readNumber($vm_2.maxLength, "Single.maxLength"),
             fieldName: $vm_2.fieldName as unknown === undefined ? "" : readText($vm_2.fieldName, "Single.fieldName")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -222,14 +222,14 @@ const Single = Vue.extend({
         });
         Object.defineProperty($vm_2, SingleKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("input", {
                         attrs: {
                             tabindex: String($renderInputs_2.disabled ? -1 : 0)
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     rename: rename,
                     focusSelf(options?: FocusRequestOptions): void {
@@ -353,7 +353,7 @@ const Multi = Vue.extend({
             maxLength: $vm_3.maxLength as unknown === undefined ? 64 : readNumber($vm_3.maxLength, "Multi.maxLength"),
             fieldName: $vm_3.fieldName as unknown === undefined ? "" : readText($vm_3.fieldName, "Multi.fieldName")
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2 = Vue.observable({
             value: false as boolean
         });
@@ -418,14 +418,14 @@ const Multi = Vue.extend({
         });
         Object.defineProperty($vm_3, MultiKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("textarea", {
                         attrs: {
                             tabindex: String($renderInputs_3.disabled ? -1 : 0)
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     rename: rename_2,
                     focusSelf(options?: FocusRequestOptions): void {
@@ -521,7 +521,7 @@ const Picture = Vue.extend({
             decorative: $vm_4.decorative as unknown === undefined ? false : readBool($vm_4.decorative, "Picture.decorative"),
             fit: $vm_4.fit as unknown === undefined ? "contain" : readEnum($vm_4.fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
-        const $initialInputs_3 = $owner_4.read();
+        $owner_4.read();
         const $nativeControl_3 = createImageView();
         function observe(status: string): ActionDispatch<void> {
             if (!$owner_4.active())
@@ -541,10 +541,10 @@ const Picture = Vue.extend({
         });
         Object.defineProperty($vm_4, PictureKey, {
             value: {
-                render: (h_4: CreateElement): VNode => (() => {
-                    const $renderInputs_4 = $owner_4.read();
+                render: (h_4: CreateElement): VNode => {
+                    $owner_4.read();
                     return h_4("img", {}, []);
-                })(),
+                },
                 created() {
                     $vm_4.$watch(() => [$owner_4.read()], () => {
                         const $inputs_4 = $owner_4.read();
@@ -630,7 +630,7 @@ const Picker = Vue.extend({
             multiple: $vm_5.multiple as unknown === undefined ? false : readBool($vm_5.multiple, "Picker.multiple"),
             disabled: $vm_5.disabled as unknown === undefined ? false : readBool($vm_5.disabled, "Picker.disabled")
         }));
-        const $initialInputs_4 = $owner_5.read();
+        $owner_5.read();
         const $nativeControl_4 = createFilePicker(true);
         function observe_2(facts: Data9): ActionDispatch<void> {
             if (!$owner_5.active())
@@ -650,14 +650,14 @@ const Picker = Vue.extend({
         });
         Object.defineProperty($vm_5, PickerKey, {
             value: {
-                render: (h_5: CreateElement): VNode => (() => {
-                    const $renderInputs_5 = $owner_5.read();
+                render: (h_5: CreateElement): VNode => {
+                    $owner_5.read();
                     return h_5("input", {
                         attrs: {
                             type: "file"
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     resetSelection: () => {
                         if (!$owner_5.active())

@@ -102,7 +102,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         this.#provide1 = () => {
             const $inputs = $owner.read();
             return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());

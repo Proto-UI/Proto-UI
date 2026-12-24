@@ -13,10 +13,10 @@ const HostLabel = defineComponent({
     },
     setup(props) {
         const on: boolean = false;
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "" : readText(props.label, "HostLabel.label");
             return h("span", null, [label, text_2(on)]);
-        })();
+        };
     }
 });
 export { HostLabel };

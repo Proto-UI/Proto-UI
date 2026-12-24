@@ -59,7 +59,7 @@ class BrutalistBadgeRoot extends HTMLElement {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             tone: readFallbackEnum(this.#has_tone, this.#in_tone, prevProp($prev, "tone"), "accent", ["accent", "info", "danger"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

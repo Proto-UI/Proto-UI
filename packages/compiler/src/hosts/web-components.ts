@@ -676,11 +676,14 @@ export function webComponentsLocalBinding({
     retireExtras: ts.Statement[] = [],
     windowResets: ts.Statement[] = [],
     // Live reads used by sync effects and patched views are bound in the open scope.
-    hoistedRenderInputs: { name: string; init: ts.Expression }[] = [],
     syncs: ts.Identifier[] = [],
     scheduler = priv('#invalidate'),
     synchronizer = priv('#sync');
   let syncOnRender = false;
+  /** Native controls sync inside a render, after it has read the inputs. */
+  let syncAfterInputs = false;
+  /** The render's input record, when the sync reads it too. */
+  let syncedInputs: { name: string; read: ts.Expression } | undefined;
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
   // Storage is written inside function declarations, where only the captured host is the element.
@@ -759,27 +762,16 @@ export function webComponentsLocalBinding({
           ]),
         ]);
     },
-    render(setup, view) {
-      for (const statement of setup)
-        if (ts.isVariableStatement(statement) && syncs.length) {
-          const declarations = statement.declarationList.declarations;
-          const declaration = declarations[0];
-          if (
-            declarations.length === 1 &&
-            declaration &&
-            ts.isIdentifier(declaration.name) &&
-            declaration.name.text.startsWith('$renderInputs') &&
-            declaration.initializer
-          ) {
-            hoistedRenderInputs.push({
-              name: declaration.name.text,
-              init: declaration.initializer,
-            });
-            renderSetup.push(assign(declaration.name, declaration.initializer));
-            continue;
-          }
-          renderSetup.push(statement);
-        } else renderSetup.push(statement);
+    render(setup, view, inputs) {
+      if (inputs) {
+        const { name, read } = inputs;
+        syncAfterInputs = syncs.length > 0;
+        if (name && syncAfterInputs) syncedInputs = { name, read };
+        renderSetup.push(
+          !name ? stmt(read) : syncedInputs ? assign(id(name), read) : variable(name, read)
+        );
+      }
+      renderSetup.push(...setup);
       return view;
     },
     declarations: () => [
@@ -1125,7 +1117,7 @@ export function webComponentsLocalBinding({
     module(body, view, rootSlot, handle, lifecycle, passThrough) {
       if (rootSlot ? !slotNodes.has(view) : !elements.has(view)) refuse('this module shell');
       let scopedBody = body;
-      if (hoistedRenderInputs.length) {
+      if (syncedInputs) {
         const ownerStatement = body.findIndex(
           (statement) =>
             ts.isVariableStatement(statement) &&
@@ -1134,12 +1126,9 @@ export function webComponentsLocalBinding({
             )
         );
         if (ownerStatement < 0) refuse('a live input declaration without its owner');
-        const declarations = hoistedRenderInputs.map(({ name, init }) =>
-          variable(name, init, undefined, true)
-        );
         scopedBody = [
           ...body.slice(0, ownerStatement + 1),
-          ...declarations,
+          variable(syncedInputs.name, syncedInputs.read, undefined, true),
           ...body.slice(ownerStatement + 1),
         ];
       }
@@ -1667,7 +1656,7 @@ export function webComponentsLocalBinding({
       }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
-      if (hoistedRenderInputs.length || syncOnRender)
+      if (syncAfterInputs || syncOnRender)
         patch.splice(renderSetup.length, 0, stmt(callIfSet(synchronizer)));
       patch.push(...geometryAfterLayout);
       if (schedules) invalidates = true;
@@ -1739,9 +1728,9 @@ export function webComponentsLocalBinding({
         ? [
             assign(
               synchronizer,
-              hoistedRenderInputs.length || syncs.length !== 1
+              syncedInputs || syncs.length !== 1
                 ? arrow([
-                    ...hoistedRenderInputs.map(({ name, init }) => assign(id(name), init)),
+                    ...(syncedInputs ? [assign(id(syncedInputs.name), syncedInputs.read)] : []),
                     ...syncs.map((fn) => stmt(call(fn))),
                   ])
                 : syncs[0]!
@@ -2371,7 +2360,7 @@ export function webComponentsLocalBinding({
         ]),
       ];
       const inputEffects = (name: string): ts.Statement[] => [
-        ...(syncs.length && !hoistedRenderInputs.length ? [stmt(callIfSet(synchronizer))] : []),
+        ...(syncs.length && !syncAfterInputs ? [stmt(callIfSet(synchronizer))] : []),
         ...(windowResets.length && name === 'renderItem'
           ? [stmt(memberIfSet(opened, 'resetWindow'))]
           : []),

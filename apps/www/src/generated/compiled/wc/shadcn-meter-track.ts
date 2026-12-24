@@ -163,7 +163,7 @@ class ShadcnMeterTrack extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnMeterTrack.percentage");
         let indeterminate: boolean = false;

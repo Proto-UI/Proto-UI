@@ -124,7 +124,7 @@ const GlassButton = defineComponent({
             preferenceSource: props.preferenceSource,
             materialProvider: props.materialProvider
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const preference_reducedMotion = shallowRef<string>("unknown");
         const preference_reducedTransparency = shallowRef<string>("unknown");
         const preference_contrast = shallowRef<string>("unknown");
@@ -283,7 +283,7 @@ const GlassButton = defineComponent({
                 return decision.value;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             void when_6($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
             void when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
@@ -301,7 +301,7 @@ const GlassButton = defineComponent({
                     decision: decision.value
                 }))
             }, [text(preference_reducedMotion.value)]);
-        })();
+        };
     }
 });
 export { GlassButton };
@@ -400,7 +400,7 @@ const PressMaterialButton = defineComponent({
             $viewEpoch_2(null);
             $owner_3.release();
         });
-        return () => (() => {
+        return () => {
             void when_12(pressed_2.value);
             void props_2.preferenceSource;
             void props_2.materialProvider;
@@ -411,7 +411,7 @@ const PressMaterialButton = defineComponent({
                 type: "button",
                 class: "press-root"
             }, ["Press"]);
-        })();
+        };
     }
 });
 export { PressMaterialButton };
@@ -444,7 +444,7 @@ const BlurPanel = defineComponent({
             preferenceSource: props_3.preferenceSource,
             materialProvider: props_3.materialProvider
         }));
-        const $initialInputs_2 = $owner_4.read();
+        $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         watch(() => [props_3.preferenceSource, props_3.materialProvider], () => {
@@ -500,7 +500,7 @@ const BlurPanel = defineComponent({
             $viewEpoch_3(null);
             $owner_4.release();
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_4 = $owner_4.read();
             void props_3.preferenceSource;
             void props_3.materialProvider;
@@ -510,7 +510,7 @@ const BlurPanel = defineComponent({
                 ref: $bindView_3,
                 class: "blur-panel"
             }, ["Blur"]);
-        })();
+        };
     }
 });
 export { BlurPanel };
@@ -589,7 +589,7 @@ const SceneSurface = defineComponent({
             $viewEpoch_4(null);
             $owner_5.release();
         });
-        return () => (() => {
+        return () => {
             void props_4.preferenceSource;
             void props_4.materialProvider;
             $rendered_4 = [true, "surface-regular", props_4.preferenceSource, props_4.materialProvider];
@@ -598,7 +598,7 @@ const SceneSurface = defineComponent({
                 ref: $bindView_4,
                 class: "surface-regular"
             }, ["Scene"]);
-        })();
+        };
     }
 });
 export { SceneSurface };

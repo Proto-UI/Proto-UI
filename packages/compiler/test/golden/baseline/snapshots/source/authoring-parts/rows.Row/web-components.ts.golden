@@ -100,7 +100,7 @@ class Row extends HTMLElement {
             label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Row.label")
         });
         const $owner = new LiveInputs($readInputs);
-        const $initialInputs = $readInputs();
+        $readInputs();
         let disabled: boolean = false;
         let index: number = -1;
         let noticed: number = -1;

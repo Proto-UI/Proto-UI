@@ -44,7 +44,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             flag: this.#in_flag as unknown === undefined ? false : readBool(this.#in_flag, "Panel.flag")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let out: number = 0;
         function act(): ActionDispatch<void> {
             if (!$owner.active())
@@ -74,7 +74,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
         };
         return this.#view = {
             root: _root,

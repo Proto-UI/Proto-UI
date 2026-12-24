@@ -15,10 +15,10 @@ const FoldProbe = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const value = props.value as unknown === undefined ? "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" : readText(props.value, "FoldProbe.value");
             return h("span", null, ["a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value)]);
-        })();
+        };
     }
 });
 export { FoldProbe };

@@ -53,10 +53,10 @@ const PassiveSelection = Vue.extend({
         const $owner = new LiveInputs(() => stateCell.value.$inputs);
         Object.defineProperty($vm, PassiveSelectionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {}, [stateCell.value.accepted]);
-                })(),
+                },
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
                         stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });

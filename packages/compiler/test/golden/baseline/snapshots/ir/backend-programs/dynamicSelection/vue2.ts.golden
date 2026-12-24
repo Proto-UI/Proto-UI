@@ -84,14 +84,14 @@ const DynamicSelection = Vue.extend({
         }
         Object.defineProperty($vm, DynamicSelectionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
                             current: stateCell.value.accepted
                         }))
                     }, [stateCell.value.accepted]);
-                })(),
+                },
                 handle: Object.freeze({
                     get current(): string {
                         $owner.read();

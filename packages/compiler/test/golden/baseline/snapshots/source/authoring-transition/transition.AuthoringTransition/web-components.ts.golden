@@ -281,7 +281,7 @@ class AuthoringTransition extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = style(phase).join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({

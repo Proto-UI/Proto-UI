@@ -2,7 +2,7 @@
 import ts from 'typescript';
 import { svgAttributeName } from '../../capabilities.ts';
 import { eventPropName, vueEvents, vueProp } from '../../targets/host-props.ts';
-import type { NativeSignal } from '../../emit/typescript-local.ts';
+import type { NativeSignal, RenderInputs } from '../../emit/typescript-local.ts';
 import {
   call,
   factory as f,
@@ -320,35 +320,20 @@ export function bindSync(
 export function bindRender(
   state: VueHostState,
   renderSetup: readonly ts.Statement[],
-  view: ts.Expression
+  view: ts.Expression,
+  inputs?: RenderInputs
 ) {
-  if (!renderSetup.length && !state.renderCaptures.length) return view;
-  if (!state.commitViewActive)
-    return call(
-      arrow([], block([...renderSetup, ...state.renderCaptures, f.createReturnStatement(view)]))
-    );
-  const statements: ts.Statement[] = [];
-  for (const statement of renderSetup) {
-    if (ts.isVariableStatement(statement)) {
-      const declarations = statement.declarationList.declarations;
-      if (
-        declarations.length === 1 &&
-        ts.isIdentifier(declarations[0]!.name) &&
-        declarations[0]!.name.text.startsWith('$renderInputs') &&
-        declarations[0]!.initializer
-      ) {
-        const name = declarations[0]!.name.text;
-        const init = declarations[0]!.initializer;
-        state.hoistedRenderVars.push({ name, init });
-        statements.push(stmt(f.createAssignment(id(name), init)));
-        continue;
-      }
+  if (inputs) {
+    const { name, read } = inputs;
+    if (!name) state.renderSteps.push(stmt(read));
+    else if (!state.commitReadsRender) state.renderSteps.push(variable(name, read));
+    else {
+      state.hoistedRenderVars.push({ name, init: read });
+      state.renderSteps.push(stmt(f.createAssignment(id(name), read)));
     }
-    statements.push(statement);
   }
-  return call(
-    arrow([], block([...statements, ...state.renderCaptures, f.createReturnStatement(view)]))
-  );
+  state.renderSteps.push(...renderSetup, ...state.renderCaptures);
+  return view;
 }
 
 export function createViewCommit(state: VueHostState): VueViewCommit {
@@ -383,7 +368,7 @@ export function createViewCommit(state: VueHostState): VueViewCommit {
           stmt(f.createAssignment(id(name), revision.render())),
           ...publish
         );
-      } else state.commitViewActive = true;
+      } else state.commitReadsRender = true;
       const commitViewName = state.names.take('$commitView');
       const callCommit = () => stmt(call(id(commitViewName)));
       if (!state.legacy && state.watchBindRoot) {

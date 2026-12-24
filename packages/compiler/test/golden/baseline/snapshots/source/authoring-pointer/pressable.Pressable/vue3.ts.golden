@@ -48,7 +48,7 @@ const Pressable = defineComponent({
         const $owner = new LiveInputs(() => ({
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Pressable.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const hovered: boolean = false;
         const pressed: boolean = false;
         const moves = shallowRef<number>(0);
@@ -196,8 +196,8 @@ const Pressable = defineComponent({
                 return stateCell.value["st_commits:9"];
             }
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("button", {
                 ref: $bindView,
                 type: "button",
@@ -210,7 +210,7 @@ const Pressable = defineComponent({
                     commits: stateCell.value["st_commits:9"]
                 }))
             }, [text(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
-        })();
+        };
     }
 });
 export { Pressable };

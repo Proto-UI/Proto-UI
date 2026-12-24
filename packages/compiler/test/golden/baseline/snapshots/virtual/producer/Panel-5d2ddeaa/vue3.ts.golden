@@ -14,7 +14,7 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => ({
             locked: props.locked as unknown === undefined ? false : readBool(props.locked, "Panel.locked")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const shown = shallowRef<string>("idle");
         function press(): ActionDispatch<void> {
             if (!$owner.active())
@@ -42,8 +42,8 @@ const Panel = defineComponent({
             $viewActive = false;
             $owner.release();
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("button", {
                 type: "button",
                 class: "go",
@@ -55,7 +55,7 @@ const Panel = defineComponent({
                     observeNativeAction(press());
                 }
             }, [shown.value]);
-        })();
+        };
     }
 });
 export { Panel };

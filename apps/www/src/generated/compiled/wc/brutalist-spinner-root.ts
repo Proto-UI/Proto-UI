@@ -59,7 +59,7 @@ class BrutalistSpinnerRoot extends HTMLElement {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "md", ["sm", "md", "lg"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

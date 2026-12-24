@@ -76,7 +76,7 @@ const BlurPanel = Vue.extend({
             preferenceSource: $vm.preferenceSource,
             materialProvider: $vm.materialProvider
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $commitView = () => {
@@ -110,7 +110,7 @@ const BlurPanel = Vue.extend({
         });
         Object.defineProperty($vm, BlurPanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
@@ -119,7 +119,7 @@ const BlurPanel = Vue.extend({
                     return h("div", {
                         class: "blur-panel"
                     }, ["Blur"]);
-                })(),
+                },
                 created() {
                     $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], () => {
                         $material.update($vm.preferenceSource, $vm.materialProvider);

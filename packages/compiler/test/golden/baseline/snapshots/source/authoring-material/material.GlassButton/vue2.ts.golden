@@ -127,7 +127,7 @@ const GlassButton = Vue.extend({
             preferenceSource: $vm.preferenceSource,
             materialProvider: $vm.materialProvider
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const preference_reducedMotion = Vue.observable({
             value: "unknown" as string
         });
@@ -259,7 +259,7 @@ const GlassButton = Vue.extend({
         });
         Object.defineProperty($vm, GlassButtonKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     void when_6($renderInputs.material, $renderInputs.variant, pressed.value);
                     void when_7($renderInputs.material, $renderInputs.variant, pressed.value);
@@ -278,7 +278,7 @@ const GlassButton = Vue.extend({
                             type: "button"
                         }
                     }, [text(preference_reducedMotion.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get reducedMotion(): string {
                         $owner.read();

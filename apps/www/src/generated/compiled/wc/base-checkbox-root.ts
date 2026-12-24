@@ -323,7 +323,6 @@ class BaseCheckboxRoot extends HTMLElement {
             puiTriggerParent: this.#in_puiTriggerParent
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -653,10 +652,7 @@ class BaseCheckboxRoot extends HTMLElement {
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
@@ -751,7 +747,7 @@ class BaseCheckboxRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCheckboxRoot.styleProjection")?.(Object.freeze({

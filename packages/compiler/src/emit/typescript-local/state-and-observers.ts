@@ -146,16 +146,14 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
       body.push(...publicOwner.initialize(snapshot, admitted ?? read));
     }
     if (liveHostInputs)
-      body.push(
-        variable(
-          initial,
-          call(
-            (!joined && !host.reactiveInputSync ? base : undefined) ??
-              reader ??
-              member(publicOwner.expression, 'read')
-          )
-        )
-      );
+      ctx.initialRead = {
+        at: body.length,
+        read: call(
+          (!joined && !host.reactiveInputSync ? base : undefined) ??
+            reader ??
+            member(publicOwner.expression, 'read')
+        ),
+      };
     if (liveHostInputs || admitted) {
       for (const input of ir.props) {
         live.set(input.id, member(published ?? id(initial), input.name));

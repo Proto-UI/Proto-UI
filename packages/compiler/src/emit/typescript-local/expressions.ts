@@ -29,6 +29,13 @@ import {
 import { constraintLiteral } from '../typescript-input.ts';
 import { exprStmt, functionArrow, type Environment, type LowerBodyContext } from './types.ts';
 
+function lookup(ctx: LowerBodyContext, environment: Environment, key: string): ts.Expression {
+  const value = environment.get(key);
+  if (!value) throw new TypeError(`Unknown local component binding ${key}.`);
+  ctx.resolved.add(value);
+  return value;
+}
+
 export function invokeBehavior(
   ctx: LowerBodyContext,
   fn: string,
@@ -44,7 +51,7 @@ export function invokeBehavior(
     behavior.phase === 'action'
       ? []
       : [
-          ...ctx.captured(fn).map((binding) => environment.get(binding.id)!),
+          ...ctx.captured(fn).map((binding) => lookup(ctx, environment, binding.id)),
           ...ctx.fnParts(fn).map((claim) => parts.get(claim.family.family.id)!),
         ];
   return call(id(ctx.fnNames.get(fn)!), [...closure, ...values]);
@@ -80,9 +87,7 @@ export function lowerBodyExpression(
         if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
         return id(name);
       }
-      const result = environment.get(ref.id);
-      if (!result) throw new TypeError(`Unknown local component binding ${ref.id}.`);
-      return result;
+      return lookup(ctx, environment, ref.id);
     },
     invoke(fn, args) {
       return invokeBehavior(ctx, fn, args, environment, parts);

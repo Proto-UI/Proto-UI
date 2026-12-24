@@ -319,7 +319,7 @@ class BrutalistSurfaceRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];

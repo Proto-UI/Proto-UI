@@ -282,7 +282,7 @@ class DuostrapTextRoot extends HTMLElement {
             emphasis: readFallbackEnum(this.#has_emphasis, this.#in_emphasis, prevProp($prev, "emphasis"), "normal", ["normal", "italic"]),
             decoration: readFallbackEnum(this.#has_decoration, this.#in_decoration, prevProp($prev, "decoration"), "none", ["none", "underline", "line-through"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

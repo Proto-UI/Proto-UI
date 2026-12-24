@@ -199,7 +199,7 @@ class LiquidGlassImageRoot extends HTMLElement {
             fit: readFallbackEnum(this.#has_fit, this.#in_fit, prevProp($prev, "fit"), "contain", ["contain", "cover", "fill"])
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
         const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];
