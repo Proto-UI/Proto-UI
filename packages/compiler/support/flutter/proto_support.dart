@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'
         HardwareKeyboard,
         KeyDownEvent,
         KeyEvent,
+        KeyRepeatEvent,
         LogicalKeyboardKey,
         kWebLocationMap,
         kWebToLogicalKey,
@@ -443,14 +444,190 @@ String protoKey(KeyEvent event) {
 String protoKeyCode(KeyEvent event) => _keyCodes[event.physicalKey] ?? '';
 
 /// The node of a portable key listener. [ProtoKeys] finds it on the focus path.
+/// It never asks its node about traversal, because it builds before the tree
+/// that a [_ComputedStop] reads is whole.
 class ProtoFocus extends Focus {
   const ProtoFocus({
     super.key,
     super.focusNode,
     super.canRequestFocus,
     super.onKeyEvent,
+    super.includeSemantics,
     required super.child,
-  });
+  }) : super(skipTraversal: false);
+}
+
+/// A focus node that decides whether it is a tab stop when traversal asks. The
+/// `Focus` widget sets a value of its own, which the setter drops.
+abstract class _ComputedStop extends FocusNode {
+  _ComputedStop({super.canRequestFocus});
+
+  bool get skipped;
+  @override
+  bool get skipTraversal => super.skipTraversal || skipped;
+  @override
+  set skipTraversal(bool _) {}
+}
+
+/// A region that is a tab stop only while nothing inside it is.
+final class ProtoEntryNode extends _ComputedStop {
+  @override
+  bool get skipped => !hasPrimaryFocus && traversalDescendants.isNotEmpty;
+}
+
+/// One item of a [ProtoRovingGroup]. Outside a group it is an ordinary tab stop.
+final class ProtoRovingNode extends _ComputedStop {
+  ProtoRovingNode({this.selected, this.active}) {
+    addListener(() {
+      if (hasFocus && canRequestFocus) _group?._last = this;
+    });
+  }
+  final bool Function()? selected;
+  final bool Function()? active;
+
+  ProtoRovingGroup? get _group =>
+      ancestors.whereType<ProtoRovingGroup>().firstOrNull;
+  @override
+  bool get skipped => _group != null && _group!._stop != this;
+}
+
+/// Focusable items that share one tab stop. Its members are the item nodes
+/// below it in the focus tree, so a moved item needs no registration.
+final class ProtoRovingGroup extends _ComputedStop {
+  ProtoRovingGroup({
+    this.navigation = 'none',
+    this.entry = 'first',
+    this.orientation,
+    this.loop,
+  }) : super(canRequestFocus: false) {
+    onKeyEvent = (_, event) => _onKey(event);
+  }
+  final String navigation;
+  final String entry;
+  final String Function()? orientation;
+  final bool Function()? loop;
+  ProtoRovingNode? _last;
+  ProtoRovingNode? _entered;
+
+  @override
+  bool get skipped => true;
+
+  bool _admits(ProtoRovingNode? item) =>
+      item != null &&
+      (item.context?.mounted ?? false) &&
+      item._group == this &&
+      item.canRequestFocus;
+
+  List<ProtoRovingNode> get _items {
+    final items = ProtoParts<ProtoRovingNode>();
+    for (final node in descendants) {
+      if (node case ProtoRovingNode(
+        :final context?,
+      ) when context.mounted && node._group == this) {
+        items.join(context, node);
+      }
+    }
+    return items.ordered;
+  }
+
+  List<ProtoRovingNode> get _eligible => [
+    for (final item in _items)
+      if (item.canRequestFocus) item,
+  ];
+
+  static ProtoRovingNode? _find(
+    List<ProtoRovingNode> items,
+    bool Function(ProtoRovingNode) test,
+  ) => items.where(test).firstOrNull;
+  static bool _isActive(ProtoRovingNode item) => item.active?.call() ?? false;
+  static bool _isSelected(ProtoRovingNode item) =>
+      item.selected?.call() ?? false;
+
+  ProtoRovingNode? get _stop {
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused is ProtoRovingNode && _admits(focused)) return focused;
+    if (!_admits(_last)) _last = null;
+    if (_last != null) return _last;
+    // One traversal asks every item, so they share the answer.
+    if (_admits(_entered)) return _entered;
+    scheduleMicrotask(() => _entered = null);
+    return _entered = _entryItem;
+  }
+
+  ProtoRovingNode? get _entryItem {
+    final items = _eligible;
+    final active = _find(items, _isActive);
+    final selected = _find(items, _isSelected);
+    return switch (entry) {
+      'manual' => active ?? selected,
+      'selected' => selected ?? active ?? items.firstOrNull,
+      'active' => active ?? selected ?? items.firstOrNull,
+      _ => active ?? items.firstOrNull,
+    };
+  }
+
+  bool _focus(ProtoRovingNode? item) {
+    if (item == null) return false;
+    item.requestFocus();
+    // Scrolls as little as shows the item, whichever side it is on.
+    for (final edge in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(item.context!, alignmentPolicy: edge);
+    }
+    return true;
+  }
+
+  bool focusFirst() => _focus(_eligible.firstOrNull);
+  bool focusLast() => _focus(_eligible.lastOrNull);
+  bool focusNext() => _move(1);
+  bool focusPrev() => _move(-1);
+  bool focusSelected() {
+    final items = _eligible;
+    return _focus(
+      _find(items, _isSelected) ??
+          (entry == 'manual' ? null : items.firstOrNull),
+    );
+  }
+
+  bool _move(int step) {
+    final all = _items;
+    // The items in the direction of travel, starting after the current one.
+    final path = step > 0 ? all : all.reversed.toList();
+    var at = path.indexWhere((item) => item.hasPrimaryFocus);
+    if (at < 0 && _last != null) at = path.indexOf(_last!);
+    if (at < 0) {
+      at = path.indexWhere((item) => item.canRequestFocus && _isActive(item));
+    }
+    return _focus(
+      [
+        ...path.skip(at + 1),
+        if (loop?.call() ?? false) ...path.take(at + 1),
+      ].where((item) => item.canRequestFocus).firstOrNull,
+    );
+  }
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (!navigation.contains('arrow') ||
+        event is! KeyDownEvent && event is! KeyRepeatEvent ||
+        !_items.any((item) => item.hasFocus)) {
+      return KeyEventResult.ignored;
+    }
+    final axis = orientation?.call() ?? 'both';
+    final moved = switch (event.logicalKey) {
+      LogicalKeyboardKey.home => focusFirst(),
+      LogicalKeyboardKey.end => focusLast(),
+      LogicalKeyboardKey.arrowRight when axis != 'vertical' => focusNext(),
+      LogicalKeyboardKey.arrowLeft when axis != 'vertical' => focusPrev(),
+      LogicalKeyboardKey.arrowDown when axis != 'horizontal' => focusNext(),
+      LogicalKeyboardKey.arrowUp when axis != 'horizontal' => focusPrev(),
+      _ => null,
+    };
+    // At an end the key moves nothing, and Flutter's own traversal must not take
+    // it out of the group.
+    return moved == null ? KeyEventResult.ignored : KeyEventResult.handled;
+  }
 }
 
 /// Global key listeners. They run before the focus tree, which is the last point where Flutter

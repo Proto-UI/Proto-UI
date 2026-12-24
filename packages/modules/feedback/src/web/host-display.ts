@@ -1,7 +1,12 @@
 /** The display of a custom element that is a component root, shared by the Adapter and the compiler. */
 export const HOST_DISPLAY_CLASS = 'pui-host-root';
-/** A custom element is inline by default, while the root that it stands for is a block. */
-export const HOST_DISPLAY_RULE = ':where(.pui-host-root) { display: block; }';
+/**
+ * A custom element is inline by default, while the root that it stands for is a block. A rule of a
+ * page wins over the browser's own rule for `hidden`, so this one leaves a hidden element alone.
+ * One that is hidden until found stays a block, because the browser hides only its content.
+ */
+export const HOST_DISPLAY_RULE =
+  ":where(.pui-host-root:not([hidden]), .pui-host-root[hidden='until-found' i]) { display: block; }";
 
 const DISPLAY_TOKENS = new Set([
   'block',

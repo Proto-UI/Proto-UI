@@ -14,14 +14,16 @@ The runtime Adapters put rules on the host root, so flex, grid and gap reach the
 
 ## The custom element as the root
 
-The caller already placed the custom element, so a second element inside it would stop the layout from reaching the children. Rules, role, attributes and listeners go on the custom element. When it retires, it withdraws them and returns the caller's own classes and attributes.
+The caller already placed the custom element, so a second element inside it would stop the layout from reaching the children. Rules, role, attributes and listeners go on the custom element. When it retires, or when its connection throws, it withdraws them and returns the caller's own values.
 
-The Adapter gives its host root a block display unless a class sets another one. The custom element does the same. A pass-through component, which returns a slot without any rule, role, attribute, event, input or handle, prints no support code and stays inline.
+The caller can write the same attributes at any time, and often rewrites `class` as a whole. The custom element observes them, puts its own part back and keeps the caller's new value for its retirement. If a rewritten `class` names one of the component's classes, that class is the caller's from then on. `tabindex` is not observed, because roving focus and focus entry move it.
+
+The Adapter gives its host root a block display unless a class sets another one. The custom element does the same. A `hidden` attribute wins over this default. A part that hides itself sets `hidden`, and a visible part leaves the attribute to the caller. A pass-through component, which returns a slot without any rule, role, attribute, event, input or handle, prints no support code and stays inline.
 
 These plain roots stay a child of the custom element:
 
 - The root of an overlay, positioned, window or presence component. It leaves the place of its owner, draws its own rows or withholds its content.
-- An empty root without any rule, role, attribute, event, input or handle. Such a component prints no support code. A class that a caller puts on its element does not reach the child.
+- An empty root without any rule, role, attribute or event. It shows nothing, so it is not worth the support code of a shared root. A class that a caller puts on its element does not reach the child.
 - A root with nodes of its own, such as text or a composed part. The custom element would hold those nodes beside the caller's, and the output does not track which ones belong to the caller.
 
 The last case is a known gap. The Adapter puts the rules on the host there too, so the compiled layout can differ.

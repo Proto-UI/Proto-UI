@@ -325,118 +325,170 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
   };
 }
 
-/** What a view had written to one name, and what the caller had there before it. */
-type Held = { own: string | null; set: string };
+const words = (text: string | null) => (text ?? '').split(/\s+/).filter(Boolean);
 
 /**
  * A custom element that is also the root of its view. The element belongs to the caller and
- * outlives the view, so this records what the view writes over the caller's own classes,
+ * outlives the view. So this records what the view writes over the caller's own classes,
  * attributes and inline styles, and `release` withdraws exactly that.
+ *
+ * The element observes the attributes that the view writes. The caller may write them as well, or
+ * rewrite `class` as a whole. Then `changed` records the new value as the caller's, and puts the
+ * view's part back. Focus modules move `tabindex` themselves, so nothing observes it.
  */
 export class HostRoot {
   readonly #el: HTMLElement;
-  #tokens = new Set<string>();
-  #attributes = new Map<string, Held>();
-  #styles = new Map<string, Held>();
+  /** What the view wants, and which classes of it the caller did not have. */
+  #classes: string[] | undefined;
+  readonly #added = new Set<string>();
+  /** What the caller has under each name that the view writes. */
+  readonly #attributes = new Map<string, { own: string | null; set: string }>();
+  /** The caller's own styles, the same with those of the view on top, and the latter alone. */
+  #styles: { own: CSSStyleDeclaration; all: CSSStyleDeclaration; next: object } | undefined;
   #input: AbortController | undefined;
+  #writing = false;
 
   constructor(el: HTMLElement) {
     this.#el = el;
   }
 
+  #write(change: Fn): void {
+    this.#writing = true;
+    try {
+      change();
+    } finally {
+      this.#writing = false;
+    }
+  }
+
+  #set(name: string, value: string | null): void {
+    const el = this.#el;
+    if (el.getAttribute(name) === value) return;
+    this.#write(() => (value === null ? el.removeAttribute(name) : el.setAttribute(name, value)));
+  }
+
   /** The view's classes, and the block display of a root whose classes set no display. */
   classes(next: string): void {
+    this.#classes = words(next);
+    this.#dress();
+  }
+
+  #dress(): void {
     const list = this.#el.classList;
-    const tokens = new Set(next.split(' ').filter(Boolean));
-    for (const token of this.#tokens)
-      if (!tokens.has(token) && token !== HOST_DISPLAY_CLASS) this.#remove(token);
-    for (const token of tokens) this.#add(token);
-    if (!Array.from(list).some((token) => isDisplayUtilityClass(token))) this.#display();
-    else if (this.#tokens.has(HOST_DISPLAY_CLASS)) this.#remove(HOST_DISPLAY_CLASS);
-  }
-
-  #remove(token: string): void {
-    this.#tokens.delete(token);
-    this.#el.classList.remove(token);
-  }
-
-  #add(token: string): void {
-    if (this.#el.classList.contains(token)) return;
-    this.#el.classList.add(token);
-    this.#tokens.add(token);
-  }
-
-  #display(): void {
-    const doc = this.#el.ownerDocument;
-    if (!doc.getElementById(HOST_DISPLAY_STYLE)) {
-      const style = doc.createElement('style');
-      style.id = HOST_DISPLAY_STYLE;
-      style.textContent = HOST_DISPLAY_RULE;
-      (doc.head ?? doc.documentElement).append(style);
+    const added = this.#added;
+    const own = Array.from(list).filter((token) => !added.has(token));
+    const wanted = new Set(this.#classes);
+    if (this.#classes && ![...own, ...wanted].some(isDisplayUtilityClass)) {
+      addDisplayRule(this.#el.ownerDocument);
+      wanted.add(HOST_DISPLAY_CLASS);
     }
-    this.#add(HOST_DISPLAY_CLASS);
+    this.#write(() => {
+      for (const token of added)
+        if (!wanted.has(token)) {
+          added.delete(token);
+          list.remove(token);
+        }
+      for (const token of wanted)
+        if (!list.contains(token)) {
+          added.add(token);
+          list.add(token);
+        }
+    });
   }
 
   /** Undefined leaves the name to the caller. */
   attribute(name: string, value: unknown): void {
-    const el = this.#el;
-    write(
-      this.#attributes,
-      name,
-      value === undefined ? undefined : String(value),
-      () => el.getAttribute(name),
-      (next) => (next === null ? el.removeAttribute(name) : el.setAttribute(name, next))
-    );
+    const held = this.#attributes.get(name);
+    const now = this.#el.getAttribute(name);
+    if (value === undefined) {
+      this.#attributes.delete(name);
+      if (held) this.#set(name, held.own);
+    } else {
+      this.#attributes.set(name, { own: held ? held.own : now, set: String(value) });
+      this.#set(name, String(value));
+    }
   }
 
-  styles(next: Partial<CSSStyleDeclaration> | undefined): void {
+  styles(next: Partial<CSSStyleDeclaration> = {}): void {
+    if (!this.#styles && !Object.keys(next).length) return;
+    const doc = this.#el.ownerDocument;
     const style = this.#el.style;
-    const keys = new Set([...this.#styles.keys(), ...Object.keys(next ?? {})]);
-    // Every key names a text property of the style, as `color` does.
-    for (const key of keys as Set<'color'>)
-      write(
-        this.#styles,
-        key,
-        next?.[key] || undefined,
-        () => style[key],
-        (value) => (style[key] = value ?? '')
-      );
+    if (!this.#styles) {
+      const own = doc.createElement('i').style;
+      own.cssText = style.cssText;
+      this.#styles = { own, all: own, next };
+    }
+    const held = this.#styles;
+    // A separate declaration expands shorthands, and keeps the priority of the caller's values.
+    const all = doc.createElement('i').style;
+    all.cssText = held.own.cssText;
+    Object.assign(all, next);
+    held.next = next;
+    held.all = all;
+    if (style.cssText !== all.cssText) this.#write(() => (style.cssText = all.cssText));
+  }
+
+  /** The element's `attributeChangedCallback`. */
+  changed(name: string, before: string | null, now: string | null): void {
+    if (this.#writing) return;
+    if (name === 'class') {
+      if (!this.#classes) return;
+      const old = words(before);
+      const list = words(now);
+      const lost = [...this.#added].filter((token) => !list.includes(token));
+      // `classList` takes one class away. A rewrite takes more, or brings others in: the classes
+      // that it names are then the caller's own, also if the view wants the same ones.
+      if (lost.length > 1 || (lost.length && list.some((token) => !old.includes(token))))
+        this.#added.clear();
+      this.#dress();
+    } else if (name === 'style') {
+      const held = this.#styles;
+      if (!held) return;
+      const { own, all } = held;
+      const style = this.#el.style;
+      for (const key of new Set([...Array.from(all), ...Array.from(style)])) {
+        const value = style.getPropertyValue(key);
+        const priority = style.getPropertyPriority(key);
+        if (value !== all.getPropertyValue(key) || priority !== all.getPropertyPriority(key))
+          own.setProperty(key, value, priority);
+      }
+      this.styles(held.next);
+    } else {
+      const held = this.#attributes.get(name);
+      if (!held) return;
+      held.own = now;
+      this.#set(name, held.set);
+    }
   }
 
   onClick(listener: (e: Event) => void): void {
-    this.#input ??= new AbortController();
+    if (this.#input) return;
+    this.#input = new AbortController();
     this.#el.addEventListener('click', (e) => isDomEvent(e) && listener(e), {
       signal: this.#input.signal,
     });
   }
 
   release(): void {
+    const el = this.#el;
     this.#input?.abort();
     this.#input = undefined;
-    for (const token of this.#tokens) this.#remove(token);
+    this.#classes = undefined;
+    this.#dress();
     for (const name of [...this.#attributes.keys()]) this.attribute(name, undefined);
-    this.styles(undefined);
+    const own = this.#styles?.own.cssText;
+    this.#styles = undefined;
+    if (own !== undefined) this.#write(() => (el.style.cssText = own));
+    for (const name of ['class', 'style']) if (!el.getAttribute(name)) this.#set(name, null);
   }
 }
 
-function write(
-  held: Map<string, Held>,
-  name: string,
-  next: string | undefined,
-  read: () => string | null,
-  apply: (value: string | null) => void
-): void {
-  const entry = held.get(name);
-  if (next === undefined) {
-    held.delete(name);
-    // A value that the caller wrote since then stays. Roving focus also moves the tab stop.
-    if (entry && (read() === entry.set || name === 'tabindex')) apply(entry.own);
-    return;
-  }
-  const own = entry ? entry.own : read();
-  if (read() !== next) apply(next);
-  // A style reads back normalized.
-  held.set(name, { own, set: read() ?? next });
+function addDisplayRule(doc: Document): void {
+  if (doc.getElementById(HOST_DISPLAY_STYLE)) return;
+  const style = doc.createElement('style');
+  style.id = HOST_DISPLAY_STYLE;
+  style.textContent = HOST_DISPLAY_RULE;
+  (doc.head ?? doc.documentElement).append(style);
 }
 
 declare const provided: unique symbol;

@@ -21,6 +21,11 @@ function mountProbe(target, sdk, Component, props) {
     host.append(vm.$el);
     return [vm.$el, () => vm.$refs.probe.handle, () => vm.$destroy()];
   }
+  if (target === 'web-components') {
+    customElements.define('pui-probe', Component);
+    const element = host.appendChild(Object.assign(document.createElement('pui-probe'), props));
+    return [element.firstElementChild, () => element, () => element.remove()];
+  }
   const app = sdk.createApp(Component, props),
     handle = app.mount(host);
   return [host.firstElementChild, () => handle, () => app.unmount()];
@@ -46,6 +51,29 @@ async function traceButton({ target, name, mount }) {
     steps.push(facts());
     dispose();
   }
+  return steps;
+}
+
+/** The page has no stylesheet, so only the attribute can hide the panel. */
+async function tracePanel({ target, name, mount }) {
+  const sdk = window.consumer,
+    settle = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  const [root, handle, dispose] = new Function(`return ${mount}`)()(target, sdk, sdk[name], {});
+  const facts = () => {
+    const button = root.querySelector('button');
+    button.focus();
+    const reached = document.activeElement === button;
+    button.blur();
+    return [root.hidden, root.getAttribute('aria-hidden'), root.checkVisibility(), reached];
+  };
+  await settle();
+  const steps = [facts()];
+  for (let i = 0; i < 2; i++) {
+    handle().toggle();
+    await settle();
+    steps.push(facts());
+  }
+  dispose();
   return steps;
 }
 
@@ -179,5 +207,24 @@ test('a native label that is a pressable button commits one press and still labe
         [null, 0],
       ]);
       assert.deepEqual(traces.probePressless[0], ['Enable alerts', 1, 0]);
+    });
+});
+
+test('a hidden part is hidden without a stylesheet on every Web target', async (t) => {
+  const { panel } = a11yPrograms();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const native = emitters[target](panel);
+      typecheckNativeModule(native, target);
+      const run = tracer(browser, target, mountProbe.toString());
+      const [closed, open] = [
+        [true, 'true', false, false],
+        [false, 'false', true, true],
+      ];
+      assert.deepEqual(await run(tracePanel, panel.name, { native }), {
+        native: [closed, open, closed],
+      });
     });
 });

@@ -26,7 +26,7 @@ const roots = {
   ownNodes: "r.el('div', {}, [r.el('i'), r.slot()])",
 };
 const source = `
-  import { definePrototype, tw } from '@proto.ui/core/authoring';
+  import { asAccessible, definePrototype, tw } from '@proto.ui/core/authoring';
   ${Object.entries(roots)
     .map(
       ([name, view]) => `export const ${name} = definePrototype({
@@ -58,13 +58,27 @@ const source = `
       }));
       return (r) => r.el('div', {}, [r.slot()]);
     },
+  });
+  export const panel = definePrototype({
+    name: 'x-panel',
+    setup(def) {
+      const closed = def.state.define<boolean>('closed', { initialize: () => true });
+      asAccessible().state('hidden', closed);
+      def.expose.action('toggle', def.action('toggle', (run) => {
+        run.set(closed, !run.get(closed));
+      }));
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
   });`;
 
 const parts = {
-  ...Object.fromEntries([...Object.keys(roots), 'echo'].map((name) => [name, [entry, name]])),
+  ...Object.fromEntries(
+    [...Object.keys(roots), 'echo', 'panel'].map((name) => [name, [entry, name]])
+  ),
   button: [part('shadcn/src/button/button'), 'default'],
   text: [part('shadcn/src/text/root'), 'default'],
   separator: [part('base/src/separator/root'), 'default'],
+  thumb: [part('base/src/switch/thumb'), 'default'],
 };
 const facts = {};
 let browser, page;
@@ -320,3 +334,171 @@ test(
     assert.deepEqual(nested, { outer: '', inner: '', heard: ['public click'] });
   }
 );
+
+test(
+  'a caller who rewrites the class attribute keeps the styling of the component',
+  limit,
+  async () => {
+    const seen = await page.evaluate(async () => {
+      const el = await window.mount('<compiled-button class="a">Go</compiled-button>');
+      const styling = [...el.classList].filter((name) => name !== 'a');
+      const out = { styling: styling.length, missing: {} };
+      const step = (name, write) => {
+        write();
+        out.missing[name] = styling.filter((token) => !el.classList.contains(token));
+      };
+      step('remove one', () => el.classList.remove(styling[0]));
+      step('className', () => (el.className = 'b active'));
+      step('setAttribute', () => el.setAttribute('class', 'c'));
+      step('removeAttribute', () => el.removeAttribute('class'));
+      step('same name', () => (el.className = 'd inline-flex'));
+      step('add', () => el.classList.add('e'));
+      out.held = el.className.split(' ').slice(0, 2);
+      el.remove();
+      await window.settle();
+      out.retired = el.className;
+
+      // The default display is a class as well, and gives way to a display of the caller.
+      const text = await window.mount('<compiled-text>Text</compiled-text>');
+      text.className = 'mine';
+      out.display = [getComputedStyle(text).display];
+      text.className = 'mine inline';
+      out.display.push(getComputedStyle(text).display);
+      return out;
+    });
+    assert.ok(seen.styling > 3);
+    assert.deepEqual(Object.values(seen.missing), Array(6).fill([]), JSON.stringify(seen.missing));
+    assert.deepEqual(seen.held, ['d', 'inline-flex']);
+    assert.equal(seen.retired, 'd inline-flex e');
+    assert.deepEqual(seen.display, ['block', 'inline']);
+  }
+);
+
+test('the caller and the part can both hide the element', limit, async () => {
+  const seen = await page.evaluate(async () => {
+    const display = (el) => getComputedStyle(el).display;
+    const out = { shown: {}, own: [] };
+    const sheets = {
+      utilities: '.inline-flex { display: inline-flex }',
+      reset:
+        '@layer base { [hidden] { display: none !important } } .inline-flex { display: inline-flex }',
+    };
+    const sheet = document.head.appendChild(document.createElement('style'));
+    for (const [name, css] of Object.entries(sheets)) {
+      sheet.textContent = css;
+      out.shown[name] = [];
+      for (const [tag, classes] of [
+        ['text', ''],
+        ['button', 'inline-flex'],
+      ])
+        for (const value of ['', 'until-found']) {
+          const html = (tag) => `<${tag} class="${classes}" hidden="${value}">Text</${tag}>`;
+          const plain = display(await window.mount(html('div')));
+          const compiled = display(await window.mount(html(`compiled-${tag}`)));
+          const runtime = display(await window.mount(html(`runtime-${tag}`)));
+          out.shown[name].push({ tag, value, plain, compiled, runtime });
+        }
+    }
+    sheet.remove();
+
+    const step = (el) => out.own.push([el.hidden, el.getAttribute('aria-hidden'), display(el)]);
+    const el = await window.mount('<compiled-panel>Text</compiled-panel>');
+    const toggle = async () => {
+      el.toggle();
+      await window.settle();
+      step(el);
+    };
+    step(el);
+    await toggle();
+    el.hidden = true;
+    step(el);
+    await toggle();
+    await toggle();
+    el.hidden = false;
+    step(el);
+    await toggle();
+    // The part is hidden, and the caller hides it as well.
+    el.hidden = true;
+    await toggle();
+    await toggle();
+    el.remove();
+    await window.settle();
+    out.retired = [el.hidden, el.hasAttribute('aria-hidden')];
+    return out;
+  });
+  for (const [sheet, rows] of Object.entries(seen.shown))
+    for (const { tag, value, plain, compiled, runtime } of rows)
+      assert.deepEqual([compiled, runtime], [plain, plain], `${sheet} ${tag} hidden="${value}"`);
+  const hidden = [true, 'true', 'none'];
+  const byCaller = [true, 'false', 'none'];
+  const shown = [false, 'false', 'block'];
+  assert.deepEqual(seen.own, [
+    hidden,
+    shown,
+    byCaller,
+    hidden,
+    byCaller,
+    shown,
+    hidden,
+    byCaller,
+    hidden,
+  ]);
+  assert.deepEqual(seen.retired, [true, false]);
+});
+
+test('the caller gets back what it wrote last, with its priority', limit, async () => {
+  const seen = await page.evaluate(async () => {
+    const el = await window.mount(
+      '<compiled-button role="link" style="margin-top: 9px; color: red !important; width: 90px">Go</compiled-button>'
+    );
+    el.styleProjection = () => ({ margin: '1px', color: 'blue', width: '120px' });
+    await window.settle();
+    const style = () => [el.style.margin, el.style.color, el.style.width, el.style.opacity];
+    const out = { held: [el.getAttribute('role'), ...style()] };
+    el.setAttribute('role', 'menuitem');
+    el.style.width = '50px';
+    el.style.opacity = '0.5';
+    out.written = [el.getAttribute('role'), ...style()];
+    el.remove();
+    await window.settle();
+    out.retired = [el.getAttribute('role'), el.style.cssText];
+    return out;
+  });
+  assert.deepEqual(seen.held, ['button', '1px', 'blue', '120px', '']);
+  assert.deepEqual(seen.written, ['button', '1px', 'blue', '120px', '0.5']);
+  assert.equal(seen.retired[0], 'menuitem');
+  const own = seen.retired[1].split(';').map((entry) => entry.trim());
+  assert.deepEqual(own.filter(Boolean).sort(), [
+    'color: red !important',
+    'margin-top: 9px',
+    'opacity: 0.5',
+    'width: 50px',
+  ]);
+});
+
+test('a connection that throws leaves nothing on the element', limit, async () => {
+  const errors = [];
+  const listen = (error) => errors.push(error.message);
+  page.on('pageerror', listen);
+  const seen = await page.evaluate(async () => {
+    const names = (el) => el.getAttributeNames();
+    // Without a provider, and with an input that the first drawing refuses.
+    const thumb = await window.mount('<compiled-thumb></compiled-thumb>');
+    const out = { thumb: names(thumb) };
+    const button = document.createElement('compiled-button');
+    button.styleProjection = 5;
+    document.querySelector('main').append(button);
+    await window.settle();
+    out.button = names(button);
+    button.styleProjection = undefined;
+    await window.settle();
+    out.repaired = [button.getAttribute('role'), button.className !== ''];
+    button.remove();
+    await window.settle();
+    out.retired = names(button);
+    return out;
+  });
+  page.off('pageerror', listen);
+  assert.equal(errors.length, 2, errors.join('\n'));
+  assert.deepEqual(seen, { thumb: [], button: [], repaired: ['button', true], retired: [] });
+});

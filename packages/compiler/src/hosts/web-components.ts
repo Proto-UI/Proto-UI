@@ -195,6 +195,44 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
     block(statements)
   );
 
+/** The element hears when a caller writes an attribute that the view writes too. */
+const observeHost = (writes: Attributes): readonly ts.ClassElement[] => {
+  const names = ['class'];
+  for (const [key] of writes)
+    if (!['ref', 'className', 'onClick', 'tabIndex'].includes(key)) names.push(key.toLowerCase());
+  const parameters = ['name', 'before', 'now'] as const;
+  const text = f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  return [
+    f.createPropertyDeclaration(
+      [f.createModifier(ts.SyntaxKind.StaticKeyword)],
+      'observedAttributes',
+      undefined,
+      undefined,
+      f.createArrayLiteralExpression(names.map((name) => f.createStringLiteral(name)))
+    ),
+    f.createMethodDeclaration(
+      undefined,
+      undefined,
+      'attributeChangedCallback',
+      undefined,
+      undefined,
+      parameters.map((name) =>
+        f.createParameterDeclaration(
+          undefined,
+          undefined,
+          name,
+          undefined,
+          name === 'name'
+            ? text
+            : f.createUnionTypeNode([text, f.createLiteralTypeNode(f.createNull())])
+        )
+      ),
+      voidType(),
+      block([stmt(call(member(priv('#hostRoot'), 'changed'), parameters.map(id)))])
+    ),
+  ];
+};
+
 const nativeButtonUnsupported = (): never => {
   throw new TypeError('Unexpected nonlocal custom element operation.');
 };
@@ -1202,11 +1240,13 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
-      /** Prints a role or ARIA attribute; false for any other. */
+      /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
         const constant = key === 'role' || key === 'data-pui-a11y-actions';
-        if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
+        if (key === 'hidden')
+          patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
+        else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
           const next = names.take('$aria');
           patch.push(
             variable(next, value),
@@ -1632,16 +1672,28 @@ export function webComponentsLocalBinding({
           stmt(call(member(hostRoot, method), args));
         for (const [key, value] of hostWrites)
           if (key === 'ref' || key === 'className') continue;
-          else if (key === 'onClick') build.push(write('onClick', [value]));
+          else if (key === 'onClick') patch.push(write('onClick', [value]));
           else if (key === 'style') patch.push(write('styles', [value]));
+          else if (key === 'hidden')
+            // A visible part leaves the attribute to the caller, who may hide it too.
+            patch.push(
+              write('attribute', [
+                f.createStringLiteral(key),
+                f.createConditionalExpression(
+                  value,
+                  undefined,
+                  f.createStringLiteral(''),
+                  undefined,
+                  id('undefined')
+                ),
+              ])
+            );
           else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
             patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
           else refuse(`the ${key} attribute on a root that is the element`);
-        // Without a class rule, the root still needs its default display once.
+        // Without a class rule, the root still needs its default display.
         const className = hostWrites.find(([key]) => key === 'className')?.[1];
-        (className ? patch : build).unshift(
-          write('classes', [className ?? f.createStringLiteral('')])
-        );
+        patch.unshift(write('classes', [className ?? f.createStringLiteral('')]));
       }
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
@@ -1651,6 +1703,21 @@ export function webComponentsLocalBinding({
       if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
       const reconnectRender = !hasOwner && draws && readers.length > 0;
+      // A connection that throws leaves nothing on the caller's element.
+      const failure = names.take('$error');
+      const undress = (statements: readonly ts.Statement[]): readonly ts.Statement[] =>
+        writesHost && statements.length
+          ? [
+              f.createTryStatement(
+                block(statements),
+                f.createCatchClause(
+                  failure,
+                  block([...releaseHost, f.createThrowStatement(id(failure))])
+                ),
+                undefined
+              ),
+            ]
+          : statements;
       const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
       const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
       if (invalidates)
@@ -1733,6 +1800,7 @@ export function webComponentsLocalBinding({
               undefined,
               f.createNewExpression(elements_('HostRoot'), undefined, [f.createThis()])
             ),
+            ...observeHost(hostWrites),
           ]
         : [];
       // Readers subscribe per connection under the element's epoch, which a nested
@@ -2172,16 +2240,18 @@ export function webComponentsLocalBinding({
             ? []
             : [stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')]))]),
           ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
-          ...(hasGeometry
-            ? [
-                ...(bind ? [rebind(member(id(current), 'root'))] : []),
-                ...(draws ? [stmt(call(member(id(current), renderMethod)))] : []),
-              ]
-            : [
-                ...(draws ? [stmt(call(member(id(current), renderMethod)))] : []),
-                ...(bind ? [rebind(member(id(current), 'root'))] : []),
-              ]),
-          ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
+          ...undress([
+            ...(hasGeometry
+              ? [
+                  ...(bind ? [rebind(member(id(current), 'root'))] : []),
+                  ...(draws ? [stmt(call(member(id(current), renderMethod)))] : []),
+                ]
+              : [
+                  ...(draws ? [stmt(call(member(id(current), renderMethod)))] : []),
+                  ...(bind ? [rebind(member(id(current), 'root'))] : []),
+                ]),
+            ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
+          ]),
         ];
         const deferDetach = Boolean(bind?.cleanup || bind?.deferDetach);
         if (bind && !deferDetach) detach.push(stmt(memberIfSet(opened, 'bind', f.createNull())));
@@ -2248,8 +2318,10 @@ export function webComponentsLocalBinding({
           assign(mounted, rootSlot ? f.createThis() : id(root)),
           ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
           ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
-          ...(draws ? [stmt(call(id(render)))] : []),
-          ...(bind ? [stmt(call(id(bind.name), [rootSlot ? f.createThis() : id(root)]))] : []),
+          ...undress([
+            ...(draws ? [stmt(call(id(render)))] : []),
+            ...(bind ? [stmt(call(id(bind.name), [rootSlot ? f.createThis() : id(root)]))] : []),
+          ]),
         ];
         retired = [
           ...unsubscribe(true),

@@ -186,13 +186,10 @@ const DETACHED_ROOT_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set([
  * applies the same element conditions for the Adapters. A root with nodes of its own is still
  * drawn, because a host that is also the root cannot tell those nodes from the caller's.
  *
- * An empty root without any fact (no content, rule, role, attribute or event in a component that
- * has no input or handle) is drawn too, because such a component prints no support code.
+ * An empty root on which nothing is set (no rule, role, attribute, event or other capability) is
+ * drawn too. It shows nothing, so it is not worth the support code of a shared root.
  */
-function standsForHost(
-  { view, capabilities, connections }: ComponentBody,
-  localOnly: boolean
-): boolean {
+function standsForHost({ view, capabilities, connections }: ComponentBody): boolean {
   if (view.kind === 'slot') return true;
   return (
     view.kind === 'element' &&
@@ -201,7 +198,7 @@ function standsForHost(
     !view.disabled &&
     !view.tabIndex &&
     view.children.every((child) => child.kind === 'slot') &&
-    !(localOnly && !view.children.length && !view.activate && !connections?.length) &&
+    Boolean(view.children.length || view.activate || connections?.length || capabilities.length) &&
     !capabilities.some((use) => DETACHED_ROOT_CAPABILITIES.has(use.kind))
   );
 }
@@ -238,7 +235,7 @@ export interface BodyAnalysis {
   serialized: boolean;
   /** Some reached behavior commits an effect, whichever entry reaches it. */
   commitsEffects: boolean;
-  /** Actions that look up related parts, or call one, themselves or through an observer their
+  /** Actions that look up related parts or the items of a roving group, or call a part, themselves or through an observer their
    * writes wake or a task they start. A host runs them only while the parts are in place. */
   partActions: ReadonlyMap<string, 'reads' | 'calls'>;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
@@ -779,7 +776,7 @@ function planPartActions(
     }
     const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
     if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
-    else if (ops.some((op) => op.startsWith('anatomy.'))) actions.set(id, 'reads');
+    else if (ops.some((op) => /^(anatomy|focusRoving)\./.test(op))) actions.set(id, 'reads');
   }
   return actions;
 }
@@ -1292,7 +1289,7 @@ function selectBody(
     observers,
     partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
-    hostRoot: description.hostRoot === true && standsForHost(body, localOnly),
+    hostRoot: description.hostRoot === true && standsForHost(body),
   };
 }
 
