@@ -52,6 +52,11 @@ export function validateBodyCapabilities(
     seenCaps.add(cap.kind);
     if (cap.mode !== undefined && (!spec.modes || !spec.modes.includes(cap.mode)))
       shapeFail(`Invalid ${cap.kind} mode ${cap.mode}.`);
+    if (
+      spec.modeInput &&
+      (cap.mode === undefined) !== cap.inputs.some((input) => input.name === 'mode')
+    )
+      shapeFail(`${cap.kind} requires either a mode or a mode input.`);
     if (cap.callback !== undefined && !spec.callbackKey)
       shapeFail(`${cap.kind} does not declare a callback.`);
     const metadataIssue = capabilityMetadataIssue(cap);

@@ -1,0 +1,168 @@
+# Apple's controls, measured
+
+The Liquid Glass family of Proto UI follows these numbers. They come from Apple's own controls in the iOS 26.2 simulator, light and dark, at 3 pixels per point. One point is one CSS pixel. The checkbox is the macOS control. Nothing here was compared with a real device.
+
+Change a number only with a new capture, and write down which one.
+
+## How to compare
+
+- Put our control beside Apple's: same background, same size, light and dark, and held if it can be touched. List the visible differences.
+- Glass needs **two** backgrounds. A smooth one shows colour, shadow and size. A complex one with thin lines, text and hard colour edges shows the refraction. A match on a smooth background says nothing about refraction.
+- Motion is compared frame by frame against a recording, not by eye.
+- A test page or a calculation is not the website. Say which one was compared.
+
+## Where glass is used
+
+| Use | Parts |
+| --- | --- |
+| Glass at rest | buttons, toggles, bars, menus, popovers, dialogs, sheets, toasts |
+| Glass only while touched | knob of switch and slider, selected part of a segmented control |
+| No glass | checkbox, radio, text fields, calendar, tables, accordion, progress, meter, tooltip |
+
+## Sizes and colours
+
+| Control | Measured |
+| --- | --- |
+| Button | 28, 34 or 50 high; side padding 10, 12 or 20; label 15, 17 or 17 regular; icon buttons are circles |
+| Disabled button | label `#c4c4c4` light, `#444444` dark; prominent `#ececed` with `#b7b7b8`, dark `#2a2a2c` with `#575758` |
+| Switch | track 63 × 28; knob 37 × 24, inset 2, travel 22; off `#57575d` at 35 % light, `#e5e5ef` at 31 % dark; disabled and on `#99e3ac`, dark `#18692c` |
+| Slider | track 6 high, `#151515` at 11 % light, white at 10 % dark; knob white 37 × 24, soft shadow, no border |
+| Segmented control | track 32, selected part 28, inset 2; track `#808088` at 13 % light, `#767683` at 24 % dark; selected white, dark `#c1c1cc` at 47 % |
+| Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
+| Menu | 250 wide, radius 32, rows 42 |
+| Popover | radius 27, with an arrow; its shadow is wider and darker than that of a menu |
+| Alert | 320 wide, radius 34, flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart |
+| Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
+| Page behind alert and sheet | 80 % of its brightness in light, 52 % in dark; the glass shows this darker page |
+
+| Colour  | Light     | Dark      | Stronger, for more contrast |
+| ------- | --------- | --------- | --------------------------- |
+| Primary | `#0088ff` | `#0091ff` | `#1e6ef4`, dark `#5cb8ff`   |
+| Red     | `#ff383c` | `#ff4245` | `#e9152d`, dark `#ff6165`   |
+| Green   | `#34c759` | `#30d158` |                             |
+
+The red text of a menu row is not this red. In the recording it is about `#f8252e` in light, while our `#ff383c`, coded as a video in the same way, comes out as about `#fd363e`. The exact value waits for a lossless picture. The red of a filled button is `#ff383c`, measured without loss.
+
+White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
+
+## Text
+
+Apple devices use their system font. Others get Inter, fitted to the text of these controls. Method and errors: `apps/www/src/styles/assets/font/inter/README.md`.
+
+## Corners
+
+Apple's corners are not circles. Each side of a corner sinks below the circular corner by up to 1.62 % of the radius, as far as the side has room. One rule covers rectangles, capsules and circles. Checked on shapes that were not used for the fit (rms, in pixels at scale 3):
+
+| Shape         | Radius | This rule | Circular corner |
+| ------------- | ------ | --------- | --------------- |
+| Menu          | 32     | 0.2       | 0.8             |
+| Sheet, bottom | 39.75  | 0.2       | 1.0             |
+| Sheet, top    | 36.75  | 0.4       | 1.1             |
+| Alert, light  | 33.5   | 0.5       | 0.9             |
+| Alert, dark   | 33.5   | 1.4       | 1.8             |
+
+The edge of the dark alert is hard to find on the darkened page, so that row is uncertain.
+
+## Refraction
+
+Our formulas, calculated on a CPU, against Apple's glass over hard black and white edges. Error in levels of 255, rms:
+
+| Glass          | Shape     | Outer 10 pt | Rim, outer 1.5 pt |
+| -------------- | --------- | ----------- | ----------------- |
+| Regular, light | 240 × 120 | 0.8 to 1.1  | 5.3 to 6.0        |
+| Regular, light | 120 × 56  | 0.9 to 1.4  | 7.4 to 7.5        |
+| Clear, light   | 240 × 120 | 0.7 to 1.0  | 2.9 to 3.4        |
+| Clear, light   | 120 × 56  | 3.2 to 5.4  | 5.8 to 7.0        |
+
+The constants were fitted on these scenes. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
+
+## Motion
+
+### Button
+
+Held, the whole button is 1.176 times as large: 90.7 × 50.4 becomes 106.6 × 59.3. The label grows with it.
+
+Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings through its size once by 3.5 pt before it rests. In SwiftUI terms this is `spring(response: 0.37, dampingFraction: 0.34)`.
+
+| Seconds after release | 0.01   | 0.12  | 0.25  | 0.35  | 0.46  | 0.55  | 0.67  | 0.78  |
+| --------------------- | ------ | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
+| Width, Apple          | 106.36 | 90.61 | 87.15 | 91.94 | 91.94 | 90.60 | 90.59 | 90.78 |
+| Width, spring         | 106.33 | 90.67 | 86.98 | 91.80 | 91.50 | 90.25 | 90.42 | 90.83 |
+
+The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
+
+### Dragged knob
+
+The glass knob of a slider changes its shape while it moves. It becomes longer and flatter with speed. When it stops, it swings to the other side, shorter and taller, and then returns. Width times height stays the same within 1 %.
+
+|                       | Width | Height |
+| --------------------- | ----- | ------ |
+| Held, not moving      | 1     | 1      |
+| Dragged at 250 pt/s   | 1.05  | 0.95   |
+| 0.13 s after the stop | 0.95  | 1.06   |
+| 0.35 s after the stop | 1     | 1      |
+
+These are shares of the held size of 58 × 38. A spring driven by the speed alone does not reproduce them (error 0.011 against a change of 0.05), so the formula is open. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
+
+In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+
+Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)). How far a knob runs on after a quick release is not known. In our recording the finger always rests before it lifts, so a recording with quick releases is needed.
+
+### Light
+
+Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
+
+- "In some cases, the lighting responds to device motion." The model has a fixed axis from top left to bottom right. The simulator has no motion sensor, so how Apple turns the tilt into an angle cannot be measured there. On the Web, iOS gives the tilt only after the user has allowed it, and the question must follow a tap. So the app asks, never the library.
+- On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." First numbers follow below.
+- The shadow is stronger over text and weaker over a solid light background. Not measured yet.
+
+The glow starts where the finger is, not in the middle of the control. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
+
+A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
+
+|       | Rim colour                 | Error, rms / max |
+| ----- | -------------------------- | ---------------- |
+| Light | `225 + 1.53 c - 1.38 luma` | 1.2 / 2.9        |
+| Dark  | `38 + 3.0 c - 1.65 luma`   | 0.8 / 2.6        |
+
+The result stops at 255 but may fall below 0. The strength is that of every other rim. Measured in lossless frames for blue, red and green. The rule needs no backdrop, so it also fits a flat button.
+
+Outside a regular or tinted button there is no light, only the shadow. Over black the pixels outside are black in all eight directions. The held knob is different: below it lies a grey layer of about 17 % that fades out within about 14 pt.
+
+### Optical centring
+
+The capitals of a button label are centred in the capsule within 0.2 pt. Ours sat about 1 pt too high when they were first compared. Compare the capitals, not the line box, because a substitute font puts its baseline elsewhere in the same line height.
+
+### Haptics
+
+Apple states that "components like switches, sliders, and pickers automatically play haptic feedback on supported iPhone models" ([Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). It names no moment and no strength, and says nothing about segmented controls, menus or the deformation of a knob. A simulator cannot vibrate, but it can log when UIKit asks for it. That log is planned.
+
+Proto UI has no haptic feedback yet. If it gets one, these rules hold:
+
+- Only an input of the user on this part may cause it. Mounting, a value set by the app and a finished task stay silent.
+- It is never the only sign of a change, because many hosts cannot play it. Playing nothing is then a normal result.
+- The author names a meaning, such as a changed selection, not a duration or a strength.
+- Each library decides for itself. A shared base must not make every library vibrate.
+
+### Pull towards the finger
+
+While a control is held and the finger moves away, the control stretches towards it, and each kind of control does so differently. This is not measured yet. A recording of each kind of control is planned.
+
+### Every control has these states
+
+Compare all of them, light and dark: at rest, under the pointer, held, dragged, just released, selected, focused by the keyboard, disabled. The held and dragged states need the complex background too.
+
+### Seen, but not fitted
+
+The recording has only about ten different frames per second during these movements.
+
+- **Press**: a button reaches its full size in about 0.1 s and goes 1.3 pt too far.
+- **Switch, released**: the glass knob turns white, slides and shrinks at the same time, and the track changes colour. All of it takes about 0.25 s.
+- **Slider, pressed**: the knob turns from white to glass and grows from 37 × 24 to 58 × 38 in less than 0.1 s.
+- **Segmented control**: the selected part turns to glass and grows from 28 to 44 high. Released, it turns white within about 0.2 s.
+
+## Still missing
+
+- Motion slowed ten times, for the press, switch, slider, segmented control, menu, popover, alert and sheet.
+- The real controls over a complex background, at rest and held, light and dark.
+- A menu in dark, text fields, lists, calendar and progress.

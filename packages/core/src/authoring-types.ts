@@ -564,7 +564,8 @@ export interface ViewDefinition {
     onSample?: Handler<GeometrySample>;
   }): void;
   axis<R extends PartRoles = PartRoles>(options: {
-    mode: 'horizontal' | 'vertical' | 'both';
+    /** One axis may follow a handle; a new value cancels the current gesture. */
+    mode: InputVal<'horizontal' | 'vertical'> | 'both';
     disabled?: BoolIn;
     readOnly?: BoolIn;
     reverse?: BoolIn;
