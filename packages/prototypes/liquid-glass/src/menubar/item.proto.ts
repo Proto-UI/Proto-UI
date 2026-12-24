@@ -38,6 +38,17 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
+    // Apple's normal red reaches only about 3.5:1. It needs a host that can say
+    // that nobody asked for more contrast; all others keep the strong red.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('variant').eq('destructive'),
+          w.state(disabled).eq(false),
+          w.meta('preference.contrast').eq('no-preference')
+        ),
+      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+    });
     def.rule({
       when: (w) => w.all(w.state(focused).eq(true), w.state(disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),

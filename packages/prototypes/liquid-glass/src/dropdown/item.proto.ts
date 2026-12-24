@@ -37,14 +37,27 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
       when: (w) => w.all(w.state(state.disabled).eq(false), w.prop('variant').eq('destructive')),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
+    // Apple's normal red reaches only about 3.5:1. It needs a host that can say
+    // that nobody asked for more contrast; all others keep the strong red.
     def.rule({
       when: (w) =>
         w.all(
           w.state(state.disabled).eq(false),
+          w.prop('variant').eq('destructive'),
+          w.meta('preference.contrast').eq('no-preference')
+        ),
+      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+    });
+    // Opening moves focus to the first row. Like Apple, a row shows its fill only
+    // under the pointer or once the keyboard is in use.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(state.disabled).eq(false),
+          // The pointer hands focus on, so a row left by the keyboard loses its fill.
           w.any(
-            w.state(state.hovered).eq(true),
-            w.state(state.focused).eq(true),
-            w.state(state.active).eq(true)
+            w.all(w.state(state.hovered).eq(true), w.state(state.focused).eq(true)),
+            w.state(state.focusVisible).eq(true)
           )
         ),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),

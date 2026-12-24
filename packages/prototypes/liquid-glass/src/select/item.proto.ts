@@ -10,10 +10,19 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
     const state = asSelectItem().stateHandles;
     if (!state)
       throw new Error('[liquid-glass-select-item] Required Base state handles are missing.');
-    const { active, selected, focusVisible, disabled } = state;
+    const { active, hovered, selected, focusVisible, disabled } = state;
     def.feedback.style.use(tw(MENU_ROW, MENU_INSET));
+    // Opening moves focus to the first row. Like Apple, a row shows its fill only
+    // under the pointer or once the keyboard is in use.
     def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(disabled).eq(false)),
+      when: (w) =>
+        w.all(
+          w.state(disabled).eq(false),
+          w.any(
+            w.all(w.state(hovered).eq(true), w.state(active).eq(true)),
+            w.state(focusVisible).eq(true)
+          )
+        ),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
     });
     def.rule({

@@ -52,6 +52,17 @@ function setupLiquidGlassItemRules(
     when: (w) => w.all(w.state(states.disabled).eq(false), w.prop('variant').eq('destructive')),
     intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
   });
+  // Apple's normal red reaches only about 3.5:1. It needs a host that can say
+  // that nobody asked for more contrast; all others keep the strong red.
+  def.rule({
+    when: (w) =>
+      w.all(
+        w.state(states.disabled).eq(false),
+        w.prop('variant').eq('destructive'),
+        w.meta('preference.contrast').eq('no-preference')
+      ),
+    intent: (i) => i.feedback.style.use(tw('text-destructive')),
+  });
   if (states.checked) {
     const { checked, indeterminate } = states;
     def.rule({
