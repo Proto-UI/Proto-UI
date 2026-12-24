@@ -1,0 +1,146 @@
+{
+  "version": 6,
+  "id": "Views",
+  "name": "Views",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+    "start": 89,
+    "end": 424
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_orientation:1",
+        "name": "orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 157,
+          "end": 249
+        }
+      },
+      "init": "init_orientation:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 272,
+        "end": 286
+      },
+      "inputs": [
+        {
+          "name": "orientation",
+          "fn": "acc_orientation:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 320,
+            "end": 364
+          }
+        }
+      ],
+      "meta": {
+        "role": "tablist"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_orientation:2",
+        "name": "init_orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 230,
+          "end": 246
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "vertical"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 236,
+            "end": 246
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "acc_orientation:3",
+        "name": "acc_orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 352,
+          "end": 363
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_orientation:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_orientation:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 352,
+            "end": 363
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 405,
+          "end": 416
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+      "start": 385,
+      "end": 418
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

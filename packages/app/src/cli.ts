@@ -125,20 +125,49 @@ function diagnosticLine(project: Project, diagnostic: UnitDiagnostic): string {
   const location = at ? `${projectPath(project.root, at.file)}:${at.line}:${at.column}: ` : '';
   const capability = diagnostic.capabilityKey ? ` [${diagnostic.capabilityKey}]` : '';
   const chain = diagnostic.callChain?.length ? `\n    ${diagnostic.callChain.join(' -> ')}` : '';
-  return `  ${location}[${diagnostic.code}] (${diagnostic.category})${capability} ${diagnostic.message}${chain}\n`;
+  const severity = diagnostic.severity === 'warning' ? 'warning ' : '';
+  return `  ${location}${severity}[${diagnostic.code}] (${diagnostic.category})${capability} ${diagnostic.message}${chain}\n`;
 }
 
-function reportUnit(io: CliIO, project: Project, unit: UnitResult): void {
+type Reported = Pick<UnitResult, 'source' | 'exportName' | 'target' | 'diagnostics'>;
+
+/** Prints diagnostics for one command. A warning is printed once, whichever units and rebuilds
+ * repeat it, and again only after it was gone. */
+function diagnosticReporter(io: CliIO, project: Project): (unit: Reported) => void {
+  const standing = new Map<string, Set<string>>();
+  return ({ source, exportName, target, diagnostics }) => {
+    const warnings = new Set<string>();
+    for (const diagnostic of diagnostics) {
+      if (diagnostic.severity === 'warning') {
+        const { code, message, location } = diagnostic;
+        const key = JSON.stringify([code, location ?? message]);
+        const shown = warnings.has(key) || [...standing.values()].some((keys) => keys.has(key));
+        warnings.add(key);
+        if (shown) continue;
+      }
+      io.stderr.write(diagnosticLine(project, diagnostic));
+    }
+    standing.set(JSON.stringify([source, exportName, target]), warnings);
+  };
+}
+
+function reportUnit(
+  io: CliIO,
+  project: Project,
+  unit: UnitResult,
+  reportDiagnostics: (unit: Reported) => void
+): void {
   const source = projectPath(project.root, unit.source);
   const output = unit.output === null ? null : projectPath(project.root, unit.output);
   if (unit.status === 'failed') {
     io.stderr.write(`failed ${source} (${unit.target}, ${unit.ms} ms)\n`);
-    for (const diagnostic of unit.diagnostics) io.stderr.write(diagnosticLine(project, diagnostic));
+    reportDiagnostics(unit);
     if (output !== null) io.stderr.write(`  kept ${output}\n`);
     return;
   }
   const unchanged = unit.status === 'unchanged' ? ', unchanged' : '';
   io.stdout.write(`built  ${source} -> ${output} (${unit.target}, ${unit.ms} ms${unchanged})\n`);
+  reportDiagnostics(unit);
 }
 
 function reportRemoved(io: CliIO, project: Project, removed: RemovedOutput): void {
@@ -148,7 +177,12 @@ function reportRemoved(io: CliIO, project: Project, removed: RemovedOutput): voi
   io.stdout.write(`removed ${source}${output}\n`);
 }
 
-function reportCheck(io: CliIO, project: Project, unit: CheckedUnit): void {
+function reportCheck(
+  io: CliIO,
+  project: Project,
+  unit: CheckedUnit,
+  reportDiagnostics: (unit: Reported) => void
+): void {
   const source = projectPath(project.root, unit.source);
   const output = unit.output === null ? '' : ` -> ${projectPath(project.root, unit.output)}`;
   io.stdout.write(`${unit.status}  ${unit.name} (${unit.target}) ${source}${output}\n`);
@@ -167,7 +201,7 @@ function reportCheck(io: CliIO, project: Project, unit: CheckedUnit): void {
         `  support ${support.join(', ') || 'none'}, externs ${externs.join(', ') || 'none'}\n`
     );
   }
-  for (const diagnostic of unit.diagnostics) io.stderr.write(diagnosticLine(project, diagnostic));
+  reportDiagnostics(unit);
 }
 
 /** A path as one word of a shell command line. */
@@ -281,12 +315,13 @@ export async function runCli(
     throw error;
   }
 
+  const reportDiagnostics = diagnosticReporter(io, project);
   if (invocation.command === 'check') {
     const result = await check(project, { audit: invocation.audit });
     if (invocation.json) io.stdout.write(`${JSON.stringify(result)}\n`);
     else if (!result.units.length)
       io.stdout.write('No units. Add *.proto.ts under src or list "components".\n');
-    else for (const unit of result.units) reportCheck(io, project, unit);
+    else for (const unit of result.units) reportCheck(io, project, unit, reportDiagnostics);
     return result.exitCode;
   }
 
@@ -294,7 +329,7 @@ export async function runCli(
     const stop = stopRequests();
     try {
       const result = await build(project);
-      for (const unit of result.units) reportUnit(io, project, unit);
+      for (const unit of result.units) reportUnit(io, project, unit, reportDiagnostics);
       for (const removed of result.removed) reportRemoved(io, project, removed);
       if (!result.units.length)
         io.stdout.write('No units. Add *.proto.ts under src or list "components".\n');
@@ -317,7 +352,8 @@ export async function runCli(
   }
 
   const onEvent = (event: WatchEvent) => {
-    if (event.type === 'built' || event.type === 'failed') reportUnit(io, project, event.unit);
+    if (event.type === 'built' || event.type === 'failed')
+      reportUnit(io, project, event.unit, reportDiagnostics);
     else if (event.type === 'removed') reportRemoved(io, project, event);
     else if (event.type === 'ready')
       io.stdout.write(`ready  watching ${event.units} ${event.units === 1 ? 'unit' : 'units'}\n`);

@@ -84,7 +84,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 - A key that two parts publish, or an id with white space, gives no relation.
 - **Known gaps:** an id that the author uses twice in the document is still adopted, although the contract asks for no relation then. A target in another shadow root is not detected.
 
-Flutter keeps the same families and roles. [Flutter host](flutter-host.md) says how it orders parts and when their actions run.
+[Flutter host](flutter-host.md) says how Flutter orders parts and when their actions run.
 
 ### Parts on GPUI
 
@@ -187,9 +187,9 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
-| Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
-| `labelledBy` relation | Diagnoses | Diagnoses: Flutter `Semantics` has no such relation. |
-| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| Accessible `orientation` | Diagnoses | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
+| `labelledBy` relation | Diagnoses | A `tabpanel` compiles without it and warns; any other role diagnoses. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
 | `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.

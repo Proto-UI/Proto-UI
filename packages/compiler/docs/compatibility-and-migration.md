@@ -73,6 +73,7 @@ Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-des
 | `compiler-missing` | `info` | `2` | `unavailable` / `2` | Compiler implementation capability gap; informational capability debt that still blocks compilation. |
 | `backend-missing` | `info` | `2` | `unavailable` / `2` | Target backend implementation gap; informational capability debt that still blocks compilation. |
 | `extern-unbound` | `info` | `2` | `unavailable` / `2` | Extern lacks a binding for the selected target; blocks compilation without blaming source syntax. |
+| `host-limit` | `warning` | `0` | none / `0` | The target compiles without a fact that its host cannot express (`host-unexpressed`). |
 | `host-unavailable` | `info` | `2` | `unavailable` / `2` | Runtime host-unavailable observation; retains its runtime category and never reclassifies valid source as `source-invalid`. |
 | `configuration` | `error` | `64` | `configuration` / `64` | CLI usage or project/tsconfig configuration error (`PUI_CLI_USAGE`, `PUI_PROJECT_ERROR`, or app `project` code). |
 | `internal` | `error` | `1` | `compile` / `1` | Filesystem/IO or unexpected internal failure (`PUI_COMPILE_ERROR` in `compile` JSON envelopes, `internal` in app diagnostics). |

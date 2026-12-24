@@ -64,12 +64,14 @@ function stagedFailure() {
   assert.equal(info.behaviors.get('verify').execution.stageWrites, true, 'its entry stages writes');
   return ir;
 }
+/** The goldens record the warnings of each program. */
+const onWarning = () => {};
 /** Programs the native predicate admits; loaded late so the first test can guard its imports. */
 async function cohort() {
   const { supportsDartModule } = await import('../src/emit/dart-local.ts');
   return programs.filter(([, ir]) => {
     try {
-      return supportsDartModule(analyzeComponent(ir, 'flutter'));
+      return supportsDartModule(analyzeComponent(ir, 'flutter', onWarning));
     } catch {
       return false;
     }
@@ -140,7 +142,7 @@ test('all accepted Flutter programs print natively', async (t) => {
   }
   for (const [name, ir] of native) {
     const bindings = externBindings(ir, 'flutter');
-    const options = Object.keys(bindings).length ? { bindings } : {};
+    const options = { onWarning, ...(Object.keys(bindings).length ? { bindings } : {}) };
     try {
       assert.match(emitFlutter(ir, options), new RegExp(`^class ${ir.name} extends`, 'm'), name);
     } catch (error) {
