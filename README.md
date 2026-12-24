@@ -22,14 +22,14 @@ Compiler target tiers follow `COMPILER_STATUS` in `packages/compiler/src/index.t
 
 | Compiler target | Host language | `COMPILER_STATUS.targets` tier | Meaning today |
 | --- | --- | --- | --- |
-| `react` | TypeScript (`.ts`) | `partial` (official, locked ABI) | One of the five official compiler targets. |
+| `react` | TypeScript (`.ts`) | `partial` (official, locked ABI) | One of the six official compiler targets. |
 | `vue3` | TypeScript (`.ts`) | `partial` (official, locked ABI) | Vue 3 Composition API output; official target. |
 | `vue2` | TypeScript (`.ts`) | `partial` (official, locked ABI) | Vue 2.6 Options API output; official target. |
 | `web-components` | TypeScript (`.ts`) | `partial` (official, locked ABI) | Custom Elements v1 output; official target. |
 | `gpui` | Rust (`.rs`) | `partial` (official, locked ABI) | Official compiler target with locked host ABI, but outside the 0.3 runtime commitment. |
-| `flutter` | Dart (`.dart`) | `probe` (experimental probe) | Probe-only emitter; missing capabilities fail closed. Flutter is not a fully supported sixth target. |
+| `flutter` | Dart (`.dart`) | `probe` (official, pre-acceptance) | Sixth official target per maintainer decision; `probe` is the pre-acceptance stage label, not an experimental tier. Not yet passed acceptance; missing capabilities fail closed. |
 
-`partial` means the target tier is official and its public host ABI is pinned, while feature slices outside that partial surface reject with diagnostics until complete. For the governed distinction between the published 0.3 runtime surface and the in-development 0.4 compiler surface, read [Product boundaries](docs/product-boundaries.md). Protocol semantics and normative entities live in the [spec catalog](spec/README.md), where `active` marks a current stable guarantee and `draft` marks work in progress.
+`partial` means the target tier is official and its public host ABI is pinned, while feature slices outside that partial surface reject with diagnostics until complete. All six targets in `PROTO_TARGETS` are official per the maintainer decision (2026-12-22, refined 2026-12-24): Flutter is the sixth official target and `probe` is its pre-acceptance stage label (never counted as passed acceptance), whereas Qt/C++ (`qt-cpp`) is the non-official extension probe outside `PROTO_TARGETS`. For the governed distinction between the published 0.3 runtime surface and the in-development 0.4 compiler surface, read [Product boundaries](docs/product-boundaries.md). Protocol semantics and normative entities live in the [spec catalog](spec/README.md), where `active` marks a current stable guarantee and `draft` marks work in progress.
 
 ## 30-second install
 
@@ -200,7 +200,7 @@ node --import tsx packages/compiler/src/cli-entry.mjs --status
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target react --name DemoButton --out dist/DemoButton.react.ts
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target web-components --name DemoButton --out dist/DemoButton.wc.ts
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target gpui --name DemoButton --out dist/DemoButton.rs
-# Experimental probe target (probe tier, not an official target):
+# Sixth official target at pre-acceptance stage (probe stage label, not an experimental tier):
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target flutter --name DemoButton --out dist/DemoButton.dart
 ```
 
@@ -230,15 +230,15 @@ Status labels below reflect actual manifests and the 0.3 release BOM; see [Produ
 
 - **Published runtime adapters (`0.3.0`):** React (`@proto.ui/adapter-react`), Vue 3 (`@proto.ui/adapter-vue`), Vue 2.6 (`@proto.ui/adapter-vue2`), and Web Components (`@proto.ui/adapter-web-component`). All four are official in both the runtime train and the 0.4 compiler target list (`react`, `vue3`, `vue2`, `web-components`).
 - **Published CLI (`0.3.0`):** `@proto.ui/cli` (`proto-ui` bin) for `init`, `add`, style presets, and host facades. Its workspace manifest carries the unpublished draft train version while npm `latest` serves `0.3.0`.
-- **0.4 compiler (`private`):** official targets `react`, `vue3`, `vue2`, `web-components`, `gpui` at `partial` tier; experimental probe target `flutter` at `probe` tier. GPUI has a locked compiler host ABI (`gpui` target) even though `@proto.ui/adapter-gpui-peer` is `private: true` and outside the 0.3 runtime commitment.
+- **0.4 compiler (`private`):** six official targets: `react`, `vue3`, `vue2`, `web-components`, `gpui` at `partial` tier plus `flutter` at pre-acceptance (`probe` stage label, not an experimental tier). GPUI has a locked compiler host ABI (`gpui` target) even though `@proto.ui/adapter-gpui-peer` is `private: true` and outside the 0.3 runtime commitment.
 - **Shared infrastructure:** `@proto.ui/core`, `@proto.ui/runtime`, `@proto.ui/types`, `@proto.ui/hooks`, `@proto.ui/adapter-base`, and semantic modules under `packages/modules/` back the runtime adapters.
 
 ## Limitations
 
 - **Two trains are not interchangeable:** npm `latest` is `0.3.0`; workspace `0.4` compiler packages are an unpublished draft/alpha train. `@proto.ui/compiler` is private, unversioned in its manifest, and exports TypeScript source rather than built `dist` files, so there is no supported standalone npm install of the compiler today.
-- **Partial language and target coverage:** `COMPILER_STATUS.implementation` is `partial` and `frontend.analysisComplete` is `false`. All five official compiler targets are `partial`: slices outside the implemented surface fail closed with located diagnostics (`backend-missing` / `host-lowering` / `source-invalid`). Legacy compiler emitters are `retired` (`legacyImplementation: 'retired'`), so there is no silent fallback to older emitters.
+- **Partial language and target coverage:** `COMPILER_STATUS.implementation` is `partial` and `frontend.analysisComplete` is `false`. Five official compiler targets are `partial` and the sixth (`flutter`) is pre-acceptance (`probe` stage label): slices outside the implemented surface fail closed with located diagnostics (`backend-missing` / `host-lowering` / `source-invalid`). Legacy compiler emitters are `retired` (`legacyImplementation: 'retired'`), so there is no silent fallback to older emitters.
 - **GPUI build toolchain is split from emission:** emitting `.rs` needs only Node; compiling needs Rust + GPUI crate (Rust edition 2021, `gpui` crate, per the toolchain matrix in [Compiler version compatibility and migration](packages/compiler/docs/compatibility-and-migration.md)). GPUI support is not part of the published 0.3 Web Adapter commitment.
-- **Experimental probes are not official targets:** `flutter` (`--target flutter`) is a `probe` emitter and Qt Widgets C++ (`qt-cpp`) is an experimental probe outside `PROTO_TARGETS`; probe outputs are for evaluation and missing capabilities diagnose rather than approximate.
+- **Pre-acceptance and extension probes never count as passed acceptance:** `flutter` (`--target flutter`) is the sixth official target at its pre-acceptance (`probe`) stage, while Qt Widgets C++ (`qt-cpp`) is the non-official extension probe outside `PROTO_TARGETS`. Neither pre-acceptance nor extension probe outputs count as passed acceptance, and missing capabilities diagnose rather than approximate.
 - **Unbuilt workspace `dist` exports:** most runtime and prototype workspace manifests map package `exports` to `./dist/*.js` (and `.d.ts` types), which do not exist in a fresh checkout until packages are built. Type checking against source works through root `tsconfig.json` `paths`; running published npm consumers uses `0.3.0` packages that include built `dist` files.
 - **CLI facade model:** `@proto.ui/cli` `init`/`add` installs official prototype packages and writes local component facades and style presets; it does not vendor styled prototype source into your application for direct editing, and generated files under `proto-ui/` are CLI-managed. Shadcn compatibility is intentional but incomplete, and Radix-style `asChild` is deliberately not part of the model.
 - **Evidence still expanding:** SSR coverage, real-project trial evidence, accessibility validation, and bundle analysis are still being expanded, and most entities in the spec catalog are `draft` rather than `active`.
