@@ -80,21 +80,6 @@ for (const entry of MANIFEST) {
   });
 }
 
-/** Names of the compiler that web output still declares without a reader. Only remove entries. */
-const UNREAD = [
-  '#anatomyProvider0',
-  '#provider0',
-  '$after',
-  '$before',
-  '$draw',
-  '$emit',
-  '$facts',
-  '$host',
-  '$inputs',
-  '$owner',
-  '$view',
-];
-
 test('web goldens declare no compiler name that nothing reads', () => {
   const files = new Map(
     [...baseline].flatMap(([rel, text]) =>
@@ -125,7 +110,7 @@ test('web goldens declare no compiler name that nothing reads', () => {
       if (reportsUnnecessary && /^[$#]/.test(text) && !unread.has(text)) unread.set(text, name);
     }
   }
-  assert.deepEqual([...unread.keys()].sort(), UNREAD, [...unread].join('\n'));
+  assert.deepEqual([...unread], []);
 });
 
 test('golden baseline canonical payload stays inside its size budget', () => {

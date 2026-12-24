@@ -36,6 +36,14 @@ type ProbeView = {
     readonly handle: ProbeHandle;
 };
 class Probe extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Focus_evaluationDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: ProbeView | undefined;
@@ -46,7 +54,7 @@ class Probe extends HTMLElement {
         let focusVisible: boolean = false;
         const $focusTarget = createFocusTarget();
         function exercise(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const options = Object.freeze({ reason: reason(performance.now()), preventScroll: false });
                 const operand = focusValue($part_fam_0.partsOf("root")[0]!, options);
                 const operand_2 = performance.now();
@@ -116,11 +124,6 @@ class Probe extends HTMLElement {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
     #anatomyProvide0: (() => PartDomain<Focus_evaluationParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Focus_evaluationDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

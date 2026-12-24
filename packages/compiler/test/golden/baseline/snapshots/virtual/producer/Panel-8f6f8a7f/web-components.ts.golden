@@ -62,7 +62,6 @@ class Panel extends HTMLElement {
     #epoch = 0;
     #view: PanelView | undefined;
     #open(): PanelView {
-        const $host = this;
         const $owner = new LiveInputs(() => undefined);
         const count: number = 0;
         const _root = this.ownerDocument.createElement("span");

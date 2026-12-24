@@ -34,6 +34,11 @@ type ListView = {
 class List extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, RowsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -75,7 +80,7 @@ class List extends HTMLElement {
             if (!$owner.active())
                 return disposed;
             readText(label, "List.survey.label");
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let count_2: number = count;
                 let place_2: number = place;
                 let first_2: string = first;
@@ -96,7 +101,7 @@ class List extends HTMLElement {
             if (!$owner.active())
                 return disposed;
             readNumber(index, "List.pick.index");
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let count_2: number = count;
                 let first_2: string = first;
                 count_2 = -1;
@@ -214,11 +219,6 @@ class List extends HTMLElement {
         return (this.#view ?? this.#open()).handle.pick(...args);
     }
     #anatomyProvide0: (() => PartDomain<RowsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, RowsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

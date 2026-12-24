@@ -30,6 +30,19 @@ type LiquidGlassScrollAreaRootView = {
     readonly retire: () => void;
 };
 class LiquidGlassScrollAreaRoot extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -63,17 +76,7 @@ class LiquidGlassScrollAreaRoot extends HTMLElement {
         };
     }
     #provide0: (() => Data1) | undefined;
-    readonly #provider0 = new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_scroll_areaDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

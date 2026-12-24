@@ -4,6 +4,8 @@ Proto UI draws its own Liquid Glass on every target. These pictures show what it
 
 `capture.sh OUTPUT_DIRECTORY` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
+The numbers taken from Apple's real controls (sizes, colours, corners, refraction and motion) and the rules for a comparison are in [controls.md](controls.md).
+
 ## Scene
 
 All lengths are points; the simulated iPhone 16e has 3 pixels per point.

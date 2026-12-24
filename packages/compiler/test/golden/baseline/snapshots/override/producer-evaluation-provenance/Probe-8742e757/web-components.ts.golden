@@ -27,6 +27,14 @@ type ProbeView = {
     readonly handle: ProbeHandle;
 };
 class Probe extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Evaluation_familyDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -39,7 +47,7 @@ class Probe extends HTMLElement {
         const $part_fam_0 = new PartParticipant<Evaluation_familyParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
         function exercise(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 let pendingEffect: [
                     Data1
                 ] | undefined;
@@ -86,11 +94,6 @@ class Probe extends HTMLElement {
         return (this.#view ?? this.#open()).handle.exercise(...args);
     }
     #anatomyProvide0: (() => PartDomain<Evaluation_familyParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Evaluation_familyDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -46,7 +46,7 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
     const [localCell, local, localBefore] = useInputState($published, () => initialize_local(value), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $local);
     useInputPublication({
         value: value
-    }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+    }, () => observeCallback(dispatchAction($owner, () => {
         const previous = localBefore;
         const changed_2 = !Object.is(previous, local);
         if (changed_2)

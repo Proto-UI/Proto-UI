@@ -83,16 +83,22 @@ export function bindSignal(
       emits.push(property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue())));
   }
   if (!hasOwner) return;
-  if (!legacy) state.emit ??= id(names.take('$emit'));
+  // A signal that nothing sends takes no emitter from the setup context.
   const send = (name: string, args: readonly ts.Expression[]) =>
-    call(state.emit ?? member(vm, '$emit'), [f.createStringLiteral(name), ...args]);
+    call(legacy ? member(vm, '$emit') : (state.emit ??= id(names.take('$emit'))), [
+      f.createStringLiteral(name),
+      ...args,
+    ]);
   if (events.length === 1) return (args) => send(events[0]!, args);
   // Both public events observe the very same prepared payload, even on reentry.
-  const publish = arrow(
-    spec.unit ? [] : [param('value', spec.type)],
-    block(events.map((name) => stmt(send(name, spec.unit ? [] : [id('value')]))))
-  );
-  return (args) => call(publish, args);
+  return (args) =>
+    call(
+      arrow(
+        spec.unit ? [] : [param('value', spec.type)],
+        block(events.map((name) => stmt(send(name, spec.unit ? [] : [id('value')]))))
+      ),
+      args
+    );
 }
 
 export function bindStyleProjection(state: VueHostState, type: ts.TypeNode, origin: string) {

@@ -17,7 +17,7 @@ const Panel = defineComponent({
     emits: {
         announced: (_v: string) => true
     },
-    setup(_props, { emit: $emit, expose: $expose }) {
+    setup(_props, { expose: $expose }) {
         const $owner = new LiveInputs(() => undefined);
         const count: number = 0;
         onBeforeUnmount(() => {
