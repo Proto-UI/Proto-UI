@@ -48,6 +48,24 @@ export function measures(variant, side) {
   };
 }
 
+/**
+ * What to subtract from the depth below a circular corner, so that a capsule gets the
+ * outline of the system. It fades out towards a box with small corners and towards a
+ * circle, so that no size or radius makes the outline jump. `place` is the distance
+ * from the centre, `inward` the unit direction inward from the edge.
+ */
+export function sink({ width, height, radius }, place, inward) {
+  const side = Math.min(width, height);
+  const long = Math.max(width, height);
+  const reach = k['capsule-sink-at'] + k['capsule-sink-width'];
+  const share = between((2 * radius) / side, k['capsule-from'], 1) * between(long / side, 1, reach);
+  if (share === 0) return 0;
+  const [along, across] = width >= height ? [place.x, inward.y] : [place.y, inward.x];
+  const end = (long / 2 - Math.abs(along)) / radius;
+  const near = clamp(1 - ((end - k['capsule-sink-at']) / k['capsule-sink-width']) ** 2);
+  return k['capsule-sink'] * radius * share * near * near * Math.abs(across);
+}
+
 /** How far inside, along the inward direction, the blurred backdrop is read at `depth` below the edge. */
 export function shift({ zone, reach }, depth) {
   const near = clamp(1 - depth / zone);

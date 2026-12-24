@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { colour, direction, measures, rim, shift, turns, withRim } from './optics.mjs';
+import { colour, direction, measures, rim, shift, sink, turns, withRim } from './optics.mjs';
 
 const rgb = (hex) => [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
 const luma = ([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
@@ -46,6 +46,54 @@ test('the shift follows the ramps of clear and regular glass', () => {
     const error = shift(measures(variant, side), depth) - expected;
     assert.ok(Math.abs(error) <= 1, `${variant} ${side} at ${depth}: ${error.toFixed(2)}`);
   }
+});
+
+// Depth below the edge of a circular corner, with the sink of a capsule.
+function depth(box, place) {
+  const [x, y] = [
+    Math.abs(place.x) - box.width / 2 + box.radius,
+    Math.abs(place.y) - box.height / 2 + box.radius,
+  ];
+  const [right, down] = [Math.max(x, 0), Math.max(y, 0)];
+  const length = Math.hypot(right, down);
+  const inward = length ? { x: right / length, y: down / length } : { x: +(x >= y), y: +(x < y) };
+  return box.radius - length - Math.min(Math.max(x, y), 0) - sink(box, place, inward);
+}
+
+test('a capsule has the outline of the system', () => {
+  // The upper outline of Apple's 91 x 50.33 button: distance from its end, distance from its top.
+  // A half circle lies 0.42, 0.40 and 0.25 points higher at these places.
+  const box = { width: 91, height: 50.33, radius: 25.165 };
+  for (const [end, top] of [
+    [23.15, 0.5],
+    [20.51, 0.83],
+    [17.32, 1.5],
+    [29.2, 0.17],
+    [12.41, 3.5],
+  ]) {
+    const error = depth(box, { x: end - box.width / 2, y: top - box.height / 2 });
+    assert.ok(Math.abs(error) <= 0.05, `${end} from the end: ${error.toFixed(3)} pt`);
+  }
+});
+
+test('the outline does not jump when a capsule changes its size or its radius', () => {
+  const outline = (box) =>
+    Array.from({ length: 40 }, (_, step) =>
+      sink(box, { x: step - box.width / 2, y: 0 }, { x: 0, y: 1 })
+    );
+  const change = (from, to) =>
+    Math.max(...outline(from).map((value, step) => Math.abs(value - outline(to)[step])));
+  const capsule = { width: 91, height: 50, radius: 25 };
+  // Steps of one device pixel at scale 3, down to a circle and to square corners. A switch between
+  // "capsule" and "box" would jump by 0.4 pt.
+  for (let step = 0; step < 75; step += 1) {
+    const radius = capsule.radius - step / 3;
+    assert.ok(change({ ...capsule, radius }, { ...capsule, radius: radius - 1 / 3 }) < 0.05);
+    const width = capsule.width - step / 2;
+    assert.ok(change({ ...capsule, width }, { ...capsule, width: width - 1 / 3 }) < 0.05);
+  }
+  assert.equal(Math.max(...outline({ width: 50, height: 50, radius: 25 })), 0);
+  assert.equal(Math.max(...outline({ width: 91, height: 50, radius: 20 })), 0);
 });
 
 test('only small glass turns, and only past its limit', () => {

@@ -15,6 +15,16 @@
       1.528,
       "radius of the box that gives the direction, for continuous corners only"
     ],
+    "capsule-sink": [
+      0.0162,
+      "of the radius: how far a capsule lies below a half circle where its long side ends"
+    ],
+    "capsule-sink-at": [0.885, "of the radius, from the end of the shape: where that is deepest"],
+    "capsule-sink-width": [0.424, "of the radius: how far it reaches to both sides of that place"],
+    "capsule-from": [
+      0.8,
+      "twice the radius, of the shorter side: below this a box has no sink; chosen for a smooth change, not measured"
+    ],
     "lens-pull": [
       0.9,
       "large regular glass only: weight of the direction to the centre beside the inward direction"
