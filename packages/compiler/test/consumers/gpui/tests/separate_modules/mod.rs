@@ -148,7 +148,8 @@ fn collapsible_content_leaves_when_it_closes_and_starts_anew(cx: &mut TestAppCon
             }
         });
         ui.run_until_parked();
-        // A frame that nothing but the content asks for.
+        // Judge the settled frame: GPUI may draw once more before the change arrives.
+        draws.set(0);
         content.update(&mut ui, |_, cx| cx.notify());
         ui.run_until_parked();
         let drawn = draws.replace(0) > 0;
@@ -160,7 +161,7 @@ fn collapsible_content_leaves_when_it_closes_and_starts_anew(cx: &mut TestAppCon
     assert_eq!(show(true), (true, 1), "it keeps its state while it is open");
     assert_eq!(show(false), (false, 1));
     assert_eq!(show(true), (true, 2));
-    show(false);
+    assert_eq!(show(false), (false, 2));
     let kept = CollapsibleContent::PartProps { keepMounted: true };
     let _ = content.update(&mut ui, |view, cx| view.set_props(kept, cx));
     ui.run_until_parked();
