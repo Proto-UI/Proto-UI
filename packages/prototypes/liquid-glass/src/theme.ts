@@ -3,11 +3,14 @@
 // defaults in packages/cli/src/legacy/type.ts with explicit family foregrounds;
 // these are independent project colors, not Apple dynamic/native color values.
 // Native sRGB contrast and optical readability remain separate acceptance.
+// Fonts: Apple devices use their own system font. It may not be distributed, so
+// other devices use Inter when the application provides it. `system-ui` must
+// not come before Inter: it exists on every device and would always win.
 export const THEME = {
   'light': {
     'muted-foreground': '#626267',
-    'font-sans': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#f5f5f7',
     'foreground': '#1d1d1f',
@@ -32,8 +35,8 @@ export const THEME = {
   },
   'dark': {
     'muted-foreground': '#b8b8be',
-    'font-sans': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#1c1c1e',
     'foreground': '#f5f5f7',
