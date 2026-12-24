@@ -182,6 +182,8 @@ fn shown(appearance_held: bool) -> Result<Shown, Refusal> {
     Ok(Shown {
         source: Scope::OwnedScene,
         appearance_held,
+        transparency_unknown: false,
+        contrast_unknown: false,
     })
 }
 fn allowed() -> Option<Preferences> {
@@ -189,7 +191,7 @@ fn allowed() -> Option<Preferences> {
     Some(Preferences {
         transparency: none,
         contrast: none,
-        forced_colors: none,
+        forced_colors: false,
         scheme: Some(Scheme::Dark),
     })
 }
@@ -245,17 +247,27 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 10] = [
-        (None, |_| {}, Refusal::Preference("reduced-transparency")),
+    let cases: [(Option<Preferences>, Change, Refusal); 12] = [
+        (None, |_| {}, Refusal::LegibilityUnproven),
         (
             state(|stated| stated.transparency = Preference::Restricted),
             |_| {},
             Refusal::Preference("reduced-transparency"),
         ),
         (
-            state(|stated| stated.contrast = Preference::Unknown),
+            state(|stated| stated.contrast = Preference::Restricted),
             |_| {},
             Refusal::Preference("contrast"),
+        ),
+        (
+            state(|stated| stated.forced_colors = true),
+            |_| {},
+            Refusal::Preference("forced-colors"),
+        ),
+        (
+            state(|stated| stated.contrast = Preference::Unknown),
+            |page| page.variant = Variant::Clear,
+            Refusal::LegibilityUnproven,
         ),
         (
             state(|stated| stated.scheme = None),
@@ -306,10 +318,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     assert!(stage.has_plate());
     assert_eq!(
         stage.outcomes(),
-        [
-            shown(true),
-            Err(Refusal::Preference("reduced-transparency"))
-        ]
+        [shown(true), Err(Refusal::LegibilityUnproven)]
     );
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
