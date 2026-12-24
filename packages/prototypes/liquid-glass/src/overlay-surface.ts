@@ -1,0 +1,33 @@
+// Shared paint of menus and of the commands that open them.
+// Sizes were measured on Apple's own controls in the iOS 26.2 simulator. One point
+// is one CSS pixel. Fills are the opaque fallback of the glass.
+import { TYPE_BODY, TYPE_SUBHEAD } from './type-scale';
+
+/** Glass command that opens a menu: the large glass button, 50px high. */
+export const GLASS_COMMAND = `inline-flex box-border items-center justify-center gap-2 rounded-full px-5 py-3.5 font-sans font-normal outline-none select-none cursor-pointer ${TYPE_BODY}`;
+
+/** Edge of a shape that has no glass to draw one. */
+export const EDGE = 'border border-muted-foreground';
+
+export const FILL_REGULAR = 'bg-secondary text-secondary-foreground';
+export const FILL_PROMINENT = 'bg-primary text-primary-foreground';
+/** Apple's colour for increased contrast. A label on it reaches 4.5:1. */
+export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
+export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
+/** A disabled glass command keeps its glass and grays only its label. */
+export const FILL_DISABLED_GLASS = 'bg-secondary text-disabled-foreground';
+
+/** Menu panel. A Menu is 250px wide and its rows start 10px from every edge. */
+export const MENU_SURFACE =
+  'box-border rounded-[32px] shadow-xl bg-secondary text-secondary-foreground';
+export const MENU = `${MENU_SURFACE} p-2.5 w-[250px]`;
+/** Menu row, 42px high. Its corners are concentric with the panel. */
+export const MENU_ROW = `relative flex box-border min-w-0 w-full items-center gap-4 rounded-[22px] pr-[18px] py-2.5 font-sans font-normal whitespace-normal wrap-anywhere text-start cursor-default select-none outline-none ${TYPE_BODY}`;
+export const MENU_INSET = 'pl-[18px]';
+/** Lines up with rows that show a 16px icon in front of their label. */
+export const MENU_INSET_ICON = 'pl-[50px]';
+/** Row that keeps a column for a tick. An icon of the row comes after it. */
+export const MENU_INSET_TICK = 'pl-[30px]';
+export const MENU_ROW_ACTIVE = 'bg-fill';
+export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
+export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';

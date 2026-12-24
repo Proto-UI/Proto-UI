@@ -35,8 +35,8 @@ export const LIQUID_GLASS_OPTICS = {
   clearGain: 1.0405,
   /** pt, a shorter side below this makes small glass; 57 to 119 is not measured */
   turnSide: 80,
-  /** luma of the average below which light glass turns dark */
-  turnLight: 0.22,
+  /** luma of the average below which light glass turns dark; measured between 0.188 and 0.212 */
+  turnLight: 0.2,
   /** luma of the average from which dark glass turns light */
   turnDark: 0.91,
   /** of the shorter side: how far around the shape the average reaches */
@@ -180,7 +180,7 @@ export const LIQUID_GLASS_RANGES = {
   clear: { channel: [0.074, 1], luma: [0.074, 1] },
   regularLargeLight: { channel: [0.332, 1], luma: [0.683, 0.982] },
   regularSmallLight: { channel: [0.308, 1], luma: [0.608, 1] },
-  regularSmallLightTurned: { channel: [0, 0.745], luma: [0.074, 0.294] },
+  regularSmallLightTurned: { channel: [0, 0.745], luma: [0.074, 0.291] },
   regularLargeDark: { channel: [0, 0.696], luma: [0.088, 0.371] },
   regularSmallDark: { channel: [0, 0.794], luma: [0.074, 0.448] },
   regularSmallDarkTurned: { channel: [0.308, 1], luma: [0.698, 0.999] },

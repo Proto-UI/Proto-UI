@@ -8,7 +8,7 @@ function makeSideMenu(side: 'top' | 'right' | 'bottom' | 'left') {
       {
         kind: 'proto' as const,
         prototypeId: 'liquid-glass-context-menu-trigger',
-        className: 'h-28 w-full border-dashed bg-secondary/70',
+        className: 'h-28 w-full',
         children: [`Right click (${side})`],
       },
       {

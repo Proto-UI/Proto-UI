@@ -17,7 +17,6 @@ export default {
             kind: 'proto',
             prototypeId: 'liquid-glass-dropdown-content',
             props: { align: 'start' },
-            surfaceStyle: 'w-48',
             children: [
               {
                 kind: 'proto',
