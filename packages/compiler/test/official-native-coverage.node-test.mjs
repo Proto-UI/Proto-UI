@@ -259,13 +259,16 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 335;
+const partCount = 336;
 /** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/toggle-group/item',
   'base/toggle-group/root',
+  'duostrap/toggle-group/item',
+  'duostrap/toggle-group/root',
   'liquid-glass/surface/root',
+  'shadcn/command/input-wrapper',
   'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',
 ];

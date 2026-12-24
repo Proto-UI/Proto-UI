@@ -1,8 +1,8 @@
-import { createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core/authoring';
 import type { DuostrapToggleGroupSize, DuostrapToggleGroupVariant } from './types';
 
 export type DuostrapToggleGroupVisualContext = {
-  orientation: string;
+  orientation: 'horizontal' | 'vertical';
   variant: DuostrapToggleGroupVariant;
   size: DuostrapToggleGroupSize;
 };

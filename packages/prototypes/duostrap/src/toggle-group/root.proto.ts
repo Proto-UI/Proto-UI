@@ -1,64 +1,51 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group';
-import type {
-  DuostrapToggleGroupRootExposes,
-  DuostrapToggleGroupRootProps,
-  DuostrapToggleGroupSize,
-  DuostrapToggleGroupVariant,
-} from './types';
-import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
+import { TOGGLE_GROUP_VISUAL_AXIS, type DuostrapToggleGroupVisualContext } from './visual';
+import type { DuostrapToggleGroupSize, DuostrapToggleGroupVariant } from './types';
 
-const VARIANTS: readonly DuostrapToggleGroupVariant[] = [
-  'default',
-  'primary',
-  'warning',
-  'danger',
-  'success',
-  'info',
-  'inverse',
-];
-const SIZES: readonly DuostrapToggleGroupSize[] = ['default', 'large', 'small', 'mini'];
+const VARIANTS = ['default', 'primary', 'warning', 'danger', 'success', 'info', 'inverse'] as const;
+const SIZES = ['default', 'large', 'small', 'mini'] as const;
 
-export default definePrototype<DuostrapToggleGroupRootProps, DuostrapToggleGroupRootExposes>({
+const toggleGroupRoot = definePrototype({
   name: 'duostrap-toggle-group-root',
-  modules: asToggleGroupRoot.modules,
   setup(def) {
-    def.props.define({
-      variant: { type: 'enum', empty: 'fallback', options: [...VARIANTS] },
-      size: { type: 'enum', empty: 'fallback', options: [...SIZES] },
+    const props = def.props.define({
+      variant: { type: 'enum', options: VARIANTS, default: 'default', empty: 'fallback' },
+      size: { type: 'enum', options: SIZES, default: 'default', empty: 'fallback' },
     });
-    def.props.setDefaults({ variant: 'default', size: 'default' });
-    const behavior = asToggleGroupRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[duostrap-toggle-group] Root states unavailable.');
-    def.context.provide(TOGGLE_GROUP_VISUAL_AXIS, {
-      orientation: 'horizontal',
-      variant: 'default',
-      size: 'default',
+    const { orientation } = asToggleGroupRoot();
+
+    def.context.provide(TOGGLE_GROUP_VISUAL_AXIS, (read): DuostrapToggleGroupVisualContext => {
+      const rawVariant = read.get(props.variant);
+      const rawSize = read.get(props.size);
+      const variant: DuostrapToggleGroupVariant =
+        rawVariant === 'primary' ||
+        rawVariant === 'warning' ||
+        rawVariant === 'danger' ||
+        rawVariant === 'success' ||
+        rawVariant === 'info' ||
+        rawVariant === 'inverse'
+          ? rawVariant
+          : 'default';
+      const size: DuostrapToggleGroupSize =
+        rawSize === 'large' || rawSize === 'small' || rawSize === 'mini' ? rawSize : 'default';
+      return {
+        orientation: read.get(orientation) === 'vertical' ? 'vertical' : 'horizontal',
+        variant,
+        size,
+      };
     });
-    def.context.subscribe(TOGGLE_GROUP_VISUAL_AXIS);
-    const syncVisual = (run: RunHandle<DuostrapToggleGroupRootProps>) => {
-      const props = run.props.get();
-      const orientation = state.orientation.get();
-      const variant = VARIANTS.includes(props.variant as DuostrapToggleGroupVariant)
-        ? (props.variant as DuostrapToggleGroupVariant)
-        : 'default';
-      const size = SIZES.includes(props.size as DuostrapToggleGroupSize)
-        ? (props.size as DuostrapToggleGroupSize)
-        : 'default';
-      const cur = run.context.read(TOGGLE_GROUP_VISUAL_AXIS);
-      if (cur.orientation !== orientation || cur.variant !== variant || cur.size !== size) {
-        run.context.update(TOGGLE_GROUP_VISUAL_AXIS, { orientation, variant, size });
-      }
-    };
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.props.watch(['orientation', 'variant', 'size'], syncVisual);
-    def.feedback.style.use(tw('relative flex min-w-0 w-fit whitespace-nowrap'));
+
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col')),
+      when: () => true,
+      style: tw('relative flex min-w-0 w-fit whitespace-nowrap'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toggleGroupRoot;
