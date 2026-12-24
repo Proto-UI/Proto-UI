@@ -549,6 +549,10 @@ jobs:
           exec > >(tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/governance.log") 2>&1
           node scripts/test/general-ci.mjs
 
+      - name: Test the compiler report runner
+        if: ${{ !cancelled() }}
+        run: corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests
+
       - name: Record terminal producer outcome
         if: always()
         env:
