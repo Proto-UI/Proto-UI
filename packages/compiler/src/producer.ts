@@ -20,7 +20,7 @@ import {
 import { IR_VERSION, lookupDataType } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
-import { canonicalSpanFileName } from './sourcemap.ts';
+import { canonicalSpanFileName, findSpanSourceFile } from './sourcemap.ts';
 import { ComponentIRDiagnostic, validateComponent } from './targets/validate.ts';
 import { lowerBehavior, lowerBody, readOf } from './producer/behavior.ts';
 import { lowerCap } from './producer/capabilities.ts';
@@ -796,14 +796,9 @@ export function produceComponentIR(
       const category =
         diagnostic.category === 'invalid-ir' ? 'compiler-missing' : diagnostic.category;
       const span = diagnostic.source;
-      const files = span
-        ? program
-            .getSourceFiles()
-            .filter((file) => canonicalSpanFileName(file.fileName, cwd) === span.file)
-        : [];
       // External modules can share the same shortened name. Never attribute
       // their offsets to an arbitrary file with that basename.
-      const sourceFile = span && files.length === 1 ? files[0]! : undefined;
+      const sourceFile = findSpanSourceFile(program, cwd, span?.file);
       const located =
         span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
       // A resolved location replaces the class's offset prefix. An unresolved

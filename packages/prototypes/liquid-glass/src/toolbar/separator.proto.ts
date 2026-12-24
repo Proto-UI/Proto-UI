@@ -1,24 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToolbarSeparator,
-  type ToolbarSeparatorProps,
-  type ToolbarSeparatorExposes,
-} from '@proto.ui/prototypes-base/toolbar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToolbarSeparator } from '@proto.ui/prototypes-base/toolbar';
 
-export default definePrototype<ToolbarSeparatorProps, ToolbarSeparatorExposes>({
+const toolbarSeparator = definePrototype({
   name: 'liquid-glass-toolbar-separator',
-  modules: asToolbarSeparator.modules,
   setup(def) {
-    const behavior = asToolbarSeparator();
-    def.feedback.style.use(tw('shrink-0 bg-border'));
+    const { orientation } = asToolbarSeparator();
+
     def.rule({
-      when: (w) => w.state(behavior.getState!('orientation')!).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('w-px self-stretch mx-1 my-1')),
+      when: () => true,
+      style: tw('shrink-0 bg-border'),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('orientation')!).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('h-px w-full my-1 mx-0')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('w-px self-stretch mx-1 my-1'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('h-px w-full my-1 mx-0'),
+    });
+    return () => null;
   },
 });
+
+export default toolbarSeparator;

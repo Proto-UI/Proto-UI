@@ -1,37 +1,35 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToolbarSeparator } from '@proto.ui/prototypes-base/toolbar';
-import { setupShadcnStyleSelection } from '../style-scope';
-import type { ShadcnToolbarSeparatorProps, ShadcnToolbarSeparatorExposes } from './types';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export default definePrototype<ShadcnToolbarSeparatorProps, ShadcnToolbarSeparatorExposes>({
+const toolbarSeparator = definePrototype({
   name: 'shadcn-toolbar-separator',
-  modules: asToolbarSeparator.modules,
   setup(def) {
-    const behavior = asToolbarSeparator();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[shadcn-toolbar] Separator state unavailable.');
+    const { orientation } = asToolbarSeparator();
+    const style = setupShadcnStyleSelection04(def, 'rhea');
 
-    const style = setupShadcnStyleSelection(def, 'rhea');
-
-    def.feedback.style.use(tw('shrink-0 self-stretch bg-border'));
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.orientation).eq('vertical'), w.not(w.state(style).eq('mira'))),
-      intent: (i) => i.feedback.style.use(tw('w-px h-auto mx-1 my-1')),
+      when: () => true,
+      style: tw('shrink-0 self-stretch bg-border'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.orientation).eq('vertical'), w.state(style).eq('mira')),
-      intent: (i) => i.feedback.style.use(tw('w-px h-auto mx-0.5 my-1')),
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) !== 'mira',
+      style: tw('w-px h-auto mx-1 my-1'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.orientation).eq('horizontal'), w.not(w.state(style).eq('mira'))),
-      intent: (i) => i.feedback.style.use(tw('h-px w-auto my-1 mx-1')),
+      when: (read) => read.get(orientation) === 'vertical' && read.get(style) === 'mira',
+      style: tw('w-px h-auto mx-0.5 my-1'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.orientation).eq('horizontal'), w.state(style).eq('mira')),
-      intent: (i) => i.feedback.style.use(tw('h-px w-auto my-0.5 mx-1')),
+      when: (read) => read.get(orientation) === 'horizontal' && read.get(style) !== 'mira',
+      style: tw('h-px w-auto my-1 mx-1'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'horizontal' && read.get(style) === 'mira',
+      style: tw('h-px w-auto my-0.5 mx-1'),
+    });
+    return () => null;
   },
 });
+
+export default toolbarSeparator;

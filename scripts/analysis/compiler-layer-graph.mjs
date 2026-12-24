@@ -10,11 +10,11 @@
  * Layer mapping summary (full rule list in LAYER_MAPPING_DOC):
  *   entry          public API barrel (`index.ts`, `entry/**`) and CLI entry files (`*-cli.*`, `cli-entry.*`)
  *   parser         frontend TypeScript program/source construction and type queries (`frontend.ts`, `frontend/**`, `parser/**`, TS lib program lookups)
- *   semantic       IR/type/lint validation, semantic analysis and pure value-domain predicates (`targets/validate.ts`, `targets/validation/**`, `support/value-domain.ts`, `semantic/**`)
+ *   semantic       IR/type/lint validation and semantic analysis (`targets/validate.ts`, `targets/validation/**`, `semantic/**`)
  *   ir             IR types, shared schema catalogs and static target descriptor contract (`ir.ts`, `ir/**`, `diagnostic-catalog.ts`, `capabilities.ts`, `sourcemap.ts`, `target-description.ts`)
  *   lowering       producer / middle / normalize / pass pipeline (`producer/**`, `middle.ts`, `passes.ts`, `lowering/**`, ...)
  *   backend        emission backends and target dispatch (`targets/**` except validate, `hosts/**`, `emit/**`, `target-dispatch.ts`); subLayer preserves targets/hosts/emit
- *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except value-domain.ts and typescript-lib-members.ts, `runtime-bridge/**`)
+ *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except typescript-lib-members.ts, `runtime-bridge/**`)
  *   fallback       rule id `fallback`: genuinely unknown future paths outside documented rules map deterministically to `lowering` — never `other`/`unknown`.
  */
 
@@ -166,14 +166,6 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       description: 'Semantic analysis, type-checking and lint modules.',
     },
     {
-      rule: 'semantic-value-domain',
-      layer: 'semantic',
-      subLayer: 'value-domain',
-      pattern: 'support/value-domain.ts',
-      description:
-        'Pure lexical value-domain predicates (isScalarText well-formed Unicode scalar string, isStyleToken non-whitespace token) with zero imports, shared by IR admission (targets/validation/**) and host value readers (support/values.ts). Value-domain semantics rather than host runtime bridge despite support/ path; reverse value import from runtime-bridge support/values.ts remains reported.',
-    },
-    {
       rule: 'backend-targets',
       layer: 'backend',
       subLayer: 'targets',
@@ -209,7 +201,7 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       layer: 'runtime-bridge',
       subLayer: 'support',
       pattern:
-        'support/** (except support/value-domain.ts and support/typescript-lib-members.ts), support/react/**, runtime-bridge/**, bridge/** or runtime/**',
+        'support/** (except support/typescript-lib-members.ts), support/react/**, runtime-bridge/**, bridge/** or runtime/**',
       description:
         'Runtime support bridge modules re-exporting or bridging external host runtime modules (@proto.ui/module-*, @proto.ui/core) for generated runtime code.',
     },
@@ -328,9 +320,6 @@ export function getLayerAssignment(relPath) {
     ['semantic.ts', 'lint.ts', 'typecheck.ts'].includes(rel)
   ) {
     return has('semantic', 'semantic', 'semantic-modules');
-  }
-  if (rel === 'support/value-domain.ts') {
-    return has('semantic', 'value-domain', 'semantic-value-domain');
   }
   if (rel.startsWith('targets/') || rel === 'target-dispatch.ts') {
     return has('backend', 'targets', 'backend-targets');
@@ -1943,9 +1932,6 @@ function proposeBoundaryAction(fromLayer, toLayer, toSubLayer, fromFiles, toFile
   if (toFiles.includes('support/native-controls.ts')) {
     return `Replace factory: keyof typeof NativeControls in ${srcList} with an explicit string-literal union of DOM control factory names (or a shared factory-name contract type declared in ir) so ${srcList} stops deriving types via keyof typeof from runtime bridge module ${dstList}; drop the type-only ${fromLayer} -> ${toLayer} import.`;
   }
-  if (toFiles.includes('support/value-domain.ts')) {
-    return `Give pure value-domain predicates isScalarText/isStyleToken (${dstList}) a zero-dependency shared value-domain contract entry that both ${fromLayer} runtime readers (${srcList}) and semantic validators import (or explicitly admit this pure leaf predicate module in runtime-bridge rules), eliminating the reverse ${fromLayer} -> ${toLayer} value import from ${srcList} without moving host bridges.`;
-  }
   if (fromLayer === 'parser' && toLayer === 'lowering') {
     return `Relocate pure AST/source/program helpers imported from ${dstList} into parser/frontend leaf modules (or pass them as parameters into ${srcList}) so ${fromLayer} frontend modules depend only on parser/ir contracts instead of lowering modules.`;
   }
@@ -1970,9 +1956,6 @@ function proposeCycleEdgeHint(v) {
   }
   if (v.to === 'support/native-controls.ts') {
     return `replace keyof typeof NativeControls in ${v.from} with an explicit factory-name union type so it no longer references runtime-bridge ${v.to}`;
-  }
-  if (v.to === 'support/value-domain.ts') {
-    return `place pure value-domain predicates ${v.to} in a shared contract entry importable by ${v.from} (or admit pure leaf value-domain helpers in runtime-bridge policy)`;
   }
   if (v.toLayer === 'backend') {
     return `invert ${v.from} -> ${v.to} by moving shared contract data to ir/shared-schema or injecting it from outer callers`;

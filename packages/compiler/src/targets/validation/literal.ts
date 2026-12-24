@@ -1,5 +1,5 @@
 import type { LiteralValue } from '../../ir.ts';
-import { isScalarText, isStyleToken } from '../../support/value-domain.ts';
+import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 
 export function validSequence(values: readonly string[], valid = isScalarText): boolean {
   if (!Array.isArray(values)) return false;

@@ -1,33 +1,65 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { TOOLBAR_CONTEXT, TOOLBAR_FAMILY, type ToolbarContext } from './shared';
-import type {
-  ToolbarSeparatorProps,
-  ToolbarSeparatorExposes,
-  ToolbarSeparatorAsHookContract,
-} from './types';
-function setup(def: DefHandle<ToolbarSeparatorProps, ToolbarSeparatorExposes>) {
-  def.anatomy.claim(TOOLBAR_FAMILY, { role: 'separator' });
-  const orientation = def.state.string('orientation', 'vertical');
-  const a11y = asAccessible();
-  a11y.role('separator');
-  a11y.state('orientation', orientation);
-  const sync = (_run: RunHandle<ToolbarSeparatorProps>, ctx: ToolbarContext) =>
-    orientation.set(
-      ctx.orientation === 'horizontal' ? 'vertical' : 'horizontal',
-      'reason: toolbar separator cross axis'
-    );
-  def.context.subscribe(TOOLBAR_CONTEXT, sync);
-  def.lifecycle.onCreated((run) => sync(run, run.context.read(TOOLBAR_CONTEXT)));
-  def.lifecycle.onMounted((run) => sync(run, run.context.read(TOOLBAR_CONTEXT)));
-  def.anatomy.subscribeParts(TOOLBAR_FAMILY, 'root', (run, parts) => {
-    if (parts.length) sync(run, run.context.read(TOOLBAR_CONTEXT));
+import {
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+} from '@proto.ui/core/authoring';
+import { TOOLBAR_CONTEXT, TOOLBAR_FAMILY, type ToolbarOrientation } from './shared';
+import type { ToolbarSeparatorHookResult } from './types';
+
+export const asToolbarSeparator: AsHook<ToolbarSeparatorHookResult> =
+  defineAsHook<ToolbarSeparatorHookResult>({
+    name: 'as-toolbar-separator',
+    setup(def) {
+      def.anatomy.claim(TOOLBAR_FAMILY, { role: 'separator' });
+      const orientation = def.state.define<ToolbarOrientation>('orientation', {
+        initialize: () => 'vertical',
+      });
+      const context = def.context.consumeOptional(TOOLBAR_CONTEXT);
+
+      const syncFromContext = (run: ActionContext) => {
+        const consumed = run.get(context);
+        if (consumed.kind === 'some') {
+          run.set(
+            orientation,
+            consumed.value.orientation === 'horizontal' ? 'vertical' : 'horizontal'
+          );
+          return;
+        }
+        run.set(orientation, 'vertical');
+      };
+
+      const syncContext = def.action('syncContext', (run) => {
+        syncFromContext(run);
+      });
+
+      def.observe(context, syncContext);
+      def.lifecycle.onCreated(syncContext);
+      def.anatomy.subscribeParts(TOOLBAR_FAMILY, 'root', (run, parts) => {
+        if (parts.length > 0) syncFromContext(run);
+      });
+
+      const a11y = asAccessible();
+      a11y.role('separator');
+      a11y.state('orientation', orientation);
+
+      return { orientation };
+    },
+    projectHandle(_captured, setupResult) {
+      return {
+        ...setupResult,
+        render: () => null,
+      } as ToolbarSeparatorHookResult;
+    },
   });
-  return () => null;
-}
-export const asToolbarSeparator = defineAsHook<
-  ToolbarSeparatorProps,
-  ToolbarSeparatorExposes,
-  ToolbarSeparatorAsHookContract
->({ name: 'as-toolbar-separator', setup });
-export default definePrototype({ name: 'base-toolbar-separator', setup });
+
+const toolbarSeparator = definePrototype({
+  name: 'base-toolbar-separator',
+  setup() {
+    asToolbarSeparator();
+    return () => null;
+  },
+});
+
+export default toolbarSeparator;
