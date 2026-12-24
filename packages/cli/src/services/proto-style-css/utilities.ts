@@ -51,7 +51,7 @@ export function renderUtility(utility: string): string[] | null {
   const spacingRule = renderSpacingUtility(utility);
   if (spacingRule) return spacingRule;
 
-  const typographyRule = renderPixelTypographyUtility(utility);
+  const typographyRule = renderLengthTypographyUtility(utility);
   if (typographyRule) return typographyRule;
 
   const colorRule = renderColorUtility(utility);
@@ -66,11 +66,11 @@ export function renderUtility(utility: string): string[] | null {
   return null;
 }
 
-/** The same nonnegative decimal length grammar as split-host lengths, limited to px. */
-export function renderPixelTypographyUtility(utility: string): string[] | null {
-  const match = utility.match(/^(text|leading)-\[(\d*\.?\d+)px\]$/);
+/** The same nonnegative decimal length grammar as split-host lengths, limited to px and rem. */
+export function renderLengthTypographyUtility(utility: string): string[] | null {
+  const match = utility.match(/^(text|leading)-\[(\d*\.?\d+)(px|rem)\]$/);
   if (!match || !Number.isFinite(Number(match[2]))) return null;
-  const value = spacingValue(`[${match[2]}px]`);
+  const value = spacingValue(`[${match[2]}${match[3]}]`);
   return [`${match[1] === 'text' ? 'font-size' : 'line-height'}: ${value};`];
 }
 

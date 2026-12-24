@@ -1,4 +1,8 @@
 /** Family-owned semantic palette. The consumer owns font resources and theme activation. */
+// Neutral fills, borders and the page background are Apple's published iOS
+// system grays: https://developer.apple.com/design/human-interface-guidelines/color
+// The light muted foreground is ours: Apple's strongest light gray, #6c6c70,
+// reaches only 4.2:1 on the muted fill.
 // Accent reuses this family's secondary pair. Danger fills reuse the project
 // defaults in packages/cli/src/legacy/type.ts with explicit family foregrounds;
 // these are independent project colors, not Apple dynamic/native color values.
@@ -9,11 +13,11 @@ export const THEME = {
     'font-sans': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     'font-heading': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    'background': '#f5f5f7',
+    'background': '#f2f2f7',
     'foreground': '#1d1d1f',
     'secondary': '#ffffff',
     // Opaque sRGB composite of 5% black over the family background.
-    'secondary-background': '#e9e9eb',
+    'secondary-background': '#e6e6eb',
     'secondary-foreground': '#1d1d1f',
     'accent': '#ffffff',
     'accent-foreground': '#1d1d1f',
@@ -22,7 +26,7 @@ export const THEME = {
     'primary': '#0061cc',
     'primary-foreground': '#ffffff',
     'border': '#c7c7cc',
-    'muted': '#e8e8ed',
+    'muted': '#e5e5ea',
     'ring': '#0061cc',
     'radius': '9999px',
     'radius-xl': '12px',
@@ -31,7 +35,7 @@ export const THEME = {
     'radius-sm': '4px',
   },
   'dark': {
-    'muted-foreground': '#b8b8be',
+    'muted-foreground': '#aeaeb2',
     'font-sans': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     'font-heading': '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
