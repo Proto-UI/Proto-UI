@@ -134,7 +134,6 @@ const toggleGroupItem = definePrototype({
       run.set(joined, spacing === 0);
     };
 
-    const syncVisual = def.action('syncVisual', (run) => applyVisual(run));
     const clearEdges = (run: ActionContext) => {
       run.set(first, false);
       run.set(last, false);
@@ -147,6 +146,15 @@ const toggleGroupItem = definePrototype({
       run.set(hasPrevious, index > 0);
       applyVisual(run);
     };
+    const syncVisual = def.action('syncVisual', (run) => {
+      const consumed = run.get(visual);
+      if (consumed.kind === 'some') {
+        const parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+        syncOrder(run, parts.length);
+        return;
+      }
+      applyVisual(run);
+    });
     const withdrawEdges = def.action('withdrawEdges', (run) => clearEdges(run));
     const clearPointer = def.action('clearPointer', (run) => {
       run.set(hovered, false);

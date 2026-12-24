@@ -128,18 +128,16 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
           .where('value', itemValue);
         if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
         const previous = [...run.get(value)];
-        const next: string[] = [];
+        let next: string[] = [];
         if (containsString(previous, itemValue)) {
           for (let index = 0; index < previous.length; index++) {
-            if (previous[index] !== itemValue) next[next.length] = previous[index];
+            const entry = previous[index];
+            if (entry !== itemValue) next = [...next, entry];
           }
         } else if (run.get(props.multiple)) {
-          for (let index = 0; index < previous.length; index++) {
-            next[next.length] = previous[index];
-          }
-          next[next.length] = itemValue;
+          next = [...previous, itemValue];
         } else {
-          next[0] = itemValue;
+          next = [itemValue];
         }
         if (run.get(props.value).kind === 'omitted') run.set(value, next);
         run.set(current, matches.at(0).id());

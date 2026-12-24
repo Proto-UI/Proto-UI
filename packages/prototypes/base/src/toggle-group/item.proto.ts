@@ -57,7 +57,11 @@ export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
           }
         }
         run.set(active, isActive);
-        const ownId = run.get(ownIdState);
+        let ownId = run.get(ownIdState);
+        if (ownId === '' && consumed.kind === 'some') {
+          ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
+          if (ownId !== '') run.set(ownIdState, ownId);
+        }
         const isCurrent =
           consumed.kind === 'some' &&
           ownId !== '' &&

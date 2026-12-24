@@ -54,12 +54,12 @@ export function containsString(values: readonly string[], target: string): boole
 }
 
 export function normalizeValues(value: readonly string[], multiple: boolean): string[] {
-  const result: string[] = [];
+  let result: string[] = [];
   for (let index = 0; index < value.length; index++) {
     const item = value[index];
     if (item === '' || containsString(result, item)) continue;
     if (!multiple && result.length >= 1) continue;
-    result[result.length] = item;
+    result = [...result, item];
   }
   return result;
 }

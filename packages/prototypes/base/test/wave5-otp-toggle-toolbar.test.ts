@@ -118,11 +118,14 @@ describe('prototypes/base wave-5: input-otp, toggle-group & toolbar regressions'
     await flush();
 
     const payloads: string[][] = [];
-    root.addEventListener('valueChange', (e: CustomEvent<{ value: string[] }>) => {
-      payloads.push([...e.detail.value]);
-      // Mutating event detail must not corrupt internal ToggleGroupRoot state.
-      e.detail.value.push('mutated');
-    });
+    root.addEventListener(
+      'valueChange',
+      (e: CustomEvent<{ readonly value: readonly string[] }>) => {
+        payloads.push([...e.detail.value]);
+        // 0.4 event payloads are frozen snapshots; callers cannot mutate owner state.
+        expect(Object.isFrozen(e.detail.value)).toBe(true);
+      }
+    );
 
     let triggered = false;
     const unsub = itemA.getExposes().active.subscribe((e: any) => {
