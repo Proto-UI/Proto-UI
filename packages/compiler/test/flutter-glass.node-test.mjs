@@ -12,7 +12,6 @@ import {
   rim,
   shadow,
   shift,
-  sink,
   withRim,
 } from '../../../internal/models/liquid-glass/optics.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
@@ -289,13 +288,9 @@ function difference(out, ratio, { name, variant, scheme, box, radius }) {
         : { x: Number(q[0] > q[1]), y: Number(q[0] <= q[1]) };
     if (place.x < 0) out.x *= -1;
     if (place.y < 0) out.y *= -1;
-    const round =
+    const depth =
       radius - Math.hypot(...q.map((v) => Math.max(v, 0))) - Math.min(Math.max(...q), 0);
-    return {
-      place,
-      out,
-      depth: round - sink({ width: across, height: down, radius }, place, { x: -out.x, y: -out.y }),
-    };
+    return { place, out, depth };
   };
   let average = 0;
   if (side < constant('turn-side')) {

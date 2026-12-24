@@ -79,14 +79,6 @@ vec3 largeColor(vec3 near, vec3 far, float side) {
       chroma.x * (near - tone) + chroma.y * (far - around);
 }
 
-/// How much less deep the outline of the system lies beside a corner than a circular one.
-float bump(float size, float from) {
-  float off = ((0.5 * size - abs(from)) / u_radius - GLASS_CORNER_SINK_AT) / GLASS_CORNER_SINK_WIDTH;
-  float near = max(0.0, 1.0 - off * off);
-  float room = unit((0.5 * size / u_radius - 1.0) / (GLASS_CORNER_SINK_AT + GLASS_CORNER_SINK_WIDTH - 1.0));
-  return room * near * near;
-}
-
 float rise(float x) { // of a Gaussian, from 0 to 1
   float a = abs(x) * 0.70710678;
   float t = 1.0 + (0.278393 + (0.230389 + (0.000972 + 0.078108 * a) * a) * a) * a;
@@ -126,9 +118,6 @@ void main() {
   vec2 away = q.x > 0.0 && q.y > 0.0 ? normalize(past)
       : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
   away *= vec2(from.x < 0.0 ? -1.0 : 1.0, from.y < 0.0 ? -1.0 : 1.0);
-  if (u_radius > 0.0)
-    depth -= GLASS_CORNER_SINK * u_radius *
-        (bump(u_size.x, from.x) * abs(away.y) + bump(u_size.y, from.y) * abs(away.x));
   float inside = unit(depth * sqrt(abs(turn)) + 0.5);
 
   bool small = u_clear < 0.5 && side < GLASS_TURN_SIDE;
