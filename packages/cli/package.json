@@ -2,6 +2,9 @@
   "name": "@proto.ui/cli",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "cli-toolchain",
   "type": "module",
   "bin": {
     "proto-ui": "bin/proto-ui.js"
@@ -60,6 +63,12 @@
         "THIRD_PARTY_NOTICES.md",
         "LICENSE-BOOTSTRAP"
       ]
-    }
+    },
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "End-user command-line entry for scaffolding, theme/style generation, and prototype tooling installed standalone via npm."
   }
 }

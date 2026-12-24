@@ -285,7 +285,13 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
     };
     if (dt.kind === 'presence') mark(dt.value);
     else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
-    else if (dt.kind === 'tagged') dt.cases.forEach((arm) => mark(arm.payload));
+    else if (dt.kind === 'tagged') {
+      dt.cases.forEach((arm) => {
+        const payload = lookupDataType(ctx.ir.types, arm.payload);
+        if (payload?.kind === 'record') payload.fields.forEach((f) => mark(f.type));
+        else mark(arm.payload);
+      });
+    }
   }
   const out: ts.Statement[] = [];
   if (ctx.needSameTokens) {

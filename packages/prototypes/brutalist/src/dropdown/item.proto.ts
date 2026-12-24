@@ -3,7 +3,7 @@ import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown';
 import type { BrutalistDropdownItemExposes, BrutalistDropdownItemProps } from './types';
 
 const ITEM_BASE_TOKENS =
-  'relative flex w-full cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent bg-secondary-background pr-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
+  'relative flex w-full cursor-default select-none items-center gap-2 rounded-sm border-2 border-transparent bg-secondary-background pr-2 py-1.5 text-left font-sans font-medium text-sm text-foreground outline-none';
 
 const dropdownItem = definePrototype<BrutalistDropdownItemProps, BrutalistDropdownItemExposes>({
   name: 'brutalist-dropdown-item',
@@ -41,6 +41,39 @@ const dropdownItem = definePrototype<BrutalistDropdownItemProps, BrutalistDropdo
     def.rule({
       when: (w) => w.prop('variant').eq('destructive'),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+
+    // Incoming-only crisp border transition matching Select Item motion;
+    // outgoing rows clear immediately with transition-none.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.meta('preference.reducedMotion').eq('no-preference'),
+          w.state(disabled).eq(false),
+          w.any(
+            w.state(active).eq(true),
+            w.state(focused).eq(true),
+            w.state(focusVisible).eq(true),
+            w.state(pressed).eq(true)
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('transition-[border-color]')),
+    });
+    def.rule({
+      when: (w) =>
+        w.not(
+          w.all(
+            w.meta('preference.reducedMotion').eq('no-preference'),
+            w.state(disabled).eq(false),
+            w.any(
+              w.state(active).eq(true),
+              w.state(focused).eq(true),
+              w.state(focusVisible).eq(true),
+              w.state(pressed).eq(true)
+            )
+          )
+        ),
+      intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
 
     // P-BRUTALIST-DROPDOWN-MENU-ITEM-PAIR-INVARIANT,

@@ -1,9 +1,6 @@
 function label(value: boolean): string {
     return "live";
 }
-function text(flag_2: boolean): string {
-    return label(flag_2);
-}
 class Reachable extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -12,9 +9,9 @@ class Reachable extends HTMLElement {
             return;
         const flag: boolean = true;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = text(flag);
+            text.data = label(flag);
         };
         this.#root = _root;
         this.append(_root);

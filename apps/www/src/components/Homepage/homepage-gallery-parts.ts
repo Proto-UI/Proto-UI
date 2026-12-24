@@ -604,7 +604,9 @@ export function createHomepageGalleryParts(
             {},
             undefined,
             undefined,
-            { width: 'fit-content', maxWidth: '100%', alignSelf: 'flex-start' }
+            family === 'duostrap'
+              ? { width: '100%', maxWidth: '100%' }
+              : { width: 'fit-content', maxWidth: '100%', alignSelf: 'flex-start' }
           ),
           p(
             part('tabs', 'content'),
@@ -1232,7 +1234,7 @@ export function createHomepageGalleryParts(
         if (slot) appendHomepageGalleryMiniBars(slot, index);
       }
       const activitySlot = context.refs['gallery-activity-bars'];
-      if (activitySlot) appendHomepageGalleryActivityBars(activitySlot);
+      if (activitySlot) appendHomepageGalleryActivityBars(activitySlot, family);
       composition.setup({ bind, write, feedback });
       // The chart observes the same public Progress value that Command, Slider
       // and Reset already share. No duplicated plan map or second write channel.

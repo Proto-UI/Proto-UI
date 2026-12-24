@@ -192,8 +192,10 @@ for (const family of ['shadcn', 'brutalist'] as const)
       );
       const popup = document.getElementById(triggers[0].getAttribute('aria-controls')!)!;
       expect(popup.getAttribute('data-pui-style')).not.toContain('border-transparent');
-      if (family === 'brutalist')
-        expect(popup.getAttribute('data-pui-style')).not.toContain('shadow-');
+      if (family === 'brutalist') {
+        expect(popup.getAttribute('data-pui-style')).toContain('shadow-[4px_4px_0_0_#000]');
+        expect(popup.getAttribute('data-pui-style')).toContain('bg-secondary-background');
+      }
       expect(popup.dataset.projectionGeneration).toBe('7');
       const option = popup.querySelector<HTMLElement>('[role="option"]')!;
       let optionFocused = false;

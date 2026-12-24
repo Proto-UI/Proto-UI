@@ -41,9 +41,9 @@ class InputTest extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = "Test";
+            text.data = "Test";
         };
         return this.#view = {
             root: _root,

@@ -12,15 +12,13 @@ class Dynamic extends StatefulWidget {
 }
 
 class DynamicState extends State<Dynamic> {
-  String _geo_sel() {
-    return widget.name == 'curve' ? 'ring' : 'curve';
-  }
-
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: const Size.square(18),
-      painter: _DynamicPainter(geometry: _geo_sel()),
+      painter: _DynamicPainter(
+        geometry: widget.name == 'curve' ? 'ring' : 'curve',
+      ),
     );
   }
 }

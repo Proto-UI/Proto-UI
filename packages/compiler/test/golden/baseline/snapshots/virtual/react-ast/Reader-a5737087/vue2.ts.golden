@@ -3,9 +3,6 @@ import { readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
 export { LEVEL as LEVEL };
-function text(level: number): string {
-    return level === 1 ? "one" : "many";
-}
 const ReaderKey = Symbol();
 const readReaderOwner = (vm: object) => (vm as {
     [ReaderKey]: {
@@ -27,7 +24,7 @@ const Reader = (Vue as VueConstructor<Vue & {
         const context_level = requireContextReader($vm.context_level_2, "level", "Reader.level", $contextValue => readNumber($contextValue, "Context \"level\""));
         Object.defineProperty($vm, ReaderKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [text(context_level())])
+                render: (h: CreateElement): VNode => h("span", {}, [context_level() === 1 ? "one" : "many"])
             }
         });
         return {};

@@ -29,9 +29,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 export interface PanelProjection {
     readonly ma: number;
 }
@@ -63,6 +60,6 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             ma: m(a)
         }))
-    }, text())));
+    }, depthOf(3) > 2 ? "deep" : "shallow")));
 });
 export { Panel };

@@ -261,9 +261,6 @@ class Presentation extends HTMLElement {
     }
 }
 export { Presentation };
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -327,7 +324,7 @@ class Exact extends HTMLElement {
             $geometry.publish(revision);
         });
         const _root_2 = this.ownerDocument.createElement("section");
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -342,7 +339,7 @@ class Exact extends HTMLElement {
         const $render_2 = () => {
             const $revision: number = revision;
             $geometry.publish(revision);
-            text_2.data = text(revision);
+            text.data = revision === 1 ? "one" : "other";
             $geometry.commit($revision);
         };
         return this.#view = {
@@ -405,9 +402,6 @@ class Exact extends HTMLElement {
     }
 }
 export { Exact };
-function text_3(revision_3: number): string {
-    return revision_3 === 1 ? "one" : "other";
-}
 export interface LaterProjection {
 }
 export interface LaterHandle extends LaterProjection {
@@ -471,7 +465,7 @@ class Later extends HTMLElement {
             $geometry_2.publish(revision_2);
         });
         const _root_3 = this.ownerDocument.createElement("section");
-        const text_4 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -486,7 +480,7 @@ class Later extends HTMLElement {
         const $render_3 = () => {
             const $revision_2: number = revision_2;
             $geometry_2.publish(revision_2);
-            text_4.data = text_3(revision_2);
+            text_2.data = revision_2 === 1 ? "one" : "other";
             $geometry_2.commit($revision_2);
         };
         return this.#view = {

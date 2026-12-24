@@ -3,10 +3,6 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
-type Data0 = "Control";
-function acc_name(): Data0 {
-    return "Control";
-}
 type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -134,7 +130,7 @@ class Panel extends HTMLElement {
             this.#hostRoot.classes("");
             this.#hostRoot.attribute("tabindex", 0);
             this.#hostRoot.attribute("role", "heading");
-            this.#hostRoot.attribute("aria-label", acc_name() || undefined);
+            this.#hostRoot.attribute("aria-label", "Control");
             this.#hostRoot.attribute("aria-disabled", flag ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };

@@ -89,7 +89,7 @@ class CleanupOwner extends HTMLElement {
         }
         const $bindView = bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup)));
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -107,7 +107,7 @@ class CleanupOwner extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "CleanupOwner.styleProjection")?.(Object.freeze({
                 value: value
             })));
-            text_2.data = "cleanup";
+            text.data = "cleanup";
         };
         return this.#view = {
             root: _root,

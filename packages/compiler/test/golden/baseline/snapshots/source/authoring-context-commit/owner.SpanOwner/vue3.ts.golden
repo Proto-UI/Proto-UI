@@ -4,9 +4,6 @@ import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
 export { SPAN as SPAN };
-function provide_span(from_2: string, to_2: string): string {
-    return from_2 + ".." + to_2;
-}
 export interface SpanOwnerProjection {
 }
 export interface SpanOwnerHandle extends SpanOwnerProjection {
@@ -35,7 +32,7 @@ const SpanOwner = defineComponent({
                 return;
             });
         }
-        provide(SPAN, () => provide_span(stateCell.value["st_from:1"], stateCell.value["st_to:3"]));
+        provide(SPAN, () => stateCell.value["st_from:1"] + ".." + stateCell.value["st_to:3"]);
         onBeforeUnmount(() => {
             $owner.release();
         });

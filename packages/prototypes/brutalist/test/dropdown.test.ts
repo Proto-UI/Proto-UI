@@ -185,6 +185,10 @@ describe('prototypes/brutalist: dropdown menu', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     for (const token of [
+      'h-10',
+      'px-4',
+      'text-sm',
+      'whitespace-nowrap',
       'rounded-base',
       'border-2',
       'border-black',
@@ -249,12 +253,13 @@ describe('prototypes/brutalist: dropdown menu', () => {
     for (const token of [
       'min-w-32',
       'overflow-y-auto',
-      'p-1',
+      'p-1.5',
       'duration-150',
       'rounded-base',
       'border-2',
       'border-black',
-      'bg-background',
+      'bg-secondary-background',
+      'shadow-[4px_4px_0_0_#000]',
       'text-foreground',
       'animate-in',
       'fade-in-0',
@@ -269,6 +274,8 @@ describe('prototypes/brutalist: dropdown menu', () => {
     await vi.advanceTimersByTimeAsync(1);
     await flush();
     expect(content.getExposes().transitionState.get()).toBe('entered');
+    expect(styleContains(content, 'animate-in')).toBe(false);
+    expect(styleContains(content, 'slide-in-from-bottom-2')).toBe(false);
 
     root.getExposes().close('test.close');
     await flush();
@@ -277,6 +284,7 @@ describe('prototypes/brutalist: dropdown menu', () => {
     expect(styleContains(content, 'animate-out')).toBe(true);
     expect(styleContains(content, 'fade-out-0')).toBe(true);
     expect(styleContains(content, 'zoom-out-95')).toBe(true);
+    expect(styleContains(content, 'duration-100')).toBe(true);
     await vi.advanceTimersByTimeAsync(99);
     await flush();
     expect(content.getExposes().transitionState.get()).toBe('leaving');

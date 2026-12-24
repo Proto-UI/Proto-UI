@@ -44,14 +44,11 @@ const LabelReader = defineComponent({
     }
 });
 export { LabelReader };
-function provide_label(level: string): string {
-    return "[" + level + "]";
-}
 const LevelRelay = defineComponent({
     name: "LevelRelay",
     setup(_props_3) {
         const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelRelay.level", $contextValue => readText($contextValue, "Context \"level\""));
-        provide(LABEL, () => provide_label(context_level()));
+        provide(LABEL, () => "[" + context_level() + "]");
         return () => h("div", null, [h(LabelReader, { key: "stable" })]);
     }
 });

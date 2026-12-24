@@ -25,12 +25,6 @@ function badgeStyle(tone_2: string): readonly string[] {
 function labelTone(tone_2: string): string {
     return tone_2;
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(labelTone(tone_2));
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface LinkedProjection {
     readonly label: string;
     readonly tone: string;
@@ -55,7 +49,7 @@ const Linked = forwardRef<LinkedHandle, LinkedProps>((props, ref) => {
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: style_3(tone).join(" "),
+        className: badgeStyle(labelTone(tone)).join(" "),
         style: readCallback(props.styleProjection, "Linked.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

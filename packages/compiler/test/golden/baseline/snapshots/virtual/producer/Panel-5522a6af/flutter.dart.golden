@@ -8,20 +8,8 @@ class Panel extends StatefulWidget {
 }
 
 class PanelState extends State<Panel> {
-  double _total() {
-    return 2.0 + 2.0;
-  }
-
-  String _label() {
-    return _total() == 4.0 && 2.0 == 2.0 ? 'shared' : 'wrong';
-  }
-
-  String _text() {
-    return _label();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(2.0 + 2.0 == 4.0 && 2.0 == 2.0 ? 'shared' : 'wrong');
   }
 }

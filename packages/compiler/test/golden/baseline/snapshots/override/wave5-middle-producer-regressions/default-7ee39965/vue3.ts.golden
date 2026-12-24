@@ -1,10 +1,4 @@
 import { defineComponent, h } from "vue";
-type Data0 = {
-    readonly value: number;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;

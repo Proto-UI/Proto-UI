@@ -131,7 +131,7 @@ Outside a regular or tinted button there is no light, only the shadow. Over blac
 
 ### Optical centring
 
-The capitals of a button label are centred in the capsule within 0.2 pt. Ours sat about 1 pt too high when they were first compared. Compare the capitals, not the line box, because a substitute font puts its baseline elsewhere in the same line height.
+The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.
 
 ### Haptics
 
@@ -147,6 +147,8 @@ Proto UI has no haptic feedback yet. If it gets one, these rules hold:
 ### Pull towards the finger
 
 While a control is held and the finger moves away, the control stretches towards it, and each kind of control does so differently. This is not measured yet. A recording of each kind of control is planned.
+
+Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
 ### Every control has these states
 

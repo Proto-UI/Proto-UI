@@ -55,33 +55,6 @@ function init_active(active_3: Data0, defaultActive_2: boolean): boolean {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_3(size_2: string): boolean {
-    return size_2 === "default";
-}
-function when_4(size_2: string): boolean {
-    return size_2 === "sm";
-}
-function when_5(size_2: string): boolean {
-    return size_2 === "lg";
-}
-function when_6(variant_2: string, active_3: boolean): boolean {
-    return variant_2 === "outline" && !active_3;
-}
-function when_8(active_3: boolean, pressed_2: boolean): boolean {
-    return active_3 && !pressed_2;
-}
-function when_9(active_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return hovered_2 && !active_3 && !pressed_2;
-}
-function when_10(active_3: boolean, pressed_2: boolean): boolean {
-    return pressed_2 && !active_3;
-}
-function when_11(active_3: boolean, pressed_2: boolean): boolean {
-    return active_3 && pressed_2;
-}
 export interface BrutalistToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -566,8 +539,37 @@ class BrutalistToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer".split(" "));
+            if (preference_reducedMotion === "no-preference")
+                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+            if ($renderInputs.size === "default")
+                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-10 min-w-10 px-3 text-sm".split(" "));
+            else if ($renderInputs.size === "sm")
+                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-9 min-w-9 px-2.5 text-[0.8rem]".split(" "));
+            else if ($renderInputs.size === "lg")
+                $t.push(..."group/brutalist-toggle rounded-base border-2 border-black bg-secondary-background text-foreground inline-flex shrink-0 items-center justify-center gap-2 font-heading font-bold whitespace-nowrap select-none cursor-pointer h-11 min-w-11 px-4 text-sm".split(" "));
+            if ($renderInputs.variant === "outline" && !active)
+                $t.push("bg-transparent");
+            else if (active) {
+                $t.push("bg-main", "text-main-foreground");
+                if (!pressed)
+                    $t.push("shadow-[inset_0_0_0_2px_#000]");
+            }
+            if (!active) {
+                if (hovered && !pressed)
+                    $t.push("bg-muted", "text-foreground", "border-black");
+                else if (pressed)
+                    $t.push("bg-main", "text-main-foreground", "border-black");
+            }
+            else if (pressed)
+                $t.push("border-black", "shadow-[inset_0_0_0_2px_#000]");
+            if (focusVisible)
+                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("pointer-events-none", "opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_6($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_8(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_9(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_11(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,

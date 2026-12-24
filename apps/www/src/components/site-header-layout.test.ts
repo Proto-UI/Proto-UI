@@ -466,8 +466,14 @@ it('drives both the menu toggle icon and popup surface animations from asTransit
   expect(css).toContain(
     ".site-header[data-site-menu-ready][data-site-menu-transition='leaving'] .site-header-panel"
   );
+  expect(css).toContain('@keyframes site-header-panel-enter');
+  expect(css).toContain('@keyframes site-header-panel-leave');
+  expect(css).toContain('animation-name: site-header-panel-enter;');
+  expect(css).toContain('animation-name: site-header-panel-leave;');
+  expect(css).toContain('transform-origin: top right;');
   expect(css).toContain('pointer-events: none;');
   expect(css).toContain('@starting-style');
   const reducedMotion = cssBlocks(css, '@media (prefers-reduced-motion: reduce)').join('\n');
+  expect(reducedMotion).toContain('animation: none !important');
   expect(reducedMotion).toContain('transition-duration: 0ms !important');
 });

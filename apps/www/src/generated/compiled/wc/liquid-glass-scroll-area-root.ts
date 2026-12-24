@@ -4,7 +4,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -19,9 +18,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function provide_base_scroll_area(): Data1 {
-    return Object.freeze({ family: "base-scroll-area" });
-}
 type LiquidGlassScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -54,7 +50,7 @@ class LiquidGlassScrollAreaRoot extends HTMLElement {
     #open(): LiquidGlassScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
-        this.#provide0 = () => provide_base_scroll_area();
+        this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -62,7 +58,7 @@ class LiquidGlassScrollAreaRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "min-h-0", "min-w-0", "overflow-hidden", "text-foreground", "font-sans"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("relative min-h-0 min-w-0 overflow-hidden text-foreground font-sans");
         };
         return this.#view = {
             root: this,

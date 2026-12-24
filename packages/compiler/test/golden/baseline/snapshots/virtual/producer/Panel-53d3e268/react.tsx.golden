@@ -4,12 +4,6 @@ export interface PanelProps {
     readonly left?: boolean;
     readonly right?: boolean;
 }
-type Data0 = {
-    readonly value: string;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;
@@ -44,17 +38,11 @@ function describe(first_2: Data2, second_2: Data2): string {
     }
     return first_2.value;
 }
-function label(first_2: Data2, second_2: Data2): string {
-    return describe(first_2, second_2);
-}
-function text(first_2: Data2, second_2: Data2): string {
-    return label(first_2, second_2);
-}
 function Panel(props: PanelProps) {
     const left = Object.hasOwn(props, "left") ? readBool(props.left, "Panel.left") : false;
     const right = Object.hasOwn(props, "right") ? readBool(props.right, "Panel.right") : false;
     const [first] = useState<Data2>(() => init_first(left));
     const [second] = useState<Data2>(() => init_second(right));
-    return createElement("span", null, text(first, second));
+    return createElement("span", null, describe(first, second));
 }
 export { Panel };

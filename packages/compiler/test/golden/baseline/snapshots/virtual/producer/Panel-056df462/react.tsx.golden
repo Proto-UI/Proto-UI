@@ -1,10 +1,7 @@
 import { createElement } from "react";
 export interface PanelProps {
 }
-function text(): string {
-    return 1 === 1 ? "first" : "second";
-}
 function Panel(_props: PanelProps) {
-    return createElement("span", null, text());
+    return createElement("span", null, 1 === 1 ? "first" : "second");
 }
 export { Panel };

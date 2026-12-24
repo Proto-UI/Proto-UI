@@ -1,4 +1,3 @@
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
 export interface SearchProps {
@@ -8,17 +7,11 @@ export interface SearchProps {
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
-}
 function Search(props: SearchProps) {
     const item = Object.hasOwn(props, "item") ? readText(props.item, "Search.item") : "";
     const query = Object.hasOwn(props, "query") ? readText(props.query, "Search.query") : "";
     return createElement("span", {
-        className: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
-    }, text(item, query));
+        className: matches(item, query) ? "match" : ""
+    }, matches(item, query) ? item : "");
 }
 export { Search };

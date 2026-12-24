@@ -3,6 +3,7 @@ import { createProjectionComposition } from './PrototypePreviewer/projection-com
 import { loadPrototypes } from './PrototypePreviewer/prototype-modules';
 import { renderDemo } from './PrototypePreviewer/demo-renderer';
 import { initSiteHeaderDisclosure, type SiteHeaderDisclosure } from './site-header-disclosure';
+import { isNativeFocusTargetReady as isReactNativeFocusTargetReady } from '../../../../packages/adapters/react/src/platform/instance-tree';
 
 // Real installed runtimes and adapters; only CDN loading is replaced in Happy DOM.
 vi.mock('./PrototypePreviewer/runtimes/react-runtime', async () => {
@@ -130,12 +131,32 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
       expect(document.getElementById(triggers[0].getAttribute('aria-controls')!)).not.toBeNull()
     );
     const popup = document.getElementById(triggers[0].getAttribute('aria-controls')!)!;
-    expect(popup.getAttribute('data-pui-style')).not.toContain('shadow-');
+    expect(popup.getAttribute('data-pui-style')).toContain('shadow-[4px_4px_0_0_#000]');
+    expect(popup.getAttribute('data-pui-style')).toContain('bg-secondary-background');
     expect(popup.dataset.projectionGeneration).toBe('7');
     const option = popup.querySelector<HTMLElement>('[role="option"]')!;
-    option.focus();
-    option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await vi.waitFor(() => expect(triggers[0].getAttribute('aria-expanded')).toBe('false'));
+    let optionFocused = false;
+    let escapeSent = false;
+    await vi.waitFor(() => {
+      if (!escapeSent) {
+        if (runtime === 'react') {
+          expect(isReactNativeFocusTargetReady(popup)).toBe(true);
+          expect(isReactNativeFocusTargetReady(option)).toBe(true);
+        }
+        if (!optionFocused) {
+          option.focus();
+          optionFocused = true;
+        }
+        expect(document.activeElement).toBe(option);
+        if (runtime === 'react') {
+          expect(isReactNativeFocusTargetReady(popup)).toBe(true);
+          expect(isReactNativeFocusTargetReady(option)).toBe(true);
+        }
+        escapeSent = true;
+        option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }
+      expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
+    });
     await vi.waitFor(() => expect(document.activeElement).toBe(triggers[0]));
     assertSame();
   }, 15000);

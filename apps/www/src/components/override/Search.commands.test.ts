@@ -1128,3 +1128,35 @@ for (const family of ['shadcn', 'brutalist'] as const) {
     });
   }
 }
+
+describe('Search trigger label never duplicates across themes and locales', () => {
+  for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
+    for (const [locale, label, ctrl] of [
+      ['zh-cn', '搜索', 'Ctrl'],
+      ['en', 'Search', 'Ctrl'],
+    ] as const) {
+      it(`${family}/${locale}: renders one visible label span alongside sr-only and shortcut`, async () => {
+        const f = await mount(family, true, true);
+        f.root.dataset.openLabel = label;
+        f.root.dataset.ctrlLabel = ctrl;
+        await f.runtime('react');
+        await f.runtime('wc');
+        const trigger = f.trigger;
+        const srOnly = trigger.querySelectorAll('.sr-only');
+        const visibleLabels = trigger.querySelectorAll('.site-search-label');
+        const shortcuts = trigger.querySelectorAll('.site-search-shortcut');
+        expect(srOnly).toHaveLength(1);
+        expect(srOnly[0]!.tagName).toBe('SPAN');
+        expect(srOnly[0]!.textContent?.trim()).toBe(label);
+        expect(visibleLabels).toHaveLength(1);
+        expect(visibleLabels[0]!.tagName).toBe('SPAN');
+        expect(visibleLabels[0]!.textContent?.trim()).toBe(label);
+        expect(visibleLabels[0]!.getAttribute('aria-hidden')).toBe('true');
+        expect(shortcuts).toHaveLength(1);
+        expect(shortcuts[0]!.textContent?.trim()).toContain(ctrl);
+        // No direct <div> child can collide with any legacy display:contents rule.
+        expect([...trigger.children].some((child) => child.tagName === 'DIV')).toBe(false);
+      });
+    }
+  }
+});

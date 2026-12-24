@@ -22,12 +22,6 @@ function document(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return document(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface HelperBadgeProjection {
     readonly label: string;
     readonly tone: string;
@@ -52,7 +46,7 @@ const HelperBadge = forwardRef<HelperBadgeHandle, HelperBadgeProps>((props, ref)
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: style_3(tone).join(" "),
+        className: document(tone).join(" "),
         style: readCallback(props.styleProjection, "HelperBadge.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

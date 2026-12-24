@@ -14,13 +14,10 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 function Panel(_props: PanelProps) {
     readCallback(_props.onBase, "Panel.onBase");
     readCallback(_props.onSub, "Panel.onSub");
     const [a] = useState<number>(() => 1);
-    return createElement("i", null, text());
+    return createElement("i", null, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

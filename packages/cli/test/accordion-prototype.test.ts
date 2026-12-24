@@ -59,8 +59,15 @@ describe('Accordion source to Web compiler closure', () => {
       verify();
       expect(trigger.contains(label)).toBe(true);
       // Pinned Duostrap accordion-group headings are plain text links
-      // with no chevron; the other families own the decorative disclosure icon.
-      if (name !== 'bootstrap') {
+      // with no chevron; Brutalist smoothly rotates a single downward chevron;
+      // the other families swap the decorative disclosure path.
+      if (name === 'brutalist') {
+        expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+        expect(trigger.querySelector('path')?.getAttribute('d')).toBe('m6 9 6 6 6-6');
+        expect(
+          trigger.querySelector('svg')?.parentElement?.getAttribute('data-pui-style')
+        ).toContain('rotate-180');
+      } else if (name !== 'bootstrap') {
         expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
         expect(trigger.querySelector('path')?.getAttribute('d')).toBe('m6 15 6-6 6 6');
       } else {

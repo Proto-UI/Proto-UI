@@ -4,20 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
-function when(activation_2: boolean, selection_2: string): boolean {
-    return selection_2 === "policy" && activation_2;
-}
-function when_2(selection_2: string): boolean {
-    return selection_2 === "auto";
-}
-function when_3(selection_2: string): boolean {
-    return selection_2 === "text";
-}
-function when_4(selection_2: string): boolean {
-    return selection_2 === "none";
-}
 type BaseLabelRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -166,7 +153,7 @@ class BaseLabelRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes($renderInputs.selection === "policy" && $renderInputs.activation ? "select-none" : $renderInputs.selection === "auto" ? "select-auto" : $renderInputs.selection === "text" ? "select-text" : $renderInputs.selection === "none" ? "select-none" : "");
         };
         return this.#view = {
             root: this,

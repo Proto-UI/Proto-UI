@@ -1,7 +1,4 @@
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
-function text(count_2: number): string {
-    return count_2 === 2 ? "two" : count_2 === 1 ? "one" : "zero";
-}
 const LocalCounter = defineComponent({
     name: "LocalCounter",
     setup(_props) {
@@ -27,7 +24,7 @@ const LocalCounter = defineComponent({
                     return;
                 increment();
             }
-        }, [text(count.value)]);
+        }, [count.value === 2 ? "two" : count.value === 1 ? "one" : "zero"]);
     }
 });
 export { LocalCounter };
