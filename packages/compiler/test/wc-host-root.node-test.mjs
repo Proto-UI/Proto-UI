@@ -320,7 +320,8 @@ test(
     await page.evaluate(() => window.outer.focus());
     const enter = await after(() => page.keyboard.press('Enter'));
     assert.equal(enter.outer, 'KC');
-    assert.deepEqual(enter.heard, [...one('keydown'), 'public click']);
+    // Enter confirms within the keydown itself, before the caller's own listener runs.
+    assert.deepEqual(enter.heard, ['public keydown', 'public click', 'dom keydown']);
     const pointer = await after(() => page.mouse.click(12, 20));
     assert.equal(pointer.outer, 'PC');
     assert.deepEqual(pointer.heard, [...one('pointerdown'), 'public click', 'dom click']);
