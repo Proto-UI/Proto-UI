@@ -111,12 +111,16 @@ const gpui = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/description`,
     `${library}/dialog/description`,
+    `${library}/drawer/description`,
     `${library}/dropdown/label`,
+    `${library}/field/description`,
     `${library}/fieldset/description`,
     `${library}/fieldset/legend`,
     `${library}/meter/label`,
     `${library}/popover/description`,
     `${library}/progress/label`,
+    `${library}/toast/description`,
+    `${library}/toast/title`,
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
