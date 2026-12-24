@@ -133,7 +133,11 @@ for (const subject of ['submit', 'reset'] as const) {
         for (let repeat = 0; repeat < 2; repeat++) {
           m.target.dispatchEvent(new CustomEvent('pointer.enter'));
           expect(m.mergedTokens()).toEqual(
-            expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'])
+            expect.arrayContaining([
+              'translate-x-0.5',
+              'translate-y-0.5',
+              'shadow-[2px_2px_0_0_#000]',
+            ])
           );
           m.target.dispatchEvent(new CustomEvent('pointer.down'));
           m.preference('reduce');
@@ -158,10 +162,10 @@ for (const subject of ['submit', 'reset'] as const) {
       m.update({ disabled: true });
       m.ownerUpdate({ disabled: false });
       m.target.dispatchEvent(new CustomEvent('pointer.enter'));
-      expect(m.mergedTokens()).not.toContain('translate-x-1');
+      expect(m.mergedTokens()).not.toContain('translate-x-0.5');
       m.update({});
       m.target.dispatchEvent(new CustomEvent('pointer.enter'));
-      expect(m.mergedTokens()).toContain('translate-x-1');
+      expect(m.mergedTokens()).toContain('translate-x-0.5');
     });
   });
 }

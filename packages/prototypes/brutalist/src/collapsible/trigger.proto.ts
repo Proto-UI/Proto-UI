@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCollapsibleTrigger } from '@proto.ui/prototypes-base/collapsible';
-import { BRUTALIST_ACTION_MOTION_TOKENS } from '../style';
+import { BRUTALIST_ACTION_MOTION_TOKENS, BRUTALIST_PRESS_TOKENS } from '../style';
 
 const VARIANT_OPTIONS = ['default', 'neutral', 'noShadow'] as const;
 
@@ -67,7 +67,7 @@ const collapsibleTrigger = definePrototype({
       when: (read) =>
         read.get(pressed) &&
         (read.get(props.variant) === 'default' || read.get(props.variant) === 'neutral'),
-      style: tw('translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out'),
+      style: tw(BRUTALIST_PRESS_TOKENS),
     });
     def.rule({
       when: (read) => read.get(focusVisible),
