@@ -65,7 +65,8 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
         ),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
     });
-    // The fill takes contrast away, so the strong red comes back on it.
+    // The fill takes contrast away, so the strong red comes back on it. That is our
+    // choice for contrast; how Apple draws this row is not measured yet.
     def.rule({
       when: (w) =>
         w.all(

@@ -61,7 +61,7 @@ MenubarRoot（玻璃）
 
 使用 `variant="destructive"` 在浮层面板中区分危险命令，聚焦时切换为高对比度红色高亮。
 
-危险操作的文字使用 Apple 的常规红色，在浅色玻璃上约为 3.7:1，未达到该字号的 WCAG AA。在有填充的行上、`prefers-contrast: more` 时，以及无法报告该偏好的宿主上，改用加深的红色。在 `prefers-contrast: more` 时，红色行的填充减半，使文字在其上也达到 4.5:1。
+危险操作的文字使用 Apple 的常规红色，在浅色玻璃上约为 3.7:1，未达到该字号的 WCAG AA。在有填充的行上（这是我们为对比度做的选择，并非 Apple 的外观）、`prefers-contrast: more` 时，以及无法报告该偏好的宿主上，改用加深的红色。在 `prefers-contrast: more` 时，红色行的填充减半，使文字在其上也达到 4.5:1。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-menubar-destructive"

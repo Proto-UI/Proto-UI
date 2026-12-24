@@ -139,7 +139,8 @@ function setupLiquidGlassItemRules(
     when: (w) => w.all(w.state(states.disabled).eq(false), activeCond(w)),
     intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
   });
-  // The fill takes contrast away, so the strong red comes back on it.
+  // The fill takes contrast away, so the strong red comes back on it. That is our
+  // choice for contrast; how Apple draws this row is not measured yet.
   def.rule({
     when: (w) =>
       w.all(w.prop('variant').eq('destructive'), w.state(states.disabled).eq(false), activeCond(w)),
