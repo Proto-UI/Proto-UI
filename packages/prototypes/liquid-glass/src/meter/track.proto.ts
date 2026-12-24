@@ -1,10 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import type { MeterPartProps } from '@proto.ui/prototypes-base/meter';
 import { asMeterTrack } from '@proto.ui/prototypes-base/meter/track/proto';
-
-export type LiquidGlassMeterTrackProps = MeterPartProps & {
-  material?: 'auto' | 'opaque';
-};
 
 const meterTrack = definePrototype({
   name: 'liquid-glass-meter-track',

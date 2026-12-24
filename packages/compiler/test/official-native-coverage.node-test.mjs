@@ -86,8 +86,10 @@ const targets = {
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
-      'base/meter/label',
-      'base/progress/label',
+      ...['base', 'liquid-glass'].flatMap((library) => [
+        `${library}/meter/label`,
+        `${library}/progress/label`,
+      ]),
       'base/tabs/root',
     ],
   },
@@ -157,12 +159,13 @@ const webTargets = {
         ),
         'base/meter/root',
         'base/progress/root',
+        'liquid-glass/meter/root',
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 158;
+const partCount = 165;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

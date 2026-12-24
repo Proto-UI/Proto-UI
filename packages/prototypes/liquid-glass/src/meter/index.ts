@@ -7,9 +7,13 @@ import type {
 } from '@proto.ui/prototypes-base/meter';
 import meterRootProto from './root.proto';
 import meterLabelProto from './label.proto';
-import meterTrackProto, { type LiquidGlassMeterTrackProps } from './track.proto';
+import meterTrackProto from './track.proto';
 import meterIndicatorProto from './indicator.proto';
 import meterValueProto from './value.proto';
+
+type LiquidGlassMeterTrackProps = MeterPartProps & {
+  material?: 'auto' | 'opaque';
+};
 
 export const meterRoot: Prototype<MeterRootProps, MeterRootExposes> = meterRootProto as Prototype<
   MeterRootProps,
