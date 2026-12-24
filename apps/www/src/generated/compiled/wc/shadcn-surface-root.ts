@@ -6,6 +6,12 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type ShadcnSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
+type ShadcnSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
+type ShadcnSurfaceRootBorder = ("all" | "bottom" | "none");
+type ShadcnSurfaceRootElevation = ("none" | "raised");
+type ShadcnSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
+type ShadcnSurfaceRootActionProfile = ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york");
 const $tw = new Map<string, string>([["default", "rounded-xl"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
 const $tw_2 = new Map<string, string>([["transparent", "bg-transparent text-foreground"], ["outline", "bg-background text-foreground"], ["secondary", "bg-secondary text-secondary-foreground"], ["muted", "bg-muted text-foreground"], ["accent", "bg-accent text-accent-foreground"], ["solid", "bg-primary text-primary-foreground"]]);
 type ShadcnSurfaceRootView = {
@@ -22,52 +28,52 @@ class ShadcnSurfaceRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+    #in_variant: ShadcnSurfaceRootVariant | undefined;
     #has_variant = false;
-    get variant(): ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined {
+    get variant(): ShadcnSurfaceRootVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined) {
+    set variant(value: ShadcnSurfaceRootVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
     }
-    #in_radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+    #in_radius: ShadcnSurfaceRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined {
+    get radius(): ShadcnSurfaceRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined) {
+    set radius(value: ShadcnSurfaceRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
     }
-    #in_border: ("all" | "bottom" | "none") | undefined;
+    #in_border: ShadcnSurfaceRootBorder | undefined;
     #has_border = false;
-    get border(): ("all" | "bottom" | "none") | undefined {
+    get border(): ShadcnSurfaceRootBorder | undefined {
         return this.#in_border;
     }
-    set border(value: ("all" | "bottom" | "none") | undefined) {
+    set border(value: ShadcnSurfaceRootBorder | undefined) {
         this.#has_border = true;
         this.#in_border = value;
         this.#invalidate?.();
     }
-    #in_elevation: ("none" | "raised") | undefined;
+    #in_elevation: ShadcnSurfaceRootElevation | undefined;
     #has_elevation = false;
-    get elevation(): ("none" | "raised") | undefined {
+    get elevation(): ShadcnSurfaceRootElevation | undefined {
         return this.#in_elevation;
     }
-    set elevation(value: ("none" | "raised") | undefined) {
+    set elevation(value: ShadcnSurfaceRootElevation | undefined) {
         this.#has_elevation = true;
         this.#in_elevation = value;
         this.#invalidate?.();
     }
-    #in_transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+    #in_transitionState: ShadcnSurfaceRootTransitionState | undefined;
     #has_transitionState = false;
-    get transitionState(): ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined {
+    get transitionState(): ShadcnSurfaceRootTransitionState | undefined {
         return this.#in_transitionState;
     }
-    set transitionState(value: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined) {
+    set transitionState(value: ShadcnSurfaceRootTransitionState | undefined) {
         this.#has_transitionState = true;
         this.#in_transitionState = value;
         this.#invalidate?.();
@@ -122,11 +128,11 @@ class ShadcnSurfaceRoot extends HTMLElement {
         this.#in_current = value;
         this.#invalidate?.();
     }
-    #in_actionProfile: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
-    get actionProfile(): ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined {
+    #in_actionProfile: ShadcnSurfaceRootActionProfile | undefined;
+    get actionProfile(): ShadcnSurfaceRootActionProfile | undefined {
         return this.#in_actionProfile;
     }
-    set actionProfile(value: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined) {
+    set actionProfile(value: ShadcnSurfaceRootActionProfile | undefined) {
         this.#in_actionProfile = value;
         this.#invalidate?.();
     }
@@ -139,49 +145,49 @@ class ShadcnSurfaceRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
-        radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
-        border: ("all" | "bottom" | "none") | undefined;
-        elevation: ("none" | "raised") | undefined;
-        transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+        variant: ShadcnSurfaceRootVariant | undefined;
+        radius: ShadcnSurfaceRootRadius | undefined;
+        border: ShadcnSurfaceRootBorder | undefined;
+        elevation: ShadcnSurfaceRootElevation | undefined;
+        transitionState: ShadcnSurfaceRootTransitionState | undefined;
         fade: boolean | undefined;
         hovered: boolean | undefined;
         focusVisible: boolean | undefined;
         pressed: boolean | undefined;
         current: boolean | undefined;
-        actionProfile: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
+        actionProfile: ShadcnSurfaceRootActionProfile | undefined;
         preferenceSource: WebPreferenceSource | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnSurfaceRootVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as ShadcnSurfaceRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "border"))
-            this.border = $nextProps["border"] as ("all" | "bottom" | "none") | undefined;
+            this.border = $nextProps["border"] as ShadcnSurfaceRootBorder | undefined;
         else if (this.#has_border) {
             this.#has_border = false;
             this.#in_border = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "elevation"))
-            this.elevation = $nextProps["elevation"] as ("none" | "raised") | undefined;
+            this.elevation = $nextProps["elevation"] as ShadcnSurfaceRootElevation | undefined;
         else if (this.#has_elevation) {
             this.#has_elevation = false;
             this.#in_elevation = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "transitionState"))
-            this.transitionState = $nextProps["transitionState"] as ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+            this.transitionState = $nextProps["transitionState"] as ShadcnSurfaceRootTransitionState | undefined;
         else if (this.#has_transitionState) {
             this.#has_transitionState = false;
             this.#in_transitionState = undefined;
@@ -223,7 +229,7 @@ class ShadcnSurfaceRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "actionProfile"))
-            this.actionProfile = $nextProps["actionProfile"] as ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
+            this.actionProfile = $nextProps["actionProfile"] as ShadcnSurfaceRootActionProfile | undefined;
         else if (this.#in_actionProfile !== undefined) {
             this.#in_actionProfile = undefined;
             this.#invalidate?.();

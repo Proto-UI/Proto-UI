@@ -6,6 +6,8 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type LiquidGlassSeparatorRootMaterial = ("auto" | "opaque");
+type LiquidGlassSeparatorRootOrientation = ("horizontal" | "vertical");
 export interface LiquidGlassSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -27,19 +29,19 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassSeparatorRootMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassSeparatorRootMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassSeparatorRootMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: LiquidGlassSeparatorRootOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: LiquidGlassSeparatorRootOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -68,21 +70,21 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        material: ("auto" | "opaque") | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
+        material: LiquidGlassSeparatorRootMaterial | undefined;
+        orientation: LiquidGlassSeparatorRootOrientation | undefined;
         decorative: boolean | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassSeparatorRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassSeparatorRootMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as LiquidGlassSeparatorRootOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;

@@ -94,64 +94,12 @@ class NativeTaskMultiAwaitState extends State<NativeTaskMultiAwait> {
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _tasks.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _endView(errors);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _actions.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _tasks.dispose(), errors);
+    protoCleanup(() => _endView(errors), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
   }
 
   void _beginView() {
@@ -171,21 +119,9 @@ class NativeTaskMultiAwaitState extends State<NativeTaskMultiAwait> {
     }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
-    try {
-      _tasks.endView();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
+    protoCleanup(() => _tasks.endView(), errors);
     if (parentErrors == null) {
-      for (final error in errors) {
-        FlutterError.reportError(error);
-      }
+      protoReportErrors(errors);
     }
   }
 

@@ -4,6 +4,7 @@ import { createFilePicker, createImageView, createTextControl } from "@proto.ui/
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+type PictureFit = ("contain" | "cover" | "fill");
 interface SingleEvents {
     readonly edited: globalThis.CustomEvent<Data7>;
 }
@@ -832,11 +833,11 @@ class Picture extends HTMLElement {
         this.#in_decorative = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
-    get fit(): ("contain" | "cover" | "fill") | undefined {
+    #in_fit: PictureFit | undefined;
+    get fit(): PictureFit | undefined {
         return this.#in_fit;
     }
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: PictureFit | undefined) {
         this.#in_fit = value;
         this.#invalidate?.();
     }
@@ -844,7 +845,7 @@ class Picture extends HTMLElement {
         uri: string | undefined;
         description: string | undefined;
         decorative: boolean | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
+        fit: PictureFit | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_3, "uri"))
             this.uri = $nextProps_3["uri"] as string | undefined;
@@ -865,7 +866,7 @@ class Picture extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps_3, "fit"))
-            this.fit = $nextProps_3["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps_3["fit"] as PictureFit | undefined;
         else if (this.#in_fit !== undefined) {
             this.#in_fit = undefined;
             this.#invalidate?.();

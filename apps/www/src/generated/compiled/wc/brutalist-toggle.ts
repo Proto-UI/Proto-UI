@@ -7,6 +7,8 @@ import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type BrutalistToggleVariant = ("default" | "outline");
+type BrutalistToggleSize = ("default" | "sm" | "lg");
 interface BrutalistToggleEvents {
     readonly activeChange: globalThis.CustomEvent<Data1>;
 }
@@ -103,23 +105,23 @@ class BrutalistToggle extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "outline") | undefined;
+    #in_variant: BrutalistToggleVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "outline") | undefined {
+    get variant(): BrutalistToggleVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "outline") | undefined) {
+    set variant(value: BrutalistToggleVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "sm" | "lg") | undefined;
+    #in_size: BrutalistToggleSize | undefined;
     #has_size = false;
-    get size(): ("default" | "sm" | "lg") | undefined {
+    get size(): BrutalistToggleSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "sm" | "lg") | undefined) {
+    set size(value: BrutalistToggleSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -161,8 +163,8 @@ class BrutalistToggle extends HTMLElement {
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        variant: ("default" | "outline") | undefined;
-        size: ("default" | "sm" | "lg") | undefined;
+        variant: BrutalistToggleVariant | undefined;
+        size: BrutalistToggleSize | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -190,7 +192,7 @@ class BrutalistToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "outline") | undefined;
+            this.variant = $nextProps["variant"] as BrutalistToggleVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -198,7 +200,7 @@ class BrutalistToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "sm" | "lg") | undefined;
+            this.size = $nextProps["size"] as BrutalistToggleSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

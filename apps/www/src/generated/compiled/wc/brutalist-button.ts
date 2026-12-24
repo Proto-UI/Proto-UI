@@ -7,6 +7,9 @@ import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type BrutalistButtonVariant = ("solid" | "surface" | "destructive" | "noShadow");
+type BrutalistButtonColor = ("main" | "mint" | "lavender" | "coral" | "sky");
+type BrutalistButtonSize = ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg");
 interface BrutalistButtonEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -73,34 +76,34 @@ class BrutalistButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("solid" | "surface" | "destructive" | "noShadow") | undefined;
+    #in_variant: BrutalistButtonVariant | undefined;
     #has_variant = false;
-    get variant(): ("solid" | "surface" | "destructive" | "noShadow") | undefined {
+    get variant(): BrutalistButtonVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("solid" | "surface" | "destructive" | "noShadow") | undefined) {
+    set variant(value: BrutalistButtonVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_color: ("main" | "mint" | "lavender" | "coral" | "sky") | undefined;
+    #in_color: BrutalistButtonColor | undefined;
     #has_color = false;
-    get color(): ("main" | "mint" | "lavender" | "coral" | "sky") | undefined {
+    get color(): BrutalistButtonColor | undefined {
         return this.#in_color;
     }
-    set color(value: ("main" | "mint" | "lavender" | "coral" | "sky") | undefined) {
+    set color(value: BrutalistButtonColor | undefined) {
         this.#has_color = true;
         this.#in_color = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg") | undefined;
+    #in_size: BrutalistButtonSize | undefined;
     #has_size = false;
-    get size(): ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg") | undefined {
+    get size(): BrutalistButtonSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg") | undefined) {
+    set size(value: BrutalistButtonSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -151,9 +154,9 @@ class BrutalistButton extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("solid" | "surface" | "destructive" | "noShadow") | undefined;
-        color: ("main" | "mint" | "lavender" | "coral" | "sky") | undefined;
-        size: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg") | undefined;
+        variant: BrutalistButtonVariant | undefined;
+        color: BrutalistButtonColor | undefined;
+        size: BrutalistButtonSize | undefined;
         wrap: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
@@ -168,7 +171,7 @@ class BrutalistButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("solid" | "surface" | "destructive" | "noShadow") | undefined;
+            this.variant = $nextProps["variant"] as BrutalistButtonVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -176,7 +179,7 @@ class BrutalistButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "color"))
-            this.color = $nextProps["color"] as ("main" | "mint" | "lavender" | "coral" | "sky") | undefined;
+            this.color = $nextProps["color"] as BrutalistButtonColor | undefined;
         else if (this.#has_color) {
             this.#has_color = false;
             this.#in_color = undefined;
@@ -184,7 +187,7 @@ class BrutalistButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg") | undefined;
+            this.size = $nextProps["size"] as BrutalistButtonSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

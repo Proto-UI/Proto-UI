@@ -27,6 +27,7 @@ interface Base_collapsibleParts {
 const COLLAPSIBLE_CONTEXT = createElementContext<Data2>("base-collapsible");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+type ShadcnCollapsibleRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnCollapsibleRootEvents {
     readonly openChange: globalThis.CustomEvent<Data1>;
 }
@@ -141,12 +142,12 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnCollapsibleRootStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnCollapsibleRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnCollapsibleRootStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
@@ -165,7 +166,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         open: boolean | undefined;
         defaultOpen: boolean | undefined;
         disabled: boolean | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnCollapsibleRootStyleProfile | undefined;
         styleProjection: ((projection: ShadcnCollapsibleRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "open"))
@@ -191,7 +192,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnCollapsibleRootStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;

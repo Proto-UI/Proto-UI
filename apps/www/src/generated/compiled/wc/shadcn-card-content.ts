@@ -6,6 +6,7 @@ import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "
 import { readEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
+type ShadcnCardContentStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -37,19 +38,19 @@ class ShadcnCardContent extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #rerender: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnCardContentStyleProfile | undefined;
+    get styleProfile(): ShadcnCardContentStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnCardContentStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnCardContentStyleProfile | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnCardContentStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

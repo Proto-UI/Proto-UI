@@ -24,6 +24,7 @@ interface Base_checkboxParts {
 const CHECKBOX_CONTEXT = createElementContext<Data3>("base-checkbox");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_checkboxDomain = createElementContext<PartDomain<Base_checkboxParts>>("Base_checkboxDomain");
+type ShadcnCheckboxRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnCheckboxRootEvents {
     readonly checkedChange: globalThis.CustomEvent<Data1>;
     readonly indeterminateChange: globalThis.CustomEvent<Data2>;
@@ -213,11 +214,11 @@ class ShadcnCheckboxRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnCheckboxRootStyleProfile | undefined;
+    get styleProfile(): ShadcnCheckboxRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnCheckboxRootStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -262,7 +263,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
         required: boolean | undefined;
         indeterminate: boolean | undefined;
         defaultIndeterminate: boolean | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnCheckboxRootStyleProfile | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: ShadcnCheckboxRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -323,7 +324,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnCheckboxRootStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

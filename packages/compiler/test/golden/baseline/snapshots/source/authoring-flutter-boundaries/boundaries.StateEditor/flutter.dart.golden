@@ -24,42 +24,10 @@ class StateEditorState extends State<StateEditor> {
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _textCtrl.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _textCtrl.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
   }
 
   ProtoActionDispatch<void> _changeInitial(String next) {

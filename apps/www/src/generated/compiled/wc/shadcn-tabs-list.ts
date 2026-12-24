@@ -42,6 +42,10 @@ const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const TABS_LIST_VARIANT = createElementContext<Data6>("shadcn-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type ShadcnTabsListAppearance = ("default" | "underline");
+type ShadcnTabsListVariant = ("default" | "line");
+type ShadcnTabsListOrientation = ("horizontal" | "vertical");
+type ShadcnTabsListStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly activationMode: string;
     readonly activeValue: string;
@@ -120,31 +124,31 @@ class ShadcnTabsList extends HTMLElement {
         upgradeProperties(this, ["appearance", "variant", "orientation", "loop", "a11yLabel", "styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_appearance: ("default" | "underline") | undefined;
+    #in_appearance: ShadcnTabsListAppearance | undefined;
     #has_appearance = false;
-    get appearance(): ("default" | "underline") | undefined {
+    get appearance(): ShadcnTabsListAppearance | undefined {
         return this.#in_appearance;
     }
-    set appearance(value: ("default" | "underline") | undefined) {
+    set appearance(value: ShadcnTabsListAppearance | undefined) {
         this.#has_appearance = true;
         this.#in_appearance = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "line") | undefined;
+    #in_variant: ShadcnTabsListVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "line") | undefined {
+    get variant(): ShadcnTabsListVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "line") | undefined) {
+    set variant(value: ShadcnTabsListVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#provider1.publish();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: ShadcnTabsListOrientation | undefined;
+    set orientation(value: ShadcnTabsListOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -164,12 +168,12 @@ class ShadcnTabsList extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnTabsListStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnTabsListStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnTabsListStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
@@ -185,16 +189,16 @@ class ShadcnTabsList extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ("default" | "underline") | undefined;
-        variant: ("default" | "line") | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
+        appearance: ShadcnTabsListAppearance | undefined;
+        variant: ShadcnTabsListVariant | undefined;
+        orientation: ShadcnTabsListOrientation | undefined;
         loop: boolean | undefined;
         a11yLabel: string | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnTabsListStyleProfile | undefined;
         styleProjection: ((projection: ShadcnTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ("default" | "underline") | undefined;
+            this.appearance = $nextProps["appearance"] as ShadcnTabsListAppearance | undefined;
         else if (this.#has_appearance) {
             this.#has_appearance = false;
             this.#in_appearance = undefined;
@@ -202,7 +206,7 @@ class ShadcnTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "line") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnTabsListVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -211,7 +215,7 @@ class ShadcnTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as ShadcnTabsListOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();
@@ -232,7 +236,7 @@ class ShadcnTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnTabsListStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;

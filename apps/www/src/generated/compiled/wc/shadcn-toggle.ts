@@ -9,6 +9,9 @@ import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnToggleVariant = ("default" | "outline");
+type ShadcnToggleSize = ("default" | "sm" | "lg");
+type ShadcnToggleStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnToggleEvents {
     readonly activeChange: globalThis.CustomEvent<Data1>;
 }
@@ -128,29 +131,29 @@ class ShadcnToggle extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "outline") | undefined;
-    get variant(): ("default" | "outline") | undefined {
+    #in_variant: ShadcnToggleVariant | undefined;
+    get variant(): ShadcnToggleVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "outline") | undefined) {
+    set variant(value: ShadcnToggleVariant | undefined) {
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "sm" | "lg") | undefined;
-    get size(): ("default" | "sm" | "lg") | undefined {
+    #in_size: ShadcnToggleSize | undefined;
+    get size(): ShadcnToggleSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "sm" | "lg") | undefined) {
+    set size(value: ShadcnToggleSize | undefined) {
         this.#in_size = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnToggleStyleProfile | undefined;
+    get styleProfile(): ShadcnToggleStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnToggleStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -191,9 +194,9 @@ class ShadcnToggle extends HTMLElement {
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        variant: ("default" | "outline") | undefined;
-        size: ("default" | "sm" | "lg") | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        variant: ShadcnToggleVariant | undefined;
+        size: ShadcnToggleSize | undefined;
+        styleProfile: ShadcnToggleStyleProfile | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: ShadcnToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -221,21 +224,21 @@ class ShadcnToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "outline") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnToggleVariant | undefined;
         else if (this.#in_variant !== undefined) {
             this.#in_variant = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "sm" | "lg") | undefined;
+            this.size = $nextProps["size"] as ShadcnToggleSize | undefined;
         else if (this.#in_size !== undefined) {
             this.#in_size = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnToggleStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

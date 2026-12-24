@@ -236,41 +236,44 @@ export function cleanupStmts(
   errorName: string,
   stackName: string
 ): Stmt[] {
-  return operations.map((operation) => ({
-    kind: 'try',
-    body: [operation],
-    error: errorName,
-    stack: stackName,
-    catchBody: [
-      {
+  return operations.map((operation) => {
+    if (operation.kind === 'expr')
+      return {
         kind: 'expr',
-        expr: call(member(name(errorsName), 'add'), [
-          call(name(fw('FlutterErrorDetails')), [
-            named('exception', name(errorName)),
-            named('stack', name(stackName)),
-            named('library', { kind: 'string', value: 'proto_ui' }),
-          ]),
+        expr: call(name('protoCleanup'), [
+          { kind: 'arrow', value: operation.expr },
+          name(errorsName),
         ]),
-      },
-    ],
-  }));
+      };
+    return {
+      kind: 'try',
+      body: [operation],
+      error: errorName,
+      stack: stackName,
+      catchBody: [
+        {
+          kind: 'expr',
+          expr: call(member(name(errorsName), 'add'), [
+            call(name(fw('FlutterErrorDetails')), [
+              named('exception', name(errorName)),
+              named('stack', name(stackName)),
+              named('library', { kind: 'string', value: 'proto_ui' }),
+            ]),
+          ]),
+        },
+      ],
+    };
+  });
 }
 
 export function reportCleanup(
-  fw: (n: string) => string,
+  _fw: (n: string) => string,
   errorsName: string,
-  errorName: string
+  _errorName: string
 ): Stmt {
   return {
-    kind: 'forIn',
-    name: errorName,
-    iterable: name(errorsName),
-    body: [
-      {
-        kind: 'expr',
-        expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]),
-      },
-    ],
+    kind: 'expr',
+    expr: call(name('protoReportErrors'), [name(errorsName)]),
   };
 }
 

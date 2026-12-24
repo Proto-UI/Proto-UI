@@ -419,36 +419,37 @@ mod __pui_generated {
         }
 
         pub fn projection(&self) -> CompositeProbeProjection {
+            let __pui_cse_0 = self.props.leftText.as_str();
             CompositeProbeProjection {
                 summary: Self::__pui_fn_2(
                     &self.field_0,
                     &self.field_1,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.leftNum,
                 ),
                 banner: Self::__pui_fn_7(
                     &self.field_0,
                     &self.field_1,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.leftNum,
                 ),
                 sameChip: Self::__pui_fn_3(
                     self.props.leftNum,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.rightNum,
                     self.props.rightText.as_str(),
                 ),
                 sameSelf: Self::__pui_fn_4(
                     &self.field_0,
                     &self.field_1,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.leftNum,
                 ),
                 samePresence: Self::__pui_fn_5(&self.props.optA, &self.props.optB),
                 sameOutcome: Self::__pui_fn_6(
                     self.props.ok,
                     self.props.leftNum,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.rightNum,
                 ),
             }

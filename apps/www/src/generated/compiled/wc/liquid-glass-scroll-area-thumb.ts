@@ -18,6 +18,7 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+type LiquidGlassScrollAreaThumbMaterial = ("auto" | "opaque");
 type LiquidGlassScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -33,12 +34,12 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassScrollAreaThumbMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassScrollAreaThumbMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassScrollAreaThumbMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
@@ -60,12 +61,12 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        material: ("auto" | "opaque") | undefined;
+        material: LiquidGlassScrollAreaThumbMaterial | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassScrollAreaThumbMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;

@@ -171,24 +171,23 @@ mod __pui_generated {
         }
 
         pub fn projection(&self) -> EqualsParityProjection {
+            let __pui_cse_0 = self.props.leftText.as_str();
+            let __pui_cse_1 = self.props.rightText.as_str();
             EqualsParityProjection {
                 records: Self::__pui_fn_0(
                     self.props.leftNum,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.rightNum,
-                    self.props.rightText.as_str(),
+                    __pui_cse_1,
                 ),
                 presence: Self::__pui_fn_1(&self.props.optA, &self.props.optB),
                 outcome: Self::__pui_fn_2(
                     self.props.ok,
                     self.props.leftNum,
-                    self.props.leftText.as_str(),
+                    __pui_cse_0,
                     self.props.rightNum,
                 ),
-                branded: Self::__pui_fn_3(
-                    self.props.leftText.as_str(),
-                    self.props.rightText.as_str(),
-                ),
+                branded: Self::__pui_fn_3(__pui_cse_0, __pui_cse_1),
             }
         }
 
@@ -279,23 +278,22 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
+            let __pui_cse_2 = self.props.leftText.as_str();
+            let __pui_cse_3 = self.props.rightText.as_str();
             let text_1 = Str::from(Self::__pui_fn_0(
                 self.props.leftNum,
-                self.props.leftText.as_str(),
+                __pui_cse_2,
                 self.props.rightNum,
-                self.props.rightText.as_str(),
+                __pui_cse_3,
             ));
             let text_2 = Str::from(Self::__pui_fn_1(&self.props.optA, &self.props.optB));
             let text_3 = Str::from(Self::__pui_fn_2(
                 self.props.ok,
                 self.props.leftNum,
-                self.props.leftText.as_str(),
+                __pui_cse_2,
                 self.props.rightNum,
             ));
-            let text_4 = Str::from(Self::__pui_fn_3(
-                self.props.leftText.as_str(),
-                self.props.rightText.as_str(),
-            ));
+            let text_4 = Str::from(Self::__pui_fn_3(__pui_cse_2, __pui_cse_3));
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

@@ -18,6 +18,7 @@ interface Base_meterParts {
 }
 const METER_CONTEXT = createElementContext<Data0>("base-meter");
 const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
+type LiquidGlassMeterTrackMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -56,12 +57,12 @@ class LiquidGlassMeterTrack extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassMeterTrackMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassMeterTrackMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassMeterTrackMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
@@ -92,13 +93,13 @@ class LiquidGlassMeterTrack extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        material: ("auto" | "opaque") | undefined;
+        material: LiquidGlassMeterTrackMaterial | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassMeterTrackProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassMeterTrackMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;

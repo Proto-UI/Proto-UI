@@ -6,6 +6,13 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type DuostrapSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
+type DuostrapSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
+type DuostrapSurfaceRootBorder = ("all" | "bottom" | "none");
+type DuostrapSurfaceRootElevation = ("none" | "raised");
+type DuostrapSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
+type DuostrapSurfaceRootActionProfile = ("none" | "button");
+type DuostrapSurfaceRootColorContext = ("default" | "navbar");
 const $tw = new Map<string, string>([["default", "rounded-[4px]"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
 type DuostrapSurfaceRootView = {
     readonly root: HTMLElement;
@@ -21,52 +28,52 @@ class DuostrapSurfaceRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+    #in_variant: DuostrapSurfaceRootVariant | undefined;
     #has_variant = false;
-    get variant(): ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined {
+    get variant(): DuostrapSurfaceRootVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined) {
+    set variant(value: DuostrapSurfaceRootVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
     }
-    #in_radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+    #in_radius: DuostrapSurfaceRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined {
+    get radius(): DuostrapSurfaceRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined) {
+    set radius(value: DuostrapSurfaceRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
     }
-    #in_border: ("all" | "bottom" | "none") | undefined;
+    #in_border: DuostrapSurfaceRootBorder | undefined;
     #has_border = false;
-    get border(): ("all" | "bottom" | "none") | undefined {
+    get border(): DuostrapSurfaceRootBorder | undefined {
         return this.#in_border;
     }
-    set border(value: ("all" | "bottom" | "none") | undefined) {
+    set border(value: DuostrapSurfaceRootBorder | undefined) {
         this.#has_border = true;
         this.#in_border = value;
         this.#invalidate?.();
     }
-    #in_elevation: ("none" | "raised") | undefined;
+    #in_elevation: DuostrapSurfaceRootElevation | undefined;
     #has_elevation = false;
-    get elevation(): ("none" | "raised") | undefined {
+    get elevation(): DuostrapSurfaceRootElevation | undefined {
         return this.#in_elevation;
     }
-    set elevation(value: ("none" | "raised") | undefined) {
+    set elevation(value: DuostrapSurfaceRootElevation | undefined) {
         this.#has_elevation = true;
         this.#in_elevation = value;
         this.#invalidate?.();
     }
-    #in_transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+    #in_transitionState: DuostrapSurfaceRootTransitionState | undefined;
     #has_transitionState = false;
-    get transitionState(): ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined {
+    get transitionState(): DuostrapSurfaceRootTransitionState | undefined {
         return this.#in_transitionState;
     }
-    set transitionState(value: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined) {
+    set transitionState(value: DuostrapSurfaceRootTransitionState | undefined) {
         this.#has_transitionState = true;
         this.#in_transitionState = value;
         this.#invalidate?.();
@@ -121,19 +128,19 @@ class DuostrapSurfaceRoot extends HTMLElement {
         this.#in_current = value;
         this.#invalidate?.();
     }
-    #in_actionProfile: ("none" | "button") | undefined;
-    get actionProfile(): ("none" | "button") | undefined {
+    #in_actionProfile: DuostrapSurfaceRootActionProfile | undefined;
+    get actionProfile(): DuostrapSurfaceRootActionProfile | undefined {
         return this.#in_actionProfile;
     }
-    set actionProfile(value: ("none" | "button") | undefined) {
+    set actionProfile(value: DuostrapSurfaceRootActionProfile | undefined) {
         this.#in_actionProfile = value;
         this.#invalidate?.();
     }
-    #in_colorContext: ("default" | "navbar") | undefined;
-    get colorContext(): ("default" | "navbar") | undefined {
+    #in_colorContext: DuostrapSurfaceRootColorContext | undefined;
+    get colorContext(): DuostrapSurfaceRootColorContext | undefined {
         return this.#in_colorContext;
     }
-    set colorContext(value: ("default" | "navbar") | undefined) {
+    set colorContext(value: DuostrapSurfaceRootColorContext | undefined) {
         this.#in_colorContext = value;
         this.#invalidate?.();
     }
@@ -146,50 +153,50 @@ class DuostrapSurfaceRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
-        radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
-        border: ("all" | "bottom" | "none") | undefined;
-        elevation: ("none" | "raised") | undefined;
-        transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+        variant: DuostrapSurfaceRootVariant | undefined;
+        radius: DuostrapSurfaceRootRadius | undefined;
+        border: DuostrapSurfaceRootBorder | undefined;
+        elevation: DuostrapSurfaceRootElevation | undefined;
+        transitionState: DuostrapSurfaceRootTransitionState | undefined;
         fade: boolean | undefined;
         hovered: boolean | undefined;
         focusVisible: boolean | undefined;
         pressed: boolean | undefined;
         current: boolean | undefined;
-        actionProfile: ("none" | "button") | undefined;
-        colorContext: ("default" | "navbar") | undefined;
+        actionProfile: DuostrapSurfaceRootActionProfile | undefined;
+        colorContext: DuostrapSurfaceRootColorContext | undefined;
         preferenceSource: WebPreferenceSource | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+            this.variant = $nextProps["variant"] as DuostrapSurfaceRootVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as DuostrapSurfaceRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "border"))
-            this.border = $nextProps["border"] as ("all" | "bottom" | "none") | undefined;
+            this.border = $nextProps["border"] as DuostrapSurfaceRootBorder | undefined;
         else if (this.#has_border) {
             this.#has_border = false;
             this.#in_border = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "elevation"))
-            this.elevation = $nextProps["elevation"] as ("none" | "raised") | undefined;
+            this.elevation = $nextProps["elevation"] as DuostrapSurfaceRootElevation | undefined;
         else if (this.#has_elevation) {
             this.#has_elevation = false;
             this.#in_elevation = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "transitionState"))
-            this.transitionState = $nextProps["transitionState"] as ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+            this.transitionState = $nextProps["transitionState"] as DuostrapSurfaceRootTransitionState | undefined;
         else if (this.#has_transitionState) {
             this.#has_transitionState = false;
             this.#in_transitionState = undefined;
@@ -231,13 +238,13 @@ class DuostrapSurfaceRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "actionProfile"))
-            this.actionProfile = $nextProps["actionProfile"] as ("none" | "button") | undefined;
+            this.actionProfile = $nextProps["actionProfile"] as DuostrapSurfaceRootActionProfile | undefined;
         else if (this.#in_actionProfile !== undefined) {
             this.#in_actionProfile = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "colorContext"))
-            this.colorContext = $nextProps["colorContext"] as ("default" | "navbar") | undefined;
+            this.colorContext = $nextProps["colorContext"] as DuostrapSurfaceRootColorContext | undefined;
         else if (this.#in_colorContext !== undefined) {
             this.#in_colorContext = undefined;
             this.#invalidate?.();

@@ -9,6 +9,9 @@ import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnButtonVariant = ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link");
+type ShadcnButtonSize = ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact");
+type ShadcnButtonStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnButtonEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -101,20 +104,20 @@ class ShadcnButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link") | undefined;
-    get variant(): ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link") | undefined {
+    #in_variant: ShadcnButtonVariant | undefined;
+    get variant(): ShadcnButtonVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link") | undefined) {
+    set variant(value: ShadcnButtonVariant | undefined) {
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact") | undefined;
-    get size(): ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact") | undefined {
+    #in_size: ShadcnButtonSize | undefined;
+    get size(): ShadcnButtonSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact") | undefined) {
+    set size(value: ShadcnButtonSize | undefined) {
         this.#in_size = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -128,11 +131,11 @@ class ShadcnButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnButtonStyleProfile | undefined;
+    get styleProfile(): ShadcnButtonStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnButtonStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -171,10 +174,10 @@ class ShadcnButton extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link") | undefined;
-        size: ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact") | undefined;
+        variant: ShadcnButtonVariant | undefined;
+        size: ShadcnButtonSize | undefined;
         wrap: boolean | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnButtonStyleProfile | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: ShadcnButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -188,14 +191,14 @@ class ShadcnButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "destructive" | "outline" | "secondary" | "ghost" | "link") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnButtonVariant | undefined;
         else if (this.#in_variant !== undefined) {
             this.#in_variant = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | "icon-compact") | undefined;
+            this.size = $nextProps["size"] as ShadcnButtonSize | undefined;
         else if (this.#in_size !== undefined) {
             this.#in_size = undefined;
             this.#invalidate?.();
@@ -209,7 +212,7 @@ class ShadcnButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnButtonStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

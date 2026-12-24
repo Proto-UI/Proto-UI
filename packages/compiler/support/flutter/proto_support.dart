@@ -79,6 +79,27 @@ final class _ProtoViewEpochRenderBox extends RenderProxyBox {
   }
 }
 
+/// Run one cleanup step, retaining a failure so later steps still run.
+void protoCleanup(void Function() body, List<FlutterErrorDetails> errors) {
+  try {
+    body();
+  } catch (error, stack) {
+    errors.add(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'proto_ui',
+      ),
+    );
+  }
+}
+
+void protoReportErrors(List<FlutterErrorDetails> errors) {
+  for (final error in errors) {
+    FlutterError.reportError(error);
+  }
+}
+
 bool sameTokens(List<String>? a, List<String>? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null || a.length != b.length) return false;

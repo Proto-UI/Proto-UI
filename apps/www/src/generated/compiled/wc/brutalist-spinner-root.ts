@@ -3,27 +3,28 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BrutalistSpinnerRootSize = ("sm" | "md" | "lg");
 class BrutalistSpinnerRoot extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["size"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_size: ("sm" | "md" | "lg") | undefined;
+    #in_size: BrutalistSpinnerRootSize | undefined;
     #has_size = false;
-    get size(): ("sm" | "md" | "lg") | undefined {
+    get size(): BrutalistSpinnerRootSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("sm" | "md" | "lg") | undefined) {
+    set size(value: BrutalistSpinnerRootSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        size: ("sm" | "md" | "lg") | undefined;
+        size: BrutalistSpinnerRootSize | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("sm" | "md" | "lg") | undefined;
+            this.size = $nextProps["size"] as BrutalistSpinnerRootSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

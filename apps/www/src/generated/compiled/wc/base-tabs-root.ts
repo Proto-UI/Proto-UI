@@ -38,6 +38,8 @@ interface Base_tabsParts {
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data2>("base-tabs");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type BaseTabsRootOrientation = ("horizontal" | "vertical");
+type BaseTabsRootActivationMode = ("automatic" | "manual");
 interface BaseTabsRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data1>;
 }
@@ -140,15 +142,15 @@ class BaseTabsRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: BaseTabsRootOrientation | undefined;
+    set orientation(value: BaseTabsRootOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_activationMode: ("automatic" | "manual") | undefined;
-    set activationMode(value: ("automatic" | "manual") | undefined) {
+    #in_activationMode: BaseTabsRootActivationMode | undefined;
+    set activationMode(value: BaseTabsRootActivationMode | undefined) {
         this.#in_activationMode = value;
         this.#invalidate?.();
         this.#provider0.publish();
@@ -165,8 +167,8 @@ class BaseTabsRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
-        activationMode: ("automatic" | "manual") | undefined;
+        orientation: BaseTabsRootOrientation | undefined;
+        activationMode: BaseTabsRootActivationMode | undefined;
         styleProjection: ((projection: BaseTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
@@ -185,7 +187,7 @@ class BaseTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as BaseTabsRootOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();
@@ -193,7 +195,7 @@ class BaseTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "activationMode"))
-            this.activationMode = $nextProps["activationMode"] as ("automatic" | "manual") | undefined;
+            this.activationMode = $nextProps["activationMode"] as BaseTabsRootActivationMode | undefined;
         else if (this.#in_activationMode !== undefined) {
             this.#in_activationMode = undefined;
             this.#invalidate?.();
