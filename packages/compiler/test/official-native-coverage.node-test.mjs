@@ -248,11 +248,7 @@ const targets = {
 };
 const web = {
   rejects: {
-    'host-lowering': [
-      'brutalist/image/root',
-      'liquid-glass/input/root',
-      'liquid-glass/textarea/root',
-    ],
+    'host-lowering': ['liquid-glass/input/root', 'liquid-glass/textarea/root'],
   },
 };
 const webTargets = {
@@ -262,11 +258,7 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': [
-        'brutalist/image/root',
-        'liquid-glass/input/root',
-        'liquid-glass/textarea/root',
-      ],
+      'host-lowering': ['liquid-glass/input/root', 'liquid-glass/textarea/root'],
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
         'base/native-file-input/root',
