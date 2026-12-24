@@ -33,8 +33,8 @@ export const LIQUID_GLASS_OPTICS = {
   clearLift: 0.0741,
   /** per channel */
   clearGain: 1.0405,
-  /** pt, a shorter side below this makes small glass; 57 to 119 is not measured */
-  turnSide: 80,
+  /** pt, a shorter side below this makes small glass; measured between 65 and 67 */
+  turnSide: 66,
   /** luma of the average below which light glass turns dark; measured between 0.188 and 0.212 */
   turnLight: 0.2,
   /** luma of the average from which dark glass turns light */
