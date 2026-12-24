@@ -36,7 +36,7 @@ import {
   tuplePat,
   typedClosure,
 } from './rust-ast-helpers.ts';
-import { missingKey } from './scope-and-keys.ts';
+import { missingKey, scopeProvider } from './scope-and-keys.ts';
 
 /**
  * First half of scoped entity methods: release observer, release, unmounted/retire cleanup,
@@ -80,7 +80,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...b.requirements.map((req) =>
       stmt({
         kind: 'if',
-        cond: rMethod(rField(rPath('scope'), `provider_${req.index}`), 'is_none'),
+        cond: rMethod(scopeProvider(rPath('scope'), req.index), 'is_none'),
         then: {
           stmts: [
             returnStmt(
@@ -194,11 +194,11 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               kind: 'let',
               pat: rIdent(`context_${k}`),
               init: b.optionalContexts.has(k)
-                ? rMethod(rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'), 'map', [
+                ? rMethod(rMethod(scopeProvider(rPath('scope'), k), 'as_ref'), 'map', [
                     closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
                   ])
                 : rCall(`Self::__pui_bind_${k}`, [
-                    rMethod(rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'), 'expect', [
+                    rMethod(rMethod(scopeProvider(rPath('scope'), k), 'as_ref'), 'expect', [
                       x.text('Context'),
                     ]),
                     cx,
@@ -363,6 +363,34 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
       },
     },
   };
+
+  const ownSlots = b.provides.map(
+    (pr): Stmt =>
+      assign(
+        scopeProvider(rPath('s'), pr.key),
+        rMethod(rField(selfPath, `provider_${pr.key}`), 'clone')
+      )
+  );
+  const childScope: Item =
+    ownSlots.length || anatomy.childShared
+      ? pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+          stmts: [
+            {
+              kind: 'let',
+              pat: rIdent('s', true),
+              init: rMethod(rField(selfPath, 'scope'), 'clone'),
+            },
+            ...ownSlots,
+            ...(anatomy.childShared
+              ? [assign(rField(rPath('s'), 'shared'), anatomy.childShared)]
+              : []),
+          ],
+          tail: rPath('s'),
+        })
+      : pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+          stmts: [],
+          tail: rMethod(rField(selfPath, 'scope'), 'clone'),
+        });
 
   return [
     fn('__pui_observe_release', [param('cx', cxRefType)], undefined, {
@@ -649,33 +677,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
       ],
       !obsRel
     ),
-    pubFn('child_scope', [selfRef()], rType('ContextScope'), {
-      stmts: [],
-      tail: {
-        kind: 'struct',
-        path: path('ContextScope'),
-        fields: [
-          ...b.unit.ir.keys.map((_, k) => ({
-            name: `provider_${k}`,
-            value: rMethod(
-              b.provides.some((pr) => pr.key === k)
-                ? rField(selfPath, `provider_${k}`)
-                : rField(rField(selfPath, 'scope'), `provider_${k}`),
-              'clone'
-            ),
-          })),
-          ...anatomy.childScope,
-          ...(mod.unitStyled
-            ? [
-                {
-                  name: 'resolve_token',
-                  value: rMethod(rField(rField(selfPath, 'scope'), 'resolve_token'), 'clone'),
-                },
-              ]
-            : []),
-        ],
-      },
-    }),
+    childScope,
     pubFn(
       'rebind',
       [selfRef(true), param('scope', scopeRef), param('cx', cxType)],

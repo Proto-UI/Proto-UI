@@ -12,63 +12,32 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, owned_tasks as ot, ActionOutcome};
+    use ::proto_ui_gpui_support::{self as p, context as pc, owned_tasks as ot, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
-    type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct AuthoringTransitionData0 {
         pub generation: f64,
     }
 
-    fn __pui_changed_0(l: &AuthoringTransitionData0, r: &AuthoringTransitionData0) -> bool {
-        p::diff_f64(l.generation, r.generation)
-    }
-
     pub type WaitTransitionTimerResult = String;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
     }
 
-    impl MissingContext {
-        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
-    }
-
-    #[derive(Clone)]
-    pub struct ContextScope {
-        resolve_token: Option<Res>,
-    }
-
-    impl ContextScope {
-        pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self {
-            Self {
-                resolve_token: Some(::std::rc::Rc::new(r)),
-            }
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            match (&self.resolve_token, &o.resolve_token) {
-                (Some(a), Some(b)) => ::std::rc::Rc::ptr_eq(a, b),
-                (None, None) => true,
-                _ => false,
-            }
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {
-            if let Some(r) = self.resolve_token.take() {
-                if ::std::rc::Rc::strong_count(&r) == 1 {
-                    p::release_after_update(cx, r);
-                }
-            }
-        }
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     const __pui_ext_0: fn(f64, String, &mut g::AsyncApp) -> ot::TaskOperation<String> =
@@ -210,10 +179,6 @@ mod __pui_generated {
             p::replace_opt(app, &mut self.style_projection, None);
         }
 
-        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
-            self.__pui_release(cx);
-        }
-
         pub fn mount(
             props: AuthoringTransitionProps,
             scope: &ContextScope,
@@ -238,8 +203,12 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let field_0 = Self::__pui_fn_0(props.appear);
-                let field_1 = Self::__pui_fn_1(props.appear);
+                let field_0 = if props.appear {
+                    String::from("entering")
+                } else {
+                    String::from("closed")
+                };
+                let field_1 = if props.appear { 1.0 } else { 0.0 };
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
@@ -286,9 +255,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                resolve_token: self.scope.resolve_token.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -352,18 +319,6 @@ mod __pui_generated {
             if self.retired {
                 return;
             }
-        }
-
-        fn __pui_link(
-            &mut self,
-            props: AuthoringTransitionProps,
-            scope: &ContextScope,
-            cx: &mut Cx<Self>,
-        ) {
-            self.__pui_submit(
-                AuthoringTransitionCommand::Sync(Some(scope.clone()), Some(props)),
-                cx,
-            );
         }
 
         pub fn projection(&self) -> AuthoringTransitionProjection {
@@ -685,38 +640,8 @@ mod __pui_generated {
             ))
         }
 
-        fn __pui_fn_0(p0: bool) -> String {
-            if p0 {
-                String::from("entering")
-            } else {
-                String::from("closed")
-            }
-        }
-
-        fn __pui_fn_1(p0: bool) -> f64 {
-            if p0 {
-                1.0
-            } else {
-                0.0
-            }
-        }
-
         fn __pui_fn_2(f0: &str) -> bool {
             !(f0 == "closed")
-        }
-
-        fn __pui_fn_11(f0: &str) -> g::ArcCow<'static, [Str]> {
-            if Self::__pui_fn_2(f0) {
-                {
-                    static T: &[Str] = &[Str::new_static("transition-present")];
-                    g::ArcCow::Borrowed(T)
-                }
-            } else {
-                {
-                    static T: &[Str] = &[Str::new_static("transition-closed")];
-                    g::ArcCow::Borrowed(T)
-                }
-            }
         }
     }
 
@@ -730,7 +655,17 @@ mod __pui_generated {
             let text_1 = Str::from(self.field_0.as_str());
             let mut node = g::div();
             if let Some(r) = &self.scope.resolve_token {
-                let tokens = Self::__pui_fn_11(self.field_0.as_str());
+                let tokens = if Self::__pui_fn_2(self.field_0.as_str()) {
+                    {
+                        static T: &[Str] = &[Str::new_static("transition-present")];
+                        g::ArcCow::Borrowed(T)
+                    }
+                } else {
+                    {
+                        static T: &[Str] = &[Str::new_static("transition-closed")];
+                        g::ArcCow::Borrowed(T)
+                    }
+                };
                 for t in tokens.iter() {
                     r(t.as_str(), node.style());
                 }

@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -45,7 +46,7 @@ const MaterialHarness = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, MaterialHarnessKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [h(GlassButton, { key: ":glass" }), h(PressMaterialButton, { key: ":press" }), h(BlurPanel, { key: ":blur" }), h(SceneSurface, { key: ":scene" })])
+                render: (h: CreateElement): VNode => h("div", {}, [h(GlassButton, { key: ":glass" }), h(PressMaterialButton, { key: ":press" }), h(BlurPanel, { key: ":blur" }), h(SceneSurface, { key: ":scene" }), h(GlassInput, { key: ":glass-input" }), h(GlassTextarea, { key: ":glass-textarea" })])
             }
         });
         return {};
@@ -740,3 +741,239 @@ const SceneSurface = Vue.extend({
     }
 });
 export { SceneSurface };
+const GlassInputKey = Symbol();
+const readGlassInputOwner = (vm: object) => (vm as {
+    [GlassInputKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GlassInputKey];
+const GlassInput = Vue.extend({
+    name: "GlassInput",
+    props: {
+        preferenceSource: {
+            type: null as unknown as PropType<WebPreferenceSource>,
+            default: undefined
+        },
+        materialProvider: {
+            type: null as unknown as PropType<MaterialHostProvider>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_6 = this;
+        let $rendered_5: readonly unknown[];
+        const $owner_6 = new LiveInputs(() => ({
+            preferenceSource: $vm_6.preferenceSource,
+            materialProvider: $vm_6.materialProvider
+        }));
+        const $nativeControl = createTextControl(true);
+        const $geometry_5 = new ViewGeometry();
+        const $material_5 = new MaterialSurface();
+        const $commitView_5 = () => {
+            $geometry_5.commitRender($rendered_5);
+        };
+        const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
+            $nativeControl.attach(_root_6, $signal_6);
+            $geometry_5.attach(_root_6, $signal_6, undefined);
+            const $inputs_6 = $owner_6.read();
+            $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+            $material_5.attach($geometry_5, _root_6, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+        });
+        Object.defineProperty($vm_6, GlassInputKey, {
+            value: {
+                render: (h_6: CreateElement): VNode => {
+                    void $vm_6.preferenceSource;
+                    void $vm_6.materialProvider;
+                    $rendered_5 = [true, $vm_6.preferenceSource, $vm_6.materialProvider];
+                    $geometry_5.land();
+                    return h_6("input", {
+                        class: "glass-native"
+                    }, []);
+                },
+                created() {
+                    $vm_6.$watch(() => [], () => {
+                        $nativeControl.update({ defaultValue: "input" });
+                    }, {
+                        immediate: true
+                    });
+                    $vm_6.$watch(() => [$vm_6.preferenceSource, $vm_6.materialProvider], () => {
+                        $material_5.update($vm_6.preferenceSource, $vm_6.materialProvider);
+                    }, {
+                        immediate: true
+                    });
+                },
+                mounted() {
+                    $viewEpoch_5($vm_6.$el);
+                    $commitView_5();
+                },
+                updated() {
+                    $commitView_5();
+                },
+                activated() {
+                    $viewEpoch_5($vm_6.$el);
+                    $commitView_5();
+                },
+                deactivated() {
+                    $viewEpoch_5(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_5(null);
+                    $owner_6.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readGlassInputOwner(this).render(h);
+    },
+    created() {
+        readGlassInputOwner(this).created();
+    },
+    mounted() {
+        readGlassInputOwner(this).mounted();
+    },
+    updated() {
+        readGlassInputOwner(this).updated();
+    },
+    activated() {
+        readGlassInputOwner(this).activated();
+    },
+    deactivated() {
+        readGlassInputOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readGlassInputOwner(this).beforeDestroy();
+    }
+});
+export { GlassInput };
+const GlassTextareaKey = Symbol();
+const readGlassTextareaOwner = (vm: object) => (vm as {
+    [GlassTextareaKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GlassTextareaKey];
+const GlassTextarea = Vue.extend({
+    name: "GlassTextarea",
+    props: {
+        preferenceSource: {
+            type: null as unknown as PropType<WebPreferenceSource>,
+            default: undefined
+        },
+        materialProvider: {
+            type: null as unknown as PropType<MaterialHostProvider>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_7 = this;
+        let $rendered_6: readonly unknown[];
+        const $owner_7 = new LiveInputs(() => ({
+            preferenceSource: $vm_7.preferenceSource,
+            materialProvider: $vm_7.materialProvider
+        }));
+        const $nativeControl_2 = createTextControl(true);
+        const $geometry_6 = new ViewGeometry();
+        const $material_6 = new MaterialSurface();
+        const $commitView_6 = () => {
+            $geometry_6.commitRender($rendered_6);
+        };
+        const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
+            $nativeControl_2.attach(_root_7, $signal_7);
+            $geometry_6.attach(_root_7, $signal_7, undefined);
+            const $inputs_7 = $owner_7.read();
+            $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+            $material_6.attach($geometry_6, _root_7, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+        });
+        Object.defineProperty($vm_7, GlassTextareaKey, {
+            value: {
+                render: (h_7: CreateElement): VNode => {
+                    void $vm_7.preferenceSource;
+                    void $vm_7.materialProvider;
+                    $rendered_6 = [true, $vm_7.preferenceSource, $vm_7.materialProvider];
+                    $geometry_6.land();
+                    return h_7("textarea", {
+                        class: "glass-native"
+                    }, []);
+                },
+                created() {
+                    $vm_7.$watch(() => [], () => {
+                        $nativeControl_2.update({ defaultValue: "textarea" });
+                    }, {
+                        immediate: true
+                    });
+                    $vm_7.$watch(() => [$vm_7.preferenceSource, $vm_7.materialProvider], () => {
+                        $material_6.update($vm_7.preferenceSource, $vm_7.materialProvider);
+                    }, {
+                        immediate: true
+                    });
+                },
+                mounted() {
+                    $viewEpoch_6($vm_7.$el);
+                    $commitView_6();
+                },
+                updated() {
+                    $commitView_6();
+                },
+                activated() {
+                    $viewEpoch_6($vm_7.$el);
+                    $commitView_6();
+                },
+                deactivated() {
+                    $viewEpoch_6(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch_6(null);
+                    $owner_7.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readGlassTextareaOwner(this).render(h);
+    },
+    created() {
+        readGlassTextareaOwner(this).created();
+    },
+    mounted() {
+        readGlassTextareaOwner(this).mounted();
+    },
+    updated() {
+        readGlassTextareaOwner(this).updated();
+    },
+    activated() {
+        readGlassTextareaOwner(this).activated();
+    },
+    deactivated() {
+        readGlassTextareaOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readGlassTextareaOwner(this).beforeDestroy();
+    }
+});
+export { GlassTextarea };

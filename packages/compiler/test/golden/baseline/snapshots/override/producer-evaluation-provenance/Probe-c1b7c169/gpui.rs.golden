@@ -26,37 +26,18 @@ mod __pui_generated {
         pub z: f64,
     }
 
-    fn __pui_changed_0(l: &ProbeData0, r: &ProbeData0) -> bool {
-        p::diff_f64(l.a, r.a)
-            || p::diff_f64(l.after, r.after)
-            || p::diff_f64(l.n, r.n)
-            || p::diff_f64(l.z, r.z)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct ProbeData1 {
         pub a: f64,
         pub z: f64,
     }
 
-    fn __pui_changed_1(l: &ProbeData1, r: &ProbeData1) -> bool {
-        p::diff_f64(l.a, r.a) || p::diff_f64(l.z, r.z)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct ProbeData2 {}
-
-    fn __pui_changed_2(l: &ProbeData2, r: &ProbeData2) -> bool {
-        false
-    }
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct ProbeData3 {
         pub n: f64,
-    }
-
-    fn __pui_changed_3(l: &ProbeData3, r: &ProbeData3) -> bool {
-        p::diff_f64(l.n, r.n)
     }
 
     #[derive(Clone, Debug)]
@@ -158,16 +139,6 @@ mod __pui_generated {
                 return ActionOutcome::Queued;
             }
             self.__pui_run(cmd, cx)
-        }
-
-        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-            self.publication.publishing = false;
-            while !self.publication.publishing {
-                let Some(cmd) = self.publication.q.pop_front() else {
-                    break;
-                };
-                self.__pui_run(cmd, cx);
-            }
         }
 
         fn __pui_run(&mut self, cmd: ProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {

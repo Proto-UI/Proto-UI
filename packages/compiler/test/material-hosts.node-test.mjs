@@ -34,6 +34,7 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   assert.equal(initialSample.decision, 'opaque-fallback');
   assert.deepEqual(initialSample.diagnostics, ['transparency-or-contrast-override']);
   assert.equal(await page.evaluate(() => window.materialTest.glassProvider.committed.length), 0);
+  assert.equal(await page.evaluate(() => window.materialTest.nativeProvider.committed.length), 0);
 
   // 2. Affirmative preferences admit self-optical liquid-glass with transparent reservation and press rest.
   await page.evaluate(() => {
@@ -57,6 +58,30 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   const firstFrame = await page.evaluate(() => window.materialTest.glassProvider.committed.at(-1));
   assert.equal(firstFrame.candidate.deformation.phase, 'rest');
   assert.ok(Math.abs(firstFrame.fallback.fill[0] - 220 / 255) < 0.02);
+  for (const [selector, tag] of [
+    ['#app input.glass-native', 'INPUT'],
+    ['#app textarea.glass-native', 'TEXTAREA'],
+  ]) {
+    const native = await page.evaluate((selector) => {
+      const root = document.querySelector(selector);
+      const frame = window.materialTest.nativeProvider.committed.findLast(
+        (item) => item.root === root
+      );
+      return (
+        frame && {
+          tag: frame.root.tagName,
+          backend: frame.policy.selectedBackend,
+          dataset: root.dataset.materialBackend,
+          background: getComputedStyle(root).backgroundColor,
+        }
+      );
+    }, selector);
+    assert.ok(native, `${selector} receives a material frame`);
+    assert.equal(native.tag, tag);
+    assert.equal(native.backend, 'self-optical');
+    assert.equal(native.dataset, 'self-optical');
+    assert.equal(native.background, 'rgba(0, 0, 0, 0)');
+  }
   if (verifyPress) await verifyVuePressCandidateTransition(page);
 
   // 3. Pointer press moves liquid-glass deformation from rest to pressed and back to rest.
@@ -193,6 +218,7 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   assert.ok((await page.evaluate(() => window.materialTest.glassProvider.released)) >= 1);
   assert.ok((await page.evaluate(() => window.materialTest.compositorProvider.released)) >= 1);
   assert.ok((await page.evaluate(() => window.materialTest.sceneProvider.released)) >= 1);
+  assert.ok((await page.evaluate(() => window.materialTest.nativeProvider.released)) >= 2);
 }
 
 async function verifyVuePressCandidateTransition(page) {
@@ -411,6 +437,15 @@ test('preferences and material feedback run consistently across all four Web tar
               border-radius: 8px;
               background-color: rgb(245, 245, 245);
               color: rgb(15, 23, 42);
+            }
+            .glass-native {
+              display: block;
+              width: 120px;
+              height: 40px;
+              border-radius: 12px;
+              border: 0;
+              background-color: rgb(220, 230, 240);
+              color: rgb(10, 20, 30);
             }
           </style>
           <main id="app"></main>

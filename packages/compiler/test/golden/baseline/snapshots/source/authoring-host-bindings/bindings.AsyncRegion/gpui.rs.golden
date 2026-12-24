@@ -76,14 +76,6 @@ mod __pui_generated {
                 cx.notify();
             }
         }
-
-        fn __pui_fn_2(p1: bool) -> String {
-            if p1 {
-                String::from("Loading")
-            } else {
-                String::from("Ready")
-            }
-        }
     }
 
     impl g::Render for AsyncRegion {
@@ -93,7 +85,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_2(self.props.loading));
+            let text_1 = Str::from(if self.props.loading {
+                String::from("Loading")
+            } else {
+                String::from("Ready")
+            });
             let mut node = g::div()
                 .id(("AsyncRegion", cx.entity_id()))
                 .role(g::Role::Region);

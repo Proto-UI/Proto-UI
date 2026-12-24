@@ -12,22 +12,18 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
+    pub use pc::MissingContext;
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {}
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct ChoiceProps {
@@ -119,7 +115,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {}
+            ContextScope::default()
         }
 
         pub fn rebind(

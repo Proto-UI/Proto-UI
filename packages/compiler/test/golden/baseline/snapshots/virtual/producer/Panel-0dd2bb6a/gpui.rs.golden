@@ -12,22 +12,18 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
+    pub use pc::MissingContext;
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {}
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct PanelProps {}
@@ -106,7 +102,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {}
+            ContextScope::default()
         }
 
         pub fn rebind(
@@ -147,18 +143,6 @@ mod __pui_generated {
             let local_1: f64 = Self::__pui_fn_2(arg_0 - 1.0);
             local_1 + 1.0
         }
-
-        fn __pui_fn_3(arg_0: f64) -> f64 {
-            Self::__pui_fn_2(arg_0)
-        }
-
-        fn __pui_fn_4() -> String {
-            if Self::__pui_fn_3(3.0) > 2.0 {
-                String::from("deep")
-            } else {
-                String::from("shallow")
-            }
-        }
     }
 
     impl g::Render for Panel {
@@ -168,7 +152,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_4());
+            let text_1 = Str::from(if Self::__pui_fn_2(3.0) > 2.0 {
+                String::from("deep")
+            } else {
+                String::from("shallow")
+            });
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

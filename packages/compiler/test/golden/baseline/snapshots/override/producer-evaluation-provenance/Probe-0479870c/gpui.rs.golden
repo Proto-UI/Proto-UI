@@ -21,10 +21,6 @@ mod __pui_generated {
     #[derive(Clone, Debug, PartialEq)]
     pub struct ProbeData0 {}
 
-    fn __pui_changed_0(l: &ProbeData0, r: &ProbeData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub enum ProbeData1 {
         Case0(ProbeData0),
@@ -59,14 +55,6 @@ mod __pui_generated {
                 Self::Case1(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_1(l: &ProbeData1, r: &ProbeData1) -> bool {
-        match (l, r) {
-            (ProbeData1::Case0(a), ProbeData1::Case0(b)) => __pui_changed_0(a, b),
-            (ProbeData1::Case1(a), ProbeData1::Case1(b)) => __pui_changed_0(a, b),
-            _ => true,
         }
     }
 
@@ -169,16 +157,6 @@ mod __pui_generated {
                 return ActionOutcome::Queued;
             }
             self.__pui_run(cmd, cx)
-        }
-
-        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-            self.publication.publishing = false;
-            while !self.publication.publishing {
-                let Some(cmd) = self.publication.q.pop_front() else {
-                    break;
-                };
-                self.__pui_run(cmd, cx);
-            }
         }
 
         fn __pui_run(&mut self, cmd: ProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {

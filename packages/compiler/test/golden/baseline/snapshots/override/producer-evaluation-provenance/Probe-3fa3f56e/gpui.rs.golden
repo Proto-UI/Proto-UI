@@ -104,9 +104,9 @@ mod __pui_generated {
 
         fn __pui_value_4(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
             let __prev_0 = self.field_0;
-            let local_1: f64 = Self::__pui_fn_1(self.field_0) + arg_0;
+            let local_1: f64 = self.field_0 + self.field_0 + arg_0;
             self.field_0 = local_1;
-            let local_2: f64 = Self::__pui_fn_3(self.field_0);
+            let local_2: f64 = self.field_0 + self.field_0;
             if p::diff_f64(__prev_0, self.field_0) {
                 cx.notify();
             }
@@ -120,14 +120,6 @@ mod __pui_generated {
             reply: p::ValueReply<f64>,
         ) {
             reply.complete(self.__pui_value_4(cx, arg_0));
-        }
-
-        fn __pui_fn_1(f0: f64) -> f64 {
-            f0 + f0
-        }
-
-        fn __pui_fn_3(f0: f64) -> f64 {
-            f0 + f0
         }
     }
 

@@ -38,6 +38,7 @@ import {
   stmt,
   tuplePat,
 } from './rust-ast-helpers.ts';
+import { scopeProvider } from './scope-and-keys.ts';
 
 /**
  * Second half of scoped entity methods: `__pui_sync`, `__pui_refresh`, `__pui_bind_*`,
@@ -145,14 +146,14 @@ export function buildScopedSyncAndChildrenMethods(
                                 kind: 'binary',
                                 op: '!=',
                                 left: boundProvider(selfPath, k),
-                                right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                right: rMethod(scopeProvider(rPath('scope'), k), 'as_ref'),
                               },
                               then: {
                                 stmts: [
                                   assign(
                                     rField(selfPath, `context_${k}`),
                                     rMethod(
-                                      rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                      rMethod(scopeProvider(rPath('scope'), k), 'as_ref'),
                                       'map',
                                       [
                                         closure(
@@ -171,7 +172,7 @@ export function buildScopedSyncAndChildrenMethods(
                                 kind: 'binary',
                                 op: '!=',
                                 left: rMethod(rField(selfPath, `context_${k}`), 'provider'),
-                                right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                right: rMethod(scopeProvider(rPath('scope'), k), 'as_ref'),
                               },
                               then: {
                                 stmts: [
@@ -179,7 +180,7 @@ export function buildScopedSyncAndChildrenMethods(
                                     rField(selfPath, `context_${k}`),
                                     rCall(`Self::__pui_bind_${k}`, [
                                       rMethod(
-                                        rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                        rMethod(scopeProvider(rPath('scope'), k), 'as_ref'),
                                         'expect',
                                         [x.text('Context')]
                                       ),

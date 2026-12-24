@@ -3,7 +3,7 @@
 // propagation, retirement guards on child entries, and fail-closed controls.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -384,16 +384,16 @@ test('multi-body keyed child composition lowers natively', async (t) => {
   assert.equal(supportsRustModule(analyzeComponent(styledIr, 'gpui')), true);
   const styledRust = emitGpui(styledIr);
   assert.ok(styledRust.startsWith('#[allow(\n'));
-  assert.ok(styledRust.includes('type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;'));
+  assert.ok(styledRust.includes('pub type ContextScope = pc::Scope<ContextSlots>;'));
+  const support = readFileSync(new URL('../support/gpui/src/lib.rs', import.meta.url), 'utf8');
   assert.ok(
-    styledRust.includes(
-      'pub const GPUI_STYLE_RESOLVER: &\'static str = "gpui:host/style-resolver";'
-    )
+    support.includes('pub type Token = Rc<dyn Fn(&str, &mut StyleRefinement)>;'),
+    'the shared runtime owns the scope style resolver type'
   );
-  assert.ok(styledRust.includes('::std::rc::Rc::ptr_eq(a, b)'));
-  assert.ok(styledRust.includes('::std::rc::Rc::strong_count(&r) == 1'));
-  assert.ok(styledRust.includes('p::release_after_update(cx, r);'));
-  assert.ok(styledRust.includes('if let Some(r) = &self.scope.resolve_token {'));
+  assert.ok(support.includes('Rc::ptr_eq(a, b)'));
+  assert.ok(support.includes('Rc::strong_count(&r) == 1'));
+  assert.ok(support.includes('release_after_update(cx, r)'));
+  assert.ok(styledRust.includes('self.scope.resolve_token.as_deref()'));
   assert.ok(styledRust.includes('focus_handle: cx.focus_handle(),'));
   // Every body (Root, Branch, Leaf) checks resolve_token in both mount and rebind -> 6 checks.
   assert.equal(

@@ -19,21 +19,9 @@ mod __pui_generated {
     type Sty = g::StyleRefinement;
     pub type ToggleData0 = Option<bool>;
 
-    fn __pui_changed_0(l: &ToggleData0, r: &ToggleData0) -> bool {
-        match (l, r) {
-            (Some(a), Some(b)) => a != b,
-            (None, None) => false,
-            _ => true,
-        }
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct ToggleData1 {
         pub active: bool,
-    }
-
-    fn __pui_changed_1(l: &ToggleData1, r: &ToggleData1) -> bool {
-        l.active != r.active
     }
 
     #[derive(Clone, Debug)]

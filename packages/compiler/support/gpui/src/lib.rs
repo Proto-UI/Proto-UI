@@ -47,6 +47,32 @@ pub fn replace_opt<T: 'static>(cx: &mut App, s: &mut Option<T>, n: Option<T>) {
         release_after_update(cx, p);
     }
 }
+pub fn style_tokens(
+    tokens: &[&str],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+) {
+    if let Some(resolve) = resolve {
+        for token in tokens {
+            resolve(token, style);
+        }
+    }
+}
+pub fn style_rules(
+    rules: &[(bool, &[&str])],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+) {
+    if let Some(resolve) = resolve {
+        for &(on, tokens) in rules {
+            if on {
+                for token in tokens {
+                    resolve(token, style);
+                }
+            }
+        }
+    }
+}
 pub fn diff_f64(a: f64, b: f64) -> bool {
     a.to_bits() != b.to_bits() && !(a.is_nan() && b.is_nan())
 }
@@ -194,6 +220,18 @@ pub mod context {
         }
     }
 
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    impl MissingContext {
+        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
+    }
+
     pub trait NominalKey: Copy + 'static {
         type Value: 'static;
         fn changed(prev: &Self::Value, next: &Self::Value) -> bool;
@@ -233,6 +271,83 @@ pub mod context {
         }
         pub fn retire(&mut self) {
             self.1.take();
+        }
+    }
+    pub type Token = Rc<dyn Fn(&str, &mut StyleRefinement)>;
+    pub trait ClearSlots {
+        fn clear_slots(&mut self);
+    }
+    pub trait BindShared {
+        fn bind_shared(&mut self, shared: &Shared);
+    }
+    pub trait ScopeKey<P>: NominalKey {
+        fn bind(self, scope: &mut Scope<P>, value: Entity<Provider<Self>>);
+    }
+    #[derive(Clone)]
+    pub struct Scope<P> {
+        pub providers: P,
+        pub shared: Shared,
+        pub resolve_token: Option<Token>,
+    }
+    impl<P: Default> Default for Scope<P> {
+        fn default() -> Self {
+            Self {
+                providers: P::default(),
+                shared: Shared::default(),
+                resolve_token: None,
+            }
+        }
+    }
+    impl<P: Default> Scope<P> {
+        pub fn new(r: impl Fn(&str, &mut StyleRefinement) + 'static) -> Self {
+            Self {
+                providers: P::default(),
+                shared: Shared::default(),
+                resolve_token: Some(Rc::new(r)),
+            }
+        }
+    }
+    impl<P> Scope<P> {
+        pub fn shared(&self) -> &Shared {
+            &self.shared
+        }
+        pub fn same(&self, o: &Self) -> bool
+        where
+            P: PartialEq,
+        {
+            self.providers == o.providers
+                && self.shared == o.shared
+                && match (&self.resolve_token, &o.resolve_token) {
+                    (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                }
+        }
+        pub fn with_shared(mut self, shared: &Shared) -> Self
+        where
+            P: BindShared,
+        {
+            self.providers.bind_shared(shared);
+            self.shared = shared.clone();
+            self
+        }
+    }
+    impl<P: Clone> Scope<P> {
+        pub fn with<K: ScopeKey<P>>(&self, key: K, value: Entity<Provider<K>>) -> Self {
+            let mut s = self.clone();
+            key.bind(&mut s, value);
+            s
+        }
+    }
+    impl<P: ClearSlots> Scope<P> {
+        pub fn withdraw(&mut self, cx: &mut App) {
+            self.providers.clear_slots();
+            self.shared = Shared::default();
+            if let Some(r) = self.resolve_token.take() {
+                if Rc::strong_count(&r) == 1 {
+                    release_after_update(cx, r);
+                }
+            }
         }
     }
 }
