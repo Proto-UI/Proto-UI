@@ -207,6 +207,10 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'lucide-share-icon',
       'lucide-star-icon',
       'lucide-trash-icon',
+      'shadcn-label-root',
+      'shadcn-checkbox-root',
+      'brutalist-checkbox-root',
+      'duostrap-checkbox-root',
     ])
       expect(
         COMPILED_WC_ENTRIES.some((entry) => entry.id === id),
@@ -227,9 +231,6 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'duostrap-textarea-root',
       'liquid-glass-textarea-root',
       'base-native-file-input',
-      'shadcn-checkbox-root',
-      'brutalist-checkbox-root',
-      'duostrap-checkbox-root',
     ])
       expect(
         IR_ONLY_PROTOTYPE_ENTRIES.some((entry) => entry.id === id),
@@ -1788,19 +1789,18 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
 
     expect(scrollbar).toBeInstanceOf(ShadcnScrollAreaScrollbar);
     expect(scrollbar.orientation).toBe('vertical');
-    const scrollbarInner = scrollbar.firstElementChild as HTMLElement;
-    expect(scrollbarInner.className).toContain('touch-none');
-    expect(scrollbarInner.className).toContain('w-2.5');
-    expect(scrollbarInner.className).toContain('border-l');
-    expect(scrollbarInner.className).not.toContain('flex-col');
+    expect(scrollbar.className).toContain('touch-none');
+    expect(scrollbar.className).toContain('w-2.5');
+    expect(scrollbar.className).toContain('border-l');
+    expect(scrollbar.className).not.toContain('flex-col');
 
     scrollbar.setProps({ orientation: 'horizontal' });
     await settle();
     expect(scrollbar.orientation).toBe('horizontal');
-    expect(scrollbarInner.className).toContain('h-2.5');
-    expect(scrollbarInner.className).toContain('flex-col');
-    expect(scrollbarInner.className).toContain('border-t');
-    expect(scrollbarInner.className).not.toContain('border-l');
+    expect(scrollbar.className).toContain('h-2.5');
+    expect(scrollbar.className).toContain('flex-col');
+    expect(scrollbar.className).toContain('border-t');
+    expect(scrollbar.className).not.toContain('border-l');
 
     // 2. LiquidGlassTabsList: mounts cleanly and updates pill, line, prominent, and vertical styles
     const tabsList = document.createElement('pui-dogfood-s2e-lg-tabs-list') as InstanceType<
@@ -1810,26 +1810,25 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
 
     expect(tabsList).toBeInstanceOf(LiquidGlassTabsList);
-    const listInner = tabsList.querySelector<HTMLElement>('[role="tablist"]')!;
-    expect(listInner.getAttribute('aria-orientation')).toBe('horizontal');
-    expect(listInner.className).toContain('rounded-full');
-    expect(listInner.className).toContain('bg-secondary');
+    expect(tabsList.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(tabsList.className).toContain('rounded-full');
+    expect(tabsList.className).toContain('bg-secondary');
 
     tabsList.setProps({ prominence: 'prominent' });
     await settle();
-    expect(listInner.className).toContain('border-primary/40');
+    expect(tabsList.className).toContain('border-primary/40');
 
     tabsList.setProps({ variant: 'line' });
     await settle();
-    expect(listInner.className).toContain('bg-transparent');
-    expect(listInner.className).toContain('rounded-none');
-    expect(listInner.className).not.toContain('rounded-full');
+    expect(tabsList.className).toContain('bg-transparent');
+    expect(tabsList.className).toContain('rounded-none');
+    expect(tabsList.className).not.toContain('rounded-full');
 
     tabsList.setProps({ orientation: 'vertical', variant: 'default' });
     await settle();
-    expect(listInner.getAttribute('aria-orientation')).toBe('vertical');
-    expect(listInner.className).toContain('flex-col');
-    expect(listInner.className).toContain('rounded-2xl');
+    expect(tabsList.getAttribute('aria-orientation')).toBe('vertical');
+    expect(tabsList.className).toContain('flex-col');
+    expect(tabsList.className).toContain('rounded-2xl');
 
     // 3. LiquidGlassTabsTrigger: fails closed without a base-tabs provider, and renders tab semantics when provided
     const orphanTrigger = document.createElement('pui-dogfood-s2e-lg-tabs-trigger') as InstanceType<
@@ -1884,20 +1883,19 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(host);
     await settle();
 
-    const tabInner = trigger.querySelector<HTMLElement>('[role="tab"]')!;
-    expect(tabInner.getAttribute('aria-selected')).toBe('true');
-    expect(tabInner.className).toContain('rounded-full');
-    expect(tabInner.className).toContain('bg-background');
+    expect(trigger.getAttribute('aria-selected')).toBe('true');
+    expect(trigger.className).toContain('rounded-full');
+    expect(trigger.className).toContain('bg-background');
 
     variantSnapshot = { variant: 'line' };
     for (const notify of variantSubs) notify();
     await settle();
-    expect(tabInner.className).toContain('border-b-2');
-    expect(tabInner.className).toContain('border-primary');
+    expect(trigger.className).toContain('border-b-2');
+    expect(trigger.className).toContain('border-primary');
 
     tabsSnapshot = { ...tabsSnapshot, orientation: 'vertical' };
     for (const notify of tabsSubs) notify();
     await settle();
-    expect(tabInner.className).toContain('border-l-2');
+    expect(trigger.className).toContain('border-l-2');
   });
 });
