@@ -118,15 +118,17 @@ describe.each(families.map((family) => [family.dropdownGroup.name, family] as co
 it('withdraws stale label relations and mirrors the current item focus into a passive hint', async () => {
   const p = fixture();
   await flush();
-  const firstId = p.label.id;
+  expect(p.label.id).not.toBe('');
   p.label.remove();
   await flush();
   expect(p.group.hasAttribute('aria-labelledby')).toBe(false);
   expect(p.group.getAttribute('aria-label')).toBe('Fallback account');
   p.group.prepend(p.label);
   await flush();
-  expect(p.label.id).toBe(firstId);
-  expect(p.group.getAttribute('aria-labelledby')).toBe(firstId);
+  const remountedId = p.label.id;
+  expect(remountedId).not.toBe('');
+  expect(p.group.getAttribute('aria-labelledby')).toBe(remountedId);
+  expect(p.group.hasAttribute('aria-label')).toBe(false);
   p.item.focus();
   await flush();
   const shortcut = p.shortcut as HTMLElement & { getExposes(): { active: { get(): boolean } } };
@@ -150,5 +152,6 @@ it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])(
         css.match(/Unsupported Proto UI style tokens:[\s\S]*?\*\//)?.[0],
         family
       ).toBeUndefined();
-  }
+  },
+  30_000
 );

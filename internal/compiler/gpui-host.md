@@ -56,13 +56,15 @@ A button, checkbox, radio button, link or menu item whose name comes from its co
 
 The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses.
 
+GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
+
+## Names from other parts
+
 A root takes the name of its `labelledBy` parts and the description of its `describedBy` parts from what is drawn inside it. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
 
 A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
 
 GPUI diagnoses any other relation, a target that is not a part, and a relation on a component that is not the root of the family.
-
-GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
 ## Types with one text value
 
@@ -78,7 +80,7 @@ Input on GPUI differs from the Web targets in these ways:
 
 - **Nested triggers.** A pointer press on a trigger that the caller puts in a slot reaches both, as on the Web. Enter and Space reach only the inner one, where the Web targets press both.
 - **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a listener that reads no modifier leaves such a Space at a focused root to the app.
-- **Key names.** A chord with Ctrl, Cmd or Fn gives the character on the key cap, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
+- **Key names.** Named keys and typed characters follow W3C `KeyboardEvent.key`. When GPUI supplies no typed character (such as on key-up or non-text chords), a single-character key cap falls back to that character, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
 - **Focus.** `focused` follows an active window only. `focusVisible` holds after keyboard input, and from the first key that the focused root receives. A view shown in two windows at once is not supported: it reports the focus of the window that drew it last.
 - **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.

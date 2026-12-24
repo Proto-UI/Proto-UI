@@ -360,6 +360,97 @@ function fallbackProbe() {
   return produced.component;
 }
 
+function performanceKeyProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_performance_key.proto.ts', import.meta.url));
+  const source = `
+    import { asFocusable, definePrototype, type KeyFacts } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'performance-key',
+      setup(def) {
+        const props = def.props.define({
+          disabled: { type: 'boolean', default: false },
+        });
+        const focus = asFocusable();
+        focus.configure({ disabled: props.disabled });
+        def.expose.method('focusSelf', focus.focusSelf);
+
+        const armed = def.state.define<boolean>('armed', { initialize: () => true });
+        const active = def.state.define<boolean>('active', { initialize: () => false });
+        const activations = def.state.define<number>('activations', { initialize: () => 0 });
+        const log = def.expose.event<string>('log');
+
+        const onKeyDown = def.action('onKeyDown', (run, facts: KeyFacts) => {
+          const flags =
+            (facts.repeat ? 'r' : '-') +
+            (facts.shiftKey ? 's' : '-') +
+            (facts.ctrlKey ? 'c' : '-') +
+            (facts.altKey ? 'a' : '-') +
+            (facts.metaKey ? 'm' : '-');
+          run.emit(log, 'down:' + facts.key + ':' + flags);
+          if (!facts.repeat && (facts.key === 'a' || facts.key === ' ')) {
+            run.set(active, true);
+            run.set(activations, run.get(activations) + 1);
+            run.set(armed, false);
+          }
+        });
+        const onKeyDownSecond = def.action('onKeyDownSecond', (run, facts: KeyFacts) => {
+          if (facts.key === ' ') {
+            run.emit(log, 'second:' + (run.get(armed) ? 'armed' : 'disarmed'));
+          }
+        });
+        const onKeyUp = def.action('onKeyUp', (run, facts: KeyFacts) => {
+          const flags =
+            (facts.repeat ? 'r' : '-') +
+            (facts.shiftKey ? 's' : '-') +
+            (facts.ctrlKey ? 'c' : '-') +
+            (facts.altKey ? 'a' : '-') +
+            (facts.metaKey ? 'm' : '-');
+          run.emit(log, 'up:' + facts.key + ':' + flags);
+          if (facts.key === 'a' || facts.key === ' ') {
+            run.set(active, false);
+          }
+        });
+
+        def.event.on('key.down', onKeyDown, {
+          preventDefault: (read, facts) =>
+            read.get(armed) && !facts.repeat && (facts.key === 'a' || facts.key === ' '),
+        });
+        def.event.on('key.down', onKeyDownSecond, {
+          preventDefault: (read, facts) => !read.get(armed) && facts.key === ' ',
+        });
+        def.event.on('key.up', onKeyUp, {
+          preventDefault: (_read, facts) => facts.key === 'a' || facts.key === ' ',
+        });
+
+        def.expose.action(
+          'rearm',
+          def.action('rearm', (run) => run.set(armed, true))
+        );
+        def.expose.state('active', active);
+        def.expose.state('armed', armed);
+        def.expose.state('activations', activations);
+
+        return (view) => view.el('div', { disabled: view.get(props.disabled) }, ['Key']);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'PerformanceKey',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
 function packageSources(tables, name) {
   return tables
     .filter((table) => /^name = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] === name)
@@ -781,6 +872,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['lifecycle_tree', lifecycleTree()],
     ['native_inputs', withSameScopeResponses(nativeInputs())],
     ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
+    ['performance_key', performanceKeyProbe()],
     ['returned_values', values],
     ['scoped_effects', scopedEffects.component],
     ['context_reader', contextReader()],
@@ -1161,6 +1253,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test official_button::it_takes_its_name_from_bare_text_in_the_slot \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
+    /^test native_inputs::performance_key_local_key_down_up_facts_and_prevent_default \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,

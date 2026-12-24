@@ -269,7 +269,9 @@ export interface PartSubscription extends WithSource {
   fn: string;
 }
 /** The authored part of a material slot, in core's own literal domains; `portableMaterialSlot` fills in the fixed rest. */
-export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'paintReservation'>>;
+export type MaterialSlot = Partial<
+  Pick<PortableMaterialSlot, 'source' | 'content' | 'paintReservation'>
+>;
 export type { MaterialCandidate };
 
 /** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */

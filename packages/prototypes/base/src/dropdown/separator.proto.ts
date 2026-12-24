@@ -1,16 +1,29 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { DROPDOWN_CONTEXT, DROPDOWN_FAMILY } from './shared';
-import type { DropdownSeparatorProps } from './types';
-function setup(def: DefHandle<DropdownSeparatorProps>) {
-  def.context.subscribe(DROPDOWN_CONTEXT);
-  def.anatomy.claim(DROPDOWN_FAMILY, { role: 'separator' });
-  const a11y = asAccessible();
-  a11y.role('separator');
-  a11y.state('orientation', def.state.string('separatorOrientation', 'horizontal'));
-}
-export const asDropdownSeparator = defineAsHook<DropdownSeparatorProps>({
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { DROPDOWN_AUTHORING_CONTEXT, DROPDOWN_FAMILY } from './authoring';
+
+export const asDropdownSeparator: AsHook<void> = defineAsHook({
   name: 'as-dropdown-separator',
-  setup,
+  setup(def) {
+    def.context.consume(DROPDOWN_AUTHORING_CONTEXT);
+    def.anatomy.claim(DROPDOWN_FAMILY, { role: 'separator' });
+    const orientation = def.state.define<'horizontal' | 'vertical'>('separatorOrientation', {
+      initialize: () => 'horizontal',
+    });
+    const a11y = asAccessible();
+    a11y.role('separator');
+    a11y.state('orientation', orientation);
+  },
+  projectHandle() {
+    return { render: () => null } as unknown as void;
+  },
 });
-export default definePrototype<DropdownSeparatorProps>({ name: 'base-dropdown-separator', setup });
+
+const dropdownSeparator = definePrototype({
+  name: 'base-dropdown-separator',
+  setup() {
+    asDropdownSeparator();
+    return () => null;
+  },
+});
+
+export default dropdownSeparator;

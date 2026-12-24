@@ -164,6 +164,24 @@
       "@proto.ui/prototypes-base/select/viewport/proto": [
         "packages/prototypes/base/src/select/viewport.proto.ts"
       ],
+      "@proto.ui/prototypes-base/dropdown/group/proto": [
+        "packages/prototypes/base/src/dropdown/group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/label/proto": [
+        "packages/prototypes/base/src/dropdown/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/separator/proto": [
+        "packages/prototypes/base/src/dropdown/separator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/shortcut/proto": [
+        "packages/prototypes/base/src/dropdown/shortcut.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/separator/proto": [
+        "packages/prototypes/base/src/input-otp/separator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/footer/proto": [
+        "packages/prototypes/base/src/drawer/footer.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

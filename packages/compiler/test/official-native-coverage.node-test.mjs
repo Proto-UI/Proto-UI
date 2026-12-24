@@ -55,6 +55,11 @@ const both = [
   'base/select/surface',
   'duostrap/select/surface',
   'shadcn/text/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/drawer/footer`,
+    `${library}/dropdown/shortcut`,
+    `${library}/input-otp/separator`,
+  ]),
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
     `${library}/button/button`,
     `${library}/toggle/toggle`,
@@ -67,11 +72,10 @@ const gpui = [
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
+    `${library}/checkbox/indicator`,
+    `${library}/dropdown/separator`,
     `${library}/live-region/root`,
   ]),
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/checkbox/indicator`
-  ),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
@@ -131,11 +135,9 @@ const targets = {
         `${library}/fieldset/root`,
         `${library}/meter/root`,
         `${library}/progress/root`,
-      ]),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-        `${library}/select/group`,
         `${library}/toolbar/separator`,
       ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
     ],
   },
   flutter: {
@@ -172,6 +174,9 @@ const targets = {
         (library) => `${library}/tabs/root`
       ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/dropdown/label`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
@@ -237,7 +242,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 230;
+const partCount = 263;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

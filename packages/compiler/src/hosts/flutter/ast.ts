@@ -96,6 +96,16 @@ export interface PreferencePublish {
   readonly keys: readonly string[];
 }
 
+export interface AccessibleControlRef {
+  readonly target: {
+    readonly kind: 'part';
+    readonly family: string;
+    readonly role: string;
+    readonly key: string | { readonly fn: string };
+  };
+  readonly mode?: 'replace' | 'append';
+}
+
 export interface FlutterBodyContext {
   readonly lib: FlutterLibraryContext;
   readonly body: ComponentBody;
@@ -148,7 +158,7 @@ export interface FlutterBodyContext {
   readonly syncFocus: string;
   readonly highlightChanged: string;
   readonly joined: readonly JoinedFamily[];
-  readonly controls: BodyAnalysis['partRelations'];
+  readonly controls: readonly AccessibleControlRef[];
   readonly controlsField: string;
   readonly taskGroups: ReadonlyMap<string, string>;
   readonly fixed: readonly InputBinding[];
