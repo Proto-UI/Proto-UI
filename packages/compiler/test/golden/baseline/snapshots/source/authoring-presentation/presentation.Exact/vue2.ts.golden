@@ -39,6 +39,7 @@ const Exact = Vue.extend({
     name: "Exact",
     data() {
         const $vm = this;
+        let $revision: number;
         const $owner = new LiveInputs(() => undefined);
         const revision = Vue.observable({
             value: Object.freeze({
@@ -86,8 +87,6 @@ const Exact = Vue.extend({
             return $run();
         }
         const $commitView = () => {
-            const $revision = revision.value.value;
-            $geometry.publish(revision.value.value);
             $geometry.commit($revision);
         };
         $geometry.publish(revision.value.value);
@@ -99,7 +98,11 @@ const Exact = Vue.extend({
         });
         Object.defineProperty($vm, ExactKey, {
             value: {
-                render: (h: CreateElement): VNode => h("section", {}, [text(revision.value.value)]),
+                render: (h: CreateElement): VNode => (() => {
+                    $revision = revision.value.value;
+                    $geometry.publish(revision.value.value);
+                    return h("section", {}, [text(revision.value.value)]);
+                })(),
                 handle: Object.freeze({
                     advance: advance
                 }),

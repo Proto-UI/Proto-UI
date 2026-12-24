@@ -161,7 +161,7 @@ class Rows extends HTMLElement {
                 });
             });
         }
-        let $revision = $geometry.revisionFor(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+        let $rendered: readonly unknown[] = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
         let $windowRequest = $window.request;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
@@ -208,10 +208,10 @@ class Rows extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             $windowRequest = $window.request;
-            $revision = $geometry.revisionFor(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
-            $geometry.publishInputs(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+            $rendered = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
+            $geometry.land();
             $rows.render(_track, $window, this.#in_renderItem);
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean(this.#in_renderItem));
         };
         return this.#view = {

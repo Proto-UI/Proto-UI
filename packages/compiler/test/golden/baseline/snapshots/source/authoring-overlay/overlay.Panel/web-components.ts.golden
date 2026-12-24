@@ -218,8 +218,8 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            const $rendered: readonly unknown[] = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            $geometry.land();
             _root.className = "layer";
             if (context_open() || $presence.keepsContent(context_open())) {
                 if ($park) {
@@ -236,7 +236,7 @@ class Panel extends HTMLElement {
                 $park.append(..._root.childNodes);
             }
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

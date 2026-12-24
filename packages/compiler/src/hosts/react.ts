@@ -394,7 +394,7 @@ export function reactLocalBinding(
       },
       commit(publish, layout, revision) {
         return [
-          ...(revision ? [variable(revision.name, revision.render())] : []),
+          ...(revision ? [variable(revision.name, revision.render(), revision.type)] : []),
           ...(publish.length
             ? [
                 f.createExpressionStatement(
@@ -411,20 +411,6 @@ export function reactLocalBinding(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
       ),
     ],
-    commitView({ renderRevision, renderPublish, commit }) {
-      const revision = names.take('$revision');
-      return {
-        setup: [
-          variable(revision, renderRevision()),
-          f.createExpressionStatement(
-            call(react('useInsertionEffect'), [arrow(block([renderPublish()]))])
-          ),
-          f.createExpressionStatement(
-            call(react('useLayoutEffect'), [arrow(block([commit(id(revision))]))])
-          ),
-        ],
-      };
-    },
     keyedChild(component, key, entries = []) {
       return call(h, [
         component,

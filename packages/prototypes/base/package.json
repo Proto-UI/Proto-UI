@@ -387,11 +387,71 @@
       "import": "./dist/progress/index.js",
       "default": "./dist/progress/index.js"
     },
+    "./progress/root/proto": {
+      "proto": "./src/progress/root.proto.ts",
+      "types": "./dist/progress/root.proto.d.ts",
+      "import": "./dist/progress/root.proto.js",
+      "default": "./dist/progress/root.proto.js"
+    },
+    "./progress/label/proto": {
+      "proto": "./src/progress/label.proto.ts",
+      "types": "./dist/progress/label.proto.d.ts",
+      "import": "./dist/progress/label.proto.js",
+      "default": "./dist/progress/label.proto.js"
+    },
+    "./progress/track/proto": {
+      "proto": "./src/progress/track.proto.ts",
+      "types": "./dist/progress/track.proto.d.ts",
+      "import": "./dist/progress/track.proto.js",
+      "default": "./dist/progress/track.proto.js"
+    },
+    "./progress/indicator/proto": {
+      "proto": "./src/progress/indicator.proto.ts",
+      "types": "./dist/progress/indicator.proto.d.ts",
+      "import": "./dist/progress/indicator.proto.js",
+      "default": "./dist/progress/indicator.proto.js"
+    },
+    "./progress/value/proto": {
+      "proto": "./src/progress/value.proto.ts",
+      "types": "./dist/progress/value.proto.d.ts",
+      "import": "./dist/progress/value.proto.js",
+      "default": "./dist/progress/value.proto.js"
+    },
     "./meter": {
       "proto": "./src/meter/index.ts",
       "types": "./dist/meter/index.d.ts",
       "import": "./dist/meter/index.js",
       "default": "./dist/meter/index.js"
+    },
+    "./meter/root/proto": {
+      "proto": "./src/meter/root.proto.ts",
+      "types": "./dist/meter/root.proto.d.ts",
+      "import": "./dist/meter/root.proto.js",
+      "default": "./dist/meter/root.proto.js"
+    },
+    "./meter/label/proto": {
+      "proto": "./src/meter/label.proto.ts",
+      "types": "./dist/meter/label.proto.d.ts",
+      "import": "./dist/meter/label.proto.js",
+      "default": "./dist/meter/label.proto.js"
+    },
+    "./meter/track/proto": {
+      "proto": "./src/meter/track.proto.ts",
+      "types": "./dist/meter/track.proto.d.ts",
+      "import": "./dist/meter/track.proto.js",
+      "default": "./dist/meter/track.proto.js"
+    },
+    "./meter/indicator/proto": {
+      "proto": "./src/meter/indicator.proto.ts",
+      "types": "./dist/meter/indicator.proto.d.ts",
+      "import": "./dist/meter/indicator.proto.js",
+      "default": "./dist/meter/indicator.proto.js"
+    },
+    "./meter/value/proto": {
+      "proto": "./src/meter/value.proto.ts",
+      "types": "./dist/meter/value.proto.d.ts",
+      "import": "./dist/meter/value.proto.js",
+      "default": "./dist/meter/value.proto.js"
     },
     "./calendar": {
       "proto": "./src/calendar/index.ts",

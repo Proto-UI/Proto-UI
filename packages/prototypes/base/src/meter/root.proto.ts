@@ -1,113 +1,166 @@
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
-  type DefHandle,
-  type RunHandle,
-  type RendererHandle,
-} from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { METER_FAMILY, METER_CONTEXT } from './shared';
-import { range, finite, clamp, percentage, midpoint } from '../progress/range';
-import type { MeterRootProps, MeterRootExposes, MeterRootAsHookContract } from './types';
-function setup(def: DefHandle<MeterRootProps, MeterRootExposes>) {
-  def.anatomy.claim(METER_FAMILY, { role: 'root' });
-  def.props.define({
-    value: { type: 'number', empty: 'fallback' },
-    min: { type: 'number', empty: 'fallback' },
-    max: { type: 'number', empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
-    valueText: { type: 'string', empty: 'fallback' },
-    low: { type: 'number', empty: 'fallback' },
-    high: { type: 'number', empty: 'fallback' },
-    optimum: { type: 'number', empty: 'fallback' },
-  });
-  def.props.setDefaults({ min: 0, max: 100, ariaLabel: '', valueText: '' });
-  const states = {
-    value: def.state.numberDiscrete('value', 0),
-    percentage: def.state.numberRange('percentage', 0, { min: 0, max: 100 }),
-    indeterminate: def.state.bool('indeterminate', false),
-    status: def.state.string('status', ''),
-  };
-  for (const key of Object.keys(states) as (keyof typeof states)[])
-    def.expose.state(key, states[key]);
-  const label = def.state.string('ariaLabel', '');
-  const valueMin = def.state.numberDiscrete('valueMin', 0),
-    valueMax = def.state.numberDiscrete('valueMax', 100),
-    valueNow = def.state.string('valueNow', ''),
-    valueText = def.state.string('valueText', '');
-  const a11y = asAccessible();
-  a11y.role('meter');
-  a11y.name(label);
-  a11y.state('valueMin', valueMin);
-  a11y.state('valueMax', valueMax);
-  a11y.state('valueNow', valueNow);
-  a11y.state('valueText', valueText);
-  a11y.relation('labelledBy', {
-    target: { kind: 'part', family: METER_FAMILY, role: 'label', key: 'label' },
-  });
-  def.context.provide(METER_CONTEXT, {
-    value: 0,
-    percentage: 0,
-    indeterminate: false,
-    status: '',
-    valueText: '',
-  });
-  let syncRevision = 0;
-  const sync = (run: RunHandle<MeterRootProps>) => {
-    // Public State observers can synchronously replace props or retire the view.
-    // Only the latest synchronization may continue publishing derived facts.
-    const revision = ++syncRevision;
-    const p = run.props.get(),
-      bounds = range(p.min, p.max),
-      value = clamp(finite(p.value, bounds.min), bounds.min, bounds.max);
-    const indeterminate = false;
-    const low = clamp(finite(p.low, bounds.min), bounds.min, bounds.max);
-    const high = clamp(finite(p.high, bounds.max), low, bounds.max);
-    const optimum = clamp(
-      finite(p.optimum, midpoint(bounds.min, bounds.max)),
-      bounds.min,
-      bounds.max
-    );
-    const zone = value < low ? 0 : value > high ? 2 : 1;
-    const ideal = optimum < low ? 0 : optimum > high ? 2 : 1;
-    const status =
-      zone === ideal ? 'optimal' : Math.abs(zone - ideal) === 2 ? 'critical' : 'suboptimal';
-    const next = {
-      value,
-      percentage: indeterminate ? 0 : percentage(value, bounds.min, bounds.max),
-      indeterminate,
-      status,
-      valueText: p.valueText || (indeterminate ? '' : String(value)),
-    };
-    for (const key of Object.keys(states) as (keyof typeof states)[]) {
-      states[key].set(next[key] as never, 'reason: meter range synchronization');
-      if (revision !== syncRevision) return;
-    }
-    label.set(p.ariaLabel ?? '', 'reason: meter name');
-    if (revision !== syncRevision) return;
-    valueMin.set(bounds.min, 'reason: meter minimum');
-    if (revision !== syncRevision) return;
-    valueMax.set(bounds.max, 'reason: meter maximum');
-    if (revision !== syncRevision) return;
-    valueNow.set(indeterminate ? '' : String(value), 'reason: meter current value');
-    if (revision !== syncRevision) return;
-    valueText.set(next.valueText, 'reason: meter value text');
-    if (revision !== syncRevision) return;
-    run.context.update(METER_CONTEXT, next);
-  };
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUnmounted(() => {
-    syncRevision++;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    syncRevision++;
-  });
-  def.props.watchAll(sync);
-  return (r: RendererHandle<any>) => r.slot();
+  text,
+  type AsHook,
+} from '@proto.ui/core/authoring';
+import { METER_CONTEXT, METER_FAMILY } from './shared';
+import type { MeterRootHookResult } from './types';
+
+function isFiniteNumber(value: number): boolean {
+  return value - value === 0;
 }
-export const asMeterRoot = defineAsHook<MeterRootProps, MeterRootExposes, MeterRootAsHookContract>({
+
+function finiteOr(value: number, fallback: number): number {
+  return isFiniteNumber(value) ? value : fallback;
+}
+
+function clampValue(value: number, min: number, max: number): number {
+  if (value < min) return min;
+  if (value > max) return max;
+  return value;
+}
+
+function computePercentage(value: number, min: number, max: number): number {
+  if (max === min) return 0;
+  const span = max - min;
+  // Finite endpoints can still overflow their difference. Scale both axes only
+  // in that case, preserving the ordinary/subnormal path and finite State values.
+  if (!isFiniteNumber(span)) {
+    return clampValue(((value / 2 - min / 2) / (max / 2 - min / 2)) * 100, 0, 100);
+  }
+  return clampValue(((value - min) / span) * 100, 0, 100);
+}
+
+function computeMidpoint(min: number, max: number): number {
+  const sum = min + max;
+  return isFiniteNumber(sum) ? sum / 2 : min / 2 + max / 2;
+}
+
+export const asMeterRoot: AsHook<MeterRootHookResult> = defineAsHook<MeterRootHookResult>({
   name: 'as-meter-root',
-  setup,
+  setup(def) {
+    def.anatomy.claim(METER_FAMILY, { role: 'root' });
+    const props = def.props.define({
+      value: { type: 'number', optional: true },
+      min: { type: 'number', default: 0, empty: 'fallback' },
+      max: { type: 'number', default: 100, empty: 'fallback' },
+      ariaLabel: { type: 'string', default: '', empty: 'fallback' },
+      valueText: { type: 'string', default: '', empty: 'fallback' },
+      low: { type: 'number', optional: true },
+      high: { type: 'number', optional: true },
+      optimum: { type: 'number', optional: true },
+    });
+
+    const valueMin = def.derive<number>('valueMin', (read) => finiteOr(read.get(props.min), 0));
+    const valueMax = def.derive<number>('valueMax', (read) => {
+      const lower = read.get(valueMin);
+      const rawMax = finiteOr(read.get(props.max), 100);
+      return rawMax >= lower ? rawMax : lower;
+    });
+    const resolvedValue = def.derive<number>('resolvedValue', (read) => {
+      const lower = read.get(valueMin);
+      const upper = read.get(valueMax);
+      const raw = read.get(props.value);
+      const candidate = raw.kind === 'present' ? finiteOr(raw.value, lower) : lower;
+      return clampValue(candidate, lower, upper);
+    });
+    const resolvedPercentage = def.derive<number>('resolvedPercentage', (read) =>
+      computePercentage(read.get(resolvedValue), read.get(valueMin), read.get(valueMax))
+    );
+    const resolvedStatus = def.derive<string>('resolvedStatus', (read) => {
+      const lower = read.get(valueMin);
+      const upper = read.get(valueMax);
+      const current = read.get(resolvedValue);
+      const rawLow = read.get(props.low);
+      const rawHigh = read.get(props.high);
+      const rawOptimum = read.get(props.optimum);
+      const low = clampValue(
+        rawLow.kind === 'present' ? finiteOr(rawLow.value, lower) : lower,
+        lower,
+        upper
+      );
+      const high = clampValue(
+        rawHigh.kind === 'present' ? finiteOr(rawHigh.value, upper) : upper,
+        low,
+        upper
+      );
+      const defaultOptimum = computeMidpoint(lower, upper);
+      const optimum = clampValue(
+        rawOptimum.kind === 'present' ? finiteOr(rawOptimum.value, defaultOptimum) : defaultOptimum,
+        lower,
+        upper
+      );
+      const zone = current < low ? 0 : current > high ? 2 : 1;
+      const ideal = optimum < low ? 0 : optimum > high ? 2 : 1;
+      if (zone === ideal) return 'optimal';
+      const diff = zone - ideal;
+      return diff === 2 || diff === -2 ? 'critical' : 'suboptimal';
+    });
+
+    const value = def.state.define<number>('value', {
+      initialize: (read) => read.get(resolvedValue),
+    });
+    const percentage = def.state.define<number>('percentage', {
+      initialize: (read) => read.get(resolvedPercentage),
+      constraints: { min: 0, max: 100 },
+    });
+    const indeterminate = def.state.define<boolean>('indeterminate', {
+      initialize: () => false,
+    });
+    const status = def.state.define<string>('status', {
+      initialize: (read) => read.get(resolvedStatus),
+    });
+
+    const sync = def.action('sync', (run) => {
+      run.set(value, run.get(resolvedValue));
+      run.set(percentage, run.get(resolvedPercentage));
+      run.set(indeterminate, false);
+      run.set(status, run.get(resolvedStatus));
+    });
+    def.observe([props.value, props.min, props.max, props.low, props.high, props.optimum], sync);
+    def.lifecycle.onCreated(sync);
+
+    const valueText = def.derive<string>('valueText', (read) => {
+      const authored = read.get(props.valueText);
+      return authored !== '' ? authored : text.fromNumber(read.get(value));
+    });
+
+    const a11y = asAccessible();
+    a11y.role('meter');
+    a11y.name(props.ariaLabel);
+    a11y.state('valueMin', valueMin);
+    a11y.state('valueMax', valueMax);
+    a11y.state('valueNow', value);
+    a11y.state('valueText', valueText);
+    a11y.relation('labelledBy', {
+      target: { kind: 'part', family: METER_FAMILY, role: 'label', key: 'label' },
+    });
+
+    def.context.provide(METER_CONTEXT, (read) => ({
+      value: read.get(value),
+      percentage: read.get(percentage),
+      indeterminate: read.get(indeterminate),
+      status: read.get(status),
+      valueText: read.get(valueText),
+    }));
+
+    def.expose.state('value', value);
+    def.expose.state('percentage', percentage);
+    def.expose.state('indeterminate', indeterminate);
+    def.expose.state('status', status);
+
+    return { value, percentage, indeterminate, status, valueText };
+  },
 });
-export default definePrototype({ name: 'base-meter-root', setup });
+
+const meterRoot = definePrototype({
+  name: 'base-meter-root',
+  setup() {
+    asMeterRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default meterRoot;

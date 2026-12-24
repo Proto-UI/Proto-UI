@@ -123,6 +123,7 @@ const Exact = Vue.extend({
     name: "Exact",
     data() {
         const $vm_2 = this;
+        let $revision: number;
         const $owner_2 = new LiveInputs(() => undefined);
         const revision = Vue.observable({
             value: Object.freeze({
@@ -170,8 +171,6 @@ const Exact = Vue.extend({
             return $run();
         }
         const $commitView = () => {
-            const $revision = revision.value.value;
-            $geometry.publish(revision.value.value);
             $geometry.commit($revision);
         };
         $geometry.publish(revision.value.value);
@@ -183,7 +182,11 @@ const Exact = Vue.extend({
         });
         Object.defineProperty($vm_2, ExactKey, {
             value: {
-                render: (h_2: CreateElement): VNode => h_2("section", {}, [text(revision.value.value)]),
+                render: (h_2: CreateElement): VNode => (() => {
+                    $revision = revision.value.value;
+                    $geometry.publish(revision.value.value);
+                    return h_2("section", {}, [text(revision.value.value)]);
+                })(),
                 handle: Object.freeze({
                     advance: advance
                 }),
@@ -258,6 +261,7 @@ const Later = Vue.extend({
     name: "Later",
     data() {
         const $vm_3 = this;
+        let $revision_2: number;
         const $owner_3 = new LiveInputs(() => undefined);
         const revision_2 = Vue.observable({
             value: Object.freeze({
@@ -305,8 +309,6 @@ const Later = Vue.extend({
             return $run();
         }
         const $commitView_2 = () => {
-            const $revision_2 = revision_2.value.value;
-            $geometry_2.publish(revision_2.value.value);
             $geometry_2.commit($revision_2);
         };
         $geometry_2.publish(revision_2.value.value);
@@ -318,7 +320,11 @@ const Later = Vue.extend({
         });
         Object.defineProperty($vm_3, LaterKey, {
             value: {
-                render: (h_3: CreateElement): VNode => h_3("section", {}, [text_2(revision_2.value.value)]),
+                render: (h_3: CreateElement): VNode => (() => {
+                    $revision_2 = revision_2.value.value;
+                    $geometry_2.publish(revision_2.value.value);
+                    return h_3("section", {}, [text_2(revision_2.value.value)]);
+                })(),
                 handle: Object.freeze({
                     advance: advance_2
                 }),
@@ -394,11 +400,11 @@ const Axis = Vue.extend({
     },
     data() {
         const $vm_4 = this;
+        let $rendered: readonly unknown[];
         const $owner_4 = new LiveInputs(() => ({
             reverse: $vm_4.reverse as unknown === undefined ? false : readBool($vm_4.reverse, "Axis.reverse"),
             disabled: $vm_4.disabled as unknown === undefined ? false : readBool($vm_4.disabled, "Axis.disabled")
         }));
-        let $renderInputs_4 = $owner_4.read();
         const $initialInputs = $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         function drag(s: Data2): ActionDispatch<void> {
@@ -413,9 +419,7 @@ const Axis = Vue.extend({
             });
         }
         const $commitView_3 = () => {
-            const $revision_3 = $geometry_3.revisionFor($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.publishInputs($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.commit($revision_3);
+            $geometry_3.commitRender($rendered);
         };
         $geometry_3.publishInputs($initialInputs.reverse, $initialInputs.disabled);
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
@@ -432,7 +436,9 @@ const Axis = Vue.extend({
         Object.defineProperty($vm_4, AxisKey, {
             value: {
                 render: (h_4: CreateElement): VNode => (() => {
-                    $renderInputs_4 = $owner_4.read();
+                    const $renderInputs_4 = $owner_4.read();
+                    $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
+                    $geometry_3.land();
                     return h_4("section", {}, []);
                 })(),
                 mounted() {
@@ -538,7 +544,7 @@ const Rows = Vue.extend({
                 });
             });
         }
-        let $revision_4 = $geometry_4.revisionFor(true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position"));
+        let $rendered_2: readonly unknown[] = [true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
@@ -585,17 +591,17 @@ const Rows = Vue.extend({
                 })(),
                 mounted() {
                     $viewEpoch_4($vm_5.$el);
-                    $revision_4 = $geometry_4.revisionFor(true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position"));
-                    $geometry_4.publishInputs(true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position"));
-                    $geometry_4.commit($revision_4);
+                    $rendered_2 = [true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position")];
+                    $geometry_4.land();
+                    $geometry_4.commitRender($rendered_2);
                     $window.commitDOM($windowRequest, Boolean($vm_5.$scopedSlots.item));
                 },
                 beforeUpdate() {
-                    $revision_4 = $geometry_4.revisionFor(true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position"));
-                    $geometry_4.publishInputs(true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position"));
+                    $rendered_2 = [true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position")];
+                    $geometry_4.land();
                 },
                 updated() {
-                    $geometry_4.commit($revision_4);
+                    $geometry_4.commitRender($rendered_2);
                     $window.commitDOM($windowRequest, Boolean($vm_5.$scopedSlots.item));
                 },
                 activated() {
@@ -653,7 +659,7 @@ const Anchored = Vue.extend({
         const $vm_6 = this;
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $revision_5 = $geometry_5.revisionFor(true);
+        let $rendered_3: readonly unknown[] = [true];
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
             $geometry_5.attach(_root_6, $signal_6, undefined);
             $geometry_5.publishInputs(true);
@@ -668,16 +674,16 @@ const Anchored = Vue.extend({
                 render: (h_6: CreateElement): VNode => h_6("section", {}, [...$vm_6.$slots.default ?? []]),
                 mounted() {
                     $viewEpoch_5($vm_6.$el);
-                    $revision_5 = $geometry_5.revisionFor(true);
-                    $geometry_5.publishInputs(true);
-                    $geometry_5.commit($revision_5);
+                    $rendered_3 = [true];
+                    $geometry_5.land();
+                    $geometry_5.commitRender($rendered_3);
                 },
                 beforeUpdate() {
-                    $revision_5 = $geometry_5.revisionFor(true);
-                    $geometry_5.publishInputs(true);
+                    $rendered_3 = [true];
+                    $geometry_5.land();
                 },
                 updated() {
-                    $geometry_5.commit($revision_5);
+                    $geometry_5.commitRender($rendered_3);
                 },
                 activated() {
                     $viewEpoch_5($vm_6.$el);
@@ -745,12 +751,12 @@ const Fade = Vue.extend({
     },
     data() {
         const $vm_7 = this;
+        let $revision_3: number;
         const $owner_7 = new LiveInputs(() => ({
             shown: $vm_7.shown as unknown === undefined ? true : readBool($vm_7.shown, "Fade.shown"),
             ms: $vm_7.ms as unknown === undefined ? 80 : readNumber($vm_7.ms, "Fade.ms"),
             noise: $vm_7.noise as unknown === undefined ? 0 : readNumber($vm_7.noise, "Fade.noise")
         }));
-        let $renderInputs_7 = $owner_7.read();
         const $initialInputs_3 = $owner_7.read();
         const $geometry_6 = new ViewGeometry();
         const $presence = new StructuralPresence();
@@ -767,9 +773,7 @@ const Fade = Vue.extend({
             });
         }
         const $commitView_4 = () => {
-            const $revision_6 = $renderInputs_7.noise;
-            $geometry_6.publish($renderInputs_7.noise);
-            $geometry_6.commit($revision_6);
+            $geometry_6.commit($revision_3);
         };
         $geometry_6.publish($initialInputs_3.noise);
         const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
@@ -786,7 +790,9 @@ const Fade = Vue.extend({
         Object.defineProperty($vm_7, FadeKey, {
             value: {
                 render: (h_7: CreateElement): VNode => (() => {
-                    $renderInputs_7 = $owner_7.read();
+                    const $renderInputs_7 = $owner_7.read();
+                    $revision_3 = $renderInputs_7.noise;
+                    $geometry_6.publish($renderInputs_7.noise);
                     return h_7("section", {}, [...($presence.keepsContent($renderInputs_7.shown) ? [h_7("span", {}, [...$vm_7.$slots.default ?? []])] : [])]);
                 })(),
                 mounted() {
@@ -856,19 +862,17 @@ const Quiet = Vue.extend({
     },
     data() {
         const $vm_8 = this;
+        let $rendered_4: readonly unknown[];
         const $owner_8 = new LiveInputs(() => ({
             shown: $vm_8.shown as unknown === undefined ? true : readBool($vm_8.shown, "Quiet.shown"),
             ms: $vm_8.ms as unknown === undefined ? 80 : readNumber($vm_8.ms, "Quiet.ms")
         }));
-        let $renderInputs_8 = $owner_8.read();
         const $initialInputs_4 = $owner_8.read();
         const $geometry_7 = new ViewGeometry();
         const $presence_2 = new StructuralPresence();
         const $refresh_3 = () => $vm_8.$forceUpdate();
         const $commitView_5 = () => {
-            const $revision_7 = $geometry_7.revisionFor($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.publishInputs($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.commit($revision_7);
+            $geometry_7.commitRender($rendered_4);
         };
         $geometry_7.publishInputs($initialInputs_4.shown, $initialInputs_4.ms);
         const $viewEpoch_7 = bindViewEpoch((_root_8, $signal_8) => {
@@ -883,7 +887,9 @@ const Quiet = Vue.extend({
         Object.defineProperty($vm_8, QuietKey, {
             value: {
                 render: (h_8: CreateElement): VNode => (() => {
-                    $renderInputs_8 = $owner_8.read();
+                    const $renderInputs_8 = $owner_8.read();
+                    $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
+                    $geometry_7.land();
                     return h_8("section", {}, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h_8("i", {}, [])] : [])]);
                 })(),
                 mounted() {

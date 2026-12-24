@@ -74,7 +74,7 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
             return deferAction($owner, $run);
         return $run();
     }
-    const $revision = revision;
+    const $revision: number = revision;
     useInsertionEffect(() => {
         $geometry.publish(revision);
     });

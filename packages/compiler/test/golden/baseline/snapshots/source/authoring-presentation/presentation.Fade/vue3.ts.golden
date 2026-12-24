@@ -32,12 +32,12 @@ const Fade = defineComponent({
         changed: (_v: Data0) => true
     },
     setup(props, { slots: $slots, emit: $emit }) {
+        let $revision: number;
         const $owner = new LiveInputs(() => ({
             shown: props.shown as unknown === undefined ? true : readBool(props.shown, "Fade.shown"),
             ms: props.ms as unknown === undefined ? 80 : readNumber(props.ms, "Fade.ms"),
             noise: props.noise as unknown === undefined ? 0 : readNumber(props.noise, "Fade.noise")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $presence = new StructuralPresence();
@@ -57,8 +57,6 @@ const Fade = defineComponent({
             });
         }
         const $commitView = () => {
-            const $revision = $renderInputs.noise;
-            $geometry.publish($renderInputs.noise);
             $geometry.commit($revision);
         };
         $geometry.publish($initialInputs.noise);
@@ -95,7 +93,9 @@ const Fade = defineComponent({
         return () => {
             void $refreshTick.value;
             return (() => {
-                $renderInputs = $owner.read();
+                const $renderInputs = $owner.read();
+                $revision = $renderInputs.noise;
+                $geometry.publish($renderInputs.noise);
                 return h("section", {
                     ref: $bindView
                 }, [...($presence.keepsContent($renderInputs.shown) ? [h("span", null, [...$slots.default?.() ?? []])] : [])]);

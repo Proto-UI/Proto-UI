@@ -56,7 +56,7 @@ function Fade(props: FadeProps) {
             });
         });
     }
-    const $revision = noise;
+    const $revision: number = noise;
     useInsertionEffect(() => {
         $geometry.publish(noise);
     });

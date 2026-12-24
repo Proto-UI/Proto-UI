@@ -12,12 +12,12 @@ function Panel(_props: PanelProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     const [$geometry] = useState(() => new ViewGeometry());
-    const $revision = $geometry.revisionFor(1, 2);
+    const $rendered: readonly unknown[] = [1, 2];
     useInsertionEffect(() => {
-        $geometry.publishInputs(1, 2);
+        $geometry.land();
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     return createElement("div", {
         ref: $bindView

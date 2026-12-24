@@ -119,7 +119,7 @@ class Panel extends HTMLElement {
                 return;
             });
         }
-        let $revision = $geometry.revisionFor(true);
+        let $rendered: readonly unknown[] = [true];
         const $bindView = bindViewEpoch((_root_3, $signal) => {
             $geometry.attach(_root_3, $signal, undefined);
             const $inputs = $owner.read();
@@ -159,8 +159,8 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            $revision = $geometry.revisionFor(true);
-            $geometry.publishInputs(true);
+            $rendered = [true];
+            $geometry.land();
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
@@ -178,7 +178,7 @@ class Panel extends HTMLElement {
             node_2.setAttribute("d", "M0 0");
             node_3.setAttribute("tabindex", String(1));
             text_4.data = text_2();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,
