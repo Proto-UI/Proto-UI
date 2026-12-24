@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
-import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -30,10 +30,12 @@ import {
   authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
+  authoredParts,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
   authoredUtf16OrderSource,
+  officialPart,
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -933,6 +935,59 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // A list and its rows, from separate modules that share the family and from one module.
+  const [list, row, rows, motion, measured, button] = [
+    'List',
+    'Row',
+    'default',
+    'MotionList',
+    'MeasuredList',
+    'ButtonRow',
+  ].map((name) => {
+    const produced = authoredParts(name);
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    return produced.component;
+  });
+  const [{ id: family }] = list.families;
+  const shared = new Map([[family, 'crate::ordered_parts::family']]);
+  writeFileSync(
+    join(crate, 'src', 'ordered_parts.rs'),
+    Object.entries({
+      family: emitGpuiDeclaration(row, family),
+      list_part: emitGpui(list, { shared }),
+      row_part: emitGpui(row, { shared }),
+      rows: emitGpui(rows),
+      motion: emitGpui(motion),
+      measured: emitGpui(measured, { shared }),
+      button_row: emitGpui(button, { shared }),
+    })
+      .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
+  // Official roots look up parts that other files hold.
+  writeFileSync(
+    join(crate, 'src', 'official_roots.rs'),
+    ['base/collapsible/root', 'base/tabs/root']
+      .map((id) => {
+        const { component, diagnostics } = officialPart(id);
+        assert.deepEqual(diagnostics, [], id);
+        const module = id.split('/')[1];
+        const families = component.families.map(({ id: key }, index) => [key, `family_${index}`]);
+        const shared = new Map(
+          families.map(([key, name]) => [key, `crate::official_roots::${module}::${name}`])
+        );
+        return [
+          `pub mod ${module} {`,
+          ...families.map(
+            ([key, name]) => `pub mod ${name} {\n${emitGpuiDeclaration(component, key)}\n}`
+          ),
+          `${emitGpui(component, { shared })}\n}\n`,
+        ].join('\n');
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The official parts, from their unchanged sources. The tests drive some; the others compile.
   const repository = new URL('../../../', import.meta.url);
   const parts = ['base', 'brutalist', 'duostrap', 'shadcn']
@@ -1082,10 +1137,29 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
     /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
     /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
+    ...['separate_modules', 'one_module'].flatMap((form) =>
+      [
+        'lookups_follow_the_drawn_order_and_the_committed_states',
+        'a_part_belongs_to_the_nearest_root_and_follows_a_new_scope',
+        'a_failed_lookup_ends_the_action_without_a_commit',
+        'a_new_part_among_cached_views_gets_its_own_place',
+        'an_observed_input_reads_the_order_of_the_frame_it_changes_with',
+      ].map((name) => new RegExp(`^test ordered_parts::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
+    ),
+    ...[
+      'plain_cached_list_and_deferred_rows_follow_the_tree',
+      'a_part_that_moves_past_reused_views_gets_its_new_place',
+      'a_hidden_row_stays_and_a_measured_row_never_joins',
+      'every_window_keeps_its_own_places',
+      'a_preference_that_arrives_with_a_frame_reads_the_order_of_that_frame',
+      'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
+      'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
+    ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
     /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,

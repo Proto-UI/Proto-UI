@@ -1,0 +1,137 @@
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type ReactNode, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+interface RowsParts {
+    readonly root: {};
+    readonly row: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+        readonly noticed: () => number;
+    };
+}
+const RowsDomain = createContext<PartDomain<RowsParts> | undefined>(undefined);
+export interface ListProps {
+    readonly styleProjection?: (projection: ListProjection) => CSSProperties;
+    readonly ref?: Ref<ListHandle>;
+    readonly children?: ReactNode;
+}
+type Data0 = readonly (() => RowsParts["row"])[];
+export interface ListProjection {
+    readonly count: number;
+    readonly first: string;
+    readonly place: number;
+    readonly changes: number;
+    readonly last: number;
+}
+export interface ListHandle extends ListProjection {
+    survey(label: string): ActionDispatch<void>;
+    pick(index: number): ActionDispatch<void>;
+}
+const List = forwardRef<ListHandle, ListProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<RowsParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    const [first, set_first] = useState<string>(() => "");
+    const firstRef = useRef(first);
+    const [place, set_place] = useState<number>(() => -1);
+    const placeRef = useRef(place);
+    const [changes, set_changes] = useState<number>(() => 0);
+    const changesRef = useRef(changes);
+    const [last, set_last] = useState<number>(() => -1);
+    const lastRef = useRef(last);
+    function survey(label: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(label, "List.survey.label");
+        return dispatchAction($owner, $inputs => {
+            let count_2: number = countRef.current;
+            let place_2: number = placeRef.current;
+            let first_2: string = firstRef.current;
+            const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+            count_2 = enabled.length;
+            place_2 = enabled.findIndex($p => $p().label() === label);
+            first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
+            set_count(countRef.current = count_2);
+            set_place(placeRef.current = place_2);
+            set_first(firstRef.current = first_2);
+            return;
+        });
+    }
+    function pick(index: number): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(index, "List.pick.index");
+        return dispatchAction($owner, $inputs => {
+            let count_2: number = countRef.current;
+            let first_2: string = firstRef.current;
+            count_2 = -1;
+            first_2 = $part_fam_0.partsOf("row")[index]!().label();
+            set_count(countRef.current = count_2);
+            set_first(firstRef.current = first_2);
+            return;
+        });
+    }
+    function sub_row(parts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        return dispatchAction($owner, () => {
+            let changes_2: number = changesRef.current;
+            let count_2: number = countRef.current;
+            let last_2: number = lastRef.current;
+            changes_2 = changes_2 + 1;
+            count_2 = parts.length;
+            if (parts.length > 0) {
+                last_2 = parts[parts.length - 1]!().noticed();
+            }
+            set_changes(changesRef.current = changes_2);
+            set_count(countRef.current = count_2);
+            set_last(lastRef.current = last_2);
+            return;
+        });
+    }
+    const $handle = useRef<ListHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get first(): string {
+            $owner.read();
+            return firstRef.current;
+        },
+        get place(): number {
+            $owner.read();
+            return placeRef.current;
+        },
+        get changes(): number {
+            $owner.read();
+            return changesRef.current;
+        },
+        get last(): number {
+            $owner.read();
+            return lastRef.current;
+        },
+        survey: survey,
+        pick: pick
+    }), [$owner], createElement(RowsDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView,
+        style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+            count: count,
+            first: first,
+            place: place,
+            changes: changes,
+            last: last
+        }))
+    }, props.children)));
+});
+export { List };

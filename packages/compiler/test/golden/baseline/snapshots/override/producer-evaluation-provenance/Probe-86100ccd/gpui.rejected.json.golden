@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/evaluation-provenance/main.ts:694-735: GPUI does not support capability operation anatomy.partsOf."
+  "message": "packages/compiler/test/fixtures/evaluation-provenance/main.ts:694-833: GPUI does not implement anatomy.focusSelf."
 }

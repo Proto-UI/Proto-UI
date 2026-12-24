@@ -73,32 +73,113 @@ type PartRelationDomainLike = {
   subscribe(role: string, callback: () => void): () => void;
 };
 
-type PartKeyOwnerEntry = {
-  readonly element: Element;
-  readonly readKey: () => string;
-  readonly fallbackId: string;
-  ownedId?: string;
-};
+type RelationTarget = { readonly element: Element; readonly generatedId: string };
 
-const partKeyOwnersByDomain = new WeakMap<object, Map<string, Set<PartKeyOwnerEntry>>>();
-const partKeyChangeListeners = new WeakMap<object, Set<() => void>>();
-let nextFallbackAccessiblePartId = 1;
+/** The parts of one family domain that publish one key under one role, and who names them. */
+class RelationSlot {
+  readonly #owners = new Set<RelationTarget>();
+  readonly #followers = new Set<() => void>();
+  readonly #index: RelationIndex;
+  readonly #name: string;
+  readonly role: string;
+  /** The id of the one connected owner. Several owners, or none, resolve to nothing. */
+  id: string | undefined;
 
-function notifyPartKeyOwners(domain: object): void {
-  for (const listener of [...(partKeyChangeListeners.get(domain) ?? [])]) listener();
-}
-
-function partOwnerElementId(entry: PartKeyOwnerEntry): string {
-  if (!entry.element.id) {
-    const id = entry.fallbackId;
-    entry.element.id = id;
-    entry.ownedId = id;
+  constructor(index: RelationIndex, name: string, role: string) {
+    this.#index = index;
+    this.#name = name;
+    this.role = role;
   }
-  return entry.element.id;
+  own(target: RelationTarget): void {
+    this.#owners.add(target);
+    this.refresh();
+  }
+  disown(target: RelationTarget): void {
+    this.#owners.delete(target);
+    this.refresh();
+    this.#retire();
+  }
+  follow(follower: () => void): void {
+    if (!this.#followers.size) this.#index.watch(this);
+    this.#followers.add(follower);
+    this.refresh();
+  }
+  unfollow(follower: () => void): void {
+    this.#followers.delete(follower);
+    if (!this.#followers.size) this.#index.unwatch(this);
+    this.#retire();
+  }
+  /** Tells the followers, only when the id they hold is no longer right. */
+  refresh(): void {
+    if (!this.#followers.size) return;
+    const id = this.#resolve();
+    if (id === this.id) return;
+    this.id = id;
+    for (const follower of [...this.#followers]) follower();
+  }
+  #resolve(): string | undefined {
+    let target: RelationTarget | undefined;
+    for (const owner of this.#owners) {
+      if (!owner.element.isConnected) continue;
+      if (target) return undefined;
+      target = owner;
+    }
+    if (target && !target.element.id) target.element.id = target.generatedId;
+    const id = target?.element.id;
+    // White space separates the ids of a relation, so such an id names no element.
+    return id && !/\s/.test(id) ? id : undefined;
+  }
+  #retire(): void {
+    if (!this.#owners.size && !this.#followers.size) this.#index.slots.delete(this.#name);
+  }
 }
 
-function readAttributeTokens(element: Element, attribute: string): string[] {
-  return (element.getAttribute(attribute) ?? '').split(/\s+/).filter((token) => token.length > 0);
+/** The relations of one family domain. A change reaches only the slot that it concerns. */
+class RelationIndex {
+  readonly slots = new Map<string, RelationSlot>();
+  readonly #domain: PartRelationDomainLike;
+  readonly #watched = new Map<string, { slots: Set<RelationSlot>; stop: () => void }>();
+
+  constructor(domain: PartRelationDomainLike) {
+    this.#domain = domain;
+  }
+  slot(role: string, key: string): RelationSlot {
+    const name = `${role}\u0000${key}`;
+    let slot = this.slots.get(name);
+    if (!slot) this.slots.set(name, (slot = new RelationSlot(this, name, role)));
+    return slot;
+  }
+  /** An owner can connect or disconnect while it keeps its key. The domain reports that. */
+  watch(slot: RelationSlot): void {
+    let watched = this.#watched.get(slot.role);
+    if (!watched) {
+      const slots = new Set<RelationSlot>();
+      const stop = this.#domain.subscribe(slot.role, () => {
+        for (const each of [...slots]) each.refresh();
+      });
+      this.#watched.set(slot.role, (watched = { slots, stop }));
+    }
+    watched.slots.add(slot);
+  }
+  unwatch(slot: RelationSlot): void {
+    const watched = this.#watched.get(slot.role);
+    if (!watched?.slots.delete(slot) || watched.slots.size) return;
+    this.#watched.delete(slot.role);
+    watched.stop();
+  }
+}
+
+const relationIndexes = new WeakMap<PartRelationDomainLike, RelationIndex>();
+let nextAccessiblePartId = 1;
+
+function relationIndexOf(domain: PartRelationDomainLike): RelationIndex {
+  let index = relationIndexes.get(domain);
+  if (!index) relationIndexes.set(domain, (index = new RelationIndex(domain)));
+  return index;
+}
+
+function splitTokens(value: string | null): string[] {
+  return (value ?? '').split(/\s+/).filter((token) => token.length > 0);
 }
 
 export type AccessiblePartRelationFact =
@@ -117,189 +198,163 @@ export type AccessiblePartRelationFact =
       readonly mode: 'replace' | 'append';
     };
 
+/**
+ * The accessible key and the relations of one component. The component attaches it to the root
+ * element that it creates itself, so an element never has two of them.
+ */
 export function createAccessiblePartRelations() {
   let ownKey: string | undefined;
   let facts: readonly AccessiblePartRelationFact[] = [];
-  let root: Element | undefined;
-  let domainsByFamily = new Map<string, PartRelationDomainLike>();
-  let ownRegistration:
-    | { domain: PartRelationDomainLike; role: string; entry: PartKeyOwnerEntry }
-    | undefined;
-  let unsubs: (() => void)[] = [];
-  let roleSubs: (() => void)[] = [];
-  let roleSubsKey = '';
-  const attrState = new Map<string, { owned: string[]; baseline: string[] }>();
+  let own: { readonly family: string; readonly role: string } | undefined;
+  let target: RelationTarget | undefined;
+  let view: AbortSignal | undefined;
+  let published: RelationSlot | undefined;
+  let followed = new Set<RelationSlot>();
+  let observer: MutationObserver | undefined;
+  let observed = '';
+  const generatedId = `pui-a11y-part-${nextAccessiblePartId++}`;
+  const domains = new Map<string, PartRelationDomainLike>();
+  /** `host` is the author's value, `owned` the tokens added to it, `value` the last one written. */
+  const projected = new Map<string, { host: string | null; owned: string[]; value: string }>();
+
+  const project = (el: Element, attribute: string, owned: string[], replace: boolean) => {
+    const prev = projected.get(attribute);
+    if (!owned.length && !prev) return;
+    const current = el.getAttribute(attribute);
+    let host = prev ? prev.host : current;
+    if (prev && current !== prev.value) {
+      // The author wrote the attribute. Tokens of this controller in it are not the author's.
+      const mine = prev.owned.filter((token) => !splitTokens(prev.host).includes(token));
+      const kept = splitTokens(current).filter((token) => !mine.includes(token));
+      host = kept.length === splitTokens(current).length ? current : kept.join(' ') || null;
+    }
+    if (!owned.length) {
+      projected.delete(attribute);
+      if (host === null) el.removeAttribute(attribute);
+      else if (host !== current) el.setAttribute(attribute, host);
+      return;
+    }
+    const value = (replace ? owned : [...new Set([...splitTokens(host), ...owned])]).join(' ');
+    projected.set(attribute, { host, owned, value });
+    if (value !== current) el.setAttribute(attribute, value);
+  };
+
+  const slotOf = (fact: AccessiblePartRelationFact): RelationSlot | undefined => {
+    const domain = fact.kind === 'part' && fact.targetKey ? domains.get(fact.family) : undefined;
+    return domain && fact.kind === 'part'
+      ? relationIndexOf(domain).slot(fact.role, fact.targetKey)
+      : undefined;
+  };
 
   const update = () => {
-    const el = root;
-    if (!el) return;
-    const attributes = new Set<string>([
-      ...attrState.keys(),
+    if (!target) return;
+    for (const attribute of new Set([
+      ...projected.keys(),
       ...facts.map((fact) => fact.attribute),
-    ]);
-    for (const attribute of attributes) {
-      const matching = facts.filter((fact) => fact.attribute === attribute);
-      let desired: string[] = [];
+    ])) {
+      let owned: string[] = [];
       let replace = false;
-      for (const fact of matching) {
-        let tokens: string[] = [];
-        if (fact.kind === 'id') {
-          if (fact.targetId) {
-            tokens = fact.targetId.split(/\s+/).filter((token) => token.length > 0);
-          }
-        } else if (fact.targetKey) {
-          const domain = domainsByFamily.get(fact.family);
-          const owners = domain
-            ? [...(partKeyOwnersByDomain.get(domain)?.get(fact.role) ?? [])]
-            : [];
-          const matches = new Map<Element, PartKeyOwnerEntry>();
-          for (const owner of owners) {
-            if (owner.readKey() === fact.targetKey && owner.element.isConnected)
-              matches.set(owner.element, owner);
-          }
-          if (matches.size === 1) {
-            const target = [...matches.values()][0]!;
-            tokens = [partOwnerElementId(target)];
-          }
-        }
+      for (const fact of facts) {
+        if (fact.attribute !== attribute) continue;
+        const tokens = splitTokens(fact.kind === 'id' ? fact.targetId : (slotOf(fact)?.id ?? null));
         if (fact.mode === 'replace') {
           replace = true;
-          desired = tokens;
-        } else if (!replace) {
-          desired = [...new Set([...desired, ...tokens])];
-        }
+          owned = tokens;
+        } else if (!replace) owned = [...new Set([...owned, ...tokens])];
       }
-      const current = readAttributeTokens(el, attribute);
-      const prev = attrState.get(attribute);
-      const prevOwned = new Set(prev?.owned ?? []);
-      const baselineSet = new Set(prev?.baseline ?? []);
-      const retained = current.filter((token) => !prevOwned.has(token) || baselineSet.has(token));
-      const nextTokens =
-        replace && matching.length > 0 ? desired : [...new Set([...retained, ...desired])];
-      const nextValue = nextTokens.length ? nextTokens.join(' ') : null;
-      if (nextValue === null) {
-        if (el.hasAttribute(attribute)) el.removeAttribute(attribute);
-      } else if (el.getAttribute(attribute) !== nextValue) {
-        el.setAttribute(attribute, nextValue);
-      }
-      const retainedSet = new Set(retained);
-      attrState.set(attribute, {
-        baseline: prev ? prev.baseline : current,
-        owned: desired.filter((token) => !retainedSet.has(token)),
-      });
+      project(target.element, attribute, owned, replace);
     }
   };
 
-  const refreshRoleSubscriptions = () => {
-    if (!root) return;
-    const pairs = new Map<string, { domain: PartRelationDomainLike; role: string }>();
-    for (const fact of facts) {
-      if (fact.kind !== 'part') continue;
-      const domain = domainsByFamily.get(fact.family);
-      if (domain) pairs.set(`${fact.family}\u0000${fact.role}`, { domain, role: fact.role });
-    }
-    const key = [...pairs.keys()].sort().join('\n');
-    if (key === roleSubsKey) return;
-    for (const stop of roleSubs) stop();
-    roleSubs = [];
-    roleSubsKey = key;
-    for (const pair of [...pairs.values()].sort((a, b) => a.role.localeCompare(b.role))) {
-      roleSubs.push(pair.domain.subscribe(pair.role, () => update()));
-    }
+  /** The author can change the id of the element, or an attribute that a relation writes. */
+  const observe = () => {
+    if (!target) return;
+    const names = [...new Set([...(own ? ['id'] : []), ...facts.map((fact) => fact.attribute)])];
+    if (names.join(' ') === observed) return;
+    observed = names.join(' ');
+    const Observer = target.element.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+    let corrections = 0;
+    observer ??= new Observer(() => {
+      // A script that always changes the attribute back wins. Without a limit, it and this
+      // observer would run microtasks forever.
+      if (corrections === 10) return;
+      if (!corrections++) setTimeout(() => (corrections = 0));
+      published?.refresh();
+      update();
+    });
+    observer.observe(target.element, { attributes: true, attributeFilter: names });
   };
 
-  const cleanup = () => {
-    for (const stop of roleSubs.splice(0)) stop();
-    roleSubsKey = '';
-    for (const stop of unsubs.splice(0)) stop();
-    if (ownRegistration) {
-      const { domain, role, entry } = ownRegistration;
-      const owners = partKeyOwnersByDomain.get(domain)?.get(role);
-      owners?.delete(entry);
-      if (entry.ownedId && entry.element.id === entry.ownedId) {
-        entry.element.removeAttribute('id');
-      }
-      ownRegistration = undefined;
-      notifyPartKeyOwners(domain);
+  /** Moves the own key and the followed slots to where the key, the facts and the domains say. */
+  const reconcile = () => {
+    const domain = target && own && ownKey ? domains.get(own.family) : undefined;
+    const nextSlot = domain && relationIndexOf(domain).slot(own!.role, ownKey!);
+    if (nextSlot !== published) {
+      const previous = published;
+      published = nextSlot;
+      if (target) previous?.disown(target);
+      if (target) nextSlot?.own(target);
     }
-    if (root) {
-      for (const [attribute, state] of attrState) {
-        const owned = new Set(state.owned);
-        const baseline = new Set(state.baseline);
-        const rest = readAttributeTokens(root, attribute).filter(
-          (token) => !owned.has(token) || baseline.has(token)
-        );
-        if (rest.length) root.setAttribute(attribute, rest.join(' '));
-        else root.removeAttribute(attribute);
+    const next = new Set<RelationSlot>();
+    if (target)
+      for (const fact of facts) {
+        const slot = slotOf(fact);
+        if (slot) next.add(slot);
       }
-    }
-    attrState.clear();
-    root = undefined;
+    const previous = followed;
+    followed = next;
+    for (const slot of next) if (!previous.has(slot)) slot.follow(update);
+    for (const slot of previous) if (!next.has(slot)) slot.unfollow(update);
+    update();
+    observe();
+  };
+
+  const detach = () => {
+    if (!target) return;
+    const { element } = target;
+    observer?.disconnect();
+    observer = undefined;
+    observed = '';
+    published?.disown(target);
+    published = undefined;
+    for (const slot of followed) slot.unfollow(update);
+    followed = new Set();
+    target = own = view = undefined;
+    for (const attribute of [...projected.keys()]) project(element, attribute, [], false);
+    if (element.id === generatedId) element.removeAttribute('id');
   };
 
   return {
     sync(nextOwnKey: string | undefined, nextFacts: readonly AccessiblePartRelationFact[]): void {
       ownKey = nextOwnKey;
       facts = nextFacts;
-      refreshRoleSubscriptions();
-      update();
-      if (ownRegistration) notifyPartKeyOwners(ownRegistration.domain);
+      reconcile();
+    },
+    /**
+     * Follows a family's domain while the component's own part is in it. A host can bind the
+     * domain before or after the view attaches, so the part's participant calls this, not the view.
+     */
+    join(family: string, domain: PartRelationDomainLike): () => void {
+      domains.set(family, domain);
+      reconcile();
+      return () => {
+        if (domains.get(family) !== domain) return;
+        domains.delete(family);
+        reconcile();
+      };
     },
     attach(
-      participants: readonly {
-        readonly family: string;
-        readonly domain: PartRelationDomainLike | undefined;
-      }[],
-      ownParticipant:
-        | {
-            readonly domain: PartRelationDomainLike | undefined;
-            idOfSelf(): string;
-          }
-        | undefined,
-      ownRole: string | undefined,
+      nextOwn: { readonly family: string; readonly role: string } | undefined,
       element: Element,
       signal: AbortSignal
     ): void {
       if (signal.aborted) return;
-      cleanup();
-      root = element;
-      domainsByFamily = new Map<string, PartRelationDomainLike>();
-      for (const entry of participants) {
-        if (entry.domain) domainsByFamily.set(entry.family, entry.domain);
-      }
-      if (ownParticipant?.domain && ownRole) {
-        const domain = ownParticipant.domain;
-        const ownerEntry: PartKeyOwnerEntry = {
-          element,
-          readKey: () => ownKey ?? '',
-          fallbackId:
-            ownParticipant.idOfSelf() || `pui-a11y-part-${nextFallbackAccessiblePartId++}`,
-        };
-        let byRole = partKeyOwnersByDomain.get(domain);
-        if (!byRole) {
-          byRole = new Map();
-          partKeyOwnersByDomain.set(domain, byRole);
-        }
-        let owners = byRole.get(ownRole);
-        if (!owners) {
-          owners = new Set();
-          byRole.set(ownRole, owners);
-        }
-        owners.add(ownerEntry);
-        ownRegistration = { domain, role: ownRole, entry: ownerEntry };
-        let listeners = partKeyChangeListeners.get(domain);
-        if (!listeners) {
-          listeners = new Set();
-          partKeyChangeListeners.set(domain, listeners);
-        }
-        listeners.add(update);
-        unsubs.push(() => {
-          listeners.delete(update);
-        });
-      }
-      refreshRoleSubscriptions();
-      update();
-      signal.addEventListener('abort', cleanup, { once: true });
+      detach();
+      target = { element, generatedId };
+      own = nextOwn;
+      view = signal;
+      reconcile();
+      signal.addEventListener('abort', () => view === signal && detach(), { once: true });
     },
   };
 }

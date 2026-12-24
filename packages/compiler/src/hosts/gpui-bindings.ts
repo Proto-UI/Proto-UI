@@ -224,7 +224,12 @@ export interface GpuiCapabilities {
   readonly accessibleOrientation: string | undefined;
   readonly accessibleLive: string | undefined;
   readonly accessibleAtomic: string | undefined;
-  readonly accessibleHidden: string | undefined;
+  /** Keeps the element on screen and takes it from assistive technology. */
+  readonly treeHidden: string | undefined;
+  /** Hides the element from everyone, as the HTML attribute does. */
+  readonly hidden: string | undefined;
+  /** Each of these takes the focus away. */
+  readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
@@ -276,10 +281,12 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
+  const focusDisabled = focusHeld ? rootDisabled : capInput(focus, 'disabled');
+  const hidden = capInput(accessible, 'hidden');
   return {
     focus: focusHeld || info.realizations.has('focus'),
     focusHeld,
-    focusDisabled: focusHeld ? rootDisabled : capInput(focus, 'disabled'),
+    focusDisabled,
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     preferences:
@@ -299,8 +306,9 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleOrientation: capInput(accessible, 'orientation'),
     accessibleLive: capInput(accessible, 'live'),
     accessibleAtomic: capInput(accessible, 'atomic'),
-    // A part has one of the two. Validation refuses both.
-    accessibleHidden: capInput(accessible, 'treeHidden') ?? capInput(accessible, 'hidden'),
+    treeHidden: capInput(accessible, 'treeHidden'),
+    hidden,
+    focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
@@ -842,7 +850,12 @@ export function applyGpuiPreChildCapabilities(
 }
 
 /** One delivered entry on `owner`: runs immediately, or queues after an active delivery. */
-export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath('view')): Stmt {
+export function dispatchGpuiEntry(
+  b: RustBody,
+  fnId: string,
+  owner: Expr = rPath('view'),
+  args: Expr[] = []
+): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
     c = rPath('__pui_c');
@@ -866,8 +879,8 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath
   const run: Expr =
     e.type === 'unit'
       ? queued
-        ? enqueue(v, variant(`Action${e.index}`, []), c)
-        : rMethod(v, `__pui_action_${e.index}`, [c])
+        ? enqueue(v, variant(`Action${e.index}`, args), c)
+        : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
       : {
           kind: 'if',
           cond: {
@@ -1050,12 +1063,9 @@ export function wrapGpuiElement(
       announced,
       b.value(caps.accessibleAtomic, 'self').e,
     ]);
-  if (root && caps.accessibleHidden)
-    announced = rCall('p::accessible_hidden', [
-      announced,
-      b.value(caps.accessibleHidden, 'self').e,
-    ]);
-  return present(
+  if (root && caps.treeHidden)
+    announced = rCall('p::accessible_hidden', [announced, b.value(caps.treeHidden, 'self').e]);
+  const shown = present(
     disabledFn
       ? rCall(pressable ? 'p::button_availability' : 'p::accessible_disabled', [
           announced,
@@ -1063,6 +1073,7 @@ export function wrapGpuiElement(
         ])
       : announced
   );
+  return root && caps.hidden ? rCall('p::hidden', [shown, b.value(caps.hidden, 'self').e]) : shown;
 }
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */

@@ -5,6 +5,7 @@ import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import Toggle from '../../../../packages/prototypes/shadcn/src/toggle/toggle.proto';
 import { initSiteHeaderDisclosure } from './site-header-disclosure';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
+import type { ExposeStateExternalHandle } from '@proto.ui/module-expose-state';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
 import { initCodeSurface } from './site-code-surface';
 import { initCopyCommand } from './site-copy-command';
@@ -198,10 +199,11 @@ describe('native Header content inside real family projection surfaces', () => {
     const toggle = new StatefulToggle();
     toggle.textContent = 'Keep selection';
     content.append(toggle);
-    await vi.waitFor(() => expect(toggle.getExposes().active).toBeTruthy());
+    const exposed = () => toggle.getExposes() as { active: ExposeStateExternalHandle<boolean> };
+    await vi.waitFor(() => expect(exposed().active).toBeTruthy());
     toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await vi.waitFor(() => expect(toggle.getExposes().active.get()).toBe(true));
-    const active = toggle.getExposes().active;
+    await vi.waitFor(() => expect(exposed().active.get()).toBe(true));
+    const active = exposed().active;
     for (const [index, runtime] of ['wc', 'react', 'vue', 'vue2'].entries()) {
       const request = {
         generation: index + 1,
@@ -211,8 +213,8 @@ describe('native Header content inside real family projection surfaces', () => {
       candidates.push(next);
       next.activate();
       p.prepareCommit(request).publish();
-      await vi.waitFor(() => expect(toggle.getExposes().active.get()).toBe(true));
-      expect(toggle.getExposes().active).toBe(active);
+      await vi.waitFor(() => expect(exposed().active.get()).toBe(true));
+      expect(exposed().active).toBe(active);
       expect(toggle.isConnected).toBe(true);
       expect(content.querySelector('test-header-stable-toggle')).toBe(toggle);
     }

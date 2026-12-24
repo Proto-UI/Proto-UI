@@ -65,6 +65,7 @@ import {
 } from './ir.ts';
 import type * as IR from './ir.ts';
 import { SetupRun } from './setup-run.ts';
+import { canonicalSpanFileName } from './sourcemap.ts';
 import { ComponentIRDiagnostic, validateComponent } from './targets/validate.ts';
 
 export { AUTHORING_DECLARATIONS };
@@ -459,16 +460,9 @@ class ModuleProducer {
     return sym ? this.entryExports.get(sym) : undefined;
   }
 
-  sourceName(file: string): string {
-    const rel = path.relative(this.rootDir, file);
-    return rel && !rel.startsWith('..') && !path.isAbsolute(rel)
-      ? rel.split(path.sep).join('/')
-      : path.basename(file);
-  }
-
   spanOf(node: ts.Node): IR.SourceSpan {
     return {
-      file: this.sourceName(node.getSourceFile().fileName),
+      file: canonicalSpanFileName(node.getSourceFile().fileName, this.rootDir),
       start: node.getStart(),
       end: node.getEnd(),
     };
@@ -1785,13 +1779,24 @@ class ModuleProducer {
         if (member) {
           const recv = unwrap(member.expression),
             method = member.name.text;
-          if (this.authName(recv) === 'text' && (method === 'fold' || method === 'contains'))
-            return cap(
-              'text',
-              method,
-              expr.arguments.map((a) => lowerExpr(a, 'text').expr),
-              method === 'contains' ? 'bool' : 'text'
-            );
+          if (this.authName(recv) === 'text') {
+            if (method === 'fold' || method === 'contains')
+              return cap(
+                'text',
+                method,
+                expr.arguments.map((a) => lowerExpr(a, 'text').expr),
+                method === 'contains' ? 'bool' : 'text'
+              );
+            if (method === 'fromNumber') {
+              checkArguments(expr, 1);
+              return cap(
+                'text',
+                'fromNumber',
+                [lowerExpr(expr.arguments[0]!, 'number').expr],
+                'text'
+              );
+            }
+          }
           const anat =
             ts.isPropertyAccessExpression(recv) && recv.name.text === 'order'
               ? unwrap(recv.expression)
@@ -3083,6 +3088,11 @@ class ModuleProducer {
       ? v
       : fail('producer/setup', this.run.site ?? this.entryFile, 'Text operations take text.');
   }
+  numberOf(v: unknown) {
+    return typeof v === 'number'
+      ? v
+      : fail('producer/setup', this.run.site ?? this.entryFile, 'text.fromNumber takes a number.');
+  }
   makeLib(): object {
     return this.run.obj({
       definePrototype: this.authFn('definePrototype', (site, decl) =>
@@ -3121,6 +3131,7 @@ class ModuleProducer {
           this.textOf(v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
         ),
         contains: this.run.fn((v: unknown, q: unknown) => this.textOf(v).includes(this.textOf(q))),
+        fromNumber: this.run.fn((v: unknown) => String(this.numberOf(v))),
       }),
       equals: this.run.fn((x: unknown, y: unknown) =>
         equalValues(x, y, (a, b) =>
@@ -4996,7 +5007,9 @@ export function produceComponentIR(
         diagnostic.category === 'invalid-ir' ? 'compiler-missing' : diagnostic.category;
       const span = diagnostic.source;
       const files = span
-        ? program.getSourceFiles().filter((file) => prod.sourceName(file.fileName) === span.file)
+        ? program
+            .getSourceFiles()
+            .filter((file) => canonicalSpanFileName(file.fileName, cwd) === span.file)
         : [];
       // External modules can share the same shortened name. Never attribute
       // their offsets to an arbitrary file with that basename.

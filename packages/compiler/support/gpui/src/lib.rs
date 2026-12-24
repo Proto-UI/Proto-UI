@@ -1,17 +1,20 @@
 //! GPUI runtime glue for Proto UI compiled components.
 mod action_values;
+pub mod anatomy;
 pub mod control_label;
 mod focus;
 pub mod input_boundary;
 mod key;
-mod preferences;
+mod number_format;
 pub mod owned_tasks;
+mod preferences;
 pub mod svg;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;
+pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use svg::SvgBuilder;
 
@@ -205,7 +208,7 @@ pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
     flag(el, busy, ak::Node::set_busy)
 }
-/// Hides the element and everything below it from assistive technology.
+/// Hides the element and everything below it from assistive technology alone.
 pub fn accessible_hidden<E: Element>(el: E, hidden: bool) -> impl Element {
     flag(el, hidden, ak::Node::set_hidden)
 }
@@ -234,6 +237,80 @@ pub fn slot_text(mut content: AnyElement) -> AnyElement {
     match text {
         Some(text) => Text::new("slot-text".into(), text).into_any_element(),
         None => content,
+    }
+}
+/// Hides the element as HTML `hidden` does: it takes no space, no input and no focus.
+pub fn hidden<E: Element>(el: E, hidden: bool) -> impl Element {
+    Shown(el.id(), (!hidden).then_some(el))
+}
+/// The id stays, because a wrapper around the element may need it.
+struct Shown<E>(Option<ElementId>, Option<E>);
+#[cfg(not(feature = "gpui-blanket-into-element"))]
+impl<E: Element> IntoElement for Shown<E> {
+    type Element = Self;
+    fn into_element(self) -> Self {
+        self
+    }
+}
+impl<E: Element> Element for Shown<E> {
+    type RequestLayoutState = Option<E::RequestLayoutState>;
+    type PrepaintState = Option<E::PrepaintState>;
+    fn id(&self) -> Option<ElementId> {
+        self.0.clone()
+    }
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        self.1.as_ref()?.source_location()
+    }
+    fn a11y_role(&self) -> Option<ak::Role> {
+        self.1.as_ref()?.a11y_role()
+    }
+    fn write_a11y_info(&self, n: &mut ak::Node) {
+        if let Some(el) = &self.1 {
+            el.write_a11y_info(n);
+        }
+    }
+    fn request_layout(
+        &mut self,
+        g: G,
+        i: I,
+        w: &mut Window,
+        c: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        if let Some(el) = &mut self.1 {
+            let (id, state) = el.request_layout(g, i, w, c);
+            return (id, Some(state));
+        }
+        let style = Style {
+            display: Display::None,
+            ..Default::default()
+        };
+        (w.request_layout(style, None, c), None)
+    }
+    fn prepaint(
+        &mut self,
+        g: G,
+        i: I,
+        b: B,
+        l: &mut Self::RequestLayoutState,
+        w: &mut Window,
+        c: &mut App,
+    ) -> Self::PrepaintState {
+        let (el, l) = self.1.as_mut().zip(l.as_mut())?;
+        Some(el.prepaint(g, i, b, l, w, c))
+    }
+    fn paint(
+        &mut self,
+        g: G,
+        i: I,
+        b: B,
+        l: &mut Self::RequestLayoutState,
+        p: &mut Self::PrepaintState,
+        w: &mut Window,
+        c: &mut App,
+    ) {
+        if let (Some(el), Some(l), Some(p)) = (&mut self.1, l, p) {
+            el.paint(g, i, b, l, p, w, c);
+        }
     }
 }
 struct Wrap<E, F>(E, F);

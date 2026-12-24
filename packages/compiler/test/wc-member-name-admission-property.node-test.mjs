@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { localCounter, readonlyBadge } from './fixtures/backend-programs.ts';
+import { createParts, loadCompiled, mount, openDom } from './fixtures/web-hosts.mjs';
 
 function domMemberNames() {
   const options = {
@@ -109,4 +110,38 @@ test('Web Components retain safe case variants and ordinary surfaces', () => {
   const output = emitWebComponents(safeAction);
   assert.match(output, /Constructor\(\): ActionDispatch/);
   assert.doesNotMatch(output, /#constructor\b/);
+});
+
+test('Every component of one module has the public method setProps', async (t) => {
+  const { window } = openDom();
+  t.after(() => window.happyDOM.close());
+  const part = (name) => `
+  export const ${name} = definePrototype({
+    name: 'named-${name}',
+    setup(def) {
+      const props = def.props.define({ label: { type: 'string', default: '' } });
+      asAccessible().name(props.label);
+      return (r) => r.el('div', {}, []);
+    },
+  });`;
+  const component = createParts([], {
+    'base/set-props': `
+  import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+  ${part('First')}
+  ${part('Second')}
+  export default definePrototype({
+    name: 'named-shell',
+    setup: () => (r) => r.el('div', {}, [
+      r.child(First, { key: 'first', props: {} }),
+      r.child(Second, { key: 'second', props: {} }),
+    ]),
+  });`,
+  });
+  const parts = loadCompiled('web-components', component('base/set-props'));
+  for (const use of [parts.First, parts.Second]) {
+    const mounted = await mount('web-components', { name: 'Part', use, props: { label: 'one' } });
+    await mounted.setProps({ label: 'two' });
+    assert.ok(mounted.host.querySelector('[aria-label="two"]'));
+    await mounted.dispose();
+  }
 });

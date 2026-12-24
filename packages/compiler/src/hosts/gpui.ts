@@ -80,6 +80,7 @@ import {
   wrapGpuiElement,
   type HostCapture,
 } from './gpui-bindings.ts';
+import { anatomyBody, anatomyScope } from './gpui-anatomy.ts';
 import {
   controlLabelField,
   controlLabelInit,
@@ -153,7 +154,7 @@ function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
       if (first && typeof first === 'object' && 'name' in first && typeof first.name === 'string') {
         if (
           value.segments.length > 1 &&
-          (first.name === 'p' || first.name === 'pc' || first.name === 'ot')
+          (first.name === 'p' || first.name === 'pc' || first.name === 'ot' || first.name === 'an')
         )
           hits.add(first.name);
         if (first.name === 'ActionOutcome') hits.add('ActionOutcome');
@@ -165,6 +166,7 @@ function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
   // rustfmt order: `self`, then lower-case names, then types.
   const group: { path: string[]; alias?: string }[] = [
     ...(hits.has('p') ? [{ path: ['self'], alias: 'p' }] : []),
+    ...(hits.has('an') ? [{ path: ['anatomy'], alias: 'an' }] : []),
     ...(hits.has('pc') ? [{ path: ['context'], alias: 'pc' }] : []),
     ...(hits.has('ot') ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
     ...(hits.has('ActionOutcome') ? [{ path: ['ActionOutcome'] }] : []),
@@ -237,11 +239,14 @@ function scopeItems(mod: RustModule): Item[] {
   const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
   items.push(...keyItems);
   const self = rPath('self');
+  const anatomy = anatomyScope(mod);
   const scopeFields = [
     ...keys.map((_, k) => ({ name: `provider_${k}`, type: rType('Option', [provType(k)]) })),
+    ...anatomy.fields,
     ...(mod.unitStyled ? [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }] : []),
   ];
   const sameChecks: Expr[] = [
+    ...anatomy.same,
     ...keys.map(
       (_, k): Expr => ({
         kind: 'binary',
@@ -274,6 +279,7 @@ function scopeItems(mod: RustModule): Item[] {
       : []),
   ];
   const withdrawStmts: Stmt[] = [
+    ...anatomy.withdraw,
     ...keys.map((_, k) => stmt(rMethod(rField(self, `provider_${k}`), 'take'))),
     ...(mod.unitStyled
       ? [
@@ -320,7 +326,10 @@ function scopeItems(mod: RustModule): Item[] {
           tail: {
             kind: 'struct',
             path: path('Self'),
-            fields: keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
+            fields: [
+              ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
+              ...anatomy.inits,
+            ],
           },
         }),
       ],
@@ -346,6 +355,7 @@ function scopeItems(mod: RustModule): Item[] {
                 path: path('Self'),
                 fields: [
                   ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
+                  ...anatomy.inits,
                   {
                     name: 'resolve_token',
                     value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
@@ -357,6 +367,7 @@ function scopeItems(mod: RustModule): Item[] {
         ]
       : []),
     ...(withMethod ? [withMethod] : []),
+    ...anatomy.methods,
     fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
       stmts: [],
       tail: sameChecks.length
@@ -674,6 +685,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
           closure(['c'], rMethod(rPath('c'), 'provider')),
         ])
       : rMethod(rField(receiver, `context_${k}`), 'provider');
+  const anatomy = anatomyBody(b, mod, inactive);
+  const createdNow = b.created.filter(
+    ({ index }) => !b.afterFrame.some((entry) => entry.created && entry.index === index)
+  );
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
     ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
@@ -719,6 +734,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           name: `provider_${pr.key}`,
           type: rType('Option', [provType(pr.key)]),
         })),
+        ...anatomy.fields,
         ...b.tasks.map((t) => ({
           name: `owned_task_${t.index}`,
           type: rType('ot::OwnedTaskGroup', [
@@ -885,15 +901,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   {
                     stmts: [
                       { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
-                      ...(caps.focusDisabled
-                        ? [
-                            stmt({
-                              kind: 'if',
-                              cond: b.value(caps.focusDisabled, 'view').e,
-                              then: { stmts: [returnStmt()] },
-                            }),
-                          ]
-                        : []),
+                      ...caps.focusBlocks.map((fn) =>
+                        stmt({
+                          kind: 'if',
+                          cond: b.value(fn, 'view').e,
+                          then: { stmts: [returnStmt()] },
+                        })
+                      ),
                       { kind: 'let', pat: rIdent('cx'), init: mutBorrow(rDeref(ctx)) },
                       focusTarget(),
                     ],
@@ -1507,6 +1521,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             })
           : stmt(rMethod(rField(self, `context_${k}`), 'retire'))
       ),
+      ...anatomy.release,
       ...b.provides.map((pr) => stmt(rMethod(rField(self, `provider_${pr.key}`), 'take'))),
       ...sites.map((_, si) =>
         stmt({
@@ -1586,6 +1601,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 },
               })
             ),
+            ...anatomy.mount,
             ...(obsRel ? [stmt(rCall('Self::__pui_observe_release', [cx]))] : []),
             {
               kind: 'let',
@@ -1619,6 +1635,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     name: `provider_${pr.key}`,
                     value: rCall('Some', [rPath(`provider_${pr.key}`)]),
                   })),
+                  ...anatomy.inits,
                   ...b.tasks.map((t) => ({
                     name: `owned_task_${t.index}`,
                     value: rCall('ot::OwnedTaskGroup::new', [
@@ -1633,7 +1650,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
               },
             },
             ...(sites.length > 0 ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))] : []),
-            ...(b.created.length > 0
+            ...(createdNow.length > 0
               ? [
                   { kind: 'let' as const, pat: rIdent('weak'), init: rMethod(cx, 'weak_entity') },
                   stmt(
@@ -1657,7 +1674,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                                   typedClosure('o', {
                                     kind: 'block',
                                     block: {
-                                      stmts: b.created.map((e) => {
+                                      stmts: createdNow.map((e) => {
                                         const v = rPath('__pui_v'),
                                           c = rPath('__pui_c');
                                         const run = queued
@@ -2035,6 +2052,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 'clone'
               ),
             })),
+            ...anatomy.childScope,
             ...(mod.unitStyled
               ? [
                   {
@@ -2165,6 +2183,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                         ),
                         stmt(rMethod(rField(self, 'scope'), 'withdraw', [cx])),
                         assign(rField(self, 'scope'), rMethod(rPath('scope'), 'clone')),
+                        ...anatomy.rebind,
                       ],
                       tail: rBool(true),
                     },
@@ -2259,6 +2278,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   },
                 })
               ),
+            ...anatomy.publish,
             ...(sites.length > 0
               ? b.reactiveChildren
                 ? cleanup
@@ -3761,6 +3781,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       );
     }
   }
+  methods.push(...anatomy.methods);
   if (caps.focusPublish)
     methods.push(
       fn(
@@ -3783,20 +3804,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, dispatchEntry),
-    ...(caps.focusDisabled
-      ? [
-          stmt({
-            kind: 'if',
-            cond: {
-              kind: 'binary',
-              op: '&&',
-              left: b.value(caps.focusDisabled, 'self').e,
-              right: rMethod(rField(self, 'focus_handle'), 'is_focused', [rPath('window')]),
-            },
-            then: { stmts: [stmt(rMethod(rPath('window'), 'blur', [cx]))] },
-          }),
-        ]
-      : []),
+    ...(caps.focus ? caps.focusBlocks : []).map((fn) =>
+      stmt({
+        kind: 'if',
+        cond: {
+          kind: 'binary',
+          op: '&&',
+          left: b.value(fn, 'self').e,
+          right: rMethod(rField(self, 'focus_handle'), 'is_focused', [rPath('window')]),
+        },
+        then: { stmts: [stmt(rMethod(rPath('window'), 'blur', [cx]))] },
+      })
+    ),
     ...(caps.focusPublish
       ? [
           stmt(
@@ -3848,10 +3867,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ),
       ]
     : [];
+  const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const wrappedTail = (): Expr => {
-    let wrapped = root.tail!;
+    let wrapped = anatomy.wrap(root.tail!);
     if (caps.geometry) {
-      wrapped = rCall('p::view_geometry::view_geometry', [
+      const { callback } = caps.geometry;
+      const wrap =
+        callback && b.info.partActions.has(callback) ? 'view_geometry_with_parts' : 'view_geometry';
+      wrapped = rCall(`p::view_geometry::${wrap}`, [
         wrapped,
         rMethod(rField(self, 'view_geometry'), 'handle'),
         rPath('__pui_geometry_revision'),
@@ -3881,11 +3904,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
         'render',
         [
           selfRef(true),
-          param(hasSlot(body.view) || hostStmts.length ? 'window' : '_window', {
-            kind: 'ref',
-            mut: true,
-            to: rType('g::Window'),
-          }),
+          param(
+            hasSlot(body.view) || hostStmts.length || anatomy.drawn.length ? 'window' : '_window',
+            {
+              kind: 'ref',
+              mut: true,
+              to: rType('g::Window'),
+            }
+          ),
           param('cx', cxType),
         ],
         { kind: 'impl', bounds: [{ kind: 'path', path: path('g::IntoElement') }] },
@@ -3897,14 +3923,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 item: { kind: 'use', tree: { path: ['g', t], alias: '_' } },
               })
             ),
-            ...renderGeometryStmts,
+            // A fact that is published here can leave a hook for the frame being drawn.
             ...hostStmts,
+            ...anatomy.drawn,
+            ...renderGeometryStmts,
             ...texts,
             ...root.stmts,
           ],
-          // View geometry binds layout bounds to revisions; view epoch reports window departure.
+          // View geometry binds layout bounds to revisions; view epoch reports window departure;
+          // a part stays joined, and a root is watched, while its view is drawn.
           tail:
-            cleanup || hasGeometry
+            cleanup || hasGeometry || joined
               ? scoped
                 ? {
                     kind: 'if',
@@ -4215,6 +4244,10 @@ export const gpuiHost: RustHost = {
       rMethod(rField(rField(rPath('self'), 'publication'), 'q'), 'push_back', [
         rPath(`${component}Command::Action${entry}`),
       ])
+    ),
+  afterFrame: (entry) =>
+    stmt(
+      rMethod(rField(rPath('self'), 'after_frame'), 'wait', [{ kind: 'int', value: entry }, cx])
     ),
   failure: (reason, file, start, end) => ({
     kind: 'struct',

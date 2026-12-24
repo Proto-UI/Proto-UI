@@ -23,7 +23,7 @@ Displays a concise floating label on hover or keyboard focus, with optional `Too
 
 ## Installation
 
-Available in `0.3.0` and later releases (see [Quick Start](/en/start-here/quick-start/)). Base Tooltip is exported directly from `@proto.ui/prototypes-base/tooltip` and has no `proto-ui add` CLI target.
+Available in the `0.4.0-alpha.0` workspace train (see [Quick Start](/en/start-here/quick-start/)). Base Tooltip is exported directly from `@proto.ui/prototypes-base/tooltip` and has no `proto-ui add` CLI target.
 
 Install `@proto.ui/cli`, `@proto.ui/prototypes-base`, and your host Adapter (`@proto.ui/adapter-web-component`, `@proto.ui/adapter-react`, `@proto.ui/adapter-vue`, or `@proto.ui/adapter-vue2`; Vue 2 requires Vue `>=2.6.0 <2.7`) from the same source revision. For a local source checkout, use the repository's [pack-only flow](https://github.com/Proto-UI/Proto-UI/blob/main/scripts/release/publish.mjs) and [clean consumer installation](https://github.com/Proto-UI/Proto-UI/blob/main/scripts/release/consumer-smoke-cli.mjs).
 
@@ -39,9 +39,7 @@ The React example passes `createPortal` from `react-dom` into `createReactAdapte
 
 ## Usage
 
-Switch target tabs below to compare the prototype-to-target mapping. Select mapping steps or part source labels to jump directly to those files, and hover concept tags for details.
-
-This prototype is imported directly from its package entry and mounted through the target adapter, without a dedicated CLI `add` component target. Compare package imports, adapter bindings, and application code below.
+Import directly from the package entry with your target Adapter, or compile directly with `@proto.ui/compiler`.
 
 <CodeExample
   usage={getPrototypeUsage('base/tooltip')}

@@ -46,7 +46,7 @@ Precedence when sources disagree:
 - **External / fork PRs:** Independent human or peer review (`APPROVED`), provenance/license verification, and DCO remain mandatory before merge.
 - **Check the tracking checkbox when the bounded work lands.** A development criterion is complete once its behavior is implemented, its discriminating validation ran, and the reviewed change is merged — not once the family or the release is finished. Update the Issue checkbox in the same action as the merge with the PR number, merge SHA and the proving command. When one checkbox mixes a done behavior with a larger obligation, keep its original wording and expose the done part as a child checkbox, then check that child. Never substitute "cannot count as complete yet" for checking what is done, and never check anything whose evidence was not run.
 - **Pause only for real gates:** Stop for genuinely unresolved product direction or privileged/irreversible actions (npm publication, releases, access, secrets, rulesets, security disclosure).
-- **Package budgets:** Follow strict budgets by default; during explicitly authorized rapid-development work, follow [finf-package-budgets.md](internal/governance/finf-package-budgets.md).
+- **Package budgets:** Follow strict budgets by default; during explicitly authorized rapid-development work, follow [development-budget-exception.md](internal/governance/development-budget-exception.md).
 
 ## Skills
 
@@ -61,7 +61,7 @@ Optional focused engineering guides under `.agents/skills/`:
 | `pui-test`         | Focused unit, conformance, browser, and docs tests                         |
 | `pui-review`       | Independent PR/diff review                                                 |
 | `pui-release-prep` | Global exact-version release preparation and rehearsal                     |
-| `pui-worktree`     | Low-I/O local clones, sparse worktrees, cross-machine handoff, and cleanup  |
+| `pui-worktree`     | Low-I/O local clones, sparse worktrees, cross-machine handoff, and cleanup |
 
 ## Repository map
 

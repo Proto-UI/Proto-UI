@@ -12,7 +12,7 @@ use generated_gpui_consumer::host_bindings::{
 };
 use generated_gpui_consumer::official::{live_region, separator, skeleton};
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    accesskit, div, point, prelude::*, px, AnyView, Element, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
     MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollWheelEvent, TestAppContext,
     VisualTestContext, Window,
 };
@@ -209,7 +209,7 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
     ui.simulate_event(KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() });
     assert_eq!(counts(&ui), (1., 1.), "the button still has the focus");
     for disabled in [true, false] {
-        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled }, cx));
+        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled, hidden: false }, cx));
         ui.run_until_parked();
         assert!(ui.update(|window, app| window.focused(app).is_none()), "disabling gives it up");
     }
@@ -238,4 +238,40 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
         ui.run_until_parked();
         assert_eq!(ui.debug_bounds("mark").unwrap().origin.y, px(-80.));
     }
+}
+
+#[gpui::test]
+fn a_hidden_button_takes_no_space_input_or_focus(cx: &mut TestAppContext) {
+    struct Beside(Entity<PlainPress>);
+    impl gpui::Render for Beside {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let mark = div().size(px(10.)).debug_selector(|| "mark".into());
+            div().flex().child(self.0.clone()).child(mark)
+        }
+    }
+    let press = cx.new(|cx| {
+        PlainPress::new(Default::default(), cx).with_style_projection(|_, style| {
+            style.display = Some(gpui::Display::Flex);
+            style.size.width = Some(px(40.).into());
+            style.size.height = Some(px(40.).into());
+        })
+    });
+    let window = cx.add_window(|_, _| Beside(press.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    let mark = |ui: &mut VisualTestContext| ui.debug_bounds("mark").unwrap().origin.x;
+    let focused = |ui: &mut VisualTestContext| ui.update(|window, app| window.focused(app).is_some());
+    let next = |ui: &mut VisualTestContext| ui.update(|window, app| window.focus_next(app));
+    next(&mut ui);
+    assert_eq!((mark(&mut ui), focused(&mut ui)), (px(40.), true));
+    for (hidden, side) in [(true, px(0.)), (false, px(40.))] {
+        press.update(&mut ui, |view, cx| {
+            view.set_props(PlainPressProps { disabled: false, hidden }, cx)
+        });
+        ui.run_until_parked();
+        assert_eq!((mark(&mut ui), focused(&mut ui)), (side, false));
+        ui.simulate_click(point(px(15.), px(15.)), Modifiers::default());
+        next(&mut ui);
+        assert_eq!(focused(&mut ui), !hidden);
+    }
+    press.read_with(&ui, |view, _| assert_eq!(view.projection().pressed(), 1.));
 }

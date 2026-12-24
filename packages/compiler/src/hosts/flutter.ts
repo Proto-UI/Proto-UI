@@ -181,6 +181,7 @@ export function lowerFlutterLibrary(
   let usesMaterial = false;
   let usesServices = false;
   let usesGestures = false;
+  let usesSemantics = false;
   let emitsCasts = false;
   const useSupport = (n: string) => ((usesSupport = true), n);
   const declarations = flutterDeclarations(unit, shared, topNames, useSupport);
@@ -298,6 +299,12 @@ export function lowerFlutterLibrary(
     const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
     const textCtrl = textCap ? takePriv('textCtrl') : '';
     const focusNode = focusCap ? takePriv('focusNode') : '';
+    const roving = capOf('focusRoving') ? takePriv('roving') : '';
+    const entryCap = capOf('focusEntry');
+    const entryNode =
+      entryCap?.policies?.fallback !== 'none' && entryCap?.policies?.strategy === 'descendant-first'
+        ? takePriv('entryNode')
+        : '';
     const syncFocus = focusPublish ? takePriv('syncFocus') : '';
     const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
     // A part joins its family when some component can look it up, or when it looks parts up itself.
@@ -433,6 +440,7 @@ export function lowerFlutterLibrary(
         return role === undefined ? own.role.member : own.family.roles.get(role)!.member;
       },
       self: partSelf,
+      roving: () => name(roving),
       support: useSupport,
       alive: () => name('mounted'),
       signal: (id, value) => {
@@ -1100,7 +1108,13 @@ export function lowerFlutterLibrary(
         named('child', tree),
       ]);
     }
-    for (const cap of body.capabilities) {
+    // The accessible node holds the node of a focus entry, whichever was declared first.
+    const wrappers = [...body.capabilities];
+    const accessibleAt = wrappers.findIndex((cap) => cap.kind === 'accessible');
+    const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
+    if (accessibleAt >= 0 && entryAt > accessibleAt)
+      wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+    for (const cap of wrappers) {
       switch (cap.kind) {
         case 'scroll':
           tree = call(name(fw('SingleChildScrollView')), [
@@ -1140,6 +1154,18 @@ export function lowerFlutterLibrary(
               named('container', { kind: 'bool', value: true }),
               named('explicitChildNodes', { kind: 'bool', value: true })
             );
+          const semanticsRole = { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
+            String(cap.meta?.role)
+          ];
+          if (semanticsRole) {
+            usesSemantics = true;
+            args.push(named('role', member(name('SemanticsRole'), semanticsRole)));
+          }
+          if (cap.meta?.role === 'tablist' || cap.meta?.role === 'tabpanel')
+            args.push(named('container', { kind: 'bool', value: true }));
+          // A tab bar may only hold tabs, each in a node of its own.
+          if (cap.meta?.role === 'tablist')
+            args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
           const keyValue = (key: string | { fn: string }): Expr =>
             typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
           // Validation refuses a node that asks for both.
@@ -1236,6 +1262,26 @@ export function lowerFlutterLibrary(
             ]);
           break;
         }
+        case 'focusRoving':
+          tree = call(name(host.support('ProtoFocus')), [
+            named('focusNode', name(roving)),
+            named('includeSemantics', { kind: 'bool', value: false }),
+            named('child', tree),
+          ]);
+          break;
+        case 'focusEntry': {
+          // Without a fallback the region itself is never a stop.
+          if (cap.policies?.fallback === 'none') break;
+          const disabled = capInput(cap, 'disabled');
+          tree = call(name(host.support('ProtoFocus')), [
+            ...(disabled
+              ? [named('canRequestFocus', { kind: 'unary', op: '!', expr: disabled })]
+              : []),
+            ...(entryNode ? [named('focusNode', name(entryNode))] : []),
+            named('child', tree),
+          ]);
+          break;
+        }
         case 'focusScope':
           tree = call(name(fw('FocusScope')), [named('child', tree)]);
           break;
@@ -1289,7 +1335,9 @@ export function lowerFlutterLibrary(
         );
       }
       args.push(named('child', tree));
-      tree = call(name(hasLocalKeys ? host.support('ProtoFocus') : fw('Focus')), args);
+      // A node that computes its stop must not be read by the widget that builds it.
+      const computed = capInput(focusCap, 'selected') ?? capInput(focusCap, 'active');
+      tree = call(name(hasLocalKeys || computed ? host.support('ProtoFocus') : fw('Focus')), args);
       // A focused surface takes the keys the app maps to activation, as Flutter's buttons do.
       const press = pressGroups.find((group) => group.event === 'press.commit');
       if (focusCap && (press || root?.activate))
@@ -1301,6 +1349,9 @@ export function lowerFlutterLibrary(
           named('child', tree),
         ]);
     }
+    // Focus, press and label of a tab belong to the one node its tab bar holds.
+    if (capOf('accessible')?.meta?.role === 'tab')
+      tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
     const buildTree: Expr = overlayCtrl
       ? call(name(fw('OverlayPortal')), [
           named('controller', name(overlayCtrl)),
@@ -2068,13 +2119,47 @@ export function lowerFlutterLibrary(
         type: { name: fw('TextEditingController') },
         name: textCtrl,
       });
+    const liveInputs = (cap: Parameters<typeof capInput>[0], keys: string[]): Arg[] =>
+      keys.flatMap((key) => {
+        const value = capInput(cap, key);
+        return value ? [named(key, { kind: 'arrow', value })] : [];
+      });
+    const statusArgs = liveInputs(focusCap, ['selected', 'active']);
     if (focusNode)
       stateMembers.push({
         kind: 'field',
-        mods: 'final',
-        type: { name: fw('FocusNode') },
+        mods: statusArgs.length ? 'late final' : 'final',
+        ...(statusArgs.length ? {} : { type: { name: fw('FocusNode') } }),
         name: focusNode,
-        init: call(name(fw('FocusNode'))),
+        init: statusArgs.length
+          ? call(name(host.support('ProtoRovingNode')), statusArgs)
+          : call(name(fw('FocusNode'))),
+      });
+    if (roving) {
+      const cap = capOf('focusRoving')!;
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late final',
+        name: roving,
+        init: call(name(host.support('ProtoRovingGroup')), [
+          ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
+            named(
+              key,
+              key === 'orientation'
+                ? { kind: 'arrow', value: { kind: 'string', value: String(value) } }
+                : { kind: 'string', value: String(value) }
+            )
+          ),
+          ...liveInputs(cap, ['orientation', 'loop']),
+        ]),
+      });
+    }
+    if (entryNode)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'final',
+        name: entryNode,
+        init: call(name(host.support('ProtoEntryNode'))),
       });
     if (controlsField)
       stateMembers.push({
@@ -2475,7 +2560,16 @@ export function lowerFlutterLibrary(
     const disposeErrors = disposeNames.take('errors');
     const disposeError = disposeNames.take('error');
     const disposeStack = disposeNames.take('stack');
-    if (retiring || hasViewEpoch || detachInputs || textCtrl || focusNode || reachedTasks.length) {
+    if (
+      retiring ||
+      hasViewEpoch ||
+      detachInputs ||
+      textCtrl ||
+      focusNode ||
+      roving ||
+      entryNode ||
+      reachedTasks.length
+    ) {
       const disposeOps: Stmt[] = [
         ...(retiring
           ? [
@@ -2513,9 +2607,9 @@ export function lowerFlutterLibrary(
               },
             ]
           : []),
-        ...(focusNode
-          ? [{ kind: 'expr' as const, expr: call(member(name(focusNode), 'dispose')) }]
-          : []),
+        ...[focusNode, roving, entryNode]
+          .filter(Boolean)
+          .map((node) => ({ kind: 'expr' as const, expr: call(member(name(node), 'dispose')) })),
         ...(hasViewEpoch
           ? [{ kind: 'expr' as const, expr: call(name(endView), [name(disposeErrors)]) }]
           : []),
@@ -2603,6 +2697,7 @@ export function lowerFlutterLibrary(
       ...(usesMaterial
         ? [{ uri: 'package:flutter/material.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
+      ...(usesSemantics ? [{ uri: 'package:flutter/semantics.dart' }] : []),
       ...(usesServices ? [{ uri: 'package:flutter/services.dart' }] : []),
       ...(!usesMaterial
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]

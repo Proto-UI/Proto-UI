@@ -6,6 +6,7 @@ import {
 } from '@proto.ui/adapter-web-component';
 import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { State } from '@proto.ui/core';
+import type { Option } from '@proto.ui/core/authoring';
 import { TEXT_CONTROL_DECLARATION } from '@proto.ui/module-text-control';
 import textareaRoot, {
   asTextareaRoot,
@@ -56,8 +57,8 @@ describe('prototypes/base: textarea', () => {
     expectTypeOf<TextareaValueChangeDetail>().toEqualTypeOf<{
       readonly value: string;
       readonly composing: boolean;
-      readonly inputType: string | null;
-      readonly data: string | null;
+      readonly inputType: Option<string>;
+      readonly data: Option<string>;
     }>();
   });
 
@@ -137,8 +138,8 @@ describe('prototypes/base: textarea', () => {
       {
         value: 'first\nsecond',
         composing: false,
-        inputType: 'insertLineBreak',
-        data: null,
+        inputType: { kind: 'some', value: 'insertLineBreak' },
+        data: { kind: 'none' },
       },
     ]);
     expect(commits).toEqual([{ value: 'first\nsecond' }]);
@@ -208,8 +209,8 @@ describe('prototypes/base: textarea', () => {
     expect(changes.at(-1)).toEqual({
       value: '編集中',
       composing: true,
-      inputType: 'insertCompositionText',
-      data: '中',
+      inputType: { kind: 'some', value: 'insertCompositionText' },
+      data: { kind: 'some', value: '中' },
     });
 
     target.dispatchEvent(compositionEvent('compositionend', '編集中'));
@@ -220,9 +221,9 @@ describe('prototypes/base: textarea', () => {
       composing: exposes(element).composing.get(),
     }).toEqual({ physical: 'controlled', exposed: 'controlled', composing: false });
     expect({ starts, updates, ends }).toEqual({
-      starts: [{ value: 'controlled', data: '' }],
-      updates: [{ value: '編集中', data: '編集中' }],
-      ends: [{ value: '編集中', data: '編集中' }],
+      starts: [{ value: 'controlled', data: { kind: 'some', value: '' } }],
+      updates: [{ value: '編集中', data: { kind: 'some', value: '編集中' } }],
+      ends: [{ value: '編集中', data: { kind: 'some', value: '編集中' } }],
     });
     element.remove();
   });

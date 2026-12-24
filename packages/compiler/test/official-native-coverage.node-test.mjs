@@ -35,40 +35,59 @@ const both = [
     `${library}/toggle/toggle`,
   ]),
 ];
+const gpui = [
+  ...both,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/checkbox/indicator`
+  ),
+  'base/async-region/root',
+  'base/live-region/root',
+  'base/scroll-area/root',
+  'base/scroll-area/scrollbar',
+  'base/scroll-area/thumb',
+  'base/separator/root',
+  'base/switch/thumb',
+  'base/tabs/indicator',
+  'brutalist/live-region/root',
+  'brutalist/scroll-area/root',
+  'brutalist/scroll-area/scrollbar',
+  'brutalist/scroll-area/thumb',
+  'brutalist/separator/root',
+  'duostrap/scroll-area/root',
+  'duostrap/scroll-area/scrollbar',
+  'duostrap/scroll-area/thumb',
+  'duostrap/separator/root',
+  'duostrap/switch/thumb',
+  'duostrap/tabs/indicator',
+  'liquid-glass/live-region/root',
+  'liquid-glass/scroll-area/root',
+  'liquid-glass/scroll-area/scrollbar',
+  'liquid-glass/separator/root',
+  'liquid-glass/switch/thumb',
+  'liquid-glass/tabs/indicator',
+  'shadcn/scroll-area/root',
+  'shadcn/scroll-area/scrollbar',
+  'shadcn/scroll-area/thumb',
+  'shadcn/separator/root',
+  'shadcn/tabs/indicator',
+];
 const targets = {
   gpui: {
     emit: emitGpui,
+    compiles: gpui,
+  },
+  // A root that looks up its parts needs the family as a module they all name.
+  'gpui with shared families': {
+    emit: (component) =>
+      emitGpui(component, {
+        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+      }),
     compiles: [
-      ...both,
-      'base/async-region/root',
-      'base/checkbox/indicator',
-      'base/live-region/root',
-      'base/scroll-area/root',
-      'base/scroll-area/scrollbar',
-      'base/scroll-area/thumb',
-      'base/separator/root',
-      'base/switch/thumb',
-      'base/tabs/indicator',
-      'brutalist/live-region/root',
-      'brutalist/scroll-area/root',
-      'brutalist/scroll-area/scrollbar',
-      'brutalist/scroll-area/thumb',
-      'brutalist/separator/root',
-      'duostrap/scroll-area/root',
-      'duostrap/scroll-area/scrollbar',
-      'duostrap/scroll-area/thumb',
-      'duostrap/separator/root',
-      'duostrap/switch/thumb',
-      'duostrap/tabs/indicator',
-      'liquid-glass/live-region/root',
-      'liquid-glass/scroll-area/root',
-      'liquid-glass/scroll-area/scrollbar',
-      'liquid-glass/separator/root',
-      'liquid-glass/switch/thumb',
-      'liquid-glass/tabs/indicator',
-      'shadcn/scroll-area/root',
-      'shadcn/scroll-area/thumb',
-      'shadcn/tabs/indicator',
+      ...gpui,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/root`
+      ),
+      'base/tabs/root',
     ],
   },
   flutter: {
@@ -78,6 +97,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
+        `${library}/scroll-area/scrollbar`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
@@ -86,19 +106,20 @@ const targets = {
       ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/content`
       ),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
-        (library) => `${library}/scroll-area/scrollbar`
-      ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
       ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
       'base/checkbox/indicator',
+      'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
       'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/tabs/trigger`
+      ),
     ],
   },
 };
@@ -124,7 +145,16 @@ const slotRoots = [
   ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
   ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
 ];
-const web = { rejects: { 'host-lowering': ['brutalist/image/root', ...slotRoots] } };
+const web = {
+  rejects: {
+    'host-lowering': [
+      'brutalist/image/root',
+      'liquid-glass/input/root',
+      'liquid-glass/textarea/root',
+      ...slotRoots,
+    ],
+  },
+};
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -135,11 +165,17 @@ const webTargets = {
       'host-lowering': [
         'base/native-file-input/root',
         'brutalist/image/root',
+        'liquid-glass/input/root',
+        'liquid-glass/textarea/root',
         'shadcn/label/root',
         ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ],
       // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
       'host-name': [
+        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+          `${library}/input/root`,
+          `${library}/textarea/root`,
+        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -155,7 +191,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 132;
+const partCount = 148;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

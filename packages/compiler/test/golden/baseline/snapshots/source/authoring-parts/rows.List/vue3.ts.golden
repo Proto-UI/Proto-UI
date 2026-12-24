@@ -1,0 +1,149 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+interface RowsParts {
+    readonly root: {};
+    readonly row: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+        readonly noticed: () => number;
+    };
+}
+const RowsDomain: InjectionKey<PartDomain<RowsParts> | undefined> = Symbol("RowsDomain");
+type Data0 = readonly (() => RowsParts["row"])[];
+export interface ListProjection {
+    readonly count: number;
+    readonly first: string;
+    readonly place: number;
+    readonly changes: number;
+    readonly last: number;
+}
+export interface ListHandle extends ListProjection {
+    survey(label: string): ActionDispatch<void>;
+    pick(index: number): ActionDispatch<void>;
+}
+const List = defineComponent({
+    name: "List",
+    props: {
+        styleProjection: {
+            type: null as unknown as PropType<(projection: ListProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { slots: $slots, expose: $expose }) {
+        const $part_fam_0 = new PartParticipant<RowsParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        const first: string = "";
+        const place: number = -1;
+        const changes: number = 0;
+        const last: number = -1;
+        const stateCell = shallowRef<{
+            readonly "st_count:1": number;
+            readonly "st_first:3": string;
+            readonly "st_place:5": number;
+            readonly "st_changes:7": number;
+            readonly "st_last:9": number;
+        }>(Object.freeze({ "st_count:1": count, "st_first:3": first, "st_place:5": place, "st_changes:7": changes, "st_last:9": last }));
+        function survey(label: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(label, "List.survey.label");
+            return dispatchAction($owner, $inputs => {
+                let count_2: number = stateCell.value["st_count:1"];
+                let place_2: number = stateCell.value["st_place:5"];
+                let first_2: string = stateCell.value["st_first:3"];
+                const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
+                count_2 = enabled.length;
+                place_2 = enabled.findIndex($p => $p().label() === label);
+                first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
+                return;
+            });
+        }
+        function pick(index: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(index, "List.pick.index");
+            return dispatchAction($owner, $inputs => {
+                let count_2: number = stateCell.value["st_count:1"];
+                let first_2: string = stateCell.value["st_first:3"];
+                count_2 = -1;
+                first_2 = $part_fam_0.partsOf("row")[index]!().label();
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"] });
+                return;
+            });
+        }
+        function sub_row(parts: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            return dispatchAction($owner, () => {
+                let changes_2: number = stateCell.value["st_changes:7"];
+                let count_2: number = stateCell.value["st_count:1"];
+                let last_2: number = stateCell.value["st_last:9"];
+                changes_2 = changes_2 + 1;
+                count_2 = parts.length;
+                if (parts.length > 0) {
+                    last_2 = parts[parts.length - 1]!().noticed();
+                }
+                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2 });
+                return;
+            });
+        }
+        provide(RowsDomain, $part_fam_0.domain);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {}, $d => [$d.subscribe("row", $p => observeNativeAction(sub_row($p)))]);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return stateCell.value["st_count:1"];
+            },
+            get first(): string {
+                $owner.read();
+                return stateCell.value["st_first:3"];
+            },
+            get place(): number {
+                $owner.read();
+                return stateCell.value["st_place:5"];
+            },
+            get changes(): number {
+                $owner.read();
+                return stateCell.value["st_changes:7"];
+            },
+            get last(): number {
+                $owner.read();
+                return stateCell.value["st_last:9"];
+            },
+            survey: survey,
+            pick: pick
+        });
+        return () => h("div", {
+            ref: $bindView,
+            style: readCallback(props.styleProjection, "List.styleProjection")?.(Object.freeze({
+                count: stateCell.value["st_count:1"],
+                first: stateCell.value["st_first:3"],
+                place: stateCell.value["st_place:5"],
+                changes: stateCell.value["st_changes:7"],
+                last: stateCell.value["st_last:9"]
+            }))
+        }, [...$slots.default?.() ?? []]);
+    }
+});
+export { List };

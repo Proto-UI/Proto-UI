@@ -19,7 +19,7 @@ The catalog owns semantics. The foundation and authoring contracts remain draft 
 | [Middle end](middle-end.md) | Implemented checked passes, commit representation and shared analyses |
 | [Simplification plan](slim-90-plan.md) | Current architecture debt and outcome-based measurements |
 | [Authoring surface](authoring-surface.md) | Setup recording and runtime-function lowering boundaries |
-| [The GPUI host](gpui-host.md) | Names from slots, and input |
+| [The GPUI host](gpui-host.md) | Anatomy parts and lookups, names from slots, literal types, and input |
 | [Review rules](review-rules.md) | Required reading for compiler changes: what must not drift, how a change is checked against the runtime, and the debt that may only fall |
 | [Setup execution](setup-execution.md) | The decision to execute `setup` with a recording `def`, and the slices that replace the static setup walker |
 | [Flutter host](flutter-host.md) | Anatomy parts, when their actions run, and what Flutter does not compile |

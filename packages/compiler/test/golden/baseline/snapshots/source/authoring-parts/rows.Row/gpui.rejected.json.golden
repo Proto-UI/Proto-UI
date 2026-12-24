@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt:2861-2896: GPUI: no part in this module claims the role root. Compile the family as a shared module to find parts of other modules."
+}

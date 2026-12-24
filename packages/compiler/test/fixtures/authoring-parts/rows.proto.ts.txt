@@ -1,0 +1,177 @@
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  createAnatomyFamily,
+  definePrototype,
+  type GeometrySample,
+} from '@proto.ui/core/authoring';
+
+const rows = createAnatomyFamily('Rows', {
+  roles: { root: {}, row: { states: { label: 'string', disabled: 'boolean', noticed: 'number' } } },
+});
+
+export const List = definePrototype({
+  name: 'ordered-list',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'root' });
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const first = def.state.define<string>('first', { initialize: () => '' });
+    const place = def.state.define<number>('place', { initialize: () => -1 });
+    const changes = def.state.define<number>('changes', { initialize: () => 0 });
+    const last = def.state.define<number>('last', { initialize: () => -1 });
+    const survey = def.action('survey', (run, label: string) => {
+      const enabled = run.anatomy.order.partsOf(rows, 'row').where('disabled', false);
+      run.set(count, enabled.length);
+      run.set(place, enabled.indexOfState('label', label));
+      run.set(first, enabled.length === 0 ? '' : enabled.at(0).get('label'));
+    });
+    const pick = def.action('pick', (run, index: number) => {
+      run.set(count, -1);
+      run.set(first, run.anatomy.order.partsOf(rows, 'row').at(index).get('label'));
+    });
+    def.anatomy.subscribeParts(rows, 'row', (run, parts) => {
+      run.set(changes, run.get(changes) + 1);
+      run.set(count, parts.length);
+      if (parts.length > 0) run.set(last, parts.at(parts.length - 1).get('noticed'));
+    });
+    def.expose.action('survey', survey);
+    def.expose.action('pick', pick);
+    def.expose.state('count', count);
+    def.expose.state('first', first);
+    def.expose.state('place', place);
+    def.expose.state('changes', changes);
+    def.expose.state('last', last);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Row = definePrototype({
+  name: 'ordered-row',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'row' });
+    const props = def.props.define({ label: { type: 'string', default: '' } });
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const index = def.state.define<number>('index', { initialize: () => -1 });
+    def.expose.action(
+      'disable',
+      def.action('disable', (run) => run.set(disabled, true))
+    );
+    def.expose.action(
+      'locate',
+      def.action('locate', (run) => run.set(index, run.anatomy.order.indexOfSelf(rows)))
+    );
+    const relabel = def.expose.event<string>('relabel');
+    def.observe(
+      props.label,
+      def.action('announce', (run) => run.emit(relabel, run.get(props.label)))
+    );
+    const noticed = def.state.define<number>('noticed', { initialize: () => -1 });
+    const notice = def.action('notice', (run) =>
+      run.set(noticed, run.anatomy.order.indexOfSelf(rows))
+    );
+    def.observe(props.label, notice);
+    def.lifecycle.onCreated(notice);
+    def.expose.state('noticed', noticed);
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', disabled);
+    def.expose.state('index', index);
+    return (view) => view.el('span', {}, [view.get(props.label)]);
+  },
+});
+
+export default definePrototype({
+  name: 'rows-in-one-module',
+  setup() {
+    return (view) =>
+      view.el('div', {}, [
+        view.child(List, { key: 'list', props: {} }),
+        view.child(Row, { key: 'row', props: {} }),
+      ]);
+  },
+});
+
+/** A preference reaches its observer while the view that it belongs to is drawn. */
+export const MotionList = definePrototype({
+  name: 'motion-list',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'root' });
+    const seen = def.state.define<string>('seen', { initialize: () => '' });
+    const motion = def.meta.preference('preference.reducedMotion');
+    def.observe(
+      motion,
+      def.action('look', (run) => {
+        const parts = run.anatomy.order.partsOf(rows, 'row');
+        run.set(seen, run.get(seen) + run.get(motion) + ':' + parts.at(parts.length - 1).get('label') + ' ');
+      })
+    );
+    def.expose.state('seen', seen);
+    return (view) =>
+      view.el('div', {}, [
+        view.child(Row, { key: 'a', props: { label: 'a' } }),
+        view.child(Row, { key: 'b', props: { label: 'b' } }),
+      ]);
+  },
+});
+
+/** A sample comes with the layout of a frame, before that frame places its parts. */
+export const MeasuredList = definePrototype({
+  name: 'measured-list',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'root' });
+    const props = def.props.define({ revision: { type: 'number', default: 1 } });
+    const counts = def.state.define<string>('counts', { initialize: () => '' });
+    const tone = def.state.define<'plain'>('tone', { initialize: () => 'plain' });
+    const tones = def.state.define<number>('tones', { initialize: () => 0 });
+    def.view.geometry({
+      revision: props.revision,
+      mode: 'exact',
+      onSample: def.action<[GeometrySample], void>('sample', (run) => {
+        const parts = run.anatomy.order.partsOf(rows, 'row');
+        run.set(counts, run.get(counts) + (parts.length === 3 ? 'three ' : parts.length === 2 ? 'two ' : 'none '));
+      }),
+    });
+    // The state has one possible value, but the part that decides it can be missing.
+    def.expose.action(
+      'judge',
+      def.action('judge', (run, index: number) => {
+        run.set(tones, run.get(tones) + 1);
+        run.set(tone, run.anatomy.order.partsOf(rows, 'row').at(index).get('disabled') ? 'plain' : 'plain');
+      })
+    );
+    def.expose.state('counts', counts);
+    def.expose.state('tone', tone);
+    def.expose.state('tones', tones);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+/** A row that is a button of its own. */
+export const ButtonRow = definePrototype({
+  name: 'button-row',
+  setup(def) {
+    def.anatomy.claim(rows, { role: 'row' });
+    asTrigger();
+    const props = def.props.define({
+      label: { type: 'string', default: '' },
+      disabled: { type: 'boolean', default: false },
+    });
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.nameFromContent();
+    accessible.state('disabled', props.disabled);
+    const focus = asFocusable();
+    const place = def.state.define<number>('place', { initialize: () => -1 });
+    const presses = def.state.define<number>('presses', { initialize: () => 0 });
+    def.observe(
+      focus.focused,
+      def.action('look', (run) => run.set(place, run.anatomy.order.indexOfSelf(rows)))
+    );
+    def.event.on('press.commit', def.action('count', (run) => run.set(presses, run.get(presses) + 1)));
+    def.expose.state('noticed', place);
+    def.expose.state('presses', presses);
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', props.disabled);
+    return (view) => view.el('button', { disabled: view.get(props.disabled) }, [view.get(props.label)]);
+  },
+});

@@ -212,7 +212,8 @@ describe('prototypes/brutalist: checkbox', () => {
     setElementProps(root, { checked: false, indeterminate: false });
     await settle();
     expect(root.getAttribute('aria-checked')).toBe('false');
-    expect(indicator.querySelectorAll('svg')).toHaveLength(0);
+    expect(indicator.querySelectorAll('svg')).toHaveLength(1);
+    expect(glyphPaths(indicator)).toEqual([]);
     expect(indicator.contains(content)).toBe(true);
     expect(requests).toEqual([{ checked: true, indeterminate: false }]);
   });
@@ -279,10 +280,12 @@ describe('prototypes/brutalist: checkbox', () => {
       root.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle();
       expect(indicator.querySelectorAll('svg')).toHaveLength(1);
+      expect(glyphPaths(indicator)).toEqual([CHECK_PATH]);
       expect(indicator.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       root.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle();
-      expect(indicator.querySelectorAll('svg')).toHaveLength(0);
+      expect(indicator.querySelectorAll('svg')).toHaveLength(1);
+      expect(glyphPaths(indicator)).toEqual([]);
     }
 
     setElementProps(indicator, { checked: true, indeterminate: true } as any);

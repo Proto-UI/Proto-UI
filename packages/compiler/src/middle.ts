@@ -22,7 +22,6 @@ import {
   rootBehaviorIds,
   viewNodes,
   walkStmts,
-  type Behavior,
   type CapabilityKind,
   type CapabilityUse,
   type ChangeObserver,
@@ -204,7 +203,7 @@ export interface BodyAnalysis {
   serialized: boolean;
   /** Some reached behavior commits an effect, whichever entry reaches it. */
   commitsEffects: boolean;
-  /** Actions that look up related parts, or call one, themselves or through an observer their
+  /** Actions that look up related parts or the items of a roving group, or call a part, themselves or through an observer their
    * writes wake or a task they start. A host runs them only while the parts are in place. */
   partActions: ReadonlyMap<string, 'reads' | 'calls'>;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
@@ -302,20 +301,6 @@ function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequi
   return new Map(
     [...needs].map(([id, own]) => [id, [...own].map(([key, source]) => ({ key, source }))])
   );
-}
-
-/** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
-export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
-  if (
-    !fn ||
-    (fn.phase !== 'pure' && fn.phase !== 'init') ||
-    fn.params.length !== 0 ||
-    fn.body.length !== 1
-  )
-    return undefined;
-  const statement = fn.body[0]!;
-  const value = statement.kind === 'return' ? statement.value : undefined;
-  return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
 }
 
 /** The facts of its input event that a connection's listener and response can read. */
@@ -785,7 +770,7 @@ function planPartActions(
     }
     const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
     if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
-    else if (ops.some((op) => op.startsWith('anatomy.'))) actions.set(id, 'reads');
+    else if (ops.some((op) => /^(anatomy|focusRoving)\./.test(op))) actions.set(id, 'reads');
   }
   return actions;
 }
@@ -932,6 +917,21 @@ function selectBody(
     capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
+  // A language without exceptions leaves the action where a lookup fails, before its commit.
+  const returnsFailures = description.ownership === 'move';
+  const ownRoots = new Set(
+    body.capabilities.flatMap((cap) =>
+      cap.kind === 'anatomy' && cap.meta?.role === 'root' ? [cap.meta.family] : []
+    )
+  );
+  const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
+    op === 'at' ||
+    ((op === 'partsOf' || op === 'indexOfSelf') &&
+      !(
+        family?.kind === 'lit' &&
+        family.value.kind === 'text' &&
+        ownRoots.has(family.value.value)
+      ));
   const constrainedFields = new Set(
     body.fields.filter((field) => field.constraints !== undefined).map((field) => field.binding.id)
   );
@@ -982,6 +982,7 @@ function selectBody(
             node.args[0].value.kind === 'text'
           )
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
+          if (node.cap === 'anatomy' && returnsFailures && lookupMayFail(node)) raw.mayFail = true;
         }
       });
     };
