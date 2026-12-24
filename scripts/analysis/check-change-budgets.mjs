@@ -378,6 +378,8 @@ const USAGE = `Usage: node scripts/analysis/check-change-budgets.mjs [options]
   --allow-path <path>   exempt exact repo-relative path from filename rules (repeatable)
   --report <path>       atomically write JSON report (temp file + rename in target directory)
   --report-only         report violations but exit 0 (usage/input errors still exit 64)
+  --size-mode <mode>    enforce (default: size and filename violations fail) or report
+                        (size budgets only reported; filename rules still fail)
   --help                print this help and exit 0
 Exit codes: 0 when clean (or --report-only), 1 on budget/filename violations, 64 on usage/input errors.`;
 
@@ -391,6 +393,7 @@ function parseArgs(argv) {
     allowedWords: [],
     allowedPaths: [],
     reportOnly: false,
+    sizeMode: 'enforce',
     help: false,
   };
   const valueFlags = new Map([
@@ -399,7 +402,9 @@ function parseArgs(argv) {
     ['--limits', 'limitsJson'],
     ['--limits-file', 'limitsFile'],
     ['--report', 'report'],
+    ['--size-mode', 'sizeMode'],
   ]);
+  const seenFlags = new Set();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help') return { ...opts, help: true };
@@ -420,10 +425,13 @@ function parseArgs(argv) {
     const value = argv[index + 1];
     if (value === undefined || value.startsWith('--'))
       throw new UsageError(`${arg} requires a value`);
-    if (opts[key] !== undefined) throw new UsageError(`${arg} must not be repeated`);
+    if (seenFlags.has(key)) throw new UsageError(`${arg} must not be repeated`);
+    seenFlags.add(key);
     opts[key] = value;
     index += 1;
   }
+  if (opts.sizeMode !== 'enforce' && opts.sizeMode !== 'report')
+    throw new UsageError(`--size-mode must be enforce or report, got: ${opts.sizeMode}`);
   if (opts.base !== undefined && opts.filesJson !== undefined) {
     throw new UsageError('--base and --files-json are mutually exclusive');
   }
@@ -503,7 +511,9 @@ function main(argv) {
         `checkedFiles=${result.summary.checkedFiles} checkedNewNames=${result.summary.checkedNewNames}`
     );
     process.stdout.write(`${lines.join('\n')}\n`);
-    return result.ok || opts.reportOnly ? 0 : 1;
+    const effectiveOk =
+      opts.sizeMode === 'report' ? result.categoryCounts.filename === 0 : result.ok;
+    return effectiveOk || opts.reportOnly ? 0 : 1;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     process.stderr.write(`[check-change-budgets] error: ${detail}\n`);
