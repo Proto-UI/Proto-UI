@@ -51,6 +51,7 @@ import {
   gpuiNeedsStatefulId,
   gpuiPortal,
   gpuiPreferenceStmts,
+  pressCommitArgs,
   wrapGpuiElement,
   gpuiHasTransition,
 } from '../gpui-bindings.ts';
@@ -413,7 +414,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           ],
           body: {
             kind: 'block',
-            block: { stmts: [...guard, ...clicks.map((fnId) => dispatchEntry(ctx, fnId))] },
+            block: {
+              stmts: [
+                ...guard,
+                ...clicks.map((fnId) => dispatchEntry(ctx, fnId, pressCommitArgs(b, fnId))),
+              ],
+            },
           },
         };
         inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
