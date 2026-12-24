@@ -86,6 +86,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
     roles: R;
     cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
     relations?: AnatomyFamilyDecl['relations'];
+    profiles?: AnatomyFamilyDecl['profiles'];
   }
 ): AnatomyFamily<R> {
   if (typeof debugName !== 'string' || debugName === '')
@@ -109,6 +110,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
   const family = createCoreAnatomyFamily(debugName, {
     roles: coreRoles,
     ...(spec.relations ? { relations: spec.relations } : {}),
+    ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
   anatomySpecs.set(family, Object.freeze(normalized) as PartRoles);
   return family;
