@@ -26,8 +26,9 @@ it('uses one real passive family Surface and the existing shared theme lifetime'
   await settle();
   const original = range.firstElementChild as HTMLElement;
   expect(original.localName).toBe('wc-site-shadcn-surface');
-  expect(original.getAttribute('data-pui-style')?.split(' ')).toContain('bg-muted');
-  expect(original.getAttribute('data-pui-style')?.split(' ')).toContain('rounded-md');
+  expect(original.hasAttribute('data-pui-root')).toBe(false);
+  expect(original.className.split(/\s+/)).toContain('bg-muted');
+  expect(original.className.split(/\s+/)).toContain('rounded-md');
   expect(typeof (original as HTMLElement & { setProps?: unknown }).setProps).toBe('function');
   expect(range.children).toHaveLength(1);
   expect(range.getAttribute('aria-hidden')).toBe('true');
@@ -42,7 +43,8 @@ it('uses one real passive family Surface and the existing shared theme lifetime'
   expect(original.isConnected).toBe(false);
   expect(range.children).toHaveLength(1);
   expect(range.firstElementChild!.localName).toBe('wc-site-brutalist-surface');
-  expect(range.firstElementChild!.getAttribute('data-pui-style')?.split(' ')).toContain('border-0');
+  expect(range.firstElementChild!.hasAttribute('data-pui-root')).toBe(false);
+  expect(range.firstElementChild!.className.split(/\s+/)).toContain('border-0');
   expect(range.querySelector('[role],[tabindex]')).toBeNull();
   release();
   expect(range.children).toHaveLength(0);

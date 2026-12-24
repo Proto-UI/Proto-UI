@@ -157,7 +157,7 @@ class Fade extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $revision = $renderInputs.noise;
+            const $revision: number = $renderInputs.noise;
             $geometry.publish($renderInputs.noise);
             if ($presence.keepsContent($renderInputs.shown)) {
                 if ($park) {

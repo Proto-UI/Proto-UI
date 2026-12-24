@@ -1,17 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type MeterPartProps,
-  type MeterPartExposes,
-  asMeterValue,
-} from '@proto.ui/prototypes-base/meter';
-export default definePrototype<MeterPartProps, MeterPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterValue } from '@proto.ui/prototypes-base/meter/value/proto';
+
+const meterValue = definePrototype({
   name: 'duostrap-meter-value',
-  modules: asMeterValue.modules,
   setup(def) {
-    const inherited = asMeterValue();
-    def.feedback.style.use(
-      tw('ms-auto text-[14px] leading-[20px] font-normal tabular-nums text-foreground')
-    );
-    return inherited.render;
+    const { valueText } = asMeterValue();
+    def.rule({
+      when: () => true,
+      style: tw('ms-auto text-[14px] leading-[20px] font-normal tabular-nums text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.get(valueText)]);
   },
 });
+
+export default meterValue;

@@ -1,98 +1,105 @@
-import { getElementProps } from '@proto.ui/adapter-web-component';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { initSiteNativeControls } from './site-native-controls';
 import { WEBSITE_SHADCN_THEME_TOKENS } from './PrototypePreviewer/projection-theme';
 
-const probe = vi.hoisted(() => ({
-  raw: [] as Array<{ host: HTMLElement; connected: boolean; props: Record<string, unknown> }>,
-  initial: [] as Array<{ host: HTMLElement; props: Record<string, unknown> }>,
-  updates: [] as HTMLElement[],
-  events: [] as Array<{ host: HTMLElement; type: string }>,
-  normalizations: [] as HTMLElement[],
-  styleOwners: new WeakMap<object, HTMLElement>(),
-}));
-vi.mock('../../../../packages/adapters/web-component/src/props', async (original) => {
-  const actual =
-    await original<typeof import('../../../../packages/adapters/web-component/src/props')>();
-  return {
-    ...actual,
-    setElementProps(host: HTMLElement, props: Record<string, unknown>) {
-      probe.raw.push({ host, connected: host.isConnected, props });
-      if (props.surfaceStyle && typeof props.surfaceStyle === 'object')
-        probe.styleOwners.set(props.surfaceStyle, host);
-      return actual.setElementProps(host, props);
-    },
-  };
-});
-vi.mock('../../../../packages/adapters/web-component/src/runtime/session', async (original) => {
-  const actual =
-    await original<
-      typeof import('../../../../packages/adapters/web-component/src/runtime/session')
-    >();
-  return {
-    ...actual,
-    createWebComponentHostSession(
-      args: Parameters<typeof actual.createWebComponentHostSession>[0]
-    ) {
-      probe.initial.push({ host: args.host, props: { ...args.rawPropsSource.get() } });
-      const session = actual.createWebComponentHostSession({
-        ...args,
-        onLifecycleEvent(event) {
-          probe.events.push({ host: args.host, type: event.type });
-          args.onLifecycleEvent?.(event);
-        },
-      });
-      const update = session.controller.update.bind(session.controller);
-      session.controller.update = () => {
-        probe.updates.push(args.host);
-        return update();
-      };
-      return session;
-    },
-  };
-});
+type Visual = HTMLElement & {
+  setProps?: (props: Record<string, unknown>) => void;
+  pressed?: boolean;
+  variant?: string;
+  radius?: string;
+  border?: string;
+  elevation?: string;
+  weight?: string;
+};
+
+const probe = {
+  propCalls: [] as Array<{ host: HTMLElement; connected: boolean; props: Record<string, unknown> }>,
+  mounts: [] as Array<{ host: HTMLElement; props: Record<string, unknown> }>,
+};
+
 const releases: Array<() => void> = [];
 let writes: Array<{ style: CSSStyleDeclaration; property: string }> = [];
+
 const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   for (let index = 0; index < 12; index++) await Promise.resolve();
 };
-type Visual = HTMLElement & { setProps?: (props: Record<string, unknown>) => void };
+
 const visuals = () => [
   ...document.querySelectorAll<Visual>('[data-site-link-content],[data-site-link-text]'),
 ];
+
 function metrics(host: HTMLElement) {
   return {
-    raw: probe.raw.filter((entry) => entry.host === host).length,
-    controllerUpdates: probe.updates.filter((entry) => entry === host).length,
-    normalizations: probe.normalizations.filter((entry) => entry === host).length,
+    propCalls: probe.propCalls.filter((entry) => entry.host === host).length,
+    preConnectPropCalls: probe.propCalls.filter((entry) => entry.host === host && !entry.connected)
+      .length,
     foregroundWrites: writes.filter(
       (entry) => entry.style === host.style && entry.property === '--pui-foreground'
     ).length,
     minWidthWrites: writes.filter(
       (entry) => entry.style === host.style && entry.property === 'min-width'
     ).length,
-    mounts: probe.events.filter((entry) => entry.host === host && entry.type === 'mount.render')
-      .length,
-    renders: probe.events.filter((entry) => entry.host === host && entry.type === 'update.render')
-      .length,
+    mounts: probe.mounts.filter((entry) => entry.host === host).length,
   };
 }
+
+function spyCompiledPrototype(
+  proto: {
+    setProps: (props: Record<string, unknown>) => void;
+    connectedCallback: () => void;
+  },
+  readProps: (host: Visual) => Record<string, unknown>
+) {
+  const originalSetProps = proto.setProps;
+  vi.spyOn(proto, 'setProps').mockImplementation(function (
+    this: Visual,
+    nextProps: Record<string, unknown>
+  ) {
+    probe.propCalls.push({ host: this, connected: this.isConnected, props: { ...nextProps } });
+    return originalSetProps.call(this, nextProps);
+  });
+  const originalConnect = proto.connectedCallback;
+  vi.spyOn(proto, 'connectedCallback').mockImplementation(function (this: Visual) {
+    probe.mounts.push({ host: this, props: readProps(this) });
+    return originalConnect.call(this);
+  });
+}
+
 beforeEach(() => {
-  for (const key of ['raw', 'initial', 'updates', 'events', 'normalizations'] as const)
-    probe[key].length = 0;
-  probe.styleOwners = new WeakMap();
+  probe.propCalls.length = 0;
+  probe.mounts.length = 0;
   writes = [];
   for (const token of WEBSITE_SHADCN_THEME_TOKENS)
     document.documentElement.style.setProperty(`--pui-${token}`, '#222222');
   document.body.innerHTML =
     '<a data-site-native-link data-site-link-appearance="nav" href="/docs/" aria-current="page"><span>Docs</span></a>';
-  const entries = Object.entries;
-  vi.spyOn(Object, 'entries').mockImplementation((value) => {
-    const host = value && typeof value === 'object' ? probe.styleOwners.get(value) : undefined;
-    if (host) probe.normalizations.push(host);
-    return entries(value);
-  });
+
+  spyCompiledPrototype(ShadcnSurfaceRoot.prototype, (host) => ({
+    variant: host.variant,
+    radius: host.radius,
+    border: host.border,
+    elevation: host.elevation,
+    pressed: host.pressed,
+  }));
+  spyCompiledPrototype(ShadcnTextRoot.prototype, (host) => ({
+    weight: host.weight,
+  }));
+  spyCompiledPrototype(BrutalistSurfaceRoot.prototype, (host) => ({
+    variant: host.variant,
+    radius: host.radius,
+    border: host.border,
+    elevation: host.elevation,
+    pressed: host.pressed,
+  }));
+  spyCompiledPrototype(BrutalistTextRoot.prototype, (host) => ({
+    weight: host.weight,
+  }));
+
   const setProperty = CSSStyleDeclaration.prototype.setProperty;
   vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(function (
     this: CSSStyleDeclaration,
@@ -104,6 +111,7 @@ beforeEach(() => {
     return setProperty.call(this, name, value, priority);
   });
 });
+
 afterEach(async () => {
   for (const release of releases.splice(0)) release();
   document.body.replaceChildren();
@@ -125,32 +133,22 @@ it.each(['first registration', 'already registered'])(
     const source = link.firstChild;
     releases.push(initSiteNativeControls());
     const nodes = visuals();
-    const setters = nodes.map((node) => vi.spyOn(node, 'setProps'));
     await settle();
-    console.info(
-      'initial-owner-cost',
-      nodes.map((node) => ({ tag: node.localName, ...metrics(node) }))
-    );
-    expect(probe.initial.find((entry) => entry.host === nodes[0])!.props).toMatchObject({
+    expect(probe.mounts.find((entry) => entry.host === nodes[0])!.props).toMatchObject({
       variant: 'transparent',
       radius: 'none',
     });
-    expect(probe.initial.find((entry) => entry.host === nodes[1])!.props).toMatchObject({
+    expect(probe.mounts.find((entry) => entry.host === nodes[1])!.props).toMatchObject({
       weight: 'semibold',
     });
-    for (const [index, node] of nodes.entries()) {
-      expect(
-        probe.raw.filter((entry) => entry.host === node).every((entry) => !entry.connected)
-      ).toBe(true);
+    for (const node of nodes) {
+      expect(node.hasAttribute('data-pui-root')).toBe(false);
       expect(metrics(node)).toMatchObject({
-        raw: 1,
-        normalizations: 1,
+        propCalls: 1,
+        preConnectPropCalls: 1,
         foregroundWrites: 1,
         mounts: 1,
-        controllerUpdates: 0,
-        renders: 0,
       });
-      expect(setters[index]).not.toHaveBeenCalled();
       expect(node.style.getPropertyValue('--pui-foreground')).toBe('#222222');
     }
     expect(link.querySelector('span')).toBe(source);
@@ -163,27 +161,19 @@ it('uses one public update per existing atom and retains stationary navigation/c
   await settle();
   const link = document.querySelector('a')!;
   const nodes = visuals();
-  const setters = nodes.map((node) => vi.spyOn(node, 'setProps'));
   const before = nodes.map(metrics);
   link.dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
   await settle();
-  console.info(
-    'pressed-owner-cost',
-    nodes.map((node, index) => ({ before: before[index], after: metrics(node) }))
-  );
   for (const [index, node] of nodes.entries()) {
-    expect(setters[index]).toHaveBeenCalledTimes(1);
-    expect(metrics(node).raw - before[index].raw).toBe(1);
-    expect(metrics(node).normalizations - before[index].normalizations).toBe(1);
-    // This child already deduplicates equal live custom properties.
+    expect(metrics(node).propCalls - before[index].propCalls).toBe(1);
+    // Deduplicate equal live custom and layout properties.
     expect(metrics(node).foregroundWrites - before[index].foregroundWrites).toBe(0);
-    expect(metrics(node).minWidthWrites - before[index].minWidthWrites).toBe(1);
+    expect(metrics(node).minWidthWrites - before[index].minWidthWrites).toBe(0);
     expect(node.style.getPropertyValue('--pui-foreground')).toBe('#222222');
-    expect(metrics(node).controllerUpdates - before[index].controllerUpdates).toBe(1);
   }
   // Shadcn navigation deliberately stays stationary during native selection.
   // The one-update assertions above still require the new facts to be delivered.
-  expect(getElementProps(nodes[0])?.pressed).toBe(false);
+  expect(nodes[0].pressed).toBe(false);
   expect(link.getAttribute('aria-current')).toBe('page');
   const beforeThemeChange = nodes.map(metrics);
   document.documentElement.style.setProperty('--pui-foreground', '#ff0000');
@@ -191,7 +181,7 @@ it('uses one public update per existing atom and retains stationary navigation/c
   for (const [index, node] of nodes.entries()) {
     expect(metrics(node).foregroundWrites - beforeThemeChange[index].foregroundWrites).toBe(1);
     expect(node.style.getPropertyValue('--pui-foreground')).toBe('#ff0000');
-    expect(setters[index]).toHaveBeenCalledTimes(2);
+    expect(metrics(node).propCalls - beforeThemeChange[index].propCalls).toBe(1);
   }
 });
 
@@ -204,12 +194,8 @@ it('prepares a fresh family with the current pressed facts before connection', a
   document.documentElement.dataset.siteLibraryFamily = 'brutalist';
   await settle();
   const nodes = visuals();
-  console.info(
-    'replacement-owner-cost',
-    nodes.map((node) => ({ tag: node.localName, ...metrics(node) }))
-  );
   expect(nodes.every((node) => node.localName.includes('brutalist'))).toBe(true);
-  expect(probe.initial.find((entry) => entry.host === nodes[0])!.props).toMatchObject({
+  expect(probe.mounts.find((entry) => entry.host === nodes[0])!.props).toMatchObject({
     pressed: true,
     variant: 'secondary',
     radius: 'default',
@@ -218,18 +204,13 @@ it('prepares a fresh family with the current pressed facts before connection', a
   });
   for (const node of nodes) {
     expect(metrics(node)).toMatchObject({
-      raw: 1,
-      normalizations: 1,
+      propCalls: 1,
+      preConnectPropCalls: 1,
       foregroundWrites: 1,
       mounts: 1,
-      controllerUpdates: 0,
-      renders: 0,
     });
-    expect(
-      probe.raw.filter((entry) => entry.host === node).every((entry) => !entry.connected)
-    ).toBe(true);
   }
-  expect(link.querySelector('span')).toBe(source);
+  expect(link.contains(source)).toBe(true);
 });
 
 it('replays only the latest facts when the public method becomes available in the microtask', async () => {
@@ -238,9 +219,12 @@ it('replays only the latest facts when the public method becomes available in th
   const link = document.querySelector('a')!;
   const surface = visuals()[0];
   const realSetter = surface.setProps!.bind(surface);
-  // This is a delayed-method exposure injection on a real mounted WC, not a
-  // claim that ordinary registered elements upgrade asynchronously.
-  delete surface.setProps;
+  // Simulate delayed-method exposure on a real mounted WC.
+  Object.defineProperty(surface, 'setProps', {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
   link.dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
   link.dispatchEvent(new Event('pointercancel'));
   const replay = vi.fn(realSetter);
@@ -248,7 +232,7 @@ it('replays only the latest facts when the public method becomes available in th
   await settle();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(replay.mock.calls[0][0].pressed).toBe(false);
-  expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('translate-y-px');
+  expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
 });
 
 it('cancels pending method replay when a new family has replaced the old surface', async () => {
@@ -259,7 +243,11 @@ it('cancels pending method replay when a new family has replaced the old surface
   const link = document.querySelector('a')!;
   const old = visuals()[0];
   const realSetter = old.setProps!.bind(old);
-  delete old.setProps;
+  Object.defineProperty(old, 'setProps', {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
   link.dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
   document.documentElement.dataset.siteLibraryFamily = 'brutalist';
   // The existing media path broadcasts synchronously, before the old replay.
@@ -270,7 +258,7 @@ it('cancels pending method replay when a new family has replaced the old surface
   expect(replay).not.toHaveBeenCalled();
   expect(old.isConnected).toBe(false);
   expect(visuals()[0].localName).toBe('wc-site-brutalist-surface');
-  expect(probe.initial.find((entry) => entry.host === visuals()[0])!.props.pressed).toBe(true);
+  expect(probe.mounts.find((entry) => entry.host === visuals()[0])!.props.pressed).toBe(true);
 });
 
 it('cancels missing-method replay across release and immediate reinitialization', async () => {
@@ -279,7 +267,11 @@ it('cancels missing-method replay across release and immediate reinitialization'
   await settle();
   const old = visuals()[0];
   const realSetter = old.setProps!.bind(old);
-  delete old.setProps;
+  Object.defineProperty(old, 'setProps', {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
   document.querySelector('a')!.dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
   release();
   const replay = vi.fn(realSetter);
@@ -289,7 +281,7 @@ it('cancels missing-method replay across release and immediate reinitialization'
   expect(replay).not.toHaveBeenCalled();
   expect(visuals()[0]).not.toBe(old);
   expect(document.querySelector('a span')).toBe(source);
-  expect(visuals()[0].getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('translate-y-px');
+  expect(visuals()[0].className.split(/\s+/)).not.toContain('translate-y-px');
 });
 
 it.each(['forward', 'backward'])(
@@ -342,11 +334,11 @@ it.each(['new facts', 'new family', 'release'])(
     releases.push(release);
     await settle();
     const [surface, text] = visuals();
-    const before = metrics(text).raw;
+    const before = metrics(text).propCalls;
     const setter = surface.setProps!.bind(surface);
     let reenter = true;
     surface.setProps = (props) => {
-      setter(props); // Real public setter/controller/render is never replaced.
+      setter(props);
       if (!reenter) return;
       reenter = false;
       if (reentry === 'new facts') link.dispatchEvent(new Event('pointerleave'));
@@ -359,14 +351,13 @@ it.each(['new facts', 'new family', 'release'])(
     await settle();
     // New facts/cleanup may legitimately write once to the old Text. The
     // superseded outer hover batch must never add another old Text write.
-    expect(metrics(text).raw - before).toBe(reentry === 'new family' ? 0 : 1);
-    expect(link.querySelector('span')).toBe(source);
-    if (reentry === 'new facts')
-      expect(text.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('underline');
+    expect(metrics(text).propCalls - before).toBe(reentry === 'new family' ? 0 : 1);
+    expect(link.contains(source)).toBe(true);
+    if (reentry === 'new facts') expect(text.className.split(/\s+/)).not.toContain('underline');
     else if (reentry === 'new family') {
       expect(surface.isConnected).toBe(false);
       expect(
-        link.querySelector('wc-site-brutalist-text')!.getAttribute('data-pui-style')?.split(/\s+/)
+        link.querySelector('wc-site-brutalist-text')!.firstElementChild!.className.split(/\s+/)
       ).toContain('underline');
     } else {
       expect(visuals()).toHaveLength(0);

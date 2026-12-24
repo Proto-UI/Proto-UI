@@ -178,9 +178,7 @@ for (const subject of ['community-anchor', 'elevated-select'] as const) {
             );
       expect(await control.count()).toBe(1);
       const paint =
-        subject === 'community-anchor'
-          ? control.locator('wc-site-brutalist-surface[data-pui-root]')
-          : control;
+        subject === 'community-anchor' ? control.locator('wc-site-brutalist-surface') : control;
       await paint.waitFor({ state: 'visible' });
       expect(await paint.count()).toBe(1);
       await control.scrollIntoViewIfNeeded();
@@ -518,7 +516,7 @@ it('records community and Header anchor geometry through the unchanged native mo
     const control = page.locator(
       '.site-social-links a[data-site-native-link][aria-label="GitHub"]'
     );
-    const paint = control.locator('wc-site-brutalist-surface[data-pui-root]');
+    const paint = control.locator('wc-site-brutalist-surface');
     expect(await menu.count()).toBe(1);
     expect(await control.count()).toBe(1);
     await paint.waitFor({ state: 'attached' });
@@ -535,7 +533,7 @@ it('records community and Header anchor geometry through the unchanged native mo
         panel: '[data-docs-site-header] [data-site-header-panel]',
         control: '.site-social-links a[data-site-native-link][aria-label="GitHub"]',
         paint:
-          '.site-social-links a[data-site-native-link][aria-label="GitHub"] wc-site-brutalist-surface[data-pui-root]',
+          '.site-social-links a[data-site-native-link][aria-label="GitHub"] wc-site-brutalist-surface',
       };
       const identities = new WeakMap<Element, number>();
       let serial = 0;

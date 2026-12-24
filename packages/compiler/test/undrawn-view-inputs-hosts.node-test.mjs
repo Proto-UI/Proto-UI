@@ -55,12 +55,13 @@ const AXIS = `
   const blocked = def.derive('blocked', run => run.get(flag));
   def.view.axis({ mode: 'horizontal', disabled: blocked,
     onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(log, s.phase)) });`;
-const PRESENCE = `
+const PRESENCE_FOR = (duration) => `
   const shown = def.state.define<boolean>('shown', { initialize: () => true });
   def.expose.action('hide', def.action('hide', run => run.set(shown, false)));
   def.expose.action('show', def.action('show', run => run.set(shown, true)));
-  def.view.presence({ mode: 'transition', present: shown, duration: count,
+  def.view.presence({ mode: 'transition', present: shown, duration: ${duration},
     onSample: def.action<[PresenceSample], void>('phase', (run, s) => run.emit(log, s.phase)) });`;
+const PRESENCE = PRESENCE_FOR('count');
 
 async function trace({ target }) {
   const { createElement, createRoot, flushSync, createApp, h, ref, Vue, Panel } = window.consumer;
@@ -151,51 +152,168 @@ test('a view input that nothing draws still commits after its state changes', as
       });
 });
 
-/** Writes a value and undoes it in one batch. React then renders nothing new and does not commit. */
-async function undo({ name }) {
-  const { createElement, createRoot, flushSync, StrictMode, Panel } = window.consumer;
+const DRAWN = "view.get(shown) ? 'on' : 'off'";
+
+/** Writes around the renders and commits of React. A step names the phase and what the root shows. */
+async function writeAround({ name }) {
+  const { createElement, createRoot, flushSync, startTransition, StrictMode, Panel } =
+    window.consumer;
+  const { useLayoutEffect, useState } = window.consumer;
   const host = document.body.appendChild(document.createElement('main'));
   const steps = [];
   let panel;
   const ref = (value) => (panel = value ?? panel);
-  const view = createElement(Panel, { ref, onLogged: (text) => steps.push(text) });
+  const undoing = () => (panel.show(), panel.hide());
+  const press = () => {
+    const root = host.querySelector('div');
+    const at = { clientX: 10, clientY: 10, pointerId: 1, isPrimary: true, bubbles: true };
+    for (const type of ['pointerdown', 'pointerup']) root.dispatchEvent(new PointerEvent(type, at));
+  };
+  let update, retime;
+  const Committing = ({ act }) => void useLayoutEffect(() => act?.(), [act]);
+  const Slow = () => {
+    for (const end = performance.now() + 4; performance.now() < end; );
+  };
+  const App = () => {
+    const [{ act, slow }, set] = useState({ slow: 0 });
+    const [extra, setExtra] = useState(0);
+    update = set;
+    retime = setExtra;
+    return [
+      createElement(Committing, { key: 'committing', act }),
+      createElement(Panel, {
+        key: 'panel',
+        ref,
+        ms: (slow ? 60 : 40) + extra,
+        onLogged: (text) => steps.push(`${text} ${shows()}`),
+      }),
+      ...Array.from({ length: slow }, (_, key) => createElement(Slow, { key })),
+    ];
+  };
+  const shows = () => document.querySelector('div')?.textContent;
+  const view = createElement(App);
   const strict = name.endsWith('strict');
   flushSync(() => createRoot(host).render(strict ? createElement(StrictMode, null, view) : view));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   await wait(100);
   steps.length = 0;
   const batch = (...actions) => flushSync(() => actions.forEach((action) => panel[action]()));
-  const root = host.querySelector('div');
   if (name.startsWith('axis')) {
-    batch('lock', 'unlock');
+    const root = host.querySelector('div');
     Object.assign(root.style, { width: '100px', height: '20px' });
     root.setPointerCapture = root.releasePointerCapture = () => {};
-    const at = { clientX: 10, clientY: 10, pointerId: 1, isPrimary: true, bubbles: true };
-    for (const type of ['pointerdown', 'pointerup']) root.dispatchEvent(new PointerEvent(type, at));
+    batch('lock', 'unlock');
+    if (name.startsWith('axis in a commit')) flushSync(() => update({ act: press, slow: 0 }));
+    else press();
+  } else if (name.startsWith('during a commit')) {
+    flushSync(() => (panel.hide(), update({ act: undoing, slow: 0 })));
+  } else if (name.startsWith('during a transition')) {
+    startTransition(() => (panel.hide(), update({ slow: 40 })));
+    await wait(30);
+    startTransition(undoing);
+    await wait(500);
+  } else if (name.includes('left out')) {
+    startTransition(() => (panel.hide(), update({ slow: 40 })));
+    await wait(30);
+    flushSync(() => retime(5));
+    await wait(0);
+    steps.push(`committed ${shows()}`);
+    await wait(500);
   } else {
     batch('hide');
     if (name.startsWith('undone')) batch('show', 'hide');
   }
   await wait(150);
-  return [...steps, root.textContent];
+  return [...steps, shows()];
 }
 
-test('a React view does not wait for a commit after a write that is undone', async (t) => {
+test('a React view follows what its host has committed, whenever a write happens', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
+  const exit = ['unmounting off', 'absent off', ''];
+  const timed = `const ms = def.props.define({ ms: { type: 'number' as const, default: 40 } }).ms;
+    ${PRESENCE_FOR(`def.derive('length', run => run.get(ms))`)}`;
   const cases = {
-    exit: [PRESENCE, ['unmounting', 'absent', '']],
-    'undone exit': [PRESENCE, ['unmounting', 'absent', '']],
-    'axis drag': [AXIS, ['start', 'end', 'content']],
+    exit: [PRESENCE, exit],
+    'undone exit': [PRESENCE, exit],
+    'during a commit': [PRESENCE, exit],
+    // The transition also brings a new prop, which the write during it cannot read yet.
+    'during a transition': [timed, exit],
+    // An urgent commit does not contain the write of the transition that still renders.
+    'left out': [timed, ['committed on', ...exit]],
+    'overlay left out': [
+      `${timed} def.view.overlay({ open: shown, portal: true });
+      def.view.positioning({ x: 0, y: 0 });`,
+      ['committed on', ...exit],
+    ],
+    'axis drag': [AXIS, ['start content', 'end content', 'content'], `'content'`],
+    // The root has its new size already, and the last frame has the old one.
+    'axis in a commit': [AXIS, ['content'], `'content'`],
   };
-  for (const [kind, [body, expected]] of Object.entries(cases))
+  for (const [kind, [body, expected, drawn = DRAWN]] of Object.entries(cases))
     for (const mode of ['plain', 'strict'])
       await t.test(`${kind} ${mode}`, async () => {
         const name = `${kind} ${mode}`;
-        const modules = { [name]: emitters.react(panel(body)) };
-        const seen = await inputTraces(browser, 'react', ['Panel'], modules, undo);
+        const modules = { [name]: emitters.react(panel(body, drawn)) };
+        const seen = await inputTraces(browser, 'react', ['Panel'], modules, writeAround, {
+          build: mode === 'strict' ? 'development' : 'production',
+        });
         assert.deepEqual(seen[name], expected);
       });
+});
+
+/** A sibling writes when it has updated, before the `updated` hook of the panel runs. */
+async function writeInHook({ target }) {
+  const { createApp, h, ref, Vue, Panel } = window.consumer;
+  const host = document.body.appendChild(document.createElement('main'));
+  const steps = [];
+  const shows = () => host.querySelector('div').textContent;
+  const onLogged = (text) => steps.push(`${text} ${shows()}`);
+  let hide, step;
+  const updated = () => hide();
+  if (target === 'vue2') {
+    // Vue 2 runs the hooks of one flush from the last component to the first.
+    const render = function (create) {
+      return create('i', [this.ms]);
+    };
+    const Sibling = { props: ['ms'], render, updated };
+    const vm = new Vue({
+      data: { ms: 40 },
+      render(create) {
+        const on = { logged: onLogged };
+        const drawn = [create(Panel, { ref: 'panel', props: { ms: this.ms }, on })];
+        return create('section', [...drawn, create(Sibling, { props: { ms: this.ms } })]);
+      },
+    }).$mount(host.appendChild(document.createElement('div')));
+    hide = () => vm.$refs.panel.handle.hide();
+    step = () => vm.ms++;
+  } else {
+    const [held, ms] = [ref(), ref(40)];
+    const sibling = () => h('i', { title: ms.value, onVnodeUpdated: updated });
+    createApp({
+      render: () => [sibling(), h(Panel, { ref: held, ms: ms.value, onLogged })],
+    }).mount(host);
+    hide = () => held.value.hide();
+    step = () => ms.value++;
+  }
+  const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+  await wait(100);
+  steps.length = 0;
+  step();
+  await wait(150);
+  return [...steps, shows()];
+}
+
+test('a Vue view follows what it drew when another component writes before its commit', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const body = `const ms = def.props.define({ ms: { type: 'number' as const, default: 40 } }).ms;
+    ${PRESENCE_FOR(`def.derive('length', run => run.get(ms))`)}`;
+  for (const target of ['vue2', 'vue3']) {
+    const modules = { exit: emitters[target](panel(body, DRAWN)) };
+    const seen = await inputTraces(browser, target, ['Panel'], modules, writeInHook);
+    assert.deepEqual(seen.exit, ['unmounting off', 'absent off', ''], target);
+  }
 });
 
 const level = {

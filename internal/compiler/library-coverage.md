@@ -84,7 +84,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 - A key that two parts publish, or an id with white space, gives no relation.
 - **Known gaps:** an id that the author uses twice in the document is still adopted, although the contract asks for no relation then. A target in another shadow root is not detected.
 
-Flutter keeps the same families and roles. [Flutter host](flutter-host.md) says how it orders parts and when their actions run.
+[Flutter host](flutter-host.md) says how Flutter orders parts and when their actions run.
 
 ### Parts on GPUI
 
@@ -107,7 +107,7 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.geometry` samples a plain HTML root after a host commit. If the host skips revision 1 and commits revision 2, an `exact` request for 1 receives `superseded`. An `at-least` request for 1 receives `acknowledged` with revision 2. Hidden roots report zero dimensions. A detached root reports `host-unavailable` to outstanding requests. The other view declarations can use an implicit revision. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt)
 
-An implicit revision follows the declaration's inputs. A write that is undone before the next render returns to the committed revision, so nothing waits for a commit that the host does not make.
+An implicit revision follows the declaration's inputs. After a write, the view waits until the host commits a render with those inputs. A write that is undone leaves nothing to wait for. Scroll and material do not hear about writes.
 
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
@@ -185,9 +185,9 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
-| Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
-| `labelledBy` relation | Diagnoses | Diagnoses: Flutter `Semantics` has no such relation. |
-| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| Accessible `orientation` | Diagnoses | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
+| `labelledBy` relation | Diagnoses | A `tabpanel` compiles without it and warns; any other role diagnoses. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
 | `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.

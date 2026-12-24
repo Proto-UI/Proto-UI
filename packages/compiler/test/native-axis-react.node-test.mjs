@@ -28,7 +28,7 @@ test('native axis surfaces share view geometry and report pointer samples', () =
   assert.match(source, /\$geometry\.publishInputs\(/);
   assert.match(source, /bindAxis\(\$geometry, _root, \$signal, "both"/);
   assert.match(source, /observeNativeAction\(drag\(\$sample\)\)/);
-  assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/);
+  assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commitRender\(\$rendered\);/);
   assert.doesNotMatch(source, /\bbindInputView\b/);
   typecheckNativeModule([source], 'react');
 });

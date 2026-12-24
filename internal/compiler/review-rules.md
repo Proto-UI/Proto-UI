@@ -96,7 +96,8 @@ The middle end owns reachability, reads and writes, effects, publication, observ
 | Rule | Forbids | Why |
 | --- | --- | --- |
 | `R4-printer-derives-facts` | Searching behavior bodies with `walkStmts`, `stmtHas` or `stmtTerminates` to rederive facts | Independent analyses can select different transaction or lifecycle behavior |
-| `R4-emit-reparses-source` | Calling `ts.createSourceFile` inside `src/emit/` | Language backends build AST nodes directly instead of re-parsing concatenated source strings |
+| `R4-emit-reparses-source` | Calling `ts.createSourceFile` inside `src/emit/` or `src/hosts/` | Language backends build AST nodes directly and hosts bind IR facts instead of re-parsing source strings |
+| `R4-host-ts-program` | Calling `ts.createProgram` or `ts.createCompilerHost` inside `src/hosts/` | Hosts bind analysed IR; TypeScript programs and compiler hosts belong to the frontend and non-host support modules |
 | `R4-codewriter-retired` | Referencing `code-writer` or constructing `CodeWriter` in compiler source | Legacy text-concatenation emitters are permanently retired |
 
 Review also catches semantic decisions outside those counted searches: rebuilding dependency sets, choosing staged writes and classifying effects inside a printer.

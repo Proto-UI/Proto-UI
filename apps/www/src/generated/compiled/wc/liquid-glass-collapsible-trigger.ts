@@ -325,12 +325,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        const $pubView = (): number => {
-            const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when($inputs.variant, $inputs.material, disabled, pressed), when_2($inputs.variant, $inputs.material, disabled, pressed), when_3($inputs.variant, $inputs.material, disabled, pressed), when_4($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.publishInputs(when($inputs.variant, $inputs.material, disabled, pressed), when_2($inputs.variant, $inputs.material, disabled, pressed), when_3($inputs.variant, $inputs.material, disabled, pressed), when_4($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
-        };
         function syncContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let expanded_2: boolean = expanded;
@@ -640,7 +634,8 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered: readonly unknown[] = [when($renderInputs.variant, $renderInputs.material, disabled, pressed), when_2($renderInputs.variant, $renderInputs.material, disabled, pressed), when_3($renderInputs.variant, $renderInputs.material, disabled, pressed), when_4($renderInputs.variant, $renderInputs.material, disabled, pressed), this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-xl", "border", "border-border", "bg-secondary", "px-5", "py-3", "text-sm", "font-medium", "shadow-sm", "transition-shadow"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["border-primary", "bg-primary", "text-primary-foreground", "shadow-md"]) : []), ...(when_7(expanded, disabled) ? Object.freeze(["font-semibold"]) : []), ...(when_8(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_9(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -657,7 +652,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             _root.setAttribute("tabindex", String(disabled ? -1 : 0));
             _root.setAttribute("aria-disabled", disabled ? "true" : "false");
             _root.setAttribute("aria-expanded", expanded ? "true" : "false");
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

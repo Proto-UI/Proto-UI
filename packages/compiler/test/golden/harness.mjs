@@ -208,8 +208,14 @@ export async function renderProgram(entry) {
   for (const target of TARGETS) {
     try {
       const bindings = externBindings(produced.component, target.id);
-      const options = Object.keys(bindings).length > 0 ? { bindings } : {};
+      const warnings = [];
+      const options = {
+        ...(Object.keys(bindings).length > 0 ? { bindings } : {}),
+        onWarning: ({ code, category, message }) => warnings.push({ code, category, message }),
+      };
       files.set(target.file, normalize(target.emit(produced.component, options)));
+      if (warnings.length)
+        files.set(`${target.id}.warnings.json.golden`, normalize(json(warnings)));
     } catch (error) {
       // A diagnostic is a declared, deterministic outcome of the target and is
       // baselined. Anything else is a real defect and must fail loudly.

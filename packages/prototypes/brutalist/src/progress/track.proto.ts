@@ -1,19 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type ProgressPartProps,
-  type ProgressPartExposes,
-  asProgressTrack,
-} from '@proto.ui/prototypes-base/progress';
-export default definePrototype<ProgressPartProps, ProgressPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asProgressTrack } from '@proto.ui/prototypes-base/progress/track/proto';
+
+const progressTrack = definePrototype({
   name: 'brutalist-progress-track',
-  modules: asProgressTrack.modules,
   setup(def) {
-    const inherited = asProgressTrack();
-    def.feedback.style.use(
-      tw(
+    asProgressTrack();
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative flex h-4 w-full items-center overflow-hidden rounded-base border-2 border-border bg-secondary-background'
-      )
-    );
-    return inherited.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default progressTrack;

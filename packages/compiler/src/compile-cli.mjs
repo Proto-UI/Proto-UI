@@ -6,7 +6,7 @@ import path from 'node:path';
 import { DIAGNOSTIC_CODES } from './diagnostic-catalog.ts';
 import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
 import { produceComponentIR } from './producer.ts';
-import { canonicalSpanFileName, sourceTextsFromProgram } from './sourcemap.ts';
+import { findSpanSourceFile, sourceTextsFromProgram } from './sourcemap.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
@@ -21,6 +21,8 @@ const CATEGORY_POLICY = Object.freeze({
   'backend-missing': Object.freeze({ severity: 'info', exitCode: 2 }),
   'extern-unbound': Object.freeze({ severity: 'info', exitCode: 2 }),
   'host-unavailable': Object.freeze({ severity: 'info', exitCode: 2 }),
+  // The component still compiles.
+  'host-limit': Object.freeze({ severity: 'warning', exitCode: 0 }),
   'internal': Object.freeze({ severity: 'error', exitCode: 1 }),
 });
 
@@ -267,6 +269,11 @@ export async function runCompileCli(args, io = process) {
     }
 
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
+    const warnings = [];
+    const onWarning = (warning) =>
+      warnings.push(
+        componentIRDiagnosticReport(warning, { target: options.target, program, cwd }).diagnostic
+      );
     let code;
     let artifact;
     if (options.sourcemap) {
@@ -274,6 +281,7 @@ export async function runCompileCli(args, io = process) {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
+        onWarning,
         file: options.out ? path.basename(options.out) : undefined,
         sources: sourceTextsFromProgram(program, cwd),
       });
@@ -283,8 +291,12 @@ export async function runCompileCli(args, io = process) {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
+        onWarning,
       });
     }
+
+    const reported = warnings.length ? { diagnostics: warnings } : {};
+    if (!options.json) for (const warning of warnings) io.stderr.write(diagnosticLine(warning));
 
     if (!options.out) {
       if (options.json) {
@@ -294,6 +306,7 @@ export async function runCompileCli(args, io = process) {
               status: 'ok',
               target: options.target,
               code,
+              ...reported,
               ...(artifact ? { sourceMap: artifact.sourceMap, origins: artifact.origins } : {}),
             },
             null,
@@ -343,6 +356,7 @@ export async function runCompileCli(args, io = process) {
             status: 'ok',
             target: options.target,
             out: dest,
+            ...reported,
             ...(mapDest ? { mapOut: mapDest, originsCount: artifact.origins.length } : {}),
           },
           null,
@@ -364,7 +378,7 @@ export async function runCompileCli(args, io = process) {
       return policy.exitCode;
     }
     if (err instanceof ComponentIRDiagnostic) {
-      const { diagnostic, exitCode, located, message } = componentIRDiagnosticReport(err, {
+      const { diagnostic, exitCode } = componentIRDiagnosticReport(err, {
         target: options.target,
         program,
         cwd,
@@ -374,8 +388,7 @@ export async function runCompileCli(args, io = process) {
           `${JSON.stringify({ status: 'error', diagnostics: [diagnostic] }, null, 2)}\n`
         );
       } else {
-        const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
-        io.stderr.write(`${at}[${err.code}] (${err.category}) ${message}\n`);
+        io.stderr.write(diagnosticLine(diagnostic));
         if (err.category === 'extern-unbound' && err.bindings.length) {
           io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
         }
@@ -395,16 +408,7 @@ export async function runCompileCli(args, io = process) {
   }
 }
 
-/**
- * Resolve an IR SourceSpan file name back to the Program's SourceFile.
- * ModuleProducer records in-root files relative to the working directory and
- * external files by basename. Never attribute an ambiguous basename to one of
- * several loaded files.
- */
-function findSpanSourceFile(program, cwd, name) {
-  if (!name) return undefined;
-  const matches = program
-    .getSourceFiles()
-    .filter((file) => canonicalSpanFileName(file.fileName, cwd) === name);
-  return matches.length === 1 ? matches[0] : undefined;
+function diagnosticLine({ code, category, severity, message, location: at }) {
+  const where = at ? `${at.file}:${at.line}:${at.column}: ` : '';
+  return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
 }

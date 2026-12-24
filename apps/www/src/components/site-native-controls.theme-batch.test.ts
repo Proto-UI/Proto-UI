@@ -1,6 +1,11 @@
-import { getElementProps } from '@proto.ui/adapter-web-component';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initSiteNativeControls } from './site-native-controls';
+
+type CompiledSurfaceElement = HTMLElement & {
+  hovered?: boolean;
+  pressed?: boolean;
+  current?: boolean;
+};
 const theme = vi.hoisted(() => ({ color: '#222222', read: vi.fn() }));
 vi.mock('./PrototypePreviewer/projection-theme', () => ({
   resolveProjectionThemeSurfaceStyle: (...args: unknown[]) => theme.read(...args),
@@ -166,9 +171,11 @@ it.each(['pointerup', 'blur'])(
     for (const link of document.querySelectorAll('a,summary'))
       link.dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
     await settle();
-    for (const surface of document.querySelectorAll<HTMLElement>('wc-site-shadcn-surface')) {
-      expect(getElementProps(surface)?.pressed).toBe(true);
-      expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('translate-y-px');
+    for (const surface of document.querySelectorAll<CompiledSurfaceElement>(
+      'wc-site-shadcn-surface'
+    )) {
+      expect(surface.pressed).toBe(true);
+      expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
     }
     const reads = theme.read.mock.calls.length;
     theme.color = '#fedcba';
@@ -176,9 +183,11 @@ it.each(['pointerup', 'blur'])(
     await settle();
     expect(theme.read).toHaveBeenCalledTimes(reads + 2);
     assertColor('#fedcba');
-    for (const surface of document.querySelectorAll<HTMLElement>('wc-site-shadcn-surface')) {
-      expect(getElementProps(surface)?.pressed).toBe(false);
-      expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('translate-y-px');
+    for (const surface of document.querySelectorAll<CompiledSurfaceElement>(
+      'wc-site-shadcn-surface'
+    )) {
+      expect(surface.pressed).toBe(false);
+      expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
     }
   }
 );
@@ -188,8 +197,7 @@ it('keeps next-current-fact CSSOM sampling and the child reading-specific text f
   await settle();
   theme.color = '#123abc';
   const link = document.querySelector('a')!;
-  const tokens = () =>
-    link.querySelector('wc-site-shadcn-text')!.getAttribute('data-pui-style')?.split(/\s+/);
+  const tokens = () => link.querySelector('wc-site-shadcn-text')!.className.split(/\s+/);
   expect(tokens()).toContain('font-normal');
   link.setAttribute('aria-current', 'page');
   await settle();
@@ -226,18 +234,18 @@ it('resamples later microtask facts and preserves the final per-owner interactio
   });
   await settle();
   assertColor('#0000ff');
-  expect(
-    first.querySelector('wc-site-shadcn-surface')!.getAttribute('data-pui-style')?.split(/\s+/)
-  ).not.toContain('translate-y-px');
-  expect(
-    second.querySelector('wc-site-shadcn-surface')!.getAttribute('data-pui-style')?.split(/\s+/)
-  ).not.toContain('translate-y-px');
-  expect(
-    getElementProps(first.querySelector<HTMLElement>('wc-site-shadcn-surface')!)?.pressed
-  ).toBe(false);
-  expect(
-    getElementProps(second.querySelector<HTMLElement>('wc-site-shadcn-surface')!)?.pressed
-  ).toBe(true);
+  expect(first.querySelector('wc-site-shadcn-surface')!.className.split(/\s+/)).not.toContain(
+    'translate-y-px'
+  );
+  expect(second.querySelector('wc-site-shadcn-surface')!.className.split(/\s+/)).not.toContain(
+    'translate-y-px'
+  );
+  expect(first.querySelector<CompiledSurfaceElement>('wc-site-shadcn-surface')!.pressed).toBe(
+    false
+  );
+  expect(second.querySelector<CompiledSurfaceElement>('wc-site-shadcn-surface')!.pressed).toBe(
+    true
+  );
 });
 
 it('cancels a dirty trailing sample when its batch is released before the microtask', async () => {
@@ -268,7 +276,7 @@ it('rebuilds the actual family even when its injected closed palette is identica
     expect(document.querySelectorAll(`wc-site-${family}-surface`)).toHaveLength(3);
     assertColor('#222222');
     for (const [index, link] of links.entries()) {
-      expect(link.querySelector(`wc-site-${family}-text`)!.firstChild).toBe(content[index]);
+      expect(link.querySelector(`wc-site-${family}-text`)!.contains(content[index])).toBe(true);
       expect(link.getAttribute('href')).toBe(`/${String.fromCharCode(97 + index)}/`);
     }
   }
@@ -393,8 +401,12 @@ describe('progressive native decoration', () => {
     document.documentElement.dataset.siteLibraryFamily = 'brutalist';
     tasks.next();
     await settle();
-    const surface = link.querySelector<HTMLElement>('wc-site-brutalist-surface')!;
-    expect(getElementProps(surface)).toMatchObject({ hovered: true, pressed: true, current: true });
+    const surface = link.querySelector<CompiledSurfaceElement>('wc-site-brutalist-surface')!;
+    expect({
+      hovered: surface.hovered,
+      pressed: surface.pressed,
+      current: surface.current,
+    }).toEqual({ hovered: true, pressed: true, current: true });
     expect(link.contains(source)).toBe(true);
     expect(document.activeElement).toBe(link);
     theme.color = '#abcdef';

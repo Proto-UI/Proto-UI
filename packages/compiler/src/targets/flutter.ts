@@ -8,10 +8,10 @@ import { lowerFlutterDeclaration } from '../hosts/flutter-parts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { admitFlutter } from './flutter-admission.ts';
 import type { FlutterExternBindings } from './extern-bindings.ts';
-import { reject } from './validate.ts';
+import { reject, type EmitWarningOptions } from './validate.ts';
 
 export type { FlutterExternBindings };
-export interface EmitFlutterOptions {
+export interface EmitFlutterOptions extends EmitWarningOptions {
   readonly support?: string;
   readonly bindings?: FlutterExternBindings;
   /** Libraries that declare a Context key or anatomy family of this component, by its id. */
@@ -19,7 +19,7 @@ export interface EmitFlutterOptions {
 }
 
 export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions = {}): string {
-  const unit = analyzeComponent(authored, 'flutter');
+  const unit = analyzeComponent(authored, 'flutter', options.onWarning);
   const admitted = admitFlutter(unit, options.bindings, options.shared);
   if (!supportsDartModule(unit)) {
     reject(

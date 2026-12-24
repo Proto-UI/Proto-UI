@@ -5,12 +5,11 @@ import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMoun
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => undefined);
         const $geometry = new ViewGeometry();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor();
-            $geometry.publishInputs();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs();
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -36,9 +35,13 @@ const Panel = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => h("div", {
-            ref: $bindView
-        }, []);
+        return () => (() => {
+            $rendered = [];
+            $geometry.land();
+            return h("div", {
+                ref: $bindView
+            }, []);
+        })();
     }
 });
 export { Panel };

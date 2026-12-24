@@ -1,29 +1,32 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { type MeterPartExposes, asMeterIndicator } from '@proto.ui/prototypes-base/meter';
-import { setupMeterStyle } from './visual';
-import type { ShadcnMeterPartProps } from './types';
-export default definePrototype<ShadcnMeterPartProps, MeterPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterIndicator } from '@proto.ui/prototypes-base/meter/indicator/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+const meterIndicator = definePrototype({
   name: 'shadcn-meter-indicator',
-  modules: asMeterIndicator.modules,
   setup(def) {
-    const inherited = asMeterIndicator();
-    const status = inherited.stateHandles!.status;
-    setupMeterStyle(def);
-    def.feedback.style.use(
-      tw('block h-full w-[calc(var(--pui-percentage)*1%)] transition-all duration-200 ease-in-out')
-    );
+    const { status } = asMeterIndicator();
+    setupShadcnStyleSelection04(def, 'luma');
     def.rule({
-      when: (w) => w.not(w.any(w.state(status).eq('suboptimal'), w.state(status).eq('critical'))),
-      intent: (i) => i.feedback.style.use(tw('bg-primary')),
+      when: () => true,
+      style: tw(
+        'block h-full w-[calc(var(--pui-percentage)*1%)] transition-all duration-200 ease-in-out'
+      ),
     });
     def.rule({
-      when: (w) => w.state(status).eq('suboptimal'),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive/65')),
+      when: (read) => read.get(status) !== 'suboptimal' && read.get(status) !== 'critical',
+      style: tw('bg-primary'),
     });
     def.rule({
-      when: (w) => w.state(status).eq('critical'),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive')),
+      when: (read) => read.get(status) === 'suboptimal',
+      style: tw('bg-destructive/65'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(status) === 'critical',
+      style: tw('bg-destructive'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default meterIndicator;

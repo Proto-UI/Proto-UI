@@ -50,11 +50,9 @@ const gpui = [
   'duostrap/scroll-area/root',
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
-  'duostrap/switch/thumb',
   'duostrap/tabs/indicator',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
-  'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
@@ -81,7 +79,7 @@ const targets = {
     ],
   },
   flutter: {
-    emit: emitFlutter,
+    emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...both,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -99,16 +97,32 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
-      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/switch/thumb',
       'base/checkbox/indicator',
       'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/label`,
+        `${library}/progress/label`,
+      ]),
       'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
+      ),
+    ],
+    warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content labelledBy`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+        (library) => `${library}/tabs/list orientation`
       ),
     ],
   },
@@ -176,12 +190,16 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/meter/root`,
+          `${library}/progress/root`,
+        ]),
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 148;
+const partCount = 194;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
@@ -237,13 +255,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
   assert.ok(
     tabs.relations.some((r) => r.kind === 'contains' && r.parent === 'root' && r.child === 'list')
   );
-  for (const [target, { emit, compiles, rejects }] of Object.entries({ ...targets, ...webTargets }))
+  for (const [target, { emit, compiles, warns, rejects }] of Object.entries({
+    ...targets,
+    ...webTargets,
+  }))
     await t.test(target, (t) => {
       const modules = new Map();
       const rejected = {};
+      const warned = [];
       for (const [id, component] of components) {
         try {
-          const code = emit(component);
+          const code = emit(component, ({ message }) =>
+            warned.push(`${id} ${message.match(/accessible (\w+)/)[1]}`)
+          );
           assert.ok(code.length > 0, id);
           modules.set(id, code);
         } catch (error) {
@@ -256,6 +280,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       t.diagnostic(`${modules.size} of ${components.size} parts`);
       if (compiles) {
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
+        assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         return;
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();

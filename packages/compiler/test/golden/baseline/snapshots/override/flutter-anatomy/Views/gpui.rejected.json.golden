@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:272-286: gpui does not implement accessible input orientation."
+}

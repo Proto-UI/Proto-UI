@@ -32,8 +32,9 @@ export default definePrototype<LiquidGlassProgressPartProps, ProgressPartExposes
     });
     const syncProminence = (run: RunHandle<LiquidGlassProgressPartProps>) => {
       const explicit = normalizeLiquidGlassProgressProminence(run.props.getRaw().prominence);
-      const inheritedProminence =
-        run.context.tryRead(LIQUID_GLASS_PROGRESS_CONTEXT)?.prominence ?? null;
+      const inheritedProminence = normalizeLiquidGlassProgressProminence(
+        run.context.tryRead(LIQUID_GLASS_PROGRESS_CONTEXT)?.prominence
+      );
       prominence.set(
         explicit ?? inheritedProminence ?? 'regular',
         'reason: liquid glass progress prominence'

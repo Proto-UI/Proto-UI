@@ -1,14 +1,16 @@
 /**
  * Compiler ProtoDiagnostic catalog: single owner of static compiler diagnostic codes
  * (the PUI_* family and trigger-branch), ProtoDiagnostic categories and lint rule
- * code/ruleId/criterion bindings. ComponentIRDiagnostic codes from targets/validate.ts
- * belong to the IR validator and still pass through produceComponentIR unchanged.
+ * code/ruleId/criterion bindings, and of the warnings that a target gives. The other
+ * ComponentIRDiagnostic codes from targets/validate.ts belong to the IR validator and still
+ * pass through produceComponentIR unchanged.
  */
 export type ProtoDiagnosticCategory =
   | 'source-invalid'
   | 'compiler-missing'
   | 'backend-missing'
   | 'extern-unbound'
+  | 'host-limit'
   | 'host-unavailable';
 
 export const DIAGNOSTIC_CODES = {
@@ -82,6 +84,12 @@ export const DIAGNOSTIC_CODES = {
 } as const;
 
 export type ProtoDiagnosticCode = (typeof DIAGNOSTIC_CODES)[keyof typeof DIAGNOSTIC_CODES];
+
+/** An accepted fact that the target's host has no property for. The part works without it. */
+export const HOST_UNEXPRESSED = {
+  code: 'host-unexpressed',
+  category: 'host-limit',
+} as const;
 
 export const DIAGNOSTIC_RULES = {
   bool: [DIAGNOSTIC_CODES.boolCondition, 'proto/explicit-bool-condition', ['VALUES']],

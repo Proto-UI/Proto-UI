@@ -27,6 +27,15 @@ registerHooks({
 });
 const nativeTrap = await import(native);
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
+const { TARGET_DESCRIPTIONS } = await import('@proto.ui/compiler/target-description');
+const {
+  GPUI_CAPABILITIES,
+  GPUI_GLOBAL_POINTER_EVENTS,
+  GPUI_KEY_EVENTS,
+  GPUI_LOCAL_EVENTS,
+  GPUI_POINTER_EVENTS,
+  GPUI_PRESS_EVENTS,
+} = await import('../src/targets/gpui-capabilities.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
 const { authoredSource } = await import('./fixtures/authoring-source.mjs');
@@ -160,4 +169,23 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(missingFieldRejected.entered, false);
   assert.equal(missingFieldRejected.error.code, 'host-lowering');
   assert.match(missingFieldRejected.error.message, /GeometrySample record/);
+});
+
+test('shared GPUI capability and event tables match target description and stay subset-consistent', () => {
+  const described = new Set(
+    Object.entries(TARGET_DESCRIPTIONS.gpui.realizations)
+      .filter(([, realization]) => realization.role !== 'unsupported')
+      .map(([kind]) => kind)
+  );
+  assert.deepEqual([...GPUI_CAPABILITIES].sort(), [...described].sort());
+  for (const event of GPUI_GLOBAL_POINTER_EVENTS) {
+    assert.ok(
+      GPUI_POINTER_EVENTS.has(event),
+      `global event ${event} must be a local pointer event`
+    );
+  }
+  assert.deepEqual(
+    [...GPUI_LOCAL_EVENTS].sort(),
+    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS].sort()
+  );
 });

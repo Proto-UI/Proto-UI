@@ -6,6 +6,7 @@ import { ownsPublicInstance } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
+import { htmlElementMembers } from '../support/typescript-lib-members.ts';
 import {
   type LocalHost,
   type LocalHostBinding,
@@ -30,39 +31,8 @@ import {
 } from '../emit/typescript-flow.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
 const anatomyDomainTypes = new WeakMap<ts.Expression, () => ts.TypeNode>();
-
-function htmlElementMembers(): ReadonlySet<string> {
-  if (cachedDomMembers) return cachedDomMembers;
-  const opts: ts.CompilerOptions = {
-    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
-    types: [],
-    noEmit: true,
-  };
-  const host = ts.createCompilerHost(opts);
-  const probe = '__pui_el__.ts';
-  const origGet = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, ...rest) =>
-    name === probe
-      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
-      : origGet(name, ...rest);
-  const program = ts.createProgram([probe], opts, host);
-  const checker = program.getTypeChecker();
-  const decl = (program.getSourceFile(probe)!.statements[0] as ts.VariableStatement).declarationList
-    .declarations[0]!;
-  cachedDomMembers = new Set([
-    'constructor',
-    'connectedCallback',
-    'disconnectedCallback',
-    'connectedMoveCallback',
-    'adoptedCallback',
-    'attributeChangedCallback',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(decl.name)).map((sym) => sym.name),
-  ]);
-  return cachedDomMembers;
-}
 
 /** A public name may not reuse a built-in member, a callback or a reserved host property. */
 function checkWebComponentsName(
@@ -908,7 +878,8 @@ export function webComponentsLocalBinding({
         return { setup: [], trigger: id(invalidate) };
       },
       commit(publish, layout, revision, livePublish) {
-        if (revision) geometryBeforePaint.push(variable(revision.name, revision.render()));
+        if (revision)
+          geometryBeforePaint.push(variable(revision.name, revision.render(), revision.type));
         geometryBeforePaint.push(...publish);
         geometryAfterLayout.push(...layout);
         if (livePublish?.length) liveViewPublishes.push(...livePublish);
@@ -924,13 +895,6 @@ export function webComponentsLocalBinding({
         beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
         wrap: (view) => view,
       };
-    },
-    commitView({ commit, livePublish }) {
-      const revision = names.take('$rev');
-      const live = livePublish();
-      geometryBeforePaint.push(variable(revision, live));
-      geometryAfterLayout.push(commit(id(revision)));
-      return { setup: [] };
     },
     sync(dependencies, effect, onRender) {
       if (!dependencies.length) return [stmt(call(effect))];
@@ -1202,6 +1166,10 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
+      const setVariable = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(member(node, 'style'), 'setProperty'), [f.createStringLiteral(key), value])
+        );
       /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
@@ -1249,6 +1217,7 @@ export function webComponentsLocalBinding({
         );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
+          else if (key.startsWith('--')) patch.push(setVariable(node, key, value));
           else if (svg) patch.push(setAttribute(node, key, value));
           else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick') {
@@ -1644,6 +1613,15 @@ export function webComponentsLocalBinding({
                   hostNode,
                   hostClasses,
                   f.createStringLiteral(''),
+                ])
+              )
+            );
+          } else if (key.startsWith('--')) {
+            patch.push(setVariable(hostNode, key, value));
+            rootSlotTeardown.push(
+              stmt(
+                call(member(member(hostNode, 'style'), 'removeProperty'), [
+                  f.createStringLiteral(key),
                 ])
               )
             );

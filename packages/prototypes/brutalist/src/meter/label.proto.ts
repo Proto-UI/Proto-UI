@@ -1,15 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type MeterPartProps,
-  type MeterPartExposes,
-  asMeterLabel,
-} from '@proto.ui/prototypes-base/meter';
-export default definePrototype<MeterPartProps, MeterPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterLabel } from '@proto.ui/prototypes-base/meter/label/proto';
+
+const meterLabel = definePrototype({
   name: 'brutalist-meter-label',
-  modules: asMeterLabel.modules,
   setup(def) {
-    const inherited = asMeterLabel();
-    def.feedback.style.use(tw('font-sans text-sm font-medium text-foreground'));
-    return inherited.render;
+    asMeterLabel();
+    def.rule({
+      when: () => true,
+      style: tw('font-sans text-sm font-medium text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default meterLabel;

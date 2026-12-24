@@ -113,7 +113,7 @@ class Exact extends HTMLElement {
             });
         };
         const $render = () => {
-            const $revision = revision;
+            const $revision: number = revision;
             $geometry.publish(revision);
             text_2.data = text(revision);
             $geometry.commit($revision);
