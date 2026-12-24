@@ -194,6 +194,7 @@ const targets = {
         (library) => `${library}/tabs/indicator`
       ),
       'base/switch/thumb',
+      'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,

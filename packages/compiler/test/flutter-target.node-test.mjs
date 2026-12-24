@@ -13,6 +13,7 @@ import {
   authoredSource,
 } from './fixtures/authoring-source.mjs';
 import { capturedPair } from './fixtures/native-semantics.ts';
+import { createParts } from './fixtures/web-hosts.mjs';
 
 const span = { file: 'flutter-probe.proto.ts', start: 0, end: 1 };
 const bind = (id, type, name = id) => ({ id, name, type, source: span });
@@ -130,6 +131,24 @@ test('Flutter realizes transactional controls and owned tasks from shared commit
     assert.match(emitFlutter(control.component), /ProtoActionDispatch/);
   }
   assert.match(emitFlutter(capturedPair(), { bindings }), /\.wait<String>/);
+});
+
+test('Flutter exposes a blur command through the focus node with disposal guard', () => {
+  const component = createParts([], {
+    'base/live-blur-probe': `
+      import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'blur-probe',
+        setup(def) {
+          const focus = asFocusable();
+          def.expose.method('blur', focus.blurSelf);
+          return (r) => r.el('div', {}, ['Text']);
+        },
+      });
+    `,
+  });
+  const dart = emitFlutter(component('base/live-blur-probe'));
+  assert.match(dart, /void blur\(\)[\s\S]*?if \(!_state\.mounted[\s\S]*?\.unfocus\(\)/);
 });
 
 test('Flutter keeps extern diagnostics distinct from missing native lowering', () => {
