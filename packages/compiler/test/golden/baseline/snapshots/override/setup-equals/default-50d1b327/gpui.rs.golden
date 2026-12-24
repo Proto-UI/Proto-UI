@@ -22,10 +22,6 @@ mod __pui_generated {
         pub style: g::ArcCow<'static, [Str]>,
     }
 
-    fn __pui_changed_0(l: &ParityData0, r: &ParityData0) -> bool {
-        l.style != r.style
-    }
-
     #[derive(Clone, Debug)]
     pub struct ParityProps {
         pub same_true: bool,

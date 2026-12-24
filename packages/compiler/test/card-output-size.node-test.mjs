@@ -29,13 +29,15 @@ const CARD_PARTS = [
 const MEASURED_TARGETS = ['react', 'web-components', 'vue3', 'gpui'];
 const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 
-// Tight ceilings (~3% headroom over post-Slice-1 standalone measurements; GPUI unchanged) so
+// Tight ceilings (~3% headroom over post-Slice-1/Slice-3 standalone measurements) so
 // regressions fail loudly. Issue #3131 baseline before Slice 1:
 //   react:          31,875 B raw / 6,259 B gz (bundled with support: 9,123 B gz)
 //   web-components: 53,504 B raw / 9,815 B gz (bundled with support: 10,651 B gz)
 //   vue3:           33,079 B raw / 6,790 B gz (bundled with support: 8,394 B gz)
 //   vue2:           36,255 B raw / 7,320 B gz (bundled with support: 8,353 B gz)
-//   gpui:          116,999 B raw / 16,242 B gz (planned for Slice 3 after GPUI F2)
+//   gpui:          116,999 B raw / 16,242 B gz (before Slice 3)
+// After Slice 3:
+//   gpui:           79,424 B raw / 13,965 B gz (-32.1% raw / -14.0% gzip)
 const PART_BUDGETS = {
   react: {
     root: { raw: 8_020, gz: 2_190 },
@@ -66,11 +68,11 @@ const PART_BUDGETS = {
     total: { raw: 22_590, gz: 6_455 },
   },
   gpui: {
-    root: { raw: 37_000, gz: 5_550 },
-    header: { raw: 33_200, gz: 4_150 },
-    content: { raw: 21_500, gz: 3_550 },
-    footer: { raw: 32_000, gz: 4_100 },
-    total: { raw: 123_000, gz: 17_200 },
+    root: { raw: 27_960, gz: 4_810 },
+    header: { raw: 19_480, gz: 3_350 },
+    content: { raw: 15_420, gz: 2_945 },
+    footer: { raw: 18_965, gz: 3_300 },
+    total: { raw: 81_820, gz: 14_400 },
   },
 };
 

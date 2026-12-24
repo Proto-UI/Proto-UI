@@ -137,14 +137,6 @@ mod __pui_generated {
                 g::ArcCow::Borrowed(T)
             }
         }
-
-        fn __pui_fn_1(p1: &str) -> g::ArcCow<'static, [Str]> {
-            Self::__pui_fn_0(p1)
-        }
-
-        fn __pui_fn_6(p1: &str) -> g::ArcCow<'static, [Str]> {
-            Self::__pui_fn_1(p1)
-        }
     }
 
     impl g::Render for TransportBadge {
@@ -156,7 +148,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_2 = Str::from(self.props.label.as_str());
             let mut node = g::div().flex().flex_row();
-            let tokens = Self::__pui_fn_6(self.props.tone.as_str());
+            let tokens = Self::__pui_fn_0(self.props.tone.as_str());
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
@@ -165,13 +157,7 @@ mod __pui_generated {
             }
             node = node.child({
                 let mut node = g::div().flex().flex_row();
-                let tokens = {
-                    static T: &[Str] = &[Str::new_static("shenko-status-dot")];
-                    g::ArcCow::Borrowed(T)
-                };
-                for t in tokens.iter() {
-                    (self.resolve_token)(t.as_str(), node.style());
-                }
+                (self.resolve_token)("shenko-status-dot", node.style());
                 node
             });
             node = node.child(g::Text::new(

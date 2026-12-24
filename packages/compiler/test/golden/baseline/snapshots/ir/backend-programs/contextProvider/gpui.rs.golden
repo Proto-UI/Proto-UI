@@ -20,14 +20,6 @@ mod __pui_generated {
     type Sty = g::StyleRefinement;
     pub type LevelValue = String;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
 
@@ -51,32 +43,20 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
     }
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
-
-    impl ContextScope {
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-        }
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct ContextProviderProps {
@@ -133,9 +113,9 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: Some(self.provider_0.clone()),
-            }
+            let mut s = self.scope.clone();
+            s.providers.provider_0 = Some(self.provider_0.clone());
+            s
         }
 
         pub fn rebind(

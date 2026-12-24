@@ -27,10 +27,6 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug)]
     pub struct PanelProps {}
 
@@ -154,7 +150,7 @@ mod __pui_generated {
                 .id(("Panel", cx.entity_id()))
                 .role(g::Role::Heading);
             node = node.aria_label(Str::from(Self::__pui_fn_4().as_str()));
-            if !false {
+            if true {
                 node = node.track_focus(&self.focus_handle);
             }
             if let Some(a) = &self.style_projection {

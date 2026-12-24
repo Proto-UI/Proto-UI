@@ -4,8 +4,8 @@
   "name": "MaterialHarness",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-    "start": 6487,
-    "end": 6864
+    "start": 7413,
+    "end": 7930
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6632,
-          "end": 6639
+          "start": 7558,
+          "end": 7565
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6632,
-            "end": 6639
+            "start": 7558,
+            "end": 7565
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6702,
-          "end": 6709
+          "start": 7628,
+          "end": 7635
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6702,
-            "end": 6709
+            "start": 7628,
+            "end": 7635
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6762,
-          "end": 6768
+          "start": 7688,
+          "end": 7694
         }
       },
       "phase": "pure",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6762,
-            "end": 6768
+            "start": 7688,
+            "end": 7694
           }
         }
       ],
@@ -117,8 +117,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6824,
-          "end": 6831
+          "start": 7750,
+          "end": 7757
         }
       },
       "phase": "pure",
@@ -135,8 +135,72 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6824,
-            "end": 6831
+            "start": 7750,
+            "end": 7757
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:5",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 7811,
+          "end": 7824
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "glass-input"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7811,
+            "end": 7824
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:6",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 7881,
+          "end": 7897
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "glass-textarea"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7881,
+            "end": 7897
           }
         }
       ],
@@ -158,8 +222,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6601,
-          "end": 6653
+          "start": 7527,
+          "end": 7579
         }
       },
       {
@@ -169,8 +233,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6663,
-          "end": 6723
+          "start": 7589,
+          "end": 7649
         }
       },
       {
@@ -180,8 +244,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6733,
-          "end": 6782
+          "start": 7659,
+          "end": 7708
         }
       },
       {
@@ -191,15 +255,37 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6792,
-          "end": 6845
+          "start": 7718,
+          "end": 7771
+        }
+      },
+      {
+        "kind": "child",
+        "component": "GlassInput",
+        "key": "child_key:5",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 7781,
+          "end": 7838
+        }
+      },
+      {
+        "kind": "child",
+        "component": "GlassTextarea",
+        "key": "child_key:6",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 7848,
+          "end": 7911
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-      "start": 6572,
-      "end": 6855
+      "start": 7498,
+      "end": 7921
     }
   },
   "types": [
@@ -3074,6 +3160,508 @@
           "end": 6444
         },
         "style": "style:5"
+      }
+    },
+    {
+      "id": "GlassInput",
+      "name": "GlassInput",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 6482,
+        "end": 6910
+      },
+      "props": [],
+      "consumes": [],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "text-control",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 6551,
+            "end": 6620
+          },
+          "inputs": [
+            {
+              "name": "defaultValue",
+              "fn": "text-control_defaultValue:1",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6596,
+                "end": 6617
+              }
+            }
+          ],
+          "mode": "single"
+        },
+        {
+          "kind": "material",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 6626,
+            "end": 6684
+          },
+          "inputs": [],
+          "meta": {
+            "material": {
+              "source": {
+                "kind": "in-app-backdrop"
+              }
+            }
+          }
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 6690,
+            "end": 6747
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:2",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6699,
+                "end": 6746
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:3",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6726,
+                "end": 6744
+              }
+            }
+          ]
+        },
+        {
+          "kind": "material-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 6753,
+            "end": 6858
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:4",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6762,
+                "end": 6857
+              }
+            }
+          ],
+          "meta": {
+            "candidate": {
+              "intent": "liquid-glass",
+              "variant": "regular"
+            }
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text-control_defaultValue:1",
+            "name": "text-control_defaultValue",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 6610,
+              "end": 6617
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "input"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6610,
+                "end": 6617
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_when:2",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 6707,
+              "end": 6717
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6713,
+                "end": 6717
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_style:3",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 6726,
+              "end": 6744
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "glass-native"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6726,
+                "end": 6744
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_when:4",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 6776,
+              "end": 6786
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 6782,
+                "end": 6786
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "native-control",
+        "children": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 6881,
+          "end": 6901
+        }
+      }
+    },
+    {
+      "id": "GlassTextarea",
+      "name": "GlassTextarea",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+        "start": 6942,
+        "end": 7379
+      },
+      "props": [],
+      "consumes": [],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "text-control",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7014,
+            "end": 7089
+          },
+          "inputs": [
+            {
+              "name": "defaultValue",
+              "fn": "text-control_defaultValue:1",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7062,
+                "end": 7086
+              }
+            }
+          ],
+          "mode": "multiline"
+        },
+        {
+          "kind": "material",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7095,
+            "end": 7153
+          },
+          "inputs": [],
+          "meta": {
+            "material": {
+              "source": {
+                "kind": "in-app-backdrop"
+              }
+            }
+          }
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7159,
+            "end": 7216
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:2",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7168,
+                "end": 7215
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:3",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7195,
+                "end": 7213
+              }
+            }
+          ]
+        },
+        {
+          "kind": "material-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+            "start": 7222,
+            "end": 7327
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:4",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7231,
+                "end": 7326
+              }
+            }
+          ],
+          "meta": {
+            "candidate": {
+              "intent": "liquid-glass",
+              "variant": "regular"
+            }
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text-control_defaultValue:1",
+            "name": "text-control_defaultValue",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 7076,
+              "end": 7086
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "textarea"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7076,
+                "end": 7086
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_when:2",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 7176,
+              "end": 7186
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7182,
+                "end": 7186
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_style:3",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 7195,
+              "end": 7213
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "glass-native"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7195,
+                "end": 7213
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "rule_when:4",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+              "start": 7245,
+              "end": 7255
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+                "start": 7251,
+                "end": 7255
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "native-control",
+        "children": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
+          "start": 7350,
+          "end": 7370
+        }
       }
     }
   ]

@@ -23,10 +23,6 @@ mod __pui_generated {
         pub pressed: bool,
     }
 
-    fn __pui_changed_0(l: &PressableData0, r: &PressableData0) -> bool {
-        l.pressed != r.pressed
-    }
-
     #[derive(Clone, Debug)]
     pub struct PressableProps {
         pub disabled: bool,
@@ -310,14 +306,6 @@ mod __pui_generated {
             }
             String::from("resting")
         }
-
-        fn __pui_fn_19(f0: bool, f1: bool) -> String {
-            Self::__pui_fn_18(f0, f1)
-        }
-
-        fn __pui_fn_20(f0: bool, f1: bool) -> String {
-            Self::__pui_fn_19(f0, f1)
-        }
     }
 
     impl g::Render for Pressable {
@@ -327,18 +315,12 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_20(self.field_0, self.field_1));
+            let text_1 = Str::from(Self::__pui_fn_18(self.field_0, self.field_1));
             let mut node = g::div()
                 .id(("Pressable", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            let tokens = {
-                static T: &[Str] = &[Str::new_static("pressable")];
-                g::ArcCow::Borrowed(T)
-            };
-            for t in tokens.iter() {
-                (self.resolve_token)(t.as_str(), node.style());
-            }
+            (self.resolve_token)("pressable", node.style());
             node = node.track_focus(&self.focus_handle);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

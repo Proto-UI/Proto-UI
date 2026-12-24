@@ -204,6 +204,18 @@ export const sceneProvider = createTestProvider(
   },
   { reservation: 'unavailable', ownedSlot: 'hero-bg' }
 );
+export const nativeProvider = createTestProvider({
+  backend: 'self-optical',
+  profile: 'liquid-glass-v1',
+  ready: true,
+  sourceKind: 'in-app-backdrop',
+  staticSupported: true,
+  pressDeformationSupported: false,
+  variants: ['regular'],
+  styleTintVariants: ['regular'],
+  tones: [],
+  maxSurfacePixels: 1_000_000,
+});
 
 export const initial = {
   buttonKey: 0,
@@ -235,6 +247,7 @@ declare global {
       pressProvider: TestProviderController;
       compositorProvider: TestProviderController;
       sceneProvider: TestProviderController;
+      nativeProvider: TestProviderController;
       update(patch: Partial<Inputs>): unknown;
       useCompositorForGlass(on: boolean): unknown;
       dispose(): void;
@@ -258,6 +271,7 @@ export function install(render: (inputs: Inputs) => unknown, dispose: () => void
   pressProvider,
     compositorProvider,
     sceneProvider,
+    nativeProvider,
     update,
     useCompositorForGlass(on: boolean) {
       return update({ glassProvider: on ? compositorProvider : glassProvider });

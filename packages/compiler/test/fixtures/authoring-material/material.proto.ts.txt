@@ -191,6 +191,34 @@ export const SceneSurface = definePrototype({
   },
 });
 
+export const GlassInput = definePrototype({
+  name: 'material-glass-input',
+  setup(def) {
+    def.native.textControl({ lineMode: 'single', defaultValue: 'input' });
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({ when: () => true, style: tw('glass-native') });
+    def.rule({
+      when: () => true,
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+    return (view) => view.nativeControl();
+  },
+});
+
+export const GlassTextarea = definePrototype({
+  name: 'material-glass-textarea',
+  setup(def) {
+    def.native.textControl({ lineMode: 'multiline', defaultValue: 'textarea' });
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({ when: () => true, style: tw('glass-native') });
+    def.rule({
+      when: () => true,
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+    return (view) => view.nativeControl();
+  },
+});
+
 export const MaterialHarness = definePrototype({
   name: 'material-harness',
   setup() {
@@ -200,6 +228,8 @@ export const MaterialHarness = definePrototype({
         view.child(PressMaterialButton, { key: 'press', props: {} }),
         view.child(BlurPanel, { key: 'blur', props: {} }),
         view.child(SceneSurface, { key: 'scene', props: {} }),
+        view.child(GlassInput, { key: 'glass-input', props: {} }),
+        view.child(GlassTextarea, { key: 'glass-textarea', props: {} }),
       ]);
   },
 });

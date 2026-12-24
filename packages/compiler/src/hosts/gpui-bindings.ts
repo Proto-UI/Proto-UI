@@ -735,8 +735,57 @@ export const gpuiHasTransition = (body: ComponentBody, caps: GpuiCapabilities): 
       gpuiDeclaresTransition(body, gpuiElementStyles(el, el === body.view, caps))
   );
 
+/** String token values of a literal token list block, which needs no ArcCow wrapper to apply. */
+function literalTokenValues(e: Expr): string[] | undefined {
+  if (e.kind !== 'block' || e.block.stmts.length !== 1 || !e.block.tail) return undefined;
+  const st = e.block.stmts[0]!;
+  if (st.kind !== 'item' || st.item.kind !== 'static') return undefined;
+  const tail = e.block.tail;
+  if (tail.kind !== 'call' || tail.fn.kind !== 'path' || tail.args.length !== 1) return undefined;
+  const tailSegs = tail.fn.path.segments;
+  if (
+    tailSegs.length !== 3 ||
+    tailSegs[0]!.name !== 'g' ||
+    tailSegs[1]!.name !== 'ArcCow' ||
+    tailSegs[2]!.name !== 'Borrowed'
+  )
+    return undefined;
+  const value = st.item.value;
+  if (value.kind !== 'unary' || value.op !== '&' || value.expr.kind !== 'array') return undefined;
+  const out: string[] = [];
+  for (const item of value.expr.items) {
+    if (item.kind !== 'call' || item.fn.kind !== 'path' || item.args.length !== 1) return undefined;
+    const segs = item.fn.path.segments;
+    if (segs.length !== 2 || segs[0]!.name !== 'Str' || segs[1]!.name !== 'new_static')
+      return undefined;
+    const arg = item.args[0]!;
+    if (arg.kind !== 'str') return undefined;
+    out.push(arg.value);
+  }
+  return out;
+}
+
 /** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
 function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] {
+  const literal = timed ? undefined : literalTokenValues(tokens);
+  if (literal) {
+    if (!scoped && literal.length === 1) {
+      return [
+        gpuiStmt(
+          rCall(rField(rPath('self'), 'resolve_token'), [rStr(literal[0]!), rMethod(node, 'style')])
+        ),
+      ];
+    }
+    const tokens: Expr = {
+      kind: 'unary',
+      op: '&',
+      expr: { kind: 'array', items: literal.map((value) => ({ kind: 'str', value })) },
+    };
+    const resolve = scoped
+      ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
+      : rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')]);
+    return [gpuiStmt(rCall('p::style_tokens', [tokens, resolve, rMethod(node, 'style')]))];
+  }
   const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
@@ -980,13 +1029,10 @@ export function applyGpuiPreChildCapabilities(
   if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped, timed));
   if (root) {
     for (const rule of caps.styleRules) {
-      lines.push(
-        gpuiStmt({
-          kind: 'if',
-          cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed) },
-        })
-      );
+      const cond = b.value(rule.when, 'self').e;
+      const tokens = applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed);
+      if (cond.kind === 'bool' && cond.value) lines.push(...tokens);
+      else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
     }
   }
   // The host's own style projection and position come after and are not animated.
