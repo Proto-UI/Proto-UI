@@ -17,7 +17,10 @@ export default definePrototype({
     });
     def.rule({ when: () => true, style: tw('text-foreground') });
     def.rule({ when: (read) => read.get(props.variant) === 'legend', style: tw(TYPE_HEADLINE) });
-    def.rule({ when: (read) => read.get(props.variant) === 'label', style: tw(`${TYPE_SUBHEAD} font-semibold`) });
+    def.rule({
+      when: (read) => read.get(props.variant) === 'label',
+      style: tw(`${TYPE_SUBHEAD} font-semibold`),
+    });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('text-muted-foreground') });
     return (r) => r.el('div', {}, [r.slot()]);
   },

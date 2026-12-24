@@ -608,7 +608,16 @@ describe('proto style css renderer', () => {
   });
   it('renders nonnegative finite px and rem typography without accepting arbitrary CSS', () => {
     for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {
-      for (const value of ['0px', '0.5px', '.5px', '14px', '20px', '17.5px', '1.0625rem', '.75rem']) {
+      for (const value of [
+        '0px',
+        '0.5px',
+        '.5px',
+        '14px',
+        '20px',
+        '17.5px',
+        '1.0625rem',
+        '.75rem',
+      ]) {
         const css = render([`text-[${value}]`, `leading-[${value}]`]);
         expect(css).not.toContain('Unsupported Proto UI style tokens');
         expect(css).toContain(`font-size: ${value};`);

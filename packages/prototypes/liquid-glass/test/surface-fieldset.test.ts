@@ -185,8 +185,11 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     expect(inner.getAttribute('aria-describedby')).toBe(innerDescription.id);
     expectNoMaterial(outer, inner, outerLegend, innerLegend, outerDescription, innerDescription);
     expect(latest(outer).style.tokens).toEqual(
-      expect.arrayContaining(['rounded-2xl', 'border', 'border-border', 'p-4', 'gap-3'])
+      expect.arrayContaining(['rounded-[26px]', 'bg-secondary', 'p-4', 'gap-3'])
     );
+    // A nested group is a section of the same card.
+    expect(latest(inner).style.tokens).toContain('border-t');
+    expect(latest(inner).style.tokens).not.toContain('bg-secondary');
 
     outerLegend.remove();
     outerDescription.remove();
@@ -221,7 +224,7 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     for (const part of [outer, inner, legend, description])
       expect(part.getExposes().disabled.get()).toBe(true);
     expect(editor.disabled).toBe(true);
-    expectNoMaterial(outer, inner, legend, description);
+    expectNoMaterial(outer, inner, legend, description, control);
 
     setElementProps(inner, { disabled: true });
     setElementProps(outer, {});
@@ -237,7 +240,7 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     expect(control.getExposes().value.get()).toBe('Retained value');
     expect(editor.value).toBe('Retained value');
     expect(control.querySelector('input')).toBe(editor);
-    expectNoMaterial(outer, inner, legend, description);
+    expectNoMaterial(outer, inner, legend, description, control);
     expect(outer.getExposes()).not.toHaveProperty('value');
     expect(outer.getExposes()).not.toHaveProperty('requestSubmit');
   });

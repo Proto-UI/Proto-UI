@@ -188,7 +188,6 @@ type f3formSurface = Assert<
 type LiquidActionProps = {
   disabled?: boolean;
   variant?: 'regular' | 'prominent' | 'destructive';
-  material?: 'auto' | 'opaque';
 };
 type LiquidSubmitProps = Assert<Equal<PropsOf<typeof f3form.formSubmit>, LiquidActionProps>>;
 type LiquidResetProps = Assert<Equal<PropsOf<typeof f3form.formReset>, LiquidActionProps>>;

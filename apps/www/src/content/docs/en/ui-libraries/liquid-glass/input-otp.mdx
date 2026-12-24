@@ -1,6 +1,6 @@
 ---
 title: 'Input OTP'
-description: 'A Liquid Glass one-time passcode input with concentric radii, crisp content-layer contrast, and single-editor paste support.'
+description: 'A one-time passcode input with flat slots and one real text input for paste and autofill.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Input OTP uses one real text input to preserve native selection, paste, deletion, IME composition, and `one-time-code` autofill while projecting characters into passive visual `Slot` cells. Designed for the content layer so slots never stack glass-on-glass inside surrounding glass sheets, cells pair concentric radii, specular inset hairlines, and readable non-opacity disabled states.
+Liquid Glass Input OTP uses one real text input to preserve native selection, paste, deletion, IME composition, and `one-time-code` autofill while projecting characters into passive visual `Slot` cells. Slots are bordered boxes on the content layer, 44px square, without glass.
 
 ## Preview
 
@@ -34,7 +34,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Input OTP usage example"
 />
 
-- **Content-layer clarity & concentric radii**: Input and slots stay optically neutral so they never stack glass-on-glass on floating sheets. Slots use concentric `rounded-xl` corners inside `rounded-2xl` surfaces with specular inset hairlines and elevated active focus rings.
+- **Paint**: Input and slots share the hairline border, 17px text and 5px radius of the other fields. The active slot shows the accent ring.
 - **Single input and active slot**: Editing lives in one accessible `Input`; `Slot` cells are passive `aria-hidden` readouts that track the real caret or selection range while focused and editable.
 - **Field and Form integration**: Swap `Input` for `Control` inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/) to bridge `FieldLabel`, validation error state, serialization, and reset.
 

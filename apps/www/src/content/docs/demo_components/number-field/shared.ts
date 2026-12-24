@@ -1,5 +1,7 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
+import { groupCard, groupedPage } from '../liquid-glass/grouped-page.shared';
+
 export type NumberFieldDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
@@ -68,12 +70,7 @@ function wrapStage(
     children,
   };
   if (family === 'liquid-glass') {
-    return {
-      kind: 'box',
-      className:
-        'w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6',
-      children: [inner],
-    };
+    return groupedPage([groupCard([inner])], 'max-w-sm');
   }
   return {
     kind: 'box',

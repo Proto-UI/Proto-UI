@@ -239,7 +239,7 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     expect(actual).not.toContain('ring-0');
   });
 
-  it('keeps base ring-inset off invalid/active input-otp-slot', async () => {
+  it('marks every slot of an invalid input-otp', async () => {
     const root = document.createElement(inputOtpRoot.name);
     setElementProps(root, { invalid: true });
     const slot = document.createElement(inputOtpSlot.name);
@@ -248,11 +248,11 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     document.body.append(root);
     await flush();
 
-    expect(tokens(slot)).not.toContain('ring-foreground/10');
     expect(tokens(slot)).toContain('border-destructive');
+    expect(tokens(slot)).not.toContain('ring-ring');
   });
 
-  it('keeps invalid focus ring-destructive/40 free of ring-ring on field-textarea', async () => {
+  it('keeps the invalid focus ring free of ring-ring on field-textarea', async () => {
     const field = document.createElement(fieldRoot.name);
     const textarea = document.createElement(fieldTextarea.name);
     field.append(textarea);
@@ -271,8 +271,8 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
         actual.includes('data-[focus-visible]:data-[invalid]:border-destructive')
     ).toBe(true);
     expect(
-      actual.includes('ring-destructive/40') ||
-        actual.includes('data-[focus-visible]:data-[invalid]:ring-destructive/40')
+      actual.includes('ring-destructive') ||
+        actual.includes('data-[focus-visible]:data-[invalid]:ring-destructive')
     ).toBe(true);
     expect(actual).not.toContain('ring-ring');
     expect(actual).not.toContain('data-[focus-visible]:ring-ring');

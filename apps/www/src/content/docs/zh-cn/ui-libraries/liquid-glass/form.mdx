@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成，负责协调组内所有已注册字段的同步与异步校验、按字段名汇总提交数据以及表单重置；表单内容保留在清晰可读的内容层，玻璃材质集中在浮动操作控件上。
+Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 组成，负责同步与异步校验已注册的字段、按字段名提交数据以及重置表单。
 
 ## 预览
 
@@ -34,17 +34,17 @@ Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成�
   label="Form 用法示例"
 />
 
-### 材质层次与无障碍回退
+### 外观与状态
 
-- **避免玻璃叠玻璃**：表单字段与说明文本保持在中性可读内容层；浮动操作按钮默认使用 `material="auto"`（`Submit` 为 `prominent` 着色玻璃，`Reset` 为 `regular` 常规玻璃）。当表单嵌套在半透明面板或卡片内时，可将按钮设为 `material="opaque"` 避免多层玻璃叠加。
-- **系统偏好回退**：当系统开启「降低透明度」（`reducedTransparency`）或「提高对比度」（`increasedContrast`）时，操作按钮自动回退为高对比度不透明填充；开启「减弱动态效果」（`reducedMotion`）时自动取消按压形变；禁用态自动撤回光学材质并保持清晰可读的前景/背景对比度。
+- **没有玻璃**：字段与操作都属于内容，所以都是平面。`Submit` 是强调色胶囊，`Reset` 是灰色胶囊，高 44px，文字为 17px 半粗体。
+- **状态**：按下时彩色填充变浅；禁用时变为灰色并忽略指针。
 - **校验与提交**：激活 `Submit` 或在聚焦的单行输入框中按 `Enter` 会校验所有启用的注册字段，全部通过后通过 `submit` 事件输出按字段名组织的数据；禁用字段自动排除，重复字段名在序列化时抛出 `FORM_DUPLICATE_NAME`。`FormField` 在无效态自动切换为 `text-destructive`。
 
 ## 示例
 
 ### 个人资料表单
 
-在多彩背景上展示内容层与浮动玻璃操作栏的清晰分层：
+卡片上的表单：
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-form-profile"
@@ -52,12 +52,12 @@ Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成�
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 材质层级与不透明回退
+### 操作按钮
 
-对比 `material="auto"`（`prominent` 与 `regular` 玻璃层级）与 `material="opaque"`（适用于半透明浮层内部，避免玻璃叠加，并展示 `destructive` 强调色）：
+一个主要操作、一个次要操作与一个破坏性操作：
 
 <PrototypePreviewer
-  demoId="demo-liquid-glass-form-material"
+  demoId="demo-liquid-glass-form-actions"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -111,7 +111,6 @@ Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 四个部件组成�
       type: "'regular' | 'prominent' | 'destructive'",
       default: "'prominent' / 'regular'",
     },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
   ]}
 />
 
