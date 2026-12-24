@@ -174,10 +174,10 @@ white = even + spot * strength * exp(-(r / R)^2 / (2 * 1.1^2))
 | Blue, light           | 0.13 | 0.32 | rough, from the older film |
 | Coloured, dark        | -    | -    | not measured               |
 
-- `even` and `spot` rest on one size, 82 x 50 pt. The diameter is 1.5 times the height and grows with the button.
+- `even` and `spot` rest on one size, 82 x 50 pt. The diameter is 1.5 times the height at rest, at most 160 pt, and grows with the button.
 - The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
 - The strength is 1 up to 82 pt of width and 0.3 from 154 pt. Between them we interpolate, which is a guess.
-- Once the finger is about 68 pt from the pressed point, the diameter doubles and the strength halves. They do not go back when the finger returns.
+- Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
 - In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
 
 `packages/core/src/touch.ts` holds all of these numbers and marks each as measured, fitted or guessed.
@@ -222,13 +222,13 @@ While a button is held and the finger moves 100 pt away, the button follows a li
 
 Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards.
 
-The pull fits this rule, per axis. `d` is the way of the finger since the press, `side` the side at rest, `half` half of the side while held:
+The pull fits this rule, per axis. `d` is the way of the finger since the press, `side` the side at rest, `edge` the way from the pressed point to the edge of the held shape:
 
 ```
-pull = side * min(1, 80 / longest side) * (0.000094 * min(d, half) + 0.00041 * max(d - half, 0))
+pull = side * min(1, 80 / longest side) * (0.000094 * min(d, edge) + 0.00041 * max(d - edge, 0))
 ```
 
-Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. The factor for longer sides is weak: it rests on one button of 240 pt. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. After the release it is the spring of the size.
+Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That the slope changes at the edge, and not after half the side, was seen on a menu pressed 20 pt from its right edge and pulled by 80: 2.66 pt measured, 2.12 with the edge, 0.60 with half the side. The factor for longer sides is weak: it rests on one button of 240 pt. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. After the release it is the spring of the size.
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 

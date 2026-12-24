@@ -18,13 +18,14 @@ export type TouchLook = Readonly<{
 export const TOUCH = Object.freeze({
   /** F. Leads the body to the finger. Letting go uses the spring of the size. */
   pullSpring: { response: 0.42, damping: 0.7 } as Spring,
-  /** F. Share of the side per px of the way, within the shape and beyond it. */
+  /** F. Share of the side per px of the way, up to the edge of the held shape and beyond it. */
   pullInside: 0.000094,
   pullOutside: 0.00041,
   /** F to 240 px, G between. Longer shapes give way less. */
   pullSide: 80,
-  /** M. Diameter of the spot, in heights of the shape at rest. */
+  /** M. Diameter of the spot, in heights of the shape at rest, and its limit in px. */
   spot: 1.5,
+  spotLimit: 160,
   /**
    * F, all from a button of 82 x 50 px. Coloured glass is a rough reading of a blue button in the
    * light look. In the dark look it was not measured, so it takes the numbers beside it: G.
@@ -40,8 +41,11 @@ export const TOUCH = Object.freeze({
   strength: { full: 82, weak: 154, least: 0.3 },
   /** F. The spot appears in place. */
   appear: 0.02,
-  /** F. Beyond this way from the pressed point the spot is twice as large and half as strong. */
-  far: 68,
+  /**
+   * M, from bars, a menu and a sheet: once the finger is this far from the pressed point, the spot
+   * goes to this size and strength. F: it begins late. The delay rests on two values of the course.
+   */
+  far: { way: 68, size: 4, strength: 0.5, delay: 0.08 },
   /** F. Leads strength and size of the spot. */
   spotSpring: { response: 0.5, damping: 1 } as Spring,
   /** F. After letting go the spot grows to this size while it fades. */
@@ -51,10 +55,19 @@ export const TOUCH = Object.freeze({
   evenGo: 0.07,
 });
 
-/** Way of the body on one axis for a way `d` of the finger. `held` is the side while held. */
-export function touchPull(d: number, side: number, held: number, longest: number): number {
+/**
+ * Way of the body on one axis for a way `d` of the finger. `held` is the side while held, `from`
+ * the pressed point, counted from the middle.
+ */
+export function touchPull(
+  d: number,
+  side: number,
+  held: number,
+  longest: number,
+  from: number
+): number {
   const way = Math.abs(d);
-  const inside = Math.min(way, held / 2);
+  const inside = Math.min(way, Math.max(0, held / 2 - Math.sign(d) * from));
   const give = longest > 0 ? Math.min(1, TOUCH.pullSide / longest) : 0;
   return (
     Math.sign(d) * side * give * (TOUCH.pullInside * inside + TOUCH.pullOutside * (way - inside))
@@ -64,6 +77,11 @@ export function touchPull(d: number, side: number, held: number, longest: number
 /** Glass without colour has a dark label in the light look. */
 export function touchLook(dark: boolean, darkLabel: boolean): TouchLook {
   return dark ? TOUCH.looks.dark : darkLabel ? TOUCH.looks.light : TOUCH.looks.coloured;
+}
+
+/** Diameter of the spot on a shape with this height at rest. */
+export function touchSpot(height: number): number {
+  return Math.min(TOUCH.spot * height, TOUCH.spotLimit);
 }
 
 /** Strength of the spot on a shape with this longer side. */

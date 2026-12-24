@@ -1,4 +1,11 @@
-import { TOUCH, advanceSpring, isAtRest, touchStrength, touchWhite } from '@proto.ui/core';
+import {
+  TOUCH,
+  advanceSpring,
+  isAtRest,
+  touchSpot,
+  touchStrength,
+  touchWhite,
+} from '@proto.ui/core';
 import type { SpringState, TouchLook } from '@proto.ui/core';
 
 const AT_REST: SpringState = { position: 2e-3, velocity: 2e-2 };
@@ -9,7 +16,8 @@ export class TouchLight {
   #strength: SpringState = { position: 0, velocity: 0 };
   #size: SpringState = FULL;
   #target = 0;
-  #far = false;
+  /** Seconds since the finger went far. */
+  #far: number | null = null;
   /** Seconds since the press and since letting go. */
   #age = 0;
   #gone: number | null = null;
@@ -30,7 +38,7 @@ export class TouchLight {
     this.#target = target;
     this.#strength = { position: target, velocity: 0 };
     this.#size = FULL;
-    this.#far = false;
+    this.#far = null;
     this.#age = 0;
     this.#gone = null;
     this.#on = true;
@@ -38,8 +46,10 @@ export class TouchLight {
 
   /** The finger is this far from the pressed point. The change stays when it comes back. */
   reach(way: number): boolean {
-    if (this.#far || this.#gone !== null || !this.#on || way <= TOUCH.far) return false;
-    return (this.#far = true);
+    if (this.#far !== null || this.#gone !== null || !this.#on || way <= TOUCH.far.way)
+      return false;
+    this.#far = 0;
+    return true;
   }
 
   release(): void {
@@ -58,22 +68,32 @@ export class TouchLight {
   get moves(): boolean {
     if (!this.#on) return false;
     if (this.#gone !== null || this.#age < 6 * TOUCH.appear) return true;
-    const half = this.#far ? 0.5 : 1;
-    return !(
-      isAtRest(this.#strength, this.#target * half, AT_REST) &&
-      isAtRest(this.#size, 1 / half, AT_REST)
+    const { size, strength } = TOUCH.far;
+    return (
+      this.#far !== null &&
+      !(
+        isAtRest(this.#strength, this.#target * strength, AT_REST) &&
+        isAtRest(this.#size, size, AT_REST)
+      )
     );
   }
 
   advance(seconds: number): void {
     if (!this.#on) return;
     this.#age += seconds;
-    const half = this.#far ? 0.5 : 1;
-    const aim = this.#gone === null ? this.#target * half : 0;
-    this.#strength = advanceSpring(this.#strength, aim, TOUCH.spotSpring, seconds);
-    if (this.#gone === null)
-      this.#size = advanceSpring(this.#size, 1 / half, TOUCH.spotSpring, seconds);
-    else if ((this.#gone += seconds) >= TOUCH.evenStay + TOUCH.evenGo) this.clear();
+    if (this.#gone !== null) {
+      this.#strength = advanceSpring(this.#strength, 0, TOUCH.spotSpring, seconds);
+      if ((this.#gone += seconds) >= TOUCH.evenStay + TOUCH.evenGo) this.clear();
+    } else if (this.#far !== null) {
+      const { size, strength, delay } = TOUCH.far;
+      const before = this.#far;
+      this.#far += seconds;
+      // Only the part of the frame after the delay counts, so the frame rate changes nothing.
+      const since = Math.max(0, this.#far - Math.max(before, delay));
+      const aim = this.#target * strength;
+      this.#strength = advanceSpring(this.#strength, aim, TOUCH.spotSpring, since);
+      this.#size = advanceSpring(this.#size, size, TOUCH.spotSpring, since);
+    }
   }
 
   get strength(): number {
@@ -105,7 +125,7 @@ export class TouchLight {
       size = spread.size + (this.#left - spread.size) * Math.exp(-this.#gone / spread.time);
       even = Math.min(1, Math.max(0, (evenStay + evenGo - this.#gone) / evenGo));
     }
-    const radius = (TOUCH.spot * height * size) / 2;
+    const radius = (touchSpot(height) * size) / 2;
     const stops = Array.from({ length: 13 }, (_, i) => {
       const white = touchWhite(
         this.#look,

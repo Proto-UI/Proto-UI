@@ -237,9 +237,13 @@ export class RootMotion {
     const { width, height } = this.#side();
     const longest = Math.max(width, height);
     const way = this.#way();
-    const lead = (d: number, side: number) =>
-      this.#pull * touchPull(d, side, side * this.#target, longest);
-    return { x: lead(way.x, width), y: lead(way.y, height) };
+    const { from, middle, zoom } = this.#contact;
+    const lead = (d: number, side: number, start: number) =>
+      this.#pull * touchPull(d, side, side * this.#target, longest, start / zoom);
+    return {
+      x: lead(way.x, width, from.x - middle.x),
+      y: lead(way.y, height, from.y - middle.y),
+    };
   }
 
   #side(): { width: number; height: number } {
