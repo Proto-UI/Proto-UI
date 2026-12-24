@@ -253,7 +253,7 @@ impl Plan {
             GLASS_RIM_LARGE,
             between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE),
         );
-        let box_size = size.map(|length| (length * scale).round() as usize);
+        let box_size = size.map(|length| ((length * scale).round() as usize).max(1));
         let place = |pixel: usize| (pixel as f32 + 0.5) / scale;
         let pixels = rows(box_size[0], box_size[1], Pixel::default(), |row, pixels| {
             let y = place(row);
@@ -340,13 +340,16 @@ fn average(input: &Input, side: f32) -> f32 {
         size: [input.size.width, input.size.height],
         radius: input.radius,
     };
-    let step = side / 32.;
+    let step = (side / 32.).max(0.5 / input.scale);
     let margin = GLASS_SMALL_MARGIN * side;
-    let count = |length: f32| ((length + 2. * margin) / step).ceil() as usize;
-    let place = |index: usize| (index as f32 + 0.5) * step - margin;
+    let places = |length: f32| {
+        let length = length + 2. * margin;
+        let count = (length / step).ceil();
+        (0..count as usize).map(move |index| (index as f32 + 0.5) * length / count - margin)
+    };
     let (mut sum, mut inside) = (0., 0.);
-    for y in (0..count(input.size.height)).map(place) {
-        for x in (0..count(input.size.width)).map(place) {
+    for y in places(input.size.height) {
+        for x in places(input.size.width) {
             if shape.edge(x, y).0 >= -margin {
                 sum += luma(input.behind(x, y, step));
                 inside += 1.;
@@ -378,7 +381,7 @@ pub fn lens(input: &Input) -> Picture {
 
     let step = 1. / input.scale;
     let origin = [input.origin.x, input.origin.y];
-    let window = |sigma: f32, around: f32| {
+    let window = |sigma: f32, around: f32, finest: f32| {
         let area = [
             origin[0] - around,
             origin[1] - around,
@@ -386,11 +389,12 @@ pub fn lens(input: &Input) -> Picture {
             origin[1] + input.size.height + around,
         ];
         let scene = [input.scene.width, input.scene.height];
-        input.source.blurred(sigma, scene, area)
+        input.source.blurred(sigma, scene, area, finest)
     };
-    let local = window(plan.blur, 0.);
+    let local = window(plan.blur, 0., f32::INFINITY);
     let outset = plan.outset as f32 * step;
-    let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset));
+    // A part narrower than 8 pt casts too little shadow for a finer average to show.
+    let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
 
     let rim = |glass: Rgb, strength: f32| {
         let peak = glass.into_iter().fold(0., f32::max);

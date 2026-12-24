@@ -202,7 +202,7 @@ const flutter = {
     metadata: [],
     callback: 'none',
   },
-  'image-view': { ...native, callback: 'none' },
+  'image-view': translated('Report the request of the shown image through its stream.'),
   'file-picker': missing('There is no native file selection binding.'),
   focus: { ...native, metadata: ['publish', 'command'] },
   focusRoving: {
@@ -252,7 +252,7 @@ const flutter = {
   anatomy: translated('Join an inherited family scope and order its parts by the element tree.'),
   'style-rule': {
     ...translated('Resolve active token contributions into widget styles.'),
-    roots: ['element'],
+    roots: ['element', 'native-control'],
   },
   'material-rule': missing('There is no material candidate binding.'),
 } as const satisfies TargetCapabilities;

@@ -351,6 +351,51 @@ async function mountCompiled(target, code, exportName, initialProps = {}) {
   };
 }
 
+async function evaluatePrototype(source) {
+  const module = { exports: {} };
+  const { transformSync } = await import('esbuild');
+  const { code } = transformSync(source, { loader: 'ts', format: 'cjs' });
+  new Function('require', 'module', 'exports', code)(() => coreAuthoring, module, module.exports);
+  return module.exports.default;
+}
+
+async function mountAdapter(target, prototype, initial) {
+  const React = require('react');
+  const { createReactAdapter, AdaptToWebComponent, setElementProps } = await loadAdapters();
+  const host = window.document.body.appendChild(window.document.createElement('main'));
+  if (target === 'react') {
+    const Component = createReactAdapter(React)(prototype);
+    const root = require('react-dom/client').createRoot(host);
+    const ref = React.createRef();
+    const replaceProps = (props) =>
+      React.act(async () => {
+        root.render(React.createElement(Component, { ref, ...props }));
+        await flush();
+      });
+    await replaceProps(initial);
+    return {
+      text: () => host.textContent,
+      handle: () => ref.current.getExposes(),
+      replaceProps,
+      dispose: () => host.remove(),
+    };
+  }
+  const element = new (AdaptToWebComponent(prototype))();
+  setElementProps(element, initial);
+  host.append(element);
+  await flush();
+  return {
+    text: () => element.textContent,
+    handle: () => element.getExposes(),
+    replaceProps: async (props) => {
+      setElementProps(element, props);
+      element.update();
+      await flush();
+    },
+    dispose: () => host.remove(),
+  };
+}
+
 test('Producer accepts empty:fallback with valid default and rejects missing default or invalid combinations with PUI_PROP_SCHEMA', () => {
   const ir = produce(FALLBACK_SOURCE, 'FallbackSubject');
   const sizeProp = ir.props.find((p) => p.name === 'size');
@@ -388,9 +433,20 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       /empty must be one of: fallback/,
     ],
     [
-      'empty fallback on optional prop',
-      `def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } as any });`,
-      /cannot be combined with optional/,
+      'empty fallback on fixed-instance prop',
+      `def.props.define({ active: { type: 'boolean', optional: true, controlMode: 'fixed-instance', empty: 'fallback' } as any });`,
+      /Fixed-instance prop active cannot declare empty.*declare a default instead of optional/,
+    ],
+    [
+      'empty fallback on a controlled prop without local state',
+      `const props = def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } });
+       def.expose.controlled(props.active, def.expose.event<boolean>('activeChange'));`,
+      /Fixed-instance prop active cannot declare empty/,
+    ],
+    [
+      'default on optional prop',
+      `def.props.define({ size: { type: 'enum', options: ['sm'], optional: true, default: 'sm' } as any });`,
+      /Optional prop size cannot declare a default/,
     ],
     [
       'missing default on string-list fallback',
@@ -440,6 +496,13 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
   assert.throws(
     () => validateComponent(badIr),
     (err) => err.code === 'ir-shape' && /requires a default/.test(err.message)
+  );
+
+  const fixedIr = structuredClone(ir);
+  fixedIr.props[0].controlMode = 'fixed-instance';
+  assert.throws(
+    () => validateComponent(fixedIr),
+    (err) => err.code === 'ir-shape' && /Fixed-instance prop size cannot declare/.test(err.message)
   );
 
   for (const [label, defaultValue] of [
@@ -555,7 +618,6 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
 });
 
 test('An optional prop reads host undefined as omitted and still rejects null and invalid values', async () => {
-  // Authoring types and the compiler refuse an optional enum, so only the Adapters get one.
   const sourceFor = (sizeField, sizeRead) => `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
@@ -580,51 +642,16 @@ test('An optional prop reads host undefined as omitted and still rejects null an
     });
   `;
   const ir = produce(sourceFor('', ''), 'OptionalSubject');
-  const module = { exports: {} };
-  const { transformSync } = await import('esbuild');
-  new Function(
-    'require',
-    'module',
-    'exports',
-    transformSync(
-      sourceFor(
-        "size: { type: 'enum', options: ['sm', 'lg'], optional: true },",
-        " + ' ' + read.get(props.size).kind"
-      ),
-      { loader: 'ts', format: 'cjs' }
-    ).code
-  )(() => coreAuthoring, module, module.exports);
+  const prototype = await evaluatePrototype(
+    sourceFor(
+      "size: { type: 'enum', options: ['sm', 'lg'], optional: true },",
+      " + ' ' + read.get(props.size).kind"
+    )
+  );
   const React = require('react');
-  const { createReactAdapter, AdaptToWebComponent, setElementProps } = await loadAdapters();
+  const { createReactAdapter } = await loadAdapters();
   const { createRoot } = require('react-dom/client');
 
-  const mountAdapter = async (target, initial) => {
-    const host = window.document.body.appendChild(window.document.createElement('main'));
-    if (target === 'react') {
-      const Component = createReactAdapter(React)(module.exports.default);
-      const root = createRoot(host);
-      const replaceProps = (props) =>
-        React.act(async () => {
-          root.render(React.createElement(Component, props));
-          await flush();
-        });
-      await replaceProps(initial);
-      return { text: () => host.textContent, replaceProps, dispose: () => host.remove() };
-    }
-    const element = new (AdaptToWebComponent(module.exports.default))();
-    setElementProps(element, initial);
-    host.append(element);
-    await flush();
-    return {
-      text: () => element.textContent,
-      replaceProps: async (props) => {
-        setElementProps(element, props);
-        element.update();
-        await flush();
-      },
-      dispose: () => host.remove(),
-    };
-  };
   const emitters = {
     react: emitReact,
     vue3: emitVue3,
@@ -634,7 +661,7 @@ test('An optional prop reads host undefined as omitted and still rejects null an
   const hosts = [
     ...['react', 'web-components'].map((target) => [
       `${target} Adapter`,
-      (props) => mountAdapter(target, props),
+      (props) => mountAdapter(target, prototype, props),
     ]),
     ...Object.entries(emitters).map(([target, emit]) => {
       const code = emit(ir);
@@ -677,7 +704,7 @@ test('An optional prop reads host undefined as omitted and still rejects null an
 
   const { renderToStaticMarkup } = require('react-dom/server');
   const { OptionalSubject } = loadGenerated(emitReact(ir));
-  const Adapted = createReactAdapter(React)(module.exports.default);
+  const Adapted = createReactAdapter(React)(prototype);
   for (const [field, value] of [
     ['open', null],
     ['open', 'yes'],
@@ -699,6 +726,171 @@ test('An optional prop reads host undefined as omitted and still rejects null an
       (error) => error instanceof coreAuthoring.InputRejection && error.field === field
     );
   }
+});
+
+test('An optional prop with empty:fallback keeps its last accepted value until the host leaves it out', async () => {
+  const text = (prop, valid) => `
+    const ${prop}Text = def.derive<string>('${prop}Text', (read) => {
+      const input = read.get(props.${prop});
+      return input.kind === 'omitted' ? '-' : ${valid} ? 'ok' : 'wrong';
+    });`;
+  const source = `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'recovering-subject',
+      setup(def) {
+        const props = def.props.define({
+          open: { type: 'boolean', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+          size: { type: 'enum', options: ['sm', 'lg'], optional: true, empty: 'fallback' },
+          label: { type: 'string', optional: true, empty: 'fallback' },
+          count: { type: 'number', optional: true, constraints: { min: 0 }, empty: 'fallback' },
+          range: { type: 'number-list', optional: true, constraints: { sorted: 'asc' }, empty: 'fallback' },
+          tags: { type: 'string-list', optional: true, empty: 'fallback' },
+        });
+        const own = def.state.define<boolean>('own', { initialize: () => false });
+        const request = def.expose.event<boolean>('openChange');
+        def.expose.controlled(props.open, request, own);
+        def.expose.action('toggle', def.action('toggle', (run) => {
+          const next = !run.get(own);
+          if (run.get(props.open).kind === 'omitted') run.set(own, next);
+          run.emit(request, next);
+        }));
+        const changes = def.state.define<number>('changes', { initialize: () => 0 });
+        def.observe(props.size, def.action('sizeChange', (run) => {
+          run.set(changes, run.get(changes) + 1);
+        }));
+        def.expose.state('changes', changes);
+        def.expose.state('rangeInput', props.range);
+        def.expose.state('tagsInput', props.tags);
+        const stateText = def.derive<string>('stateText', (read) => {
+          const input = read.get(props.open);
+          return (input.kind === 'present' ? input.value : read.get(own)) ? 'open' : 'closed';
+        });
+        ${text('open', 'input.value')}
+        ${text('size', "input.value === 'lg'")}
+        ${text('label', "input.value === 'hello'")}
+        ${text('count', 'input.value === 42')}
+        ${text('range', 'true')}
+        ${text('tags', 'true')}
+        return (r) => r.el('span', {}, [
+          r.get(stateText), ' ', r.get(openText), r.get(sizeText), r.get(labelText),
+          r.get(countText), r.get(rangeText), r.get(tagsText),
+        ]);
+      },
+    });
+  `;
+  const ir = produce(source, 'RecoveringSubject');
+  const names = ['open', 'size', 'label', 'count', 'range', 'tags'];
+  const all = (value) => Object.fromEntries(names.map((name) => [name, value]));
+  const valid = { open: true, size: 'lg', label: 'hello', count: 42, range: [1, 2], tags: ['a'] };
+  const invalid = { open: 'yes', size: 'xl', label: 7, count: -1, range: [2, 1], tags: [1] };
+  // What the host supplies, the text and the number of size changes. A string toggles instead.
+  const steps = [
+    [all(null), 'closed ------', 0],
+    [invalid, 'closed ------', 0],
+    ['toggle', 'open ------', 0],
+    ['toggle', 'closed ------', 0],
+    [valid, 'open okokokokokok', 1],
+    [all(null), 'open okokokokokok', 1],
+    [all(undefined), 'open okokokokokok', 1],
+    [invalid, 'open okokokokokok', 1],
+    ['toggle', 'open okokokokokok', 1],
+    [{}, 'open ------', 2],
+    [invalid, 'open ------', 2],
+    ['toggle', 'closed ------', 2],
+    [valid, 'open okokokokokok', 3],
+  ];
+  const prototype = await evaluatePrototype(source);
+  const factory = lowerReference(ir);
+  const keyed = (props) =>
+    Object.fromEntries(Object.entries(props).map(([name, value]) => [`prop:${name}`, value]));
+  const hosts = [
+    ...['react', 'web-components'].map((target) => [
+      `${target} Adapter`,
+      (props) => mountAdapter(target, prototype, props),
+    ]),
+    ...Object.entries({
+      react: emitReact,
+      vue3: emitVue3,
+      vue2: emitVue2,
+      'web-components': emitWebComponents,
+    }).map(([target, emit]) => {
+      const code = emit(ir);
+      typecheckNativeModule(code, target);
+      return [target, (props) => mountCompiled(target, code, 'RecoveringSubject', props)];
+    }),
+    [
+      'reference',
+      async (props) => {
+        const subject = factory({ props: keyed(props) });
+        return {
+          text: () => subject.text,
+          handle: () => subject.handle,
+          replaceProps: async (next) => subject.replaceProps(keyed(next)),
+          dispose: () => subject.dispose(),
+        };
+      },
+    ],
+  ];
+  const { act } = require('react');
+  // An Adapter exposes a state object, a compiled handle its value.
+  const exposed = (mounted, name) => {
+    const state = mounted.handle()[name];
+    return typeof state?.get === 'function' ? state.get() : state;
+  };
+  for (const [label, mount] of hosts) {
+    const mounted = await mount(all(undefined));
+    try {
+      assert.equal(mounted.text(), 'closed ------', `${label}: undefined at mount`);
+      for (const [index, [props, text, changes]] of steps.entries()) {
+        const at = `${label}, step ${index}`;
+        if (props === 'toggle')
+          await act(async () => {
+            mounted.handle().toggle();
+            await flush();
+          });
+        else if (mounted.replaceProps) await mounted.replaceProps(props);
+        else {
+          mounted.handle().setProps(props);
+          await flush();
+        }
+        assert.equal(mounted.text(), text, at);
+        assert.equal(exposed(mounted, 'changes'), changes, `${at}: changes`);
+        for (const [name, value] of [
+          ['rangeInput', valid.range],
+          ['tagsInput', valid.tags],
+        ])
+          assert.deepEqual(
+            exposed(mounted, name),
+            text.includes('ok') ? { kind: 'present', value } : { kind: 'omitted' },
+            `${at}: ${name}`
+          );
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+
+  const flutter = emitFlutter(ir);
+  assert.match(flutter, /late bool\? _prop_open;/);
+  assert.match(flutter, /late List<double>\? _prop_range;/);
+  const gpui = emitGpui(ir);
+  assert.match(gpui, /pub open: Option<Option<bool>>/);
+  assert.match(gpui, /Some\(Some\(v\)\) => Some\(v\)/);
+
+  const declare = (extra) =>
+    coreAuthoring.definePrototype({
+      name: 'fixed-recovering',
+      setup(def) {
+        const props = def.props.define({
+          open: { type: 'boolean', optional: true, empty: 'fallback', ...extra },
+        });
+        if (!extra.controlMode) def.expose.controlled(props.open, def.expose.event('openChange'));
+        return (r) => r.el('span');
+      },
+    });
+  for (const extra of [{ controlMode: 'fixed-instance' }, {}])
+    await assert.rejects(mountAdapter('react', declare(extra), {}), /fixed-instance/);
 });
 
 test('bindAuthoring delegates mount-time InputRejection to onInputRejection without crashing React root', async () => {

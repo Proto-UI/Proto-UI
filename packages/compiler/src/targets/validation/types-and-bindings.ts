@@ -404,7 +404,7 @@ export function validateBodyBindings(
       fail('type-mismatch', p.source, `Public prop ${p.name} cannot expose part.`);
     if (
       p.options !== undefined &&
-      (p.type !== 'text' || !validSequence(p.options) || !p.options.length)
+      (unwrapPres(p.type) !== 'text' || !validSequence(p.options) || !p.options.length)
     )
       fail('ir-shape', p.source, `Invalid enum options for ${p.name}.`);
     const unwrappedPropType = unwrapPres(p.type);
@@ -425,17 +425,20 @@ export function validateBodyBindings(
       if (!(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(p.empty)) {
         fail('ir-shape', p.source, `Invalid empty policy ${String(p.empty)} for ${p.name}.`);
       }
-      if (dtOf(p.type)?.kind === 'presence') {
-        fail('ir-shape', p.source, `Optional prop ${p.name} cannot declare empty fallback.`);
-      }
-      if (p.default === undefined) {
+      if (
+        p.controlMode === 'fixed-instance' ||
+        body.controlled?.some((pair) => pair.prop === p.id && pair.local === undefined)
+      )
+        fail('ir-shape', p.source, `Fixed-instance prop ${p.name} cannot declare empty.`);
+      if (p.default === undefined && dtOf(p.type)?.kind !== 'presence') {
         fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
       }
-      if (!defaultType) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
+      if (p.default !== undefined && !defaultType)
+        fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
       const bits =
-        p.default.kind === 'number'
+        p.default?.kind === 'number'
           ? [p.default.bits]
-          : p.default.kind === 'numbers'
+          : p.default?.kind === 'numbers'
             ? p.default.values
             : [];
       if (bits.some((value) => !Number.isFinite(bitsToNumber(value))))

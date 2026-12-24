@@ -2717,6 +2717,7 @@ function createAuthoringOwner(
               type: string;
               empty?: unknown;
               optional?: unknown;
+              controlMode?: unknown;
               default?: unknown;
               options?: readonly string[];
             };
@@ -2728,19 +2729,20 @@ function createAuthoringOwner(
                 `[Authoring] prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}`
               );
             }
-            if (rawSpec.optional) {
+            if (rawSpec.controlMode === 'fixed-instance') {
               throw new TypeError(
-                `[Authoring] prop ${name}.empty cannot be combined with optional`
+                `[Authoring] prop ${name}.empty cannot be combined with controlMode: 'fixed-instance'`
               );
             }
-            if (rawSpec.default === undefined) {
+            if (!rawSpec.optional && rawSpec.default === undefined) {
               throw new TypeError(
                 `[Authoring] prop ${name} with empty: 'fallback' requires a default`
               );
             }
             const d = rawSpec.default;
             if (
-              rawSpec.type === 'enum'
+              !rawSpec.optional &&
+              (rawSpec.type === 'enum'
                 ? typeof d !== 'string' ||
                   /[\uD800-\uDFFF]/u.test(d) ||
                   !rawSpec.options?.includes(d)
@@ -2756,7 +2758,7 @@ function createAuthoringOwner(
                             (item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)
                           )
                         : !Array.isArray(d) ||
-                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item))
+                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
             ) {
               throw new TypeError(
                 `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
@@ -2769,8 +2771,11 @@ function createAuthoringOwner(
           const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
           const empty = normalizedSpec.empty === undefined ? {} : { empty: normalizedSpec.empty };
           // A host cannot supply undefined as a value of an optional field: it means omitted.
+          // With empty: 'fallback' it is an empty value, which keeps the last accepted one.
           const omission =
-            'optional' in normalizedSpec && normalizedSpec.optional ? { omitUndefined: true } : {};
+            normalizedSpec.optional && normalizedSpec.empty === undefined
+              ? { omitUndefined: true }
+              : {};
           if (normalizedSpec.type === 'enum') {
             def.props.define({
               [name]: {
@@ -2961,12 +2966,13 @@ function createAuthoringOwner(
       },
       controlled(prop, request, local) {
         ensureSetup('expose.controlled');
-        if (
-          !events.has(request) ||
-          (local && !initializers.has(local)) ||
-          !Array.from(inputs.values()).some(({ key }) => key === prop)
-        )
+        const input = Array.from(inputs.values()).find(({ key }) => key === prop);
+        if (!events.has(request) || (local && !initializers.has(local)) || !input)
           throw new TypeError('[Authoring] controlled inputs require local declarations');
+        if (!local && input.spec.empty !== undefined)
+          throw new TypeError(
+            '[Authoring] a controlled input without local state is fixed-instance and cannot declare empty'
+          );
         controlled.set(prop, { request, local });
       },
     },
