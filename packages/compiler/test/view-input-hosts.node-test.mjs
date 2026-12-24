@@ -39,6 +39,25 @@ export default definePrototype({
 });
 `;
 
+// A gesture must turn with the state, so a mode read once at setup fails here.
+const axisModeSource = `
+import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'axis-mode-box',
+  setup(def) {
+    const mode = def.state.define<'horizontal' | 'vertical'>('mode', { initialize: () => 'horizontal' });
+    const events = def.expose.event<AxisSample>('dragged');
+    def.view.axis({
+      mode,
+      activation: 'directional',
+      onSample: def.action<[AxisSample], void>('drag', (run, s) => run.emit(events, s)),
+    });
+    def.expose.action('turn', def.action('turn', (run) => run.set(mode, 'vertical')));
+    return (view) => view.el('section');
+  },
+});
+`;
+
 const durationSource = `
 import { definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
 export default definePrototype({
@@ -317,6 +336,77 @@ async function runDurationDuringExitTrace(browser, target, ir) {
     await mounted.close();
   }
 }
+
+test('an axis mode that follows state turns the gesture and the direction left to scrolling', async (t) => {
+  const ir = await authored(t, axisModeSource, 'AxisModeBox');
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of targets)
+    await t.test(target, async () => {
+      const mounted = await openMounted(browser, target, ir, 'AxisModeBox', { event: 'dragged' });
+      const { page } = mounted;
+      try {
+        await page.evaluate(() => {
+          const root = document.querySelector('section');
+          root.style.cssText += 'width:100px;height:200px;position:fixed;left:0;top:0';
+          root.setPointerCapture = root.releasePointerCapture = () => {};
+          root.hasPointerCapture = () => false;
+          window.__send = (type, clientX, clientY) =>
+            root.dispatchEvent(
+              new PointerEvent(type, {
+                clientX,
+                clientY,
+                pointerId: 1,
+                pointerType: 'touch',
+                isPrimary: true,
+                bubbles: true,
+                composed: true,
+              })
+            );
+          window.__run = (...steps) => {
+            const before = window.__log.length;
+            for (const step of steps) window.__send(...step);
+            return window.__log.slice(before).map((s) => [s.phase, s.reason, s.ratioX, s.ratioY]);
+          };
+          window.__touch = () => root.style.touchAction;
+        });
+        await settle(page);
+        assert.equal(await page.evaluate(() => window.__touch()), 'pan-y');
+        const across = [
+          ['pointerdown', 10, 100],
+          ['pointermove', 50, 100],
+        ];
+        const down = [
+          ['pointerdown', 50, 50],
+          ['pointermove', 50, 100],
+          ['pointerup', 50, 150],
+        ];
+        // A held gesture ends when the axis turns.
+        assert.deepEqual(await page.evaluate((s) => window.__run(...s), across), [
+          ['start', '', 0.1, 0],
+          ['move', '', 0.5, 0],
+        ]);
+        const before = await page.evaluate(() => {
+          const count = window.__log.length;
+          window.__handle.turn();
+          return count;
+        });
+        await page.waitForFunction(() => window.__touch() === 'pan-x');
+        assert.deepEqual(
+          await page.evaluate((n) => window.__log.slice(n).map((s) => [s.phase, s.reason]), before),
+          [['cancel', 'configuration-changed']]
+        );
+        await page.evaluate(() => window.__send('pointerup', 50, 100));
+        assert.deepEqual(await page.evaluate((s) => window.__run(...s), down), [
+          ['start', '', 0, 0.25],
+          ['move', '', 0, 0.5],
+          ['end', '', 0, 0.75],
+        ]);
+      } finally {
+        await mounted.close();
+      }
+    });
+});
 
 test('axis disabled state not read by render toggles off and back on across Web targets', async (t) => {
   const ir = await authored(t, axisSource, 'AxisStateBox');
