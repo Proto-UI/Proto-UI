@@ -189,7 +189,7 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 | Accessible `orientation` | AccessKit's orientation | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
 | `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
-| Range value and text | AccessKit's numeric values and value. A value that is not finite sets none. | Diagnoses |
+| Range value and text | AccessKit's numeric values and value. A value that is not finite sets none. | The text alone, as `Semantics.value` |
 | `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
 | `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 

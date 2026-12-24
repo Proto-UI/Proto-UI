@@ -108,9 +108,13 @@ const gpui = [
   'shadcn/separator/root',
   'shadcn/tabs/indicator',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/description`,
+    `${library}/dialog/description`,
+    `${library}/dropdown/label`,
     `${library}/fieldset/description`,
     `${library}/fieldset/legend`,
     `${library}/meter/label`,
+    `${library}/popover/description`,
     `${library}/progress/label`,
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
@@ -139,6 +143,7 @@ const targets = {
         (library) => `${library}/tabs/root`
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/dropdown/group`,
         `${library}/fieldset/root`,
         `${library}/meter/root`,
         `${library}/progress/root`,
