@@ -119,12 +119,15 @@ describe('adapter-base gesture and cross-realm host behavior', () => {
 
       const view = Object.getOwnPropertyDescriptor(document, 'defaultView')!;
       Object.defineProperty(document, 'defaultView', { configurable: true, get: () => null });
-      expect(() =>
-        track.dispatchEvent(pointerEvent('pointermove', { clientX: 80, clientY: 10 }))
-      ).not.toThrow();
-      expect(samples.at(-1)).toEqual({ phase: 'cancel', reason: 'invalid-geometry' });
-      Object.defineProperty(document, 'defaultView', view);
-      lease.dispose();
+      try {
+        expect(() =>
+          track.dispatchEvent(pointerEvent('pointermove', { clientX: 80, clientY: 10 }))
+        ).not.toThrow();
+        expect(samples.at(-1)).toEqual({ phase: 'cancel', reason: 'invalid-geometry' });
+      } finally {
+        Object.defineProperty(document, 'defaultView', view);
+        lease.dispose();
+      }
     });
 
     it('accepts cross-realm HTML elements in Move and Axis hosts while rejecting SVG/non-HTML', () => {
