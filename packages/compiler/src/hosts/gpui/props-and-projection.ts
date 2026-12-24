@@ -11,6 +11,7 @@ import {
   type Param,
   type Type,
 } from '../../emit/rust-ast.ts';
+import { inputShape } from '../../ir.ts';
 import {
   rBorrow,
   rCall,
@@ -25,6 +26,7 @@ import { rustNumberInvalid, rustNumberListInvalid } from '../../emit/rust-flow.t
 import { rustName } from '../../emit/rust-names.ts';
 import {
   captureFields,
+  gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
@@ -70,6 +72,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     hasFallback,
     facade,
     sites,
@@ -118,7 +121,9 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           vis: 'pub',
           name: b.propIds[i]!,
           type:
-            p.empty === 'fallback' ? rType('Option', [rType('Option', [ty(p.type)])]) : ty(p.type),
+            p.empty === 'fallback'
+              ? rType('Option', [rType('Option', [ty(inputShape(b.unit.ir, p).inner)])])
+              : ty(p.type),
         })),
       },
     },
@@ -255,6 +260,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
         ...(hasGeometry
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
+        ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
         ...b.contexts.map((k) => ({
@@ -480,6 +486,7 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...b.fieldInits(),
         ...b.observerInits(),
         ...gpuiGeometryInitStmts(b, caps),
+        ...gpuiAxisInitStmts(b, caps),
       ],
       tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
     }),
@@ -556,8 +563,11 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
         fields: body.props.map((p, i) => {
           const id = b.propIds[i]!;
           if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
+          const { inner, presence } = inputShape(b.unit.ir, p);
           const makeDefaultVal = () =>
-            x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv), p.type);
+            presence
+              ? rPath('None')
+              : x.own(x.expr({ kind: 'lit', value: p.default! }, emptyEnv), p.type);
           const prevVal = types.copy(p.type)
             ? rField(rPath('prev'), id)
             : rMethod(rField(rPath('prev'), id), 'clone');
@@ -576,11 +586,11 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
               'contains',
               [rBorrow(rMethod(rPath('v'), 'as_str'))]
             );
-          } else if (p.type === 'number') {
+          } else if (inner === 'number') {
             guard = p.constraints
               ? { kind: 'unary', op: '!', expr: rustNumberInvalid(rPath('v'), p.constraints) }
               : rMethod(rPath('v'), 'is_finite');
-          } else if (types.data(p.type)?.kind === 'number-list') {
+          } else if (types.data(inner)?.kind === 'number-list') {
             guard = p.constraints
               ? {
                   kind: 'unary',
@@ -605,7 +615,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
                 {
                   pat: somePat(somePat(rIdent('v'))),
                   ...(guard ? { guard } : {}),
-                  body: rPath('v'),
+                  body: presence ? rCall('Some', [rPath('v')]) : rPath('v'),
                 },
                 {
                   pat: guard ? somePat({ kind: 'wild' }) : somePat(nonePat),

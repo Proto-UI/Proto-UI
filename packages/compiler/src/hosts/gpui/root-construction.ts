@@ -7,6 +7,7 @@ import type { Item } from '../../emit/rust-ast.ts';
 import {
   captureInits,
   dispatchGpuiEntry,
+  gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiReportFailure as report,
@@ -33,6 +34,7 @@ export function buildRootConstruction(ctx: GpuiComponentContext): Item[] {
       closure,
       dispatchGpuiEntry,
       gpuiGeometryInitStmts,
+      gpuiAxisInitStmts,
       captureInits,
     }),
     ...buildReleaseItems(ctx),

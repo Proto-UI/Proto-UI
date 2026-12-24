@@ -1,6 +1,7 @@
 import type {
   gpuiClosure,
   dispatchGpuiEntry,
+  gpuiAxisInitStmts,
   gpuiGeometryInitStmts,
   captureInits,
 } from '../gpui-bindings.ts';
@@ -15,6 +16,7 @@ export interface RootMountHooks {
   closure: typeof gpuiClosure;
   dispatchGpuiEntry: typeof dispatchGpuiEntry;
   gpuiGeometryInitStmts: typeof gpuiGeometryInitStmts;
+  gpuiAxisInitStmts: typeof gpuiAxisInitStmts;
   captureInits: typeof captureInits;
 }
 
@@ -27,6 +29,7 @@ export function buildRootMountItems(ctx: GpuiComponentContext, hooks: RootMountH
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     rawPropsName,
     variant,
     enqueue,
@@ -57,7 +60,7 @@ export function buildRootMountItems(ctx: GpuiComponentContext, hooks: RootMountH
         ]),
       }
     ),
-    ...captureSetters(() => [], !(cleanup || hasGeometry)),
+    ...captureSetters(() => [], !(cleanup || hasGeometry || hasAxis)),
     pubFn('child_scope', [selfRef()], rType('ContextScope'), {
       stmts: [],
       tail: {
@@ -113,12 +116,14 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     captures,
     caps,
     resolvePropsInit,
     keyValue,
   } = ctx;
-  const { closure, dispatchGpuiEntry, gpuiGeometryInitStmts, captureInits } = hooks;
+  const { closure, dispatchGpuiEntry, gpuiGeometryInitStmts, gpuiAxisInitStmts, captureInits } =
+    hooks;
   const observeRelease = stmt(rCall('Self::__pui_observe_release', [cx]));
   const created: Stmt[] = b.created.length
     ? [
@@ -196,6 +201,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
       ...b.fieldInits(),
       ...b.observerInits(),
       ...gpuiGeometryInitStmts(b, caps),
+      ...gpuiAxisInitStmts(b, caps),
       ...b.provides.map(
         (pr): Stmt => ({
           kind: 'let',
@@ -210,7 +216,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
           ]),
         })
       ),
-      ...(cleanup || hasGeometry ? [observeRelease] : []),
+      ...(cleanup || hasGeometry || hasAxis ? [observeRelease] : []),
       ...created,
     ],
     tail: {
@@ -223,6 +229,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
         ...b.observerFields.map(({ name }) => ({ name })),
         ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
         ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
+        ...(hasAxis ? [{ name: 'view_axis' }] : []),
         ...(cleanup
           ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
           : []),

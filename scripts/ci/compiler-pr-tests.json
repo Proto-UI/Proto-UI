@@ -237,6 +237,11 @@
       "file": "packages/compiler/test/gpui-native-key-events.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for GPUI F1 performance-key lowering: local key.down/key.up KeyFacts, repeat and modifier mapping, preventDefault deadline ordering, boundary/scoped composition, and fail-closed diagnostics for unsupported key/press shapes."
+    },
+    {
+      "file": "packages/compiler/test/gpui-native-axis.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for GPUI F2 def.view.axis lowering: horizontal/vertical/both modes, directional activation, cancel-on-extent-change, rtl/epoch inputs, scoped disposal, rustfmt hygiene, and fail-closed diagnostics for unsupported regions and callbacks."
     }
   ],
   "prGates": [
@@ -423,6 +428,10 @@
     },
     {
       "file": "packages/compiler/test/flutter-anatomy.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
+      "file": "packages/compiler/test/flutter-images.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {

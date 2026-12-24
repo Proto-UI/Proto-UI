@@ -27,6 +27,7 @@ import {
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
+  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
@@ -297,6 +298,46 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             'GPUI: serialized geometry callback must return unit.',
             [body.id, geometry.callback]
           );
+      }
+    }
+    const axis = capabilityOf(body.capabilities, 'axis');
+    if (axis) {
+      if (
+        axis.policies?.activation === 'directional' &&
+        axis.mode !== 'horizontal' &&
+        axis.mode !== 'vertical'
+      )
+        reject(
+          'host-lowering',
+          axis.source,
+          'GPUI: directional axis activation requires a single-axis horizontal or vertical mode.',
+          [body.id]
+        );
+      if (axis.callback) {
+        const cb = body.behaviors.find((fn) => fn.binding.id === axis.callback);
+        if (cb) {
+          if (cb.params.length > 1)
+            reject(
+              'host-lowering',
+              axis.source,
+              'GPUI: axis callback accepts at most one AxisSample parameter.',
+              [body.id, axis.callback]
+            );
+          if (cb.params.length === 1 && !isGpuiAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
+            reject(
+              'host-lowering',
+              axis.source,
+              'GPUI: axis callback parameter must be an AxisSample record.',
+              [body.id, axis.callback]
+            );
+          if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+            reject(
+              'host-lowering',
+              axis.source,
+              'GPUI: serialized axis callback must return unit.',
+              [body.id, axis.callback]
+            );
+        }
       }
     }
     // An anatomy claim is about the component, not about an element it draws.
