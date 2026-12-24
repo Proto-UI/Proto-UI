@@ -9,11 +9,13 @@ import sys
 
 SEED, PARTS = 20261224, 5
 PHOTOS = ["landscape", "skin", "night", "foliage", "street", "flowers"]
+# Taken with a camera; scenes.py says where they come from.
+CAMERA = ["raccoon", "coffee", "cat", "rocket", "gravel"]
 PAGES = {"light": ["chat-light", "list-light", "map", "app"], "dark": ["chat-dark", "list-dark", "map", "app"]}
 SCROLLED = {"chat-light", "chat-dark", "list-light", "list-dark"}
 draw = random.Random(SEED)
 # Drawn before the first capture. These frames are scored once per finished term and never fitted or looked at.
-BLIND_PHOTOS = set(draw.sample(PHOTOS, 2))
+BLIND_PHOTOS = set(draw.sample(PHOTOS, 2)) | set(random.Random(SEED + 1).sample(CAMERA, 2))
 SHAPES = "91,50,25 56,56,28 350,62,31 250,293,32"
 frames = []
 
@@ -40,7 +42,7 @@ def each(group, name, scenes, size, scheme, *more):
 SCHEMES = ("light", "dark")
 for scheme in SCHEMES:
     # 1. Backgrounds of real use, one set of shapes.
-    for photo in PHOTOS:
+    for photo in PHOTOS + CAMERA:
         shapes("photo", photo, f"image:{photo}", SHAPES, scheme)
         shapes("photo-clear", photo, f"image:{photo}", SHAPES, scheme, "-variant", "clear")
     for page in PAGES[scheme]:
@@ -116,7 +118,7 @@ count = 67
 hidden = set(draw.sample(range(count), count // 3))
 for number in range(count):
     scheme = draw.choice(SCHEMES)
-    scene = draw.choice(PHOTOS + PAGES[scheme] + ["waves", "gradient-45", "gradient-135"])
+    scene = draw.choice(PHOTOS + CAMERA + PAGES[scheme] + ["waves", "gradient-45", "gradient-135"])
     sizes = []
     for _ in range(3):
         width, height = draw.randint(28, 350), draw.randint(28, 210)
@@ -126,7 +128,7 @@ for number in range(count):
     shapes("mix", f"{number:02d}", scene if scene == "waves" else f"image:{scene}", " ".join(sizes), scheme,
            "-scroll", str(draw.randint(0, 800) if scene in SCROLLED else 0), blind=number in hidden)
 
-# Parts of about the same time. The last one holds the other screen; part 0 is one frame of every group.
+# Parts of about the same time. The last one holds the other screen, and matrix.sh adds part 6; part 0 is one frame of every group.
 cost = lambda f: f["film"] + 7
 turn = sorted((f for f in frames if f["screen"] == "3x"), key=lambda f: (f["setting"] != "none", f["setting"], f["app"]))
 share, spent = sum(map(cost, turn)) / (PARTS - 1), 0
@@ -141,7 +143,11 @@ for item in frames:
         trial.setdefault((item["group"], item["app"], item["setting"]), item)
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    if sys.argv[1:] == ["held"]:
+        # Backgrounds for the controls that a finger holds, part 6: the open ones, then the blind one.
+        print(",".join(["street", "skin", "app", next(p for p in CAMERA if p not in BLIND_PHOTOS)]))
+        print(next(p for p in CAMERA if p in BLIND_PHOTOS))
+    elif len(sys.argv) > 1:
         part = int(sys.argv[1])
         for item in trial.values() if part == 0 else (f for f in frames if f["part"] == part):
             print("blind" if item["blind"] else "open", item["film"], item["name"], item["app"], item["screen"],

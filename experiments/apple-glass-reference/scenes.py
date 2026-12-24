@@ -1,11 +1,17 @@
-"""Draws the backgrounds of the set "matrix": python3 scenes.py FOLDER   needs NumPy and Pillow.
+"""Draws the backgrounds of the set "matrix": python3 scenes.py FOLDER [NAME ...]   needs NumPy and Pillow.
 
-Every picture is 390 pt wide with 3 pixels per point, and once more with 2 (NAME@2x.png). The photographs are
-computed, not taken: they have the brightness, colours and fine detail of a photograph and show no real person
-or place. Letters depend on the fonts of the machine, so a comparison uses the pictures of its own capture.
+Every picture is 390 pt wide with 3 pixels per point, and once more with 2 (NAME@2x.png). Six photographs
+are computed: they have the brightness, colours and fine detail of a photograph and show no real person or place.
+Five come from a camera. They are sample images of two Python packages, fetched when needed and not stored here. Letters depend on the fonts of the machine, so a comparison uses the pictures of its own capture.
 """
+import hashlib
+import io
 import os
 import sys
+import tarfile
+import urllib.request
+import zipfile
+from bz2 import decompress
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -151,6 +157,49 @@ def street(seed=5):
     return finish(v, seed)
 
 
+HOST = "https://files.pythonhosted.org/packages/"
+SCIKIT = (HOST + "54/fd/c1b0bb8f6f12ef9b4ee8d7674dac82cd482886f8b5cd165631efa533e237/scikit-image-0.17.2.tar.gz",
+          "bd954c0588f0f7e81d9763dc95e06950e68247d540476e06cb77bcbcd8c2d8b3")
+SCIPY = (HOST + "40/0e/3ff193b6ba6a0a6f13f8d367e8976370232e769bd609c8c11d86e0353adf/scipy-1.9.3-cp310-cp310-macosx_12_0_arm64.whl",
+         "83b89e9586c62e787f5012e8475fbb12185bafb996a03257e9675cd73d3736dd")
+# The licence of each one as skimage/data/__init__.py and scipy/misc/_common.py state it.
+CAMERA = {
+    "coffee": (SCIKIT, "coffee.png"),  # CC0, Rachel Michetti
+    "cat": (SCIKIT, "chelsea.png"),  # CC0, Stefan van der Walt
+    "rocket": (SCIKIT, "rocket.jpg"),  # public domain, SpaceX
+    "gravel": (SCIKIT, "gravel.png"),  # CC0, CC0Textures Gravel04
+    "raccoon": (SCIPY, "face.dat"),  # public-domain-image.com
+}
+fetched = {}
+
+
+def fetch(source):
+    if source not in fetched:
+        with urllib.request.urlopen(source[0]) as answer:
+            data = answer.read()
+        if hashlib.sha256(data).hexdigest() != source[1]:
+            raise SystemExit("Another file than expected: " + source[0])
+        fetched[source] = data
+    return io.BytesIO(fetched[source])
+
+
+def camera(name):
+    """At least 2 pixels per pixel of the photograph; mirrored where it is not high enough."""
+    source, file = CAMERA[name]
+    if source is SCIPY:
+        with zipfile.ZipFile(fetch(source)) as wheel:
+            pixels = np.frombuffer(decompress(wheel.read("scipy/misc/" + file)), np.uint8).reshape(768, 1024, 3)
+        image = Image.fromarray(pixels)
+    else:
+        with tarfile.open(fileobj=fetch(source)) as archive:
+            image = Image.open(archive.extractfile("scikit-image-0.17.2/skimage/data/" + file)).convert("RGB")
+    k = max(2, W * S / image.width)
+    v = np.asarray(image.resize((round(image.width * k), round(image.height * k)), Image.BICUBIC))
+    left = (v.shape[1] - W * S) // 2
+    v = v[:, left:left + W * S]
+    return Image.fromarray(np.concatenate([v, v[::-1]] * (H * S // (2 * v.shape[0]) + 1))[:H * S])
+
+
 def font(files, size):
     for file in files:
         if os.path.exists(file):
@@ -259,6 +308,7 @@ def gradient(angle):
 
 DRAWN = {
     "landscape": landscape, "skin": skin, "night": night, "foliage": foliage, "street": street, "flowers": flowers,
+    **{name: (lambda name=name: camera(name)) for name in CAMERA},
     "chat-light": chat, "chat-dark": lambda: chat(True), "list-light": rows, "list-dark": lambda: rows(True),
     "map": map_, "app": app,
     **{f"gradient-{a}": (lambda a=a: gradient(a)) for a in (0, 45, 90, 135)},

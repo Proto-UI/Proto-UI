@@ -6,7 +6,7 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 
 | Group | What changes | Question |
 | --- | --- | --- |
-| `photo`, `photo-clear` | six computed photographs: landscape, skin tones, night, foliage, street, flowers | Real content with fine detail; regular and clear glass |
+| `photo`, `photo-clear` | five photographs from a camera: raccoon, coffee, cat, rocket, gravel; six computed ones: landscape, skin tones, night, foliage, street, flowers | Real content with fine detail; regular and clear glass |
 | `page` | chat, list, map, coloured app; chat and list at four scroll offsets | Content of real apps |
 | `gradient` | four directions | Which way the glass reads the page |
 | `grey` | 40 to 64 in light, 170 to 255 in dark, with a label | Where glass and label turn |
@@ -23,11 +23,12 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 | `2x` | a screen with 2 pixels per point | Scale |
 | `words` | Chinese and Latin, 13 to 34 points, three weights, over four backgrounds | Colour and weight of letters |
 | `film-scroll`, `film-jump`, `film-menu` | content that scrolls under the glass; a sudden change of brightness; a menu that opens | How long the turn takes, and its curve |
+| `matrix-held`, `matrix-focus` | switches, slider, segments and buttons under a finger; fields with the cursor; four backgrounds and one blind | Glass that only appears on touch |
 | `mix` | 201 free combinations of scene, size, corner, kind and tint, three per page | Cases that nobody thought of |
 
 ## Blind frames
 
-`matrix.py` draws them with a fixed seed, before the first capture: two of the six photographs, wherever they appear, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
 
 Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
 
@@ -39,6 +40,5 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 
 ## Not in this matrix
 
-- Real photographs. The computed ones have the spectrum and colours of photographs, but no lens faults and no compression.
-- Held and focused controls. The set `refraction` has held ones over one background.
+- Large photographs. Those from a camera are sample images of 451 to 1024 pixels in width, drawn at two or more pixels per pixel, so their finest detail is soft.
 - Rotation of the device, wide-gamut colour, video under the glass, and any physical device.

@@ -2,6 +2,19 @@
 # The set "matrix", sourced by capture.sh: the frames that matrix.py lists for one part.
 blind="$(dirname "$out")/blind"
 mkdir -p "$blind"
+# Part 6: a finger holds the controls, and fields have the cursor. A picture is taken about every second.
+if [ "$part" = 6 ]; then
+  { read -r shown; read -r hidden; } < <(python3 "$here/matrix.py" held)
+  export TEST_RUNNER_BACKDROPS=$shown
+  record_touch Controls matrix-held ControlsTouch/testHeld pictures
+  record_touch Stills matrix-focus StillsTouch/testFocus pictures
+  export TEST_RUNNER_BACKDROPS=$hidden
+  frames=$out out=$blind
+  record_touch Controls matrix-held ControlsTouch/testHeld pictures
+  out=$frames
+  if [ -e "$blind/environment.txt" ]; then cat "$blind/environment.txt" >> "$out/environment.txt"; fi
+  exit
+fi
 list=$(mktemp)
 python3 "$here/matrix.py" "$part" > "$list"
 for name in Reference Controls Stills; do

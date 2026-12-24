@@ -10,6 +10,7 @@ watch() {
   mkdir -p "$out/$2"
   local number
   for number in {1000..9999}; do
+    echo "$number $(date +%s)" >> "$out/$2-times.txt"
     xcrun simctl io "$device" screenshot --type=png "$out/$2/$number.png" 2> /dev/null || true
     # A picture counts only when the app is still there after it; otherwise it shows the home screen.
     xcrun simctl spawn "$device" launchctl list | grep -q "UIKitApplication:ui.proto.apple-glass-touch.$3\[" ||
@@ -24,6 +25,8 @@ touch_test() {
   if [ -z "${project:-}" ]; then
     project=$(mktemp -d)
     cp "$here"/*.swift "$here/project.yml" "$here/refraction.png" "$project"
+    mkdir "$project/pictures"
+    if [ -n "${scenes:-}" ]; then cp "$scenes"/*.png "$project/pictures"; fi
     (cd "$project" && xcodegen generate --quiet)
   fi
   xcodebuild build-for-testing -quiet -project "$project/Touch.xcodeproj" -scheme "$scheme" \
