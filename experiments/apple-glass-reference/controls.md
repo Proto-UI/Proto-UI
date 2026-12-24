@@ -100,7 +100,7 @@ Both movements are springs, written as in SwiftUI:
 
 A press goes 1.2 to 2 pt too far. After a release the button is 4 to 5 pt narrower than at rest for a moment, 0.26 to 0.28 s after the finger has left. The wide button only goes 1.5 pt below.
 
-The size comes from the layers of the simulator's own process, about every 16 ms, over 24 gestures. Two fits made separately agree. The simulator drops frames, so each gesture has gaps. An earlier film with about 10 different frames a second had given 0.37 s and 0.34 for the release, which these values replace.
+The size comes from the layers of the simulator's own process, about every 16 ms, over 24 gestures. Two fits made separately agree. One press fits badly, because its frames have a gap. The simulator drops frames, so each gesture has gaps. An earlier film with about 10 different frames a second had given 0.37 s and 0.34 for the release, which these values replace.
 
 ### Dragged knob
 
@@ -127,7 +127,7 @@ Apple describes three effects of light that our model does not have yet ([Meet L
 - On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." First numbers follow below.
 - The shadow is stronger over text and weaker over a solid light background. Not measured yet.
 
-The glow starts where the finger is, not in the middle of the control. It follows the finger 15 to 35 ms behind and stops at the edge of the control when the finger leaves it. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
+The glow starts where the finger is, not in the middle of the control. It follows the finger, in most gestures 32 to 56 ms behind, and stops at the edge of the control when the finger leaves it. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
 
 A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
 
@@ -169,7 +169,7 @@ While a button is held and the finger moves 100 pt away, the button follows a li
 
 Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards. How the pull grows with the distance is not fitted yet.
 
-Other controls differ. The knob of a slider stays under the finger along the rail and does not leave it across. The knob of a switch stops at its end.
+Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
