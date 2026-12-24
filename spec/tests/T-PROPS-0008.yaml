@@ -23,6 +23,11 @@ cases:
     expectation: adapter-boundary-pre-resolution-snapshot
     notes:
       - Adapter conformance and host wiring tests provide the concrete raw props source.
+  - id: T-PROPS-0008-CASE-BARE-BOOLEAN
+    title: A bare boolean attribute of a Vue template is true, other empty strings stay
+    covers:
+      - C-PROPS-0012-M
+    expectation: declared-boolean-true
   - id: T-PROPS-0008-CASE-GET-RAW
     title: '`run.props.getRaw()` returns the current raw snapshot'
     covers:
@@ -85,7 +90,7 @@ implementations:
       - T-PROPS-0008-CASE-WATCH-RAW-KEYS
       - T-PROPS-0008-CASE-DISPATCH-ORDER
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/raw-props-watch-consumer.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/raw-props-watch-consumer.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
       - Executes actual generated React, Vue and Web Component owners through ordinary framework imports; covers Object.is diffs, callback snapshot identity, raw-all/keyed/resolved order and the specific escape-hatch diagnostic.
       - A native Web Component notification synchronously disposes its owner; the remaining raw and resolved callbacks must not run.
       - GPUI registration admission and Vue2 deferred diagnostics are checked separately; this suite does not establish native GPUI event delivery or cross-target runtime disposer semantics.
@@ -181,6 +186,7 @@ verifies:
         - C-PROPS-0012-J
         - C-PROPS-0012-K
         - C-PROPS-0012-L
+        - C-PROPS-0012-M
 exercises:
   contracts:
     - id: C-PROPS-0003
@@ -215,6 +221,9 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Retire deleted compiler evidence and retain commit-bound historical sources without changing independent behavior.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Add the bare boolean attribute of Vue templates.
 tags:
   - props
   - contract-test

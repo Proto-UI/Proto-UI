@@ -136,14 +136,17 @@ export class PropsKernel<P extends PropsBaseType> {
    *
    * IMPORTANT: nextRawInput is treated as a FULL snapshot (not a patch).
    */
-  applyRaw(nextRawInput: Readonly<Record<string, unknown>>): {
+  applyRaw(
+    nextRawInput: Readonly<Record<string, unknown>>,
+    emptyStringIsTrue = false
+  ): {
     meta: PropsResolveMeta<P>;
     report?: PropsChangeReport<P>;
   } {
     const prevRaw = this.raw;
     const prevResolved = this.resolved;
 
-    const normalized = this.normalizeRawInput(nextRawInput ?? {});
+    const normalized = this.normalizeRawInput(nextRawInput ?? {}, emptyStringIsTrue);
     const nextRaw = shallowFreeze(normalized) as Readonly<P & PropsBaseType>;
 
     const {
@@ -368,13 +371,19 @@ export class PropsKernel<P extends PropsBaseType> {
     this.resolved = Object.freeze({} as PropsSnapshot<P>) as PropsSnapshot<P>;
   }
 
-  private normalizeRawInput(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  private normalizeRawInput(
+    input: Readonly<Record<string, unknown>>,
+    emptyStringIsTrue: boolean
+  ): Record<string, unknown> {
     const specs = this.specs as Readonly<Record<string, PropSpec | undefined>>;
     const out: Record<string, unknown> = Object.create(null);
     for (const k of Object.keys(input)) {
       const v = input[k];
       if (v === undefined && hasOwn(specs, k) && specs[k]!.omitUndefined) continue;
-      out[k] = v === undefined ? null : v;
+      // C-PROPS-0012-M
+      const bare =
+        emptyStringIsTrue && v === '' && hasOwn(specs, k) && specs[k]!.type === 'boolean';
+      out[k] = bare ? true : v === undefined ? null : v;
     }
     return out;
   }

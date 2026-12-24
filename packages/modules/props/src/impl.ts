@@ -182,7 +182,11 @@ export class PropsModuleImpl<P extends PropsBaseType> extends ModuleBase {
 
   applyRaw(nextRaw: Readonly<Record<string, unknown>>): void {
     if (this.disposed) return;
-    const { report } = this.kernel.applyRaw({ ...(nextRaw ?? {}) });
+    const { report } = this.kernel.applyRaw(
+      { ...(nextRaw ?? {}) },
+      this.caps.has(RAW_PROPS_SOURCE_CAP) &&
+        this.caps.get(RAW_PROPS_SOURCE_CAP).emptyStringIsTrue === true
+    );
     if (report) this.mergePending(report);
     this.rawDirty = false;
   }

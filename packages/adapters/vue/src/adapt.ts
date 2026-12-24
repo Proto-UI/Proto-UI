@@ -468,6 +468,7 @@ export function createVueAdapter(runtime: VueRuntime) {
         const subs = new Set<() => void>();
         const rawPropsSource: RawPropsSource<Props> = {
           debugName: `${proto.name}#raw-props`,
+          emptyStringIsTrue: true,
           get() {
             const nextProps = getProps({
               ...(ctx.attrs ?? {}),

@@ -479,6 +479,7 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
           opt.getProps ?? ((input: Vue2AdapterProps<Props>) => defaultGetProps(input, snapshot));
         const rawPropsSource: RawPropsSource<Props> = {
           debugName: `${proto.name}#raw-props`,
+          emptyStringIsTrue: true,
           get() {
             const nextProps = getProps(collectAdapterInput<Props>(vm));
             return withoutInstanceAssociations(nextProps) as Readonly<Props & PropsBaseType>;
