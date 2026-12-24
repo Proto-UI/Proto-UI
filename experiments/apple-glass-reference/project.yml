@@ -21,6 +21,9 @@ targets:
   Stills:
     <<: *app
     sources: [Stills.swift, { path: refraction.png, buildPhase: resources }]
+  Motion:
+    <<: *app
+    sources: [Motion.swift]
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS
@@ -42,6 +45,13 @@ targets:
     dependencies: [target: Stills]
     settings:
       TEST_TARGET_NAME: Stills
+  MotionTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MotionTouch.swift]
+    dependencies: [target: Motion]
+    settings:
+      TEST_TARGET_NAME: Motion
 schemes:
   Reference:
     build:
@@ -64,3 +74,10 @@ schemes:
         StillsTests: [test]
     test:
       targets: [StillsTests]
+  Motion:
+    build:
+      targets:
+        Motion: all
+        MotionTests: [test]
+    test:
+      targets: [MotionTests]

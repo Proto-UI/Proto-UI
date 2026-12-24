@@ -58,7 +58,7 @@ The set `controls` (`controls.sh`) shows buttons, switches, sliders, segments, m
 
 The set `stills` (`stills.sh`) shows fields, form, progress, gauge, date picker, bars, tabs and menus. `stills-*.jsonl` is the view tree of each page: class, frame, radius, colours, font and effect of every view.
 
-The set `refraction` (`refraction.sh`) shows the controls at rest and held, menu rows under a finger, and glass that moves by 1 point per frame, over `refraction.png`. That picture is the background for every target: 390 × 844 points at 3 pixels per point, with thin lines, hard edges, colours and text. Smooth pages hide the refraction. `refraction.py` made it; use the committed file.
+The set `refraction` (`refraction.sh`) shows the controls at rest and held, menu rows under a finger, and glass that moves by 1 point per frame, over `refraction.png`. That picture is the background for every target: 390 × 844 points at 3 pixels per point, with thin lines, hard edges, colours and text. Smooth pages hide the refraction. `refraction.py` made it; use the committed file. The set also films the controls in motion (`motion.sh`), at normal speed and with every window ten times slower; a part that the slow film does not slow down runs outside Core Animation.
 
 The set `parts` holds what a renderer of these controls needs:
 
