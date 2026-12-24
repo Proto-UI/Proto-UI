@@ -3,7 +3,9 @@
  * a serialized body runs its entries behind the host's publication queue. Behaviors and data stay
  * plain Rust while the host binds the lowered pieces to its framework. */
 import {
+  capabilityActionIds,
   componentBodies,
+  inputFields,
   lookupDataType,
   trivialPureValue,
   viewNodes,
@@ -55,6 +57,8 @@ const CAPABILITIES = new Set([
   'boundary',
   'geometry',
   'control-label',
+  'trigger',
+  'preferences',
   'anatomy',
 ]);
 const OPERATIONS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
@@ -116,10 +120,14 @@ export const NATIVE_POINTER_EVENTS = new Set([
   'pointer.up',
   'pointer.enter',
   'pointer.leave',
+  'pointer.cancel',
 ]);
 
 /** Window-scoped pointer events a native host binds through global pointer boundaries. */
 export const NATIVE_GLOBAL_POINTER_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
+
+/** Press outcomes a native host reports without facts. */
+const NATIVE_PRESS_EVENTS = new Set(['press.commit', 'press.cancel']);
 
 /** Local key events a native host binds through key listeners. */
 export const NATIVE_KEY_EVENTS = new Set(['key.down', 'key.up']);
@@ -133,32 +141,25 @@ function supportsRustConnection(
   const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
   if (connection.scope) {
-    if (connection.scope !== 'global' || !NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event))
+    if (!NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
       return false;
-  } else if (connection.event === 'press.commit') {
+  } else if (NATIVE_PRESS_EVENTS.has(connection.event)) {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  } else if (NATIVE_KEY_EVENTS.has(connection.event)) {
-    if (connection.payload !== undefined || fn.params.length) return false;
-    if (connection.response) {
-      const when = body.behaviors.find(
-        (behavior) => behavior.binding.id === connection.response!.when
-      );
-      if (!when || when.params.length) return false;
-    }
-    return true;
-  } else if (!NATIVE_POINTER_EVENTS.has(connection.event)) {
+  } else if (
+    !NATIVE_POINTER_EVENTS.has(connection.event) &&
+    !NATIVE_KEY_EVENTS.has(connection.event)
+  ) {
     return false;
   }
   if (connection.payload !== undefined) {
     const payload = lookupDataType(ir.types, connection.payload);
+    const facts = inputFields(connection.event) ?? {};
+    const count = Object.keys(facts).length;
     if (
       payload?.kind !== 'record' ||
-      payload.fields.length !== 2 ||
-      new Set(payload.fields.map((field) => field.name)).size !== 2 ||
-      payload.fields.some(
-        (field) =>
-          field.type !== 'text' || (field.name !== 'pointerType' && field.name !== 'pointerButtons')
-      )
+      payload.fields.length !== count ||
+      new Set(payload.fields.map((field) => field.name)).size !== count ||
+      payload.fields.some((field) => field.type !== facts[field.name])
     )
       return false;
     if (
@@ -836,7 +837,7 @@ function lowerBody(
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
-  for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
+  for (const cap of body.capabilities) capabilityActionIds(cap).forEach(entry);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);

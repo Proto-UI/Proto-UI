@@ -693,7 +693,7 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
             const $renderInputs_5 = $owner_5.read();
-            const $rendered = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            const $rendered: readonly unknown[] = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
             $geometry.land();
             _root_5.className = "layer";
             if (context_open() || $presence.keepsContent(context_open())) {
@@ -993,7 +993,7 @@ class Dialog extends HTMLElement {
         this.#invalidate = $invalidate_6;
         const $render_6 = () => {
             const $renderInputs_6 = $owner_6.read();
-            const $rendered_2 = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
+            const $rendered_2: readonly unknown[] = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
             $geometry_2.land();
             _root_6.className = "layer";
             if (context_open_2() || $presence_2.keepsContent(context_open_2())) {

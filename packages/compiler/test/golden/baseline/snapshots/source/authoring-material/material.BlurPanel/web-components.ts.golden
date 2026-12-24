@@ -195,7 +195,7 @@ class BlurPanel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered = [when($renderInputs.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [when($renderInputs.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root.className = "blur-panel";
             text_2.data = "Blur";

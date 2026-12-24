@@ -69,7 +69,7 @@ function SceneSurface(props: SceneSurfaceProps) {
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $rendered = [true, "surface-regular", props.preferenceSource, props.materialProvider];
+    const $rendered: readonly unknown[] = [true, "surface-regular", props.preferenceSource, props.materialProvider];
     useInsertionEffect(() => {
         $geometry.land();
     });

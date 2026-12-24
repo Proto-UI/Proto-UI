@@ -248,8 +248,8 @@ test('bounded root material and material-rule native lowering', async (t) => {
         if (target.id === 'vue3' || target.id === 'vue2') {
           assert.match(
             generated,
-            /\n\s*\$geometry\.publishInputs\([\s\S]*?\);\n\s*function toggle/,
-            `${target.id} publishes material inputs during render setup`
+            /\$rendered = \[.*\];\n\s*\$geometry\.land\(\);\n\s*return /,
+            `${target.id} reads the material inputs in its render`
           );
         }
 
@@ -363,11 +363,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
     const wcUnit = analyzeComponent(blurIr, 'web-components');
     assert.equal(webComponentsBlocker(wcUnit), undefined);
     assert.ok(lowerLocalModule(wcUnit, webComponentsLocalBinding));
-    const withoutCommitView = (ctx) => ({
+    const withoutViewCommit = (ctx) => ({
       ...webComponentsLocalBinding(ctx),
-      commitView: undefined,
+      viewCommit: undefined,
     });
-    assert.throws(() => lowerLocalModule(wcUnit, withoutCommitView), /needs a host that commits/);
+    assert.throws(() => lowerLocalModule(wcUnit, withoutViewCommit), /needs a host that commits/);
 
     const reactUnit = analyzeComponent(blurIr, 'react');
     assert.equal(localModuleBlocker(reactUnit), undefined);

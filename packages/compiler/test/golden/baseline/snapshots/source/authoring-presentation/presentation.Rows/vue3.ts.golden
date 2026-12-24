@@ -82,7 +82,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+        let $rendered: readonly unknown[] = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);

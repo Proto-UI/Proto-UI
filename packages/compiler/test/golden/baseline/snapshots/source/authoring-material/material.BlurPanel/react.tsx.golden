@@ -76,7 +76,7 @@ function BlurPanel(props: BlurPanelProps) {
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $rendered = [when(mode), "blur-panel", props.preferenceSource, props.materialProvider];
+    const $rendered: readonly unknown[] = [when(mode), "blur-panel", props.preferenceSource, props.materialProvider];
     useInsertionEffect(() => {
         $geometry.land();
     });

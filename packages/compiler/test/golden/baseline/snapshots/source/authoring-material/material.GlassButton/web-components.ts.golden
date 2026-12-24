@@ -376,7 +376,7 @@ class GlassButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered = [when_6($renderInputs.material, $renderInputs.variant, pressed), when_7($renderInputs.material, $renderInputs.variant, pressed), when_8($renderInputs.material, $renderInputs.variant), when_9($renderInputs.material, $renderInputs.variant), when_10($renderInputs.material, $renderInputs.variant), when_11($renderInputs.material, $renderInputs.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [when_6($renderInputs.material, $renderInputs.variant, pressed), when_7($renderInputs.material, $renderInputs.variant, pressed), when_8($renderInputs.material, $renderInputs.variant), when_9($renderInputs.material, $renderInputs.variant), when_10($renderInputs.material, $renderInputs.variant), when_11($renderInputs.material, $renderInputs.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)

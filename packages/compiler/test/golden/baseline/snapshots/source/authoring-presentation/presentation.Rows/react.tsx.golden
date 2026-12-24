@@ -99,7 +99,7 @@ function Rows(props: RowsProps) {
             });
         });
     }
-    const $rendered = [true, position];
+    const $rendered: readonly unknown[] = [true, position];
     useInsertionEffect(() => {
         $geometry.land();
     });

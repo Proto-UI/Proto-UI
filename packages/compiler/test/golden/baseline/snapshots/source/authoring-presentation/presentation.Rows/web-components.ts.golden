@@ -161,7 +161,7 @@ class Rows extends HTMLElement {
                 });
             });
         }
-        let $rendered = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
+        let $rendered: readonly unknown[] = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
         let $windowRequest = $window.request;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);

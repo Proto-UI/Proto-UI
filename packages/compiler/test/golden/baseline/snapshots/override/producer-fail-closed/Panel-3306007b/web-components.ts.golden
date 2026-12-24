@@ -22,7 +22,7 @@ class Panel extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("div");
         const $render = () => {
-            const $rendered = [];
+            const $rendered: readonly unknown[] = [];
             $geometry.land();
             $geometry.commitRender($rendered);
         };

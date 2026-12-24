@@ -163,7 +163,7 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
             return deferAction($owner_2, $run);
         return $run();
     }
-    const $revision = revision;
+    const $revision: number = revision;
     useInsertionEffect(() => {
         $geometry.publish(revision);
     });
@@ -232,7 +232,7 @@ const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
             return deferAction($owner_3, $run);
         return $run();
     }
-    const $revision_2 = revision_2;
+    const $revision_2: number = revision_2;
     useInsertionEffect(() => {
         $geometry_2.publish(revision_2);
     });
@@ -279,7 +279,7 @@ function Axis(props_2: AxisProps) {
             });
         });
     }
-    const $rendered = [reverse, disabled];
+    const $rendered: readonly unknown[] = [reverse, disabled];
     useInsertionEffect(() => {
         $geometry_3.land();
     });
@@ -354,7 +354,7 @@ function Rows(props_3: RowsProps) {
             });
         });
     }
-    const $rendered_2 = [true, position];
+    const $rendered_2: readonly unknown[] = [true, position];
     useInsertionEffect(() => {
         $geometry_4.land();
     });
@@ -387,7 +387,7 @@ function Anchored(props_4: AnchoredProps) {
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
     const $owner_6 = useRetainedInputs(undefined);
     const [$geometry_5] = useState(() => new ViewGeometry());
-    const $rendered_3 = [true];
+    const $rendered_3: readonly unknown[] = [true];
     useInsertionEffect(() => {
         $geometry_5.land();
     });
@@ -435,7 +435,7 @@ function Fade(props_5: FadeProps) {
             });
         });
     }
-    const $revision_3 = noise;
+    const $revision_3: number = noise;
     useInsertionEffect(() => {
         $geometry_6.publish(noise);
     });
@@ -467,7 +467,7 @@ function Quiet(props_6: QuietProps) {
     const [$geometry_7] = useState(() => new ViewGeometry());
     const [$presence_2] = useState(() => new StructuralPresence());
     const $refresh_3 = useReducer((v: number) => v + 1, 0)[1];
-    const $rendered_4 = [shown_2, ms_2];
+    const $rendered_4: readonly unknown[] = [shown_2, ms_2];
     useInsertionEffect(() => {
         $geometry_7.land();
     });

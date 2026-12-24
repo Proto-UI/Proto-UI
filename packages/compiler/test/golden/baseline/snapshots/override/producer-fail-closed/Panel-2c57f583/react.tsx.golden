@@ -12,7 +12,7 @@ function Panel(_props: PanelProps) {
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     const [$geometry] = useState(() => new ViewGeometry());
-    const $rendered = [1, 2];
+    const $rendered: readonly unknown[] = [1, 2];
     useInsertionEffect(() => {
         $geometry.land();
     });

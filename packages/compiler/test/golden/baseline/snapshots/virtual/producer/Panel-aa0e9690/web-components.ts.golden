@@ -119,7 +119,7 @@ class Panel extends HTMLElement {
                 return;
             });
         }
-        let $rendered = [true];
+        let $rendered: readonly unknown[] = [true];
         const $bindView = bindViewEpoch((_root_3, $signal) => {
             $geometry.attach(_root_3, $signal, undefined);
             const $inputs = $owner.read();

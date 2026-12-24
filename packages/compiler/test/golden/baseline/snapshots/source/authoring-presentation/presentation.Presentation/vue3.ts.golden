@@ -398,7 +398,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $rendered_2 = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
+        let $rendered_2: readonly unknown[] = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
@@ -482,7 +482,7 @@ const Anchored = defineComponent({
     setup(props_4, { slots: $slots_6 }) {
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $rendered_3 = [true];
+        let $rendered_3: readonly unknown[] = [true];
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
             $geometry_5.attach(_root_6, $signal_6, undefined);
             $geometry_5.publishInputs(true);

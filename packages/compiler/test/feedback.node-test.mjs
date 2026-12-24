@@ -408,7 +408,7 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI draws caller content and rejects a slot that a button name or a root fact would need', () => {
+test('GPUI draws caller content and names a button by it, and rejects a slot that another name or a root fact would need', () => {
   for (const name of ['Wrapper', 'OnlyContent'])
     assert.match(emitGpui(checked(name)), /with_content/);
   const rejected = (unit, source, message) =>
@@ -424,7 +424,17 @@ test('GPUI draws caller content and rejects a slot that a button name or a root 
     );
   const button = checked('Wrapper');
   button.view.children[1].tag = 'button';
-  rejected(button, button.view.children[1].children[0].source, /name of its button/);
+  // AccessKit names a button without a label by the text nodes that the caller puts inside.
+  assert.match(emitGpui(button), /Role::Button/);
+  assert.doesNotMatch(emitGpui(button), /aria_label/);
+  const tab = checked('Wrapper');
+  tab.capabilities.push({
+    kind: 'accessible',
+    inputs: [],
+    meta: { role: 'tab', nameFromContent: true },
+    source: tab.source,
+  });
+  rejected(tab, tab.view.children[1].children[0].source, /name of its element/);
   const root = checked('OnlyContent');
   root.capabilities = [
     { kind: 'accessible', inputs: [], meta: { role: 'group' }, source: root.source },

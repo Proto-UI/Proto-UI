@@ -448,7 +448,7 @@ class GlassButton extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            const $rendered = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root_2.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
@@ -677,7 +677,7 @@ class PressMaterialButton extends HTMLElement {
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
-            const $rendered_2 = [when_12(pressed_2), pressed_2, "press-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered_2: readonly unknown[] = [when_12(pressed_2), pressed_2, "press-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_2.land();
             _root_3.className = "press-root";
             text_4.data = "Press";
@@ -872,7 +872,7 @@ class BlurPanel extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
-            const $rendered_3 = [when_14($renderInputs_4.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered_3: readonly unknown[] = [when_14($renderInputs_4.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_3.land();
             _root_4.className = "blur-panel";
             text_6.data = "Blur";
@@ -1044,7 +1044,7 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
-            const $rendered_4 = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered_4: readonly unknown[] = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_4.land();
             _root_5.className = "surface-regular";
             text_8.data = "Scene";

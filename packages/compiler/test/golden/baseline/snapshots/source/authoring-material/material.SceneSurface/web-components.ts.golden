@@ -172,7 +172,7 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $rendered = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root.className = "surface-regular";
             text_2.data = "Scene";

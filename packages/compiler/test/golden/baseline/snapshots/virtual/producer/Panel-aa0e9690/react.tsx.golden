@@ -59,7 +59,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             return;
         });
     }
-    const $rendered = [true];
+    const $rendered: readonly unknown[] = [true];
     useInsertionEffect(() => {
         $geometry.land();
     });

@@ -63,7 +63,7 @@ const Panel = Vue.extend({
                 return;
             });
         }
-        let $rendered = [true];
+        let $rendered: readonly unknown[] = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
