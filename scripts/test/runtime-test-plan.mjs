@@ -176,6 +176,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/scroll-area-corner.browser.test.ts',
   'apps/www/test/docs/scroll-end-follow.browser.test.ts',
   'apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts',
+  'apps/www/test/docs/anchored-side-glide.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts',
   'apps/www/test/docs/code-surfaces.browser.test.ts',
   'apps/www/test/docs/code-scroll-chain.browser.test.ts',
