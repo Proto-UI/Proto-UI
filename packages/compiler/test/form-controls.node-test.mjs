@@ -207,10 +207,9 @@ test('the native targets compile a form control or refuse it as not lowered', ()
   for (const name of ['single', 'multiline', 'relation']) refuses(emitFlutter, name);
   for (const name of ['single', 'multiline', 'press']) refuses(emitGpui, name);
   assert.ok(emitFlutter(irs.list));
-  // The commit gets the key that caused it, or none, and the modifiers that are held.
+  // No key reaches a part that takes no focus. The modifiers are those held at the press.
   const press = emitFlutter(irs.press);
-  assert.match(press, /ProtoKeyPress\(/);
-  assert.match(press, /key:\s*(\w+) == null\s*\? ''\s*: protoKey\(\1\)/);
+  assert.match(press, /key: '',/);
   for (const [fact, key] of [
     ['altKey', 'Alt'],
     ['ctrlKey', 'Control'],
