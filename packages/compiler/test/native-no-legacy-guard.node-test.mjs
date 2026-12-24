@@ -13,6 +13,8 @@ const REJECTED = { react: 7, vue3: 19, vue2: 20, 'web-components': 33 };
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const EMIT_DIR_URL = new URL('../src/emit/', import.meta.url);
 const ORTHOGONAL_EMIT_FILE_RE = /^(?:(?:dart|rust|typescript)-[a-z-]+\.ts|flow\.ts|names\.ts)$/;
+const ORTHOGONAL_EMIT_SUBDIR_RE = /^(?:dart|rust|typescript)-[a-z-]+$/;
+const EMIT_SUBMODULE_FILE_RE = /^[a-z][a-z0-9-]*\.ts$/;
 
 const targets = TARGETS.filter(({ id }) => Object.hasOwn(REJECTED, id));
 
@@ -36,11 +38,28 @@ function baselineOutcome(baseline, id, target) {
 }
 
 test('src/emit holds only orthogonal language modules', () => {
-  const emitFiles = readdirSync(EMIT_DIR_URL);
-  assert.deepEqual(
-    emitFiles.filter((file) => !ORTHOGONAL_EMIT_FILE_RE.test(file)),
-    []
-  );
+  const entries = readdirSync(EMIT_DIR_URL, { withFileTypes: true });
+  const invalidTopLevel = entries
+    .filter((entry) =>
+      entry.isDirectory()
+        ? !ORTHOGONAL_EMIT_SUBDIR_RE.test(entry.name)
+        : !ORTHOGONAL_EMIT_FILE_RE.test(entry.name)
+    )
+    .map((entry) => entry.name);
+  assert.deepEqual(invalidTopLevel, []);
+  const emitFiles = entries.flatMap((entry) => {
+    if (!entry.isDirectory()) return [entry.name];
+    const subEntries = readdirSync(new URL(`${entry.name}/`, EMIT_DIR_URL), {
+      withFileTypes: true,
+    });
+    assert.deepEqual(
+      subEntries
+        .filter((sub) => sub.isDirectory() || !EMIT_SUBMODULE_FILE_RE.test(sub.name))
+        .map((sub) => `${entry.name}/${sub.name}`),
+      []
+    );
+    return subEntries.map((sub) => `${entry.name}/${sub.name}`);
+  });
   for (const file of emitFiles)
     assert.doesNotMatch(
       readFileSync(new URL(file, EMIT_DIR_URL), 'utf8'),
