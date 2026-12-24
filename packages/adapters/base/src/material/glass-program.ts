@@ -303,7 +303,17 @@ function createRenderer(canvas: HTMLCanvasElement) {
   function blur(sigma: number): Picture {
     const key = sigma.toFixed(2);
     const known = blurs.get(key);
-    if (known) return known;
+    if (known) {
+      blurs.delete(key);
+      blurs.set(key, known);
+      return known;
+    }
+    // A part that grows asks for another width in every frame.
+    if (blurs.size >= 8) {
+      const [oldest, { texture }] = blurs.entries().next().value!;
+      gl!.deleteTexture(texture);
+      blurs.delete(oldest);
+    }
     const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
     const step = 2 ** level;
     // The smaller level and its interpolation already blur by this much.

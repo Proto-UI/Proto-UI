@@ -117,6 +117,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
   'packages/adapters/base/test/glass-program.browser.test.ts',
+  'packages/adapters/base/test/web-material-motion.browser.test.ts',
   'packages/adapters/web-component/test/focus-entry-potential-dependencies.browser.test.ts',
   'packages/adapters/react/test/focus-entry-readiness.browser.test.ts',
   'packages/adapters/vue/test/focus-request-readiness.browser.test.ts',

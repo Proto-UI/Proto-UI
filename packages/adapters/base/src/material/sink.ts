@@ -242,7 +242,6 @@ function bindDocument(
     for (let node: Element | null = host; node; node = node.parentElement) {
       const css = window!.getComputedStyle(node);
       if (
-        (css.opacity && Number(css.opacity) !== 1) ||
         (css.filter && css.filter !== 'none') ||
         (css.mixBlendMode && css.mixBlendMode !== 'normal')
       )
@@ -284,7 +283,11 @@ function bindDocument(
     const fresh =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
     if (fresh) revisions.source = source.revision;
-    const radius = round ? Math.min(parseFloat(corners[0]!), rect.width / 2, rect.height / 2) : NaN;
+    // The box is measured as it is shown; its corners are read as they were laid out.
+    const larger = place.valid ? Math.min(...place.scale) : 1;
+    const radius = round
+      ? Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2)
+      : NaN;
     const refusal = !program.ready
       ? 'webgl2-unavailable'
       : palette.scheme
@@ -406,7 +409,12 @@ function bindDocument(
       pending = null;
       return fallback(admission.fill, admission.reason);
     }
-    if (painted?.key === admission.key || pending?.key === admission.key) return;
+    if (painted?.key === admission.key) {
+      pending = null;
+      return;
+    }
+    // One picture at a time. A part that never rests would otherwise drop each one for the next.
+    if (pending?.look === admission.look) return;
     if (failed === admission.key) return fallback(admission.fill, 'optical-image-decode-failed');
     let paint: GlassPaint;
     try {
@@ -429,11 +437,12 @@ function bindDocument(
         if (pending !== ticket || !current() || !last) return;
         pending = null;
         const now = admit(last);
-        if (now.kind === 'glass' && now.key === ticket.key) {
+        if (now.kind === 'glass' && now.look === ticket.look) {
           painted = ticket;
           install(now, paint);
           remember();
-        } else refresh();
+        }
+        if (now.kind !== 'glass' || now.key !== ticket.key) refresh();
       },
       () => {
         if (pending !== ticket) return;
