@@ -16,23 +16,38 @@ Change `optics.json`, then run `pnpm liquid-glass:optics`. `pnpm check:liquid-gl
 
 Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, without conversion to linear light. `side` is the shorter side of the shape.
 
-1. Take the depth below the edge and the direction inward. Circular corners, such as those of CSS, give both. The continuous corner of Apple takes the depth from its own outline, but the direction from a box with a radius 1.528 times as large. For a capsule, subtract `sink` from the depth of the circular corner.
+1. Take the depth below the edge and the direction inward. A box with circular corners gives both; subtract `sink` from its depth. For a radius below half of `side`, take the direction from a box with a radius 1.528 times as large, but not more than half of `side`.
 2. Blur the backdrop, then read it at the place moved by `shift(depth)` along `direction`. The blur has the same width at every depth. The direction is straight inward, except for regular glass from `turn-side` up, which also pulls towards the centre of the shape.
 3. For regular glass from `turn-side` up, also read the wide average: a very soft blur of the backdrop, which reaches beyond the shape. Small regular glass uses one number instead: the mean luma under the shape, widened on all sides by `small-margin`.
 4. Apply `colour`, then the rim. Outside the shape, regular glass casts a shadow, which also mixes in the wide average.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
 
-## Outline of a capsule
+## Outline
 
-The capsule of the system is not a box with half circles at its ends. Its outline leaves the long side earlier, by up to 0.4 pt at a height of 50. `sink` states the difference, measured on buttons of 28, 34 and 50 pt; it is off by 0.03 pt at most. Clip, shift and rim all use the corrected depth. An executor that clips with half circles would cut the glass at the right place only on the straight part.
+A rounded rectangle of the system has no circular corners, and its capsule has no half circles. The outline leaves the straight side earlier. `sink` states the difference as one rule with three constants: each side of a corner sinks by up to 1.62 % of the radius, as far as the side has room. A capsule has room on its long sides only, and a circle has none. Nothing jumps while a shape is resized or morphs.
 
-Between a capsule and a rounded box, `sink` changes smoothly, so that nothing jumps while a shape is resized or morphs:
+The constants come from capsule buttons of 28, 34 and 50 pt. These shapes were not used for them; only their radius was read from the frame:
 
-- **Radius:** full where twice the radius is the shorter side, then linear to nothing at 0.8 of it (`capsule-from`).
-- **Length:** full from a long side of 1.309 times the shorter one, then linear to nothing at a circle.
+| Shape                | Radius  | Rule, px at scale 3 (rms) | Circular corner |
+| -------------------- | ------- | ------------------------- | --------------- |
+| Menu                 | 32 pt   | 0.2                       | 0.8             |
+| Sheet, lower corners | 40 pt   | 0.2                       | 1.0             |
+| Sheet, upper corners | 37 pt   | 0.4                       | 1.1             |
+| Alert                | 33.5 pt | 0.5                       | 0.9             |
 
-Both ends are measured. The way between them is a choice, because no frame shows such a shape.
+Clip, shift and rim all use the corrected depth. An executor that clips with circular corners cuts the glass at the wrong place beside the straight sides.
+
+**Flat fills and clips in CSS.** Largest distance to the rule:
+
+| Form | Box, radius 34 | Capsule of 50 |
+| --- | --- | --- |
+| `border-radius: r` | 0.55 pt | 0.40 pt |
+| `border-radius: 1.033r` for a box | 0.46 pt |  |
+| `border-radius: 1.383r; corner-shape: superellipse(1.56)` for a box | 0.16 pt |  |
+| `border-radius: 1.157r / r; corner-shape: superellipse(1.13)` for a capsule |  | 0.23 pt |
+
+The error grows with the radius. The box needs a side of at least 2.77 times the radius; a shorter one has less room, and other numbers fit it. An outline in `clip-path` can follow the rule exactly.
 
 ## Output range
 

@@ -48,7 +48,7 @@ test('the shift follows the ramps of clear and regular glass', () => {
   }
 });
 
-// Depth below the edge of a circular corner, with the sink of a capsule.
+// Depth below the edge of a circular corner, with the sink of the system's outline.
 function depth(box, place) {
   const [x, y] = [
     Math.abs(place.x) - box.width / 2 + box.radius,
@@ -76,13 +76,17 @@ test('a capsule has the outline of the system', () => {
   }
 });
 
-test('the outline does not jump when a capsule changes its size or its radius', () => {
+test('the outline does not jump when a shape changes its size or its radius', () => {
+  // Depth of 40 places along the upper and the left side of the corner.
   const outline = (box) =>
-    Array.from({ length: 40 }, (_, step) =>
-      sink(box, { x: step - box.width / 2, y: 0 }, { x: 0, y: 1 })
-    );
-  const change = (from, to) =>
-    Math.max(...outline(from).map((value, step) => Math.abs(value - outline(to)[step])));
+    Array.from({ length: 40 }, (_, step) => [
+      sink(box, { x: step - box.width / 2, y: 0 }, { x: 0, y: 1 }),
+      sink(box, { x: 0, y: step - box.height / 2 }, { x: 1, y: 0 }),
+    ]).flat();
+  const change = (from, to) => {
+    const next = outline(to);
+    return Math.max(...outline(from).map((value, index) => Math.abs(value - next[index])));
+  };
   const capsule = { width: 91, height: 50, radius: 25 };
   // Steps of one device pixel at scale 3, down to a circle and to square corners. A switch between
   // "capsule" and "box" would jump by 0.4 pt.
@@ -93,7 +97,7 @@ test('the outline does not jump when a capsule changes its size or its radius', 
     assert.ok(change({ ...capsule, width }, { ...capsule, width: width - 1 / 3 }) < 0.05);
   }
   assert.equal(Math.max(...outline({ width: 50, height: 50, radius: 25 })), 0);
-  assert.equal(Math.max(...outline({ width: 91, height: 50, radius: 20 })), 0);
+  assert.equal(Math.max(...outline({ width: 91, height: 50, radius: 0 })), 0);
 });
 
 test('only small glass turns, and only past its limit', () => {

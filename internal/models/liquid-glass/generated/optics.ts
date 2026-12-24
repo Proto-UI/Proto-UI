@@ -15,14 +15,12 @@ export const LIQUID_GLASS_OPTICS = {
   lensReachClear: 1,
   /** radius of the box that gives the direction, for continuous corners only */
   lensContinuousCorner: 1.528,
-  /** of the radius: how far a capsule lies below a half circle where its long side ends */
-  capsuleSink: 0.0162,
-  /** of the radius, from the end of the shape: where that is deepest */
-  capsuleSinkAt: 0.885,
+  /** of the radius: how far the outline lies below a circular corner where the straight side begins */
+  cornerSink: 0.0162,
+  /** of the radius, from the end of the side: where that is deepest */
+  cornerSinkAt: 0.885,
   /** of the radius: how far it reaches to both sides of that place */
-  capsuleSinkWidth: 0.424,
-  /** twice the radius, of the shorter side: below this a box has no sink; chosen for a smooth change, not measured */
-  capsuleFrom: 0.8,
+  cornerSinkWidth: 0.424,
   /** large regular glass only: weight of the direction to the centre beside the inward direction */
   lensPull: 0.9,
   /** pt, sigma */
