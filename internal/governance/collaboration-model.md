@@ -18,7 +18,7 @@ This document defines the stable repository workflow for human and Agent contrib
 
 **An Issue is an engineering task worth completing, not an Agent's working memory.**
 
-Keep each Issue focused on the current problem, desired outcome, scope, and acceptance criteria. Put execution logs and historical evidence in pull requests, Actions artifacts, or repository records. Close obsolete or superseded Issues; open new ones only for work that still warrants attention.
+Keep each Issue focused on the current problem, desired outcome, scope, and acceptance criteria. Put execution logs in pull requests or Actions artifacts, and keep durable historical reasoning in repository records. Close obsolete or superseded Issues; open new ones only for work that still warrants attention.
 
 When a decision changes implementation scope, record it on a durable GitHub or repository surface. Discord is useful for quick coordination, but a Discord exchange alone does not govern a change.
 

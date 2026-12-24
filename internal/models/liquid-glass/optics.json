@@ -1,0 +1,113 @@
+{
+  "status": "provisional",
+  "source": {
+    "system": "iOS 26.2 simulator",
+    "run": "https://github.com/Proto-UI/Proto-UI/actions/runs/51481499410"
+  },
+  "constants": {
+    "lens-zone-max": [20, "pt, width of the band inside the edge that bends the backdrop"],
+    "lens-reach-max": [60, "pt, shift at the edge itself"],
+    "lens-zone-regular": [0.25, "of the shorter side"],
+    "lens-zone-clear": [0.36, "of the shorter side"],
+    "lens-reach-regular": [0.807, "of the shorter side"],
+    "lens-reach-clear": [1, "of the shorter side"],
+    "lens-continuous-corner": [
+      1.528,
+      "radius of the box that gives the direction, for continuous corners only"
+    ],
+    "lens-pull": [
+      0.9,
+      "large regular glass only: weight of the direction to the centre beside the inward direction"
+    ],
+
+    "blur-clear": [1.4, "pt, sigma"],
+    "blur-regular-small": [2.2, "pt, sigma up to blur-side-small"],
+    "blur-regular-large": [4.6, "pt, sigma from blur-side-large"],
+    "blur-side-small": [56, "pt, shorter side"],
+    "blur-side-large": [150, "pt, shorter side"],
+    "wide-blur": [0.5, "sigma of the wide average, of the shorter side"],
+
+    "clear-lift": [0.0741, "level"],
+    "clear-gain": [1.0405, "per channel"],
+
+    "turn-side": [80, "pt, a shorter side below this makes small glass; 57 to 119 is not measured"],
+    "turn-light": [0.22, "luma of the average below which light glass turns dark"],
+    "turn-dark": [0.91, "luma of the average from which dark glass turns light"],
+    "small-margin": [0.3, "of the shorter side: how far around the shape the average reaches"],
+    "small-luma-light": [0.28, "gain of the local luma around the average"],
+    "small-luma-dark": [0.16, "gain of the local luma around the average"],
+    "small-chroma-light": [0.29, "chroma gain at average 0"],
+    "small-chroma-slope-light": [0.421, "chroma gain per average luma"],
+    "small-chroma-dark": [0.71, "chroma gain at average 0"],
+    "small-chroma-slope-dark": [-0.306, "chroma gain per average luma"],
+
+    "large-side-a": [120, "pt, shorter side of the values that end in -a"],
+    "large-side-b": [180, "pt, shorter side of the values that end in -b"],
+    "large-lift-light-a": [0.6914, "level"],
+    "large-lift-light-b": [0.6835, "level"],
+    "large-luma-light-a": [0.3122, "gain of the local luma"],
+    "large-luma-light-b": [0.3525, "gain of the local luma"],
+    "large-bend-light-a": [-0.049, "gain of the squared local luma"],
+    "large-bend-light-b": [-0.1082, "gain of the squared local luma"],
+    "large-chroma-light": [0.45, "gain of the local chroma"],
+    "large-wide-luma-light-a": [0.0267, "gain of the wide luma"],
+    "large-wide-luma-light-b": [0.0502, "gain of the wide luma"],
+    "large-wide-chroma-light": [0.23, "gain of the wide chroma"],
+    "large-lift-dark-a": [0.0882, "level"],
+    "large-lift-dark-b": [0.0882, "level"],
+    "large-luma-dark-a": [0.2208, "gain of the local luma"],
+    "large-luma-dark-b": [0.2208, "gain of the local luma"],
+    "large-bend-dark-a": [-0.0427, "gain of the squared local luma"],
+    "large-bend-dark-b": [-0.0427, "gain of the squared local luma"],
+    "large-chroma-dark": [0.46, "gain of the local chroma"],
+    "large-wide-luma-dark-a": [0.0922, "gain of the wide luma"],
+    "large-wide-luma-dark-b": [0.1039, "gain of the wide luma"],
+    "large-wide-chroma-dark": [0.17, "gain of the wide chroma"],
+
+    "rim-width": [1, "pt"],
+    "rim-slope": [0.72, "loss of strength per pt of depth"],
+    "rim-small": [0.97, "strength up to rim-side-small"],
+    "rim-large": [1.28, "strength from rim-side-large"],
+    "rim-side-small": [160, "pt, shorter side"],
+    "rim-side-large": [210, "pt, shorter side"],
+    "rim-across": [0.157, "share where the edge faces away from the light axis"],
+    "rim-along": [
+      0.74,
+      "added share where it faces the axis, which runs from top left to bottom right"
+    ],
+    "rim-light-peak": [
+      0.24,
+      "weight of the brightest channel in what light glass has already reached"
+    ],
+    "rim-light-luma": [1.15, "weight of the luma in it; the channel itself takes the rest of 1"],
+    "rim-dark-lift": [0.1843, "level added at full strength on dark glass"],
+    "rim-dark-gain": [1.32, "share of each channel added at full strength on dark glass"],
+    "rim-dark-peak": [-0.1, "share of the brightest channel added at full strength on dark glass"],
+    "rim-dark-luma": [-0.86, "share of the luma added at full strength on dark glass"],
+
+    "shadow-blur": [18, "pt, sigma; regular glass only"],
+    "shadow-down": [8, "pt"],
+    "shadow-cover-small": [0.164, "as the two below, for small glass in both schemes"],
+    "shadow-wide-small": [0.067, "as the two below, for small glass in both schemes"],
+    "shadow-cover-light": [0.246, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-light": [0.143, "share of the wide average added under full shadow"],
+    "shadow-cover-dark": [0.204, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-dark": [0.068, "share of the wide average added under full shadow"]
+  },
+  "tables": {
+    "small-tone-light": {
+      "what": "luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation",
+      "values": [
+        0.651, 0.651, 0.6588, 0.6667, 0.6784, 0.7137, 0.7373, 0.7647, 0.8, 0.8431, 0.8745, 0.898,
+        0.9255, 0.9451, 0.9647, 0.9804, 0.9882
+      ]
+    },
+    "small-tone-dark": {
+      "what": "luma of small dark glass for an average luma of 0, 1/16, ... 1; from turn-dark only by extrapolation",
+      "values": [
+        0.0745, 0.0902, 0.1098, 0.1333, 0.1608, 0.2157, 0.2706, 0.3176, 0.3451, 0.3647, 0.3804,
+        0.3843, 0.4, 0.4157, 0.4275, 0.4353, 0.4392
+      ]
+    }
+  }
+}

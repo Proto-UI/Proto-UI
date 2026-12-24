@@ -93,6 +93,24 @@
       "import": "./dist/dialog/index.js",
       "default": "./dist/dialog/index.js"
     },
+    "./dialog/authoring": {
+      "proto": "./src/dialog/authoring.ts",
+      "types": "./dist/dialog/authoring.d.ts",
+      "import": "./dist/dialog/authoring.js",
+      "default": "./dist/dialog/authoring.js"
+    },
+    "./dialog/title/proto": {
+      "proto": "./src/dialog/title.proto.ts",
+      "types": "./dist/dialog/title.proto.d.ts",
+      "import": "./dist/dialog/title.proto.js",
+      "default": "./dist/dialog/title.proto.js"
+    },
+    "./dialog/description/proto": {
+      "proto": "./src/dialog/description.proto.ts",
+      "types": "./dist/dialog/description.proto.d.ts",
+      "import": "./dist/dialog/description.proto.js",
+      "default": "./dist/dialog/description.proto.js"
+    },
     "./dropdown": {
       "proto": "./src/dropdown/index.ts",
       "types": "./dist/dropdown/index.d.ts",
@@ -429,6 +447,24 @@
       "import": "./dist/alert-dialog/index.js",
       "default": "./dist/alert-dialog/index.js"
     },
+    "./alert-dialog/authoring": {
+      "proto": "./src/alert-dialog/authoring.ts",
+      "types": "./dist/alert-dialog/authoring.d.ts",
+      "import": "./dist/alert-dialog/authoring.js",
+      "default": "./dist/alert-dialog/authoring.js"
+    },
+    "./alert-dialog/title/proto": {
+      "proto": "./src/alert-dialog/title.proto.ts",
+      "types": "./dist/alert-dialog/title.proto.d.ts",
+      "import": "./dist/alert-dialog/title.proto.js",
+      "default": "./dist/alert-dialog/title.proto.js"
+    },
+    "./alert-dialog/description/proto": {
+      "proto": "./src/alert-dialog/description.proto.ts",
+      "types": "./dist/alert-dialog/description.proto.d.ts",
+      "import": "./dist/alert-dialog/description.proto.js",
+      "default": "./dist/alert-dialog/description.proto.js"
+    },
     "./drawer": {
       "proto": "./src/drawer/index.ts",
       "types": "./dist/drawer/index.d.ts",
@@ -446,6 +482,18 @@
       "types": "./dist/popover/index.d.ts",
       "import": "./dist/popover/index.js",
       "default": "./dist/popover/index.js"
+    },
+    "./popover/title/proto": {
+      "proto": "./src/popover/title.proto.ts",
+      "types": "./dist/popover/title.proto.d.ts",
+      "import": "./dist/popover/title.proto.js",
+      "default": "./dist/popover/title.proto.js"
+    },
+    "./popover/description/proto": {
+      "proto": "./src/popover/description.proto.ts",
+      "types": "./dist/popover/description.proto.d.ts",
+      "import": "./dist/popover/description.proto.js",
+      "default": "./dist/popover/description.proto.js"
     },
     "./progress": {
       "proto": "./src/progress/index.ts",
@@ -740,6 +788,7 @@
     "src/accordion/trigger.proto.ts",
     "src/accordion/types.ts",
     "src/alert-dialog/action.proto.ts",
+    "src/alert-dialog/authoring.ts",
     "src/alert-dialog/cancel.proto.ts",
     "src/alert-dialog/command.ts",
     "src/alert-dialog/content.proto.ts",
@@ -813,6 +862,7 @@
     "src/date-picker/date-picker.proto.ts",
     "src/date-picker/index.ts",
     "src/date-picker/types.ts",
+    "src/dialog/authoring.ts",
     "src/dialog/close.proto.ts",
     "src/dialog/command.ts",
     "src/dialog/content.proto.ts",
@@ -955,6 +1005,7 @@
     "src/number-field/root.proto.ts",
     "src/number-field/shared.ts",
     "src/number-field/types.ts",
+    "src/popover/authoring.ts",
     "src/popover/close.proto.ts",
     "src/popover/command.ts",
     "src/popover/content.proto.ts",

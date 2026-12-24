@@ -1,21 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogDescription,
-  type AlertDialogDescriptionProps,
-  type AlertDialogDescriptionExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogDescription } from '@proto.ui/prototypes-base/alert-dialog/description/proto';
 
-export default definePrototype<AlertDialogDescriptionProps, AlertDialogDescriptionExposes>({
+const alertDialogDescription = definePrototype({
   name: 'duostrap-alert-dialog-description',
-  modules: asAlertDialogDescription.modules,
   setup(def) {
-    const behavior = asAlertDialogDescription();
+    asAlertDialogDescription();
     // Existing Description carries .modal-body copy and its 15px inset.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'block min-w-0 relative overflow-y-auto max-h-[400px] p-[15px] text-[14px] leading-[20px] text-foreground'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogDescription;
