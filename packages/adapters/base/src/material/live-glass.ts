@@ -24,7 +24,7 @@ function paintsUrlBackdrop(window: Window): boolean {
   const css = (window as Window & { CSS?: { supports(property: string, value: string): boolean } })
     .CSS;
   return (
-    /\bChrom(?:e|ium)\/\d/.test(userAgent) && css?.supports('backdrop-filter', 'url(#f)') === true
+    /Chrom(?:e|ium)\/\d/.test(userAgent) && css?.supports('backdrop-filter', 'url(#f)') === true
   );
 }
 
