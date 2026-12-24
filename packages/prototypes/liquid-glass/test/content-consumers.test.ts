@@ -936,7 +936,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expectNeutral(root, numberRoot, otpRoot, numberControl, otpControl, reset);
   });
 
-  it('keeps one flat Field editor whose ink alone marks the disabled state', async () => {
+  it('keeps one flat Field editor whose fill marks the disabled state', async () => {
     const root = make(field.fieldRoot, { disabled: true });
     const control = make(field.fieldControl);
     const label = make(field.fieldLabel);
@@ -948,7 +948,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(editor.disabled).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-muted', 'text-muted-foreground'])
+      expect.arrayContaining(['bg-background', 'text-foreground'])
     );
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     setElementProps(root, {});
@@ -956,9 +956,9 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.querySelector('input')).toBe(editor);
     expect(editor.disabled).toBe(false);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-muted', 'text-foreground'])
+      expect.arrayContaining(['bg-secondary', 'text-foreground'])
     );
-    expect(latest(control).style.tokens).not.toContain('text-muted-foreground');
+    expect(latest(control).style.tokens).not.toContain('bg-background');
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     expectNeutral(root, label, control);
   });

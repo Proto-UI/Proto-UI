@@ -17,7 +17,7 @@ export default definePrototype<FieldControlProps, FieldControlExposes>({
   modules: asFieldTextControl.modules,
   setup(def) {
     const inherited = asFieldTextControl();
-    def.feedback.style.use(tw('h-11 w-full min-w-0 px-4 py-2', FIELD));
+    def.feedback.style.use(tw('h-[34px] w-full min-w-0', FIELD));
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
     if (!binding) throw new Error('[field-control] Base Field binding handle required.');

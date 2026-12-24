@@ -19,9 +19,7 @@ export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
     const inherited = asInputOtpControl();
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
-    def.feedback.style.use(
-      tw('block min-h-11 min-w-0 flex-1 px-4 py-2 font-sans tabular-nums', FIELD)
-    );
+    def.feedback.style.use(tw('block min-h-[34px] min-w-0 flex-1 font-sans tabular-nums', FIELD));
     if (binding) {
       def.rule({
         when: (w) =>

@@ -8,7 +8,7 @@ const textareaRoot = definePrototype({
     const { disabled, focusVisible } = asTextareaRoot();
     def.rule({
       when: () => true,
-      style: tw('block min-h-24 w-full min-w-0 resize-y px-4 py-3', FIELD),
+      style: tw('block min-h-24 w-full min-w-0 resize-y', FIELD),
     });
     def.rule({ when: (r) => r.get(focusVisible), style: tw(FIELD_FOCUS) });
     def.rule({ when: (r) => r.get(disabled), style: tw(FIELD_DISABLED) });

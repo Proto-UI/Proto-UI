@@ -8,7 +8,7 @@ const inputRoot = definePrototype({
     const { disabled, focusVisible } = asInputRoot();
     def.rule({
       when: () => true,
-      style: tw('block h-11 w-full min-w-0 px-4 py-2', FIELD),
+      style: tw('block h-[34px] w-full min-w-0', FIELD),
     });
     def.rule({ when: (r) => r.get(focusVisible), style: tw(FIELD_FOCUS) });
     def.rule({ when: (r) => r.get(disabled), style: tw(FIELD_DISABLED) });

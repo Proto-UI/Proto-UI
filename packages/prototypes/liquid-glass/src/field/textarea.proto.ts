@@ -27,7 +27,7 @@ export default definePrototype<LiquidGlassFieldTextareaProps, LiquidGlassFieldTe
     const binding = inherited.getAsHookHandle!('as-optional-field-control');
     if (!state || !binding)
       throw new Error('[liquid-glass-field-textarea] Base Textarea and Field facts are required.');
-    def.feedback.style.use(tw('block min-h-24 w-full min-w-0 resize-y px-4 py-3', FIELD));
+    def.feedback.style.use(tw('block min-h-24 w-full min-w-0 resize-y', FIELD));
     def.rule({
       when: (w) =>
         w.all(w.state(state.focusVisible).eq(true), w.state(binding.state.invalid).eq(false)),

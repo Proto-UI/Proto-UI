@@ -3,7 +3,7 @@ import type {
   NumberFieldPartProps,
   NumberFieldStepExposes,
 } from '@proto.ui/prototypes-base/number-field';
-import { FIELD_DISABLED, FIELD_FOCUS } from '../content-surface';
+import { FIELD_FOCUS } from '../content-surface';
 import { TYPE_BODY } from '../type-scale';
 
 /** Shared pointer feedback; Number Field retains value, activation and focus ownership. */
@@ -28,7 +28,7 @@ export function setupNumberFieldStepVisual(
 
   def.feedback.style.use(
     tw(
-      'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-transparent bg-muted p-2 font-sans text-foreground select-none outline-none',
+      'inline-flex h-8 min-w-[47px] shrink-0 items-center justify-center rounded-full border border-transparent bg-muted px-2 font-sans text-foreground select-none outline-none',
       TYPE_BODY
     )
   );
@@ -46,6 +46,6 @@ export function setupNumberFieldStepVisual(
   });
   def.rule({
     when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(FIELD_DISABLED)),
+    intent: (i) => i.feedback.style.use(tw('text-muted-foreground cursor-not-allowed')),
   });
 }

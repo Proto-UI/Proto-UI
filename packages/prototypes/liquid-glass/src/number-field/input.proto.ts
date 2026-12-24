@@ -11,9 +11,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
   setup(def) {
     const inherited = asNumberFieldInput();
     const state = inherited.stateHandles!;
-    def.feedback.style.use(
-      tw('block min-h-11 min-w-0 flex-1 px-4 py-2 font-sans tabular-nums', FIELD)
-    );
+    def.feedback.style.use(tw('block min-h-[34px] min-w-0 flex-1 font-sans tabular-nums', FIELD));
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
       intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS)),
