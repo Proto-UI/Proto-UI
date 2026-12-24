@@ -104,9 +104,9 @@ function part({ scheme = 'light' as 'light' | 'dark' | undefined } = {}) {
   };
 }
 
-let decoded: Array<() => void>;
-const decode = async () => {
-  decoded.splice(0).forEach((done) => done());
+let decoded: Array<{ done: () => void; fail: () => void }>;
+const decode = async (outcome: 'done' | 'fail' = 'done') => {
+  decoded.splice(0).forEach((picture) => picture[outcome]());
   await Promise.resolve();
   await Promise.resolve();
 };
@@ -120,7 +120,7 @@ beforeEach(() => {
   }));
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
     configurable: true,
-    value: () => new Promise<void>((done) => decoded.push(done)),
+    value: () => new Promise<void>((done, fail) => decoded.push({ done, fail })),
   });
 });
 afterEach(() => {
@@ -197,4 +197,39 @@ it('is opaque and says why when it cannot draw the glass or should not', async (
   expect(host.dataset.materialQuality).toBe('opaque-fallback');
   expect(host.style.backgroundColor).toMatch(/255, 255, 255/);
   expect(host.style.boxShadow).toBe('');
+});
+
+it('never shows a picture that came too late or did not decode', async () => {
+  const { host, commit, reduceTransparency, move, redraw } = part();
+  commit(plain);
+  reduceTransparency();
+  await decode();
+  expect(host.style.backgroundImage).toBe('none');
+  const other = part();
+  other.commit(plain);
+  await decode('fail');
+  expect(other.host.dataset.materialReason).toBe('optical-image-decode-failed');
+  const drawn = program.render.mock.calls.length;
+  other.move(40);
+  expect(program.render).toHaveBeenCalledTimes(drawn);
+  other.redraw();
+  await decode();
+  expect(other.host.dataset.materialQuality).toBe('self-optical');
+  move(60);
+  redraw();
+  expect(host.dataset.materialQuality).toBe('opaque-fallback');
+});
+
+it('leaves the background to an author who writes it, until they clear it', async () => {
+  const { host, commit, move } = part();
+  commit(plain);
+  await decode();
+  host.style.backgroundImage = 'linear-gradient(red, blue)';
+  move(60);
+  expect(host.dataset.materialReason).toBe('external-paint-conflict');
+  expect(host.style.backgroundImage).toContain('linear-gradient');
+  host.style.backgroundImage = '';
+  move(40);
+  await decode();
+  expect(host.dataset.materialQuality).toBe('self-optical');
 });

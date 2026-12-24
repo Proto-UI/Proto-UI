@@ -23,7 +23,7 @@ npm install @proto.ui/adapter-base@0.4.0-alpha.0
 - **View epochs & reveal guard**: Keeps pending views hidden until initial styles commit and suppresses incidental transitions on first reveal while keeping authored Presence keyframes active.
 - **Document theme & preference sources**: `createDefaultWebColorSchemeSource`, `createDefaultWebPreferenceSource` (`reducedMotion`, `reducedTransparency`, `contrast`, `forcedColors`), and `createDefaultWebStyleSupportSource` provide shared, mount-scoped reactive invalidation for `rule-meta`.
 - **Portal direction**: `retainWebPortalDirection(target, getOrigin)` preserves inherited `dir` across document portals and cleans up observers on detach.
-- **Web material & shader host (draft)**: `@proto.ui/adapter-base/web-material` exports `createCanvasBackdropLease`, `contactPaintOutset`, and `createWebShaderHost` for opt-in application-owned canvas scenes.
+- **Web material & shader host (draft)**: `@proto.ui/adapter-base/web-material` exports `createCanvasBackdropLease` and `createWebShaderHost` for opt-in application-owned canvas scenes.
 
 ## Internal Structure
 
