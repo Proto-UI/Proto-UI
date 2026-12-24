@@ -4,7 +4,7 @@ import {
   type DialogContentProps,
   type DialogContentExposes,
 } from '@proto.ui/prototypes-base/dialog';
-import { PANEL } from '../overlay-surface';
+import { EDGE, PANEL } from '../overlay-surface';
 
 export type LiquidGlassDialogContentProps = DialogContentProps & {
   material?: 'auto' | 'opaque';
@@ -26,6 +26,15 @@ export default definePrototype<LiquidGlassDialogContentProps, DialogContentExpos
       )
     );
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },

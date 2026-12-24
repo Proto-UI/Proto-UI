@@ -2,7 +2,7 @@ import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const NOTES = [
   '1. A translucent glass sheet floats above the dimmed backdrop without nesting additional glass surfaces on inner action pills.',
-  '2. Concentric rounded-full pills align smoothly inside the rounded-2xl sheet padding.',
+  '2. Concentric rounded-full pills align smoothly inside the 34px sheet corners.',
   '3. Long reading regions scroll inside a bounded container so title hierarchy and bottom controls stay anchored.',
   '4. Motion respects prefers-reduced-motion while keeping focus trapping and Escape dismissal intact.',
   '5. Reduced transparency and high-contrast environments automatically fall back to the crisp secondary surface pair.',
@@ -13,7 +13,7 @@ const demo: DemoSpec = {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex min-w-0 items-start',
+    className: 'flex min-w-0 items-center justify-center',
     children: [
       {
         kind: 'proto',
@@ -62,12 +62,12 @@ const demo: DemoSpec = {
               {
                 kind: 'box',
                 className:
-                  'max-h-[42vh] overflow-y-auto pr-2 grid gap-2.5 text-sm leading-relaxed text-muted-foreground',
+                  'max-h-[42vh] overflow-y-auto px-3.5 grid gap-2.5 text-[0.9375rem] leading-5 text-muted-foreground',
                 children: NOTES.map((item) => ({ kind: 'box' as const, children: [item] })),
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap items-center justify-end gap-2 pt-1',
+                className: 'grid',
                 children: [
                   {
                     kind: 'proto',

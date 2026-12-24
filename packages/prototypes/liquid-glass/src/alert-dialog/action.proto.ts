@@ -1,7 +1,14 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-import { FLAT_COMMAND, FLAT_FILL, FLAT_FILL_PRESSED } from '../overlay-surface';
-import { TYPE_HEADLINE } from '../type-scale';
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_DESTRUCTIVE,
+  FILL_FLAT_PRESSED,
+  FILL_PROMINENT,
+  FLAT_COMMAND,
+} from '../overlay-surface';
 import {
   asAlertDialogAction,
   type AlertDialogActionExposes,
@@ -9,9 +16,9 @@ import {
 import type { LiquidGlassAlertDialogActionProps, LiquidGlassAlertDialogProminence } from './types';
 
 const FILLS: Record<LiquidGlassAlertDialogProminence, string> = {
-  prominent: 'bg-primary text-primary-foreground',
-  regular: FLAT_FILL,
-  destructive: 'bg-fill text-destructive',
+  prominent: FILL_PROMINENT,
+  regular: FILL_FLAT,
+  destructive: FILL_FLAT_DESTRUCTIVE,
 };
 
 // Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
@@ -30,7 +37,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     def.props.setDefaults({ variant: 'prominent' });
     const behavior = asAlertDialogAction();
     const state = behavior.getState!;
-    def.feedback.style.use(tw(FLAT_COMMAND, TYPE_HEADLINE));
+    def.feedback.style.use(tw(FLAT_COMMAND));
     (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
       def.rule({
         when: (w) => w.prop('variant').eq(variant),
@@ -44,7 +51,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
           w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(FLAT_FILL_PRESSED)),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
     });
     def.rule({
       when: (w) =>
@@ -55,13 +62,22 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
         ),
       intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
     });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
     });
     return behavior.render;
   },

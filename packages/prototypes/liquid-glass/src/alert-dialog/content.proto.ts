@@ -4,7 +4,7 @@ import {
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
-import { PANEL } from '../overlay-surface';
+import { EDGE, PANEL } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
   name: 'liquid-glass-alert-dialog-content',
@@ -56,6 +56,15 @@ export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogCo
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-150')),
     });
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },

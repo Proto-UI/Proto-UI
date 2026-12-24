@@ -14,7 +14,7 @@ criteria:
       en: Invoke asDialogDescription() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-DIALOG-DESCRIPTION-VISUAL
     text:
-      en: 'Description carries body typography while Base owns the description relationship and its missing-description diagnostic. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Description carries muted 15/20 text, left aligned, while Base owns the description relationship and its missing-description diagnostic. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DIALOG-DESCRIPTION-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.

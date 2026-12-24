@@ -4,12 +4,14 @@ import {
   type DialogTriggerProps,
   type DialogTriggerExposes,
 } from '@proto.ui/prototypes-base/dialog';
+import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 import {
-  COMMAND_BLOCKED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+  EDGE,
+  FILL_DISABLED,
+  FILL_PROMINENT,
+  FILL_REGULAR,
+  GLASS_COMMAND,
+} from '../overlay-surface';
 
 export type LiquidGlassDialogTriggerProps = DialogTriggerProps & {
   prominence?: 'regular' | 'prominent';
@@ -27,23 +29,27 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
     });
     def.props.setDefaults({ prominence: 'regular', material: 'auto' });
 
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground shadow-xs outline-none cursor-pointer select-none transition-shadow'
-      )
-    );
+    def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0'));
+    def.feedback.style.use(tw(FILL_REGULAR));
     def.rule({
       when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-transparent bg-primary text-primary-foreground shadow-sm')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
     });
 
     const state = behavior.getState!;
-    const hovered = state('hovered')!;
     const pressed = state('pressed')!;
     const focusVisible = state('focusVisible')!;
     const disabled = state('disabled')!;
 
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -63,7 +69,6 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
           intent: (i) =>
             i.feedback.material.use({
               intent: 'liquid-glass',
-              variant: 'regular',
               ...(prominence === 'prominent' ? { tint: 'style-fill' as const } : {}),
               deformation: {
                 kind: 'press',
@@ -76,26 +81,12 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
     }
 
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(focusVisible).eq(false),
-          w.state(disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-    });
-    def.rule({
       when: (w) => w.state(focusVisible).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, FILL_DISABLED)),
     });
   },
 });

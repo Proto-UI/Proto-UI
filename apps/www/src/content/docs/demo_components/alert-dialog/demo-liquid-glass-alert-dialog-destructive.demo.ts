@@ -30,15 +30,8 @@ export default {
             children: [
               {
                 kind: 'box',
-                className: 'grid place-items-center gap-1.5 text-center',
+                className: 'grid gap-1.5',
                 children: [
-                  {
-                    kind: 'box',
-                    className:
-                      'mb-1 inline-flex size-10 items-center justify-center rounded-full bg-destructive/15 text-base font-semibold text-destructive',
-                    attrs: { 'aria-hidden': 'true' },
-                    children: ['!'],
-                  },
                   {
                     kind: 'proto',
                     prototypeId: 'liquid-glass-alert-dialog-title',
@@ -55,7 +48,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap-reverse items-center justify-center gap-2.5 pt-1',
+                className: 'grid grid-cols-2 gap-2',
                 children: [
                   {
                     kind: 'proto',
