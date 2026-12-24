@@ -456,6 +456,39 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                 ),
               ]
             : []),
+          ...(caps.focusBlurCommand
+            ? [
+                pubFn(
+                  rustName(caps.focusBlurCommand),
+                  [
+                    selfRef(true),
+                    param('window', { kind: 'ref', mut: true, to: rType('g::Window') }),
+                  ],
+                  undefined,
+                  {
+                    stmts: [
+                      { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
+                      stmt({
+                        kind: 'if',
+                        cond: rMethod(rField(rPath('view'), 'focus_handle'), 'is_focused', [
+                          rPath('window'),
+                        ]),
+                        then: {
+                          stmts: [
+                            {
+                              kind: 'let',
+                              pat: rIdent('cx'),
+                              init: mutBorrow(rDeref(ctxField)),
+                            },
+                            stmt(rMethod(rPath('window'), 'blur', [rPath('cx')])),
+                          ],
+                        },
+                      }),
+                    ],
+                  }
+                ),
+              ]
+            : []),
         ],
       }
     );

@@ -1,6 +1,7 @@
 import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
+import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
@@ -176,6 +177,7 @@ function bindDocument(
   }
   function restore() {
     painted = null;
+    setGlassFill(host, null);
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
       else if (value.before[0]) host.style.setProperty(name, ...value.before);
@@ -267,10 +269,11 @@ function bindDocument(
     const text = resolvePaletteColor(css.color, {});
     // Forced colours replace the text colour; the policy below then keeps the opaque fallback.
     const forced = prefs.forcedColors === 'active' && css.forcedColorAdjust === 'auto';
-    // On its way to another colour the label has neither; its end is what the style asks for.
-    const recolouring = running().some(
-      (animation) => (animation as CSSTransition).transitionProperty === 'color'
-    );
+    // On its way to another colour the label has neither; its end is what the style asks for. The
+    // light under a finger makes it paler and gives it back.
+    const recolouring =
+      host.hasAttribute(TOUCH_LIGHT_MARK) ||
+      running().some((animation) => (animation as CSSTransition).transitionProperty === 'color');
     if (
       !forced &&
       !recolouring &&
@@ -442,6 +445,7 @@ function bindDocument(
     paint: GlassPaint,
     under: string
   ) {
+    setGlassFill(host, { color: paint.color, tinted: !!admission.frame.tint });
     own('background-image', `url("${paint.image}")`);
     own('background-color', under);
     own('background-origin', 'border-box');

@@ -3,10 +3,10 @@ type: contract
 title: A part changes the painted size of its root with a spring
 status: draft
 since: 0.4.0-alpha.0
-summary: def.view.motion states a target size and a spring; one host owner paints it and keeps size and speed when it is interrupted.
+summary: def.view.motion states a target size and a spring, and how a held root answers the pointer; one host owner paints it and keeps size and speed when it is interrupted.
 statement:
   en: >-
-    def.view.motion({ scale | grow, response, damping }) leads the painted size of the root to a target with a damped spring. Constants and derived values are accepted. It changes no state, style target, material or layout.
+    def.view.motion({ scale | grow, response, damping }) leads the painted size of the root to a target with a damped spring. pull and light, both from 0 to 1, let a held root give way to the pointer and shine under it. Constants and derived values are accepted. It changes no state, style target, material or layout.
 
 
 criteria:
@@ -24,13 +24,22 @@ criteria:
       en: 'A new input keeps the size and speed of the last drawn frame and changes the target and the spring only. Press and release can so use different springs.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-INVALID
     text:
-      en: 'A constant response or damping that is not a finite number above 0, a constant scale that is negative or not finite and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
+      en: 'A constant response or damping that is not a finite number above 0, a constant scale that is negative or not finite, a constant pull or light outside 0 to 1 and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-SETTLE
     text:
       en: 'The first size of a mounted root is shown without movement. Reduced or unknown motion and a hidden page go to the target at once. A part shows the state in another way when motion is reduced.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-PAINT
     text:
       en: 'The motion is paint only. Layout, the authored hit area and the accessible bounds do not change. On the Web a CSS scale also scales the area that the browser hit-tests while the part is larger; a host that can keep the area at the layout size does so.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-POINTER
+    text:
+      en: 'pull and light work only while the primary pointer that went down on the root is down and the input is above 0, so the semantic pressed state of the part decides. The host observes this pointer passively. It never captures it, prevents its defaults, activates anything or gives its place to the author. Release, cancel, loss of the window focus and unmount end it. A press without a pointer has neither.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-PULL
+    text:
+      en: 'pull moves the root by a small share of the way of the pointer since the press and stretches it along that way, with the same area. It has its own springs, one while held and one for the way back, and keeps its speed when they change. Reduced or unknown motion does not pull.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-LIGHT
+    text:
+      en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It is the same for glass, tinted and opaque fills and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
@@ -38,16 +47,21 @@ criteria:
     text:
       en: 'A host that cannot move the size compiles the part without it and warns. All hosts that can are held to one shared table of spring values.'
 lifecycleRationale:
-  en: Draft while the native hosts still compile the part without its motion and no film beside the measured control exists.
+  en: Draft while the native hosts still compile the part without its motion and several numbers of the light are guesses.
 sources:
   - path: packages/core/src/spring.ts
+  - path: packages/core/src/touch.ts
   - path: packages/core/src/authoring-contract.ts
   - path: packages/modules/feedback/src/web/root-motion.ts
+  - path: packages/modules/feedback/src/web/touch-light.ts
   - path: packages/adapters/base/src/motion/web-root-motion.ts
 verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add the pull towards the pointer and the light under it.
   - version: 0.4.0-alpha.0
     change: introduced
     summary: Define the spring of the painted root size, its interruption, invalid values and host limits.

@@ -495,6 +495,7 @@ function admitNames(unit: LoweredUnit): void {
     for (const a of body.actions) publicIdent(a.name, a.fn, binding(a.fn).source);
     const focus = capabilityOf(body.capabilities, 'focus');
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
+    if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

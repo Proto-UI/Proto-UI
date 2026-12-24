@@ -23,6 +23,10 @@ export type RootMotionValues = Readonly<{
   scale?: number;
   /** Growth of the longer side in CSS px, whatever the size of the root. */
   grow?: number;
+  /** Share of the pull towards the pointer that holds the root, from 0 to 1. */
+  pull?: number;
+  /** Share of the light under that pointer, from 0 to 1. */
+  light?: number;
   response: number;
   damping: number;
 }>;

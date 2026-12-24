@@ -146,3 +146,73 @@ describe('root motion', () => {
     expect(frames.size).toBe(0);
   });
 });
+
+describe('the answer to a pointer', () => {
+  const touch = (light = 1) => {
+    const made = mount();
+    Object.defineProperties(made.root, {
+      offsetWidth: { value: 80 },
+      offsetHeight: { value: 50 },
+      getBoundingClientRect: { value: () => ({ x: 0, y: 0, width: 80, height: 50 }) },
+    });
+    const send = (to: EventTarget, type: string, x: number, more = {}) =>
+      to.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: 0,
+          isPrimary: true,
+          pointerId: 1,
+          clientX: x,
+          clientY: 25,
+          ...more,
+        })
+      );
+    const hold = (on: boolean) =>
+      made.motion.sync(1, RELEASE.response, RELEASE.damping, 0, on ? 1 : 0, on ? light : 0);
+    hold(false);
+    const drawn = () => made.root.style.getPropertyValue('translate');
+    return { ...made, send, hold, drawn };
+  };
+  const run = (ms: number) => {
+    for (let past = 0; past < ms; past += 16) frame(16);
+  };
+
+  it('needs both the pointer and the pressed state, and gives everything back', () => {
+    const { root, send, hold, drawn } = touch();
+    const own = root.getAttribute('style');
+    hold(true);
+    run(200);
+    expect(drawn()).toBe('');
+    hold(false);
+    send(root, 'pointerdown', 40, { button: 2 });
+    hold(true);
+    send(window, 'pointermove', 240);
+    run(200);
+    expect(drawn()).toBe('');
+    send(root, 'pointerdown', 40);
+    send(window, 'pointermove', 240, { pointerId: 2 });
+    run(200);
+    expect(drawn()).toBe('');
+    root.dispatchEvent(new FocusEvent('blur'));
+    send(window, 'pointermove', 240);
+    run(800);
+    expect(drawn()).not.toBe('');
+    const [across, down] = root.style.getPropertyValue('scale').split(' ').map(Number);
+    expect(across).toBeGreaterThan(1);
+    expect(across! * down!).toBeCloseTo(1, 4);
+    send(window, 'pointercancel', 240);
+    run(3000);
+    expect(frames.size).toBe(0);
+    expect(root.getAttribute('style') ?? '').toBe(own ?? '');
+  });
+
+  it('does not pull under reduced motion', () => {
+    reduced = true;
+    const { root, send, hold, drawn } = touch(0);
+    send(root, 'pointerdown', 40);
+    hold(true);
+    send(window, 'pointermove', 240);
+    run(500);
+    expect(drawn()).toBe('');
+  });
+});
