@@ -30,7 +30,7 @@ import {
   isGpuiGeometrySampleRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
-import { textChoices } from './text-choices.ts';
+import { textChoices } from '../semantic/text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { refuseStyleVariables } from '../style-variables.ts';
 import { reject } from './validate.ts';

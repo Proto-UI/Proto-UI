@@ -1,6 +1,6 @@
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import { componentBodies, type ComponentIR, type SourceSpan } from '../ir.ts';
-import { textChoices } from './text-choices.ts';
+import { textChoices } from '../semantic/text-choices.ts';
 import { validateBehaviors } from './validation/behavior.ts';
 import {
   validateBodyCapabilities,
