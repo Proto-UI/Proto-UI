@@ -167,7 +167,7 @@ describe('actual Copy family paint evidence', () => {
         shadow: 'none',
         tokens:
           family === 'brutalist'
-            ? 'translate-x-1 translate-y-1 shadow-none'
+            ? 'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000]'
             : 'data-[pressed]:translate-y-px',
       };
       expect(copyPaintIssues(family, base, press, 'pressed')).toEqual([]);
@@ -183,7 +183,7 @@ describe('actual Copy family paint evidence', () => {
       hovered: true,
       transform: 'matrix(1, 0, 0, 1, 4, 4)',
       shadow: 'none',
-      tokens: 'translate-x-1 translate-y-1 shadow-none',
+      tokens: 'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000]',
     };
     expect(copyPaintIssues('brutalist', hovered, { ...hovered, pressed: true }, 'pressed')).toEqual(
       []
