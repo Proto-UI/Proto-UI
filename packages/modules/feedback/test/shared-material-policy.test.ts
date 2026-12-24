@@ -526,19 +526,6 @@ describe('explicit style tint provider admission', () => {
       [{ provider: { ...data.provider!, ready: false } }, 'provider-unavailable-or-mismatched'],
       [{ provider: { ...data.provider!, backend: 'system-native' } }, 'intent-backend-mismatch'],
       [{ provider: { ...data.provider!, staticSupported: false } }, 'static-material-unavailable'],
-      [
-        {
-          candidates: [
-            {
-              intent: 'liquid-glass',
-              tint: 'style-fill',
-              deformation: { kind: 'press', phase: 'rest' },
-            },
-          ],
-          provider: { ...data.provider!, pressDeformationSupported: false },
-        },
-        'press-deformation-unavailable',
-      ],
       [{ provider: { ...data.provider!, variants: [] } }, 'material-parameters-unavailable'],
       [{ geometry: { ...data.geometry, width: 0 } }, 'geometry-or-provider-budget-unavailable'],
       [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { colour, direction, measures, rim, shift, sink, turns, withRim } from './optics.mjs';
+import { colour, direction, edge, measures, rim, shift, sink, turns, withRim } from './optics.mjs';
 
 const rgb = (hex) => [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
 const luma = ([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
@@ -48,18 +48,6 @@ test('the shift follows the ramps of clear and regular glass', () => {
   }
 });
 
-// Depth below the edge of a circular corner, with the sink of the system's outline.
-function depth(box, place) {
-  const [x, y] = [
-    Math.abs(place.x) - box.width / 2 + box.radius,
-    Math.abs(place.y) - box.height / 2 + box.radius,
-  ];
-  const [right, down] = [Math.max(x, 0), Math.max(y, 0)];
-  const length = Math.hypot(right, down);
-  const inward = length ? { x: right / length, y: down / length } : { x: +(x >= y), y: +(x < y) };
-  return box.radius - length - Math.min(Math.max(x, y), 0) - sink(box, place, inward);
-}
-
 test('a capsule has the outline of the system', () => {
   // The upper outline of Apple's 91 x 50.33 button: distance from its end, distance from its top.
   // A half circle lies 0.42, 0.40 and 0.25 points higher at these places.
@@ -71,7 +59,7 @@ test('a capsule has the outline of the system', () => {
     [29.2, 0.17],
     [12.41, 3.5],
   ]) {
-    const error = depth(box, { x: end - box.width / 2, y: top - box.height / 2 });
+    const error = edge(box, { x: end - box.width / 2, y: top - box.height / 2 }).depth;
     assert.ok(Math.abs(error) <= 0.05, `${end} from the end: ${error.toFixed(3)} pt`);
   }
 });

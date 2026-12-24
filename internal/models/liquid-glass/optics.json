@@ -91,14 +91,33 @@
     "rim-dark-peak": [-0.1, "share of the brightest channel added at full strength on dark glass"],
     "rim-dark-luma": [-0.86, "share of the luma added at full strength on dark glass"],
 
-    "shadow-blur": [18, "pt, sigma; regular glass only"],
+    "tint-rim-red": [
+      0.233,
+      "weight of red in the tone that the rim of tinted glass has already reached; from blue and red only"
+    ],
+    "tint-rim-green": [0.569, "weight of green in it"],
+    "tint-rim-blue": [0.198, "weight of blue in it"],
+    "tint-rim-light-gain": [0.42, "share of each channel added; the tone takes 1 plus this away"],
+    "tint-rim-dark-lift": [0.1843, "level added at full strength on dark tinted glass"],
+    "tint-rim-dark-gain": [
+      2.23,
+      "share of each channel added at full strength on dark tinted glass"
+    ],
+    "tint-rim-dark-tone": [-1.87, "share of the tone added at full strength on dark tinted glass"],
+
+    "shadow-grow": [10, "pt, added to the shape and its radius on every side; regular glass only"],
+    "shadow-blur": [12, "pt, sigma"],
     "shadow-down": [8, "pt"],
-    "shadow-cover-small": [0.164, "as the two below, for small glass in both schemes"],
-    "shadow-wide-small": [0.067, "as the two below, for small glass in both schemes"],
-    "shadow-cover-light": [0.246, "share of the backdrop taken away under full shadow"],
-    "shadow-wide-light": [0.143, "share of the wide average added under full shadow"],
-    "shadow-cover-dark": [0.204, "share of the backdrop taken away under full shadow"],
-    "shadow-wide-dark": [0.068, "share of the wide average added under full shadow"]
+    "shadow-small-light": [0.125, "black over the backdrop under full shadow, small light glass"],
+    "shadow-small-light-from": [0.4078, "luma of the average from which it gets weaker"],
+    "shadow-small-light-high": [0.083, "the same at shadow-small-light-to"],
+    "shadow-small-light-to": [0.951, "luma of the average above which it drops at once"],
+    "shadow-small-light-white": [0.0424, "the same above shadow-small-light-to"],
+    "shadow-small-dark": [0.0236, "the same for small dark glass"],
+    "shadow-cover-light": [0.124, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-light": [0.067, "share of the wide average added under full shadow"],
+    "shadow-cover-dark": [0.163, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-dark": [0.083, "share of the wide average added under full shadow"]
   },
   "tables": {
     "small-tone-light": {

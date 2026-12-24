@@ -23,6 +23,8 @@ export type MaterialProviderFacts = Readonly<{
   backend: MaterialBackend;
   profile: string;
   ready: boolean;
+  /** Why the provider is not ready, as a code that names what is missing. */
+  refusal?: string;
   sourceKind: MaterialSlot['source']['kind'];
   staticSupported: boolean;
   pressDeformationSupported: boolean;
@@ -231,7 +233,7 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     !provider.profile ||
     provider.sourceKind !== source.kind
   ) {
-    result.diagnostics.push('provider-unavailable-or-mismatched');
+    result.diagnostics.push(provider?.refusal || 'provider-unavailable-or-mismatched');
     return finish();
   }
   const compatible =
@@ -244,13 +246,13 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     return finish();
   }
   const wantsPress = candidate.intent === 'liquid-glass' && !!candidate.deformation;
-  const effectiveMotion = wantsPress && !motionLimited ? 'press' : 'static';
-  if (
-    (effectiveMotion === 'static' && provider.staticSupported !== true) ||
-    (effectiveMotion === 'press' && provider.pressDeformationSupported !== true)
-  ) {
+  const wantsMotion = wantsPress && !motionLimited;
+  // Glass at rest is the honest picture of a press that the provider cannot deform.
+  const pressMissing = wantsMotion && provider.pressDeformationSupported !== true;
+  const effectiveMotion = wantsMotion && !pressMissing ? 'press' : 'static';
+  if (effectiveMotion === 'static' && provider.staticSupported !== true) {
     result.diagnostics.push(
-      effectiveMotion === 'static' ? 'static-material-unavailable' : 'press-deformation-unavailable'
+      pressMissing ? 'press-deformation-unavailable' : 'static-material-unavailable'
     );
     return finish();
   }
@@ -298,6 +300,7 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     if (transparencyUnreportable) result.diagnostics.push('transparency-preference-unknown');
     if (contrastUnreportable) result.diagnostics.push('contrast-preference-unknown');
   }
+  if (pressMissing) result.diagnostics.push('press-deformation-unavailable');
   if (
     slot.content === 'follows-glass' &&
     candidate.intent === 'liquid-glass' &&

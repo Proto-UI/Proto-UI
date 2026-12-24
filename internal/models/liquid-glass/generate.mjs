@@ -148,6 +148,13 @@ const outputs = {
   'optics.wgsl': wgsl,
   'optics.rs': rust,
   'optics.ts': typescript,
+  // The Adapters are published without this directory, so they carry their own copies.
+  '../../../../packages/adapters/base/src/material/liquid-glass-optics.generated.ts': typescript,
+  '../../../../packages/adapters/base/src/material/liquid-glass-shader.generated.ts':
+    await prettier.format(`// ${head}\nexport const LIQUID_GLASS_SHADER = \`${glsl}\`;\n`, {
+      ...(await prettier.resolveConfig(fileURLToPath(import.meta.url))),
+      parser: 'typescript',
+    }),
 };
 let stale = false;
 for (const [name, text] of Object.entries(outputs)) {

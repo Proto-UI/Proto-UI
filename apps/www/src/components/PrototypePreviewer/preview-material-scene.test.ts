@@ -184,7 +184,7 @@ describe('bounded visible Previewer source layout', () => {
     expect(resolveWebPortalDestination(origin, content)).toBe(document.body);
     expect(s.lease.current()).toBeNull();
   });
-  it('uses actual flow extent, then reserves and removes popup plus full contact envelope', () => {
+  it('uses actual flow extent, then reserves and removes the popup', () => {
     const s = scene();
     expect(s.scope.style.maxWidth).toBe('32rem');
     expect(s.scope.style.minHeight).toBe('104px');
@@ -192,9 +192,9 @@ describe('bounded visible Previewer source layout', () => {
     s.overlayMount.append(popup);
     rects.set(popup, rect(32, 80, 200, 300));
     resize();
-    // 80 + 300 + ceil(300 * .08 + 1) + 32.
-    expect(s.scope.style.minHeight).toBe('437px');
-    expect(s.lease.current()?.height).toBe(437);
+    // 80 + 300 + 32.
+    expect(s.scope.style.minHeight).toBe('412px');
+    expect(s.lease.current()?.height).toBe(412);
     expect(popup.parentElement).toBe(s.overlayMount);
     popup.remove();
     resize();
@@ -202,8 +202,8 @@ describe('bounded visible Previewer source layout', () => {
     expect(s.lease.current()?.height).toBe(104);
   });
   it.each([
-    { scale: 1.25, popupReserve: 437 },
-    { scale: 0.8, popupReserve: 439 },
+    { scale: 1.25, popupReserve: 412 },
+    { scale: 0.8, popupReserve: 412 },
   ])('keeps the CSS reserve in local units under zoom $scale', (zoom) => {
     // These are explicit scaled geometry facts, not native zoom/optical evidence.
     layoutScale = zoom.scale;
@@ -225,7 +225,7 @@ describe('bounded visible Previewer source layout', () => {
     expect(s.scope.style.minHeight).toBe('104px');
   });
 
-  it('rejects actual one-pixel coverage loss without weakening contains or outset checks', () => {
+  it('rejects actual one-pixel coverage loss without weakening containment checks', () => {
     const s = scene();
     const popup = document.createElement('div');
     s.overlayMount.append(popup);
@@ -233,29 +233,29 @@ describe('bounded visible Previewer source layout', () => {
     resize();
     const canvas = s.scope.querySelector('canvas')!;
     // Remove only the test layout reserve; source admission still sees the real
-    // current canvas geometry, including the caller-specified full paintOutset.
-    rects.set(canvas, rect(0, 0, 420, 424));
+    // current canvas geometry.
+    rects.set(canvas, rect(0, 0, 420, 399));
     s.redraw();
-    expect(inspectCanvasBackdrop(popup, s.lease.current(), 25).reason).toBe(
+    expect(inspectCanvasBackdrop(popup, s.lease.current()).reason).toBe(
       'source-bounds-unavailable'
     );
-    rects.set(canvas, rect(0, 0, 420, 425));
+    rects.set(canvas, rect(0, 0, 420, 400));
     s.redraw();
-    expect(inspectCanvasBackdrop(popup, s.lease.current(), 25).reason).toBe('visible-app-canvas');
+    expect(inspectCanvasBackdrop(popup, s.lease.current()).reason).toBe('visible-app-canvas');
     document.body.append(popup);
     expect(inspectCanvasBackdrop(popup, s.lease.current()).reason).toBe('source-scope-unavailable');
   });
   it('retains exact DPR and pixel budget boundaries rather than silently downsampling', () => {
     const s = scene();
     width = 512;
-    flowHeight = 448;
+    flowHeight = 960;
     vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2);
     resize();
-    expect(s.lease.current()).toMatchObject({ width: 1024, height: 1024 });
-    flowHeight = 448.5;
+    expect(s.lease.current()).toMatchObject({ width: 1024, height: 2048 });
+    flowHeight = 960.5;
     resize();
     expect(s.lease.current()).toBeNull();
-    flowHeight = 448;
+    flowHeight = 960;
     resize();
     expect(s.lease.current()?.width).toBe(1024);
     vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(3);

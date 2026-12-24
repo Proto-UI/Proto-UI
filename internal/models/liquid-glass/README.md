@@ -19,7 +19,10 @@ Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, witho
 1. Take the depth below the edge and the direction inward. A box with circular corners gives both; subtract `sink` from its depth. For a radius below half of `side`, take the direction from a box with a radius 1.528 times as large, but not more than half of `side`.
 2. Blur the backdrop, then read it at the place moved by `shift(depth)` along `direction`. The blur has the same width at every depth. The direction is straight inward, except for regular glass from `turn-side` up, which also pulls towards the centre of the shape.
 3. For regular glass from `turn-side` up, also read the wide average: a very soft blur of the backdrop, which reaches beyond the shape. Small regular glass uses one number instead: the mean luma under the shape, widened on all sides by `small-margin`.
-4. Apply `colour`, then the rim. Outside the shape, regular glass casts a shadow, which also mixes in the wide average.
+4. Apply `colour`, then the rim.
+5. Outside the shape, regular glass casts a shadow: the shape, 10 pt larger on every side, moved down and blurred. Large glass also mixes in the wide average; small glass only darkens.
+
+**Tinted glass at rest** is simpler: the fill is the tint itself, opaque, and only the rim (`withTintRim`) and the shadow make it glass. The backdrop moves the fill by 1 or 2 levels of 255 in light and by up to 11 in dark; the model leaves that out.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
 
@@ -82,5 +85,6 @@ These shapes were not used to fit a number; only `lens-pull` was also tried on 2
 - **Rim:** up to about 20 levels off in its outermost pixel row over strong colours, more on dark glass.
 - **Capsules:** with half circles instead of `sink`, the outer 1.5 pt are 20 to 31 levels off.
 - **Shorter side 80:** the colour is 5 to 6 levels off; the sizes between 56 and 120 are not measured well enough.
-- **Shadow of small glass:** 3 to 5 levels off.
-- **Not measured:** press, motion, tint, merging shapes, label colour, and small dark glass over most averages.
+- **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Around small light glass it drops at once where the backdrop gets brighter than a mean luma of about 0.951. Not measured: whether that change is animated or held back over a moving backdrop.
+- **Rim of tinted glass:** within 2 levels in light and 4 in dark in the middle of the top edge of buttons 28, 34 and 50 pt high. Only blue and red were available, so another tint may differ more.
+- **Not measured:** press, motion, pressed tint, merging shapes, label colour, and small dark glass over most averages.

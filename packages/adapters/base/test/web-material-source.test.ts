@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCanvasBackdropLease, inspectCanvasBackdrop } from '../src/material/source';
-import { createContactCarrier } from '../src/material/contact-carrier';
 const rect = (x: number, y: number, width: number, height: number) =>
   ({
     x,
@@ -300,7 +299,7 @@ describe('visible in-app canvas backdrop lease', () => {
   });
 });
 
-describe('expanded contact paint source admission', () => {
+describe('ancestor paint and geometry source admission', () => {
   it('rejects ancestor pseudo paint separately from ordinary border clearance', () => {
     const { host, lease, scope } = fixture();
     const panel = document.createElement('div');
@@ -317,7 +316,7 @@ describe('expanded contact paint source admission', () => {
         } as CSSStyleDeclaration;
       return native(element, pseudo);
     });
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
+    expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
       valid: false,
       reason: 'source-painted-ancestor-pseudo',
     });
@@ -331,71 +330,29 @@ describe('expanded contact paint source admission', () => {
     panel.append(host);
     vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(rect(30, 20, 120, 80));
     const readProperty = vi.spyOn(window.getComputedStyle(panel), 'getPropertyValue');
-    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(true);
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
     expect(readProperty).not.toHaveBeenCalledWith('border-top-style');
     expect(readProperty).not.toHaveBeenCalledWith('border-top-color');
 
     panel.style.borderWidth = '1px';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(31, 21, 100, 40));
+    expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
       valid: false,
       reason: 'source-painted-ancestor-border',
     });
     vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40, 46, 100, 18));
-    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(true);
-  });
-  it('checks the full paint box without changing source mapping or hitbox', () => {
-    const { host, lease } = fixture();
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
-      valid: true,
-      bounds: [0.1, 0.125, 0.25, 1 / 6],
-    });
-    expect(inspectCanvasBackdrop(host, lease.current(), 31)).toMatchObject({
-      valid: false,
-      reason: 'source-bounds-unavailable',
-    });
-  });
-  it('rejects content overlapping only the expansion', () => {
-    const { host, lease, scope } = fixture();
-    const other = document.createElement('div');
-    scope.append(other);
-    vi.spyOn(other, 'getBoundingClientRect').mockReturnValue(rect(143, 30, 20, 20));
     expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
-      reason: 'source-overlapping-content',
-    });
   });
-  it('checks clipping above a shadow-root boundary as well as ordinary ancestors', () => {
-    const { host, lease, scope } = fixture();
-    const outer = document.createElement('div');
-    document.body.append(outer);
-    outer.attachShadow({ mode: 'open' }).append(scope);
-    outer.style.overflow = 'hidden';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
-      reason: 'source-expanded-paint-clipped',
-    });
-  });
-  it('rejects zoom and hidden source geometry before an expanded carrier can override visibility', () => {
+  it('rejects zoom and hidden source geometry', () => {
     const { host, lease, scope } = fixture();
     host.style.visibility = 'hidden';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(false);
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
     host.style.visibility = 'visible';
     (scope.style as any).zoom = '2';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(false);
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
     (scope.style as any).zoom = '1';
     (scope.style as any).contentVisibility = 'hidden';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9).valid).toBe(false);
-  });
-  it('rejects clipping and paint containment instead of presenting a truncated contour', () => {
-    const { host, lease, scope } = fixture();
-    scope.style.overflow = 'hidden';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
-      reason: 'source-expanded-paint-clipped',
-    });
-    scope.style.overflow = 'visible';
-    host.style.contain = 'paint';
-    expect(inspectCanvasBackdrop(host, lease.current(), 9)).toMatchObject({
-      reason: 'source-expanded-paint-clipped',
-    });
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
   });
 });
 
@@ -467,66 +424,5 @@ describe('authored pseudo source admission (computed-style inputs)', () => {
     const { host, lease, pseudos } = pseudoFixture();
     pseudos['::before'] = { ...authoredPaint, ...override };
     expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
-  });
-  it('does not treat an author-supplied carrier marker as private ownership', () => {
-    const { host, lease, sibling, pseudos } = pseudoFixture();
-    sibling.setAttribute('data-pui-material-carrier', 'contact-v1');
-    pseudos['::before'] = { ...authoredPaint };
-    expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
-      valid: false,
-      reason: 'source-authored-pseudo-unavailable',
-    });
-  });
-  it('retains bounded owned before paint, rejects its overlap and never exempts author after paint', () => {
-    const { host, lease, sibling, pseudos } = pseudoFixture();
-    sibling.style.isolation = 'isolate';
-    const carrier = createContactCarrier(sibling);
-    try {
-      pseudos['::before'] = {
-        ...authoredPaint,
-        position: 'absolute',
-        left: '0px',
-        top: '0px',
-        width: '20px',
-        height: '20px',
-        pointerEvents: 'none',
-        zIndex: '-1',
-        backgroundImage: 'url("data:image/png;base64,AA==")',
-        backgroundSize: '100% 100%',
-        backgroundPosition: '0% 0%',
-        backgroundRepeat: 'no-repeat',
-        backgroundAttachment: 'scroll',
-        backgroundOrigin: 'border-box',
-        backgroundClip: 'border-box',
-        backgroundColor: 'rgba(0, 0, 0, 0)',
-        overflowX: 'visible',
-        overflowY: 'visible',
-        outlineWidth: '0px',
-        outlineStyle: 'none',
-        transform: 'none',
-      };
-      for (const key of ['left', 'top', 'width', 'height'])
-        sibling.style.setProperty(`--pui-material-${key}`, pseudos['::before'][key]);
-      expect(carrier.valid('data:image/png;base64,AA==')).toBe(true);
-      expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
-      pseudos['::before'].left = '-220px';
-      sibling.style.setProperty('--pui-material-left', '-220px');
-      expect(carrier.valid('data:image/png;base64,AA==')).toBe(true);
-      expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
-        valid: false,
-        reason: 'source-overlapping-content',
-      });
-      pseudos['::before'].left = '0px';
-      sibling.style.setProperty('--pui-material-left', '0px');
-      pseudos['::after'] = { ...authoredPaint };
-      expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
-        valid: false,
-        reason: 'source-authored-pseudo-unavailable',
-      });
-      pseudos['::after'].content = 'none';
-      expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
-    } finally {
-      carrier.release();
-    }
   });
 });
