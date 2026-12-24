@@ -68,6 +68,18 @@ The set `parts` holds what a renderer of these controls needs:
 
 For a small lens there are more scenes, by the distance from its centre: `steep-x`, `steep-y` and `hues` rise by 3 or 4 levels per point, `cut-x` and `cut-y` are edges that lean by 1 in 5, `lines-x`, `lines-y` and `dots` repeat every 8 points. `demo:light` and `demo:dark` are the scene of the website. The slider appears with its track and without it, because the glass may treat the track differently from the page.
 
+## Fit
+
+`fit/` holds the tools that turned the frames into numbers. They need Python with NumPy and Pillow, and count colours from 0 to 255. They are kept as they were used, for whoever continues the fit.
+
+| File | Use |
+| --- | --- |
+| `render.py`, `model.py`, `glass.json` | The CPU reference: draws the glass over any scene. `glass.json` holds the numbers. `internal/models/liquid-glass` is the version that the executors use |
+| `pages.py`, `judge.py` | The scenes of the set `rest`, and the error per shape and region. `GLASS_REST` and `GLASS_FIRST` name the folders of the frames |
+| `parts.py FRAMES [NAME-PART ...]` | The same for the button sizes of the set `parts` |
+| `collect.py FRAMES OUT.npz` | Sorts the pictures of held controls by page and control |
+| `simplex.py` | Searches the numbers with the smallest error |
+
 ## Limits
 
 - `scene` and `scene-again`, and `regular-light-0` and its repetition, have to be equal byte for byte, and so have the two equal `waves` pages. Otherwise the frames are no reference.
