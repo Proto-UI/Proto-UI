@@ -19,7 +19,7 @@ const colors = {
 const plain = ['bg-background', 'text-foreground', 'border-border'];
 const primary = ['bg-primary', 'text-primary-foreground'];
 
-function part({ scheme = 'light' as 'light' | 'dark' | undefined } = {}) {
+function part({ scheme }: Pick<MaterialPaletteSnapshot, 'scheme'> = { scheme: 'light' }) {
   const [scope, canvas, host] = ['div', 'canvas', 'button'].map((tag) =>
     document.createElement(tag)
   ) as [HTMLElement, HTMLCanvasElement, HTMLButtonElement];
@@ -182,7 +182,7 @@ it('gives tinted glass its fill, and asks less contrast of it and nothing of an 
 });
 
 it('is opaque and says why when it cannot draw the glass or should not', async () => {
-  const without = part({ scheme: undefined });
+  const without = part({});
   without.commit(plain);
   expect(without.host.dataset.materialReason).toBe('scheme-missing');
   program.ready = false;

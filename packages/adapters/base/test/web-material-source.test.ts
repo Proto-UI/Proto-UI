@@ -335,6 +335,7 @@ describe('ancestor paint and geometry source admission', () => {
     expect(readProperty).not.toHaveBeenCalledWith('border-top-color');
 
     panel.style.borderWidth = '1px';
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(31, 21, 100, 40));
     expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
       valid: false,
       reason: 'source-painted-ancestor-border',
