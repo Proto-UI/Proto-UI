@@ -122,7 +122,18 @@ TypeScript targets validate external inputs by default. `--trusted-host-types` o
 
 React supports a minimum-host option: `--minimum-react 19.2` or `{ minimumReact: '19.2' }`. Earlier supported React versions use the retained-instance compatibility hooks from `/support/react/earlier`. This changes hook bindings, not Proto transaction semantics.
 
-Generated GPUI modules import the shared support crate in `support/gpui`. Non-unit public actions return `ValueOutcome<T>` with a typed queued `ValueReceipt<T>`; unit actions retain `ActionOutcome`. The consuming application owns its Cargo manifest, upstream GPUI pin, style resolver and extern functions. Compiling emitted Rust requires that native toolchain; emitting the Rust string does not.
+Generated GPUI modules import the shared support crate in `support/gpui`. Non-unit public actions return `ValueOutcome<T>` with a typed queued `ValueReceipt<T>`; unit actions retain `ActionOutcome`. The consuming application owns its Cargo manifest, style resolver and extern functions. Emitting the Rust string needs no Rust toolchain.
+
+Compiling it needs Rust 1.100 or later, because GPUI supports only the latest stable Rust. Cargo refuses an older one and names the version it needs. Add GPUI and its platform backend at the release that the support crate uses, and always upgrade the two together:
+
+```sh
+cargo add gpui@=0.3.0 gpui_platform@=0.3.0
+```
+
+No `[patch]` section is needed to build. GPUI's README lists forks that fix faults in its platform dependencies. Cargo reads `[patch]` only in the root manifest of the application, so an application that meets one of those faults adds the entry itself. Two of them concern any Linux app:
+
+- `calloop`: many idle callbacks can delay input and drawing.
+- `khronos-egl`: some EGL drivers cause a panic instead of an error.
 
 Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
 

@@ -8,7 +8,7 @@ Current crates:
 - `crates/proto-ui-style`: source-recorded token/theme data, color and length resolution.
 - `crates/proto-ui-gpui`: actual GPUI layout, host-owned composition, native pointer/key routing, focus, a bounded AccessKit projection and T0 host orchestration.
 
-GPUI and its platform backend are pinned in `Cargo.toml` to `zed-industries/zed@62e5991dd0f0c8a3af8d5e7e9c4652490d468db8`. The companion private TypeScript package is `packages/adapters/gpui-peer`; it runs the existing Runtime semantics. It is not a second Rust semantic Runtime or an admitted public Adapter package.
+`gpui` and `gpui_platform` come from crates.io, both at the release that `Cargo.toml` names. `rust-toolchain.toml` at the repository root names the Rust release. The companion private TypeScript package is `packages/adapters/gpui-peer`; it runs the existing Runtime semantics. It is not a second Rust semantic Runtime or an admitted public Adapter package.
 
 The source includes end-to-end T0 tests for Button, Toggle, Switch, Tabs, Transition and Checkbox. The current Label candidate adds a dedicated typed association channel, native view leases, and Checkbox/Switch tests. Its exact-head native and accessibility results must be read from CI before treating it as verified. Full Base coverage, all styled-family projections, text/IME/scroll/overlay, complete A11y, native material, native Compiler parity and a deployable native gallery remain unfinished.
 
