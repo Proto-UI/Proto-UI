@@ -40,7 +40,7 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
-    // Apple's normal red reaches only about 3.4:1 on the glass. It needs a host that
+    // Apple's normal red reaches only about 3.7:1 on the glass. It needs a host that
     // can say that nobody asked for more contrast; all others keep the strong red.
     def.rule({
       when: (w) =>
@@ -78,6 +78,21 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
           w.state(disabled).eq(false)
         ),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+    // Half the fill lets the strong red reach 4.5:1 for people who ask for contrast.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.prop('variant').eq('destructive'),
+          w.any(
+            w.all(w.state(hovered).eq(true), w.state(focused).eq(true)),
+            w.state(pressed).eq(true),
+            w.state(focusVisible).eq(true)
+          ),
+          w.state(disabled).eq(false),
+          w.meta('preference.contrast').eq('more')
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-fill/50')),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),

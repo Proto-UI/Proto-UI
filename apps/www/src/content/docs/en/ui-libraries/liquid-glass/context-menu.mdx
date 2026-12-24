@@ -46,7 +46,7 @@ ContextMenuRoot
 
 - **Layering and concentric geometry**: `Trigger` stays on the content layer without material intent, while `Content` requests `liquid-glass` only while open. Disabled items use muted ink rather than opacity dimming so opaque fallbacks stay legible.
 - **Current row**: a flat gray fill. Opening a menu with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
-- **Red labels**: Destructive labels use Apple's normal red, about 3.4:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row, with `prefers-contrast: more`, and on hosts that cannot report the preference.
+- **Red labels**: Destructive labels use Apple's normal red, about 3.7:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row, with `prefers-contrast: more`, and on hosts that cannot report the preference. With `prefers-contrast: more` the fill of a red row is half as strong, so the label reaches 4.5:1 on it too.
 - **Motion and preference fallbacks**: Open/close transitions automatically yield to `reducedMotion`, and `material="opaque"` lets any surface opt out of translucency explicitly.
 
 ## Examples

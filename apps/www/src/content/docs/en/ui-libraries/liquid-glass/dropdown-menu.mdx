@@ -35,7 +35,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 />
 
 - **Geometry**: Sizes follow the iOS 26 menu: 250px wide with 32px corners, and rows 42px high with 17px labels that start 10px from every edge. Rows never get glass of their own. The current row is a flat gray fill whose corners are concentric with the panel. Opening a menu with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
-- **Red labels**: Destructive labels use Apple's normal red, about 3.4:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row, with `prefers-contrast: more`, and on hosts that cannot report the preference.
+- **Red labels**: Destructive labels use Apple's normal red, about 3.7:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row, with `prefers-contrast: more`, and on hosts that cannot report the preference. With `prefers-contrast: more` the fill of a red row is half as strong, so the label reaches 4.5:1 on it too.
 - **Optical material & fallback**: `Trigger` and `Content` request `liquid-glass` optical material when an in-app backdrop source is available and fall back automatically to readable opaque surfaces when portaled outside the canvas or when accessibility preferences restrict transparency. Use `material="opaque"` to opt out explicitly.
 
 ## Examples
