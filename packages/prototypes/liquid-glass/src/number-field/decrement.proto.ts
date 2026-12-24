@@ -14,7 +14,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldStepExposes>({
     setupNumberFieldStepVisual(def, inherited.stateHandles!, 'start');
     return (r) => [
       r.slot(),
-      r.el('span', { style: tw('pointer-events-none absolute end-0 top-1 h-6 w-px bg-border') }),
+      r.el('span', { style: tw('pointer-events-none absolute end-0 top-1 h-6 w-px bg-stepper-divider') }),
     ];
   },
 });
