@@ -45,7 +45,7 @@ class Panel extends HTMLElement {
         const a: number = 1;
         const s: number = 3;
         const _root = this.ownerDocument.createElement("section");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -63,7 +63,7 @@ class Panel extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 s: s
             })));
-            text_2.data = "mk";
+            text.data = "mk";
         };
         return this.#view = {
             root: _root,

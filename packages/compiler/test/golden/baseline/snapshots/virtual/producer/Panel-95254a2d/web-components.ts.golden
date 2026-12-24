@@ -3,20 +3,8 @@ import { readText } from "@proto.ui/compiler/support/values";
 function select(value_2: string, prefix: string): string {
     return prefix + value_2;
 }
-function first(value_2: string): string {
-    return select(value_2, "1:");
-}
-function select_2(second_3: string, prefix: string): string {
-    return prefix + second_3;
-}
-function second(second_3: string): string {
-    return select_2(second_3, "2:");
-}
-function text(value_2: string): string {
-    return first(value_2);
-}
-function text_3(second_3: string): string {
-    return second(second_3);
+function select_2(second_2: string, prefix: string): string {
+    return prefix + second_2;
 }
 class Panel extends HTMLElement {
     constructor() {
@@ -63,9 +51,9 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -80,10 +68,10 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const value = this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "Panel.value");
-            const second_2 = this.#in_second as unknown === undefined ? "right" : readText(this.#in_second, "Panel.second");
-            text_4.data = text(value);
-            text_5.data = "|";
-            text_6.data = text_3(second_2);
+            const second = this.#in_second as unknown === undefined ? "right" : readText(this.#in_second, "Panel.second");
+            text.data = select(value, "1:");
+            text_2.data = "|";
+            text_3.data = select_2(second, "2:");
         };
         this.#root = _root;
         this.append(_root);

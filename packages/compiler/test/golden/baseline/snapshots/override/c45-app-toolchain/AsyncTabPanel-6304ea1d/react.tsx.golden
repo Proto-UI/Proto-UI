@@ -25,14 +25,6 @@ function readData0($v: unknown, $o: string): Data0 {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activeTab === b.activeTab && Object.is(a.rowCount, b.rowCount) && a.screen === b.screen && a.selectedId === b.selectedId;
 }
-type Data1 = {};
-type Data2 = {
-    readonly requested: string;
-};
-type Data3 = {
-    readonly selected: string;
-    readonly text: string;
-};
 type Data4 = {
     readonly code: string;
     readonly message: string;
@@ -40,14 +32,6 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ code: readText(ownMember(o, "code", $o), $o + ".code"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-type Data5 = {
-    readonly failure: Data4;
-    readonly selected: string;
-};
-type Data6 = {
-    readonly current: string;
-    readonly requested: string;
-};
 type Data7 = {
     readonly kind: "cancelled";
 } | {
@@ -67,12 +51,6 @@ type Data7 = {
     readonly kind: "stale";
     readonly current: string;
     readonly requested: string;
-};
-type Data8 = {
-    readonly value: string;
-};
-type Data9 = {
-    readonly error: Data4;
 };
 type Data10 = {
     readonly kind: "err";
@@ -118,9 +96,6 @@ function tabLabel(state: Data7): string {
 function label(panel_2: Data7): string {
     return tabLabel(panel_2);
 }
-function text(panel_2: Data7): string {
-    return label(panel_2);
-}
 type loadView = {
     "st_panel:2": Data7;
     "ctx_c45-workspace-context:1": Data0;
@@ -149,7 +124,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         const arg: string = operand;
         return $task.await($signal_2 => checkTaskResult(loadTabExtern(arg, $signal_2), $value => readData10($value, "app.load-tab")), ($view, $task, result) => {
             const current = $view["ctx_c45-workspace-context:1"].activeTab;
-            if (!(current === requested)) {
+            if (current !== requested) {
                 $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
                 set_panel(panelRef.current = $view["st_panel:2"]);
                 return $task.complete(undefined);
@@ -218,6 +193,6 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
             panel: panel,
             label: label(panel)
         }))
-    }, text(panel)), true);
+    }, label(panel)), true);
 });
 export { AsyncTabPanel };

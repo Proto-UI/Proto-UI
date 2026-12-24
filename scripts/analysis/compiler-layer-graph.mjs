@@ -169,9 +169,9 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       rule: 'backend-targets',
       layer: 'backend',
       subLayer: 'targets',
-      pattern: 'targets/** (after semantic-validation) or target-dispatch.ts',
+      pattern: 'targets/**, target-dispatch.ts, multi-part.ts, shared-functions.ts',
       description:
-        'Target entry points, target admission and target emission dispatch (including target-specific role/admission tables such as targets/gpui-roles.ts).',
+        'Target entry points, emission dispatch and multi-part sharing planning modules.',
     },
     {
       rule: 'backend-hosts',
@@ -321,7 +321,7 @@ export function getLayerAssignment(relPath) {
   ) {
     return has('semantic', 'semantic', 'semantic-modules');
   }
-  if (rel.startsWith('targets/') || rel === 'target-dispatch.ts') {
+  if (/^(?:targets\/|target-dispatch\.ts$|multi-part\.ts$|shared-functions\.ts$)/.test(rel)) {
     return has('backend', 'targets', 'backend-targets');
   }
   if (rel.startsWith('hosts/')) {

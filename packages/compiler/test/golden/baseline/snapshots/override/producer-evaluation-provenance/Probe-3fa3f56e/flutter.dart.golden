@@ -13,18 +13,10 @@ class ProbeState extends State<Probe> {
   late final ProbeHandle handle = ProbeHandle._(this);
   double _count = 3.0;
 
-  double _readBoth() {
-    return _count + _count;
-  }
-
-  double _readBoth_2() {
-    return _count + _count;
-  }
-
   ProtoActionDispatch<double> _exercise(double extra) {
-    final value = _readBoth() + extra;
+    final value = _count + _count + extra;
     _count = value;
-    final operand = _readBoth_2();
+    final operand = _count + _count;
     return ProtoActionDispatch<double>.completed(operand);
   }
 

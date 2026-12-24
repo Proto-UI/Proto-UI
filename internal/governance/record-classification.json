@@ -1,0 +1,1066 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "path": "internal/records/2026-04-03-dropdown-anatomy-context-record.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/decisions/D-ANATOMY-FAMILY-DERIVE-0001.yaml",
+      "note": "Anatomy family derivation and context record rules"
+    },
+    {
+      "path": "internal/records/2026-04-03-prototype-library-quality-audit.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-04-06-dialog-design.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/prototypes/P-BASE-DIALOG.yaml",
+      "note": "Dialog compound anatomy and context semantics"
+    },
+    {
+      "path": "internal/records/2026-04-23-v0-cli-onboarding-decision.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-05-04-v0-good-first-issue-release-plan.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-05-22-spec-entity-scope-governance.zh-CN.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-06-26-core-compaction-fracture-inventory.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-06-26-core-compaction-pass-0.1.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-06-27-as-hook-privileged-no-arg-migration-fracture.zh-CN.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-06-29-focus-logical-tree-model.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-06-30-a11y-module-planning-for-button.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-03-next-prototype-catalog-switch-first.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-04-as-hook-state-handle-naming-fracture.zh-CN.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-07-04-switch-toggle-prototype-boundary.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-05-focus-entry-delegation.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-05-toggle-catalog-before-tabs.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-06-as-collection-catalog.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-06-default-action-control.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-06-focus-roving-navigation-ownership.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-06-tabs-followup-closure.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-06-use-focus-roving-deprecation.zh-CN.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-07-18-external-prototype-library-governance.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-22-cli-shadcn-preset-token-closure.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-22-trigger-surface-and-component-preset.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-22-web-box-model-baseline.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-25-component-preset-colocation.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-25-rc4-dialog-close-icon-and-switch-trial-regressions.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-25-switch-dialog-prototype-quality-and-preset-management.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-27-brutalist-button-foundation-review.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-29-move-gesture-first-consumer.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-07-29-scroll-area-boundary-and-host-projection.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-02-host-surface-projection.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-02-text-control-host-boundary.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-12-base-radio-group-semantic-checkpoint.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-12-tabs-roving-web-focus-projection.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-13-module-host-cap-adapter-catalog-route.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-13-v0.3-prototype-coverage-and-shadcn-parity.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-event-module-host-cap-adapter-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-expose-core-module-adapter-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-expose-event-module-adapter-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-expose-state-module-adapter-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-props-official-adapter-profile-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-14-state-module-adapter-audit.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-15-0.2.0-stable-release-evidence.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-16-0.3.0-alpha.0-release-train.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-16-expose-event-npm-identity-bootstrap.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-16-expose-event-package-extraction.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-25-brutalist-depth-motion-reconciliation.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-26-same-domain-anatomy-relationship-design.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/decisions/D-ANATOMY-REQUIREMENT-EXTENSION-0001.yaml",
+      "note": "Same-domain anatomy part relationship rules"
+    },
+    {
+      "path": "internal/records/2026-08-26-vue2-official-adapter-admission.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-08-28-brutalist-depth-motion-reconciliation-corrections.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-01-npm-bootstrap-latest-reconciliation.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-05-scroll-end-follow-first-slice.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/decisions/D-SCROLL-COMPOSED-PROJECTION-0001.yaml",
+      "note": "Scroll end-follow projection and ownership rules"
+    },
+    {
+      "path": "internal/records/2026-09-05-shadcn-scroll-area-provenance.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-05-shadcn-tooltip-provenance.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-05-text-document-surface-boundary.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-12-shadow-dom-web-component-adapter-and-style-roles.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-12-shadow-public-delivery-and-root-routing-decision-packet.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-12-shadow-split-activation-boundary-decision-packet.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-12-shadow-split-surface-decision-packet.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-12-shadow-style-artifact-environment-decision-packet.zh-CN.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-13-shadow-g1-s1-approved-goal.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-13-shadow-split-e1-evidence-and-public-delivery-gate.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-14-alpha.1-prerelease-release-prep.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-14-color-scheme-invalidation-proposal.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-14-shadow-s5-approved-goal.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-22-gpui-adapter-architecture-decision.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-24-product-and-compiler-discussion.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-25-meeting-follow-up-and-compiler-plan.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-09-27-shadow-split-review-closeout-and-budget-attribution.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-03-typed-effect-graph-adr.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-04-native-material-lowering-direction.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-content-selection-affordance.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-control-label-boundary.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-finf-accordion-family-source-stage.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-finf-fourth-source-integration.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-finf-third-source-integration.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-06-gpui-parity-and-liquid-glass-plan.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-07-finf-field-family.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-07-gpui-available-space-reconstruction.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-07-runtime-switch-layout-and-mask-followup.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-09-gpui-card-grid-row-gaps.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-base-slider-value-definition.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/prototypes/P-BASE-SLIDER-VALUES.yaml",
+      "note": "Base Slider value semantics and bounds"
+    },
+    {
+      "path": "internal/records/2026-10-10-calendar-five-state-reference-correction.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-collection-control-request-repair.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-collection-followup-data-table-disabled.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-data-table-header-row-entry-integration.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-data-table-header-row-manifest.json",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-all28-publish-packet.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-b-drawer-scrollport-source.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-b-dropdown-composition-manifest.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-closeouts-publish-packet.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-first-source-entrypoints.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-form-upstream-paint.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-input-base-nova-definition.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-overlay-passive-paint-repair.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-pr855-material-closeout.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-quality-publish-packet.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-quality-type-build-failures.md",
+      "category": "temporary-debug-log",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-range-nullable-value-repair.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-strengthening-publish-packet.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-three-prior-closeouts.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-tooltip-surface-migration.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-finf-unified-publish-packet.json",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-10-runtime-box-tabs.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-11-slider-values-reconstruction-plan.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "spec/prototypes/P-BASE-SLIDER-VALUES.yaml",
+      "note": "Slider values projection and ownership semantics"
+    },
+    {
+      "path": "internal/records/2026-10-15-liquid-toggle-detail-acceptance.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-22-shadcn-homepage-button-profiles.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-27-compiler-relational-admission.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-29-header-shared-control-recipes.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-10-30-material-paint-footprint-definition.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-02-brutalist-action-control-motion.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-10-brutalist-passive-consumer-evidence.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-10-editor-inspector-matrix-delta.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-15-alpha.2-control-label-release-prep.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-15-dialog-close-recipe-ownership.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-16-code-example-current-host.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-17-code-example-tree-admission.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-21-liquid-preview-local-appearance.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-ci-a2-type-project-boundary.md",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-compiler-control-consumer-boundaries.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-documentation-governance.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "internal/governance/documentation-policy.md",
+      "note": "Documentation placement, ownership, and maintenance rules"
+    },
+    {
+      "path": "internal/records/2026-11-22-regression-baseline-governance.md",
+      "category": "current-rule",
+      "status": "superseded",
+      "disposition": "promote",
+      "promotedTo": "internal/governance/ci-cd.md",
+      "note": "CI regression baseline and verification governance"
+    },
+    {
+      "path": "internal/records/2026-11-22-regression-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-regression-source-bindings.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint-6-coverage-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint-6-coverage-source-bindings.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint-7-declarative-agent-ui.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint-7-harness.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint-7-real-consumers.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint3-install-source-bindings.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint3-tooltip-public-consumers.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint3-tooltip-public-consumers.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint3-website-current-source.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-sprint5-request-owner.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-v0-public-launch-checklist.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-22-whitepaper-diagram-dispositions.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-integration-bootstrap-source-bindings.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-integration-code-example-source-bindings.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-search-opener-handback.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-sprint4-source-admission-followup.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-sprint4-source-admission-followup.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-sprint7-tabs-control-calibration.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-23-whitepaper-reading-mobile-source.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-0.3.0-release-prep.zh-CN.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-image-preview-buttonless-zoom.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-11-24-image-preview-content-focus.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-image-preview-keyboard-close.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-image-preview-outline.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-main-website-boundary-repair.json",
+      "category": "completed-decision",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-sprint7-harness-projection-acceptance.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-24-website-visual-source-reconciliation.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-25-merge-candidate-website-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-25-website-followup-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-25-website-format-binding-reconciliation.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-25-website-source-reconciliation.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-25-website-source-reconciliation.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-26-retained-lifecycle-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-26-retained-pr-merge-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-26-retained-theme-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-28-generated-ui-checks-by-ir-capability-data.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-28-generated-ui-checks-by-ir-capability.zh-CN.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-11-28-rc1-website-source-bindings.json",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/2026-11-29-slim-governance-and-gates.md",
+      "category": "deprecated-system",
+      "status": "HISTORICAL",
+      "disposition": "historical"
+    },
+    {
+      "path": "internal/records/2026-12-24-gpui-from-crates-io.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-content.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-data.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-flutter-backdrop.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-gpui-backdrop.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-grammar.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/2026-12-24-liquid-glass-web-backdrop.md",
+      "category": "active-record",
+      "status": "active",
+      "disposition": "keep-active"
+    },
+    {
+      "path": "internal/records/AUDIT-2026-08-20.zh-CN.md",
+      "category": "historical-experiment",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/EVIDENCE_ARCHIVE.md",
+      "category": "release-evidence",
+      "status": "archived",
+      "disposition": "archive"
+    },
+    {
+      "path": "internal/records/README.md",
+      "category": "index",
+      "status": "INDEX",
+      "disposition": "index"
+    }
+  ],
+  "deletedRecords": []
+}

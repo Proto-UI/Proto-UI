@@ -1,10 +1,18 @@
 {
   "name": "@proto.ui/web-conformance",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "web-conformance-harness",
   "type": "module",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Internal browser conformance test harness package not published to npm; version intentionally omitted"
     }
   },
   "devDependencies": {

@@ -5,9 +5,6 @@ export interface BidiTextProps {
     readonly styleProjection?: (projection: BidiTextProjection) => CSSProperties;
     readonly ref?: Ref<BidiTextHandle>;
 }
-function text(): string {
-    return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
-}
 export interface BidiTextProjection {
     readonly label: string;
 }
@@ -25,6 +22,6 @@ const BidiText = forwardRef<BidiTextHandle, BidiTextProps>((_props, ref) => {
         style: readCallback(_props.styleProjection, "BidiText.styleProjection")?.(Object.freeze({
             label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
         }))
-    }, text()));
+    }, "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"));
 });
 export { BidiText };

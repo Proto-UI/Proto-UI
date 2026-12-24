@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -34,18 +34,6 @@ function glyph(checked_2: boolean, indeterminate_2: boolean): string {
     const isIndeterminate_2 = indeterminate_2;
     const isChecked_2 = checked_2;
     return isIndeterminate_2 ? "indeterminate" : isChecked_2 ? "checked" : "none";
-}
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_3(checked_2: boolean, indeterminate_2: boolean): boolean {
-    return checked_2 || indeterminate_2;
-}
-function when_4(checked_2: boolean, indeterminate_2: boolean): boolean {
-    return !checked_2 && !indeterminate_2;
-}
-function geo_sel(checked_2: boolean, indeterminate_2: boolean): string {
-    return glyph(checked_2, indeterminate_2);
 }
 export interface BrutalistCheckboxIndicatorProjection {
     readonly checked: boolean;
@@ -120,7 +108,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
     #open(): BrutalistCheckboxIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "indicator">("indicator", false);
         const context_base_checkbox = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             preferenceSource: this.#in_preferenceSource,
@@ -241,7 +229,15 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "text-main-foreground", "transition-none"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3(checked, indeterminate) ? Object.freeze(["opacity-100"]) : []), ...(when_4(checked, indeterminate) ? Object.freeze(["opacity-0"]) : [])]).tokens.join(" ");
+            const $t: string[] = [];
+            $t.push(..."flex size-4 items-center justify-center text-main-foreground transition-none".split(" "));
+            if (preference_reducedMotion === "no-preference")
+                $t.push("transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150");
+            if (checked || indeterminate)
+                $t.push("opacity-100");
+            else
+                $t.push("opacity-0");
+            _root.className = mergeTwTokensV0($t).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,
@@ -272,7 +268,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
                             })()];
                         default: return [];
                     }
-                })(geo_sel(checked, indeterminate));
+                })(glyph(checked, indeterminate));
                 const $r = this.ownerDocument.createRange();
                 $r.setStartAfter(start);
                 $r.setEndBefore(end);
@@ -304,9 +300,9 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             },
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_checkboxDomain, read => {
                     $part_fam_0.bind(read());
@@ -347,24 +343,13 @@ class BrutalistCheckboxIndicator extends HTMLElement {
     isIndeterminate(...args: Parameters<BrutalistCheckboxIndicatorHandle["isIndeterminate"]>) {
         return (this.#view ?? this.#open()).handle.isIndeterminate(...args);
     }
-    #context0: () => Data0 = missingProvider("base-checkbox", "BrutalistCheckboxIndicator.base-checkbox");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-checkbox", "BrutalistCheckboxIndicator.base-checkbox"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, CHECKBOX_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, CHECKBOX_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -372,16 +357,8 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-checkbox", "BrutalistCheckboxIndicator.base-checkbox");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -403,7 +380,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -417,8 +394,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     view.unslot();

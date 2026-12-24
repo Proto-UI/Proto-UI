@@ -43,20 +43,8 @@ type Data3 = {
 function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
-function shape(left_2: number): Data1 {
-    return Object.freeze({ zero: left_2 === 0 });
-}
-function obs_0_2(left_2: number): Data1 {
-    return shape(left_2);
-}
 function levelShape(level: number): Data3 {
     return Object.freeze({ quiet: level === 0 });
-}
-function obs_0_5(level: number): Data3 {
-    return levelShape(level);
-}
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
 }
 export interface ChangedProjection {
     readonly active: boolean;
@@ -109,10 +97,10 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
         const previous = $before.active;
         const previous_2 = $before.disabled;
-        const previous_3 = obs_0_5($before.context_levelValue);
+        const previous_3 = levelShape($before.context_levelValue);
         const changed = !sameData0(previous, $after.active);
         const changed_2 = !(previous_2 === $after.disabled);
-        const changed_3 = !sameData3(previous_3, obs_0_5($after.context_levelValue));
+        const changed_3 = !sameData3(previous_3, levelShape($after.context_levelValue));
         if (changed)
             observeCallback(observeActive());
         if (changed_2)
@@ -152,12 +140,12 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
             right_2 = value + 1;
             const previous = leftRef.current;
             const previous_2 = rightRef.current;
-            const previous_3 = obs_0_2(leftRef.current);
+            const previous_3 = Object.freeze({ zero: leftRef.current === 0 });
             set_left(leftRef.current = left_2);
             set_right(rightRef.current = right_2);
             const changed = !Object.is(previous, leftRef.current);
             const changed_2 = !Object.is(previous_2, rightRef.current);
-            const changed_3 = !sameData1(previous_3, obs_0_2(leftRef.current));
+            const changed_3 = !sameData1(previous_3, Object.freeze({ zero: leftRef.current === 0 }));
             if (changed || changed_2)
                 observeCallback(observePair());
             if (changed_3)
@@ -174,10 +162,10 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
             let left_2: number = leftRef.current;
             left_2 = 9;
             const previous = leftRef.current;
-            const previous_2 = obs_0_2(leftRef.current);
+            const previous_2 = Object.freeze({ zero: leftRef.current === 0 });
             set_left(leftRef.current = left_2);
             const changed = !Object.is(previous, leftRef.current);
-            const changed_2 = !sameData1(previous_2, obs_0_2(leftRef.current));
+            const changed_2 = !sameData1(previous_2, Object.freeze({ zero: leftRef.current === 0 }));
             if (changed)
                 observeCallback(observePair());
             if (changed_2)
@@ -287,6 +275,6 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
             left: left,
             right: right
         }))
-    }, text(active)));
+    }, active ? "On" : "Off"));
 });
 export { Changed };

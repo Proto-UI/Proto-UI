@@ -2,6 +2,9 @@
   "name": "@proto.ui/module-test-sys",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-module",
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
@@ -44,5 +47,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/module-test-sys",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Test system module hooks consumed by runtime and Web Component adapter testing infrastructure."
   }
 }

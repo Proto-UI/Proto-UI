@@ -18,12 +18,8 @@ class ReachableState extends State<Reachable> {
     }
   }
 
-  String _text() {
-    return _label(_flag);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_label(_flag));
   }
 }

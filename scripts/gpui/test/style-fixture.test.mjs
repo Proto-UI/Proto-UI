@@ -217,7 +217,24 @@ const requiredDraftVariables = {
     ...sharedDraftVariables,
     '--pui-destructive',
     '--pui-destructive-foreground',
+    '--pui-destructive-ink',
+    '--pui-destructive-strong',
+    '--pui-dim',
+    '--pui-disabled-fill',
+    '--pui-disabled-fill-foreground',
+    '--pui-disabled-foreground',
+    '--pui-fill',
+    '--pui-fill-pressed',
+    '--pui-primary-ink',
+    '--pui-primary-strong',
     '--pui-secondary-background',
+    '--pui-strong-foreground',
+    '--pui-segmented',
+    '--pui-segmented-selected',
+    '--pui-slider-track',
+    '--pui-switch-off',
+    '--pui-switch-on',
+    '--pui-switch-on-disabled',
   ].sort(),
 };
 function assertDraftPaletteKeys(keys, family, label = family) {
@@ -255,9 +272,9 @@ test('both draft family palettes come from source with exactly one variable pref
   assert.equal(themes['duostrap'].light['--pui-navbar-top'], '#006dcc');
   assert.equal(themes['duostrap'].dark['--pui-navbar-top'], '#0055aa');
   assert.equal(themes['liquid-glass'].light['--pui-secondary'], '#ffffff');
-  assert.equal(themes['liquid-glass'].dark['--pui-secondary'], '#2c2c2e');
-  assert.equal(themes['liquid-glass'].light['--pui-secondary-background'], '#e9e9eb');
-  assert.equal(themes['liquid-glass'].dark['--pui-secondary-background'], '#333335');
+  assert.equal(themes['liquid-glass'].dark['--pui-secondary'], '#1c1c1e');
+  assert.equal(themes['liquid-glass'].light['--pui-secondary-background'], '#e6e6eb');
+  assert.equal(themes['liquid-glass'].dark['--pui-secondary-background'], '#2c2c2e');
   for (const name of ['duostrap', 'liquid-glass']) {
     for (const mode of ['light', 'dark']) {
       const keys = Object.keys(themes[name][mode]);

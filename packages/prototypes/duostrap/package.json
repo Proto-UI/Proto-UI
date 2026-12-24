@@ -1,11 +1,19 @@
 {
   "name": "@proto.ui/prototypes-duostrap",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "prototype-family-private",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Private unpublished prototype family outside 0.3 launch commitment; intentionally omits version and is excluded from npm release"
     }
   },
   "description": "Draft Duostrap prototype projection source (classic skeuomorphic style inspired by Bootstrap v2.3.2; see LICENSE-BOOTSTRAP). Not published; see #792 for remaining material/host/compiler work.",

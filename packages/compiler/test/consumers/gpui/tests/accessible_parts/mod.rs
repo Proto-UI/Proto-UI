@@ -204,7 +204,6 @@ const GLASS: glass::Request = glass::Request {
     follows_glass: true,
     variant: glass::Variant::Regular,
     tint: false,
-    pressed: false,
 };
 impl Render for Panel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

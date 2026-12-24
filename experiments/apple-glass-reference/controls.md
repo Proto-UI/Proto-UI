@@ -41,6 +41,8 @@ Change a number only with a new capture, and write down which one.
 | Red     | `#ff383c` | `#ff4245` | `#e9152d`, dark `#ff6165`   |
 | Green   | `#34c759` | `#30d158` |                             |
 
+The red text of a menu row is not this red. In the recording it is about `#f8252e` in light, while our `#ff383c`, coded as a video in the same way, comes out as about `#fd363e`. The exact value waits for a lossless picture. The red of a filled button is `#ff383c`, measured without loss.
+
 White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
 
 ## Text
@@ -88,6 +90,69 @@ Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings
 | Width, spring         | 106.33 | 90.67 | 86.98 | 91.80 | 91.50 | 90.25 | 90.42 | 90.83 |
 
 The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
+
+### Dragged knob
+
+The glass knob of a slider changes its shape while it moves. It becomes longer and flatter with speed. When it stops, it swings to the other side, shorter and taller, and then returns. Width times height stays the same within 1 %.
+
+|                       | Width | Height |
+| --------------------- | ----- | ------ |
+| Held, not moving      | 1     | 1      |
+| Dragged at 250 pt/s   | 1.05  | 0.95   |
+| 0.13 s after the stop | 0.95  | 1.06   |
+| 0.35 s after the stop | 1     | 1      |
+
+These are shares of the held size of 58 × 38. A spring driven by the speed alone does not reproduce them (error 0.011 against a change of 0.05), so the formula is open. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
+
+In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+
+Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)). How far a knob runs on after a quick release is not known. In our recording the finger always rests before it lifts, so a recording with quick releases is needed.
+
+### Light
+
+Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
+
+- "In some cases, the lighting responds to device motion." The model has a fixed axis from top left to bottom right. The simulator has no motion sensor, so how Apple turns the tilt into an angle cannot be measured there. On the Web, iOS gives the tilt only after the user has allowed it, and the question must follow a tap. So the app asks, never the library.
+- On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." First numbers follow below.
+- The shadow is stronger over text and weaker over a solid light background. Not measured yet.
+
+The glow starts where the finger is, not in the middle of the control. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
+
+A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
+
+|       | Rim colour                 | Error, rms / max |
+| ----- | -------------------------- | ---------------- |
+| Light | `225 + 1.53 c - 1.38 luma` | 1.2 / 2.9        |
+| Dark  | `38 + 3.0 c - 1.65 luma`   | 0.8 / 2.6        |
+
+The result stops at 255 but may fall below 0. The strength is that of every other rim. Measured in lossless frames for blue, red and green. The rule needs no backdrop, so it also fits a flat button.
+
+Outside a regular or tinted button there is no light, only the shadow. Over black the pixels outside are black in all eight directions. The held knob is different: below it lies a grey layer of about 17 % that fades out within about 14 pt.
+
+### Optical centring
+
+The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.
+
+### Haptics
+
+Apple states that "components like switches, sliders, and pickers automatically play haptic feedback on supported iPhone models" ([Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). It names no moment and no strength, and says nothing about segmented controls, menus or the deformation of a knob. A simulator cannot vibrate, but it can log when UIKit asks for it. That log is planned.
+
+Proto UI has no haptic feedback yet. If it gets one, these rules hold:
+
+- Only an input of the user on this part may cause it. Mounting, a value set by the app and a finished task stay silent.
+- It is never the only sign of a change, because many hosts cannot play it. Playing nothing is then a normal result.
+- The author names a meaning, such as a changed selection, not a duration or a strength.
+- Each library decides for itself. A shared base must not make every library vibrate.
+
+### Pull towards the finger
+
+While a control is held and the finger moves away, the control stretches towards it, and each kind of control does so differently. This is not measured yet. A recording of each kind of control is planned.
+
+Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
+
+### Every control has these states
+
+Compare all of them, light and dark: at rest, under the pointer, held, dragged, just released, selected, focused by the keyboard, disabled. The held and dragged states need the complex background too.
 
 ### Seen, but not fitted
 

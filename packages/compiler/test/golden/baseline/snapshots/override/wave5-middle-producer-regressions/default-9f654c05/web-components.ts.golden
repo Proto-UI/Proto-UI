@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 const A = createElementContext<number>("a");
 const B = createElementContext<number>("b");
@@ -57,10 +57,10 @@ class Input extends HTMLElement {
     #view: InputView | undefined;
     #open(): InputView {
         const context_a = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_b = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $owner = new LiveInputs(() => ({
             context_a: context_a,
@@ -158,54 +158,19 @@ class Input extends HTMLElement {
     runDiff(...args: Parameters<InputHandle["runDiff"]>) {
         return (this.#view ?? this.#open()).handle.runDiff(...args);
     }
-    #context0: () => number = missingProvider("a", "Input.a");
-    #off0: (() => void) | undefined;
-    #context1: () => number = missingProvider("b", "Input.b");
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<number>(missingProvider("a", "Input.a"));
+    readonly #ctx1 = new ContextSlot<number>(missingProvider("b", "Input.b"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, A, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, A, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        if (!this.#ctx1.subscribe(this, B, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("a", "Input.a");
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, B, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined)
-            this.#context1 = missingProvider("b", "Input.b");
         if (this.#root)
             return;
         let view = this.#view;
@@ -218,8 +183,8 @@ class Input extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -227,10 +192,8 @@ class Input extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
             this.#root = undefined;
             _root.remove();
             view.retire();

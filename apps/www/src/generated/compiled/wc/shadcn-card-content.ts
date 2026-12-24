@@ -2,15 +2,10 @@
 // Source: packages/prototypes/shadcn/src/card/content.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -22,11 +17,11 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
@@ -34,21 +29,6 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
 function cardPartDensity(shadcn_card_density_04: Data2): string {
     const density = shadcn_card_density_04;
     return density.kind === "some" ? density.value : "default";
-}
-function when(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data2, shadcn_card_density_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && cardPartDensity(shadcn_card_density_04) === "default";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data2, shadcn_card_density_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && cardPartDensity(shadcn_card_density_04) === "sm";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data2, shadcn_card_density_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && cardPartDensity(shadcn_card_density_04) === "default";
-}
-function when_5(styleProfile_2: string, shadcn_style_scope_04: Data2, shadcn_card_density_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && cardPartDensity(shadcn_card_density_04) === "sm";
 }
 class ShadcnCardContent extends HTMLElement {
     constructor() {
@@ -82,71 +62,26 @@ class ShadcnCardContent extends HTMLElement {
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<string> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
+    readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        if (!this.#ctx1.subscribeWith(this, CARD_DENSITY_04, $live, someContext, () => this.#invalidate?.()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, CARD_DENSITY_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            this.#invalidate?.();
-        }
         if (this.#root) {
             this.#rerender?.();
             return;
         }
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_shadcn_card_density_04 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         let $stale = false;
         const $invalidate = () => {
@@ -162,7 +97,9 @@ class ShadcnCardContent extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const styleProfile = this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnCardContent.styleProfile");
-            this.#hostRoot.classes(mergeTwTokensV0([...(when(styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5(styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" "));
+            const $s = shadcnStyleSelection(styleProfile, context_shadcn_style_scope_04());
+            const $s_2 = cardPartDensity(context_shadcn_card_density_04());
+            this.#hostRoot.classes($s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "");
         };
         this.#rerender = () => {
             if (!$stale)
@@ -180,18 +117,16 @@ class ShadcnCardContent extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
             this.#rerender = undefined;
             this.#hostRoot.release();
             this.#root = undefined;

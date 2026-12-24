@@ -19,13 +19,9 @@ class PanelState extends State<Panel> {
     return ProtoActionDispatch<void>.completed(null);
   }
 
-  String _text() {
-    return _count > 0.0 ? 'Positive' : 'Zero';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_count > 0.0 ? 'Positive' : 'Zero');
   }
 }
 

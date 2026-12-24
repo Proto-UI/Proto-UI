@@ -1,9 +1,6 @@
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
 }
-function text(): string {
-    return shout("ok", 2);
-}
 class P extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -11,13 +8,13 @@ class P extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("section");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
         const node_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
         node.append(node_2);
         _root.append(node);
         const $render = () => {
-            text_2.data = text();
+            text.data = shout("ok", 2);
             node.setAttribute("viewBox", "0 0 4 4");
             node.setAttribute("width", "4");
             node_2.setAttribute("d", "M0 0h4");

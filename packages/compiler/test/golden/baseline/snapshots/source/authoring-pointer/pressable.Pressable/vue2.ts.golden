@@ -14,12 +14,6 @@ function label(hovered_2: boolean, pressed_2: boolean): string {
     }
     return "resting";
 }
-function shown(hovered_2: boolean, pressed_2: boolean): string {
-    return label(hovered_2, pressed_2);
-}
-function text(hovered_2: boolean, pressed_2: boolean): string {
-    return shown(hovered_2, pressed_2);
-}
 export interface PressableProjection {
     readonly hovered: boolean;
     readonly pressed: boolean;
@@ -199,7 +193,7 @@ const Pressable = Vue.extend({
                         attrs: {
                             type: "button"
                         }
-                    }, [text(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
+                    }, [label(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
                 },
                 handle: Object.freeze({
                     get hovered(): boolean {

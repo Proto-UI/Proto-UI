@@ -4,10 +4,6 @@ import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -30,9 +26,6 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
 }
-type Data5 = {
-    readonly value: Data4;
-};
 type Data6 = {
     readonly kind: "none";
 } | {
@@ -57,12 +50,6 @@ type Data7 = {
 };
 function readData7($v: unknown, $o: string): Data7 {
     return (o => Object.freeze({ composing: readBool(ownMember(o, "composing", $o), $o + ".composing"), data: readData3(ownMember(o, "data", $o), $o + ".data"), inputType: readData3(ownMember(o, "inputType", $o), $o + ".inputType"), selection: readData6(ownMember(o, "selection", $o), $o + ".selection"), type: readText(ownMember(o, "type", $o), $o + ".type"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
-function name(fieldName_2: string, suffix_2: string): string {
-    return fieldName_2 + suffix_2;
-}
-function text_control_name(fieldName_2: string, suffix_2: string): string {
-    return name(fieldName_2, suffix_2);
 }
 export interface SingleProjection {
 }
@@ -123,13 +110,13 @@ const Single = defineComponent({
         const $nativeControl = createTextControl(true);
         watch(() => [$owner.read()], () => {
             const $inputs = $owner.read();
-            $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix.value) });
+            $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: $inputs.fieldName + suffix.value });
         }, {
             immediate: true
         });
         function $updateNativeControl(): void {
             const $inputs = $owner.read();
-            $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix.value) });
+            $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: $inputs.fieldName + suffix.value });
         }
         function rename(next: string): ActionDispatch<void> {
             if (!$owner.active())

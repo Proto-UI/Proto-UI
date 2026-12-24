@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -66,9 +66,6 @@ type Data2 = {
 function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
-}
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
 }
 export interface BrutalistCollapsibleRootProjection {
     readonly open: boolean;
@@ -365,7 +362,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -388,7 +385,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "font-sans", "font-medium", "text-foreground", "w-full", "grid", "gap-3", "pr-1", "pb-1"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("min-w-0 max-w-full font-sans font-medium text-foreground w-full grid gap-3 pr-1 pb-1");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled

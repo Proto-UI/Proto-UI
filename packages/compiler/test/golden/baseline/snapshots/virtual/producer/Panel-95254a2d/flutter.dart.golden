@@ -15,31 +15,15 @@ class PanelState extends State<Panel> {
     return prefix + widget.value;
   }
 
-  String _first() {
-    return _select('1:');
-  }
-
   String _select_2(String prefix) {
     return prefix + widget.second;
-  }
-
-  String _second() {
-    return _select_2('2:');
-  }
-
-  String _text() {
-    return _first();
-  }
-
-  String _text_2() {
-    return _second();
   }
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(_text()), Text('|'), Text(_text_2())],
+      children: [Text(_select('1:')), Text('|'), Text(_select_2('2:'))],
     );
   }
 }

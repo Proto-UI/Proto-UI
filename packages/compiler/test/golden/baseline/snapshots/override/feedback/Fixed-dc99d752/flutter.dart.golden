@@ -21,14 +21,10 @@ class Fixed extends StatefulWidget {
 }
 
 class FixedState extends State<Fixed> {
-  double _svg_width() {
-    return widget.size * 2.0;
-  }
-
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: Size(_svg_width(), widget.size),
+      size: Size(widget.size * 2.0, widget.size),
       painter: _FixedPainter(
         fill: protoSvgColor(context, widget.fill, const Color(0xFF000000)),
         strokeWidth: protoSvgWidth(widget.strokeWidth),

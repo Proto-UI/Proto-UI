@@ -1,0 +1,1 @@
+{"generated":true,"name":"option","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M3 3h6l6 18h6"}],["path",{"d":"M14 3h7"}]]}

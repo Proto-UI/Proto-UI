@@ -44,7 +44,7 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
           w.state(disabled).eq(false),
           w.state(focused).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     def.rule({
       when: (w) =>

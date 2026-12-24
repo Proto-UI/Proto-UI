@@ -34,7 +34,7 @@ function renderGlassToastIcon(
   if (kind === 'success') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary') },
+      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm9 12 2 2 4-4' }),
@@ -44,7 +44,7 @@ function renderGlassToastIcon(
   if (kind === 'info') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary') },
+      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'M12 16v-4' }),
@@ -68,7 +68,7 @@ function renderGlassToastIcon(
   if (kind === 'error') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-destructive') },
+      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-destructive-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm15 9-6 6' }),

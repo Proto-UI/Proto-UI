@@ -96,10 +96,6 @@ class ToggleState extends State<Toggle> {
     });
   }
 
-  String _text() {
-    return _active() ? 'On' : 'Off';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -110,7 +106,7 @@ class ToggleState extends State<Toggle> {
         onTap: _inputs.disabled ? null : _activate,
         child: TokenStyle(
           tokens: const <String>['authoring-toggle'],
-          child: Text(_text()),
+          child: Text(_active() ? 'On' : 'Off'),
         ),
       ),
     );

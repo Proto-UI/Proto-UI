@@ -1,7 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-type Data0 = {};
 type Data1 = {
     readonly kind: "a";
 } | {

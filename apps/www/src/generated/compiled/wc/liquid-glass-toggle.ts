@@ -57,39 +57,6 @@ function init_active(active_3: Data0, defaultActive_2: boolean): boolean {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_2(size_2: string): boolean {
-    return size_2 === "sm";
-}
-function when_3(size_2: string): boolean {
-    return size_2 === "default";
-}
-function when_4(size_2: string): boolean {
-    return size_2 === "lg";
-}
-function when_5(active_3: boolean): boolean {
-    return !active_3;
-}
-function when_7(focusVisible_2: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return hovered_2 && !pressed_2 && !disabled_3 && !focusVisible_2;
-}
-function when_8(disabled_3: boolean, pressed_2: boolean): boolean {
-    return pressed_2 && !disabled_3;
-}
-function when_9(material_2: string, active_3: boolean, disabled_3: boolean, pressed_2: boolean): boolean {
-    return material_2 === "auto" && !disabled_3 && !active_3 && !pressed_2;
-}
-function when_10(material_2: string, active_3: boolean, disabled_3: boolean, pressed_2: boolean): boolean {
-    return material_2 === "auto" && !disabled_3 && !active_3 && pressed_2;
-}
-function when_11(material_2: string, active_3: boolean, disabled_3: boolean, pressed_2: boolean): boolean {
-    return material_2 === "auto" && !disabled_3 && active_3 && !pressed_2;
-}
-function when_12(material_2: string, active_3: boolean, disabled_3: boolean, pressed_2: boolean): boolean {
-    return material_2 === "auto" && !disabled_3 && active_3 && pressed_2;
-}
-function svg_opacity(active_3: boolean): number {
-    return active_3 ? 1 : 0;
-}
 export interface LiquidGlassToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -527,20 +494,20 @@ class LiquidGlassToggle extends HTMLElement {
             });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_9($inputs.material, active, disabled, pressed), when_10($inputs.material, active, disabled, pressed), when_11($inputs.material, active, disabled, pressed), when_12($inputs.material, active, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto" && !disabled && !active && !pressed, $inputs.material === "auto" && !disabled && !active && pressed, $inputs.material === "auto" && !disabled && active && !pressed, $inputs.material === "auto" && !disabled && active && pressed, $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_9($inputs.material, active, disabled, pressed)) {
+                if ($inputs.material === "auto" && !disabled && !active && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_10($inputs.material, active, disabled, pressed)) {
+                if ($inputs.material === "auto" && !disabled && !active && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_11($inputs.material, active, disabled, pressed)) {
+                if ($inputs.material === "auto" && !disabled && active && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_12($inputs.material, active, disabled, pressed)) {
+                if ($inputs.material === "auto" && !disabled && active && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
                 return $candidates;
@@ -589,10 +556,32 @@ class LiquidGlassToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium whitespace-nowrap select-none cursor-pointer shadow-sm bg-secondary text-secondary-foreground".split(" "));
+            if ($renderInputs.size === "sm")
+                $t.push("px-2", "py-1.5", "text-xs");
+            else if ($renderInputs.size === "default")
+                $t.push("px-2", "py-2", "text-sm");
+            else if ($renderInputs.size === "lg")
+                $t.push("px-3", "py-2.5", "text-base");
+            if (!active)
+                $t.push("border-border");
+            else
+                $t.push("bg-primary", "text-primary-foreground", "border-ring");
+            if (!disabled) {
+                if (hovered && !pressed && !focusVisible)
+                    $t.push(..."shadow-md ring-1 ring-inset ring-border".split(" "));
+                else if (pressed)
+                    $t.push("shadow-xs");
+            }
+            if (focusVisible)
+                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("pointer-events-none", "cursor-default", "shadow-none");
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_9($renderInputs.material, active, disabled, pressed), when_10($renderInputs.material, active, disabled, pressed), when_11($renderInputs.material, active, disabled, pressed), when_12($renderInputs.material, active, disabled, pressed), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && !disabled && !active && !pressed, $renderInputs.material === "auto" && !disabled && !active && pressed, $renderInputs.material === "auto" && !disabled && active && !pressed, $renderInputs.material === "auto" && !disabled && active && pressed, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-full", "border", "font-medium", "whitespace-nowrap", "select-none", "cursor-pointer", "shadow-sm", "bg-secondary", "text-secondary-foreground"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["px-2", "py-1.5", "text-xs"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["px-2", "py-2", "text-sm"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["px-3", "py-2.5", "text-base"]) : []), ...(when_5(active) ? Object.freeze(["border-border"]) : []), ...(active ? Object.freeze(["bg-primary", "text-primary-foreground", "border-ring"]) : []), ...(when_7(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_8(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0($t).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
@@ -619,7 +608,7 @@ class LiquidGlassToggle extends HTMLElement {
             node_3.setAttribute("stroke-width", "2");
             node_3.setAttribute("stroke-linecap", "round");
             node_3.setAttribute("stroke-linejoin", "round");
-            node_3.setAttribute("opacity", String(svg_opacity(active)));
+            node_3.setAttribute("opacity", String(active ? 1 : 0));
             node_4.setAttribute("d", "m13 4-7 8-3-3");
             $geometry.commitRender($rendered);
         };

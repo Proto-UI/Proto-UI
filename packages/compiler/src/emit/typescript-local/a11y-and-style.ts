@@ -4,11 +4,12 @@ import {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   type AuthoringAccessibleStateKey,
 } from '@proto.ui/core/internal';
-import { trivialPureValue, type CapabilityUse, type ValueType } from '../../ir.ts';
+import { trivialPureValue, type CapabilityUse, type Expr, type ValueType } from '../../ir.ts';
+import type { StylePlanNode, StyleRulePlan, StyleSwitchTable } from '../../middle.ts';
 import { call, factory as f, identifier as id, member } from '../typescript-ast.ts';
-import { tsParam as param } from '../typescript-flow.ts';
-import { invokeBehavior, readBehavior } from './expressions.ts';
-import { capInputFn, type LowerBodyContext } from './types.ts';
+import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
+import { invokeBehavior, lowerBodyExpression, readBehavior } from './expressions.ts';
+import { capInputFn, exprStmt, type LowerBodyContext } from './types.ts';
 
 /** Root accessibility attributes derived from the shared typed accessible state contract. */
 export type RootA11yFact = {
@@ -74,40 +75,289 @@ export function rootA11yFacts(
   return out;
 }
 
+function isSimpleMergePlan(plan: StyleRulePlan): boolean {
+  if (plan.nodes.length > 4) return false;
+  return plan.nodes.every((node) => {
+    if (node.kind === 'static' || node.kind === 'dynamic') return true;
+    if (node.kind === 'guard')
+      return (
+        node.body.length === 1 &&
+        (node.body[0]!.kind === 'static' || node.body[0]!.kind === 'dynamic')
+      );
+    return false;
+  });
+}
+
+function createSwitchMap(ctx: LowerBodyContext, table: StyleSwitchTable): string {
+  const mapName = ctx.names.take('$tw');
+  const entries = table.cases.map(({ key, tokens }) =>
+    f.createArrayLiteralExpression([
+      f.createStringLiteral(key),
+      f.createStringLiteral(tokens.join(' ')),
+    ])
+  );
+  ctx.declarations.push(
+    variable(
+      mapName,
+      f.createNewExpression(
+        id('Map'),
+        [
+          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        ],
+        [f.createArrayLiteralExpression(entries)]
+      )
+    )
+  );
+  return mapName;
+}
+
 export function lowerStyleRuleClassName(
   ctx: LowerBodyContext,
   nodeStyle: string | undefined,
   rules: readonly CapabilityUse<'style-rule'>[]
 ): ts.Expression {
   const style = trivialPureValue(ctx.functions.get(nodeStyle ?? ''));
-  const input = (rule: CapabilityUse<'style-rule'>, name: string) =>
-    readBehavior(ctx, rule.inputs.find((item) => item.name === name)!.fn);
-  const tokens = rules.length
-    ? member(
-        call(id(ctx.imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
-          f.createArrayLiteralExpression([
-            ...(nodeStyle ? [f.createSpreadElement(readBehavior(ctx, nodeStyle))] : []),
-            ...rules.map((rule) =>
-              f.createSpreadElement(
-                f.createParenthesizedExpression(
-                  f.createConditionalExpression(
-                    input(rule, 'when'),
-                    undefined,
-                    input(rule, 'style'),
-                    undefined,
-                    f.createArrayLiteralExpression()
-                  )
+  if (!rules.length) {
+    return style?.kind === 'lit' && style.value.kind === 'tokens'
+      ? f.createStringLiteral(style.value.values.join(' '))
+      : call(member(readBehavior(ctx, nodeStyle!), 'join'), [f.createStringLiteral(' ')]);
+  }
+
+  const plan = ctx.info.styleRulePlan;
+  if (!plan) {
+    const input = (rule: CapabilityUse<'style-rule'>, name: string) =>
+      readBehavior(ctx, rule.inputs.find((item) => item.name === name)!.fn);
+    const tokens = member(
+      call(id(ctx.imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
+        f.createArrayLiteralExpression([
+          ...(nodeStyle ? [f.createSpreadElement(readBehavior(ctx, nodeStyle))] : []),
+          ...rules.map((rule) =>
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  input(rule, 'when'),
+                  undefined,
+                  input(rule, 'style'),
+                  undefined,
+                  f.createArrayLiteralExpression()
                 )
               )
-            ),
-          ]),
+            )
+          ),
         ]),
-        'tokens'
+      ]),
+      'tokens'
+    );
+    return call(member(tokens, 'join'), [f.createStringLiteral(' ')]);
+  }
+
+  if (plan.staticClassName !== undefined) return f.createStringLiteral(plan.staticClassName);
+
+  const derivedOverrides = new Map<string, ts.Expression>();
+  for (const derivedId of plan.hoistedDerived) {
+    const local = ctx.names.take('$s');
+    ctx.renderPreamble.push(
+      variable(
+        local,
+        invokeBehavior(ctx, derivedId, [], ctx.rendered, ctx.bodyParts, derivedOverrides)
       )
-    : readBehavior(ctx, nodeStyle!);
-  return !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
-    ? f.createStringLiteral(style.value.values.join(' '))
-    : call(member(tokens, 'join'), [f.createStringLiteral(' ')]);
+    );
+    derivedOverrides.set(derivedId, id(local));
+  }
+  const lowerExpr = (expr: Expr) =>
+    lowerBodyExpression(
+      ctx,
+      expr,
+      ctx.rendered,
+      new Map(),
+      ctx.bodyParts,
+      undefined,
+      derivedOverrides
+    );
+
+  // Conflict-free path: emit pure string expressions with zero mergeTwTokensV0 runtime cost.
+  if (!plan.needsMerge) {
+    const lowerNodeToString = (node: StylePlanNode): ts.Expression => {
+      if (node.kind === 'static') return f.createStringLiteral(node.tokens.join(' '));
+      if (node.kind === 'dynamic')
+        return call(member(readBehavior(ctx, node.fn), 'join'), [f.createStringLiteral(' ')]);
+      if (node.kind === 'guard')
+        return f.createConditionalExpression(
+          lowerExpr(node.test),
+          undefined,
+          lowerNodesToString(node.body),
+          undefined,
+          f.createStringLiteral('')
+        );
+      if (node.switchOn && node.switchOn.cases.length >= 4) {
+        const mapName = createSwitchMap(ctx, node.switchOn);
+        return f.createBinaryExpression(
+          call(member(id(mapName), 'get'), [lowerExpr(node.switchOn.expr)]),
+          ts.SyntaxKind.QuestionQuestionToken,
+          f.createStringLiteral('')
+        );
+      }
+      let acc: ts.Expression = f.createStringLiteral('');
+      for (let i = node.branches.length - 1; i >= 0; i--) {
+        const branch = node.branches[i]!;
+        if (!branch.test) {
+          acc = lowerNodesToString(branch.body);
+        } else {
+          acc = f.createConditionalExpression(
+            lowerExpr(branch.test),
+            undefined,
+            lowerNodesToString(branch.body),
+            undefined,
+            acc
+          );
+        }
+      }
+      return acc;
+    };
+
+    const lowerNodesToString = (nodes: readonly StylePlanNode[]): ts.Expression => {
+      if (nodes.length === 0) return f.createStringLiteral('');
+      if (nodes.length === 1) return lowerNodeToString(nodes[0]!);
+      return call(
+        member(
+          call(member(f.createArrayLiteralExpression(nodes.map(lowerNodeToString)), 'filter'), [
+            id('Boolean'),
+          ]),
+          'join'
+        ),
+        [f.createStringLiteral(' ')]
+      );
+    };
+
+    return lowerNodesToString(plan.nodes);
+  }
+
+  // Conflicting rules: preserve exact mergeTwTokensV0 semantics without Object.freeze or when_N bloat.
+  const mergeFn = id(ctx.imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0'));
+
+  if (isSimpleMergePlan(plan)) {
+    const elements: ts.Expression[] = [];
+    for (const node of plan.nodes) {
+      if (node.kind === 'static') {
+        for (const tok of node.tokens) elements.push(f.createStringLiteral(tok));
+      } else if (node.kind === 'dynamic') {
+        elements.push(f.createSpreadElement(readBehavior(ctx, node.fn)));
+      } else if (node.kind === 'guard') {
+        const inner = node.body[0]!;
+        const rhs =
+          inner.kind === 'static'
+            ? f.createArrayLiteralExpression(inner.tokens.map((t) => f.createStringLiteral(t)))
+            : readBehavior(ctx, (inner as Extract<StylePlanNode, { kind: 'dynamic' }>).fn);
+        elements.push(
+          f.createSpreadElement(
+            f.createParenthesizedExpression(
+              f.createConditionalExpression(
+                lowerExpr(node.test),
+                undefined,
+                rhs,
+                undefined,
+                f.createArrayLiteralExpression()
+              )
+            )
+          )
+        );
+      }
+    }
+    return call(
+      member(member(call(mergeFn, [f.createArrayLiteralExpression(elements)]), 'tokens'), 'join'),
+      [f.createStringLiteral(' ')]
+    );
+  }
+
+  // Structured decision-tree merge for large rule sets: only active branches push tokens.
+  const tokensVar = ctx.names.take('$t');
+  const pushStatic = (tokens: readonly string[]): ts.Statement => {
+    const args =
+      tokens.length >= 4
+        ? [
+            f.createSpreadElement(
+              call(member(f.createStringLiteral(tokens.join(' ')), 'split'), [
+                f.createStringLiteral(' '),
+              ])
+            ),
+          ]
+        : tokens.map((t) => f.createStringLiteral(t));
+    return exprStmt(call(member(id(tokensVar), 'push'), args));
+  };
+
+  const emitNodes = (nodes: readonly StylePlanNode[]): ts.Statement[] => {
+    const out: ts.Statement[] = [];
+    for (const node of nodes) {
+      if (node.kind === 'static') {
+        out.push(pushStatic(node.tokens));
+      } else if (node.kind === 'dynamic') {
+        out.push(
+          exprStmt(
+            call(member(id(tokensVar), 'push'), [f.createSpreadElement(readBehavior(ctx, node.fn))])
+          )
+        );
+      } else if (node.kind === 'guard') {
+        const bodyStmts = emitNodes(node.body);
+        out.push(
+          f.createIfStatement(
+            lowerExpr(node.test),
+            bodyStmts.length === 1 && !ts.isIfStatement(bodyStmts[0]!)
+              ? bodyStmts[0]!
+              : block(bodyStmts)
+          )
+        );
+      } else if (node.switchOn && node.switchOn.cases.length >= 4) {
+        const mapName = createSwitchMap(ctx, node.switchOn);
+        const matchVar = ctx.names.take('$m');
+        const singleToken = node.switchOn.cases.every((c) => c.tokens.length <= 1);
+        out.push(
+          variable(matchVar, call(member(id(mapName), 'get'), [lowerExpr(node.switchOn.expr)])),
+          f.createIfStatement(
+            id(matchVar),
+            exprStmt(
+              call(member(id(tokensVar), 'push'), [
+                singleToken
+                  ? id(matchVar)
+                  : f.createSpreadElement(
+                      call(member(id(matchVar), 'split'), [f.createStringLiteral(' ')])
+                    ),
+              ])
+            )
+          )
+        );
+      } else {
+        let chain: ts.Statement | undefined;
+        for (let i = node.branches.length - 1; i >= 0; i--) {
+          const branch = node.branches[i]!;
+          const bodyStmts = emitNodes(branch.body);
+          const branchStmt =
+            bodyStmts.length === 1 && !ts.isIfStatement(bodyStmts[0]!)
+              ? bodyStmts[0]!
+              : block(bodyStmts);
+          if (!branch.test) {
+            chain = branchStmt;
+          } else {
+            chain = f.createIfStatement(lowerExpr(branch.test), branchStmt, chain);
+          }
+        }
+        if (chain) out.push(chain);
+      }
+    }
+    return out;
+  };
+
+  ctx.renderPreamble.push(
+    variable(
+      tokensVar,
+      f.createArrayLiteralExpression([]),
+      f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))
+    ),
+    ...emitNodes(plan.nodes)
+  );
+  return call(member(member(call(mergeFn, [id(tokensVar)]), 'tokens'), 'join'), [
+    f.createStringLiteral(' '),
+  ]);
 }
 
 export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expression][] {
@@ -127,7 +377,13 @@ export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expr
     } else if (mode === 'nonempty-text') {
       const value = readBehavior(ctx, fn);
       if (ts.isStringLiteral(value) && !value.text) continue;
-      expr = ts.isStringLiteral(value) ? value : f.createLogicalOr(value, id('undefined'));
+      const alwaysNonEmpty = (node: ts.Expression): boolean =>
+        (ts.isStringLiteral(node) && node.text.length > 0) ||
+        (ts.isParenthesizedExpression(node) && alwaysNonEmpty(node.expression)) ||
+        (ts.isConditionalExpression(node) &&
+          alwaysNonEmpty(node.whenTrue) &&
+          alwaysNonEmpty(node.whenFalse));
+      expr = alwaysNonEmpty(value) ? value : f.createLogicalOr(value, id('undefined'));
     } else if (mode === 'finite-number') {
       const v = id('v');
       expr = call(

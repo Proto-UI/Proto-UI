@@ -2,13 +2,10 @@ import { defineComponent, h } from "vue";
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
 }
-function text(): string {
-    return shout("ok", 2);
-}
 const P = defineComponent({
     name: "P",
     setup(_props) {
-        return () => h("section", null, [text(), h("svg", {
+        return () => h("section", null, [shout("ok", 2), h("svg", {
                 viewBox: "0 0 4 4",
                 width: 4
             }, [h("path", {

@@ -33,12 +33,6 @@ function label(hovered_2: boolean, pressed_2: boolean): string {
     }
     return "resting";
 }
-function shown(hovered_2: boolean, pressed_2: boolean): string {
-    return label(hovered_2, pressed_2);
-}
-function text(hovered_2: boolean, pressed_2: boolean): string {
-    return shown(hovered_2, pressed_2);
-}
 export interface PressableProjection {
     readonly hovered: boolean;
     readonly pressed: boolean;
@@ -253,7 +247,7 @@ class Pressable extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -277,7 +271,7 @@ class Pressable extends HTMLElement {
                 leaves: leaves,
                 commits: commits
             })));
-            text_2.data = text(hovered, pressed);
+            text.data = label(hovered, pressed);
         };
         return this.#view = {
             root: _root,
