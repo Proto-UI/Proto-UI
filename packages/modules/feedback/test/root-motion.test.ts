@@ -215,4 +215,23 @@ describe('the answer to a pointer', () => {
     run(500);
     expect(drawn()).toBe('');
   });
+
+  it('brings a long shape that a finger can pull back with the calmer spring', () => {
+    const lowest = [82, 240].map((width) => {
+      const { root, motion, size } = mount();
+      Object.defineProperty(root, 'offsetWidth', { value: width });
+      motion.sync(1, 0.26, 0.62, 16, 1);
+      for (let i = 0; i < 200 && frames.size; i++) frame(16);
+      motion.sync(1, 0.42, 0.36, 0, 0);
+      let least = 1;
+      for (let i = 0; i < 200 && frames.size; i++) {
+        frame(16);
+        least = Math.min(least, size());
+      }
+      return ((1 - least) * width) / 16;
+    });
+    // 28 % and 9 % of the growth past the size at rest.
+    expect(lowest[0]).toBeCloseTo(0.3, 1);
+    expect(lowest[1]).toBeCloseTo(0.09, 1);
+  });
 });
