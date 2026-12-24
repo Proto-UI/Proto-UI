@@ -2,8 +2,9 @@ import type { MaterialCandidate } from '@proto.ui/core';
 import type { VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GlassFrame } from '../src/material/glass-program';
-import { createWebMaterialSink, type MaterialPaletteSnapshot } from '../src/material/sink';
+import { createWebMaterialSink } from '../src/material/sink';
 import type { CanvasBackdropFrame, CanvasBackdropLease } from '../src/material/source';
+import type { MaterialPaletteSnapshot } from '../src/material/style';
 
 const program = vi.hoisted(() => ({ ready: true, render: vi.fn(), release: vi.fn() }));
 vi.mock('../src/material/glass-program', () => ({ acquireGlassProgram: () => program }));
@@ -19,7 +20,7 @@ const colors = {
 const plain = ['bg-background', 'text-foreground', 'border-border'];
 const primary = ['bg-primary', 'text-primary-foreground'];
 
-function part({ scheme }: Pick<MaterialPaletteSnapshot, 'scheme'> = { scheme: 'light' }) {
+function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }) {
   const [scope, canvas, host] = ['div', 'canvas', 'button'].map((tag) =>
     document.createElement(tag)
   ) as [HTMLElement, HTMLCanvasElement, HTMLButtonElement];
@@ -240,7 +241,8 @@ it('gives up the glass of the old document when the part moves to another one', 
   await decode();
   const frame = document.createElement('iframe');
   document.body.append(frame);
-  frame.contentDocument!.body.append(host);
+  const other = frame.contentDocument!;
+  other.body.append(other.adoptNode(host));
   program.release.mockClear();
   commit(plain);
   expect(program.release).toHaveBeenCalledTimes(1);
