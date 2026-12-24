@@ -231,14 +231,6 @@ struct Associated<E> {
     names: bool,
 }
 
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element> IntoElement for Associated<E> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<E: Element> Element for Associated<E> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;

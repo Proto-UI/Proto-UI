@@ -1,8 +1,7 @@
 use gpui::{
-    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, Path, PathBuilder,
+    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, LineCap, LineJoin, Path, PathBuilder,
     PathStyle, Pixels, StrokeOptions, Styled, Window,
 };
-use lyon::tessellation::{LineCap, LineJoin};
 use std::fmt::Display;
 use svgtypes::{PathParser, PathSegment, TransformListParser, TransformListToken};
 
@@ -208,7 +207,7 @@ impl SvgBuilder {
     }
 
     /// Builds each geometry node through the pinned GPUI [`PathBuilder`] using an identity viewport.
-    pub fn tessellate_fill_paths(&self) -> gpui::Result<Vec<Path<Pixels>>> {
+    pub fn tessellate_fill_paths(&self) -> gpui::Result<Vec<Path>> {
         let mut out = Vec::new();
         let identity = Viewport {
             a: 1.0,
@@ -455,7 +454,7 @@ fn collect_recorded_geometry(node: &SvgNode, out: &mut Vec<Vec<PathCommand>>) {
 fn collect_tessellated_fill_paths(
     node: &SvgNode,
     inherited_view: Viewport,
-    out: &mut Vec<Path<Pixels>>,
+    out: &mut Vec<Path>,
 ) -> gpui::Result<()> {
     let view = transform_view(inherited_view, attr(node, "transform"));
     if node.tag != "g" && node.tag != "svg" {
@@ -512,16 +511,18 @@ fn build_path(
     stroke_linecap: LineCap,
     stroke_linejoin: LineJoin,
     fill_rule: FillRule,
-) -> gpui::Result<Path<Pixels>> {
+) -> gpui::Result<Path> {
     let mut builder = if stroke {
         let width = stroke_width * stroke_scale(view);
-        let options = StrokeOptions::default()
-            .with_line_width(width)
-            .with_line_cap(stroke_linecap)
-            .with_line_join(stroke_linejoin);
+        let options = StrokeOptions {
+            line_width: width,
+            line_cap: stroke_linecap,
+            line_join: stroke_linejoin,
+            ..Default::default()
+        };
         PathBuilder::stroke(px(width)).with_style(PathStyle::Stroke(options))
     } else {
-        let options = FillOptions::default().with_fill_rule(fill_rule);
+        let options = FillOptions { fill_rule };
         PathBuilder::fill().with_style(PathStyle::Fill(options))
     };
     emit_path_data(&mut builder, data);
@@ -979,7 +980,7 @@ mod tests {
         }
     }
 
-    fn triangle_area(path: &Path<Pixels>) -> f32 {
+    fn triangle_area(path: &Path) -> f32 {
         assert_eq!(path.vertices.len() % 3, 0, "vertices must form triangles");
         path.vertices
             .chunks_exact(3)

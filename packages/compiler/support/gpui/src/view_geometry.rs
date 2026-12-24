@@ -288,14 +288,6 @@ struct Measured<T: 'static, E> {
     on_sample: Option<fn(&mut T, &mut Context<T>, GeometrySample)>,
 }
 
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<T: 'static, E: Element> IntoElement for Measured<T, E> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<T: 'static, E: Element> Element for Measured<T, E> {
     type RequestLayoutState = (E::RequestLayoutState, Rc<Cell<Option<Bounds<Pixels>>>>);
     type PrepaintState = E::PrepaintState;

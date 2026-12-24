@@ -219,13 +219,6 @@ pub fn slot_text(mut content: AnyElement) -> AnyElement {
     }
 }
 struct Wrap<E>(E, bool, fn(&mut ak::Node));
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element> IntoElement for Wrap<E> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
 type G<'a> = Option<&'a GlobalElementId>;
 type I<'a> = Option<&'a InspectorElementId>;
 type B = Bounds<Pixels>;
