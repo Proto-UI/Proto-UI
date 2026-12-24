@@ -55,7 +55,23 @@ cases:
     title: Raised and flat controls carry the family timing when motion is allowed
     covers: [D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION]
     expectation: brutalist-grammar-family-timing
+  - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-REDUCED
+    title: Raised controls carry no transition when motion is reduced
+    covers: [D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION]
+    expectation: brutalist-grammar-family-reduced-motion
 implementations:
+  - id: brutalist-family-reduced-motion
+    kind: module-test
+    status: passing
+    path: packages/prototypes/brutalist/test/family-reduced-motion.test.ts
+    required: true
+    consumesCases:
+      - T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-REDUCED
+    exercises:
+      - P-BRUTALIST-BUTTON
+      - P-BRUTALIST-DIALOG-TRIGGER
+    notes:
+      - Mounts each raised control through the Web Component adapter with reduced motion requested.
   - id: brutalist-depth-motion-grammar-contract
     kind: module-test
     status: passing

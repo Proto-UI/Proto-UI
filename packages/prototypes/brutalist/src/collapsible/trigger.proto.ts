@@ -34,6 +34,10 @@ const collapsibleTrigger = definePrototype({
       style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
     def.rule({
+      when: (read) => !(read.get(reducedMotion) === 'no-preference'),
+      style: tw('transition-none'),
+    });
+    def.rule({
       when: (read) => read.get(colorScheme) === 'dark',
       style: tw('border-foreground'),
     });

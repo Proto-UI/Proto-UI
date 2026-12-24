@@ -582,7 +582,7 @@ describe.sequential('Brutalist passive public consumer evidence', () => {
             );
             expect(reduced.offset).toEqual(before[3]!.offset);
             expect(reduced.shadow).toBe(before[3]!.shadow);
-            expect(reduced.transitionDuration).toBe('0s');
+            expect(reduced.transitionProperty).toBe('none');
             await page.emulateMedia({ reducedMotion: 'no-preference' });
             await expect.poll(async () => (await paint(pressed)).transitionProperty).toBe('all');
             await capture(
