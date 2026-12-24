@@ -12,7 +12,7 @@ Upstream project names, license attributions, and frozen files under `internal/r
 
 | Current name (当前名称) | Human-readable name (人类可理解名称) | Public (是否公开) | Retain (是否保留) | Replacement scope (替换范围) | Migration deadline (迁移截止时间) |
 | --- | --- | --- | --- | --- | --- |
-| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; already removed from CLI registry source, README files, non-record filenames, and active budget flags. | Retire codename in current docs, code, flags, and test names; keep in dated records and explicit guard-test fixtures. | CLI registry, policy doc, budget flag and non-record `finf-*` names migrated (see mapping below); browser env vars use `PUI_*` and `PROTO_UI_PRODUCTION_*`. Dates and guard fixtures keep original text. | 2026-12-30 (Phase 2) |
+| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; already removed from CLI registry source, README files, non-record filenames, and active budget flags. | Retire codename in current docs, code, flags, and test names; keep in dated records and explicit guard-test fixtures. | CLI registry, policy doc, budget flag and non-record `finf-*` names migrated (see mapping below). Dates and guard fixtures keep original text. | 2026-12-30 (Phase 2) |
 | `Poppy` | External community edge service (proper noun); intranet preview service for `scripts/preview/` | Only the external edge/community service is an external proper name. The preview service here is intranet infrastructure. | Keep external proper noun when naming that external service; retire as a synonym for `scripts/preview`. | [preview README](../../scripts/preview/README.md), [ci-cd.md](ci-cd.md), `ci-cd.zh-CN.md`, [collaboration-model.md](collaboration-model.md). No path renames. | Inventory 2026-12-23; wording check by 2026-12-30 |
 | `Rhea` (`rhea`) | Shadcn upstream `rhea` visual style preset (one of eight upstream presets) | Yes. Exposed as a style preset value, demo prop, and recipe documentation. | Yes. Upstream preset identifier; add `rhea` to naming-check allowlist. | No rename. Keep `style-rhea.css`, `preset-rhea` demos, `shadcn-rhea-demo-policy.test.ts`, and recipe values unchanged. | Permanent allowlist entry |
 | `asHook` (`as-hook`) | Subjectless composable prototype form attached to a caller prototype | Yes. Spec family C-AS-HOOK-0001 to 0009 (draft, since 0.1.0), `defineAsHook` in `@proto.ui/core`, and public wiki pages. | Yes. Protocol contract and API name, not a battle label. | Keep spelling and hyphenated `as-hook` paths. Link [as-hook.v0.md](../contracts/as-hook/as-hook.v0.md) as background; authority stays in spec. | Permanent contract name; review if spec status changes |
@@ -72,14 +72,16 @@ Test filenames follow `<behavior>-<object>` with the execution environment carri
 
 Landed in this cutover:
 
-- Retired campaign prefixes `wave2` through `wave16` (including `wave2a` and `wave2b`) and `shadow-s2` through `shadow-s4` test prefixes.
-- Retired stage suffixes on the five shadow browser tests.
-- Retired hyphenless `ashook`, `native-no-legacy-guard`, `legacy`, `recovery` and `regression` bucket filenames.
-- `finf` test filenames remain zero. Retained two explicit filename exceptions: hyphenated `as-hook` public contract tests, and `lazy-chunk-recovery.test.ts` for its sibling source module.
+- Retired `wave2` through `wave15` prefixes (including `wave2a` and `wave2b`) and `shadow-s2`, `shadow-s4` test prefixes.
+- Retired `demo-shadow-split-s1` to `s5` stage suffixes on the five shadow browser tests.
+- Retired hyphenless `ashook` from the session orchestrator test name.
+- Retired `legacy` bucket filenames (including `native-no-legacy-guard` to `orthogonal-emit-corpus-guard.node-test.mjs`), and generic `regression` or `recovery` bucket filenames.
+- `finf` test filenames were already zero and remain zero.
+- Retained two explicit test filename exceptions in the machine ledger: hyphenated `as-hook` public contract tests (protocol API, per the ledger above) and `lazy-chunk-recovery.test.ts` (unit test of the sibling source module `lazy-chunk-recovery.ts`).
 - Cleaned campaign stage labels and `regressions` bucket wording from `describe`/`suite` titles and leading `Wave N` labels from `test` titles. Domain words describing actual behavior inside individual test cases stay unchanged.
-- Renamed golden snapshot groups `override/wave5-middle-producer-regressions` to `override/producer-context-read-order` and `virtual/wave9-probes-regressions` to `virtual/flutter-capability-probes` via capture tooling.
-- Moved shadow preview hosts, modules, fixtures, `data-shadow-*` selectors and `runShadow*` helpers in lockstep while keeping the `shadow-split` route slug.
-- Every test file resolves to one of nine type categories: behavior, contract, integration, browser, consumer, generated-output, release, static-analysis or benchmark. Tests with more than three strong domain harness signals must be split; the checker reports `multi-domain-test-split-required`.
+- Renamed golden snapshot groups `override/wave5-middle-producer-regressions` to `override/producer-context-read-order` and `virtual/wave9-probes-regressions` to `virtual/flutter-capability-probes` through the golden capture tooling.
+- Moved shadow preview hosts, modules, fixtures, `data-shadow-*` selectors, and `runShadow*` helper names in lockstep while keeping the `shadow-split` route slug.
+- Every test file resolves to exactly one of nine type categories: behavior, contract, integration, browser, consumer, generated-output, release, static-analysis or benchmark. Tests with more than three strong domain harness signals must be split; the checker reports `multi-domain-test-split-required`.
 
 Canonical artifacts (checked on every pull request by `corepack pnpm@10.32.1 -s check:test-classification` and `scripts/test/test-classification.test.mjs`):
 
