@@ -6,14 +6,21 @@ export type NumberFieldDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liqui
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
-function stepIcon(glyph: string, label: string): DemoChild[] {
+function stepIcon(
+  family: NumberFieldDemoFamily,
+  name: 'minus' | 'plus',
+  label: string
+): DemoChild[] {
   return [
-    {
-      kind: 'box',
-      tag: 'span',
-      attrs: { 'aria-hidden': 'true' },
-      children: [glyph],
-    },
+    // At 20 px the icon is 13 px wide with a line of 1.7 px, as Apple's stepper symbols.
+    family === 'liquid-glass'
+      ? { kind: 'proto', prototypeId: `lucide-${name}-icon`, props: { size: 20 } }
+      : {
+          kind: 'box',
+          tag: 'span',
+          attrs: { 'aria-hidden': 'true' },
+          children: [name === 'minus' ? '−' : '+'],
+        },
     {
       kind: 'box',
       tag: 'span',
@@ -29,6 +36,12 @@ function makeField(
   props: Record<string, unknown>,
   ref?: string
 ): DemoProtoNode {
+  const input: DemoProtoNode = { kind: 'proto', prototypeId: `${family}-number-field-input` };
+  const decrement: DemoProtoNode = {
+    kind: 'proto',
+    prototypeId: `${family}-number-field-decrement`,
+    children: stepIcon(family, 'minus', `Decrease ${labelText}`),
+  };
   return {
     kind: 'proto',
     prototypeId: `${family}-number-field-root`,
@@ -40,19 +53,12 @@ function makeField(
         prototypeId: `${family}-number-field-label`,
         children: [labelText],
       },
-      {
-        kind: 'proto',
-        prototypeId: `${family}-number-field-decrement`,
-        children: stepIcon('−', `Decrease ${labelText}`),
-      },
-      {
-        kind: 'proto',
-        prototypeId: `${family}-number-field-input`,
-      },
+      // Apple's stepper is one capsule after the field, not a button on each side of it.
+      ...(family === 'liquid-glass' ? [input, decrement] : [decrement, input]),
       {
         kind: 'proto',
         prototypeId: `${family}-number-field-increment`,
-        children: stepIcon('+', `Increase ${labelText}`),
+        children: stepIcon(family, 'plus', `Increase ${labelText}`),
       },
     ],
   };

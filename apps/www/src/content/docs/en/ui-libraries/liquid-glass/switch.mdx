@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Switch'
-description: 'A Liquid Glass-styled toggle switch with a capsule track, concentric circular thumb, optional dragging, and explicit material fallback controls.'
+description: 'A toggle switch with the size and colours of the iOS 26 switch: a green track, a wide knob, optional dragging and right-to-left layout.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Switch pairs a capsule track with a concentric sliding thumb, applying a tinted on-state fill with optional pointer dragging, RTL mirroring, and an explicit `material="opaque"` fallback mode.
+Liquid Glass Switch follows the iOS 26.2 switch: a 63 by 28 track that turns green, and a 37 by 24 knob that slides 22 px. Dragging and right-to-left layout are optional.
 
 ## Preview
 
@@ -37,8 +37,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Switch usage example"
 />
 
-- **Material & layering**: `material="auto"` requests `liquid-glass` when an in-app backdrop source is available. Set `material="opaque"` inside glass containers or dense forms to avoid stacking glass on glass.
-- **Accessibility & fallbacks**: Track and thumb transitions automatically disable under `prefers-reduced-motion: reduce`. Disabled switches withdraw optical material while preserving legible opaque contrast, and Reduced Transparency / Increased Contrast automatically fall back to the opaque surface.
+- **No glass**: Apple's track is a flat fill, so the switch has no glass and no `material` prop. Apple turns the knob to glass while it is touched; that is not drawn yet.
+- **Accessibility**: White on this green has a contrast of about 2.2:1, so the place of the knob shows the state as well. With increased contrast the track takes Apple's darker green (a lighter one, with a black knob, in dark mode) and the off track gets an edge. Transitions stop under `prefers-reduced-motion: reduce`.
 
 ## Examples
 
@@ -46,16 +46,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-switch-description"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### Material
-
-Compare the default `material="auto"` surface with an explicit `material="opaque"` opt-out.
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-switch-material"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -96,7 +86,6 @@ The following props and events belong to `Root` (`Thumb` has no props):
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'draggable', type: 'boolean', default: 'false' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
     { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },
   ]}

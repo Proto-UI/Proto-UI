@@ -26,6 +26,11 @@ import {
   FOCUS_PARENT_CAP,
   FOCUS_ROOT_TARGET_CAP,
 } from '@proto.ui/module-focus';
+import {
+  RULE_META_GET_CAP,
+  RULE_META_PREFERENCE_SOURCE_CAP,
+  type PreferenceKey,
+} from '@proto.ui/module-rule-meta';
 import { VISUAL_FEEDBACK_SINK_CAP, type VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import { TEXT_CONTROL_DECLARATION } from '@proto.ui/module-text-control';
 import { asInputRoot } from '@proto.ui/prototypes-base/input';
@@ -641,6 +646,9 @@ describe('Liquid Glass draft control projections through the real Web Component 
 // A portable feedback fixture supplies real semantic modules and final frames.
 // It observes intent/provenance, never claims optical or native layout evidence.
 function feedbackFixture() {
+  const preferences: Record<string, unknown> = {};
+  const subscribers = new Map<() => void, readonly PreferenceKey[]>();
+  const getter = (key: string) => preferences[key];
   const parents = new Map<unknown, unknown>();
   const prototypes = new Map<unknown, Prototype<any, any>>();
   const global = new EventTarget();
@@ -679,6 +687,19 @@ function feedbackFixture() {
       onRuntimeReady(w) {
         const parentOf = (token: unknown) => parents.get(token) ?? null;
         const protoOf = (token: unknown) => prototypes.get(token) ?? null;
+        w.attach('rule-meta', [
+          [RULE_META_GET_CAP, getter],
+          [
+            RULE_META_PREFERENCE_SOURCE_CAP,
+            {
+              getter,
+              subscribe(keys: readonly PreferenceKey[], invalidate: () => void) {
+                subscribers.set(invalidate, keys);
+                return () => subscribers.delete(invalidate);
+              },
+            },
+          ],
+        ]);
         w.attach('anatomy', [
           [ANATOMY_INSTANCE_TOKEN_CAP, target],
           [ANATOMY_PARENT_CAP, parentOf],
@@ -747,6 +768,10 @@ function feedbackFixture() {
   };
   return {
     create,
+    preference(key: PreferenceKey, value: unknown) {
+      preferences[key] = value;
+      for (const [invalidate, keys] of [...subscribers]) if (keys.includes(key)) invalidate();
+    },
     async dispose() {
       for (const session of sessions.reverse()) await session.dispose();
     },
@@ -763,9 +788,7 @@ const candidate = (checked: boolean, pressed = false) => ({
 describe('Liquid draft controls: exact functional material ownership and complete fallback', () => {
   it.each([
     { prototype: checkboxRoot, parent: null, key: null },
-    { prototype: switchRoot, parent: null, key: null },
     { prototype: radioGroupItem, parent: radioGroupRoot, key: 'value' },
-    { prototype: fieldSwitch, parent: fieldRoot, key: null },
   ])(
     'keeps one readable material owner for $prototype.name across state, focus and disabled',
     async ({ prototype, parent, key }) => {
@@ -842,6 +865,33 @@ describe('Liquid draft controls: exact functional material ownership and complet
       }
     }
   );
+
+  it('paints a flat switch: green when on, and a stronger green for more contrast', async () => {
+    const f = feedbackFixture();
+    try {
+      const field = await f.create(fieldRoot);
+      for (const control of [
+        await f.create(switchRoot),
+        await f.create(fieldSwitch, {}, field.target),
+      ]) {
+        const fill = () => control.tokens().filter((token) => token.startsWith('bg-'));
+        f.preference('preference.contrast', 'no-preference');
+        control.set({ checked: false });
+        expect(fill()).toEqual(['bg-switch-off']);
+        f.preference('preference.contrast', 'more');
+        expect(control.tokens()).toContain('border-foreground');
+        control.set({ checked: true });
+        expect(fill()).toEqual(['bg-switch-on-strong']);
+        f.preference('preference.contrast', 'no-preference');
+        expect(fill()).toEqual(['bg-switch-on']);
+        control.set({ checked: true, disabled: true });
+        expect(fill()).toEqual(['bg-switch-on-disabled']);
+        expect(control.frame().material).toEqual({ slot: null, candidates: [] });
+      }
+    } finally {
+      await f.dispose();
+    }
+  });
 
   it('keeps structural, passive and editor parts without an optical surface', async () => {
     const f = feedbackFixture();

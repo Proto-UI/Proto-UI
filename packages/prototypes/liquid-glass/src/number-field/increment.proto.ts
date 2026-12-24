@@ -11,7 +11,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldStepExposes>({
   modules: asNumberFieldIncrement.modules,
   setup(def) {
     const inherited = asNumberFieldIncrement();
-    setupNumberFieldStepVisual(def, inherited.stateHandles!);
+    setupNumberFieldStepVisual(def, inherited.stateHandles!, 'end');
     return inherited.render;
   },
 });

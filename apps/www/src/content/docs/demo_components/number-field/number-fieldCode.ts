@@ -40,6 +40,9 @@ const FAMILIES: readonly FamilyMeta[] = [
   },
 ];
 
+// Apple's stepper is one capsule after the field, not a button on each side of it.
+const stepperLast = (prefix: string) => /liquid-?glass/i.test(prefix);
+
 function wcField(
   tagPrefix: string,
   id: string,
@@ -47,10 +50,11 @@ function wcField(
   decLabel: string,
   incLabel: string
 ): string {
+  const decrement = `<${tagPrefix}-decrement><span aria-hidden="true">−</span><span class="sr-only">${decLabel}</span></${tagPrefix}-decrement>`;
+  const input = `<${tagPrefix}-input></${tagPrefix}-input>`;
   return `  <${tagPrefix}-root id="${id}">
     <${tagPrefix}-label>${label}</${tagPrefix}-label>
-    <${tagPrefix}-decrement><span aria-hidden="true">−</span><span class="sr-only">${decLabel}</span></${tagPrefix}-decrement>
-    <${tagPrefix}-input></${tagPrefix}-input>
+    ${stepperLast(tagPrefix) ? `${input}\n    ${decrement}` : `${decrement}\n    ${input}`}
     <${tagPrefix}-increment><span aria-hidden="true">+</span><span class="sr-only">${incLabel}</span></${tagPrefix}-increment>
   </${tagPrefix}-root>`;
 }
@@ -62,12 +66,13 @@ function reactField(
   decLabel: string,
   incLabel: string
 ): string {
+  const decrement = `<${p}NumberFieldDecrement>
+          <span aria-hidden="true">−</span><span className="sr-only">${decLabel}</span>
+        </${p}NumberFieldDecrement>`;
+  const input = `<${p}NumberFieldInput />`;
   return `      <${p}NumberFieldRoot${propsExpr}>
         <${p}NumberFieldLabel>${label}</${p}NumberFieldLabel>
-        <${p}NumberFieldDecrement>
-          <span aria-hidden="true">−</span><span className="sr-only">${decLabel}</span>
-        </${p}NumberFieldDecrement>
-        <${p}NumberFieldInput />
+        ${stepperLast(p) ? `${input}\n        ${decrement}` : `${decrement}\n        ${input}`}
         <${p}NumberFieldIncrement>
           <span aria-hidden="true">+</span><span className="sr-only">${incLabel}</span>
         </${p}NumberFieldIncrement>
@@ -81,10 +86,11 @@ function vueField(
   decLabel: string,
   incLabel: string
 ): string {
+  const decrement = `<${p}NumberFieldDecrement><span aria-hidden="true">−</span><span class="sr-only">${decLabel}</span></${p}NumberFieldDecrement>`;
+  const input = `<${p}NumberFieldInput />`;
   return `    <${p}NumberFieldRoot${propsExpr}>
       <${p}NumberFieldLabel>${label}</${p}NumberFieldLabel>
-      <${p}NumberFieldDecrement><span aria-hidden="true">−</span><span class="sr-only">${decLabel}</span></${p}NumberFieldDecrement>
-      <${p}NumberFieldInput />
+      ${stepperLast(p) ? `${input}\n      ${decrement}` : `${decrement}\n      ${input}`}
       <${p}NumberFieldIncrement><span aria-hidden="true">+</span><span class="sr-only">${incLabel}</span></${p}NumberFieldIncrement>
     </${p}NumberFieldRoot>`;
 }

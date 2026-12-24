@@ -2,6 +2,7 @@
 const PLACEHOLDER_COLOR_TOKENS = new Set([
   'placeholder:text-foreground',
   'placeholder:text-muted-foreground',
+  'placeholder:text-placeholder',
   'placeholder:text-primary',
   'placeholder:text-destructive',
 ]);

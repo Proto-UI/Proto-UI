@@ -147,7 +147,11 @@ export function createFieldDemo(family: string): DemoSpec {
       {
         kind: 'box',
         ref: 'handleStatus',
-        className: 'text-xs text-muted-foreground',
+        // The Liquid Glass help texts have an inset of 4 px and their own size.
+        className:
+          family === 'liquid-glass'
+            ? 'px-1 text-[0.8125rem] leading-[1.125rem] text-muted-foreground'
+            : 'text-xs text-muted-foreground',
         attrs: { 'aria-live': 'polite' },
         children: ['Handle ready'],
       },
