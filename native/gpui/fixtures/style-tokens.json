@@ -3,8 +3,8 @@
   "source": "packages/cli/src/services/proto-style-css.ts",
   "counts": {
     "tokens": 1131,
-    "compiled": 1126,
-    "noDeclarations": 4,
+    "compiled": 1125,
+    "noDeclarations": 5,
     "unsupportedSelectors": 1
   },
   "tokens": {
@@ -3352,9 +3352,6 @@
     "touch-none": {
       "touch-action": "none"
     },
-    "touch-pan-y": {
-      "touch-action": "pan-y"
-    },
     "tracking-normal": {
       "letter-spacing": "0"
     },
@@ -4702,7 +4699,6 @@
     "top-auto",
     "touch-manipulation",
     "touch-none",
-    "touch-pan-y",
     "tracking-normal",
     "tracking-tight",
     "tracking-tighter",
@@ -4928,7 +4924,8 @@
     "group/brutalist-button",
     "group/brutalist-dialog-trigger",
     "group/brutalist-toggle",
-    "peer"
+    "peer",
+    "touch-pan-y"
   ],
   "unsupportedSelectors": [
     "hit-envelope-translate-1"
