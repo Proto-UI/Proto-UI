@@ -7,6 +7,8 @@ import {
   siteIsReadingToc,
   siteLinkAppearance,
 } from './site-native-controls';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
 vi.mock('./PrototypePreviewer/projection-theme', () => ({
   resolveProjectionThemeSurfaceStyle: (family: string) => ({
     '--pui-foreground': family === 'brutalist' ? '#111' : '#222',
@@ -43,8 +45,7 @@ it.each(['shadcn', 'brutalist'] as const)(
     const shape = (element: HTMLElement) =>
       element
         .querySelector('[data-site-link-content]')!
-        .getAttribute('data-pui-style')!
-        .split(/\s+/)
+        .className.split(/\s+/)
         .filter((token) => token.startsWith('rounded-'));
     for (const event of ['pointerenter', 'pointerleave', 'pointerenter']) {
       summary.dispatchEvent(new Event(event));
@@ -77,7 +78,7 @@ it('gives the Hero pill its own presentation while preserving ordinary text link
   for (const link of [pill, prose]) link.dispatchEvent(new Event('pointerenter'));
   await settle();
   const tokens = (link: Element) =>
-    link.querySelector('[data-site-link-text]')!.getAttribute('data-pui-style')!.split(/\s+/);
+    link.querySelector('[data-site-link-text]')!.className.split(/\s+/);
   expect(tokens(pill)).not.toContain('underline');
   expect(tokens(prose)).toContain('underline');
   expect(pill.contains(label)).toBe(true);
@@ -97,16 +98,12 @@ describe('website native anchor composition', () => {
       const surface = link.querySelector('wc-site-shadcn-text, wc-site-brutalist-text')!;
       expect(link.dataset.siteLinkAppearance).toBe('nav');
       link.setAttribute('aria-current', 'page');
-      await vi.waitFor(() =>
-        expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).toContain('font-semibold')
-      );
-      expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('underline');
-      expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).toContain('font-semibold');
+      await vi.waitFor(() => expect(surface.className.split(/\s+/)).toContain('font-semibold'));
+      expect(surface.className.split(/\s+/)).not.toContain('underline');
+      expect(surface.className.split(/\s+/)).toContain('font-semibold');
       link.removeAttribute('aria-current');
-      await vi.waitFor(() =>
-        expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('font-semibold')
-      );
-      expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('underline');
+      await vi.waitFor(() => expect(surface.className.split(/\s+/)).not.toContain('font-semibold'));
+      expect(surface.className.split(/\s+/)).not.toContain('underline');
       expect(link.getAttribute('href')).toBe('/docs/');
       expect(surface.hasAttribute('tabindex')).toBe(false);
     }
@@ -145,12 +142,11 @@ describe('website native anchor composition', () => {
     await settle();
     let surface = link.querySelector(
       'wc-site-shadcn-surface, wc-site-brutalist-surface'
-    ) as HTMLElement & {
-      getExposes(): Record<string, unknown>;
-    };
+    ) as HTMLElement;
     expect(surface).not.toBeNull();
+    expect(surface).toBeInstanceOf(BrutalistSurfaceRoot);
+    expect(surface.hasAttribute('data-pui-root')).toBe(false);
     expect(surface.textContent).toBe('Docs');
-    expect(surface.getExposes()).toEqual({});
     expect(surface.hasAttribute('role')).toBe(false);
     expect(surface.hasAttribute('tabindex')).toBe(false);
     expect(link.getAttribute('href')).toBe('/docs/');
@@ -161,15 +157,17 @@ describe('website native anchor composition', () => {
     expect(link.hasAttribute('data-slot')).toBe(false);
     link.dispatchEvent(new Event('pointerenter'));
     await settle();
-    expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).toContain('translate-x-1');
+    expect(surface.className.split(/\s+/)).toContain('translate-x-1');
     link.dispatchEvent(new Event('pointerleave'));
     await settle();
-    expect(surface.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('translate-x-1');
+    expect(surface.className.split(/\s+/)).not.toContain('translate-x-1');
     link.focus();
     document.documentElement.dataset.siteLibraryFamily = 'shadcn';
     await new Promise((resolve) => setTimeout(resolve, 0));
     await settle();
-    surface = link.querySelector('wc-site-shadcn-surface') as typeof surface;
+    surface = link.querySelector('wc-site-shadcn-surface') as HTMLElement;
+    expect(surface).toBeInstanceOf(ShadcnSurfaceRoot);
+    expect(surface.hasAttribute('data-pui-root')).toBe(false);
     expect(document.querySelector('a')).toBe(link);
     expect(document.activeElement).toBe(link);
     expect(surface.textContent).toBe('Docs');

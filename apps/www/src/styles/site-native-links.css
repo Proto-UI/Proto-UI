@@ -67,6 +67,9 @@ a[data-site-link-enhanced][data-site-link-appearance='toc'] {
 a[data-site-link-enhanced] > [data-site-link-content] {
   max-width: 100%;
 }
+:where([data-site-link-text]) {
+  display: block;
+}
 .sidebar-pane a[data-site-link-enhanced] > [data-site-link-content] > span:first-child {
   min-width: 0;
 }

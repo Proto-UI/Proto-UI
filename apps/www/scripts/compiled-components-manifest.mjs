@@ -13,6 +13,8 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  *   readonly surface:
  *     | 'code-example-tree'
  *     | 'site-command-wc'
+ *     | 'site-native-controls'
+ *     | 'library-card'
  *     | 'previewer-wc'
  *     | 'compiled-interactive-ready';
  * }} CompiledWcEntry
@@ -801,7 +803,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/card/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnCardRoot',
-    surface: 'compiled-interactive-ready',
+    surface: 'library-card',
   },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
   {
