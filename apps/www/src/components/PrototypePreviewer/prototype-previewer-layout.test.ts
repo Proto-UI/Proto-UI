@@ -47,10 +47,10 @@ it('keeps readable no-JS runtime labels without a fake interactive tab or dropdo
   expect(source).not.toContain('role="tab"');
 });
 
-it('collapses runtime Button slot wrappers so preview icon and text stay on the Button flex row', () => {
+it('collapses runtime Button slot wrappers without exposing .sr-only accessible-name boxes', () => {
   const css = readFileSync(new URL('../../styles/runtime-box.css', import.meta.url), 'utf8');
   const selector =
-    ".pui-runtime-preview-surface [data-pui-style~='inline-flex'][role='button'] > div";
+    ".pui-runtime-preview-surface [data-pui-style~='inline-flex'][role='button'] > div:not(.sr-only)";
   const hasContentsRule = (text: string) => {
     const code = text
       .replace(/\/\*[\s\S]*?\*\//g, '')

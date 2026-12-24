@@ -76,15 +76,20 @@
     }
   }
 
-  site-search :is([data-open-modal], [data-search-startup-button]) svg {
-    flex: none;
+  site-search :is([data-open-modal], [data-search-startup-button]) {
+    gap: 0.5rem;
   }
 
-  /* Runtime family Buttons mount their slot inside an unstyled wrapper div.
-   * Collapse that layout-only wrapper so icon, label, and shortcut flex inside
-   * the Button root alongside the shortcut's margin-inline-start: auto. */
-  site-search [data-open-modal] > div {
+  /* Collapse the runtime Button's slot wrapper <div> so icon, visible label,
+   * and shortcut share the Button flex row. The :not(.sr-only) guard ensures a
+   * visually hidden label box never becomes display:contents and paints a
+   * second visible 「搜索」/「Search」 next to .site-search-label. */
+  site-search [data-open-modal] > div:not(.sr-only) {
     display: contents;
+  }
+
+  site-search :is([data-open-modal], [data-search-startup-button]) svg {
+    flex: none;
   }
 
   site-search :is([data-open-modal], [data-search-startup-button]) .site-search-shortcut {
