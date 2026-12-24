@@ -11,7 +11,7 @@ date: 2026-12-24
 ## Scope and limits
 
 - The authored fields are in [the grammar note](2026-12-24-liquid-glass-grammar.md). This record is internal: authors never see it.
-- The Flutter facts come from the Flutter lane, which ran 3.44.9 or read its source.
+- The Flutter facts come from the Flutter lane, which ran 3.44.9 or read its source. The GPUI facts come from the GPUI lane, which read the source of 0.3.0 and has run nothing yet.
 
 ## Input
 
@@ -19,8 +19,12 @@ date: 2026-12-24
 /** sRGB-encoded channels from 0 to 1. All blending happens on these encoded values. */
 type Rgb = readonly [number, number, number];
 
+type StatedSource =
+  | { kind: 'color'; color: Rgb }
+  | { kind: 'gradient' | 'image'; width: number; height: number; pixels: unknown };
+
 type GlassInput = {
-  /** One entry today. Several entries need the merging of `joins`, which is a proposal. */
+  /** Relative to the part. One entry today. Several entries need the merging of `joins`, which is a proposal. */
   shapes: readonly { x: number; y: number; width: number; height: number; radius: number }[];
   /** Device pixels per logical pixel, without the transforms of ancestors. */
   scale: number;
@@ -33,17 +37,26 @@ type GlassInput = {
   /** The foreground role in both schemes, as the theme states it. */
   ink: { light: Rgb; dark: Rgb };
   content: 'follows-glass' | 'held';
+  /** The stated source and the origin of the part in it, in logical pixels; null on a live executor. */
+  stated: { source: StatedSource; origin: { x: number; y: number } } | null;
   press: { strength: number; contact: { x: number; y: number } | null } | null;
 };
 ```
 
 | Rule | Text |
 | --- | --- |
-| Coordinates | Logical pixels, origin at the top left of the part; `press.contact` uses the same ones |
+| Coordinates | Logical pixels, origin at the top left of the part. `press.contact` uses the same ones; the producer converts the normalized contact of the contract |
+| Rounding | The host first rounds the box to device pixels; `shapes` and `stated.origin` carry the rounded box in logical pixels. `scale` can be a fraction |
 | Placement | No field: the executor maps the part to device pixels on every frame |
 | Radius | One number, clamped by the producer to half of the shorter side; a part with different corners is refused |
-| Scheme and inks | The theme passes them; a missing one is refused with a located diagnostic |
+| Scheme and inks | The theme passes them, or the app does when it has its own theme; a missing one is refused with a located diagnostic |
+| Preferences | The app may state a preference that the host cannot report. An unstated one stays `unknown`, and the refusal names it |
 | Shapes | The specification states the largest number, because a Flutter shader has a fixed layout |
+
+## Output of the stated-source executor
+
+- **Pixels:** sRGB, 8 bits per channel, straight alpha. The shape is opaque; shadow and rim outside it carry alpha.
+- **Content:** only the stated source shows through. Other content between source and glass, and other glass, do not. No host can detect that case, so the contract has to say it.
 
 ## Facts and refusals
 
@@ -77,5 +90,5 @@ One data file of the optics lane holds the constants. Generators print it for th
 | Question | Why it matters |
 | --- | --- |
 | Hysteresis or a turn over time | A live executor cannot read the backdrop, so it can only compute from the present frame |
-| Glass and content that turn together on Flutter | A second filter above the content is unproven there |
-| `unknown` transparency preference | Flutter always reports it, and so do Safari and Firefox; the policy refuses it today. A separate contract change decides |
+| Glass and content that turn together on Flutter and GPUI | A second filter above the content is unproven on Flutter; on GPUI the content must be laid out after the glass has its bounds |
+| `unknown` transparency preference | Flutter and GPUI always report it, and so do Safari and Firefox; the policy refuses it today. A separate contract change decides |
