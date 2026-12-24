@@ -43,8 +43,8 @@ export const LIQUID_GLASS_OPTICS = {
   smallMargin: 0.3,
   /** gain of the local luma around the average */
   smallLumaLight: 0.28,
-  /** gain of the local luma around the average */
-  smallLumaDark: 0.16,
+  /** gain of the local luma around the average, if that is black; falls evenly to 0 at white */
+  smallLumaDarkBlack: 0.6,
   /** chroma gain at average 0 */
   smallChromaLight: 0.29,
   /** chroma gain per average luma */
@@ -180,9 +180,9 @@ export const LIQUID_GLASS_RANGES = {
   clear: { channel: [0.074, 1], luma: [0.074, 1] },
   regularLargeLight: { channel: [0.332, 1], luma: [0.683, 0.982] },
   regularSmallLight: { channel: [0.308, 1], luma: [0.608, 1] },
-  regularSmallLightTurned: { channel: [0, 0.745], luma: [0.074, 0.291] },
+  regularSmallLightTurned: { channel: [0, 0.777], luma: [0.041, 0.675] },
   regularLargeDark: { channel: [0, 0.696], luma: [0.088, 0.371] },
-  regularSmallDark: { channel: [0, 0.794], luma: [0.074, 0.448] },
+  regularSmallDark: { channel: [0, 0.785], luma: [0.041, 0.675] },
   regularSmallDarkTurned: { channel: [0.308, 1], luma: [0.698, 0.999] },
 } as const;
 

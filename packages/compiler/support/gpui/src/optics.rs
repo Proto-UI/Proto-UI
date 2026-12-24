@@ -43,8 +43,8 @@ pub const GLASS_TURN_DARK: f32 = 0.91;
 pub const GLASS_SMALL_MARGIN: f32 = 0.3;
 /// gain of the local luma around the average
 pub const GLASS_SMALL_LUMA_LIGHT: f32 = 0.28;
-/// gain of the local luma around the average
-pub const GLASS_SMALL_LUMA_DARK: f32 = 0.16;
+/// gain of the local luma around the average, if that is black; falls evenly to 0 at white
+pub const GLASS_SMALL_LUMA_DARK_BLACK: f32 = 0.6;
 /// chroma gain at average 0
 pub const GLASS_SMALL_CHROMA_LIGHT: f32 = 0.29;
 /// chroma gain per average luma
