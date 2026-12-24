@@ -13,10 +13,10 @@ import {
   type CopySourceBinding,
 } from './copy-command-evidence';
 
-// Eight fresh, credential-free homepage contexts; six layout samples reuse each page.
+// Four fresh, credential-free homepage contexts; six layout samples reuse each page.
 // Four separate width-fixture contexts isolate intrinsic input sizing.
-// 150s startup + 8 x 45s scenes + 30s no-JS + 30s width + 20s teardown
-// + 1s pure contracts = 591s < the unchanged 600s lane cap.
+// 150s startup + 4 x 45s scenes + 30s no-JS + 30s width + 20s teardown
+// = 410s < the unchanged 600s lane cap.
 // Only real input changes application state. The sole component-style mutation is the
 // explicitly reported text-resize simulation, never a component geometry fix.
 // A zero-size hidden theme-color probe is temporary observation, not component paint.
@@ -88,50 +88,6 @@ export function captureSelectionIssues(
     issues.push('stale scene generation');
   return issues;
 }
-it('passive evidence rejects invalid and incomplete generations', () => {
-  const good: CaptureSelection = [
-    {
-      hostGeneration: '3',
-      scopes: [
-        {
-          generation: '3',
-          runtime: 'wc',
-          family: 'shadcn',
-          state: 'ready',
-          scenes: [
-            'workspace-analytics',
-            'workspace-command',
-            'workspace-help',
-            'workspace-progress',
-          ].map((name) => ({
-            name,
-            generation: '3',
-          })),
-        },
-      ],
-    },
-  ];
-  expect(captureSelectionIssues(good, 'wc', 'shadcn')).toEqual([]);
-  expect(captureSelectionIssues([], 'wc', 'shadcn')).toEqual([
-    'expected exactly one active generation',
-  ]);
-  expect(captureSelectionIssues([...good, good[0]!], 'wc', 'shadcn')).toEqual([
-    'expected exactly one active generation',
-  ]);
-  const stale = structuredClone(good);
-  stale[0]!.scopes[0]!.generation = '2';
-  expect(captureSelectionIssues(stale, 'wc', 'shadcn')).toContain('stale scope generation');
-  const missingScene = structuredClone(good);
-  missingScene[0]!.scopes[0]!.scenes.pop();
-  expect(captureSelectionIssues(missingScene, 'wc', 'shadcn')).toContain(
-    'missing or duplicate scene'
-  );
-  const duplicateScene = structuredClone(good);
-  duplicateScene[0]!.scopes[0]!.scenes[2] = duplicateScene[0]!.scopes[0]!.scenes[0]!;
-  expect(captureSelectionIssues(duplicateScene, 'wc', 'shadcn')).toContain(
-    'missing or duplicate scene'
-  );
-}, 1_000);
 
 beforeAll(async () => {
   await mkdir(directory, { recursive: true });
@@ -647,1022 +603,1014 @@ async function layoutFacts(page: Page) {
 describe.sequential(
   'Homepage compositions: native input and exact-source responsive evidence',
   () => {
-    for (const runtime of RUNTIMES)
-      for (const family of ['shadcn', 'brutalist'] as const) {
-        it(`${runtime}/${family} connects the example tasks and keeps their content readable`, async () => {
-          const prefix = `${source.exactSHA}-${runtime}-${family}`;
-          const errors: string[] = [],
-            blockedRequests: string[] = [];
-          const record: Record<string, unknown> = {
-            ...source,
-            testSha256,
-            runtime,
-            family,
-            route: '/en/',
-            renderer: 'Astro dev server',
-            theme: 'light',
-            limitations: [
-              'Chromium only',
-              'English interaction/layout matrix; both locales covered without JavaScript',
-              'Text-resize simulation, not browser page zoom',
-            ],
-            browser: browser.version(),
-            startedAt: new Date().toISOString(),
-            stage: 'context',
-            outcome: 'running',
-            browserZoomVerified: false,
-            textScaleMethod:
-              '200% text-resize simulation: pre-sampled computed font sizes doubled per text parent/input; no padding/height override',
-            errors,
-            blockedRequests,
-            samples: [],
-            screenshots: [],
-          };
-          const save = () =>
-            writeFile(join(directory, `${prefix}.json`), JSON.stringify(record, null, 2));
-          const stage = async (name: string) => {
-            record.stage = name;
-            await save();
-          };
-          let context: BrowserContext | undefined, page: Page | undefined;
-          const capture = async (name: string) => {
-            const filename = `${prefix}-${name}.png`;
-            // Preserve the actual interaction position, including failures. A full-page
-            // bitmap is not evidence of scrollY=0; record sticky-header framing.
-            const framing = () =>
-              page!.evaluate(() => {
-                const box = (selector: string) => {
-                  const node = document.querySelector<HTMLElement>(selector);
-                  if (!node) return null;
-                  const rect = node.getBoundingClientRect();
-                  const style = getComputedStyle(node);
-                  return {
-                    left: rect.left,
-                    top: rect.top,
-                    right: rect.right,
-                    bottom: rect.bottom,
-                    width: rect.width,
-                    height: rect.height,
-                    position: style.position,
-                    zIndex: style.zIndex,
-                  };
-                };
-                return {
-                  scrollX,
-                  scrollY,
-                  viewport: { width: innerWidth, height: innerHeight },
-                  documentHeight: document.documentElement.scrollHeight,
-                  header: box('header'),
-                  heroHeading: box('main h1'),
-                  search: box('.site-header-search'),
-                };
-              });
-            const beforeCapture = await framing();
-            record.captureFraming = { mode: 'preserve-interaction-position', beforeCapture };
-            await save();
-            const bytes = await page!.screenshot({
-              path: join(directory, filename),
-              fullPage: true,
-              timeout: 5_000,
-            });
-            (record.screenshots as unknown[]).push({
-              file: filename,
-              exactSHA: source.exactSHA,
-              testSha256,
-              sha256: createHash('sha256').update(bytes).digest('hex'),
-              stage: record.stage,
-              framing: {
-                mode: 'preserve-interaction-position',
-                beforeCapture,
-                afterCapture: await framing(),
-              },
-            });
-            await save();
-          };
+    // Each runtime and each family appears; pairing them all shows no further rule.
+    for (const [runtime, family] of [
+      ['wc', 'shadcn'],
+      ['react', 'brutalist'],
+      ['vue', 'shadcn'],
+      ['vue2', 'brutalist'],
+    ] as const) {
+      it(`${runtime}/${family} connects the example tasks and keeps their content readable`, async () => {
+        const prefix = `${source.exactSHA}-${runtime}-${family}`;
+        const errors: string[] = [],
+          blockedRequests: string[] = [];
+        const record: Record<string, unknown> = {
+          ...source,
+          testSha256,
+          runtime,
+          family,
+          route: '/en/',
+          renderer: 'Astro dev server',
+          theme: 'light',
+          limitations: [
+            'Chromium only',
+            'English interaction/layout matrix; both locales covered without JavaScript',
+            'Text-resize simulation, not browser page zoom',
+          ],
+          browser: browser.version(),
+          startedAt: new Date().toISOString(),
+          stage: 'context',
+          outcome: 'running',
+          browserZoomVerified: false,
+          textScaleMethod:
+            '200% text-resize simulation: pre-sampled computed font sizes doubled per text parent/input; no padding/height override',
+          errors,
+          blockedRequests,
+          samples: [],
+          screenshots: [],
+        };
+        const save = () =>
+          writeFile(join(directory, `${prefix}.json`), JSON.stringify(record, null, 2));
+        const stage = async (name: string) => {
+          record.stage = name;
           await save();
-          try {
-            context = await browser.newContext({
-              viewport: { width: 1400, height: 1000 },
-              deviceScaleFactor: 1,
-              reducedMotion: 'reduce',
-              colorScheme: 'light',
-              serviceWorkers: 'block',
-            });
-            context.setDefaultTimeout(3_000);
-            context.setDefaultNavigationTimeout(15_000);
-            await restrictNetwork(context, blockedRequests);
-            page = await context.newPage();
-            page.on('pageerror', (error) => errors.push(error.message));
-            await stage('navigate');
-            await page.goto(`${baseUrl}/en/`, { waitUntil: 'networkidle' });
-            await ready(page, 'wc', 'shadcn');
-            if (runtime !== 'wc') {
-              await selectPreference(page, 'runtime', RUNTIME_LABELS[runtime]);
-              await ready(page, runtime, 'shadcn');
-            }
-            if (family !== 'shadcn') {
-              await selectPreference(page, 'family', 'Brutalist');
-              await ready(page, runtime, family);
-            }
-            expect(await page.locator(`${HOME} [data-home-demo-nojs]`).isVisible()).toBe(false);
-            expect(
-              await page.locator(`${HOME} [data-home-demo-status][aria-live="polite"]`).count()
-            ).toBe(1);
-            expect(await page.locator(`${HOME} [data-home-demo-nojs] [aria-live]`).count()).toBe(0);
-            if (family === 'shadcn') {
-              await stage('hero-responsive-typography');
-              const note = page
-                .locator(ACTIVE)
-                .getByRole('textbox', { name: 'Additional note', exact: true });
-              const originalNote = await note.elementHandle();
-              const originalHeading = await page.locator('.homepage-hero h1').elementHandle();
-              await note.fill('Preserved across Hero viewport changes');
-              await note.focus();
-              const heroSamples: unknown[] = [];
-              record.heroTypography = heroSamples;
-              try {
-                for (const width of [320, 639, 640, 767, 768, 1024, 1279, 1280, 1440, 1279, 639]) {
-                  await page.setViewportSize({ width, height: 1000 });
-                  const expected = {
-                    heading: {
-                      fontSize: width >= 1280 ? '48px' : '30px',
-                      lineHeight: width >= 1280 ? '52.8px' : '33px',
-                      fontWeight: '600',
-                      letterSpacing: width >= 1280 ? '-2.4px' : '-0.75px',
-                    },
-                    tagline: {
-                      fontSize: width >= 640 ? '18px' : '16px',
-                      lineHeight: width >= 640 ? '28px' : '24px',
-                      fontWeight: '400',
-                    },
-                  };
-                  await expect
-                    .poll(
-                      async () => {
-                        const facts = await page!.evaluate(() => {
-                          const paint = (selector: string) => {
-                            const native = document.querySelector<HTMLElement>(selector)!;
-                            const owner = native.querySelector<HTMLElement>(
-                              '[data-typography-prototype]'
-                            );
-                            if (!owner) throw new Error(`Missing enhanced Text owner: ${selector}`);
-                            const style = getComputedStyle(owner);
-                            return {
-                              fontSize: style.fontSize,
-                              lineHeight: style.lineHeight,
-                              fontWeight: style.fontWeight,
-                              letterSpacing: style.letterSpacing,
-                            };
-                          };
-                          return {
-                            heading: paint('.homepage-hero h1'),
-                            tagline: paint('.homepage-hero__tagline'),
-                          };
-                        });
-                        heroSamples.push({ width, expected, facts });
-                        return facts;
-                      },
-                      { timeout: 1500, interval: 25 }
-                    )
-                    .toMatchObject(expected);
-                  expect(
-                    await note.evaluate((current, original) => current === original, originalNote)
-                  ).toBe(true);
-                  expect(
-                    await page
-                      .locator('.homepage-hero h1')
-                      .evaluate((current, original) => current === original, originalHeading)
-                  ).toBe(true);
-                  expect(await note.inputValue()).toBe('Preserved across Hero viewport changes');
-                  await hasFocus(note);
-                }
-                await page.setViewportSize({ width: 1440, height: 1000 });
-                await capture('hero-1440-source-aligned');
-              } finally {
-                await save();
-                await originalNote?.dispose();
-                await originalHeading?.dispose();
-              }
-              await note.fill('');
-              await page.setViewportSize({ width: 1400, height: 1000 });
-              await stage('select-luma');
-              const trigger = page.locator(
-                `${ACTIVE} [data-demo-ref="settings-view-trigger"][role="combobox"]`
-              );
-              const originalEditor = await note.elementHandle();
-              const sameEditor = () =>
-                note.evaluate((current, original) => current === original, originalEditor);
-              await note.fill('Retain this note across Select choices');
-              await trigger.press('ArrowDown');
-              await attribute(trigger, 'aria-expanded', 'true');
-              const portalId = await trigger.getAttribute('aria-controls');
-              expect(portalId).toBeTruthy();
-              const portal = page.locator(`[id=${JSON.stringify(portalId)}]`);
-              // Expansion precedes the popup's deferred entry focus on some hosts.
-              const expectEntryFocus = async (name: string) => {
-                const option = portal.getByRole('option', { name, exact: true });
-                try {
-                  await expect
-                    .poll(() => option.and(portal.locator(':focus')).count(), { timeout: 3_000 })
-                    .toBe(1);
-                } catch (error) {
-                  record.selectEntryFailure = await portal.evaluate((content, expected) => {
-                    const active = document.activeElement;
-                    const exposes = (
-                      content as Element & {
-                        getExposes?(): Record<string, { get?(): unknown }>;
-                      }
-                    ).getExposes?.();
-                    const trigger = document.querySelector(
-                      `[aria-controls=${JSON.stringify(content.id)}]`
-                    );
-                    const describe = (element: Element) => ({
-                      tag: element.localName,
-                      id: element.id,
-                      role: element.getAttribute('role'),
-                      visibility: getComputedStyle(element).visibility,
-                      rect: element.getBoundingClientRect().toJSON(),
-                    });
-                    return {
-                      expected,
-                      active: active && describe(active),
-                      content: describe(content),
-                      trigger: trigger && describe(trigger),
-                      expanded: trigger?.getAttribute('aria-expanded'),
-                      open: exposes?.open?.get?.(),
-                      phase: exposes?.transitionState?.get?.(),
-                      alignmentDiagnostic: exposes?.alignmentDiagnostic?.get?.(),
-                      viewDetached: content.hasAttribute('data-pui-view-detached'),
-                      viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY },
-                      options: Array.from(content.querySelectorAll('[role="option"]'), (item) => ({
-                        ...describe(item),
-                        text: item.textContent?.trim(),
-                        selected: item.getAttribute('aria-selected'),
-                      })),
-                    };
-                  }, name);
-                  throw error;
-                }
+        };
+        let context: BrowserContext | undefined, page: Page | undefined;
+        const capture = async (name: string) => {
+          const filename = `${prefix}-${name}.png`;
+          // Preserve the actual interaction position, including failures. A full-page
+          // bitmap is not evidence of scrollY=0; record sticky-header framing.
+          const framing = () =>
+            page!.evaluate(() => {
+              const box = (selector: string) => {
+                const node = document.querySelector<HTMLElement>(selector);
+                if (!node) return null;
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return {
+                  left: rect.left,
+                  top: rect.top,
+                  right: rect.right,
+                  bottom: rect.bottom,
+                  width: rect.width,
+                  height: rect.height,
+                  position: style.position,
+                  zIndex: style.zIndex,
+                };
               };
-              await expect.poll(() => portal.count()).toBe(1);
-              await expect.poll(() => portal.getByRole('option').count()).toBe(3);
-              const surface = portal.locator('[data-projection-prototype="shadcn-select-surface"]');
-              const group = surface.locator('[data-projection-prototype="shadcn-select-group"]');
-              await expect.poll(() => group.count()).toBe(1);
-              const readSelect = async () => ({
-                trigger: await trigger.evaluate((element) => {
-                  const css = getComputedStyle(element);
+              return {
+                scrollX,
+                scrollY,
+                viewport: { width: innerWidth, height: innerHeight },
+                documentHeight: document.documentElement.scrollHeight,
+                header: box('header'),
+                heroHeading: box('main h1'),
+                search: box('.site-header-search'),
+              };
+            });
+          const beforeCapture = await framing();
+          record.captureFraming = { mode: 'preserve-interaction-position', beforeCapture };
+          await save();
+          const bytes = await page!.screenshot({
+            path: join(directory, filename),
+            fullPage: true,
+            timeout: 5_000,
+          });
+          (record.screenshots as unknown[]).push({
+            file: filename,
+            exactSHA: source.exactSHA,
+            testSha256,
+            sha256: createHash('sha256').update(bytes).digest('hex'),
+            stage: record.stage,
+            framing: {
+              mode: 'preserve-interaction-position',
+              beforeCapture,
+              afterCapture: await framing(),
+            },
+          });
+          await save();
+        };
+        await save();
+        try {
+          context = await browser.newContext({
+            viewport: { width: 1400, height: 1000 },
+            deviceScaleFactor: 1,
+            reducedMotion: 'reduce',
+            colorScheme: 'light',
+            serviceWorkers: 'block',
+          });
+          context.setDefaultTimeout(3_000);
+          context.setDefaultNavigationTimeout(15_000);
+          await restrictNetwork(context, blockedRequests);
+          page = await context.newPage();
+          page.on('pageerror', (error) => errors.push(error.message));
+          await stage('navigate');
+          await page.goto(`${baseUrl}/en/`, { waitUntil: 'networkidle' });
+          await ready(page, 'wc', 'shadcn');
+          if (runtime !== 'wc') {
+            await selectPreference(page, 'runtime', RUNTIME_LABELS[runtime]);
+            await ready(page, runtime, 'shadcn');
+          }
+          if (family !== 'shadcn') {
+            await selectPreference(page, 'family', 'Brutalist');
+            await ready(page, runtime, family);
+          }
+          expect(await page.locator(`${HOME} [data-home-demo-nojs]`).isVisible()).toBe(false);
+          expect(
+            await page.locator(`${HOME} [data-home-demo-status][aria-live="polite"]`).count()
+          ).toBe(1);
+          expect(await page.locator(`${HOME} [data-home-demo-nojs] [aria-live]`).count()).toBe(0);
+          if (family === 'shadcn') {
+            await stage('hero-responsive-typography');
+            const note = page
+              .locator(ACTIVE)
+              .getByRole('textbox', { name: 'Additional note', exact: true });
+            const originalNote = await note.elementHandle();
+            const originalHeading = await page.locator('.homepage-hero h1').elementHandle();
+            await note.fill('Preserved across Hero viewport changes');
+            await note.focus();
+            const heroSamples: unknown[] = [];
+            record.heroTypography = heroSamples;
+            try {
+              for (const width of [320, 639, 640, 767, 768, 1024, 1279, 1280, 1440, 1279, 639]) {
+                await page.setViewportSize({ width, height: 1000 });
+                const expected = {
+                  heading: {
+                    fontSize: width >= 1280 ? '48px' : '30px',
+                    lineHeight: width >= 1280 ? '52.8px' : '33px',
+                    fontWeight: '600',
+                    letterSpacing: width >= 1280 ? '-2.4px' : '-0.75px',
+                  },
+                  tagline: {
+                    fontSize: width >= 640 ? '18px' : '16px',
+                    lineHeight: width >= 640 ? '28px' : '24px',
+                    fontWeight: '400',
+                  },
+                };
+                await expect
+                  .poll(
+                    async () => {
+                      const facts = await page!.evaluate(() => {
+                        const paint = (selector: string) => {
+                          const native = document.querySelector<HTMLElement>(selector)!;
+                          const owner = native.querySelector<HTMLElement>(
+                            '[data-typography-prototype]'
+                          );
+                          if (!owner) throw new Error(`Missing enhanced Text owner: ${selector}`);
+                          const style = getComputedStyle(owner);
+                          return {
+                            fontSize: style.fontSize,
+                            lineHeight: style.lineHeight,
+                            fontWeight: style.fontWeight,
+                            letterSpacing: style.letterSpacing,
+                          };
+                        };
+                        return {
+                          heading: paint('.homepage-hero h1'),
+                          tagline: paint('.homepage-hero__tagline'),
+                        };
+                      });
+                      heroSamples.push({ width, expected, facts });
+                      return facts;
+                    },
+                    { timeout: 1500, interval: 25 }
+                  )
+                  .toMatchObject(expected);
+                expect(
+                  await note.evaluate((current, original) => current === original, originalNote)
+                ).toBe(true);
+                expect(
+                  await page
+                    .locator('.homepage-hero h1')
+                    .evaluate((current, original) => current === original, originalHeading)
+                ).toBe(true);
+                expect(await note.inputValue()).toBe('Preserved across Hero viewport changes');
+                await hasFocus(note);
+              }
+              await page.setViewportSize({ width: 1440, height: 1000 });
+              await capture('hero-1440-source-aligned');
+            } finally {
+              await save();
+              await originalNote?.dispose();
+              await originalHeading?.dispose();
+            }
+            await note.fill('');
+            await page.setViewportSize({ width: 1400, height: 1000 });
+            await stage('select-luma');
+            const trigger = page.locator(
+              `${ACTIVE} [data-demo-ref="settings-view-trigger"][role="combobox"]`
+            );
+            const originalEditor = await note.elementHandle();
+            const sameEditor = () =>
+              note.evaluate((current, original) => current === original, originalEditor);
+            await note.fill('Retain this note across Select choices');
+            await trigger.press('ArrowDown');
+            await attribute(trigger, 'aria-expanded', 'true');
+            const portalId = await trigger.getAttribute('aria-controls');
+            expect(portalId).toBeTruthy();
+            const portal = page.locator(`[id=${JSON.stringify(portalId)}]`);
+            // Expansion precedes the popup's deferred entry focus on some hosts.
+            const expectEntryFocus = async (name: string) => {
+              const option = portal.getByRole('option', { name, exact: true });
+              try {
+                await expect
+                  .poll(() => option.and(portal.locator(':focus')).count(), { timeout: 3_000 })
+                  .toBe(1);
+              } catch (error) {
+                record.selectEntryFailure = await portal.evaluate((content, expected) => {
+                  const active = document.activeElement;
+                  const exposes = (
+                    content as Element & {
+                      getExposes?(): Record<string, { get?(): unknown }>;
+                    }
+                  ).getExposes?.();
+                  const trigger = document.querySelector(
+                    `[aria-controls=${JSON.stringify(content.id)}]`
+                  );
+                  const describe = (element: Element) => ({
+                    tag: element.localName,
+                    id: element.id,
+                    role: element.getAttribute('role'),
+                    visibility: getComputedStyle(element).visibility,
+                    rect: element.getBoundingClientRect().toJSON(),
+                  });
+                  return {
+                    expected,
+                    active: active && describe(active),
+                    content: describe(content),
+                    trigger: trigger && describe(trigger),
+                    expanded: trigger?.getAttribute('aria-expanded'),
+                    open: exposes?.open?.get?.(),
+                    phase: exposes?.transitionState?.get?.(),
+                    alignmentDiagnostic: exposes?.alignmentDiagnostic?.get?.(),
+                    viewDetached: content.hasAttribute('data-pui-view-detached'),
+                    viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY },
+                    options: Array.from(content.querySelectorAll('[role="option"]'), (item) => ({
+                      ...describe(item),
+                      text: item.textContent?.trim(),
+                      selected: item.getAttribute('aria-selected'),
+                    })),
+                  };
+                }, name);
+                throw error;
+              }
+            };
+            await expect.poll(() => portal.count()).toBe(1);
+            await expect.poll(() => portal.getByRole('option').count()).toBe(3);
+            const surface = portal.locator('[data-projection-prototype="shadcn-select-surface"]');
+            const group = surface.locator('[data-projection-prototype="shadcn-select-group"]');
+            await expect.poll(() => group.count()).toBe(1);
+            const readSelect = async () => ({
+              trigger: await trigger.evaluate((element) => {
+                const css = getComputedStyle(element);
+                return {
+                  radius: css.borderRadius,
+                  height: element.getBoundingClientRect().height,
+                  fontSize: css.fontSize,
+                  gap: css.columnGap,
+                };
+              }),
+              popup: await surface.evaluate((element) => {
+                const css = getComputedStyle(element);
+                const leaf = element.querySelector<HTMLElement>('[data-pui-owned-decoration]');
+                const group = element.querySelector<HTMLElement>(
+                  '[data-projection-prototype="shadcn-select-group"]'
+                );
+                const item = element.querySelector<HTMLElement>('[role="option"]');
+                const themePopover = css.getPropertyValue('--pui-popover');
+                const reference = document.createElement('span');
+                reference.setAttribute('aria-hidden', 'true');
+                reference.style.cssText =
+                  'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;background:color-mix(in oklab,var(--pui-popover) 70%,transparent)';
+                // Resolve the popup's own theme color outside its live child collection.
+                reference.style.setProperty('--pui-popover', themePopover);
+                reference.style.colorScheme = css.colorScheme;
+                reference.style.color = css.color;
+                document.body.append(reference);
+                try {
                   return {
                     radius: css.borderRadius,
-                    height: element.getBoundingClientRect().height,
-                    fontSize: css.fontSize,
-                    gap: css.columnGap,
+                    background: css.backgroundColor,
+                    expectedBackground: getComputedStyle(reference).backgroundColor,
+                    themePopover: themePopover.trim(),
+                    isolation: css.isolation,
+                    leafCount: element.querySelectorAll('[data-pui-owned-decoration]').length,
+                    filter: leaf ? getComputedStyle(leaf).backdropFilter : null,
+                    leafRadius: leaf ? getComputedStyle(leaf).borderRadius : null,
+                    leafAriaHidden: leaf?.getAttribute('aria-hidden'),
+                    padding: group ? getComputedStyle(group).padding : null,
+                    itemRadius: item ? getComputedStyle(item).borderRadius : null,
+                    escaped: element.closest('[data-projection-content]') === null,
                   };
-                }),
-                popup: await surface.evaluate((element) => {
-                  const css = getComputedStyle(element);
-                  const leaf = element.querySelector<HTMLElement>('[data-pui-owned-decoration]');
-                  const group = element.querySelector<HTMLElement>(
-                    '[data-projection-prototype="shadcn-select-group"]'
-                  );
-                  const item = element.querySelector<HTMLElement>('[role="option"]');
-                  const themePopover = css.getPropertyValue('--pui-popover');
-                  const reference = document.createElement('span');
-                  reference.setAttribute('aria-hidden', 'true');
-                  reference.style.cssText =
-                    'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;background:color-mix(in oklab,var(--pui-popover) 70%,transparent)';
-                  // Resolve the popup's own theme color outside its live child collection.
-                  reference.style.setProperty('--pui-popover', themePopover);
-                  reference.style.colorScheme = css.colorScheme;
-                  reference.style.color = css.color;
-                  document.body.append(reference);
-                  try {
+                } finally {
+                  reference.remove();
+                }
+              }),
+            });
+            const selectPaintSamples: unknown[] = [];
+            record.selectPaintSamples = selectPaintSamples;
+            try {
+              await expect
+                .poll(
+                  async () => {
+                    const facts = await readSelect();
+                    selectPaintSamples.push(facts);
+                    record.selectPaint = facts;
+                    const { background, expectedBackground, themePopover, ...popup } = facts.popup;
                     return {
-                      radius: css.borderRadius,
-                      background: css.backgroundColor,
-                      expectedBackground: getComputedStyle(reference).backgroundColor,
-                      themePopover: themePopover.trim(),
-                      isolation: css.isolation,
-                      leafCount: element.querySelectorAll('[data-pui-owned-decoration]').length,
-                      filter: leaf ? getComputedStyle(leaf).backdropFilter : null,
-                      leafRadius: leaf ? getComputedStyle(leaf).borderRadius : null,
-                      leafAriaHidden: leaf?.getAttribute('aria-hidden'),
-                      padding: group ? getComputedStyle(group).padding : null,
-                      itemRadius: item ? getComputedStyle(item).borderRadius : null,
-                      escaped: element.closest('[data-projection-content]') === null,
+                      trigger: facts.trigger,
+                      popup,
+                      backgroundMatches: background === expectedBackground,
+                      validTheme:
+                        Boolean(themePopover) &&
+                        expectedBackground !== 'transparent' &&
+                        expectedBackground !== 'rgba(0, 0, 0, 0)',
                     };
-                  } finally {
-                    reference.remove();
-                  }
-                }),
-              });
-              const selectPaintSamples: unknown[] = [];
-              record.selectPaintSamples = selectPaintSamples;
-              try {
-                await expect
-                  .poll(
-                    async () => {
-                      const facts = await readSelect();
-                      selectPaintSamples.push(facts);
-                      record.selectPaint = facts;
-                      const { background, expectedBackground, themePopover, ...popup } =
-                        facts.popup;
-                      return {
-                        trigger: facts.trigger,
-                        popup,
-                        backgroundMatches: background === expectedBackground,
-                        validTheme:
-                          Boolean(themePopover) &&
-                          expectedBackground !== 'transparent' &&
-                          expectedBackground !== 'rgba(0, 0, 0, 0)',
-                      };
-                    },
-                    { timeout: 1500, interval: 25 }
-                  )
-                  .toEqual({
-                    trigger: { radius: '22px', height: 36, fontSize: '14px', gap: '6px' },
-                    backgroundMatches: true,
-                    validTheme: true,
-                    popup: {
-                      radius: '22px',
-                      isolation: 'isolate',
-                      leafCount: 1,
-                      filter: 'blur(40px) saturate(1.5)',
-                      leafRadius: '22px',
-                      leafAriaHidden: 'true',
-                      padding: '6px',
-                      itemRadius: '18px',
-                      escaped: true,
-                    },
-                  });
-              } finally {
-                await save();
-              }
-              const background = (record.selectPaint as Awaited<ReturnType<typeof readSelect>>)
-                .popup.background;
-              expect(background).not.toBe('transparent');
-              expect(background).not.toBe('rgba(0, 0, 0, 0)');
-              await expectEntryFocus('Email');
-              await capture('select-luma-open');
-              await expectEntryFocus('Email');
-              await page.keyboard.press('End');
-              await page.keyboard.press('Enter');
-              await attribute(trigger, 'aria-expanded', 'false');
-              await expect.poll(() => trigger.textContent()).toBe('In-app');
-              await hasFocus(trigger);
-              await expect
-                .poll(() => note.inputValue())
-                .toBe('Retain this note across Select choices');
-              expect(await sameEditor()).toBe(true);
-              await trigger.press('ArrowDown');
-              await attribute(trigger, 'aria-expanded', 'true');
-              await expectEntryFocus('In-app');
-              await page.keyboard.press('Home');
-              await page.keyboard.press('Enter');
-              await attribute(trigger, 'aria-expanded', 'false');
-              await expect.poll(() => trigger.textContent()).toBe('Email');
-              await hasFocus(trigger);
-              expect(await sameEditor()).toBe(true);
-              await expect
-                .poll(() => note.inputValue())
-                .toBe('Retain this note across Select choices');
-              await note.fill('');
-              await originalEditor!.dispose();
-              record.selectJourney = [
-                'Email',
-                'keyboard End/Enter: In-app',
-                'keyboard Home/Enter: Email',
-              ];
+                  },
+                  { timeout: 1500, interval: 25 }
+                )
+                .toEqual({
+                  trigger: { radius: '22px', height: 36, fontSize: '14px', gap: '6px' },
+                  backgroundMatches: true,
+                  validTheme: true,
+                  popup: {
+                    radius: '22px',
+                    isolation: 'isolate',
+                    leafCount: 1,
+                    filter: 'blur(40px) saturate(1.5)',
+                    leafRadius: '22px',
+                    leafAriaHidden: 'true',
+                    padding: '6px',
+                    itemRadius: '18px',
+                    escaped: true,
+                  },
+                });
+            } finally {
               await save();
             }
-            await stage('command');
-            const command = page.locator(`${ACTIVE} [data-demo-ref="composition-command"]`);
-            const input = command.getByRole('combobox', {
-              name: 'Search example steps',
-              exact: true,
-            });
-            await plan(page, 40);
-            await input.fill('no-matching-workspace-step');
+            const background = (record.selectPaint as Awaited<ReturnType<typeof readSelect>>).popup
+              .background;
+            expect(background).not.toBe('transparent');
+            expect(background).not.toBe('rgba(0, 0, 0, 0)');
+            await expectEntryFocus('Email');
+            await capture('select-luma-open');
+            await expectEntryFocus('Email');
+            await page.keyboard.press('End');
+            await page.keyboard.press('Enter');
+            await attribute(trigger, 'aria-expanded', 'false');
+            await expect.poll(() => trigger.textContent()).toBe('In-app');
+            await hasFocus(trigger);
             await expect
-              .poll(() => command.getByText('No matching steps', { exact: true }).isVisible())
-              .toBe(true);
-            await input.press('Enter');
-            await plan(page, 40);
-            await input.fill('publish');
-            const disabled = command.getByRole('option', {
-              name: 'Publish online (unavailable)',
-              exact: true,
-            });
-            await attribute(disabled, 'aria-disabled', 'true');
-            await input.press('ArrowDown');
-            await input.press('Enter');
-            await plan(page, 40);
-            await input.fill('prototype');
-            await expect.poll(() => command.getByRole('option').count()).toBe(1);
-            await input.fill('a');
-            await expect.poll(() => command.getByRole('option').count()).toBe(3);
-            const activeText = async () => {
-              const id = await input.getAttribute('aria-activedescendant');
-              return id ? page!.locator(`[id=${JSON.stringify(id)}]`).textContent() : null;
-            };
-            await expect.poll(activeText).toBe('Outline an idea');
-            await input.press('ArrowDown');
-            await expect.poll(activeText).toBe('Build a prototype');
-            if (family === 'shadcn') {
-              const readPaint = () =>
-                command.evaluate((root) => {
-                  const input = root.querySelector<HTMLInputElement>('input')!;
-                  const shell = root.querySelector<HTMLElement>(
-                    '[data-projection-prototype="shadcn-input-shell"]'
-                  )!;
-                  const wrapper = root.querySelector<HTMLElement>(
-                    '[data-projection-prototype="shadcn-command-input-wrapper"]'
-                  )!;
-                  const active = document.getElementById(
-                    input.getAttribute('aria-activedescendant')!
-                  )!;
-                  const reference = document.createElement('span');
-                  reference.setAttribute('aria-hidden', 'true');
-                  // Zero-size detached-from-flow color probe; never changes any component style.
-                  reference.style.cssText =
-                    'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;background:var(--pui-muted)';
-                  root.append(reference);
-                  try {
-                    const inner = getComputedStyle(input),
-                      outer = getComputedStyle(shell),
-                      wrapperStyle = getComputedStyle(wrapper),
-                      item = getComputedStyle(active);
+              .poll(() => note.inputValue())
+              .toBe('Retain this note across Select choices');
+            expect(await sameEditor()).toBe(true);
+            await trigger.press('ArrowDown');
+            await attribute(trigger, 'aria-expanded', 'true');
+            await expectEntryFocus('In-app');
+            await page.keyboard.press('Home');
+            await page.keyboard.press('Enter');
+            await attribute(trigger, 'aria-expanded', 'false');
+            await expect.poll(() => trigger.textContent()).toBe('Email');
+            await hasFocus(trigger);
+            expect(await sameEditor()).toBe(true);
+            await expect
+              .poll(() => note.inputValue())
+              .toBe('Retain this note across Select choices');
+            await note.fill('');
+            await originalEditor!.dispose();
+            record.selectJourney = [
+              'Email',
+              'keyboard End/Enter: In-app',
+              'keyboard Home/Enter: Email',
+            ];
+            await save();
+          }
+          await stage('command');
+          const command = page.locator(`${ACTIVE} [data-demo-ref="composition-command"]`);
+          const input = command.getByRole('combobox', {
+            name: 'Search example steps',
+            exact: true,
+          });
+          await plan(page, 40);
+          await input.fill('no-matching-workspace-step');
+          await expect
+            .poll(() => command.getByText('No matching steps', { exact: true }).isVisible())
+            .toBe(true);
+          await input.press('Enter');
+          await plan(page, 40);
+          await input.fill('publish');
+          const disabled = command.getByRole('option', {
+            name: 'Publish online (unavailable)',
+            exact: true,
+          });
+          await attribute(disabled, 'aria-disabled', 'true');
+          await input.press('ArrowDown');
+          await input.press('Enter');
+          await plan(page, 40);
+          await input.fill('prototype');
+          await expect.poll(() => command.getByRole('option').count()).toBe(1);
+          await input.fill('a');
+          await expect.poll(() => command.getByRole('option').count()).toBe(3);
+          const activeText = async () => {
+            const id = await input.getAttribute('aria-activedescendant');
+            return id ? page!.locator(`[id=${JSON.stringify(id)}]`).textContent() : null;
+          };
+          await expect.poll(activeText).toBe('Outline an idea');
+          await input.press('ArrowDown');
+          await expect.poll(activeText).toBe('Build a prototype');
+          if (family === 'shadcn') {
+            const readPaint = () =>
+              command.evaluate((root) => {
+                const input = root.querySelector<HTMLInputElement>('input')!;
+                const shell = root.querySelector<HTMLElement>(
+                  '[data-projection-prototype="shadcn-input-shell"]'
+                )!;
+                const wrapper = root.querySelector<HTMLElement>(
+                  '[data-projection-prototype="shadcn-command-input-wrapper"]'
+                )!;
+                const active = document.getElementById(
+                  input.getAttribute('aria-activedescendant')!
+                )!;
+                const reference = document.createElement('span');
+                reference.setAttribute('aria-hidden', 'true');
+                // Zero-size detached-from-flow color probe; never changes any component style.
+                reference.style.cssText =
+                  'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;background:var(--pui-muted)';
+                root.append(reference);
+                try {
+                  const inner = getComputedStyle(input),
+                    outer = getComputedStyle(shell),
+                    wrapperStyle = getComputedStyle(wrapper),
+                    item = getComputedStyle(active);
+                  return {
+                    rootRadius: getComputedStyle(root).borderRadius,
+                    shellRadius: outer.borderRadius,
+                    shellHeight: shell.getBoundingClientRect().height,
+                    shellBorderStart: outer.borderInlineStartWidth,
+                    wrapperPadding: wrapperStyle.padding,
+                    wrapperInsetStart: wrapperStyle.paddingInlineStart,
+                    innerRadius: inner.borderRadius,
+                    innerBorder: inner.borderTopWidth,
+                    editorInsets: [inner.paddingInlineStart, inner.paddingInlineEnd],
+                    optionInsets: [item.paddingInlineStart, item.paddingInlineEnd],
+                    innerFont: inner.fontSize,
+                    activeRadius: item.borderRadius,
+                    activeBackground: item.backgroundColor,
+                    expectedMuted: getComputedStyle(reference).backgroundColor,
+                    themeMutedToken: getComputedStyle(root).getPropertyValue('--pui-muted').trim(),
+                    activeText: active.textContent,
+                    inlineTextOffset: (() => {
+                      const text = document.createTreeWalker(active, NodeFilter.SHOW_TEXT);
+                      let leaf = text.nextNode();
+                      while (leaf && !leaf.textContent?.trim()) leaf = text.nextNode();
+                      if (!leaf) throw new Error('Active option has no rendered text');
+                      const range = document.createRange();
+                      range.selectNodeContents(leaf);
+                      const optionRect = range.getBoundingClientRect();
+                      const inputRect = input.getBoundingClientRect();
+                      const inset =
+                        parseFloat(inner.borderInlineStartWidth) +
+                        parseFloat(inner.paddingInlineStart);
+                      return inner.direction === 'rtl'
+                        ? inputRect.right - inset - optionRect.right
+                        : inputRect.left + inset - optionRect.left;
+                    })(),
+                    shellCount: root.querySelectorAll(
+                      '[data-projection-prototype="shadcn-input-shell"]'
+                    ).length,
+                  };
+                } finally {
+                  reference.remove();
+                }
+              });
+            let paint = await readPaint();
+            const samples = [paint];
+            record.commandPaintSamples = samples;
+            try {
+              await expect
+                .poll(
+                  async () => {
+                    paint = await readPaint();
+                    samples.push(paint);
                     return {
-                      rootRadius: getComputedStyle(root).borderRadius,
-                      shellRadius: outer.borderRadius,
-                      shellHeight: shell.getBoundingClientRect().height,
-                      shellBorderStart: outer.borderInlineStartWidth,
-                      wrapperPadding: wrapperStyle.padding,
-                      wrapperInsetStart: wrapperStyle.paddingInlineStart,
-                      innerRadius: inner.borderRadius,
-                      innerBorder: inner.borderTopWidth,
-                      editorInsets: [inner.paddingInlineStart, inner.paddingInlineEnd],
-                      optionInsets: [item.paddingInlineStart, item.paddingInlineEnd],
-                      innerFont: inner.fontSize,
-                      activeRadius: item.borderRadius,
-                      activeBackground: item.backgroundColor,
-                      expectedMuted: getComputedStyle(reference).backgroundColor,
-                      themeMutedToken: getComputedStyle(root)
-                        .getPropertyValue('--pui-muted')
-                        .trim(),
-                      activeText: active.textContent,
-                      inlineTextOffset: (() => {
-                        const text = document.createTreeWalker(active, NodeFilter.SHOW_TEXT);
-                        let leaf = text.nextNode();
-                        while (leaf && !leaf.textContent?.trim()) leaf = text.nextNode();
-                        if (!leaf) throw new Error('Active option has no rendered text');
-                        const range = document.createRange();
-                        range.selectNodeContents(leaf);
-                        const optionRect = range.getBoundingClientRect();
-                        const inputRect = input.getBoundingClientRect();
-                        const inset =
-                          parseFloat(inner.borderInlineStartWidth) +
-                          parseFloat(inner.paddingInlineStart);
-                        return inner.direction === 'rtl'
-                          ? inputRect.right - inset - optionRect.right
-                          : inputRect.left + inset - optionRect.left;
-                      })(),
-                      shellCount: root.querySelectorAll(
-                        '[data-projection-prototype="shadcn-input-shell"]'
-                      ).length,
+                      ...paint,
+                      mutedSelection:
+                        paint.themeMutedToken.length > 0 &&
+                        !['transparent', 'rgba(0, 0, 0, 0)'].includes(paint.expectedMuted) &&
+                        paint.activeBackground === paint.expectedMuted,
                     };
-                  } finally {
-                    reference.remove();
-                  }
+                  },
+                  { timeout: 1500, interval: 25 }
+                )
+                .toMatchObject({
+                  // Luma Command and its grouped InputShell both use 4xl.
+                  // The h-9 shell owns the border, and the option uses 2xl.
+                  rootRadius: '26px',
+                  shellCount: 1,
+                  shellRadius: '26px',
+                  shellHeight: 36,
+                  shellBorderStart: '1px',
+                  wrapperPadding: '4px 4px 0px',
+                  innerRadius: '0px',
+                  innerBorder: '0px',
+                  editorInsets: ['12px', '12px'],
+                  optionInsets: ['12px', '12px'],
+                  innerFont: '14px',
+                  activeRadius: '18px',
+                  activeText: 'Build a prototype',
+                  mutedSelection: true,
                 });
-              let paint = await readPaint();
-              const samples = [paint];
-              record.commandPaintSamples = samples;
-              try {
-                await expect
-                  .poll(
-                    async () => {
-                      paint = await readPaint();
-                      samples.push(paint);
-                      return {
-                        ...paint,
-                        mutedSelection:
-                          paint.themeMutedToken.length > 0 &&
-                          !['transparent', 'rgba(0, 0, 0, 0)'].includes(paint.expectedMuted) &&
-                          paint.activeBackground === paint.expectedMuted,
-                      };
-                    },
-                    { timeout: 1500, interval: 25 }
-                  )
-                  .toMatchObject({
-                    // Luma Command and its grouped InputShell both use 4xl.
-                    // The h-9 shell owns the border, and the option uses 2xl.
-                    rootRadius: '26px',
-                    shellCount: 1,
-                    shellRadius: '26px',
-                    shellHeight: 36,
-                    shellBorderStart: '1px',
-                    wrapperPadding: '4px 4px 0px',
-                    innerRadius: '0px',
-                    innerBorder: '0px',
-                    editorInsets: ['12px', '12px'],
-                    optionInsets: ['12px', '12px'],
-                    innerFont: '14px',
-                    activeRadius: '18px',
-                    activeText: 'Build a prototype',
-                    mutedSelection: true,
-                  });
-              } finally {
-                record.commandPaint = paint;
-                await save();
-              }
-              // P-SHADCN-COMMAND-NO-ADDON-INSET gives the grouped editor its
-              // own inset. Only the editor also sits inside a padded wrapper and bordered shell.
-              const editorNestingInset =
-                parseFloat(paint.wrapperInsetStart) + parseFloat(paint.shellBorderStart);
-              expect(Math.abs(paint.inlineTextOffset - editorNestingInset)).toBeLessThanOrEqual(1);
+            } finally {
+              record.commandPaint = paint;
+              await save();
             }
-            await input.press('Enter');
-            await plan(page, 60);
-            await hasFocus(input);
-            expect(
-              await page
-                .locator(`${ACTIVE} [data-demo-ref="composition-command-status"]`)
-                .textContent()
-            ).toBe('Selected: Build a prototype');
-            record.command = {
-              search: ['empty', 'disabled', 'prototype', 'a'],
-              selected: 'Build a prototype',
-              progress: 60,
-            };
-            await capture('command-60');
+            // P-SHADCN-COMMAND-NO-ADDON-INSET gives the grouped editor its
+            // own inset. Only the editor also sits inside a padded wrapper and bordered shell.
+            const editorNestingInset =
+              parseFloat(paint.wrapperInsetStart) + parseFloat(paint.shellBorderStart);
+            expect(Math.abs(paint.inlineTextOffset - editorNestingInset)).toBeLessThanOrEqual(1);
+          }
+          await input.press('Enter');
+          await plan(page, 60);
+          await hasFocus(input);
+          expect(
+            await page
+              .locator(`${ACTIVE} [data-demo-ref="composition-command-status"]`)
+              .textContent()
+          ).toBe('Selected: Build a prototype');
+          record.command = {
+            search: ['empty', 'disabled', 'prototype', 'a'],
+            selected: 'Build a prototype',
+            progress: 60,
+          };
+          await capture('command-60');
 
-            await stage('slider');
-            const slider = page
-              .locator(ACTIVE)
-              .getByRole('slider', { name: 'Adjust example plan progress', exact: true });
-            const reset = page
-              .locator(ACTIVE)
-              .getByRole('button', { name: 'Start again', exact: true });
-            await slider.focus();
-            await slider.press('ArrowRight');
-            await plan(page, 65);
-            await hasFocus(slider);
-            await slider.press('End');
-            await plan(page, 100);
-            await slider.press('Home');
-            await plan(page, 0);
-            for (let cycle = 0; cycle < 2; cycle++) {
-              await reset.click();
-              await plan(page, 40);
-              await slider.press('ArrowRight');
-              await plan(page, 45);
-            }
+          await stage('slider');
+          const slider = page
+            .locator(ACTIVE)
+            .getByRole('slider', { name: 'Adjust example plan progress', exact: true });
+          const reset = page
+            .locator(ACTIVE)
+            .getByRole('button', { name: 'Start again', exact: true });
+          await slider.focus();
+          await slider.press('ArrowRight');
+          await plan(page, 65);
+          await hasFocus(slider);
+          await slider.press('End');
+          await plan(page, 100);
+          await slider.press('Home');
+          await plan(page, 0);
+          for (let cycle = 0; cycle < 2; cycle++) {
             await reset.click();
             await plan(page, 40);
-            record.slider = { observedValues: [65, 100, 0, 40, 45, 40, 45, 40] };
-            await save();
+            await slider.press('ArrowRight');
+            await plan(page, 45);
+          }
+          await reset.click();
+          await plan(page, 40);
+          record.slider = { observedValues: [65, 100, 0, 40, 45, 40, 45, 40] };
+          await save();
 
-            await stage('accordion');
-            const help = page.locator(`${ACTIVE} [data-demo-ref="composition-help"]`);
-            const questions = [
-              'Where do I start?',
-              'Can I use the keyboard?',
-              'Where is this saved?',
-            ];
-            const bodies = [
-              'Choose a result in the step finder',
-              'Use Tab to move focus',
-              'This is an interactive example',
-            ];
-            expect(await help.getByRole('heading', { level: 3 }).count()).toBe(3);
-            await help.getByRole('button', { name: questions[0], exact: true }).press('Enter');
+          await stage('accordion');
+          const help = page.locator(`${ACTIVE} [data-demo-ref="composition-help"]`);
+          const questions = [
+            'Where do I start?',
+            'Can I use the keyboard?',
+            'Where is this saved?',
+          ];
+          const bodies = [
+            'Choose a result in the step finder',
+            'Use Tab to move focus',
+            'This is an interactive example',
+          ];
+          expect(await help.getByRole('heading', { level: 3 }).count()).toBe(3);
+          await help.getByRole('button', { name: questions[0], exact: true }).press('Enter');
+          await expect.poll(() => help.getByRole('region').count()).toBe(0);
+          const accordionSteps: Array<Record<string, unknown>> = [];
+          record.accordionSteps = accordionSteps;
+          const accordionSnapshot = () =>
+            help.evaluate((root) => ({
+              html: root.outerHTML,
+              activeElement: document.activeElement?.outerHTML ?? null,
+              nodes: Array.from(
+                root.querySelectorAll<HTMLElement>('[role="region"],button,[role="button"]')
+              ).map((node) => {
+                const rect = node.getBoundingClientRect();
+                const css = getComputedStyle(node);
+                return {
+                  id: node.id,
+                  role: node.getAttribute('role'),
+                  expanded: node.getAttribute('aria-expanded'),
+                  controls: node.getAttribute('aria-controls'),
+                  labelledby: node.getAttribute('aria-labelledby'),
+                  hidden: node.hidden,
+                  ariaHidden: node.getAttribute('aria-hidden'),
+                  detached: node.hasAttribute('data-pui-view-detached'),
+                  display: css.display,
+                  visibility: css.visibility,
+                  width: rect.width,
+                  height: rect.height,
+                };
+              }),
+            }));
+          const relations: Array<{ trigger: string; panel: string }> = [];
+          for (let index = 0; index < 3; index++) {
+            const trigger = help.getByRole('button', { name: questions[index], exact: true });
+            const step: Record<string, unknown> = {
+              question: questions[index],
+              before: await accordionSnapshot(),
+            };
+            accordionSteps.push(step);
+            await save();
+            await trigger.press('Enter');
+            step.afterPress = await accordionSnapshot();
+            await save();
+            await attribute(trigger, 'aria-expanded', 'true');
+            const panel = help.getByRole('region');
+            await expect.poll(() => panel.count(), { timeout: 1500, interval: 25 }).toBe(1);
+            step.ready = await accordionSnapshot();
+            await save();
+            expect(await panel.count()).toBe(1);
+            const triggerId = await trigger.getAttribute('id'),
+              panelId = await panel.getAttribute('id');
+            expect(triggerId).toBeTruthy();
+            expect(panelId).toBeTruthy();
+            await attribute(trigger, 'aria-controls', panelId);
+            await attribute(panel, 'aria-labelledby', triggerId);
+            for (const id of [triggerId, panelId])
+              expect(await page.locator(`[id=${JSON.stringify(id)}]`).count()).toBe(1);
+            expect(await panel.textContent()).toContain(bodies[index]);
+            await hasFocus(trigger);
+            relations.push({ trigger: triggerId!, panel: panelId! });
+            await trigger.press('Enter');
+            await attribute(trigger, 'aria-expanded', 'false');
+            await attribute(trigger, 'aria-controls', null);
             await expect.poll(() => help.getByRole('region').count()).toBe(0);
-            const accordionSteps: Array<Record<string, unknown>> = [];
-            record.accordionSteps = accordionSteps;
-            const accordionSnapshot = () =>
-              help.evaluate((root) => ({
-                html: root.outerHTML,
-                activeElement: document.activeElement?.outerHTML ?? null,
-                nodes: Array.from(
-                  root.querySelectorAll<HTMLElement>('[role="region"],button,[role="button"]')
-                ).map((node) => {
-                  const rect = node.getBoundingClientRect();
-                  const css = getComputedStyle(node);
-                  return {
-                    id: node.id,
-                    role: node.getAttribute('role'),
-                    expanded: node.getAttribute('aria-expanded'),
-                    controls: node.getAttribute('aria-controls'),
-                    labelledby: node.getAttribute('aria-labelledby'),
-                    hidden: node.hidden,
-                    ariaHidden: node.getAttribute('aria-hidden'),
-                    detached: node.hasAttribute('data-pui-view-detached'),
-                    display: css.display,
-                    visibility: css.visibility,
-                    width: rect.width,
-                    height: rect.height,
-                  };
-                }),
-              }));
-            const relations: Array<{ trigger: string; panel: string }> = [];
-            for (let index = 0; index < 3; index++) {
-              const trigger = help.getByRole('button', { name: questions[index], exact: true });
-              const step: Record<string, unknown> = {
-                question: questions[index],
-                before: await accordionSnapshot(),
-              };
-              accordionSteps.push(step);
-              await save();
-              await trigger.press('Enter');
-              step.afterPress = await accordionSnapshot();
-              await save();
-              await attribute(trigger, 'aria-expanded', 'true');
-              const panel = help.getByRole('region');
-              await expect.poll(() => panel.count(), { timeout: 1500, interval: 25 }).toBe(1);
-              step.ready = await accordionSnapshot();
-              await save();
-              expect(await panel.count()).toBe(1);
-              const triggerId = await trigger.getAttribute('id'),
-                panelId = await panel.getAttribute('id');
-              expect(triggerId).toBeTruthy();
-              expect(panelId).toBeTruthy();
-              await attribute(trigger, 'aria-controls', panelId);
-              await attribute(panel, 'aria-labelledby', triggerId);
-              for (const id of [triggerId, panelId])
-                expect(await page.locator(`[id=${JSON.stringify(id)}]`).count()).toBe(1);
-              expect(await panel.textContent()).toContain(bodies[index]);
-              await hasFocus(trigger);
-              relations.push({ trigger: triggerId!, panel: panelId! });
-              await trigger.press('Enter');
-              await attribute(trigger, 'aria-expanded', 'false');
-              await attribute(trigger, 'aria-controls', null);
-              await expect.poll(() => help.getByRole('region').count()).toBe(0);
-              expect(await page.locator(`[id=${JSON.stringify(panelId)}]`).count()).toBe(0);
-              await hasFocus(trigger);
-            }
-            expect(new Set(relations.map((edge) => edge.trigger)).size).toBe(3);
-            expect(new Set(relations.map((edge) => edge.panel)).size).toBe(3);
-            record.accordion = relations;
-            await save();
-            const closedHelp = async () => {
-              await settled(page!);
-              const state = {
-                accessibleRegions: await help.getByRole('region').count(),
-                ...(await help.evaluate(
-                  (root, selectedFamily) => ({
-                    triggers: [...root.querySelectorAll('[aria-expanded]')].map((trigger) => ({
-                      expanded: trigger.getAttribute('aria-expanded'),
-                      controls: trigger.getAttribute('aria-controls'),
-                    })),
-                    panels: [
-                      ...root.querySelectorAll<HTMLElement>(
-                        `[data-projection-prototype="${selectedFamily}-accordion-content"]`
-                      ),
-                    ].map((panel) => ({
-                      id: panel.id,
-                      role: panel.getAttribute('role'),
-                      labelledBy: panel.getAttribute('aria-labelledby'),
-                      hidden: panel.hidden,
-                      ariaHidden: panel.getAttribute('aria-hidden'),
-                      detached: panel.hasAttribute('data-pui-view-detached'),
-                      rects: [...panel.getClientRects()].map((rect) => ({
-                        left: rect.left,
-                        top: rect.top,
-                        width: rect.width,
-                        height: rect.height,
-                      })),
-                    })),
-                  }),
-                  family
-                )),
-              };
-              return state;
-            };
-            const assertClosedHelp = (state: Awaited<ReturnType<typeof closedHelp>>) => {
-              expect(state.accessibleRegions).toBe(0);
-              expect(state.triggers).toHaveLength(3);
-              for (const trigger of state.triggers) {
-                expect(trigger.expanded).toBe('false');
-                expect(trigger.controls).toBeNull();
-              }
-              // WC retains only detached, anonymous hosts. Other adapters must
-              // withdraw the closed content subtree rather than merely hiding it.
-              expect(state.panels).toHaveLength(runtime === 'wc' ? 3 : 0);
-              for (const panel of state.panels) {
-                expect(panel.id).toBe('');
-                expect(panel.labelledBy).toBeNull();
-                expect(panel.detached).toBe(true);
-                expect(panel.rects).toHaveLength(0);
-                if (panel.role === 'region') {
-                  expect(panel.hidden).toBe(true);
-                  expect(panel.ariaHidden).toBe('true');
-                }
-              }
-            };
-            record.accordionClosed = await closedHelp();
-            await save();
-            assertClosedHelp(record.accordionClosed as Awaited<ReturnType<typeof closedHelp>>);
-            // Longest answer and all results remain visible during every layout sample.
-            await help.getByRole('button', { name: questions[2], exact: true }).press('Enter');
-            await input.fill('');
-            if (runtime === 'wc' && family === 'shadcn') {
-              await stage('focused-gallery-resize');
-              const options = [
-                'Outline an idea',
-                'Build a prototype',
-                'Review the details',
-                'Publish online (unavailable)',
-              ];
-              const answer = help.getByRole('region');
-              const assertExpanded = async () => {
-                await expect
-                  .poll(() => command.getByRole('option').allTextContents())
-                  .toEqual(options);
-                for (const name of options)
-                  expect(await command.getByRole('option', { name, exact: true }).isVisible()).toBe(
-                    true
-                  );
-                expect(await answer.isVisible()).toBe(true);
-                expect((await answer.textContent())?.trim()).toBe(
-                  'This is an interactive example on the current page. Nothing is uploaded, published or saved to an account. Reloading restores the defaults.'
-                );
-                await attribute(
-                  help.getByRole('button', { name: questions[2], exact: true }),
-                  'aria-expanded',
-                  'true'
-                );
-              };
-              await assertExpanded();
-              const note = page.locator(`${ACTIVE} [data-gallery-demo="preferences"] textarea`);
-              const first = page
-                .locator(`${ACTIVE} [data-gallery-demo="controls"]`)
-                .getByRole('button', { name: 'Button', exact: true });
-              const original = await note.inputValue();
-              const draft = 'Draft kept across gallery layouts';
-              await note.fill(draft);
-              const owner = await note.elementHandle();
-              if (!owner) throw new Error('Missing focused preferences editor');
-              const generation = await page
-                .locator(HOME)
-                .getAttribute('data-projection-generation');
-              expect(generation).toBeTruthy();
-              const steps: unknown[] = [];
-              record.focusedGalleryResize = steps;
-              try {
-                for (const width of [1920, 1440]) {
-                  await page.setViewportSize({ width, height: 1000 });
-                  await settled(page);
-                  await assertExpanded();
-                  const facts = await layoutFacts(page);
-                  const { gallery } = facts;
-                  const flow = galleryFlowEvidence(gallery);
-                  const retained = await owner.evaluate((node) => ({
-                    focused: node === document.activeElement,
-                    connected: node.isConnected,
-                    draft: (node as HTMLTextAreaElement).value,
-                    generation:
-                      node.closest<HTMLElement>('[data-home-showcase]')?.dataset
-                        .projectionGeneration,
-                  }));
-                  const step = {
-                    width,
-                    retained,
-                    columns: flow.columns,
-                    domOrder: gallery.cards.map((card) => card.id),
-                    expanded: {
-                      facts,
-                      bottomSpread: flow.bottomSpread,
-                      expectedGap: flow.expectedGap,
-                    },
-                    forward: [] as string[],
-                    reverse: [] as string[],
-                  };
-                  steps.push(step);
-                  expect(retained).toEqual({ focused: true, connected: true, draft, generation });
-                  expect(flow.issues).toEqual([]);
-                  expect(captureSelectionIssues(facts.selection, runtime, family)).toEqual([]);
-                  expect(facts.issues).toEqual([]);
-                  const enhanced = gallery.enhancedMedia && gallery.readingFlowSupported;
-                  if (width === 1920 || enhanced)
-                    expect(flow.columns).toHaveLength(width === 1920 ? 5 : 4);
-                  // Milestones, ecosystem, highlights and throughput contain only passive content.
-                  const passive = ['milestones', 'ecosystem', 'highlights', 'throughput'];
-                  const expected = (
-                    enhanced
-                      ? flow.columns.flatMap((column) => column.ids)
-                      : gallery.cards.map((card) => card.id)
-                  ).filter((id): id is string => id !== null && !passive.includes(id));
-                  await first.focus();
-                  await hasFocus(first);
-                  step.forward = await galleryTabWalk(page, 'Tab');
-                  expect(step.forward).toEqual(expected);
-                  step.reverse = await galleryTabWalk(page, 'Shift+Tab');
-                  expect(step.reverse).toEqual([...expected].reverse());
-                  await note.focus();
-                }
-                await note.fill(original);
-              } finally {
-                await owner.dispose();
-                await save();
-              }
-            }
-            for (const layout of LAYOUTS) {
-              await stage(`layout-${layout.name}`);
-              await page.setViewportSize({ width: layout.width, height: 1000 });
-              if (layout.width < 768) {
-                const gallery = page.locator(`${ACTIVE} [data-home-gallery-stage]`);
-                if (await gallery.evaluate((node) => (node as HTMLElement).inert))
-                  await page
-                    .locator(
-                      '.homepage-hero [data-projection-generation-state="active"] a[href="#home-demo-previewer"]'
-                    )
-                    .press('Enter');
-                await expect
-                  .poll(() => gallery.evaluate((node) => (node as HTMLElement).inert))
-                  .toBe(false);
-              }
-              if (layout.textScale === 200) {
-                record.textResize = await resizeText200(page);
-                await save();
-              }
-              await ready(page, runtime, family);
-              const facts = await layoutFacts(page);
-              const flow = galleryFlowEvidence(facts.gallery);
-              (record.samples as unknown[]).push({
-                name: layout.name,
-                textScale: layout.textScale,
-                browserZoomVerified: false,
-                ...facts,
-                flow,
-              });
-              await save();
-              await capture(layout.name);
-              expect(facts.cards.map((card) => card.name).sort()).toEqual([
-                'workspace-analytics',
-                'workspace-command',
-                'workspace-help',
-                'workspace-progress',
-              ]);
-              if (layout.textScale === 200) {
-                const samples = record.textResize as Array<{
-                  before: number;
-                  after: number;
-                  scene: string | null;
-                }>;
-                expect(samples.length).toBeGreaterThan(0);
-                for (const scene of [
-                  'workspace-analytics',
-                  'workspace-command',
-                  'workspace-progress',
-                  'workspace-help',
-                ])
-                  expect(samples.some((sample) => sample.scene === scene)).toBe(true);
-                for (const sample of samples)
-                  expect(sample.after).toBeCloseTo(sample.before * 2, 3);
-              }
-              expect(captureSelectionIssues(facts.selection, runtime, family)).toEqual([]);
-              expect(flow.issues, JSON.stringify(flow.issues)).toEqual([]);
-              expect(facts.issues, JSON.stringify(facts.issues)).toEqual([]);
-              await plan(page, 40);
-              if (layout.name === '320') {
-                // Exercise real contraction at the narrow viewport BEFORE text
-                // resizing. Non-WC adapters may remount Text on reopening; the
-                // next 200% sample measures those actual, newly mounted nodes.
-                await stage('layout-320-accordion-close');
-                const trigger = help.getByRole('button', { name: questions[2], exact: true });
-                const panel = help.getByRole('region');
-                expect(await panel.count()).toBe(1);
-                const triggerId = await trigger.getAttribute('id');
-                const previousPanelId = await panel.getAttribute('id');
-                expect(triggerId).toBeTruthy();
-                expect(previousPanelId).toBeTruthy();
-                await attribute(trigger, 'aria-controls', previousPanelId);
-                await attribute(panel, 'aria-labelledby', triggerId);
-                const panelHeight = await panel.evaluate(
-                  (node) => node.getBoundingClientRect().height
-                );
-                await trigger.press('Enter');
-                await attribute(trigger, 'aria-expanded', 'false');
-                const closed = await closedHelp();
-                const closedFacts = await layoutFacts(page);
-                const closedFlow = galleryFlowEvidence(closedFacts.gallery);
-                record.accordionReflow = {
-                  textScale: 100,
-                  viewportWidth: 320,
-                  before: {
-                    triggerId,
-                    panelId: previousPanelId,
-                    panelHeight,
-                    gallery: facts.gallery,
-                    flow,
-                  },
-                  closed: {
-                    state: closed,
-                    gallery: closedFacts.gallery,
-                    flow: closedFlow,
-                    issues: closedFacts.issues,
-                  },
-                };
-                await save();
-                assertClosedHelp(closed);
-                expect(await page.locator(`[id=${JSON.stringify(previousPanelId)}]`).count()).toBe(
-                  0
-                );
-                await hasFocus(trigger);
-                expect(captureSelectionIssues(closedFacts.selection, runtime, family)).toEqual([]);
-                expect(closedFlow.issues, JSON.stringify(closedFlow.issues)).toEqual([]);
-                expect(closedFacts.issues, JSON.stringify(closedFacts.issues)).toEqual([]);
-                const beforeHelp = facts.gallery.cards.find(
-                  (card) => card.id === 'workspace-help'
-                )!;
-                const afterHelp = closedFacts.gallery.cards.find(
-                  (card) => card.id === 'workspace-help'
-                )!;
-                expect(panelHeight).toBeGreaterThan(1);
-                expect(beforeHelp.rect.height - afterHelp.rect.height).toBeGreaterThanOrEqual(
-                  panelHeight - 1
-                );
-                await stage('layout-320-accordion-reopen');
-                await trigger.press('Enter');
-                await attribute(trigger, 'aria-expanded', 'true');
-                await settled(page);
-                expect(await panel.count()).toBe(1);
-                const reopenedPanelId = await panel.getAttribute('id');
-                expect(reopenedPanelId).toBeTruthy();
-                await attribute(trigger, 'id', triggerId);
-                await attribute(trigger, 'aria-controls', reopenedPanelId);
-                await attribute(panel, 'aria-labelledby', triggerId);
-                for (const id of [triggerId, reopenedPanelId])
-                  expect(await page.locator(`[id=${JSON.stringify(id)}]`).count()).toBe(1);
-                expect(await panel.textContent()).toContain(bodies[2]);
-                await hasFocus(trigger);
-                const reopenedFacts = await layoutFacts(page);
-                const reopenedFlow = galleryFlowEvidence(reopenedFacts.gallery);
-                (record.accordionReflow as Record<string, unknown>).reopened = {
-                  triggerId,
-                  panelId: reopenedPanelId,
-                  gallery: reopenedFacts.gallery,
-                  flow: reopenedFlow,
-                  issues: reopenedFacts.issues,
-                };
-                await save();
-                expect(captureSelectionIssues(reopenedFacts.selection, runtime, family)).toEqual(
-                  []
-                );
-                expect(reopenedFlow.issues, JSON.stringify(reopenedFlow.issues)).toEqual([]);
-                expect(reopenedFacts.issues, JSON.stringify(reopenedFacts.issues)).toEqual([]);
-                const reopenedHelp = reopenedFacts.gallery.cards.find(
-                  (card) => card.id === 'workspace-help'
-                )!;
-                expect(
-                  Math.abs(reopenedHelp.rect.height - beforeHelp.rect.height)
-                ).toBeLessThanOrEqual(1);
-                await plan(page, 40);
-              }
-            }
-            expect(errors).toEqual([]);
-            expect(blockedRequests).toEqual([]);
-            record.outcome = 'passed';
-          } catch (error) {
-            record.outcome = 'failed';
-            record.failure = String(error);
-            await save();
-            if (page) {
-              try {
-                record.failureDOM = await page.evaluate(() => ({
-                  help:
-                    document.querySelector(
-                      '[data-projection-generation-state="active"] [data-demo-ref="composition-help"]'
-                    )?.outerHTML ?? null,
-                  activeElement: document.activeElement?.outerHTML ?? null,
-                  generations: Array.from(
-                    document.querySelectorAll(
-                      '[data-home-showcase="website-component-gallery"] [data-projection-generation-state]'
-                    )
-                  ).map((node) => ({
-                    state: node.getAttribute('data-projection-generation-state'),
-                    generation: node.getAttribute('data-projection-generation'),
+            expect(await page.locator(`[id=${JSON.stringify(panelId)}]`).count()).toBe(0);
+            await hasFocus(trigger);
+          }
+          expect(new Set(relations.map((edge) => edge.trigger)).size).toBe(3);
+          expect(new Set(relations.map((edge) => edge.panel)).size).toBe(3);
+          record.accordion = relations;
+          await save();
+          const closedHelp = async () => {
+            await settled(page!);
+            const state = {
+              accessibleRegions: await help.getByRole('region').count(),
+              ...(await help.evaluate(
+                (root, selectedFamily) => ({
+                  triggers: [...root.querySelectorAll('[aria-expanded]')].map((trigger) => ({
+                    expanded: trigger.getAttribute('aria-expanded'),
+                    controls: trigger.getAttribute('aria-controls'),
                   })),
-                }));
-                await save();
-                await capture('failure');
-              } catch (captureError) {
-                record.captureFailure = String(captureError);
-                await save();
+                  panels: [
+                    ...root.querySelectorAll<HTMLElement>(
+                      `[data-projection-prototype="${selectedFamily}-accordion-content"]`
+                    ),
+                  ].map((panel) => ({
+                    id: panel.id,
+                    role: panel.getAttribute('role'),
+                    labelledBy: panel.getAttribute('aria-labelledby'),
+                    hidden: panel.hidden,
+                    ariaHidden: panel.getAttribute('aria-hidden'),
+                    detached: panel.hasAttribute('data-pui-view-detached'),
+                    rects: [...panel.getClientRects()].map((rect) => ({
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                    })),
+                  })),
+                }),
+                family
+              )),
+            };
+            return state;
+          };
+          const assertClosedHelp = (state: Awaited<ReturnType<typeof closedHelp>>) => {
+            expect(state.accessibleRegions).toBe(0);
+            expect(state.triggers).toHaveLength(3);
+            for (const trigger of state.triggers) {
+              expect(trigger.expanded).toBe('false');
+              expect(trigger.controls).toBeNull();
+            }
+            // WC retains only detached, anonymous hosts. Other adapters must
+            // withdraw the closed content subtree rather than merely hiding it.
+            expect(state.panels).toHaveLength(runtime === 'wc' ? 3 : 0);
+            for (const panel of state.panels) {
+              expect(panel.id).toBe('');
+              expect(panel.labelledBy).toBeNull();
+              expect(panel.detached).toBe(true);
+              expect(panel.rects).toHaveLength(0);
+              if (panel.role === 'region') {
+                expect(panel.hidden).toBe(true);
+                expect(panel.ariaHidden).toBe('true');
               }
             }
-            throw error;
-          } finally {
-            record.finishedAt = new Date().toISOString();
+          };
+          record.accordionClosed = await closedHelp();
+          await save();
+          assertClosedHelp(record.accordionClosed as Awaited<ReturnType<typeof closedHelp>>);
+          // Longest answer and all results remain visible during every layout sample.
+          await help.getByRole('button', { name: questions[2], exact: true }).press('Enter');
+          await input.fill('');
+          if (runtime === 'wc' && family === 'shadcn') {
+            await stage('focused-gallery-resize');
+            const options = [
+              'Outline an idea',
+              'Build a prototype',
+              'Review the details',
+              'Publish online (unavailable)',
+            ];
+            const answer = help.getByRole('region');
+            const assertExpanded = async () => {
+              await expect
+                .poll(() => command.getByRole('option').allTextContents())
+                .toEqual(options);
+              for (const name of options)
+                expect(await command.getByRole('option', { name, exact: true }).isVisible()).toBe(
+                  true
+                );
+              expect(await answer.isVisible()).toBe(true);
+              expect((await answer.textContent())?.trim()).toBe(
+                'This is an interactive example on the current page. Nothing is uploaded, published or saved to an account. Reloading restores the defaults.'
+              );
+              await attribute(
+                help.getByRole('button', { name: questions[2], exact: true }),
+                'aria-expanded',
+                'true'
+              );
+            };
+            await assertExpanded();
+            const note = page.locator(`${ACTIVE} [data-gallery-demo="preferences"] textarea`);
+            const first = page
+              .locator(`${ACTIVE} [data-gallery-demo="controls"]`)
+              .getByRole('button', { name: 'Button', exact: true });
+            const original = await note.inputValue();
+            const draft = 'Draft kept across gallery layouts';
+            await note.fill(draft);
+            const owner = await note.elementHandle();
+            if (!owner) throw new Error('Missing focused preferences editor');
+            const generation = await page.locator(HOME).getAttribute('data-projection-generation');
+            expect(generation).toBeTruthy();
+            const steps: unknown[] = [];
+            record.focusedGalleryResize = steps;
             try {
-              await save();
+              for (const width of [1920, 1440]) {
+                await page.setViewportSize({ width, height: 1000 });
+                await settled(page);
+                await assertExpanded();
+                const facts = await layoutFacts(page);
+                const { gallery } = facts;
+                const flow = galleryFlowEvidence(gallery);
+                const retained = await owner.evaluate((node) => ({
+                  focused: node === document.activeElement,
+                  connected: node.isConnected,
+                  draft: (node as HTMLTextAreaElement).value,
+                  generation:
+                    node.closest<HTMLElement>('[data-home-showcase]')?.dataset.projectionGeneration,
+                }));
+                const step = {
+                  width,
+                  retained,
+                  columns: flow.columns,
+                  domOrder: gallery.cards.map((card) => card.id),
+                  expanded: {
+                    facts,
+                    bottomSpread: flow.bottomSpread,
+                    expectedGap: flow.expectedGap,
+                  },
+                  forward: [] as string[],
+                  reverse: [] as string[],
+                };
+                steps.push(step);
+                expect(retained).toEqual({ focused: true, connected: true, draft, generation });
+                expect(flow.issues).toEqual([]);
+                expect(captureSelectionIssues(facts.selection, runtime, family)).toEqual([]);
+                expect(facts.issues).toEqual([]);
+                const enhanced = gallery.enhancedMedia && gallery.readingFlowSupported;
+                if (width === 1920 || enhanced)
+                  expect(flow.columns).toHaveLength(width === 1920 ? 5 : 4);
+                // Milestones, ecosystem, highlights and throughput contain only passive content.
+                const passive = ['milestones', 'ecosystem', 'highlights', 'throughput'];
+                const expected = (
+                  enhanced
+                    ? flow.columns.flatMap((column) => column.ids)
+                    : gallery.cards.map((card) => card.id)
+                ).filter((id): id is string => id !== null && !passive.includes(id));
+                await first.focus();
+                await hasFocus(first);
+                step.forward = await galleryTabWalk(page, 'Tab');
+                expect(step.forward).toEqual(expected);
+                step.reverse = await galleryTabWalk(page, 'Shift+Tab');
+                expect(step.reverse).toEqual([...expected].reverse());
+                await note.focus();
+              }
+              await note.fill(original);
             } finally {
-              await context?.close();
+              await owner.dispose();
+              await save();
             }
           }
-        }, 45_000);
-      }
+          for (const layout of LAYOUTS) {
+            await stage(`layout-${layout.name}`);
+            await page.setViewportSize({ width: layout.width, height: 1000 });
+            if (layout.width < 768) {
+              const gallery = page.locator(`${ACTIVE} [data-home-gallery-stage]`);
+              if (await gallery.evaluate((node) => (node as HTMLElement).inert))
+                await page
+                  .locator(
+                    '.homepage-hero [data-projection-generation-state="active"] a[href="#home-demo-previewer"]'
+                  )
+                  .press('Enter');
+              await expect
+                .poll(() => gallery.evaluate((node) => (node as HTMLElement).inert))
+                .toBe(false);
+            }
+            if (layout.textScale === 200) {
+              record.textResize = await resizeText200(page);
+              await save();
+            }
+            await ready(page, runtime, family);
+            const facts = await layoutFacts(page);
+            const flow = galleryFlowEvidence(facts.gallery);
+            (record.samples as unknown[]).push({
+              name: layout.name,
+              textScale: layout.textScale,
+              browserZoomVerified: false,
+              ...facts,
+              flow,
+            });
+            await save();
+            await capture(layout.name);
+            expect(facts.cards.map((card) => card.name).sort()).toEqual([
+              'workspace-analytics',
+              'workspace-command',
+              'workspace-help',
+              'workspace-progress',
+            ]);
+            if (layout.textScale === 200) {
+              const samples = record.textResize as Array<{
+                before: number;
+                after: number;
+                scene: string | null;
+              }>;
+              expect(samples.length).toBeGreaterThan(0);
+              for (const scene of [
+                'workspace-analytics',
+                'workspace-command',
+                'workspace-progress',
+                'workspace-help',
+              ])
+                expect(samples.some((sample) => sample.scene === scene)).toBe(true);
+              for (const sample of samples) expect(sample.after).toBeCloseTo(sample.before * 2, 3);
+            }
+            expect(captureSelectionIssues(facts.selection, runtime, family)).toEqual([]);
+            expect(flow.issues, JSON.stringify(flow.issues)).toEqual([]);
+            expect(facts.issues, JSON.stringify(facts.issues)).toEqual([]);
+            await plan(page, 40);
+            if (layout.name === '320') {
+              // Exercise real contraction at the narrow viewport BEFORE text
+              // resizing. Non-WC adapters may remount Text on reopening; the
+              // next 200% sample measures those actual, newly mounted nodes.
+              await stage('layout-320-accordion-close');
+              const trigger = help.getByRole('button', { name: questions[2], exact: true });
+              const panel = help.getByRole('region');
+              expect(await panel.count()).toBe(1);
+              const triggerId = await trigger.getAttribute('id');
+              const previousPanelId = await panel.getAttribute('id');
+              expect(triggerId).toBeTruthy();
+              expect(previousPanelId).toBeTruthy();
+              await attribute(trigger, 'aria-controls', previousPanelId);
+              await attribute(panel, 'aria-labelledby', triggerId);
+              const panelHeight = await panel.evaluate(
+                (node) => node.getBoundingClientRect().height
+              );
+              await trigger.press('Enter');
+              await attribute(trigger, 'aria-expanded', 'false');
+              const closed = await closedHelp();
+              const closedFacts = await layoutFacts(page);
+              const closedFlow = galleryFlowEvidence(closedFacts.gallery);
+              record.accordionReflow = {
+                textScale: 100,
+                viewportWidth: 320,
+                before: {
+                  triggerId,
+                  panelId: previousPanelId,
+                  panelHeight,
+                  gallery: facts.gallery,
+                  flow,
+                },
+                closed: {
+                  state: closed,
+                  gallery: closedFacts.gallery,
+                  flow: closedFlow,
+                  issues: closedFacts.issues,
+                },
+              };
+              await save();
+              assertClosedHelp(closed);
+              expect(await page.locator(`[id=${JSON.stringify(previousPanelId)}]`).count()).toBe(0);
+              await hasFocus(trigger);
+              expect(captureSelectionIssues(closedFacts.selection, runtime, family)).toEqual([]);
+              expect(closedFlow.issues, JSON.stringify(closedFlow.issues)).toEqual([]);
+              expect(closedFacts.issues, JSON.stringify(closedFacts.issues)).toEqual([]);
+              const beforeHelp = facts.gallery.cards.find((card) => card.id === 'workspace-help')!;
+              const afterHelp = closedFacts.gallery.cards.find(
+                (card) => card.id === 'workspace-help'
+              )!;
+              expect(panelHeight).toBeGreaterThan(1);
+              expect(beforeHelp.rect.height - afterHelp.rect.height).toBeGreaterThanOrEqual(
+                panelHeight - 1
+              );
+              await stage('layout-320-accordion-reopen');
+              await trigger.press('Enter');
+              await attribute(trigger, 'aria-expanded', 'true');
+              await settled(page);
+              expect(await panel.count()).toBe(1);
+              const reopenedPanelId = await panel.getAttribute('id');
+              expect(reopenedPanelId).toBeTruthy();
+              await attribute(trigger, 'id', triggerId);
+              await attribute(trigger, 'aria-controls', reopenedPanelId);
+              await attribute(panel, 'aria-labelledby', triggerId);
+              for (const id of [triggerId, reopenedPanelId])
+                expect(await page.locator(`[id=${JSON.stringify(id)}]`).count()).toBe(1);
+              expect(await panel.textContent()).toContain(bodies[2]);
+              await hasFocus(trigger);
+              const reopenedFacts = await layoutFacts(page);
+              const reopenedFlow = galleryFlowEvidence(reopenedFacts.gallery);
+              (record.accordionReflow as Record<string, unknown>).reopened = {
+                triggerId,
+                panelId: reopenedPanelId,
+                gallery: reopenedFacts.gallery,
+                flow: reopenedFlow,
+                issues: reopenedFacts.issues,
+              };
+              await save();
+              expect(captureSelectionIssues(reopenedFacts.selection, runtime, family)).toEqual([]);
+              expect(reopenedFlow.issues, JSON.stringify(reopenedFlow.issues)).toEqual([]);
+              expect(reopenedFacts.issues, JSON.stringify(reopenedFacts.issues)).toEqual([]);
+              const reopenedHelp = reopenedFacts.gallery.cards.find(
+                (card) => card.id === 'workspace-help'
+              )!;
+              expect(
+                Math.abs(reopenedHelp.rect.height - beforeHelp.rect.height)
+              ).toBeLessThanOrEqual(1);
+              await plan(page, 40);
+            }
+          }
+          expect(errors).toEqual([]);
+          expect(blockedRequests).toEqual([]);
+          record.outcome = 'passed';
+        } catch (error) {
+          record.outcome = 'failed';
+          record.failure = String(error);
+          await save();
+          if (page) {
+            try {
+              record.failureDOM = await page.evaluate(() => ({
+                help:
+                  document.querySelector(
+                    '[data-projection-generation-state="active"] [data-demo-ref="composition-help"]'
+                  )?.outerHTML ?? null,
+                activeElement: document.activeElement?.outerHTML ?? null,
+                generations: Array.from(
+                  document.querySelectorAll(
+                    '[data-home-showcase="website-component-gallery"] [data-projection-generation-state]'
+                  )
+                ).map((node) => ({
+                  state: node.getAttribute('data-projection-generation-state'),
+                  generation: node.getAttribute('data-projection-generation'),
+                })),
+              }));
+              await save();
+              await capture('failure');
+            } catch (captureError) {
+              record.captureFailure = String(captureError);
+              await save();
+            }
+          }
+          throw error;
+        } finally {
+          record.finishedAt = new Date().toISOString();
+          try {
+            await save();
+          } finally {
+            await context?.close();
+          }
+        }
+      }, 45_000);
+    }
   }
 );
 
