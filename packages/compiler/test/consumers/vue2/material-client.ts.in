@@ -1,5 +1,12 @@
 import Vue, { type CreateElement } from 'vue';
-import { GlassButton, PressMaterialButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  GlassButton,
+  PressMaterialButton,
+  BlurPanel,
+  SceneSurface,
+  GlassInput,
+  GlassTextarea,
+} from './MaterialHarness';
 import {
   app,
   blurSamples,
@@ -7,6 +14,7 @@ import {
   initial,
   install,
   motionEvents,
+  nativeProvider,
   sceneSamples,
 } from './material';
 
@@ -51,6 +59,18 @@ const root = new Vue({
         },
         on: {
           sample: (s: (typeof sceneSamples)[number]) => sceneSamples.push(s),
+        },
+      }),
+      h(GlassInput, {
+        props: {
+          preferenceSource: p.preferenceSource,
+          materialProvider: nativeProvider,
+        },
+      }),
+      h(GlassTextarea, {
+        props: {
+          preferenceSource: p.preferenceSource,
+          materialProvider: nativeProvider,
         },
       }),
     ]);

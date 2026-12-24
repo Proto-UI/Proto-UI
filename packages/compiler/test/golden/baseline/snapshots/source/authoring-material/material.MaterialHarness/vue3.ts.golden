@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -36,7 +37,7 @@ function readData4($v: unknown, $o: string): Data4 {
 const MaterialHarness = defineComponent({
     name: "MaterialHarness",
     setup(_props) {
-        return () => h("div", null, [h(GlassButton, { key: "glass" }), h(PressMaterialButton, { key: "press" }), h(BlurPanel, { key: "blur" }), h(SceneSurface, { key: "scene" })]);
+        return () => h("div", null, [h(GlassButton, { key: "glass" }), h(PressMaterialButton, { key: "press" }), h(BlurPanel, { key: "blur" }), h(SceneSurface, { key: "scene" }), h(GlassInput, { key: "glass-input" }), h(GlassTextarea, { key: "glass-textarea" })]);
     }
 });
 export { MaterialHarness };
@@ -555,3 +556,161 @@ const SceneSurface = defineComponent({
     }
 });
 export { SceneSurface };
+const GlassInput = defineComponent({
+    name: "GlassInput",
+    props: {
+        preferenceSource: {
+            type: null as unknown as PropType<WebPreferenceSource>,
+            default: undefined
+        },
+        materialProvider: {
+            type: null as unknown as PropType<MaterialHostProvider>,
+            default: undefined
+        }
+    },
+    setup(props_5) {
+        let $rendered_5: readonly unknown[];
+        const $owner_6 = new LiveInputs(() => ({
+            preferenceSource: props_5.preferenceSource,
+            materialProvider: props_5.materialProvider
+        }));
+        const $nativeControl = createTextControl(true);
+        watch(() => [], () => {
+            $nativeControl.update({ defaultValue: "input" });
+        }, {
+            immediate: true
+        });
+        const $geometry_5 = new ViewGeometry();
+        const $material_5 = new MaterialSurface();
+        watch(() => [props_5.preferenceSource, props_5.materialProvider], () => {
+            $material_5.update(props_5.preferenceSource, props_5.materialProvider);
+        }, {
+            immediate: true
+        });
+        const $commitView_5 = () => {
+            $geometry_5.commitRender($rendered_5);
+        };
+        const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
+            $nativeControl.attach(_root_6, $signal_6);
+            $geometry_5.attach(_root_6, $signal_6, undefined);
+            const $inputs_6 = $owner_6.read();
+            $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+            $material_5.attach($geometry_5, _root_6, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+        });
+        const $bindView_5 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_5($bindView_5.value);
+            $commitView_5();
+        });
+        onUpdated(() => {
+            $commitView_5();
+        });
+        onActivated(() => {
+            $viewEpoch_5($bindView_5.value);
+            $commitView_5();
+        });
+        onDeactivated(() => {
+            $viewEpoch_5(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_5(null);
+            $owner_6.release();
+        });
+        return () => {
+            void props_5.preferenceSource;
+            void props_5.materialProvider;
+            $rendered_5 = [true, props_5.preferenceSource, props_5.materialProvider];
+            $geometry_5.land();
+            return h("input", {
+                ref: $bindView_5,
+                class: "glass-native"
+            }, []);
+        };
+    }
+});
+export { GlassInput };
+const GlassTextarea = defineComponent({
+    name: "GlassTextarea",
+    props: {
+        preferenceSource: {
+            type: null as unknown as PropType<WebPreferenceSource>,
+            default: undefined
+        },
+        materialProvider: {
+            type: null as unknown as PropType<MaterialHostProvider>,
+            default: undefined
+        }
+    },
+    setup(props_6) {
+        let $rendered_6: readonly unknown[];
+        const $owner_7 = new LiveInputs(() => ({
+            preferenceSource: props_6.preferenceSource,
+            materialProvider: props_6.materialProvider
+        }));
+        const $nativeControl_2 = createTextControl(true);
+        watch(() => [], () => {
+            $nativeControl_2.update({ defaultValue: "textarea" });
+        }, {
+            immediate: true
+        });
+        const $geometry_6 = new ViewGeometry();
+        const $material_6 = new MaterialSurface();
+        watch(() => [props_6.preferenceSource, props_6.materialProvider], () => {
+            $material_6.update(props_6.preferenceSource, props_6.materialProvider);
+        }, {
+            immediate: true
+        });
+        const $commitView_6 = () => {
+            $geometry_6.commitRender($rendered_6);
+        };
+        const $viewEpoch_6 = bindViewEpoch((_root_7, $signal_7) => {
+            $nativeControl_2.attach(_root_7, $signal_7);
+            $geometry_6.attach(_root_7, $signal_7, undefined);
+            const $inputs_7 = $owner_7.read();
+            $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+            $material_6.attach($geometry_6, _root_7, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+        });
+        const $bindView_6 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_6($bindView_6.value);
+            $commitView_6();
+        });
+        onUpdated(() => {
+            $commitView_6();
+        });
+        onActivated(() => {
+            $viewEpoch_6($bindView_6.value);
+            $commitView_6();
+        });
+        onDeactivated(() => {
+            $viewEpoch_6(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_6(null);
+            $owner_7.release();
+        });
+        return () => {
+            void props_6.preferenceSource;
+            void props_6.materialProvider;
+            $rendered_6 = [true, props_6.preferenceSource, props_6.materialProvider];
+            $geometry_6.land();
+            return h("textarea", {
+                ref: $bindView_6,
+                class: "glass-native"
+            }, []);
+        };
+    }
+});
+export { GlassTextarea };

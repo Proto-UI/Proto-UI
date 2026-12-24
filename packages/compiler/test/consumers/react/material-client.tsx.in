@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import { GlassButton, BlurPanel, SceneSurface, GlassInput, GlassTextarea } from './MaterialHarness';
 import {
   app,
   blurSamples,
@@ -8,6 +8,7 @@ import {
   initial,
   install,
   motionEvents,
+  nativeProvider,
   sceneSamples,
   type Inputs,
 } from './material';
@@ -37,6 +38,14 @@ function render(p: Inputs) {
           preferenceSource={p.preferenceSource}
           materialProvider={p.sceneProvider}
           onSample={(s) => sceneSamples.push(s)}
+        />
+        <GlassInput
+          preferenceSource={p.preferenceSource}
+          materialProvider={nativeProvider}
+        />
+        <GlassTextarea
+          preferenceSource={p.preferenceSource}
+          materialProvider={nativeProvider}
         />
       </div>
     )
