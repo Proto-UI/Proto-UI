@@ -319,9 +319,19 @@ export function appendHomepageGalleryMiniBars(slot: HTMLElement, seriesIndex = 0
 
 const ACTIVITY_BAR_FACTORS = [0.48, 0.76, 0.88, 0.64, 0.94, 0.82, 0.9, 0.86] as const;
 const ACTIVITY_BAR_OPACITIES = [0.46, 0.64, 0.74, 0.56, 0.82, 0.72, 0.78, 0.74] as const;
+const BRUTALIST_ACTIVITY_BAR_FILLS = [
+  'var(--pui-secondary-background, #ffffff)',
+  'var(--pui-main, #5294ff)',
+  'var(--pui-canary, #facc00)',
+  'var(--pui-secondary-background, #ffffff)',
+  'var(--pui-main, #5294ff)',
+  'var(--pui-canary, #facc00)',
+  'var(--pui-mint, #05e17a)',
+  'var(--pui-lavender, #7a83ff)',
+] as const;
 
-/** Eight-bar rounded monochrome histogram for the bottom-right matrix card. */
-export function appendHomepageGalleryActivityBars(slot: HTMLElement): void {
+/** Eight-bar histogram for the bottom-right matrix card; Brutalist uses its bold outlined accent grammar. */
+export function appendHomepageGalleryActivityBars(slot: HTMLElement, family?: string): void {
   const svg = slot.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 320 164');
   svg.setAttribute('width', '100%');
@@ -329,6 +339,63 @@ export function appendHomepageGalleryActivityBars(slot: HTMLElement): void {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  if (family === 'brutalist') {
+    svg.setAttribute('data-gallery-activity-style', 'brutalist');
+    for (const y of [40, 80, 120]) {
+      const guide = slot.ownerDocument.createElementNS(svg.namespaceURI, 'line');
+      for (const [name, value] of Object.entries({
+        x1: '4',
+        x2: '316',
+        y1: String(y),
+        y2: String(y),
+        stroke: 'currentColor',
+        'stroke-width': '1',
+        'stroke-opacity': '0.18',
+        'stroke-dasharray': '4 4',
+      }))
+        guide.setAttribute(name, value);
+      svg.append(guide);
+    }
+    const baseline = slot.ownerDocument.createElementNS(svg.namespaceURI, 'line');
+    for (const [name, value] of Object.entries({
+      x1: '2',
+      x2: '318',
+      y1: '158',
+      y2: '158',
+      stroke: '#000000',
+      'stroke-width': '2',
+    }))
+      baseline.setAttribute(name, value);
+    svg.append(baseline);
+    for (let index = 0; index < ACTIVITY_BAR_FACTORS.length; index++) {
+      const group = slot.ownerDocument.createElementNS(svg.namespaceURI, 'g');
+      group.setAttribute('class', 'home-gallery__brutalist-bar');
+      group.setAttribute('data-gallery-activity-bar', String(index));
+      const h = Math.max(28, Math.round(ACTIVITY_BAR_FACTORS[index]! * 140));
+      const x = index * 39 + 6;
+      const y = 154 - h;
+      const shadow = slot.ownerDocument.createElementNS(svg.namespaceURI, 'rect');
+      shadow.setAttribute('x', String(x + 3));
+      shadow.setAttribute('y', String(y + 3));
+      shadow.setAttribute('width', '28');
+      shadow.setAttribute('height', String(h));
+      shadow.setAttribute('rx', '3');
+      shadow.setAttribute('fill', '#000000');
+      const bar = slot.ownerDocument.createElementNS(svg.namespaceURI, 'rect');
+      bar.setAttribute('x', String(x));
+      bar.setAttribute('y', String(y));
+      bar.setAttribute('width', '28');
+      bar.setAttribute('height', String(h));
+      bar.setAttribute('rx', '3');
+      bar.setAttribute('fill', BRUTALIST_ACTIVITY_BAR_FILLS[index]!);
+      bar.setAttribute('stroke', '#000000');
+      bar.setAttribute('stroke-width', '2');
+      group.append(shadow, bar);
+      svg.append(group);
+    }
+    slot.append(svg);
+    return;
+  }
   for (let index = 0; index < ACTIVITY_BAR_FACTORS.length; index++) {
     const bar = slot.ownerDocument.createElementNS(svg.namespaceURI, 'rect');
     const h = Math.max(28, Math.round(ACTIVITY_BAR_FACTORS[index]! * 150));

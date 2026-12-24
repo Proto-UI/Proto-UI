@@ -10,7 +10,9 @@ export default definePrototype<CommandContentProps, CommandContentExposes>({
   setup(def) {
     const behavior = asCommandContent();
     def.feedback.style.use(
-      tw('min-h-0 min-w-0 w-full max-h-[18.75rem] scroll-py-1 overflow-x-hidden overflow-y-auto')
+      tw(
+        'flex flex-col gap-0.5 min-h-0 min-w-0 w-full max-h-[18.75rem] scroll-py-1.5 overflow-x-hidden overflow-y-auto p-1.5'
+      )
     );
     return behavior.render;
   },

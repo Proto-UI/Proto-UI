@@ -12,7 +12,7 @@ const switchRoot = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'relative inline-flex h-6 w-10 shrink-0 items-center justify-start border border-foreground overflow-hidden bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x] select-none cursor-pointer rounded-[5px] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
+        'relative inline-flex h-6 w-10 shrink-0 items-center justify-start border border-[#b3b3b3] overflow-hidden bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x] select-none cursor-pointer rounded-[5px] shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
       ),
     });
     def.rule({
@@ -21,7 +21,7 @@ const switchRoot = definePrototype({
     });
     def.rule({
       when: (read) => read.get(checked),
-      style: tw('bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]'),
+      style: tw('border-primary bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]'),
     });
     def.rule({
       when: (read) => read.get(checked) && read.get(hovered) && !read.get(disabled),
@@ -34,7 +34,7 @@ const switchRoot = definePrototype({
     def.rule({
       when: (read) => read.get(focusVisible),
       style: tw(
-        'outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
+        'outline-none border-[rgb(82_168_236/80%)] ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline'
       ),
     });
     def.rule({

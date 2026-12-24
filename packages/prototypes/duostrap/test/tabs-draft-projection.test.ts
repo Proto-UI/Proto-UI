@@ -135,4 +135,13 @@ describe('Duostrap Tabs draft projection', () => {
       expect(content.firstChild).toBe(panelText);
     }
   });
+
+  it('stretches horizontal default nav-tabs list across full container width for classic tab-bar continuity', async () => {
+    const { list } = make({ orientation: 'horizontal' });
+    await flush();
+    const listTokens = (list.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+    expect(listTokens).toContain('w-full');
+    expect(listTokens).toContain('border-b');
+    expect(listTokens).toContain('border-[#ddd]');
+  });
 });
