@@ -14,7 +14,7 @@ const official = (id) =>
   path.join(root, 'packages/prototypes', `${id.replace('/', '/src/')}.proto.ts`);
 
 /** Libraries of `[name, file, exportName]` parts and of the declarations they share. */
-function compile(parts, { sources = {}, share = true } = {}) {
+function compile(parts, { sources = {}, share = true, onWarning } = {}) {
   const program = createProtoProgram({
     rootNames: [...new Set(parts.map(([, file]) => file))],
     project: path.join(root, 'tsconfig.json'),
@@ -33,7 +33,10 @@ function compile(parts, { sources = {}, share = true } = {}) {
       files[file] = text;
       shared.set(id, file);
     }
-    files[`${publicName.toLowerCase()}.dart`] = emitFlutter(result.component, { shared });
+    files[`${publicName.toLowerCase()}.dart`] = emitFlutter(result.component, {
+      shared,
+      onWarning,
+    });
   }
   return files;
 }
@@ -494,6 +497,29 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       'asAccessible()',
     ],
     [part(relation), /claims none here/, 'asAccessible()'],
+    // Only a tab list and a tab panel do without these facts.
+    [
+      part(
+        "asAccessible().role('group'); asAccessible().relation('labelledBy', { target: 'title' });"
+      ),
+      /has no labelledBy relation/,
+      'asAccessible()',
+    ],
+    [
+      part(
+        "asAccessible().role('group'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
+      ),
+      /does not implement accessible input orientation/,
+      'asAccessible()',
+    ],
+    // Without a handler, a warning stops the compile.
+    [
+      part(
+        "asAccessible().role('tablist'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
+      ),
+      /flutter compiles this part without its accessible orientation/,
+      'asAccessible()',
+    ],
     [...role("__other: 'string'"), /Duplicate role member/, '__other'],
     [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
     [
@@ -614,21 +640,7 @@ export const ProbeWithALongerName = definePrototype({ name: 'silent', setup(def)
 });
 
 test('the official Tabs share one tab stop and move by arrow keys in the SDK', async (t) => {
-  // Flutter has no counterpart for these two facts, so the list and the content run without them.
-  const part = (id, from) => {
-    const file = official(`base/tabs/${id}`);
-    const text = readFileSync(file, 'utf8');
-    assert.equal(text.split(from).length, 2, `${id} states ${from}`);
-    return [file.replace(id, `__${id}_probe`), text.replace(from, '')];
-  };
-  const list = part('list', "    accessible.state('orientation', orientation);\n");
-  const content = part(
-    'content',
-    `    accessible.relation('labelledBy', {
-      target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
-    });
-`
-  );
+  const warnings = [];
   const probe = path.join(import.meta.dirname, '__flutter_roving_probe.proto.ts');
   const group =
     "const roving = def.view.focusRoving({ navigation: 'arrow', orientation: 'horizontal' });";
@@ -671,12 +683,12 @@ export const Region = definePrototype({ name: 'region', setup(def) {
     compile(
       [
         ['TabsRoot', official('base/tabs/root')],
-        ['TabsList', list[0]],
+        ['TabsList', official('base/tabs/list')],
         ['TabsTrigger', official('base/tabs/trigger')],
-        ['TabsContent', content[0]],
+        ['TabsContent', official('base/tabs/content')],
         ...['Bar', 'Opening', 'Pressing', 'Entry', 'Region'].map((name) => [name, probe, name]),
       ],
-      { sources: { ...Object.fromEntries([list, content]), [probe]: roving } }
+      { sources: { [probe]: roving }, onWarning: (warning) => warnings.push(warning) }
     ),
     `
 void main() {
@@ -782,6 +794,14 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowLeft);
     expect(focused(tester), 'b');
   });
+  testWidgets('arrow keys follow the orientation of the root', (tester) async {
+    await start(tester, tabs(orientation: 'vertical'));
+    await press(tester, LogicalKeyboardKey.tab);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focused(tester), 'd');
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focused(tester), 'b');
+  });
   testWidgets('a looping list wraps around', (tester) async {
     await start(tester, tabs(loop: true));
     tester.state<TabsListState>(find.byType(TabsList)).handle.focusLast();
@@ -790,16 +810,6 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowRight);
     expect(focused(tester), 'a');
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focused(tester), 'd');
-  });
-  testWidgets('a vertical list moves by the vertical arrow keys', (tester) async {
-    await start(tester, tabs(orientation: 'vertical'));
-    await press(tester, LogicalKeyboardKey.tab);
-    await press(tester, LogicalKeyboardKey.arrowRight);
-    expect(focused(tester), isNot('d'));
-    tab(tester, 'b').focusSelf();
-    await tester.pumpAndSettle();
-    await press(tester, LogicalKeyboardKey.arrowDown);
     expect(focused(tester), 'd');
   });
   testWidgets('an excluded list has no tab stop', (tester) async {
@@ -880,18 +890,36 @@ void main() {
 }
 `
   );
+  assert.deepEqual(
+    warnings.map(({ code, category, source, message }) => [
+      code,
+      category,
+      path.basename(source.file),
+      message.replace(/^\S+ /, ''),
+    ]),
+    [
+      ['list', 'orientation', 'property'],
+      ['content', 'labelledBy', 'relation'],
+    ].map(([part, fact, kind]) => [
+      'host-unexpressed',
+      'host-limit',
+      `${part}.proto.ts`,
+      `flutter compiles this part without its accessible ${fact}. Flutter Semantics has no ${fact} ${kind}.`,
+    ])
+  );
   if (!run) return;
   assert.deepEqual(run.mutant('_group != null && _group!._stop != this', 'false'), [
     'Tab enters at the active tab and leaves to the panel',
     'a panel is no tab stop while it holds one',
     'arrow keys skip a disabled tab and stop at the ends',
+    'arrow keys follow the orientation of the root',
     'a group returns to the item it was left at',
+  ]);
+  assert.deepEqual(run.mutant("orientation?.call() ?? 'both'", "'horizontal'"), [
+    'arrow keys follow the orientation of the root',
   ]);
   assert.deepEqual(run.mutant('!hasPrimaryFocus && traversalDescendants.isNotEmpty', 'false'), [
     'a panel is no tab stop while it holds one',
-  ]);
-  assert.deepEqual(run.mutant("orientation?.call() ?? 'both'", "'both'"), [
-    'a vertical list moves by the vertical arrow keys',
   ]);
   for (const from of [
     'if (_last != null) return _last;',

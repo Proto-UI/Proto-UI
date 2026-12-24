@@ -40,7 +40,13 @@ import {
   type ValueType,
 } from './ir.ts';
 import { styleVariables, type StyleVariable } from './style-variables.ts';
-import { reject, validateComponent } from './targets/validate.ts';
+import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
+import {
+  ComponentIRDiagnostic,
+  reject,
+  validateComponent,
+  type EmitWarningOptions,
+} from './targets/validate.ts';
 
 export { TARGET_DESCRIPTIONS } from './target-description.ts';
 export type { TargetDescription } from './target-description.ts';
@@ -226,6 +232,8 @@ export interface LoweredUnit extends CheckedComponent {
   target: ProtoTarget;
   description: TargetDescription;
   passes: readonly PassTrace[];
+  /** Accepted facts that the target does not express. */
+  warnings: readonly ComponentIRDiagnostic[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
   /** Per body, in first-need order: own reads, then each child site's unprovided needs. */
   contextRequirements: ReadonlyMap<string, readonly ContextRequirement[]>;
@@ -885,6 +893,21 @@ function selectBody(
     capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
+  // A language without exceptions leaves the action where a lookup fails, before its commit.
+  const returnsFailures = description.ownership === 'move';
+  const ownRoots = new Set(
+    body.capabilities.flatMap((cap) =>
+      cap.kind === 'anatomy' && cap.meta?.role === 'root' ? [cap.meta.family] : []
+    )
+  );
+  const lookupMayFail = ({ op, args: [family] }: Extract<Expr, { kind: 'capOp' }>) =>
+    op === 'at' ||
+    ((op === 'partsOf' || op === 'indexOfSelf') &&
+      !(
+        family?.kind === 'lit' &&
+        family.value.kind === 'text' &&
+        ownRoots.has(family.value.value)
+      ));
   const constrainedFields = new Set(
     body.fields.filter((field) => field.constraints !== undefined).map((field) => field.binding.id)
   );
@@ -935,6 +958,7 @@ function selectBody(
             node.args[0].value.kind === 'text'
           )
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
+          if (node.cap === 'anatomy' && returnsFailures && lookupMayFail(node)) raw.mayFail = true;
         }
       });
     };
@@ -1466,29 +1490,71 @@ interface CachedAnalysis {
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
-/** An immediate presence ends at once on every target, so nothing reads its duration. */
-function dropUnreadInputs(ir: ComponentIR): ComponentIR {
-  const unread = (cap: CapabilityUse) =>
-    cap.kind === 'presence' &&
-    cap.mode === 'immediate' &&
-    cap.inputs.some((input) => input.name === 'duration');
-  const trim = <T extends ComponentBody>(body: T): T =>
-    body.capabilities.some(unread)
-      ? {
-          ...body,
-          capabilities: body.capabilities.map((cap) =>
-            unread(cap)
-              ? { ...cap, inputs: cap.inputs.filter((input) => input.name !== 'duration') }
-              : cap
-          ),
-        }
-      : body;
-  return componentBodies(ir).some((body) => body.capabilities.some(unread))
-    ? { ...trim(ir), components: ir.components.map(trim) }
-    : ir;
+/**
+ * Drop what the target never uses, before the analysis finds what the component reads. An immediate
+ * presence ends at once on every target, so nothing reads its duration. A fact that the target lists
+ * as unexpressed gives a warning.
+ */
+function dropUnusedFacts(
+  ir: ComponentIR,
+  { name: target, realizations }: TargetDescription,
+  warnings: ComponentIRDiagnostic[]
+): ComponentIR {
+  let changed = false;
+  const trim = <T extends ComponentBody>(body: T): T => {
+    const warn = (fact: string, reason: string, source: SourceSpan) => {
+      const detail = `${target} compiles this part without its accessible ${fact}. ${reason}`;
+      warnings.push(new ComponentIRDiagnostic(HOST_UNEXPRESSED.code, source, detail, [body.id]));
+    };
+    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+      if (cap.kind === 'presence' && cap.mode === 'immediate') {
+        const inputs = cap.inputs.filter((input) => input.name !== 'duration');
+        return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
+      }
+      const binding = realizations[cap.kind];
+      if (cap.kind !== 'accessible' || !('unexpressed' in binding)) return cap;
+      const facts = binding.unexpressed?.filter(({ role }) => role === cap.meta?.role) ?? [];
+      const relations = cap.meta?.relations ?? [];
+      const inputs = cap.inputs.filter(({ name, source }) => {
+        const fact = facts.find((fact) => 'input' in fact && fact.input === name);
+        if (fact) warn(name, fact.reason, source);
+        return !fact;
+      });
+      const kept = relations.filter(({ key, target }) => {
+        const fact = facts.find((fact) => 'relation' in fact && fact.relation === key);
+        const related = typeof target === 'object' && 'kind' in target ? target.key : target;
+        const reader =
+          typeof related === 'object' &&
+          body.behaviors.find((fn) => fn.binding.id === related.fn)?.binding.source;
+        if (fact) warn(key, fact.reason, reader || cap.source);
+        return !fact;
+      });
+      if (inputs.length === cap.inputs.length && kept.length === relations.length) return cap;
+      const { relations: _, ...meta } = cap.meta ?? {};
+      return { ...cap, inputs, meta: kept.length ? { ...meta, relations: kept } : meta };
+    });
+    if (capabilities.every((cap, index) => cap === body.capabilities[index])) return body;
+    changed = true;
+    return { ...body, capabilities };
+  };
+  const trimmed = { ...trim(ir), components: ir.components.map(trim) };
+  return changed ? trimmed : ir;
 }
 
-export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
+/** Analyze `ir` for `target`. Every emitter passes its `onWarning` here. */
+export function analyzeComponent(
+  ir: ComponentIR,
+  target: ProtoTarget = 'react',
+  onWarning: EmitWarningOptions['onWarning'] = (warning) => {
+    throw warning;
+  }
+): LoweredUnit {
+  const unit = lowerUnit(ir, target);
+  unit.warnings.forEach(onWarning);
+  return unit;
+}
+
+function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   // Validate before cache lookup, matching runComponentPasses' initial boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
   validateComponent(ir);
@@ -1498,12 +1564,13 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
   if (cached && cached.contentKey === contentKey) return cached.unit;
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
+  const warnings: ComponentIRDiagnostic[] = [];
   const result = runComponentPasses(ir, [
     {
       id: 'domains',
       requires: ['semantic'],
       produces: 'domains',
-      run: ({ ir }) => lowerDomains(dropUnreadInputs(ir)),
+      run: ({ ir }) => lowerDomains(dropUnusedFacts(ir, description, warnings)),
     },
     {
       id: 'expression-occurrences',
@@ -1573,6 +1640,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
     ...result,
     target,
     description,
+    warnings,
     bodies,
     contextRequirements: contextRequirements(result.ir),
     readRoles: readRoles(result.ir, bodies),

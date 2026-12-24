@@ -1033,7 +1033,15 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   const menuRootIr = produce(MENU_SOURCE, 'MenuRoot', 'MenuRoot');
   assert.throws(
     () => emitGpui(menuRootIr, { componentName: 'MenuRoot' }),
-    (err) => err?.code === 'host-lowering' && /anatomy/.test(err.message),
+    (err) => {
+      const { start, end } = err.source;
+      return (
+        err.code === 'host-lowering' &&
+        /no part in this module claims the role item\b/.test(err.message) &&
+        MENU_SOURCE.slice(start, end) ===
+          "def.anatomy.subscribeParts(menuFamily, 'item', reconcile)"
+      );
+    },
     'gpui should fail closed on anatomy'
   );
   // Flutter finds the parts, and stops at the first fact of a menu that it cannot express.

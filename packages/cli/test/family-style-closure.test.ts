@@ -44,6 +44,10 @@ it('follows static Base value dependencies while excluding unrelated and type-on
     for (const dir of [family, path.join(base, 'used'), path.join(base, 'unused')])
       await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(
+      path.join(root, 'package.json'),
+      JSON.stringify({ exports: { './used': { proto: './base/used/index.ts' } } })
+    );
+    await fs.writeFile(
       path.join(family, 'index.ts'),
       "import { asUsed } from '@proto.ui/prototypes-base/used';\nimport type { Unused } from '@proto.ui/prototypes-base';\ntw('p-2'); asUsed();\n"
     );

@@ -97,7 +97,7 @@ Segment realization preserves operand evaluation order and separates it from pub
 1. Evaluate an effect's operands at the original source position, retaining nonliteral results in typed locals or a fixed typed effect site.
 2. Keep state writes in the action's working values. Reads in that action observe those values.
 3. At each successful exit, publish the listed fields and then deliver the ordered effects in `commit.effects`.
-4. A failure exit has no commit, so it publishes no pending writes or effects.
+4. A failure exit has no commit, so it publishes no pending writes or effects. A part lookup is such an exit on GPUI.
 
 For example, `emit(changed, get(count)); set(count, 2)` captures the earlier count as the event payload, publishes `count = 2`, and then emits the captured payload. Moving evaluation of the payload to the commit would change the program.
 
@@ -128,7 +128,7 @@ The shared task plan also records the live locals at each suspending branch join
 
 ### Bounded realization
 
-The realization limit rejects excessive expanded programs. The regression suite compiles 16 and 64 independent conditions and 8,000 flat writes on all six printers, then checks late failures, helper returns and conditional awaits against independent expected host observations.
+The realization limit rejects excessive expanded programs, not a small sequence of independent conditions. The regression suite compiles 16 and 64 independent conditions and 8,000 flat writes on all six printers, then checks late failures, helper returns and conditional awaits against independent expected host observations.
 
 React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the synchronous commit form. Native state publication and host event invocation remain target-specific operations.
 

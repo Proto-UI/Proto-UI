@@ -53,7 +53,15 @@ export class RustTypes {
   readonly getters: readonly (readonly string[])[];
   readonly ir: ComponentIR;
   readonly reachedExterns: readonly number[];
-  constructor(ir: ComponentIR, root: string, reachedExterns: readonly number[] = []) {
+  /** Path of the part type an anatomy role has in this module. */
+  readonly partType?: (family: string, role: string) => string;
+  constructor(
+    ir: ComponentIR,
+    root: string,
+    reachedExterns: readonly number[] = [],
+    partType?: (family: string, role: string) => string
+  ) {
+    this.partType = partType;
     this.ir = ir;
     this.reachedExterns = reachedExterns;
     const stem = rawStem(root);
@@ -98,8 +106,13 @@ export class RustTypes {
           { kind: 'lifetime', name: 'static' },
           { kind: 'slice', of: rType('Str') },
         ]);
-      default:
-        return rType(this.names[this.index(t)]!);
+      default: {
+        const data = this.data(t);
+        if (data?.kind !== 'part' && data?.kind !== 'parts')
+          return rType(this.names[this.index(t)]!);
+        const part = rType(this.partType!(data.family, data.role));
+        return data.kind === 'part' ? part : rType('::std::rc::Rc', [{ kind: 'slice', of: part }]);
+      }
     }
   }
   /** Whether two values of `t` differ for publication; `a` and `b` are places of type `t`. */

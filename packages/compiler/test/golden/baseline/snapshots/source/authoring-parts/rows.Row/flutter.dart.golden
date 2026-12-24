@@ -1,0 +1,227 @@
+import 'package:flutter/widgets.dart' as widgets;
+
+import 'proto_support.dart';
+
+abstract interface class _RowsRootPart {}
+
+abstract interface class _RowsRowPart {
+  String get label;
+  bool get disabled;
+  double get noticed;
+}
+
+final class _RowsParts {
+  final root = ProtoParts<_RowsRootPart>();
+  final row = ProtoParts<_RowsRowPart>();
+}
+
+class Row extends widgets.StatefulWidget {
+  const Row({super.key, this.label = '', this.onRelabel});
+
+  final String label;
+  final widgets.ValueChanged<String>? onRelabel;
+
+  @override
+  widgets.State<Row> createState() => RowState();
+}
+
+class RowState extends widgets.State<Row> {
+  late final _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  bool _observersReady = false;
+  late String _observed;
+  late String _observed_2;
+  late final RowHandle handle = RowHandle._(this);
+  bool _created = false;
+  late final _rows = ProtoPart<_RowsParts, _RowsRowPart>(
+    handle,
+    (parts) => parts.row,
+  );
+  bool _disabled = false;
+  double _index = -1.0;
+  double _noticed = -1.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _rows.attach(context);
+    _observeInputs();
+    if (!_created) {
+      _created = true;
+      protoAfterFrame(() {
+        if (mounted) {
+          _notice();
+        }
+      });
+    }
+  }
+
+  @override
+  void deactivate() {
+    _rows.detach();
+    super.deactivate();
+  }
+
+  @override
+  void didUpdateWidget(covariant Row oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _observeInputs();
+  }
+
+  @override
+  void dispose() {
+    final errors = <widgets.FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        widgets.FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      _actions.dispose();
+    } catch (error, stack) {
+      errors.add(
+        widgets.FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        widgets.FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      widgets.FlutterError.reportError(error);
+    }
+  }
+
+  void _observeInputs() {
+    if (!_observersReady) {
+      _observed = widget.label;
+      _observed_2 = widget.label;
+      _observersReady = true;
+      return;
+    }
+    _actions.run<void>(() {
+      final next = widget.label;
+      final next_2 = widget.label;
+      final changed = !sameValue(_observed, next);
+      final changed_2 = !sameValue(_observed_2, next_2);
+      _observed = next;
+      _observed_2 = next_2;
+      if (changed) {
+        _announce();
+      }
+      if (changed_2) {
+        _notice();
+      }
+    });
+  }
+
+  ProtoActionDispatch<void> _disable() {
+    return _actions.run<void>(() {
+      var pending_disabled = _disabled;
+      pending_disabled = true;
+      _disabled = pending_disabled;
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _locate() {
+    return _actions.runWithParts<void>(() {
+      var pending_index = _index;
+      pending_index = _rows.parts.row.ordered.indexOf(handle).toDouble();
+      _index = pending_index;
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _announce() {
+    return _actions.run<void>(() {
+      final operand = widget.label;
+      _actions.effect(() {
+        widget.onRelabel?.call(operand);
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _notice() {
+    return _actions.runWithParts<void>(() {
+      var pending_noticed = _noticed;
+      pending_noticed = _rows.parts.row.ordered.indexOf(handle).toDouble();
+      _noticed = pending_noticed;
+      return;
+    });
+  }
+
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return widgets.Text(widget.label);
+  }
+}
+
+class RowHandle implements _RowsRowPart {
+  RowHandle._(this._state);
+
+  final RowState _state;
+
+  @override
+  double get noticed {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._noticed;
+  }
+
+  @override
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.label;
+  }
+
+  @override
+  bool get disabled {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._disabled;
+  }
+
+  double get index {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._index;
+  }
+
+  ProtoActionDispatch<void> disable() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._disable();
+  }
+
+  ProtoActionDispatch<void> locate() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._locate();
+  }
+}

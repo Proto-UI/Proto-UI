@@ -1,0 +1,1342 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, anatomy as an, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct __PuiPart0_1 {
+        pub label: String,
+        pub disabled: bool,
+        pub noticed: f64,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ChildKeyConflict {
+        pub key: Str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {
+        anatomy: an::Domains,
+    }
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self {
+                anatomy: an::Domains::default(),
+            }
+        }
+    }
+
+    impl ContextScope {
+        fn same(&self, o: &Self) -> bool {
+            self.anatomy == o.anatomy
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {
+            self.anatomy = an::Domains::default();
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RowsProps {}
+
+    impl RowsProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for RowsProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RowsProjection {}
+
+    impl RowsProjection {}
+    impl g::EventEmitter<ChildKeyConflict> for Rows {}
+
+    pub struct Rows {
+        props: RowsProps,
+        style_projection: Option<Box<dyn Fn(&RowsProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+        child_0: Option<(Str, g::Entity<List>)>,
+        child_1: Option<(Str, g::Entity<Row>)>,
+    }
+
+    impl Rows {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_1.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: RowsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: RowsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                    child_0: None,
+                    child_1: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&RowsProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                anatomy: self.scope.anatomy.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<RowsProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("list");
+            let key_1 = Str::from("row");
+            let keys = [
+                (
+                    &key_0,
+                    "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                    3356,
+                    3400,
+                ),
+                (
+                    &key_1,
+                    "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                    3410,
+                    3452,
+                ),
+            ];
+            for (i, &(k, file, start, end)) in keys.iter().enumerate() {
+                if keys.iter().take(i).any(|e| e.0 == k) {
+                    cx.emit(ChildKeyConflict {
+                        key: k.clone(),
+                        file,
+                        start,
+                        end,
+                    });
+                    return;
+                }
+            }
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            let mut prev_2 = [self.child_1.take()];
+            {
+                let props = ListProps {};
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    List::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            {
+                let props = RowProps {
+                    label: String::from(""),
+                };
+                let mut ret = None;
+                for slot in &mut prev_2 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_1) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Row::__pui_mount(props, &scope, cx)
+                };
+                self.child_1 = Some((key_1, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_2.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(&mut self, props: RowsProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> RowsProjection {
+            RowsProjection {}
+        }
+
+        pub fn set_props(&mut self, props: RowsProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Rows {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_1.as_ref().map(|(_, c)| c.clone()));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ListProps {}
+
+    impl ListProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ListProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ListProjection {
+        count: f64,
+        first: String,
+        place: f64,
+        changes: f64,
+        last: f64,
+    }
+
+    impl ListProjection {
+        pub fn count(&self) -> f64 {
+            self.count
+        }
+
+        pub fn first(&self) -> &str {
+            self.first.as_str()
+        }
+
+        pub fn place(&self) -> f64 {
+            self.place
+        }
+
+        pub fn changes(&self) -> f64 {
+            self.changes
+        }
+
+        pub fn last(&self) -> f64 {
+            self.last
+        }
+    }
+
+    impl g::EventEmitter<p::SegmentFailure> for List {}
+
+    pub struct List {
+        props: ListProps,
+        style_projection: Option<Box<dyn Fn(&ListProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: f64,
+        field_1: String,
+        field_2: f64,
+        field_3: f64,
+        field_4: f64,
+        publication: p::PublicationQueue<ListCommand>,
+        scope: ContextScope,
+        retired: bool,
+        tree: an::Tree,
+        parts_0_1: g::Entity<an::Parts<__PuiPart0_1>>,
+        watch_0: Option<g::Subscription>,
+    }
+
+    pub struct ListActions<'a, 'app> {
+        owner: &'a mut List,
+        cx: &'a mut Cx<'app, List>,
+    }
+
+    impl ListActions<'_, '_> {
+        pub fn survey(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action5(arg_0), __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
+
+        pub fn pick(&mut self, arg_0: f64) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ListCommand::Action6(arg_0), __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
+    }
+
+    enum ListCommand {
+        Sync(Option<ContextScope>, Option<ListProps>),
+        Action5(String),
+        Action6(f64),
+        Action7(::std::rc::Rc<[__PuiPart0_1]>),
+    }
+
+    impl List {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.watch_0 = None;
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: ListProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: ListProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = 0.0;
+                let field_1 = String::from("");
+                let field_2 = -1.0;
+                let field_3 = 0.0;
+                let field_4 = -1.0;
+                let tree = an::Tree::default();
+                let parts_0_1 = cx.new(|_| an::Parts::new(&tree));
+                let watch_0 = Some(Self::__pui_watch_0(&parts_0_1, cx));
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    content: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    field_3,
+                    field_4,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    tree,
+                    parts_0_1,
+                    watch_0,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&ListProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, content);
+                return;
+            }
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                anatomy: self.scope.anatomy.with(&self.parts_0_1),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(ListCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<ListProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: ListProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(ListCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> ListProjection {
+            ListProjection {
+                count: self.field_0,
+                first: String::from(self.field_1.as_str()),
+                place: self.field_2,
+                changes: self.field_3,
+                last: self.field_4,
+            }
+        }
+
+        pub fn set_props(&mut self, props: ListProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(ListCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ListActions<'a, 'app> {
+            ListActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: ListCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: ListCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                ListCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                ListCommand::Action5(arg_0) => self.__pui_action_5(cx, arg_0),
+                ListCommand::Action6(arg_0) => self.__pui_action_6(cx, arg_0),
+                ListCommand::Action7(arg_0) => self.__pui_action_7(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let local_1: ::std::rc::Rc<[__PuiPart0_1]> =
+                an::matching(&self.parts_0_1.read(cx).all(), |part| {
+                    part.disabled == false
+                });
+            pending_0.write((&local_1).len() as f64);
+            pending_2.write({
+                let wanted = arg_0.as_str();
+                (&local_1)
+                    .iter()
+                    .position(|part| part.label == wanted)
+                    .map_or(-1.0, |index| index as f64)
+            });
+            pending_1.write(if (&local_1).len() as f64 == 0.0 {
+                String::from("")
+            } else {
+                (match an::at(&local_1, 0.0) {
+                    Some(part) => part.clone(),
+                    None => {
+                        return ActionOutcome::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-part",
+                            file:
+                                "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                            start: 1122,
+                            end: 1135,
+                        });
+                    }
+                })
+                .label
+            });
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_2.finish() {
+                changed |= p::diff_f64(self.field_2, next);
+                self.field_2 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= self.field_1 != next;
+                self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_6(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(-1.0);
+            pending_1.write(
+                match an::at(&self.parts_0_1.read(cx).all(), arg_0) {
+                    Some(part) => part.clone(),
+                    None => {
+                        return ActionOutcome::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-part",
+                            file:
+                                "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                            start: 1268,
+                            end: 1316,
+                        });
+                    }
+                }
+                .label,
+            );
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= self.field_1 != next;
+                self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_7(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: ::std::rc::Rc<[__PuiPart0_1]>,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_4 = p::PendingWrite::new(&self.field_4);
+            pending_3.write(*pending_3.read() + 1.0);
+            pending_0.write((&arg_0).len() as f64);
+            if (&arg_0).len() as f64 > 0.0 {
+                pending_4.write(
+                    match an::at(&arg_0, (&arg_0).len() as f64 - 1.0) {
+                        Some(part) => part.clone(),
+                        None => {
+                            return ActionOutcome::Failed(p::SegmentFailure {
+                                reason: "missing-anatomy-part",
+                                file:
+                                    "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                                start: 1526,
+                                end: 1552,
+                            });
+                        }
+                    }
+                    .noticed,
+                );
+            }
+            let mut changed = false;
+            if let Some(next) = pending_3.finish() {
+                changed |= p::diff_f64(self.field_3, next);
+                self.field_3 = next;
+            }
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_4.finish() {
+                changed |= p::diff_f64(self.field_4, next);
+                self.field_4 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_watch_0(
+            parts: &g::Entity<an::Parts<__PuiPart0_1>>,
+            cx: &mut Cx<Self>,
+        ) -> g::Subscription {
+            cx.subscribe(parts, |view: &mut Self, parts, _: &an::PartsChanged, cx| {
+                if view.retired {
+                    return;
+                }
+                let parts = parts.read(cx).all();
+                if let ActionOutcome::Failed(f) = p::dispatch_action(
+                    !view.publication.publishing,
+                    view,
+                    cx,
+                    move |__pui_v, __pui_c| {
+                        __pui_v.__pui_submit(ListCommand::Action7(parts), __pui_c)
+                    },
+                    |f, c| c.emit(f),
+                ) {
+                    cx.emit(f);
+                    view.publication.mark(cx, false, Self::__pui_resume);
+                }
+            })
+        }
+    }
+
+    impl g::Render for List {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            if self.retired {
+                node.into_any_element()
+            } else {
+                an::root(node, &self.tree).into_any_element()
+            }
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RowProps {
+        pub label: String,
+    }
+
+    impl RowProps {
+        pub fn new() -> Self {
+            Self {
+                label: String::from(""),
+            }
+        }
+    }
+
+    impl Default for RowProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RowProjection {
+        noticed: f64,
+        label: String,
+        disabled: bool,
+        index: f64,
+    }
+
+    impl RowProjection {
+        pub fn noticed(&self) -> f64 {
+            self.noticed
+        }
+
+        pub fn label(&self) -> &str {
+            self.label.as_str()
+        }
+
+        pub fn disabled(&self) -> bool {
+            self.disabled
+        }
+
+        pub fn index(&self) -> f64 {
+            self.index
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum RowSignal {
+        relabel(String),
+    }
+
+    impl g::EventEmitter<RowSignal> for Row {}
+    impl g::EventEmitter<p::SegmentFailure> for Row {}
+
+    pub struct Row {
+        props: RowProps,
+        style_projection: Option<Box<dyn Fn(&RowProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: f64,
+        field_2: f64,
+        observer_value_0: String,
+        observer_value_1: String,
+        publication: p::PublicationQueue<RowCommand>,
+        scope: ContextScope,
+        retired: bool,
+        after_frame: an::AfterFrame,
+    }
+
+    pub struct RowActions<'a, 'app> {
+        owner: &'a mut Row,
+        cx: &'a mut Cx<'app, Row>,
+    }
+
+    impl RowActions<'_, '_> {
+        pub fn disable(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(RowCommand::Action2, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn locate(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(RowCommand::Action3, __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
+    }
+
+    enum RowCommand {
+        Sync(Option<ContextScope>, Option<RowProps>),
+        Action2,
+        Action3,
+        Action4,
+        Action7,
+    }
+
+    impl Row {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: RowProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(props: RowProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = false;
+                let field_1 = -1.0;
+                let field_2 = -1.0;
+                let observer_value_0 = String::from(props.label.as_str());
+                let observer_value_1 = String::from(props.label.as_str());
+                let after_frame = an::AfterFrame::new(vec![7]);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    observer_value_0,
+                    observer_value_1,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    after_frame,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&RowProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.style_projection.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                anatomy: self.scope.anatomy.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(RowCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<RowProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.label != props.label;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                let observer_changed_0 = {
+                    let next = String::from(self.props.label.as_str());
+                    let changed = self.observer_value_0 != next;
+                    self.observer_value_0 = next;
+                    changed
+                };
+                let observer_changed_1 = {
+                    let next = String::from(self.props.label.as_str());
+                    let changed = self.observer_value_1 != next;
+                    self.observer_value_1 = next;
+                    changed
+                };
+                if observer_changed_0 {
+                    self.after_frame.wait(4, cx);
+                }
+                if observer_changed_1 {
+                    self.after_frame.wait(7, cx);
+                }
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if let Some(parts) = self.scope.anatomy.get::<__PuiPart0_1>() {
+                let owner = cx.entity_id();
+                let state = __PuiPart0_1 {
+                    label: String::from(self.props.label.as_str()),
+                    disabled: self.field_0,
+                    noticed: self.field_2,
+                };
+                parts.update(cx, |parts, _| parts.publish(owner, state));
+            }
+        }
+
+        fn __pui_link(&mut self, props: RowProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(RowCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> RowProjection {
+            RowProjection {
+                noticed: self.field_2,
+                label: String::from(self.props.label.as_str()),
+                disabled: self.field_0,
+                index: self.field_1,
+            }
+        }
+
+        pub fn set_props(&mut self, props: RowProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(RowCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> RowActions<'a, 'app> {
+            RowActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: RowCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: RowCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                RowCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                RowCommand::Action2 => self.__pui_action_2(cx),
+                RowCommand::Action3 => self.__pui_action_3(cx),
+                RowCommand::Action4 => self.__pui_action_4(cx),
+                RowCommand::Action7 => self.__pui_action_7(cx),
+            }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(true);
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_1.write(match self.scope.anatomy.get::<__PuiPart0_1>() {
+                Some(parts) => parts.read(cx).index_of(cx.entity_id()),
+                None => {
+                    return ActionOutcome::Failed(p::SegmentFailure {
+                        reason: "missing-anatomy-root",
+                        file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                        start: 2482,
+                        end: 2517,
+                    });
+                }
+            });
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                changed |= p::diff_f64(self.field_1, next);
+                self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = String::from(self.props.label.as_str());
+            p::begin_delivery(cx);
+            cx.emit(RowSignal::relabel(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_7(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            pending_2.write(match self.scope.anatomy.get::<__PuiPart0_1>() {
+                Some(parts) => parts.read(cx).index_of(cx.entity_id()),
+                None => {
+                    return ActionOutcome::Failed(p::SegmentFailure {
+                        reason: "missing-anatomy-root",
+                        file: "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                        start: 2861,
+                        end: 2896,
+                    });
+                }
+            });
+            let mut changed = false;
+            if let Some(next) = pending_2.finish() {
+                changed |= p::diff_f64(self.field_2, next);
+                self.field_2 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_placed(&mut self, window: g::WindowId, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if !self
+                .scope
+                .anatomy
+                .get::<__PuiPart0_1>()
+                .is_none_or(|parts| parts.read(cx).placed(window))
+            {
+                cx.notify();
+                return;
+            }
+            for entry in self.after_frame.take() {
+                match entry {
+                    7 => {
+                        if let ActionOutcome::Failed(f) = p::dispatch_action(
+                            !self.publication.publishing,
+                            self,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                __pui_v.__pui_submit(RowCommand::Action7, __pui_c)
+                            },
+                            |f, c| c.emit(f),
+                        ) {
+                            cx.emit(f);
+                            self.publication.mark(cx, false, Self::__pui_resume);
+                        }
+                    }
+                    4 => {
+                        p::dispatch_action(
+                            !self.publication.publishing,
+                            self,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                __pui_v.__pui_submit(RowCommand::Action4, __pui_c)
+                            },
+                            |_, _| {},
+                        );
+                    }
+                    _ => (),
+                }
+            }
+        }
+    }
+
+    impl g::Render for Row {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.after_frame.drawn(
+                window,
+                cx,
+                |cx| {
+                    vec![self
+                        .scope
+                        .anatomy
+                        .get::<__PuiPart0_1>()
+                        .map(|parts| an::hold(&parts, cx))]
+                },
+                Self::__pui_placed,
+                |view| view.retired || !view.publication.publishing,
+            );
+            let text_1 = Str::from(self.props.label.as_str());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Row/1", cx.entity_id()).into(), text_1));
+            if self.retired {
+                node.into_any_element()
+            } else {
+                an::part(
+                    node,
+                    self.scope.anatomy.get::<__PuiPart0_1>(),
+                    cx.entity_id(),
+                    __PuiPart0_1 {
+                        label: String::from(self.props.label.as_str()),
+                        disabled: self.field_0,
+                        noticed: self.field_2,
+                    },
+                )
+                .into_any_element()
+            }
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

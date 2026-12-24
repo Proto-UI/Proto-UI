@@ -756,7 +756,12 @@ export function applyGpuiPreChildCapabilities(
 }
 
 /** One delivered entry on `owner`: runs immediately, or queues after an active delivery. */
-export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath('view')): Stmt {
+export function dispatchGpuiEntry(
+  b: RustBody,
+  fnId: string,
+  owner: Expr = rPath('view'),
+  args: Expr[] = []
+): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
     c = rPath('__pui_c');
@@ -780,8 +785,8 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath
   const run: Expr =
     e.type === 'unit'
       ? queued
-        ? enqueue(v, variant(`Action${e.index}`, []), c)
-        : rMethod(v, `__pui_action_${e.index}`, [c])
+        ? enqueue(v, variant(`Action${e.index}`, args), c)
+        : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
       : {
           kind: 'if',
           cond: {
