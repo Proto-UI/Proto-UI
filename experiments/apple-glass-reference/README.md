@@ -2,7 +2,7 @@
 
 Proto UI draws its own Liquid Glass on every target. These pictures show what it is compared with: the effect of the system, over a scene that any renderer can repeat.
 
-`capture.sh OUTPUT_DIRECTORY [rest|controls|parts|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
+`capture.sh OUTPUT_DIRECTORY [rest|controls|stills|parts|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
 ## Scene
 
@@ -55,6 +55,8 @@ A film is compressed. Read times and shapes from it, and colours from the PNG fr
 ## The controls of the system
 
 The set `controls` (`controls.sh`) shows buttons, switches, sliders, segments, menu, popover, alert and sheet of iOS, and checkbox, radio button and switch of macOS. `measures-*.jsonl` holds the size and the font that each control states while it runs.
+
+The set `stills` (`stills.sh`) shows fields, form, progress, gauge, date picker, bars, tabs and menus. `stills-*.jsonl` is the view tree of each page: class, frame, radius, colours, font and effect of every view.
 
 The set `parts` holds what a renderer of these controls needs:
 

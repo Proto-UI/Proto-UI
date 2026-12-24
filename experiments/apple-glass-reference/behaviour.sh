@@ -48,7 +48,7 @@ if [ "$set" = parts ]; then
       colors "$name-light-greys" $size "a0a0a0 c0c0c0 e0e0e0 f0f0f0 f8f8f8 ffffff" -variant regular -scheme $scheme
       colors "$name-colors" $size "ff0000 00ff00 0000ff ffff00 00ffff ff00ff" -variant regular -scheme $scheme
     done
-    for tint in 0088ff ff383c; do
+    for tint in 0088ff ff383c 34c759; do
       colors "parts-tint-$tint-$scheme" 91,50,25 "000000 404040 808080 c0c0c0 e0e0e0 ffffff" \
         -variant regular -scheme $scheme -tint $tint
       looks "$look" -- "parts-tint-$tint-waves" waves "$boxes" -tint $tint

@@ -2,11 +2,11 @@
 # Builds Reference.swift for the iOS simulator and saves one picture per frame.
 # The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
 # colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs;
-# "controls" shows the system's own controls,
+# "controls" and "stills" show the system's own controls,
 # and "parts" the same controls while they are held and bare glass in their sizes.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|parts|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|parts|trial|behaviour]}
 set=${2:-rest}
 mkdir -p "$out"
 
@@ -67,6 +67,7 @@ page() {
 source "$here/touch.sh"
 case $set in
   controls) source "$here/controls.sh"; exit ;;
+  stills) source "$here/stills.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac
 build Reference ui.proto.apple-glass-reference

@@ -18,6 +18,9 @@ targets:
   Controls:
     <<: *app
     sources: [Controls.swift]
+  Stills:
+    <<: *app
+    sources: [Stills.swift]
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS
@@ -32,6 +35,13 @@ targets:
     dependencies: [target: Controls]
     settings:
       TEST_TARGET_NAME: Controls
+  StillsTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [StillsTouch.swift]
+    dependencies: [target: Stills]
+    settings:
+      TEST_TARGET_NAME: Stills
 schemes:
   Reference:
     build:
@@ -47,3 +57,10 @@ schemes:
         ControlsTests: [test]
     test:
       targets: [ControlsTests]
+  Stills:
+    build:
+      targets:
+        Stills: all
+        StillsTests: [test]
+    test:
+      targets: [StillsTests]
