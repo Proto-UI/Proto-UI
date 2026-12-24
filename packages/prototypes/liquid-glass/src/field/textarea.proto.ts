@@ -10,6 +10,7 @@ import {
   FIELD_FOCUS,
   FIELD_INVALID,
   FIELD_INVALID_FOCUS,
+  FIELD_STRONG,
 } from '../content-surface';
 
 export type LiquidGlassFieldTextareaProps = FieldTextareaProps;
@@ -28,6 +29,10 @@ export default definePrototype<LiquidGlassFieldTextareaProps, LiquidGlassFieldTe
     if (!state || !binding)
       throw new Error('[liquid-glass-field-textarea] Base Textarea and Field facts are required.');
     def.feedback.style.use(tw('block min-h-24 w-full min-w-0 resize-y', FIELD));
+    def.rule({
+      when: (w) => w.meta('preference.contrast').eq('more'),
+      intent: (i) => i.feedback.style.use(tw(FIELD_STRONG)),
+    });
     def.rule({
       when: (w) =>
         w.all(w.state(state.focusVisible).eq(true), w.state(binding.state.invalid).eq(false)),

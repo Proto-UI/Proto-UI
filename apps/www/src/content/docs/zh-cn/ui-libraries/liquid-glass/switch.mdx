@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Switch'
-description: '带有玻璃质感轨道、平滑圆形滑块与可降级材质控制的 Liquid Glass 风格开关组件。'
+description: '尺寸与颜色与 iOS 26 一致的开关：绿色轨道、加宽滑块，支持拖动与从右到左布局。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状态下以主色染色突出当前选中状态，并支持可选的指针拖动、RTL 方向镜像与 `material="opaque"` 不透明降级模式。
+Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启时变绿，37 × 24 的滑块移动 22 px；可选拖动与从右到左布局。
 
 ## 预览
 
@@ -37,8 +37,8 @@ Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状
   label="Liquid Glass Switch 用法示例"
 />
 
-- **材质与层级**：默认 `material="auto"` 在宿主提供可见背景源时请求 `liquid-glass` 材质；位于玻璃浮层容器内或密集表单中时，建议显式设置 `material="opaque"` 以避免玻璃叠玻璃并保持清晰对比度。
-- **无障碍与回退**：开启系统减弱动态效果（`prefers-reduced-motion: reduce`）后自动关闭轨道颜色与滑块位移动画；开启减少透明度、增强对比度或处于禁用状态时，自动回退至可读的不透明表面且不降低对比度。
+- **没有玻璃**：Apple 的轨道是纯色填充，因此开关没有玻璃，也没有 `material` 属性。Apple 的滑块只在被按住时变成玻璃，这一点尚未实现。
+- **无障碍**：白色在这种绿色上的对比度约为 2.2:1，所以滑块的位置也表示状态。增强对比度时，轨道改用 Apple 更深的绿色（深色模式下为更亮的绿色配黑色滑块），关闭的轨道带边框。`prefers-reduced-motion: reduce` 时没有过渡动画。
 
 ## 示例
 
@@ -46,16 +46,6 @@ Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-switch-description"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### 材质控制
-
-对比默认 `material="auto"` 与显式关闭透明折射的 `material="opaque"` 模式。
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-switch-material"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -96,7 +86,6 @@ Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'draggable', type: 'boolean', default: 'false' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
     { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },
   ]}

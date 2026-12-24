@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import inputRoot from '../src/input';
 import separatorRoot from '../src/separator';
 import { toolbarRoot } from '../src/toolbar';
 import { tooltipRoot, tooltipContent } from '../src/tooltip';
@@ -16,6 +17,7 @@ import { contextMenuRoot, contextMenuContent, contextMenuItem } from '../src/con
 import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
 
 for (const proto of [
+  inputRoot,
   separatorRoot,
   toolbarRoot,
   tooltipRoot,
@@ -92,6 +94,20 @@ afterEach(async () => {
 });
 
 describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motion rules', () => {
+  it('draws a hairline field border, and a full dark one for more contrast', async () => {
+    const change = stubMatchMedia({});
+    const host = document.createElement(inputRoot.name);
+    document.body.append(host);
+    await flush();
+    const field = host.querySelector('input')!;
+    expect(tokens(field)).toEqual(
+      expect.arrayContaining(['border-[0.33px]', 'border-field-border'])
+    );
+    await change({ '(prefers-contrast: more)': true });
+    expect(tokens(field)).toEqual(expect.arrayContaining(['border', 'border-muted-foreground']));
+    expect(tokens(field)).not.toContain('border-[0.33px]');
+  });
+
   it('withdraws translucent details on missing or conflicting facts and restores them live', async () => {
     const change = stubMatchMedia({});
     const line = document.createElement(separatorRoot.name);

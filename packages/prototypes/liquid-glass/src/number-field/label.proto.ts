@@ -9,7 +9,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldLabelExposes>({
   modules: asNumberFieldLabel.modules,
   setup(def) {
     const inherited = asNumberFieldLabel();
-    def.feedback.style.use(tw('block w-full font-sans text-sm font-medium text-foreground'));
+    def.feedback.style.use(tw('me-2 block w-full font-sans text-sm font-medium text-foreground'));
     return inherited.render;
   },
 });

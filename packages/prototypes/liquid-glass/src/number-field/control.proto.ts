@@ -10,6 +10,7 @@ import {
   FIELD_FOCUS,
   FIELD_INVALID,
   FIELD_INVALID_FOCUS,
+  FIELD_STRONG,
 } from '../content-surface';
 export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
   name: 'liquid-glass-number-field-control',
@@ -21,6 +22,10 @@ export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>(
     def.feedback.style.use(
       tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
     );
+    def.rule({
+      when: (w) => w.meta('preference.contrast').eq('more'),
+      intent: (i) => i.feedback.style.use(tw(FIELD_STRONG)),
+    });
     if (binding) {
       def.rule({
         when: (w) =>

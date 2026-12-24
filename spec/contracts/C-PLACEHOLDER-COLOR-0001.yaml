@@ -11,10 +11,10 @@ statement:
 criteria:
   - id: C-PLACEHOLDER-COLOR-0001-ADMISSION
     text:
-      en: Exactly placeholder:text-foreground, placeholder:text-muted-foreground, placeholder:text-primary and placeholder:text-destructive are admitted. Font size, arbitrary color, alpha suffix, opacity, content, selector and nested state variants fail synchronously at author admission. Selection behavior remains unchanged.
+      en: Exactly placeholder:text-foreground, placeholder:text-muted-foreground, placeholder:text-placeholder, placeholder:text-primary and placeholder:text-destructive are admitted. Font size, arbitrary color, alpha suffix, opacity, content, selector and nested state variants fail synchronously at author admission. Selection behavior remains unchanged.
   - id: C-PLACEHOLDER-COLOR-0001-MERGE
     text:
-      en: These four tokens are canonical surface paint and share one independent last-wins group. They do not replace ordinary text color or selection color. Unknown placeholder tokens never gain canonical provenance by a prefix match.
+      en: These five tokens are canonical surface paint and share one independent last-wins group. They do not replace ordinary text color or selection color. Unknown placeholder tokens never gain canonical provenance by a prefix match.
   - id: C-PLACEHOLDER-COLOR-0001-PROJECTION
     text:
       en: Document and shadow CSS use the actual target's placeholder pseudo-element. Shadow split projects only to the inner actual editor surface and emits no host-wrapper paint or geometry contribution. Unsupported payloads retain explicit diagnostics. This does not establish non-Web support.
@@ -37,4 +37,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Admit exact static placeholder colors for general editable surfaces, initially required by latest upstream Textarea styling.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Admit placeholder:text-placeholder, so that a theme can give the placeholder its own color.
 tags: [feedback, style, placeholder, text]

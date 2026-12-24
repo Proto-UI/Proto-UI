@@ -9,6 +9,10 @@ export type NativeEditorInput = {
   value: string;
 };
 
+/** The typed form in which the prototypes report a native value that may be absent. */
+export const optionOf = (value: string | null) =>
+  value === null ? { kind: 'none' } : { kind: 'some', value };
+
 /** C-TEXT-CONTROL-0001-C: preserve each native input's facts and order. */
 export function assertNativeValueChangeSequence(
   nativeInputs: readonly NativeEditorInput[],
@@ -24,8 +28,8 @@ export function assertNativeValueChangeSequence(
     nativeInputs.map(({ value, composing, data, inputType }) => ({
       value,
       composing,
-      data,
-      inputType,
+      data: optionOf(data),
+      inputType: optionOf(inputType),
     })),
     'valueChange must preserve every native input exactly once and in order'
   );

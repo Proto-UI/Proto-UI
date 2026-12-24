@@ -145,7 +145,9 @@ export function hasDarkVariant(token: string): boolean {
 }
 
 export function isStaticPlaceholderColorToken(token: string): boolean {
-  return /^placeholder:text-(foreground|muted-foreground|primary|destructive)$/.test(token);
+  return /^placeholder:text-(foreground|muted-foreground|placeholder|primary|destructive)$/.test(
+    token
+  );
 }
 
 export function isStaticSelectionToken(token: string): boolean {

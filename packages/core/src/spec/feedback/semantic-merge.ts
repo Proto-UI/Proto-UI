@@ -31,7 +31,7 @@ const EXACT_GROUPS_V0: ReadonlyMap<string, string> = /* @__PURE__ */ (() => {
     'select-auto select-text select-none',
     'flex inline-flex block inline-block table table-row table-cell table-caption',
     'flex-row flex-row-reverse flex-col flex-col-reverse',
-    'border border-0 border-2 border-[3px] border-4 border-8',
+    'border border-0 border-[0.33px] border-2 border-[3px] border-4 border-8',
     'border-solid border-dashed border-dotted border-double border-hidden border-none',
   ];
   groups.forEach((tokens, index) => {

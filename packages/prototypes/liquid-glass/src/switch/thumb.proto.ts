@@ -8,22 +8,20 @@ import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 const switchThumb = definePrototype({
   name: 'liquid-glass-switch-thumb',
   setup(def) {
-    const { direction, dragging } = asSwitchThumb();
+    const { checked, direction, disabled, dragging } = asSwitchThumb();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const contrast = def.meta.preference('preference.contrast');
 
-    // size-6 (1.5rem) thumb inside the h-7 (1.75rem) track with p-0.5 (0.125rem)
-    // track padding: offset = padding + (track width - 2*padding - thumb) * p/100.
+    // Inside the 1px edge of the track 61 are left: 1, then 22 of travel, 37 of knob and 1.
     def.rule({
       when: () => true,
       style: tw(
-        'absolute left-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)] top-1/2 block size-6 -translate-y-1/2 rounded-full border border-border bg-primary-foreground shadow-sm pointer-events-none transition-all duration-150 ease-in-out'
+        'absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-1/2 block h-6 w-[37px] -translate-y-1/2 rounded-full border border-transparent bg-primary-foreground shadow-sm pointer-events-none transition-all duration-200 ease-in-out'
       ),
     });
     def.rule({
       when: (read) => read.get(direction) === 'rtl',
-      style: tw(
-        'left-auto right-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)]'
-      ),
+      style: tw('left-auto right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]'),
     });
     def.rule({
       when: (read) => read.get(dragging),
@@ -32,6 +30,12 @@ const switchThumb = definePrototype({
     def.rule({
       when: (read) => read.get(reducedMotion) === 'reduce',
       style: tw('transition-none'),
+    });
+
+    // Apple's strong green is light in dark mode, so the knob on it is black there.
+    def.rule({
+      when: (read) => read.get(checked) && !read.get(disabled) && read.get(contrast) === 'more',
+      style: tw('bg-strong-foreground'),
     });
 
     return (r) => r.el('div', {}, [r.slot()]);

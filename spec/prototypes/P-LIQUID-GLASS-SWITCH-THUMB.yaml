@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Switch Thumb projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Context-derived visual indicator without another value or event owner.
 statement:
   en: The Prototype invokes asSwitchThumb() once and derives checked/disabled facts from its Root context.
@@ -14,7 +13,7 @@ criteria:
       en: Invoke asSwitchThumb() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-SWITCH-THUMB-VISUAL
     text:
-      en: 'Passive thumb paint and position only; no value, focus, input or event ownership. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: "Passive thumb paint and position only; no value, focus, input or event ownership and no material. Apple's thumb is glass while it is touched; this projection does not draw that."
   - id: P-LIQUID-GLASS-SWITCH-THUMB-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -40,6 +39,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Switch Thumb projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Took the size and travel of the iOS 26.2 knob; black on the strong green in dark mode.
 tags:
   - prototype
   - liquid-glass

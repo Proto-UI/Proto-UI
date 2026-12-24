@@ -120,13 +120,14 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_switchValue: context_base_switch() });
         const $owner = new LiveInputs($accepted);
         let preference_reducedMotion: string = "unknown";
+        let preference_contrast: string = "unknown";
         let checked: boolean = false;
         let disabled: boolean = false;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "LiquidGlassSwitchThumb.percentage");
         let dragging: boolean = false;
         let draggable: boolean = false;
         let direction: string = "ltr";
-        const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
+        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.contrast"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -200,14 +201,19 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 return actionValue(committed, operand);
             });
         }
-        function publishPreferences(value0: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassSwitchThumb.publishPreferences.value0");
+            readText(value1, "LiquidGlassSwitchThumb.publishPreferences.value1");
             return dispatchAction($owner, () => {
                 let preference_reducedMotion_2: string = preference_reducedMotion;
+                let preference_contrast_2: string = preference_contrast;
                 preference_reducedMotion_2 = value0;
+                preference_contrast_2 = value1;
                 if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
+                if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 return;
             });
@@ -215,7 +221,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
         });
@@ -233,7 +239,17 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["absolute", "left-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)]", "top-1/2", "block", "size-6", "-translate-y-1/2", "rounded-full", "border", "border-border", "bg-primary-foreground", "shadow-sm", "pointer-events-none", "transition-all", "duration-150", "ease-in-out", ...(direction === "rtl" ? ["left-auto", "right-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)]"] : []), ...(dragging ? ["transition-none"] : []), ...(preference_reducedMotion === "reduce" ? ["transition-none"] : [])]).tokens.join(" "));
+            const $t: string[] = [];
+            $t.push(..."absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-1/2 block h-6 w-[37px] -translate-y-1/2 rounded-full border border-transparent bg-primary-foreground shadow-sm pointer-events-none transition-all duration-200 ease-in-out".split(" "));
+            if (direction === "rtl")
+                $t.push("left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]");
+            if (dragging)
+                $t.push("transition-none");
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (checked && !disabled && preference_contrast === "more")
+                $t.push("bg-strong-foreground");
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,

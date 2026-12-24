@@ -385,17 +385,17 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Email' },
-        has: ['h-[34px]', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        has: ['h-[34px]', 'rounded-[5px]', 'border-field-border', 'bg-field'],
         is: { tag: 'input', role: 'textbox' },
       },
       {
         props: { disabled: true },
-        has: ['bg-background', 'cursor-not-allowed'],
+        has: ['bg-field-disabled', 'cursor-not-allowed'],
         state: { disabled: true },
       },
       {
         props: { disabled: false, readOnly: true },
-        has: ['bg-secondary'],
+        has: ['bg-field'],
         lacks: ['cursor-not-allowed'],
         state: { disabled: false, readOnly: true },
       },
@@ -405,12 +405,12 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Notes' },
-        has: ['resize-y', 'rounded-[5px]', 'border-border', 'bg-secondary'],
+        has: ['resize-y', 'rounded-[5px]', 'border-field-border', 'bg-field'],
         is: { tag: 'textarea', role: 'textbox' },
       },
       {
         props: { disabled: true },
-        has: ['bg-background', 'cursor-not-allowed'],
+        has: ['bg-field-disabled', 'cursor-not-allowed'],
         state: { disabled: true },
       },
       {
@@ -488,7 +488,7 @@ const parts = {
   ...Object.fromEntries(
     [
       ['duostrap', 'bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]'],
-      ['liquid-glass', 'bg-primary'],
+      ['liquid-glass', 'bg-switch-on'],
     ].map(([library, checked]) => [
       `${library}/switch/root`,
       text({

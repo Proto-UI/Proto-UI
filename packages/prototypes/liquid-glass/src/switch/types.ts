@@ -9,11 +9,7 @@ import type {
   SwitchThumbStateHandles,
 } from '@proto.ui/prototypes-base/switch';
 
-// The standalone Switch and the Field-composed Switch share this paint setup;
-// `material` is a Proto design-language extension in both projections.
-export type LiquidGlassSwitchRootProps = SwitchRootProps & {
-  material?: 'auto' | 'opaque';
-};
+export type LiquidGlassSwitchRootProps = SwitchRootProps;
 export type LiquidGlassSwitchRootExposes = SwitchRootExposes;
 export type LiquidGlassSwitchRootStateHandles = SwitchRootStateHandles;
 export type LiquidGlassSwitchRootAsHookContract = SwitchRootAsHookContract;
