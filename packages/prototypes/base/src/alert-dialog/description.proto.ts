@@ -1,46 +1,20 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { createAlertDialogPartId, ALERT_DIALOG_CONTEXT, ALERT_DIALOG_FAMILY } from './shared';
-import type {
-  AlertDialogDescriptionAsHookContract,
-  AlertDialogDescriptionExposes,
-  AlertDialogDescriptionProps,
-} from './types';
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { ALERT_DIALOG_FAMILY } from './authoring';
 
-function setupAlertDialogDescription(
-  def: DefHandle<AlertDialogDescriptionProps, AlertDialogDescriptionExposes>
-): void {
-  const accessible = asAccessible();
-
-  def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'description' });
-  const id = def.state.string('alertDialogDescriptionId', '');
-  accessible.id(id);
-  def.context.subscribe(ALERT_DIALOG_CONTEXT, (_run, next) => {
-    id.set(
-      createAlertDialogPartId(next.rootId, 'description'),
-      'reason: alertDialog description id sync'
-    );
-  });
-  def.lifecycle.onCreated((run) => {
-    id.set(
-      createAlertDialogPartId(run.context.read(ALERT_DIALOG_CONTEXT).rootId, 'description'),
-      'reason: alertDialog description created id sync'
-    );
-  });
-}
-
-export const asAlertDialogDescription = defineAsHook<
-  AlertDialogDescriptionProps,
-  AlertDialogDescriptionExposes,
-  AlertDialogDescriptionAsHookContract
->({
+export const asAlertDialogDescription: AsHook<void> = defineAsHook({
   name: 'as-alert-dialog-description',
-  setup: setupAlertDialogDescription,
+  setup(def) {
+    def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'description' });
+    asAccessible().part(ALERT_DIALOG_FAMILY, { key: 'description' });
+  },
 });
 
 const alertDialogDescription = definePrototype({
   name: 'base-alert-dialog-description',
-  setup: setupAlertDialogDescription,
+  setup() {
+    asAlertDialogDescription();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default alertDialogDescription;

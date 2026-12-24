@@ -1,13 +1,20 @@
+import type { Prototype } from '@proto.ui/core';
 import dialogClose from './close.proto';
 import dialogContent from './content.proto';
 import dialogCloseIcon from './close-icon.proto';
-import dialogDescription from './description.proto';
+import dialogDescriptionProto from './description.proto';
 import dialogMask from './overlay.proto';
 import dialogRoot from './root.proto';
-import dialogTitle from './title.proto';
+import dialogTitleProto from './title.proto';
 import dialogTrigger from './trigger.proto';
-import dialogHeader from './header.proto';
-import dialogFooter from './footer.proto';
+import dialogHeaderProto from './header.proto';
+import dialogFooterProto from './footer.proto';
+import type {
+  BrutalistDialogDescriptionExposes,
+  BrutalistDialogDescriptionProps,
+  BrutalistDialogTitleExposes,
+  BrutalistDialogTitleProps,
+} from './types';
 
 export type {
   BrutalistDialogRootProps,
@@ -33,6 +40,18 @@ export type {
   BrutalistDialogCloseAsHookContract,
 } from './types';
 
+const dialogTitle: Prototype<BrutalistDialogTitleProps, BrutalistDialogTitleExposes> =
+  dialogTitleProto as Prototype<BrutalistDialogTitleProps, BrutalistDialogTitleExposes>;
+const dialogDescription: Prototype<
+  BrutalistDialogDescriptionProps,
+  BrutalistDialogDescriptionExposes
+> = dialogDescriptionProto as Prototype<
+  BrutalistDialogDescriptionProps,
+  BrutalistDialogDescriptionExposes
+>;
+const dialogHeader: Prototype = dialogHeaderProto as Prototype;
+const dialogFooter: Prototype = dialogFooterProto as Prototype;
+
 export {
   dialogRoot,
   dialogTrigger,
@@ -50,9 +69,9 @@ export { default as brutalistDialogRoot } from './root.proto';
 export { default as brutalistDialogTrigger } from './trigger.proto';
 export { default as brutalistDialogMask } from './overlay.proto';
 export { default as brutalistDialogContent } from './content.proto';
-export { default as brutalistDialogTitle } from './title.proto';
-export { default as brutalistDialogDescription } from './description.proto';
+export { dialogTitle as brutalistDialogTitle };
+export { dialogDescription as brutalistDialogDescription };
 export { default as brutalistDialogClose } from './close.proto';
 export { default as brutalistDialogCloseIcon } from './close-icon.proto';
-export { default as brutalistDialogHeader } from './header.proto';
-export { default as brutalistDialogFooter } from './footer.proto';
+export { dialogHeader as brutalistDialogHeader };
+export { dialogFooter as brutalistDialogFooter };
