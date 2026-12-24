@@ -3,11 +3,10 @@ import { asProgressIndicator } from '@proto.ui/prototypes-base/progress/indicato
 import {
   DUOSTRAP_PROGRESS_CONTEXT,
   DUOSTRAP_PROGRESS_VARIANTS,
-  normalizeDuostrapProgressVariant,
   type DuostrapProgressVariant,
-} from './shared';
+} from './context';
 
-const VARIANT_OPTIONS = [...DUOSTRAP_PROGRESS_VARIANTS, 'inherit'] as const;
+const VARIANT_OPTIONS = ['default', 'info', 'success', 'warning', 'danger', 'inherit'] as const;
 
 const VARIANT_GRADIENTS: Record<DuostrapProgressVariant, string> = {
   default: 'bg-[#0e90d2_linear-gradient(#149bdf,#0480be)_0_0_repeat-x]',
@@ -33,12 +32,21 @@ const progressIndicator = definePrototype({
     const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     const variant = def.derive<DuostrapProgressVariant>('duostrapProgressVariant', (read) => {
-      const own = normalizeDuostrapProgressVariant(read.get(props.variant));
-      if (own) return own;
+      const own = read.get(props.variant);
+      if (own !== 'inherit') return own;
       const ctx = read.get(inheritedVariant);
-      return (ctx.kind === 'some'
-        ? normalizeDuostrapProgressVariant(ctx.value.variant)
-        : null) ?? 'default';
+      if (ctx.kind === 'some') {
+        const inherited = ctx.value.variant;
+        if (
+          inherited === 'default' ||
+          inherited === 'info' ||
+          inherited === 'success' ||
+          inherited === 'warning' ||
+          inherited === 'danger'
+        )
+          return inherited;
+      }
+      return 'default';
     });
 
     def.rule({

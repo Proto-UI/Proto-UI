@@ -2,8 +2,12 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
 import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 import { type ShadcnStyleId } from '../style-scope/ids';
-import type { ShadcnToggleSize, ShadcnToggleVariant } from '../toggle/types';
-import { TOGGLE_GROUP_VISUAL_AXIS, type ToggleGroupVisualContext } from './visual';
+import {
+  TOGGLE_GROUP_VISUAL_AXIS,
+  type ShadcnToggleSize,
+  type ShadcnToggleVariant,
+  type ToggleGroupVisualContext,
+} from './visual';
 
 const ROOT_VARIANTS = ['default', 'outline'] as const;
 const ROOT_SIZES = ['default', 'sm', 'lg'] as const;

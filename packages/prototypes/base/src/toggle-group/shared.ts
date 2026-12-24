@@ -51,7 +51,7 @@ export function normalizeValues(value: unknown, multiple: boolean): string[] {
   if (!Array.isArray(value)) return [];
   const result: string[] = [];
   for (const item of value) {
-    if (typeof item === 'string' && item.length > 0 && !result.includes(item)) result.push(item);
+    if (typeof item === 'string' && item !== '' && !result.includes(item)) result.push(item);
   }
   return multiple ? result : result.slice(0, 1);
 }

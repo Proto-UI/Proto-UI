@@ -15,7 +15,7 @@ import { TOGGLE_GROUP_VISUAL_AXIS } from './visual';
 const TOGGLE_SIZES = ['default', 'sm', 'lg'] as const;
 
 // The modern .cn-toggle-group-item spacing=0 recipe overrides the size inset.
-const JOINED_PADDING: Record<Exclude<ShadcnStyleId, 'new-york-v4'>, string> = {
+const JOINED_PADDING: Record<string, string> = {
   vega: 'px-2',
   nova: 'px-2',
   maia: 'px-3',
@@ -268,7 +268,7 @@ const toggleGroupItem = definePrototype({
         });
       }
       const endcaps = JOINED_ENDCAP_RADIUS[profile];
-      if (endcaps) {
+      if (endcaps !== null) {
         def.rule({
           when: (read) =>
             read.get(style) === profile &&

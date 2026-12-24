@@ -649,7 +649,7 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
                 tokens: node.getAttribute(attribute) ?? '',
               }))
             )
-            .filter((entry: Animation) => entry.tokens.trim() !== '');
+            .filter((entry) => entry.tokens.trim() !== '');
           const allInlineWidthLeases = [
             { owner: 'track', nodes: [track, ...trackNodes] },
             { owner: 'indicator', nodes: [indicator, ...indicatorNodes] },
@@ -664,7 +664,7 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
                 priority: node.style.getPropertyPriority('width'),
               }))
             )
-            .filter((entry: Animation) => entry.value !== '');
+            .filter((entry) => entry.value !== '');
           return {
             time: performance.now(),
             trackSurfaceExists: trackSurface !== null,
