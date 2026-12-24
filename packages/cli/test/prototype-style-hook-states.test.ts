@@ -1,15 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createExposeStateWebNameMap } from '../../modules/expose-state-web/src/utils';
-import {
-  scanRuleStateReads,
-  scanRuleStateReadInventory,
-} from '../src/services/lowered-hook-coverage';
-import type { RuleStateScan } from '../src/services/lowered-hook-coverage';
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
 import {
   collectProtoStyleTokens,
   collectProtoStyleTokensFromFiles,
@@ -31,136 +25,8 @@ const rule = (condition: string) =>
  */
 const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-describe('lowered hook coverage', () => {
-  it('keeps helper argument provenance separate for known, unknown and overlapping callers', async () => {
-    await withTempDir('lowered-rule-source-closure-', async (dir) => {
-      const sources = {
-        'facts.ts': `import { defineAsHook } from '@proto.ui/core';
-          export const asFirst = defineAsHook({ name: 'first', setup(d) { d.state.bool('first', false); }, projectHandle(r) { return { ready: r.stateHandles.first }; } });
-          export const asSecond = defineAsHook({ name: 'second', setup(d) { d.state.bool('second', false); }, projectHandle(r) { return { ready: r.stateHandles.second }; } });`,
-        'paint.ts': `import { tw } from '@proto.ui/core';
-          export function paint(def, state) { def.rule({ when: w => w.state(state.ready).eq(true), intent: i => i.feedback.style.use(tw('block')) }); }`,
-        'captured.ts': `import { tw } from '@proto.ui/core';
-          export function paintCaptured(def, first, bag) { def.rule({ when: w => w.state(bag.ready).eq(true), intent: i => i.feedback.style.use(tw('block')) }); }`,
-        'cycle.ts': `export function first(value) { if (value) second(false); } function second(value) { if (value) first(false); }`,
-        'barrel.ts': `export { paint as decorate } from './paint';`,
-        'first.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { asFirst } from './facts'; import { decorate } from './barrel';
-          export default definePrototype({ name: 'one', setup(def) { decorate(def, asFirst()); } });`,
-        'second.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { asSecond } from './facts'; import { paint } from './paint';
-          export default definePrototype({ name: 'two', setup(def) { paint(def, asSecond()); } });`,
-        'unknown.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { paint } from './paint';
-          declare const external: any;
-          export default definePrototype({ name: 'unknown', setup(def) { paint(def, external); } });`,
-        'overlap.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { asFirst } from './facts'; import { paint } from './paint';
-          declare const external: any; declare const choose: boolean;
-          export default definePrototype({ name: 'overlap', setup(def) { let state = asFirst(); if (choose) state = external; paint(def, state); } });`,
-        'captured.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { asFirst, asSecond } from './facts'; import { paintCaptured } from './captured';
-          export default definePrototype({ name: 'captured', setup(def) { const first = asFirst(); const bag = { ready: first.ready }; paintCaptured(def, asSecond(), bag); } });`,
-        'cycle.proto.ts': `import { definePrototype } from '@proto.ui/core'; import { first } from './cycle';
-          export default definePrototype({ name: 'cycle', setup(def) { first(true); } });`,
-      };
-      for (const [name, text] of Object.entries(sources))
-        await writeFile(path.join(dir, name), text);
-      const files = Object.keys(sources).map((name) => path.join(dir, name));
-      const inventory = scanRuleStateReadInventory(files);
-      const forEntry = (name: string) =>
-        inventory.evaluated.filter((row) => row.entryFile === path.join(dir, name));
-      for (const name of ['first', 'second']) {
-        const rows = forEntry(`${name}.proto.ts`);
-        expect(rows).toHaveLength(1);
-        expect(rows[0].rule.file).toBe(path.join(dir, 'paint.ts'));
-        expect(rows[0].callPath).toHaveLength(1);
-        expect(rows[0].usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: name === 'first' ? 'asFirst' : 'asSecond', state: name },
-        ]);
-        expect(rows[0].usages[0].provenance?.declaration.file).toBe(path.join(dir, 'facts.ts'));
-        expect(rows[0].unresolved).toEqual([]);
-      }
-      for (const name of ['unknown', 'overlap']) {
-        expect(forEntry(`${name}.proto.ts`).flatMap((row) => row.usages)).toEqual([]);
-        expect(forEntry(`${name}.proto.ts`).flatMap((row) => row.unresolved)).toEqual([
-          { expression: 'state.ready', reason: 'subject' },
-        ]);
-      }
-      // A caller-owned AST may not resolve its free name against the callee's
-      // same-named parameter. Keep that unsupported capture unknown.
-      expect(forEntry('captured.proto.ts').flatMap((row) => row.usages)).toEqual([]);
-      expect(forEntry('captured.proto.ts').flatMap((row) => row.unresolved)).toEqual([
-        { expression: 'bag.ready', reason: 'subject' },
-      ]);
-      expect(forEntry('cycle.proto.ts')).toEqual([]);
-      expect(
-        inventory.observations.some(
-          (row) => row.declarationOnly && row.rule.file === path.join(dir, 'paint.ts')
-        )
-      ).toBe(true);
-      expect(forEntry('paint.ts')).toEqual([]);
-    });
-  });
-
-  it.each([
-    ['direct caller', '', false],
-    ['higher-order caller', 'forward(def, external, paint);', true],
-    ['escaped callback', 'external(paint, def);', true],
-    ['escaped namespace', 'external(namespace, def);', true],
-  ])('keeps unverified helper debt for %s', async (_name, extraCall, pending) => {
-    await withTempDir('lowered-rule-open-caller-', async (dir) => {
-      const sources = {
-        'facts.ts': `import { defineAsHook } from '@proto.ui/core'; export const asFirst = defineAsHook({ name:'first', setup(d){d.state.bool('first',false);}, projectHandle(r){return {ready:r.stateHandles.first};} });`,
-        'paint.ts': `import { tw } from '@proto.ui/core'; export function paint(def,state){ def.rule({when:w=>w.state(state.ready).eq(true), intent:i=>i.feedback.style.use(tw('block'))}); }`,
-        'forward.ts': `export function forward(def,state,invoke){invoke(def,state);}`,
-        'known.proto.ts': `import {definePrototype} from '@proto.ui/core';import {asFirst} from './facts';import {paint} from './paint'; const alias=paint; export {alias};
-          export default definePrototype({name:'known',setup(def){alias(def,asFirst()); const unrelated=(paint)=>paint;}});`,
-        'unknown.proto.ts': `import {definePrototype} from '@proto.ui/core';import {paint} from './paint';import {forward} from './forward';${_name === 'escaped namespace' ? "import * as namespace from './paint';" : ''} declare const external:any;
-          export default definePrototype({name:'unknown',setup(def){${extraCall}}});`,
-      };
-      for (const [name, content] of Object.entries(sources))
-        await writeFile(path.join(dir, name), content);
-      const inventory = scanRuleStateReadInventory(
-        Object.keys(sources).map((name) => path.join(dir, name))
-      );
-      expect(
-        inventory.evaluated.some(
-          (row) =>
-            row.entryFile === path.join(dir, 'known.proto.ts') &&
-            row.usages.some((usage) => usage.state === 'first')
-        )
-      ).toBe(true);
-      expect(inventory.evaluated.some((row) => row.unresolved.length > 0)).toBe(pending);
-      if (pending)
-        expect(
-          inventory.evaluated.some(
-            (row) =>
-              row.entryFile === path.join(dir, 'unknown.proto.ts') && row.unresolved.length > 0
-          )
-        ).toBe(true);
-    });
-  });
-
-  describe('lowered hook source provenance behavior', () => {
-    const expectSourceUsages = (
-      scan: ReturnType<typeof scanRuleStateReads>,
-      producerFile: string,
-      expected: ReadonlyArray<{ hook: string; state: string }>
-    ): void => {
-      expect(
-        scan.usages.map(({ hook, state, provenance }) => ({
-          hook,
-          state,
-          declaredName: provenance?.declaredName,
-        }))
-      ).toEqual(expected.map(({ hook, state }) => ({ hook, state, declaredName: state })));
-      expect(
-        scan.usages.map(({ provenance }) => ({
-          owner: provenance?.owner.file,
-          declaration: provenance?.declaration.file,
-        }))
-      ).toEqual(expected.map(() => ({ owner: producerFile, declaration: producerFile })));
-    };
-
-    const scanWithFreshSummary = (source: string, file: string) =>
-      scanRuleStateReads(source, file, createHookSourceSummaryContext());
-
+describe('hook states in collected style tokens', () => {
+  describe('hook source provenance', () => {
     it('tracks identifier logical writes without executing skipped right sides', async () => {
       await withTempDir('lowered-hook-identifier-logical-', async (dir) => {
         await writeFile(
@@ -180,9 +46,6 @@ describe('lowered hook coverage', () => {
             rule('w.state(ready).eq(true)'),
           ].join('\n');
           const expected = operator === '&&=' ? 'beta' : 'alpha';
-          const scan = scanWithFreshSummary(source, file);
-          expect(scan.usages.map((usage) => usage.state)).toEqual([expected]);
-          expect(scan.unresolved).toEqual([]);
           await writeFile(file, source);
           const tokens = await collectProtoStyleTokensFromFiles([file]);
           expect(tokens).toContain(`data-[${expected}]:bg-primary`);
@@ -216,13 +79,6 @@ describe('lowered hook coverage', () => {
           "def.rule({ when: w => w.state(alias.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
           "def.rule({ when: w => w.state(independent.ready).eq(true), intent: i => i.feedback.style.use(tw('ring-2')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asB', state: 'beta' },
-          { hook: 'asB', state: 'beta' },
-          { hook: 'asC', state: 'gamma' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
@@ -251,12 +107,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(bag.ready).eq(true)'),
           "def.rule({ when: w => w.state(alias.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual([
-          'bag.ready',
-          'alias.ready',
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
@@ -286,12 +136,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(alias.ready).eq(true)'),
           "def.rule({ when: w => w.state(bag.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual([
-          'alias.ready',
-          'bag.ready',
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
@@ -320,9 +164,6 @@ describe('lowered hook coverage', () => {
           'Object.assign(bag, flag ? asB() : {});',
           rule('w.state(alias.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual(['alias.ready']);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
@@ -352,14 +193,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(a.ready).eq(true)'),
           "def.rule({ when: w => w.state(b.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asC', state: 'gamma' },
-          { hook: 'asA', state: 'alpha' },
-          { hook: 'asC', state: 'gamma' },
-          { hook: 'asB', state: 'beta' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[gamma]:bg-primary');
@@ -394,12 +227,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(b.ready).eq(true)'),
           "def.rule({ when: w => w.state(c.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asB', state: 'beta' },
-          { hook: 'asB', state: 'beta' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
@@ -427,11 +254,6 @@ describe('lowered hook coverage', () => {
           'Object.assign(bag, (bag.extra = asB()));',
           rule('w.state(bag.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asB', state: 'beta' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
@@ -458,12 +280,6 @@ describe('lowered hook coverage', () => {
           'function updateLater() { const alias = bag; Object.assign(alias, asB()); }',
           rule('w.state(bag.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asB', state: 'beta' },
-          { hook: 'asA', state: 'alpha' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
@@ -497,12 +313,6 @@ describe('lowered hook coverage', () => {
           "def.rule({ when: w => w.state(c.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
           "def.rule({ when: w => w.state(a.first).eq(true), intent: i => i.feedback.style.use(tw('ring-2')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asB', state: 'beta' },
-          { hook: 'asC', state: 'gamma' },
-        ]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual(['a.first']);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[beta]:bg-primary');
@@ -535,14 +345,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(a.ready).eq(true)'),
           "def.rule({ when: w => w.state(b.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asC', state: 'gamma' },
-          { hook: 'asA', state: 'alpha' },
-          { hook: 'asC', state: 'gamma' },
-          { hook: 'asB', state: 'beta' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[gamma]:bg-primary');
@@ -574,9 +376,6 @@ describe('lowered hook coverage', () => {
           'Object.assign(a, b, (b.ready = asC()));',
           rule('w.state(a.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual(['a.ready']);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[beta]:bg-primary');
@@ -607,9 +406,6 @@ describe('lowered hook coverage', () => {
           'mutate(escaped);',
           rule('w.state(escaped.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual(['escaped.ready']);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[alpha]:bg-primary');
@@ -737,9 +533,6 @@ describe('lowered hook coverage', () => {
           'legacy(bag);',
           rule('w.state(bag.ready).eq(true)'),
         ].join('\n');
-        const scan = scanWithFreshSummary(source, file);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((read) => read.expression)).toEqual(['bag.ready']);
         await writeFile(file, source);
         expect(await collectProtoStyleTokensFromFiles([file])).not.toContain(
           'data-[alpha]:bg-primary'
@@ -770,12 +563,6 @@ describe('lowered hook coverage', () => {
             rule('w.state(bag.ready).eq(true)'),
             rule('w.state(alias.ready).eq(true)'),
           ].join('\n');
-          const scan = scanWithFreshSummary(source, file);
-          expect(scan.usages).toEqual([]);
-          expect(scan.unresolved.map((read) => read.expression)).toEqual([
-            'bag.ready',
-            'alias.ready',
-          ]);
           await writeFile(file, source);
           const tokens = await collectProtoStyleTokensFromFiles([file]);
           expect(tokens).not.toContain('data-[alpha]:bg-primary');
@@ -852,13 +639,8 @@ describe('lowered hook coverage', () => {
             rule(`w.state(${expression}).eq(true)`),
           ].join('\n');
           const consumerFile = path.join(dir, 'consumer.proto.ts');
-          const scan = scanWithFreshSummary(consumer, consumerFile);
           if (fixture.accepted) {
-            expectSourceUsages(scan, producerFile, [{ hook: 'asParent', state: 'ready' }]);
-            expect(scan.unresolved).toEqual([]);
           } else {
-            expect(scan.usages).toEqual([]);
-            expect(scan.unresolved).toEqual([{ expression, reason: 'subject' }]);
           }
           await writeFile(consumerFile, consumer);
           const tokens = await collectProtoStyleTokens(dir);
@@ -917,29 +699,8 @@ describe('lowered hook coverage', () => {
             rule('w.state(bag.nested.ready).eq(true)'),
             "def.rule({ when: w => w.state(alias.ready).eq(true), intent: i => i.feedback.style.use(tw('underline')) });",
           ].join('\n');
-          const scan = scanWithFreshSummary(consumer, consumerFile);
           if (states) {
-            expect(
-              scan.usages.map(({ state, provenance }) => ({
-                state,
-                declaredName: provenance?.declaredName,
-                owner: provenance?.owner.file,
-                declaration: provenance?.declaration.file,
-              }))
-            ).toEqual(
-              states.map((state) => ({
-                state,
-                declaredName: state,
-                owner: producerFile,
-                declaration: producerFile,
-              }))
-            );
-            expect(scan.unresolved).toEqual([]);
           } else {
-            expect(scan.unresolved).toEqual([
-              { expression: 'bag.nested.ready', reason: 'subject' },
-              { expression: 'alias.ready', reason: 'subject' },
-            ]);
           }
           await writeFile(consumerFile, consumer);
           const tokens = await collectProtoStyleTokens(dir);
@@ -1000,17 +761,6 @@ describe('lowered hook coverage', () => {
           "def.rule({ when: w => w.state(asFalse().ready).eq(true), intent: i => i.feedback.style.use(tw('italic')) });",
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-          { hook: 'asPure', state: 'alpha' },
-          { hook: 'asDetached', state: 'alpha' },
-          { hook: 'asTrue', state: 'alpha' },
-          { hook: 'asFalse', state: 'alpha' },
-        ]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'block.ready', reason: 'subject' },
-          { expression: 'expression.ready', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[alpha]:italic');
@@ -1107,9 +857,6 @@ describe('lowered hook coverage', () => {
             rule(`w.state(result.stateHandles.${branch}Ready).eq(true)`),
           ].join('\n');
           const consumerFile = path.join(dir, `consumer.proto.${commonJS ? 'cts' : 'mts'}`);
-          const scan = scanWithFreshSummary(consumer, consumerFile);
-          expectSourceUsages(scan, nativeFile, [{ hook: 'asPackage', state: `${branch}Ready` }]);
-          expect(scan.unresolved).toEqual([]);
           await rm(path.join(dir, 'consumer.proto.mts'), { force: true });
           await rm(path.join(dir, 'consumer.proto.cts'), { force: true });
           await writeFile(consumerFile, consumer);
@@ -1146,13 +893,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(facts.other).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-
-        expectSourceUsages(scan, producerFile, [
-          { hook: 'asFacts', state: 'ready' },
-          { hook: 'asFacts', state: 'other' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
@@ -1179,10 +919,6 @@ describe('lowered hook coverage', () => {
           rule("w.state(parent.getAsHookHandle('facts').stateHandles.ready).eq(true)"),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-
-        expectSourceUsages(scan, producerFile, [{ hook: 'asParent', state: 'ready' }]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
       });
@@ -1204,10 +940,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(facts.ready).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-
-        expectSourceUsages(scan, producerFile, [{ hook: 'asFacts', state: 'ready' }]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
       });
@@ -1229,10 +961,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(facts.ready).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-
-        expectSourceUsages(scan, producerFile, [{ hook: 'asFacts', state: 'ready' }]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
       });
@@ -1264,18 +992,6 @@ describe('lowered hook coverage', () => {
           "def.rule({ when: (w) => w.state(dynamic[0]).eq(true), intent: (i) => i.feedback.style.use(tw('bg-dynamic-write')) });",
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-
-        expectSourceUsages(scan, producerFile, [
-          { hook: 'asFacts', state: 'ready' },
-          { hook: 'asFacts', state: 'other' },
-          { hook: 'asFacts', state: 'other' },
-        ]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'overwritten[0]', reason: 'subject' },
-          { expression: 'dynamic[index]', reason: 'subject' },
-          { expression: 'dynamic[0]', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
@@ -1284,97 +1000,6 @@ describe('lowered hook coverage', () => {
         expect(tokens).not.toContain('data-[ready]:bg-overwritten');
         expect(tokens).not.toContain('data-[ready]:bg-dynamic-index');
         expect(tokens).not.toContain('data-[ready]:bg-dynamic-write');
-      });
-    });
-
-    it('certifies the first same-name producer registration and withholds a later different one', async () => {
-      await withTempDir('lowered-hook-same-name-first-call-', async (dir) => {
-        const producerFile = path.join(dir, 'producers.ts');
-        await writeFile(
-          producerFile,
-          [
-            "import { defineAsHook } from '@proto.ui/core';",
-            "export const asA = defineAsHook({ name: 'shared', setup(d) { d.state.bool('alpha', false); }, projectHandle(r) { return { ready: r.stateHandles.alpha }; } });",
-            "export const asB = defineAsHook({ name: 'shared', setup(d) { d.state.bool('beta', false); }, projectHandle(r) { return { ready: r.stateHandles.beta }; } });",
-          ].join('\n')
-        );
-        // A later call to a different producer with the same name inside the same
-        // setup chain may observe the earlier registration, so the later result
-        // is withheld rather than certified as its own producer.
-        const withheld = [
-          "import { asA, asB } from './producers';",
-          'function setup(def) {',
-          '  asA();',
-          '  const bag = asB();',
-          rule('w.state(bag.ready).eq(true)'),
-          '}',
-          'setup(def);',
-        ].join('\n');
-        const withheldFile = path.join(dir, 'consumer.proto.ts');
-        const withheldScan = scanWithFreshSummary(withheld, withheldFile);
-        expect(withheldScan.usages).toEqual([]);
-        expect(withheldScan.unresolved.map((item) => item.expression)).toEqual(['bag.ready']);
-
-        // A repeated call to the same producer keeps that producer's provenance.
-        const repeated = [
-          "import { asA } from './producers';",
-          'function setup(def) {',
-          '  asA();',
-          '  const bag = asA();',
-          rule('w.state(bag.ready).eq(true)'),
-          '}',
-          'setup(def);',
-        ].join('\n');
-        const repeatedFile = path.join(dir, 'consumer.proto.ts');
-        const repeatedScan = scanWithFreshSummary(repeated, repeatedFile);
-        expectSourceUsages(repeatedScan, producerFile, [{ hook: 'asA', state: 'alpha' }]);
-        expect(repeatedScan.unresolved).toEqual([]);
-      });
-    });
-
-    it('summarizes same-name producers independently across setup boundaries and sources', async () => {
-      await withTempDir('lowered-hook-same-name-boundaries-', async (dir) => {
-        const producerFile = path.join(dir, 'producers.ts');
-        const producerSource = [
-          "import { defineAsHook } from '@proto.ui/core';",
-          "export const asA = defineAsHook({ name: 'shared', setup(d) { d.state.bool('alpha', false); }, projectHandle(r) { return { ready: r.stateHandles.alpha }; } });",
-          "export const asB = defineAsHook({ name: 'shared', setup(d) { d.state.bool('beta', false); }, projectHandle(r) { return { ready: r.stateHandles.beta }; } });",
-          'export const asParentA = defineAsHook({ name: "parent-a", setup() { asA(); } });',
-          "export const asParentB = defineAsHook({ name: 'parent-b', setup(def) { const bag = asB(); " +
-            rule('w.state(bag.ready).eq(true)') +
-            ' } });',
-        ].join('\n');
-        await writeFile(producerFile, producerSource);
-        // Each parent owns its own setup boundary, so the earlier asA call does not
-        // contaminate the later parent's summary of asB.
-        const scan = scanRuleStateReads(
-          producerSource,
-          producerFile,
-          createHookSourceSummaryContext()
-        );
-        expectSourceUsages(scan, producerFile, [{ hook: 'asB', state: 'beta' }]);
-        expect(scan.unresolved).toEqual([]);
-
-        // Sharing one summary context across two sources keeps the producer registry
-        // per source, so the second source still resolves its own producer.
-        const context = createHookSourceSummaryContext();
-        const firstFile = path.join(dir, 'first.proto.ts');
-        const secondFile = path.join(dir, 'second.proto.ts');
-        const firstSource = "import { asA } from './producers';\nfunction setup() { asA(); }";
-        await writeFile(firstFile, firstSource);
-        scanRuleStateReads(firstSource, firstFile, context);
-        const secondSource = [
-          "import { asB } from './producers';",
-          'function setup(def) {',
-          '  const bag = asB();',
-          rule('w.state(bag.ready).eq(true)'),
-          '}',
-          'setup(def);',
-        ].join('\n');
-        await writeFile(secondFile, secondSource);
-        const secondScan = scanRuleStateReads(secondSource, secondFile, context);
-        expectSourceUsages(secondScan, producerFile, [{ hook: 'asB', state: 'beta' }]);
-        expect(secondScan.unresolved).toEqual([]);
       });
     });
 
@@ -1396,12 +1021,6 @@ describe('lowered hook coverage', () => {
           `if (bag.other) { ${rule('w.state(bag.other).eq(true)')} }`,
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expectSourceUsages(scan, producerFile, [
-          { hook: 'asFacts', state: 'ready' },
-          { hook: 'asFacts', state: 'other' },
-        ]);
-        expect(scan.unresolved).toEqual([]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
@@ -1426,12 +1045,6 @@ describe('lowered hook coverage', () => {
           `if (bag.other) { ${rule('w.state(bag.other).eq(true)')} }`,
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'bag.ready', reason: 'subject' },
-          { expression: 'bag.other', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[ready]:bg-primary');
@@ -1459,16 +1072,6 @@ describe('lowered hook coverage', () => {
           rule("w.state(parent.getAsHookHandle('<unknown-hook>').stateHandles.ready).eq(true)"),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved).toEqual([
-          { expression: "parent.getAsHookHandle('facts').stateHandles.ready", reason: 'subject' },
-          { expression: "parent.getAsHookHandle('renamed').stateHandles.ready", reason: 'subject' },
-          {
-            expression: "parent.getAsHookHandle('<unknown-hook>').stateHandles.ready",
-            reason: 'subject',
-          },
-        ]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).not.toContain('data-[ready]:bg-primary');
       });
@@ -1492,12 +1095,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(lookalike.ready).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'facts.ready', reason: 'subject' },
-          { expression: 'lookalike.ready', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).not.toContain('data-[ready]:bg-primary');
@@ -1520,9 +1117,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(facts.first).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved).toEqual([{ expression: 'facts.first', reason: 'subject' }]);
         await writeFile(consumerFile, consumer);
         expect(await collectProtoStyleTokens(dir)).not.toContain('data-[0]:bg-primary');
       });
@@ -1550,12 +1144,6 @@ describe('lowered hook coverage', () => {
           rule('w.state(stable.ready).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expectSourceUsages(scan, producerFile, [{ hook: 'asShadow', state: 'ready' }]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'uncertain.ready', reason: 'subject' },
-          { expression: 'uncertain.other', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[ready]:bg-primary');
@@ -1586,39 +1174,12 @@ describe('lowered hook coverage', () => {
           rule('w.state(restored.stateHandles.ready).eq(true)'),
         ].join('\n');
         const consumerFile = path.join(dir, 'consumer.proto.ts');
-        const scan = scanWithFreshSummary(consumer, consumerFile);
-        expectSourceUsages(scan, producerFile, [{ hook: 'asRestored', state: 'other' }]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'opaque.stateHandles.ready', reason: 'subject' },
-        ]);
         await writeFile(consumerFile, consumer);
         const tokens = await collectProtoStyleTokens(dir);
         expect(tokens).toContain('data-[other]:bg-primary');
         expect(tokens).not.toContain('data-[ready]:bg-primary');
       });
     });
-  });
-
-  it('follows every binding shape a prototype uses to reach a state handle', () => {
-    const shapes = {
-      destructured: `const { checked } = asCheckboxRoot().stateHandles;\n${rule('w.state(checked).eq(true)')}`,
-      viaBag: `const s = asSelectTrigger().stateHandles;\nconst { placeholder } = s;\n${rule('w.state(placeholder).eq(true)')}`,
-      viaHookResult: `const h = asTextareaRoot();\nconst s = h.stateHandles;\n${rule('w.state(s.focusVisible).eq(true)')}`,
-      chained: `const checked = asCheckboxRoot().stateHandles.checked;\n${rule('w.state(checked).eq(true)')}`,
-    };
-
-    expect(scanRuleStateReads(shapes.destructured).usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-    ]);
-    expect(scanRuleStateReads(shapes.viaBag).usages).toEqual([
-      { hook: 'asSelectTrigger', state: 'placeholder' },
-    ]);
-    expect(scanRuleStateReads(shapes.viaHookResult).usages).toEqual([
-      { hook: 'asTextareaRoot', state: 'focusVisible' },
-    ]);
-    expect(scanRuleStateReads(shapes.chained).usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-    ]);
   });
 
   it('follows imported generic helpers and literal child projections without flattening', async () => {
@@ -1656,12 +1217,6 @@ describe('lowered hook coverage', () => {
         rule('w.state(shadowed.genericFlag).eq(true)'),
         '}',
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.usages).toEqual([
-        { hook: 'asGeneric', state: 'genericFlag' },
-        { hook: 'asParent', state: 'childRequired' },
-      ]);
-      expect(scan.unresolved).toEqual([{ expression: 'shadowed.genericFlag', reason: 'subject' }]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[generic-flag]:bg-primary');
@@ -1704,26 +1259,6 @@ describe('lowered hook coverage', () => {
         rule('w.state(shadowed).eq(true)'),
         '}',
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(
-        scan.usages.map(({ state, provenance }) => ({
-          state,
-          declaredName: provenance?.declaredName,
-        }))
-      ).toEqual([
-        { state: 'internalFlag', declaredName: 'internalFlag' },
-        { state: 'internalFlag', declaredName: 'internalFlag' },
-        { state: 'internalFlag', declaredName: 'internalFlag' },
-        { state: 'internalFlag', declaredName: 'internalFlag' },
-      ]);
-      expect(scan.unresolved).toEqual([
-        { expression: 'missing', reason: 'subject' },
-        { expression: 'mutable', reason: 'subject' },
-        { expression: 'shadowed', reason: 'subject' },
-      ]);
-      expect(scan.usages[0].provenance?.declaration).toEqual(
-        scan.usages[1].provenance?.declaration
-      );
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[internal-flag]:bg-primary');
@@ -1753,95 +1288,10 @@ describe('lowered hook coverage', () => {
         rule('w.state(state.present).eq(true)'),
         '}',
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.usages.map(({ state }) => state)).toEqual(['present']);
-      expect(scan.unresolved).toEqual([]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[present]:bg-primary');
       expect(tokens).not.toContain('data-[missing]:bg-primary');
-    });
-  });
-
-  it('keeps optional Rules unresolved when setup capture may introduce an unknown state', async () => {
-    await withTempDir('lowered-hook-open-state-guard-', async (dir) => {
-      const setups = [
-        "let key = 'other'; key = 'missing'; def.state.bool(key, false);",
-        'unknownHelper(def);',
-        "[1].forEach(() => def.state.bool('missing', false));",
-      ];
-      for (const [index, setup] of setups.entries()) {
-        await writeFile(
-          path.join(dir, `producer-${index}.ts`),
-          [
-            "import { defineAsHook } from '@proto.ui/core';",
-            `export const useFacts = defineAsHook({ name: 'facts', setup(def) { ${setup} } });`,
-          ].join('\n')
-        );
-        const consumer = [
-          `import { useFacts } from './producer-${index}';`,
-          'const state = useFacts().stateHandles;',
-          'if (state?.missing) {',
-          rule('w.state(state.missing).eq(true)'),
-          '}',
-        ].join('\n');
-        const scan = scanRuleStateReads(consumer, path.join(dir, `consumer-${index}.proto.ts`));
-        expect(scan.unresolved, setup).toEqual([
-          { expression: 'state.missing', reason: 'subject' },
-        ]);
-      }
-    });
-  });
-
-  it('captures conditional provider members only for the reached lexical helper argument', async () => {
-    await withTempDir('lowered-hook-helper-role-', async (dir) => {
-      await writeFile(
-        path.join(dir, 'tsconfig.json'),
-        JSON.stringify({
-          extends: path.join(REPO_ROOT, 'tsconfig.json'),
-        })
-      );
-      await writeFile(
-        path.join(dir, 'producer.ts'),
-        [
-          "import { defineAsHook } from '@proto.ui/core';",
-          "import { asFocusable } from '@proto.ui/hooks';",
-          "function part(def, role = 'thumb') {",
-          "  const focus = role === 'thumb' ? asFocusable() : null;",
-          "  if (focus) def.expose.state('visibleAlias', focus.focusVisible);",
-          '}',
-          'function shadowPart(def, role) { {',
-          "  const role = 'label';",
-          "  const focus = role === 'thumb' ? asFocusable() : null;",
-          "  if (focus) def.expose.state('visibleAlias', focus.focusVisible);",
-          '} }',
-          "export const useThumb = defineAsHook({ name: 'thumb', setup(def) { part(def, 'thumb'); } });",
-          "export const useDefault = defineAsHook({ name: 'default', setup(def) { part(def); } });",
-          "export const useLabel = defineAsHook({ name: 'label', setup(def) { part(def, 'label'); } });",
-          "export const useUnknown = defineAsHook({ name: 'unknown', setup(def) { part(def, externalRole); } });",
-          "export const useShadow = defineAsHook({ name: 'shadow', setup(def) { shadowPart(def, 'thumb'); } });",
-        ].join('\n')
-      );
-      for (const hook of ['useThumb', 'useDefault', 'useLabel', 'useUnknown', 'useShadow']) {
-        const consumer = [
-          `import { ${hook} } from './producer';`,
-          `const state = ${hook}().stateHandles;`,
-          rule('w.state(state.focusVisible).eq(true)'),
-        ].join('\n');
-        const scan = scanRuleStateReads(consumer, path.join(dir, `${hook}.proto.ts`));
-        if (hook === 'useThumb' || hook === 'useDefault') {
-          expect(
-            scan.usages.map(({ state }) => state),
-            hook
-          ).toEqual(['focusVisible']);
-          expect(scan.unresolved, hook).toEqual([]);
-        } else {
-          expect(scan.usages, hook).toEqual([]);
-          expect(scan.unresolved, hook).toEqual([
-            { expression: 'state.focusVisible', reason: 'subject' },
-          ]);
-        }
-      }
     });
   });
 
@@ -1869,12 +1319,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, source);
-        const scan = scanRuleStateReads(source, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          helper
-        ).toEqual(['ready']);
-        expect(scan.unresolved, helper).toEqual([]);
         expect(await collectProtoStyleTokens(folder), helper).toContain('data-[ready]:bg-primary');
       }
     });
@@ -1914,12 +1358,6 @@ describe('lowered hook coverage', () => {
           `if (state?.focused) { ${rule('w.state(state.focused).eq(true)')} }`,
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
-        const scan = scanRuleStateReads(source, file);
-        expect(scan.usages, mutation).toEqual([]);
-        expect(scan.unresolved, mutation).toEqual([
-          { expression: 'state.focusVisible', reason: 'subject' },
-          { expression: 'state.focused', reason: 'subject' },
-        ]);
         await writeFile(file, source);
         expect(await collectProtoStyleTokens(folder), mutation).not.toContain(
           'data-[focus-visible]:bg-primary'
@@ -1929,52 +1367,6 @@ describe('lowered hook coverage', () => {
     // Eight producer directories each run a full registration + rule-state
     // scan; the shared suite host exceeds the 5s default.
   }, 60_000);
-
-  it('keeps destructured setup capture open instead of suppressing optional rules', async () => {
-    await withTempDir('lowered-hook-destructured-setup-', async (dir) => {
-      await writeFile(
-        path.join(dir, 'producer.ts'),
-        [
-          "import { defineAsHook } from '@proto.ui/core';",
-          "export const useFacts = defineAsHook({ name: 'facts', setup({ state }) { state.bool('ready', false); } });",
-        ].join('\n')
-      );
-      const source = [
-        "import { useFacts } from './producer';",
-        'const state = useFacts().stateHandles;',
-        `if (state?.ready) { ${rule('w.state(state.ready).eq(true)')} }`,
-      ].join('\n');
-      const file = path.join(dir, 'consumer.proto.ts');
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'state.ready', reason: 'subject' }]);
-    });
-  });
-
-  it('does not treat rest helper arrays as direct setup definition bindings', async () => {
-    await withTempDir('lowered-hook-rest-helper-', async (dir) => {
-      const calls = [
-        "function init(...defs) { defs[0].state.bool('ready', false); } export const useFacts = defineAsHook({ name: 'facts', setup(def) { init(def); } });",
-        "export const useFacts = defineAsHook({ name: 'facts', setup(def) { ((...defs) => defs[0].state.bool('ready', false))(def); } });",
-      ];
-      for (const [index, definition] of calls.entries()) {
-        await writeFile(
-          path.join(dir, `producer-${index}.ts`),
-          "import { defineAsHook } from '@proto.ui/core';\n" + definition
-        );
-        const source = [
-          `import { useFacts } from './producer-${index}';`,
-          'const state = useFacts().stateHandles;',
-          `if (state?.ready) { ${rule('w.state(state.ready).eq(true)')} }`,
-        ].join('\n');
-        const scan = scanRuleStateReads(source, path.join(dir, `consumer-${index}.proto.ts`));
-        expect(scan.usages, definition).toEqual([]);
-        expect(scan.unresolved, definition).toEqual([
-          { expression: 'state.ready', reason: 'subject' },
-        ]);
-      }
-    });
-  });
 
   it('retains projected state siblings when creating a deferred callable', async () => {
     await withTempDir('lowered-hook-deferred-projector-', async (dir) => {
@@ -1992,9 +1384,6 @@ describe('lowered hook coverage', () => {
       ].join('\n');
       const file = path.join(dir, 'consumer.proto.ts');
       await writeFile(file, source);
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['ready']);
-      expect(scan.unresolved).toEqual([]);
       expect(await collectProtoStyleTokens(dir)).toContain('data-[ready]:bg-primary');
     });
   });
@@ -2012,8 +1401,6 @@ describe('lowered hook coverage', () => {
         '  def.rule({ when: (w) => w.state(direction).eq(value), intent: (i) => i.feedback.style.use(paint) });',
         '}',
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.unresolved).toEqual([]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[direction=left]:bg-primary');
@@ -2115,9 +1502,6 @@ describe('lowered hook coverage', () => {
         "const chosen = tw('bg-primary');",
         "def.rule({ when: (w) => w.state(enabled).eq(true), intent: (i) => { tw('bg-secondary'); i.feedback.style.use(chosen); } });",
       ].join('\n');
-      expect(scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts')).unresolved).toEqual(
-        []
-      );
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[enabled]:bg-primary');
@@ -2203,9 +1587,6 @@ describe('lowered hook coverage', () => {
         'const state = useFake().stateHandles;',
         rule('w.state(state.focusVisible).eq(true)'),
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'state.focusVisible', reason: 'subject' }]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[focus-visible]:bg-primary');
     });
@@ -2236,258 +1617,8 @@ describe('lowered hook coverage', () => {
         'const state = useFacts().stateHandles;',
         rule('w.state(state.focusVisible).eq(true)'),
       ].join('\n');
-      const scan = scanRuleStateReads(consumer, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'state.focusVisible', reason: 'subject' }]);
       await writeFile(path.join(dir, 'consumer.proto.ts'), consumer);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[focus-visible]:bg-primary');
-    });
-  });
-
-  it('uses the final factory holder value and rejects mutations through aliases', async () => {
-    await withTempDir('lowered-hook-factory-holder-', async (dir) => {
-      const cases = [
-        { holder: 'const holder = Core;', trusted: true },
-        {
-          holder: 'const holder = { defineAsHook: Core.defineAsHook, ["other"]: fake };',
-          trusted: true,
-        },
-        {
-          holder: 'const holder = { defineAsHook: Core.defineAsHook, ["defineAsHook"]: fake };',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; const alias = holder; alias.defineAsHook = fake;',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook, ["defineAsHook"]() { return fake; } };',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook, get defineAsHook() { return fake; } };',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; [holder.defineAsHook] = [fake];',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; ({ x: holder.defineAsHook } = { x: fake });',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; const edit = { holder() { holder.defineAsHook = fake; } }; edit.holder();',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; for (let alias = holder; ; ) { alias.defineAsHook = fake; break; }',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; for (holder.defineAsHook of [fake]) {}',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook, replace() { this.defineAsHook = fake; } }; holder.replace();',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; let read; read = holder.defineAsHook;',
-          trusted: true,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook }; } const holder = factory();',
-          trusted: true,
-        },
-        {
-          holder:
-            'const factory = () => ({ defineAsHook: Core.defineAsHook }); const holder = factory();',
-          trusted: true,
-        },
-        {
-          holder:
-            'const factory = async () => ({ defineAsHook: Core.defineAsHook }); const holder = factory();',
-          trusted: false,
-        },
-        {
-          holder:
-            'const factory = async function () { return { defineAsHook: Core.defineAsHook }; }; const holder = factory();',
-          trusted: false,
-        },
-        {
-          holder:
-            'const factory = function* () { return { defineAsHook: Core.defineAsHook }; }; const holder = factory();',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory(enabled) { if (enabled) return { defineAsHook: Core.defineAsHook }; } const holder = factory(false);',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; class Other { clear() { this.defineAsHook = fake; } }',
-          trusted: true,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; class Other { clear() { this.replace(); } }',
-          trusted: true,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook, build() { class Other { static defineAsHook = null; static { this.defineAsHook = fake; } } } };',
-          trusted: true,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook, get trigger() { this.defineAsHook = fake; return 0; } }; } const holder = factory(); holder.trigger;',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook, get trigger() { class Other { [this.defineAsHook = fake] = 0; } return 0; } }; } const holder = factory(); holder.trigger;',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook, get trigger() { const other = { [this.defineAsHook = fake]() {} }; return other; } }; } const holder = factory(); holder.trigger;',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook, get trigger() { mutate(this); return 0; } }; } const holder = factory(); holder.trigger;',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory() { return { defineAsHook: Core.defineAsHook }; } factory = () => ({ defineAsHook: fake }); const holder = factory();',
-          trusted: false,
-        },
-        {
-          holder:
-            'function factory(defineAsHook) { return { defineAsHook }; } const holder = factory(fake);',
-          trusted: false,
-        },
-        {
-          holder:
-            'const holder = { defineAsHook: Core.defineAsHook }; const edit = function holder() { holder.defineAsHook = fake; }; edit();',
-          trusted: true,
-        },
-      ];
-      for (const [index, example] of cases.entries()) {
-        const producerName = `producer-${index}`;
-        await writeFile(
-          path.join(dir, `${producerName}.ts`),
-          [
-            "import * as Core from '@proto.ui/core';",
-            'const fake = () => ({});',
-            example.holder,
-            "export const useFacts = holder.defineAsHook({ name: 'facts', setup(def) { def.state.bool('ghost', false); } });",
-          ].join('\n')
-        );
-        const consumer = [
-          `import { useFacts } from './${producerName}';`,
-          'const bag = useFacts().stateHandles;',
-          rule('w.state(bag.ghost).eq(true)'),
-        ].join('\n');
-        const scan = scanRuleStateReads(consumer, path.join(dir, `consumer-${index}.proto.ts`));
-        expect(
-          scan.usages.map(({ state }) => state),
-          example.holder
-        ).toEqual(example.trusted ? ['ghost'] : []);
-        expect(scan.unresolved, example.holder).toEqual(
-          example.trusted ? [] : [{ expression: 'bag.ghost', reason: 'subject' }]
-        );
-        await writeFile(path.join(dir, `consumer-${index}.proto.ts`), consumer);
-      }
-    });
-  });
-
-  it('rejects declaration-based factory replacements without rejecting shadowed loop bindings', () => {
-    for (const { replacement, trusted } of [
-      { replacement: 'var make = () => ({ defineAsHook: fake });', trusted: false },
-      { replacement: 'var [make] = [() => ({ defineAsHook: fake })];', trusted: false },
-      {
-        replacement: 'var { replacement: make } = { replacement: () => ({ defineAsHook: fake }) };',
-        trusted: false,
-      },
-      { replacement: 'for (var make of [() => ({ defineAsHook: fake })]) {}', trusted: false },
-      { replacement: 'for (var [make] of [[() => ({ defineAsHook: fake })]]) {}', trusted: false },
-      { replacement: 'for (var make in { replacement: 0 }) {}', trusted: false },
-      { replacement: 'function make() { return { defineAsHook: fake }; }', trusted: false },
-      { replacement: 'for (let make of [() => ({ defineAsHook: fake })]) {}', trusted: true },
-      { replacement: 'var make;', trusted: true },
-    ]) {
-      const source = [
-        "import { defineAsHook } from '@proto.ui/core';",
-        'function check() {',
-        '  const fake = () => ({});',
-        '  function make() { return { defineAsHook }; }',
-        `  ${replacement}`,
-        '  const holder = make();',
-        "  const useFacts = holder.defineAsHook({ name: 'facts', setup(d) { d.state.bool('ghost', false); } });",
-        '  const state = useFacts().stateHandles;',
-        rule('w.state(state.ghost).eq(true)'),
-        '}',
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-      expect(
-        scan.usages.map(({ state }) => state),
-        replacement
-      ).toEqual(trusted ? ['ghost'] : []);
-      expect(scan.unresolved, replacement).toEqual(
-        trusted ? [] : [{ expression: 'state.ghost', reason: 'subject' }]
-      );
-    }
-  });
-
-  it('rejects receiver writes inside an imported returned factory object', async () => {
-    await withTempDir('lowered-hook-imported-holder-', async (dir) => {
-      for (const [index, trigger] of [
-        'this.defineAsHook = fake;',
-        'mutate(this);',
-        'class Other { [this.defineAsHook = fake] = 0; }',
-      ].entries()) {
-        await writeFile(
-          path.join(dir, `factory-${index}.mjs`),
-          [
-            "import { defineAsHook } from '@proto.ui/core';",
-            'const fake = () => ({});',
-            `export function make() { return { defineAsHook, get trigger() { ${trigger} return 0; } }; }`,
-          ].join('\n')
-        );
-        await writeFile(
-          path.join(dir, `producer-${index}.ts`),
-          [
-            `import { make } from './factory-${index}.mjs';`,
-            'const holder = make(); holder.trigger;',
-            "export const useFacts = holder.defineAsHook({ name: 'facts', setup(d) { d.state.bool('ghost', false); } });",
-          ].join('\n')
-        );
-        const source = [
-          `import { useFacts } from './producer-${index}';`,
-          'const state = useFacts().stateHandles;',
-          rule('w.state(state.ghost).eq(true)'),
-        ].join('\n');
-        const scan = scanRuleStateReads(source, path.join(dir, `consumer-${index}.proto.ts`));
-        expect(scan.usages, trigger).toEqual([]);
-        expect(scan.unresolved, trigger).toEqual([
-          { expression: 'state.ghost', reason: 'subject' },
-        ]);
-      }
     });
   });
 
@@ -2523,74 +1654,7 @@ describe('lowered hook coverage', () => {
       ].join('\n');
       const file = path.join(dir, 'b/consumer.proto.ts');
       await writeFile(file, source);
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'state.ghost', reason: 'subject' }]);
       expect(await collectProtoStyleTokens(dir)).not.toContain('data-[ghost]:bg-primary');
-    });
-  });
-
-  it('distinguishes real synchronous captures from overwritten or shadowed setup declarations', async () => {
-    await withTempDir('lowered-hook-capture-boundaries-', async (dir) => {
-      const cases = [
-        {
-          definition:
-            "export const useFacts = defineAsHook({ name: 'facts', setup(def) { def.state.bool('ready', false); } });",
-          trusted: true,
-        },
-        {
-          definition:
-            "export const useFacts = defineAsHook({ name: 'facts', setup(def) { (() => def.state.bool('ready', false))(); } });",
-          trusted: true,
-        },
-        {
-          definition:
-            "export default defineAsHook({ name: 'facts', setup(def) { def.state.bool('ready', false); } });",
-          trusted: true,
-          defaultExport: true,
-        },
-        {
-          definition:
-            "export const useFacts = defineAsHook({ name: 'facts', setup(def) { { const def = { state: { bool() {} } }; def.state.bool('ready', false); } } });",
-          trusted: false,
-        },
-        {
-          definition:
-            "export const useFacts = defineAsHook({ name: 'facts', setup(def) { def.state.bool('ready', false); }, ...{ setup() {} } });",
-          trusted: false,
-        },
-        {
-          definition:
-            "export let useFacts = defineAsHook({ name: 'facts', setup(def) { def.state.bool('ready', false); } }); useFacts = () => ({});",
-          trusted: false,
-        },
-        {
-          definition:
-            "export const useFacts = defineAsHook({ name: 'facts', setup(def) { let key = 'ready'; key = 'other'; def.state.bool(key, false); } });",
-          trusted: false,
-        },
-      ];
-      for (const [index, example] of cases.entries()) {
-        await writeFile(
-          path.join(dir, `producer-${index}.ts`),
-          ["import { defineAsHook } from '@proto.ui/core';", example.definition].join('\n')
-        );
-        const consumer = [
-          example.defaultExport
-            ? `import useFacts from './producer-${index}';`
-            : `import { useFacts } from './producer-${index}';`,
-          'const bag = useFacts().stateHandles;',
-          rule('w.state(bag.ready).eq(true)'),
-        ].join('\n');
-        const scan = scanRuleStateReads(consumer, path.join(dir, `consumer-${index}.proto.ts`));
-        expect(
-          scan.usages.map(({ state }) => state),
-          example.definition
-        ).toEqual(example.trusted ? ['ready'] : []);
-        expect(scan.unresolved).toEqual(
-          example.trusted ? [] : [{ expression: 'bag.ready', reason: 'subject' }]
-        );
-      }
     });
   });
 
@@ -2617,18 +1681,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, consumer);
-        const scan = scanRuleStateReads(consumer, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          operator
-        ).toEqual(
-          operator === '+='
-            ? ['stable']
-            : [operator === '||=' || operator === '??=' ? 'first' : 'second', 'stable']
-        );
-        expect(scan.unresolved, operator).toEqual(
-          operator === '+=' ? [{ expression: 'bag.ready', reason: 'subject' }] : []
-        );
         const tokens = await collectProtoStyleTokens(folder);
         expect(
           tokens.filter((token) => typeof token === 'string' && token.includes(':')),
@@ -2711,14 +1763,6 @@ describe('lowered hook coverage', () => {
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, consumer);
         const ambiguous = constructors.some((constructor) => constructor !== constructors[0]);
-        const scan = scanRuleStateReads(consumer, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          constructors.join('/')
-        ).toEqual(ambiguous ? ['stable'] : ['hovered', 'stable']);
-        expect(scan.unresolved, constructors.join('/')).toEqual(
-          ambiguous ? [{ expression: 'bag.hovered', reason: 'subject' }] : []
-        );
         const tokens = await collectProtoStyleTokens(folder);
         expect(
           tokens.filter((token) => typeof token === 'string' && token.includes(':')),
@@ -2781,14 +1825,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, consumer);
-        const scan = scanRuleStateReads(consumer, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          example.body
-        ).toEqual(example.trusted ? ['ready'] : []);
-        expect(scan.unresolved, example.body).toEqual(
-          example.trusted ? [] : [{ expression: 'bag.ready', reason: 'subject' }]
-        );
         const tokens = await collectProtoStyleTokens(folder);
         expect(
           tokens.filter((token) => typeof token === 'string' && token.includes(':')),
@@ -2812,9 +1848,6 @@ describe('lowered hook coverage', () => {
       ].join('\n');
       const file = path.join(dir, 'consumer.proto.ts');
       await writeFile(file, source);
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.exposedLocals.map(({ attribute }) => attribute)).toEqual(['second-flag']);
       expect(
         (await collectProtoStyleTokens(dir)).filter(
           (token) => typeof token === 'string' && token.includes(':')
@@ -2841,9 +1874,6 @@ describe('lowered hook coverage', () => {
       ].join('\n');
       const file = path.join(dir, 'consumer.proto.ts');
       await writeFile(file, source);
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['second']);
-      expect(scan.unresolved).toEqual([]);
       expect(
         (await collectProtoStyleTokens(dir)).filter(
           (token) => typeof token === 'string' && token.includes(':')
@@ -2871,9 +1901,6 @@ describe('lowered hook coverage', () => {
       ].join('\n');
       const file = path.join(dir, 'consumer.proto.ts');
       await writeFile(file, source);
-      const scan = scanRuleStateReads(source, file);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['second']);
-      expect(scan.unresolved).toEqual([]);
       expect(
         (await collectProtoStyleTokens(dir)).filter(
           (token) => typeof token === 'string' && token.includes(':')
@@ -2905,8 +1932,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, source);
-        const scan = scanRuleStateReads(source, file);
-        expect(scan.unresolved, operator).toEqual([{ expression: 'bag.ready', reason: 'subject' }]);
         expect(
           (await collectProtoStyleTokens(folder)).filter(
             (token) => typeof token === 'string' && token.includes(':')
@@ -2936,53 +1961,6 @@ describe('lowered hook coverage', () => {
         );
       }
     });
-  });
-
-  it('does not use absent legacy members as logical truthiness proofs', () => {
-    for (const operator of ['||=', '??=']) {
-      const source = [
-        "const visible = def.state.bool('visible', false);",
-        "const hidden = def.state.bool('hidden'.trim(), false);",
-        "def.expose.state('visible', visible);",
-        "def.expose.state('hidden', hidden);",
-        'let current = visible;',
-        'const bag = asButton().stateHandles;',
-        `bag.extra ${operator} (current = hidden);`,
-        rule('w.state(current).eq(true)'),
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-      expect(scan.unresolved, operator).toEqual([{ expression: 'current', reason: 'subject' }]);
-      expect(scan.exposedLocals, operator).toEqual([]);
-    }
-  });
-
-  it('preserves opaque exposure uncertainty instead of classifying its state as internal', () => {
-    const source = [
-      "const hidden = def.state.bool('hidden'.trim(), false);",
-      'const bag = { ready: hidden };',
-      'bag.ready ||= hidden;',
-      "def.expose.state('visible', bag.ready);",
-      rule('w.state(hidden).eq(true)'),
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-    expect(scan.usages).toEqual([]);
-    expect(scan.exposedLocals).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'hidden', reason: 'subject' }]);
-  });
-
-  it('preserves opaque exposure provenance through destructured aliases', () => {
-    const source = [
-      "const hidden = def.state.bool('hidden'.trim(), false);",
-      'const bag = { ready: hidden };',
-      'bag.ready ||= hidden;',
-      'const { ready } = bag;',
-      "def.expose.state('visible', ready);",
-      rule('w.state(hidden).eq(true)'),
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-    expect(scan.usages).toEqual([]);
-    expect(scan.exposedLocals).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'hidden', reason: 'subject' }]);
   });
 
   it.each([
@@ -3038,9 +2016,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(dir, 'consumer.proto.ts');
         await writeFile(file, source);
-        const scan = scanRuleStateReads(source, file);
-        expect(scan.usages.map(({ state }) => state)).toEqual(['stable']);
-        expect(scan.unresolved).toEqual([{ expression: 'bag.ready', reason: 'subject' }]);
         expect(
           (await collectProtoStyleTokens(dir)).filter(
             (token) => typeof token === 'string' && token.includes(':')
@@ -3049,28 +2024,6 @@ describe('lowered hook coverage', () => {
       });
     }
   );
-
-  it('leaves bodyless setup signatures open instead of proving optional states absent', async () => {
-    await withTempDir('lowered-hook-bodyless-setup-', async (dir) => {
-      await writeFile(
-        path.join(dir, 'producer.ts'),
-        [
-          "import { defineAsHook } from '@proto.ui/core';",
-          'function setup(d: any): void;',
-          "function setup(d: any) { d.state.bool('ready', false); }",
-          "export const useFacts = defineAsHook({ name: 'facts', setup });",
-        ].join('\n')
-      );
-      const source = [
-        "import { useFacts } from './producer';",
-        'const state = useFacts().stateHandles;',
-        `if (state?.ready) { ${rule('w.state(state.ready).eq(true)')} }`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source, path.join(dir, 'consumer.proto.ts'));
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'state.ready', reason: 'subject' }]);
-    });
-  });
 
   it('invalidates constructor replacement through state facade aliases', async () => {
     await withTempDir('lowered-hook-facade-constructor-write-', async (dir) => {
@@ -3097,15 +2050,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, source);
-        const scan = scanRuleStateReads(source, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          write
-        ).toEqual(['stable']);
-        expect(scan.unresolved, write).toEqual([
-          { expression: 'bag.ready', reason: 'subject' },
-          { expression: 'bag.actual', reason: 'subject' },
-        ]);
         expect(
           (await collectProtoStyleTokens(folder)).filter(
             (token) => typeof token === 'string' && token.includes(':')
@@ -3151,12 +2095,6 @@ describe('lowered hook coverage', () => {
         ].join('\n');
         const file = path.join(folder, 'consumer.proto.ts');
         await writeFile(file, consumer);
-        const scan = scanRuleStateReads(consumer, file);
-        expect(
-          scan.usages.map(({ state }) => state),
-          example.subject
-        ).toEqual(['second']);
-        expect(scan.unresolved, example.subject).toEqual([]);
         const tokens = await collectProtoStyleTokens(folder);
         expect(tokens, example.subject).toContain('data-[second]:bg-primary');
         expect(tokens, example.subject).not.toContain('data-[first]:bg-primary');
@@ -3205,57 +2143,8 @@ describe('lowered hook coverage', () => {
     });
   });
 
-  it('keeps FormField children separate and reads CheckboxGroup helper captures', async () => {
-    const source = [
-      "import { asFormField } from '@proto.ui/prototypes-base/form';",
-      "import { asCheckboxGroupItem } from '@proto.ui/prototypes-base/checkbox-group';",
-      "const fieldRoot = asFormField().getAsHookHandle('as-field-root');",
-      'const item = asCheckboxGroupItem().stateHandles;',
-      rule('w.state(fieldRoot?.stateHandles.required).eq(true)'),
-      rule('w.state(item.mixed).eq(true)'),
-      rule('w.state(item.required).eq(true)'),
-    ].join('\n');
-    const scan = scanRuleStateReads(
-      source,
-      path.join(REPO_ROOT, 'packages/cli/test/hook-provenance.proto.ts')
-    );
-
-    expect(scan.usages).toEqual([
-      { hook: 'asFormField', state: 'required' },
-      { hook: 'asCheckboxGroupItem', state: 'mixed' },
-    ]);
-    expect(scan.unresolved).toEqual([{ expression: 'item.required', reason: 'subject' }]);
-    expect(scan.usages[0].provenance?.declaredName).toBe('required');
-    expect(scan.usages[1].provenance?.declaredName).toBe('mixed');
-    expect(scan.usages[0].provenance?.owner.file).toContain('field/root.proto.ts');
-    expect(scan.usages[1].provenance?.owner.file).toContain('checkbox-group/item.proto.ts');
-  });
-
-  it('reports a lowerable read it cannot trace instead of dropping it', () => {
-    // A shape the scanner does not model. Before this was first-class, the leaf
-    // vanished from the results and the gate stayed green while both the
-    // extractor and the scan were blind to the same rule.
-    const source = `const handles = pickHandles();\n${rule('w.state(handles.checked).eq(true)')}`;
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'handles.checked', reason: 'subject' }]);
-  });
-
-  it('reads a rule whose when key is quoted', () => {
-    // The extractor resolves this key through `getPropertyName`, so a quoted
-    // rule still lowers. A scanner that skipped it would leave the rule out of
-    // both results and keep the gate green on a missing hook entry.
-    const quoted = `const { checked } = asCheckboxRoot().stateHandles;\ndef.rule({ 'when': (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });`;
-
-    expect(scanRuleStateReads(quoted).usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-    ]);
-    expect(scanRuleStateReads(quoted).unresolved).toEqual([]);
-  });
-
   it('lowers a state reached through a non-null assertion end to end', async () => {
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
+    await withTempDir('style-hook-states-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -3284,7 +2173,7 @@ describe('lowered hook coverage', () => {
   });
 
   it('lowers a non-null asserted state argument end to end', async () => {
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
+    await withTempDir('style-hook-states-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -3311,395 +2200,6 @@ describe('lowered hook coverage', () => {
     });
   });
 
-  it('reports a comparison the extractor does not lower', () => {
-    // `resolveStateEqVariant` lowers the two boolean keywords and a string
-    // literal. A number or a bound identifier produces no variant, so counting
-    // these as covered would hide exactly the rules that emit nothing.
-    const identifierOnly = `const { checked } = asCheckboxRoot().stateHandles;\n${rule('w.state(checked).eq(ENABLED)')}`;
-
-    const enumString = `const { orientation } = asSeparatorRoot().stateHandles;\n${rule("w.state(orientation).eq('vertical')")}`;
-
-    expect(scanRuleStateReads(identifierOnly).usages).toEqual([]);
-    expect(scanRuleStateReads(identifierOnly).unresolved).toEqual([
-      { expression: 'w.state(checked).eq(ENABLED)', reason: 'comparison' },
-    ]);
-
-    // A numeric literal does lower, for `number.discrete` bindings.
-    const numeric = `const { step } = asSelectItem().stateHandles;\n${rule('w.state(step).eq(1)')}`;
-    expect(scanRuleStateReads(numeric).unresolved).toEqual([]);
-    // The string form the extractor does lower stays covered.
-    expect(scanRuleStateReads(enumString).usages).toEqual([
-      { hook: 'asSeparatorRoot', state: 'orientation' },
-    ]);
-    expect(scanRuleStateReads(enumString).unresolved).toEqual([]);
-  });
-
-  it('keeps each scope its own hook identity when a name is shadowed', () => {
-    // The outer rule must stay asCheckboxRoot even though an inner block binds
-    // the same identifier to a different hook.
-    const nested = [
-      'const state = asCheckboxRoot().stateHandles;',
-      '{',
-      '  const state = asSelectTrigger().stateHandles;',
-      `  ${rule('w.state(state.placeholder).eq(true)')}`,
-      '}',
-      rule('w.state(state.checked).eq(true)'),
-    ].join('\n');
-
-    expect(scanRuleStateReads(nested).usages).toEqual([
-      { hook: 'asSelectTrigger', state: 'placeholder' },
-      { hook: 'asCheckboxRoot', state: 'checked' },
-    ]);
-
-    // Sibling scopes must not leak into one another either.
-    const siblings = [
-      'function a() {',
-      '  const state = asCheckboxRoot().stateHandles;',
-      `  ${rule('w.state(state.checked).eq(true)')}`,
-      '}',
-      'function b() {',
-      '  const state = asToggle().stateHandles;',
-      `  ${rule('w.state(state.active).eq(true)')}`,
-      '}',
-    ].join('\n');
-
-    expect(scanRuleStateReads(siblings).usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-      { hook: 'asToggle', state: 'active' },
-    ]);
-  });
-
-  it('reports an exposed prototype-owned state instead of skipping it', () => {
-    // Exposing the state is what gives it a host attribute, so the Web runtime
-    // lowers rules on it. Skipping the read would leave the gate green while
-    // the extractor had no selector to emit.
-    const source = [
-      "const hidden = def.state.bool('hidden', true);",
-      "def.expose.state('hidden', hidden);",
-      "def.rule({ when: (w) => w.state(hidden).eq(true), intent: (i) => i.feedback.style.use(tw('hidden')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'hidden', exposedAs: 'hidden', attribute: 'hidden' },
-    ]);
-  });
-
-  it('keeps sibling scopes from sharing an exposure', () => {
-    // A file-wide map would attribute the first exposure to the second handle.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      'function first(def) {',
-      "  const flag = def.state.bool('firstFlag', false);",
-      '  const publicFlag = flag;',
-      "  def.expose.state('a', publicFlag);",
-      `  def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-      '}',
-      'function second(def) {',
-      "  const other = def.state.bool('secondFlag', false);",
-      '  const publicFlag = other;',
-      "  def.expose.state('b', publicFlag);",
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'a', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('resolves each alias hop where that hop was created', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'var current = first;',
-      'const publicFlag = current;',
-      'var current = second;',
-      "def.expose.state('visible', publicFlag);",
-      `def.rule({ when: (w) => w.state(first).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'first', exposedAs: 'visible', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('follows an alias reassigned before the exposure', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let publicFlag = first;',
-      'publicFlag = second;',
-      "def.expose.state('visible', publicFlag);",
-      `def.rule({ when: (w) => w.state(second).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('sees an alias reassigned inside a nested block', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let publicFlag = first;',
-      '{',
-      '  publicFlag = second;',
-      '}',
-      "def.expose.state('visible', publicFlag);",
-      `def.rule({ when: (w) => w.state(second).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it("does not let one prototype's exposure reach a sibling's same-named state", () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      'function exposedSetup(def) {',
-      "  const flag = def.state.bool('firstFlag', false);",
-      "  def.expose.state('visible', flag);",
-      `  def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-      '}',
-      'function internalSetup(def) {',
-      "  const flag = def.state.bool('secondFlag', false);",
-      `  def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    // Only the exposed one; the sibling's rule stays on the runtime plan.
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('accepts a constant-backed declared name the extractor resolves', () => {
-    // Production resolves this constant, so reporting it unresolved would fail
-    // the gate on code the extractor handles correctly.
-    const source = [
-      "const name = 'hidden';",
-      'const flag = def.state.bool(name, false);',
-      "def.expose.state('visible', flag);",
-      "def.rule({ when: (w) => w.state(flag).eq(true), intent: (i) => i.feedback.style.use(tw('hidden')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'hidden' },
-    ]);
-  });
-
-  it('maps an official semantic before normalizing the name', () => {
-    const source = [
-      "const flag = def.state.bool('@accessibility/checked', false);",
-      "def.expose.state('visible', flag);",
-      "def.rule({ when: (w) => w.state(flag).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-
-    expect(scanRuleStateReads(source).exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'checked' },
-    ]);
-  });
-
-  it('follows a handle written into the container before the exposure', () => {
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      'controls.ready = second;',
-      "def.expose.state('visible', controls.ready);",
-      "def.rule({ when: (w) => w.state(second).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('leaves a member write after the exposure out of it', () => {
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      "def.expose.state('visible', controls.ready);",
-      'controls.ready = second;',
-      "def.rule({ when: (w) => w.state(first).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'first', exposedAs: 'visible', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('normalizes a state named after an inherited object key', () => {
-    // The official-name table is a plain object literal, so `constructor` must
-    // not resolve to the function it inherits.
-    const source = [
-      "const flag = def.state.bool('constructor', false);",
-      "def.expose.state('visible', flag);",
-      "def.rule({ when: (w) => w.state(flag).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-
-    expect(scanRuleStateReads(source).exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'constructor' },
-    ]);
-  });
-
-  it('keeps a plain alias of an exposed local resolvable', () => {
-    // Production resolves the alias, so a token binding here would report a
-    // blind spot the extractor does not have.
-    const source = [
-      "const hidden = def.state.bool('hidden', true);",
-      "def.expose.state('hidden', hidden);",
-      'const alias = hidden;',
-      "def.rule({ when: (w) => w.state(alias).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'alias', exposedAs: 'hidden', attribute: 'hidden' },
-    ]);
-  });
-
-  it('replaces the member table when a whole container is assigned', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let controls = { ready: first };',
-      'controls = { ready: second };',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(second).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('gives both branches of a conditional member write an attribute', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      'controls.ready = enabled ? first : second;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(first).eq(true), intent: ${use} });`,
-      `def.rule({ when: (w) => w.state(second).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'first', exposedAs: 'visible', attribute: 'first-flag' },
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('reads a member at the position it was written', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let current = first;',
-      'const controls = { ready: current };',
-      'current = second;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(first).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'first', exposedAs: 'visible', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('keeps the earlier handle when a write may be skipped', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let current = first;',
-      'if (enabled) current = second;',
-      "def.expose.state('visible', current);",
-      `def.rule({ when: (w) => w.state(first).eq(true), intent: ${use} });`,
-      `def.rule({ when: (w) => w.state(second).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'first', exposedAs: 'visible', attribute: 'first-flag' },
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('hoists a nested var redeclaration the rule reads', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      'function setup(def) {',
-      "  const first = def.state.bool('firstFlag', false);",
-      "  const second = def.state.bool('secondFlag', false);",
-      '  var current = first;',
-      '  {',
-      '    var current = second;',
-      '  }',
-      "  def.expose.state('visible', current);",
-      `  def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'current', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('accepts an element-access state declaration the extractor reads', () => {
-    // Production resolves `def.state['bool'](…)`, so reporting it unresolved
-    // would fail the gate on code the extractor handles correctly.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const flag = def.state['bool']('internalFlag', false);",
-      "def.expose.state('visible', flag);",
-      `def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'internal-flag' },
-    ]);
-  });
-
   it('admits every attribute the Web projection can actually write', () => {
     // The repository tree carries no digit-leading state, so the gate's own
     // predicate is asserted here rather than only through the shipped scan.
@@ -3712,963 +2212,8 @@ describe('lowered hook coverage', () => {
     }
   });
 
-  it('accepts an attribute that starts with a digit', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const flag = def.state.bool('1st', false);",
-      "def.expose.state('1st', flag);",
-      `def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([{ state: 'flag', exposedAs: '1st', attribute: '1st' }]);
-  });
-
-  it('reports every state a skippable alias may reach', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let current = first;',
-      'if (enabled) current = second;',
-      "def.expose.state('visible', current);",
-      `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'current', exposedAs: 'visible', attribute: 'second-flag' },
-      { state: 'current', exposedAs: 'visible', attribute: 'first-flag' },
-    ]);
-  });
-
-  it('reads a state handle held in a plain container', () => {
-    // Production resolves the member, so reporting it unresolved would fail the
-    // gate on code the extractor lowers correctly.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const flag = def.state.bool('internalFlag', false);",
-      'const controls = { ready: flag };',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'internal-flag' },
-    ]);
-  });
-
-  it('reads a destructured handle the rule uses by its alias', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, container] of [
-      ['object literal', 'const { ready: publicFlag } = { ready: flag };'],
-      ['array literal', 'const [publicFlag] = [flag];'],
-      [
-        'container variable',
-        'const controls = { ready: flag };\nconst { ready: publicFlag } = controls;',
-      ],
-    ] as const) {
-      const source = [
-        "const flag = def.state.bool('internalFlag', false);",
-        container,
-        "def.expose.state('visible', publicFlag);",
-        `def.rule({ when: (w) => w.state(publicFlag).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals, label).toEqual([
-        { state: 'publicFlag', exposedAs: 'visible', attribute: 'internal-flag' },
-      ]);
-    }
-  });
-
-  it('reports both branches of a conditional alias', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const current = enabled ? first : second;',
-      "def.expose.state('visible', current);",
-      `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'current', exposedAs: 'visible', attribute: 'first-flag' },
-      { state: 'current', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('resolves an alias target where the alias was written', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      'function setup(def) {',
-      "  const flag = def.state.bool('outerFlag', false);",
-      '  const current = flag;',
-      '  {',
-      "    const flag = def.state.bool('innerFlag', false);",
-      '    void flag;',
-      "    def.expose.state('visible', current);",
-      '  }',
-      `  def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'outer-flag' },
-    ]);
-  });
-
-  it('reads a container member the rule uses after a write', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, write, read] of [
-      ['property access', 'controls.ready = second;', 'controls.ready'],
-      ['element access', "controls['ready'] = second;", "controls['ready']"],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        'const controls = { ready: first };',
-        write,
-        `def.expose.state('visible', ${read});`,
-        `def.rule({ when: (w) => w.state(${read}).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals, label).toEqual([
-        { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-      ]);
-    }
-  });
-
-  it('keeps the earlier member when the write may be skipped', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      'if (enabled) controls.ready = second;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-    ]);
-  });
-
-  it('follows a member written through an alias of the container', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      'const alias = controls;',
-      'alias.ready = second;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'second', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('keeps both members when the alias write may be skipped', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'const controls = { ready: first };',
-      'const alias = controls;',
-      'if (enabled) alias.ready = second;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-    ]);
-  });
-
-  it('keeps the earlier handle when the write is inside a callback', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let flag = first;',
-      "def.on('refresh', () => { flag = second; });",
-      "def.expose.state('visible', flag);",
-      `def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-    ]);
-  });
-
-  it('treats an immediately invoked write as ordered', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let flag = first;',
-      '(() => { flag = second; })();',
-      "def.expose.state('visible', flag);",
-      `def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('accepts an intent reading a container that also holds a handle', () => {
-    // The extractor emits `bg-red` and `data-[internal-flag]:bg-red` for this,
-    // so reporting the intent unresolved reds the gate on working code.
-    const source = [
-      "const flag = def.state.bool('internalFlag', false);",
-      "def.expose.state('visible', flag);",
-      "const controls = { ready: flag, className: 'bg-red' };",
-      'def.rule({',
-      '  when: (w) => w.state(controls.ready).eq(true),',
-      "  intent: (i) => i.feedback.style.use(tw(controls['className'])),",
-      '});',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'internal-flag' },
-    ]);
-  });
-
-  it('keeps the earlier handle across an async or generator IIFE', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, iife] of [
-      ['async', '(async () => { await 0; current = second; })();'],
-      ['generator', '(function* () { current = second; })();'],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        'let current = first;',
-        iife,
-        "def.expose.state('visible', current);",
-        `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        'first-flag',
-        'second-flag',
-      ]);
-    }
-  });
-
-  it('keeps the earlier handle when an IIFE may not reach the write', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, iife] of [
-      ['early return', '(() => { return; current = second; })();'],
-      ['early throw', "(() => { throw new Error('x'); current = second; })();"],
-      ['conditional return', '(() => { if (enabled) return; current = second; })();'],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        'let current = first;',
-        iife,
-        "def.expose.state('visible', current);",
-        `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        'first-flag',
-        'second-flag',
-      ]);
-    }
-  });
-
-  it('keeps the earlier member across a callback, two objects, or an unreadable key', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, lines, read] of [
-      [
-        'callback write',
-        [
-          'const controls = { ready: first };',
-          "def.on('refresh', () => { controls.ready = second; });",
-        ],
-        'controls.ready',
-      ],
-      [
-        'either of two objects',
-        [
-          'const controlsA = { ready: first };',
-          'const controlsB = { ready: first };',
-          'const alias = enabled ? controlsA : controlsB;',
-          'alias.ready = second;',
-        ],
-        'controlsA.ready',
-      ],
-      [
-        'unreadable key',
-        ['const controls = { ready: first };', "const key = 'ready';", 'controls[key] = second;'],
-        'controls.ready',
-      ],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        ...lines,
-        `def.expose.state('visible', ${read});`,
-        `def.rule({ when: (w) => w.state(${read}).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        'first-flag',
-        'second-flag',
-      ]);
-    }
-  });
-
-  it('measures a member write against the container, not the alias', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, block, expected] of [
-      [
-        'alias inside a callback',
-        "def.on('refresh', () => { const alias = controls; alias.ready = second; });",
-        ['first-flag', 'second-flag'],
-      ],
-      [
-        'alias in a plain block',
-        '{ const alias = controls; alias.ready = second; }',
-        ['second-flag'],
-      ],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        'const controls = { ready: first };',
-        block,
-        "def.expose.state('visible', controls.ready);",
-        `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        ...expected,
-      ]);
-    }
-  });
-
-  it('keeps the replaced container when the replacement may be skipped', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let controls = { ready: first };',
-      'if (enabled) controls = { ready: second };',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-    ]);
-  });
-
-  it('reads both containers a conditional replacement may install', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      "const third = def.state.bool('thirdFlag', false);",
-      'let controls = { ready: first };',
-      'controls = enabled ? { ready: second } : { ready: third };',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'second-flag',
-      'third-flag',
-    ]);
-  });
-
-  it('reaches every leaf of a nested conditional replacement', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      "const third = def.state.bool('thirdFlag', false);",
-      'let controls = a ? (b ? { ready: first } : { ready: second }) : { ready: third };',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-      'third-flag',
-    ]);
-  });
-
-  it('keeps the literal branch of a mixed conditional replacement', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      "const third = def.state.bool('thirdFlag', false);",
-      'const otherControls = { ready: third };',
-      'let controls = { ready: first };',
-      'controls = enabled ? { ready: second } : otherControls;',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'second-flag',
-      'third-flag',
-    ]);
-  });
-
-  it('records every candidate when a member write meets a skippable replacement', () => {
-    // Whichever order they are written in, the gate has to record the same set
-    // the extractor emits, or it certifies an incomplete one.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, lines, expected] of [
-      [
-        'write after replace',
-        [
-          'let controls = { ready: first };',
-          'if (enabled) controls = { ready: second };',
-          'if (other) controls.ready = third;',
-        ],
-        ['first-flag', 'second-flag', 'third-flag'],
-      ],
-      [
-        'write before replace',
-        [
-          'let controls = { ready: first };',
-          'controls.ready = third;',
-          'if (enabled) controls = { ready: second };',
-        ],
-        ['second-flag', 'third-flag'],
-      ],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        "const third = def.state.bool('thirdFlag', false);",
-        ...lines,
-        "def.expose.state('visible', controls.ready);",
-        `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        ...expected,
-      ]);
-    }
-  });
-
-  it('refuses to certify a container with an unresolvable branch', () => {
-    // `enabled ? { … } : makeControls()` can leave the member on a handle this
-    // never sees. Certifying the branch it does see would vouch for a set the
-    // runtime can step outside of, so the shape has to go unresolved instead.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const second = def.state.bool('secondFlag', false);",
-      "const third = def.state.bool('thirdFlag', false);",
-      'const makeControls = () => ({ ready: third });',
-      'let controls = { ready: second };',
-      'controls = enabled ? { ready: second } : makeControls();',
-      "def.expose.state('visible', controls.ready);",
-      `def.rule({ when: (w) => w.state(controls.ready).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.exposedLocals).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['subject']);
-  });
-
-  it('reports every leaf of a nested local-state conditional', () => {
-    // The gate is the oracle for the extractor, so a blind spot here would let
-    // a future extractor regression on this shape through unnoticed.
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    for (const [label, initializer] of [
-      ['nested on the left', 'a ? (b ? first : second) : third'],
-      ['nested on the right', 'a ? first : (b ? second : third)'],
-    ] as const) {
-      const source = [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        "const third = def.state.bool('thirdFlag', false);",
-        `const current = ${initializer};`,
-        "def.expose.state('visible', current);",
-        `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-      ].join('\n');
-      const scan = scanRuleStateReads(source);
-
-      expect(scan.unresolved, label).toEqual([]);
-      expect(scan.exposedLocals.map((local) => local.attribute).sort(), label).toEqual([
-        'first-flag',
-        'second-flag',
-        'third-flag',
-      ]);
-    }
-
-    // The ordinary two-branch merge is unchanged.
-    const flat = scanRuleStateReads(
-      [
-        "const first = def.state.bool('firstFlag', false);",
-        "const second = def.state.bool('secondFlag', false);",
-        'const current = a ? first : second;',
-        "def.expose.state('visible', current);",
-        `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-      ].join('\n')
-    );
-    expect(flat.unresolved).toEqual([]);
-    expect(flat.exposedLocals.map((local) => local.attribute).sort()).toEqual([
-      'first-flag',
-      'second-flag',
-    ]);
-  });
-
-  it('reports an exposed state whose declared name it cannot read', () => {
-    // The extractor emits nothing for this, so certifying the expose key would
-    // be the fail-closed mismatch this gate exists to prevent.
-    const source = [
-      'const flag = def.state.bool(makeStateName(), false);',
-      "def.expose.state('visible', flag);",
-      "def.rule({ when: (w) => w.state(flag).eq(true), intent: (i) => i.feedback.style.use(tw('bg-accent')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.exposedLocals).toEqual([]);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['subject']);
-  });
-
-  it('treats a prototype-owned state as neither a hook pair nor a blind spot', () => {
-    // Base prototypes declare their own states and key rules on them. Those need
-    // no resolver entry, so they must not be reported as a hook pair, and they
-    // must not trip the fail-closed check either.
-    const source = `const hidden = def.state.bool('hidden', true);\n${rule('w.state(hidden).eq(true)')}`;
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([]);
-  });
-
-  it('reports a rule handed a binding instead of an object literal', () => {
-    // The runtime lowers this; the extractor reads object literals only. Before
-    // it was reported, the invocation was skipped and left no trace either way.
-    const source = [
-      "const spec = { when: (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) };",
-      'def.rule(spec);',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['spec']);
-  });
-
-  it('reports rule shapes neither analyzer reads', () => {
-    const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
-    const body = '(w) => w.state(checked).eq(true)';
-    const use = "(i) => i.feedback.style.use(tw('bg-primary'))";
-
-    // Valid specs the runtime calls normally. Both the extractor and this
-    // scanner read plain property assignments, so silence would be fail-open.
-    const shorthand = `${handles}\nconst when = ${body};\nconst intent = ${use};\ndef.rule({ when, intent });`;
-    const method = `${handles}\ndef.rule({ when: ${body}, intent(i) { return i.feedback.style.use(tw('bg-primary')); } });`;
-
-    for (const source of [shorthand, method]) {
-      expect(scanRuleStateReads(source).usages).toEqual([]);
-      expect(scanRuleStateReads(source).unresolved.map((miss) => miss.reason)).toEqual(['spec']);
-    }
-
-    // An aliased builder member: the runtime records the dependency, the
-    // extractor's selector analysis reads a property access and emits nothing.
-    const aliased = `${handles}\ndef.rule({ when: ({ state }) => state(checked).eq(true), intent: ${use} });`;
-    expect(scanRuleStateReads(aliased).usages).toEqual([]);
-    expect(scanRuleStateReads(aliased).unresolved.map((miss) => miss.reason)).toEqual([
-      'condition',
-    ]);
-
-    // A `tw(...)` the extractor cannot resolve yields no token for the variant
-    // to prefix, so the rendered selector would have no CSS.
-    const opaque = `${handles}\ndef.rule({ when: ${body}, intent: (i) => i.feedback.style.use(tw(getRuleTokens())) });`;
-    expect(scanRuleStateReads(opaque).usages).toEqual([]);
-    expect(scanRuleStateReads(opaque).unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-  });
-
-  it('requires every intent token handle to be one the extractor can resolve', async () => {
-    const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
-    const when = '(w) => w.state(checked).eq(true)';
-    const usage = { hook: 'asCheckboxRoot', state: 'checked' };
-
-    // Resolvable: a local constant.
-    const local = `const TOKENS = 'bg-primary';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS)) });`;
-    expect(scanRuleStateReads(local).usages).toEqual([usage]);
-    expect(scanRuleStateReads(local).unresolved).toEqual([]);
-
-    // A relative import is judged by the module's own initializer, the way the
-    // extractor loads it — not by the fact that the specifier was relative.
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
-      const widget = path.join(dir, 'widget.proto.ts');
-      const body = (name: string) =>
-        `import { ${name} } from './style';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(${name})) });`;
-      await writeFile(
-        path.join(dir, 'style.ts'),
-        [
-          "export const LITERAL_TOKENS = 'bg-primary';",
-          'export const COMPUTED_TOKENS = getTokens();',
-        ].join('\n')
-      );
-
-      const literal = scanRuleStateReads(body('LITERAL_TOKENS'), widget);
-      expect(literal.usages).toEqual([usage]);
-      expect(literal.unresolved).toEqual([]);
-
-      // The extractor loads this module and resolves the call to nothing, so
-      // accepting it because the import was relative would be fail-open.
-      const computed = scanRuleStateReads(body('COMPUTED_TOKENS'), widget);
-      expect(computed.usages).toEqual([]);
-      expect(computed.unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-    });
-
-    // `applyImportBindings` skips non-relative specifiers entirely.
-    const packaged = `import { TOKENS } from '@proto.ui/tokens';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS)) });`;
-    expect(scanRuleStateReads(packaged).usages).toEqual([]);
-    expect(scanRuleStateReads(packaged).unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-
-    // `tw` is variadic and the extractor reads every argument, so one
-    // resolvable argument cannot vouch for the rest of the same call.
-    const variadic = `${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw('bg-ok', getRuleTokens())) });`;
-    expect(scanRuleStateReads(variadic).usages).toEqual([]);
-    expect(scanRuleStateReads(variadic).unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-
-    // A mixed intent: the extractable handle must not vouch for the opaque one,
-    // because the runtime prefixes both and only one gets CSS.
-    const mixed = `${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw('bg-ok'), tw(getRuleTokens())) });`;
-    expect(scanRuleStateReads(mixed).usages).toEqual([]);
-    expect(scanRuleStateReads(mixed).unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-  });
-
-  it('ignores an unrelated call in a block-bodied condition', () => {
-    // The runtime dependency set holds the builder operations invoked, so an
-    // unrelated call does not make the rule dynamic — and must not let the
-    // state read escape the gate unchecked.
-    const source = [
-      'const { checked } = asCheckboxRoot().stateHandles;',
-      'def.rule({',
-      '  when: (w) => { metrics.record(); return w.state(checked).eq(true); },',
-      "  intent: (i) => i.feedback.style.use(tw('bg-primary')),",
-      '});',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-  });
-
-  it('follows a handle bound by a loop initializer', () => {
-    // Production registers a loop initializer in the loop's own scope, so
-    // reporting this would be a blind spot the extractor does not have.
-    const source = [
-      'for (const state = asCheckboxRoot().stateHandles; once; )',
-      "  def.rule({ when: (w) => w.state(state.checked).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-  });
-
-  it('binds a loop initializer inside the loop, not over the outer name', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const flag = def.state.bool('outerFlag', false);",
-      "for (let flag = def.state.bool('innerFlag', false); once; ) {",
-      "  def.expose.state('visible', flag);",
-      `  def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'inner-flag' },
-    ]);
-  });
-
-  it('follows a reassigned alias the rule itself reads', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const first = def.state.bool('firstFlag', false);",
-      "const second = def.state.bool('secondFlag', false);",
-      'let current = first;',
-      'current = second;',
-      "def.expose.state('visible', current);",
-      `def.rule({ when: (w) => w.state(current).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'current', exposedAs: 'visible', attribute: 'second-flag' },
-    ]);
-  });
-
-  it('follows a handle aliased through a binding pattern', () => {
-    const use = "(i) => i.feedback.style.use(tw('bg-accent'))";
-    const source = [
-      "const flag = def.state.bool('internalFlag', false);",
-      'const { ready: publicFlag } = { ready: flag };',
-      "def.expose.state('visible', publicFlag);",
-      `def.rule({ when: (w) => w.state(flag).eq(true), intent: ${use} });`,
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: 'flag', exposedAs: 'visible', attribute: 'internal-flag' },
-    ]);
-  });
-
-  it('reports a condition only one branch of which reaches the runtime', () => {
-    // The runtime lowers the selected branch; a source walk sees both and the
-    // extractor combines them into a selector nothing matches.
-    const source = [
-      'const { checked, indeterminate } = asCheckboxRoot().stateHandles;',
-      "def.rule({ when: (w) => (choose ? w.state(checked).eq(true) : w.state(indeterminate).eq(true)), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['condition']);
-  });
-
-  it('keeps a name declared in two disjoint scopes resolvable in each', () => {
-    // A file-wide map called this ambiguous and blocked both rules. The
-    // extractor gives each scope its own binding.
-    const source = [
-      'function a() {',
-      "  const TOKENS = 'bg-a';",
-      '  const { checked } = asCheckboxRoot().stateHandles;',
-      '  def.rule({ when: (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw(TOKENS)) });',
-      '}',
-      'function b() {',
-      "  const TOKENS = 'bg-b';",
-      '  const { indeterminate } = asCheckboxRoot().stateHandles;',
-      '  def.rule({ when: (w) => w.state(indeterminate).eq(true), intent: (i) => i.feedback.style.use(tw(TOKENS)) });',
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-      { hook: 'asCheckboxRoot', state: 'indeterminate' },
-    ]);
-  });
-
-  it('follows a token through a chain of relative modules and stops at a bound separator', async () => {
-    const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
-    const when = '(w) => w.state(checked).eq(true)';
-    const usage = { hook: 'asCheckboxRoot', state: 'checked' };
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
-      const widget = path.join(dir, 'widget.proto.ts');
-      // `loadModuleBindings` applies a module's own relative imports before
-      // resolving its exports, so this chain is extractable in production.
-      await writeFile(path.join(dir, 'base.ts'), "export const BASE = 'bg-primary';");
-      await writeFile(
-        path.join(dir, 'style.ts'),
-        ["import { BASE } from './base';", 'export const TOKENS = BASE;'].join('\n')
-      );
-
-      const chained = `import { TOKENS } from './style';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS)) });`;
-      const scan = scanRuleStateReads(chained, widget);
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages).toEqual([usage]);
-    });
-
-    // `resolveJoinCall` reads a literal separator and otherwise falls back to
-    // `,`, while the runtime joins on the real value — so the two disagree.
-    const literalSeparator = `${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(['bg-a', 'text-b'].join(' '))) });`;
-    expect(scanRuleStateReads(literalSeparator).usages).toEqual([usage]);
-
-    const boundSeparator = `const SEP = ' ';\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(['bg-a', 'text-b'].join(SEP))) });`;
-    expect(scanRuleStateReads(boundSeparator).usages).toEqual([]);
-    expect(scanRuleStateReads(boundSeparator).unresolved.map((miss) => miss.reason)).toEqual([
-      'intent',
-    ]);
-  });
-
-  it('reports a rule reached through element access', () => {
-    // The production walk matches a property access, so this reaches the same
-    // runtime API and emits no variant.
-    const source = [
-      'const { checked } = asCheckboxRoot().stateHandles;',
-      "def['rule']({ when: (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['spec']);
-  });
-
-  it('lets a parameter shadow an outer state handle', () => {
-    // Falling through to the outer binding would approve `data-[checked]` for a
-    // rule the runtime compiles against something else entirely.
-    const source = [
-      'const { checked } = asCheckboxRoot().stateHandles;',
-      'const { open } = asSelectContent().stateHandles;',
-      'function add(checked = open) {',
-      "  def.rule({ when: (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-      '}',
-    ].join('\n');
-    const scan = scanRuleStateReads(source);
-
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['subject']);
-  });
-
-  it('reads a token map only the way the extractor can', () => {
-    const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
-    const when = '(w) => w.state(checked).eq(true)';
-    const map = "const TOKENS = { active: 'bg-primary' };";
-    const usage = { hook: 'asCheckboxRoot', state: 'checked' };
-
-    // The collector's token graph reads both forms. The paired token-map
-    // suite checks actual prefixed tokens and keeps opaque members unresolved.
-    const element = `${map}\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS['active'])) });`;
-    expect(scanRuleStateReads(element).usages).toEqual([usage]);
-
-    const dotted = `${map}\n${handles}\ndef.rule({ when: ${when}, intent: (i) => i.feedback.style.use(tw(TOKENS.active)) });`;
-    expect(scanRuleStateReads(dotted).usages).toEqual([usage]);
-    expect(scanRuleStateReads(dotted).unresolved).toEqual([]);
-  });
-
-  it('reports a condition whose operator picks one operand', () => {
-    // `&&` returns the second expression, so the runtime lowers `data-[b]` while
-    // a source walk sees both and the extractor combines them.
-    const handles = 'const { checked, indeterminate } = asCheckboxRoot().stateHandles;';
-    const use = "(i) => i.feedback.style.use(tw('bg-primary'))";
-    for (const operator of ['&&', '||', '??']) {
-      const source = `${handles}\ndef.rule({ when: (w) => w.state(checked).eq(true) ${operator} w.state(indeterminate).eq(true), intent: ${use} });`;
-      const scan = scanRuleStateReads(source);
-      expect(scan.usages, operator).toEqual([]);
-      expect(
-        scan.unresolved.map((miss) => miss.reason),
-        operator
-      ).toEqual(['condition']);
-    }
-  });
-
-  it('reports a condition a helper call contributes to', () => {
-    // The runtime executes `other(w)` and lowers whatever it returns; a source
-    // walk sees only what is written here, and so does the extractor.
-    const handles = 'const { checked, indeterminate } = asCheckboxRoot().stateHandles;';
-    const use = "(i) => i.feedback.style.use(tw('bg-primary'))";
-    const helper = `const other = (w) => w.state(indeterminate).eq(true);`;
-
-    const nested = `${helper}\n${handles}\ndef.rule({ when: (w) => w.all(w.state(checked).eq(true), other(w)), intent: ${use} });`;
-    expect(scanRuleStateReads(nested).usages).toEqual([]);
-    expect(scanRuleStateReads(nested).unresolved.map((miss) => miss.reason)).toEqual(['condition']);
-
-    const whole = `${helper}\n${handles}\ndef.rule({ when: (w) => other(w), intent: ${use} });`;
-    expect(scanRuleStateReads(whole).usages).toEqual([]);
-    expect(scanRuleStateReads(whole).unresolved.map((miss) => miss.reason)).toEqual(['condition']);
-  });
-
-  it('requires each template substitution to carry one value', () => {
-    const handles = 'const { checked } = asCheckboxRoot().stateHandles;';
-    const when = '(w) => w.state(checked).eq(true)';
-    const use = (arg: string) => `(i) => i.feedback.style.use(tw(${arg}))`;
-
-    // `resolveExpression` needs a single value per substitution.
-    const single = `const shade = 'primary';\n${handles}\ndef.rule({ when: ${when}, intent: ${use('`bg-${shade}`')} });`;
-    expect(scanRuleStateReads(single).usages).toEqual([
-      { hook: 'asCheckboxRoot', state: 'checked' },
-    ]);
-
-    // A conditional resolves to several strings, so the extractor drops the
-    // template while the runtime receives one concrete token.
-    const branched = `const shade = flag ? 'primary' : 'secondary';\n${handles}\ndef.rule({ when: ${when}, intent: ${use('`bg-${shade}`')} });`;
-    expect(scanRuleStateReads(branched).usages).toEqual([]);
-    expect(scanRuleStateReads(branched).unresolved.map((miss) => miss.reason)).toEqual(['intent']);
-  });
-
-  it('skips rules the runtime keeps on the runtime plan', () => {
-    const withProp = `const s = asSelectContent().stateHandles;\n${rule("w.all(w.state(s.open).eq(true), w.prop('side').eq('top'))")}`;
-    // `isStateMetaDeps` refuses every dependency kind but state and meta, so a
-    // context dependency keeps the rule on the runtime plan exactly like a prop.
-    const withContext = `const s = asSelectContent().stateHandles;\n${rule("w.all(w.state(s.open).eq(true), w.ctx(SIDE).eq('top'))")}`;
-    // `extractConditions` lowers `colorScheme === 'dark'` and no other meta
-    // pair, so this one stays on the runtime plan and needs no mapping.
-    const otherMeta = `const s = asSelectContent().stateHandles;\n${rule("w.all(w.state(s.open).eq(true), w.meta('colorScheme').eq('light'))")}`;
-    // The runtime abandons lowering at the first op that is not a style use.
-    const mixedIntent = `const s = asSelectContent().stateHandles;\nconst local = def.state.bool('local', false);\ndef.rule({ when: (w) => w.state(s.open).eq(true), intent: (i) => { i.feedback.style.use(tw('bg-primary')); i.state(local).be(true); } });`;
-    const allNegative = `const s = asSelectContent().stateHandles;\n${rule('w.state(s.open).eq(false)')}`;
-    const anyCondition = `const s = asSelectItem().stateHandles;\n${rule('w.any(w.state(s.active).eq(true), w.state(s.hovered).eq(true))')}`;
-
-    for (const source of [
-      withProp,
-      withContext,
-      otherMeta,
-      mixedIntent,
-      allNegative,
-      anyCondition,
-    ]) {
-      const scan = scanRuleStateReads(source);
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([]);
-    }
-  });
-
   it('scans every source extension the extractor accepts', async () => {
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
+    await withTempDir('style-hook-states-', async (dir) => {
       // Not `.proto.ts`, and not `.ts` at all. The old glob saw neither.
       await writeFile(
         path.join(dir, 'widget.proto.mts'),
@@ -4678,14 +2223,11 @@ describe('lowered hook coverage', () => {
 
       const files = await collectSourceFiles(dir);
       expect(files.map((file: string) => path.basename(file))).toEqual(['widget.proto.mts']);
-      expect(scanRuleStateReads(await readFile(files[0], 'utf8'), files[0]).usages).toEqual([
-        { hook: 'asCheckboxRoot', state: 'checked' },
-      ]);
     });
   });
 
   it('lowers a state bound as a terminal handle leaf end to end', async () => {
-    await withTempDir('lowered-hook-coverage-', async (dir) => {
+    await withTempDir('style-hook-states-', async (dir) => {
       await writeFile(
         path.join(dir, 'widget.proto.ts'),
         [
@@ -4746,9 +2288,6 @@ describe('lowered hook coverage', () => {
           ...Object.keys(states).map((state) => rule(`w.state(state.${state}).eq(true)`)),
         ].join('\n');
         await writeFile(path.join(dir, `${hook}.proto.ts`), source);
-        const scan = scanRuleStateReads(source);
-        expect(scan.unresolved).toEqual([]);
-        expect(scan.usages).toEqual(Object.keys(states).map((state) => ({ hook, state })));
         for (const [state, attribute] of Object.entries(states)) {
           expect(loweredHookStates(hook)?.get(state)).toBe(`data-[${attribute}]`);
         }
@@ -4830,7 +2369,6 @@ describe('lowered hook coverage', () => {
           ),
         ].join('\n');
         await writeFile(path.join(dir, 'action.proto.ts'), source);
-        expect(scanRuleStateReads(source).unresolved).toEqual([]);
         const tokens = await collectProtoStyleTokens(dir);
         for (const variant of expected.values()) {
           expect(tokens).toContain(`${variant}:bg-primary`);
@@ -4897,7 +2435,7 @@ describe('lowered hook coverage', () => {
   const withLoopFixture = async (
     files: Record<string, string>,
     consumer: string,
-    run: (scan: RuleStateScan, tokens: () => Promise<string[]>) => void | Promise<void>
+    run: (tokens: () => Promise<string[]>) => Promise<void>
   ): Promise<void> => {
     await withTempDir('lowered-hook-imported-rows-', async (dir) => {
       for (const [name, text] of Object.entries(files)) {
@@ -4905,11 +2443,7 @@ describe('lowered hook coverage', () => {
       }
       const file = path.join(dir, 'consumer.proto.ts');
       await writeFile(file, consumer);
-      const scan = scanRuleStateReads(consumer, file);
-      // The extractor walks the same tree only where agreement is asserted. A
-      // case about the scanner's own refusal must not depend on what the
-      // extractor does with a module it deliberately cannot read.
-      await run(scan, () => collectProtoStyleTokens(dir));
+      await run(() => collectProtoStyleTokens(dir));
     });
   };
 
@@ -4936,14 +2470,6 @@ describe('lowered hook coverage', () => {
       '}',
     ].join('\n');
 
-  const rowOnlyLoopConsumer = (imports: string[], rows: string, before: string[] = []): string =>
-    loopConsumer(imports, rows, before, false);
-
-  const rowUsages = [
-    { hook: 'asCheckboxRoot', state: 'checked' },
-    { hook: 'asCheckboxRoot', state: 'checked' },
-  ];
-
   it('resolves a proven imported array through a named re-export', async () => {
     await withLoopFixture(
       {
@@ -4953,12 +2479,10 @@ describe('lowered hook coverage', () => {
         'bridge.ts': "export { NAMES as ROWS } from './ids';",
       },
       loopConsumer(["import { ROWS } from './bridge';"], 'ROWS'),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
         // One usage per row is the scanner's own evidence that it expanded the
         // imported list instead of reporting the body as blind.
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual(rowUsages);
-        expect(scan.unresolved).toEqual([]);
         expect(extracted).toContain('data-[direction=left]:bg-primary');
         expect(extracted).toContain('data-[direction=right]:bg-primary');
         expect(extracted).not.toContain('data-[direction=center]:bg-primary');
@@ -4979,10 +2503,8 @@ describe('lowered hook coverage', () => {
         "  def.rule({ when: (w) => w.state(checked).eq(true), intent: (i) => i.feedback.style.use(tw('underline')) });",
         '}',
       ].join('\n'),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual(rowUsages);
-        expect(scan.unresolved).toEqual([]);
         expect(extracted).toContain('data-[direction=left]:bg-primary');
         expect(extracted).toContain('data-[direction=right]:bg-primary');
       }
@@ -4993,10 +2515,8 @@ describe('lowered hook coverage', () => {
     await withLoopFixture(
       { 'ids.ts': "export const NAMES = ['left', 'right'] as const;" },
       loopConsumer(["import { NAMES } from './ids';"], 'LOCAL', ['const LOCAL = NAMES;']),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual(rowUsages);
-        expect(scan.unresolved).toEqual([]);
         expect(extracted).toContain('data-[direction=left]:bg-primary');
         expect(extracted).toContain('data-[direction=right]:bg-primary');
       }
@@ -5009,10 +2529,8 @@ describe('lowered hook coverage', () => {
       loopConsumer(["import { NAMES } from './ids';"], 'ALL', [
         "const ALL = [...NAMES, 'right'] as const;",
       ]),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual(rowUsages);
-        expect(scan.unresolved).toEqual([]);
         expect(extracted).toContain('data-[direction=left]:bg-primary');
         expect(extracted).toContain('data-[direction=right]:bg-primary');
       }
@@ -5020,17 +2538,11 @@ describe('lowered hook coverage', () => {
   });
 
   it('keeps an inline literal row list working as the control', async () => {
-    await withLoopFixture(
-      {},
-      loopConsumer([], "['left', 'right'] as const"),
-      async (scan, tokens) => {
-        const extracted = await tokens();
-        expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual(rowUsages);
-        expect(scan.unresolved).toEqual([]);
-        expect(extracted).toContain('data-[direction=left]:bg-primary');
-        expect(extracted).toContain('data-[direction=right]:bg-primary');
-      }
-    );
+    await withLoopFixture({}, loopConsumer([], "['left', 'right'] as const"), async (tokens) => {
+      const extracted = await tokens();
+      expect(extracted).toContain('data-[direction=left]:bg-primary');
+      expect(extracted).toContain('data-[direction=right]:bg-primary');
+    });
   });
 
   it('runs no body for a proven empty row list', async () => {
@@ -5041,32 +2553,9 @@ describe('lowered hook coverage', () => {
     await withLoopFixture(
       {},
       loopConsumer([], 'NAMES', ['const NAMES = [] as const;']),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved).toEqual([]);
         expect(extracted).not.toContain('data-[direction=left]:bg-primary');
-      }
-    );
-  });
-
-  it('keeps a parameter that shadows the imported rows unresolved', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export const NAMES = ['left', 'right'] as const;" },
-      [
-        "import { NAMES } from './ids';",
-        "const direction = def.state.string('direction', 'center');",
-        "def.expose.state('direction', direction);",
-        'function paint(NAMES) {',
-        '  for (const row of NAMES) {',
-        "    def.rule({ when: (w) => w.state(direction).eq(row), intent: (i) => i.feedback.style.use(tw('bg-primary')) });",
-        '  }',
-        '}',
-      ].join('\n'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
       }
     );
   });
@@ -5075,165 +2564,11 @@ describe('lowered hook coverage', () => {
     await withLoopFixture(
       { 'ids.ts': "export const NAMES = ['left', 'two words'] as const;" },
       loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      async (scan, tokens) => {
+      async (tokens) => {
         const extracted = await tokens();
         // The legal row is still lowered; the row whose value is not a legal
         // attribute value is the only one the scanner refuses.
-        expect(scan.usages).toEqual(rowUsages);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
         expect(extracted).toContain('data-[direction=left]:bg-primary');
-      }
-    );
-  });
-
-  it('withholds the rows when the reading file hands the array to a caller', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export const NAMES = ['left', 'right'] as const;" },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES', ['mutate(NAMES);']),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows when the declaring module writes the array', async () => {
-    await withLoopFixture(
-      {
-        'ids.ts': [
-          "export const NAMES = ['left', 'right'] as const;",
-          "NAMES.push('center');",
-        ].join('\n'),
-      },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for a conditional member of an imported array', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export const NAMES = ['left', pick ? 'right' : 'center'] as const;" },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for an unknown spread of an imported array', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export const NAMES = [...external(), 'left'] as const;" },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows when the declaring module has unmodeled effects', async () => {
-    await withLoopFixture(
-      {
-        'ids.ts': [
-          "export const NAMES = ['left', 'right'] as const;",
-          'export const key = createKey();',
-        ].join('\n'),
-      },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for a mutable module binding', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export let NAMES = ['left', 'right'] as const;" },
-      rowOnlyLoopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for a cyclic re-export', async () => {
-    await withLoopFixture(
-      {
-        'one.ts': "export { NAMES } from './two';",
-        'two.ts': "export { NAMES } from './one';",
-      },
-      rowOnlyLoopConsumer(["import { NAMES } from './one';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for an import the scanner cannot read', async () => {
-    await withLoopFixture(
-      {},
-      rowOnlyLoopConsumer(["import { NAMES } from './absent';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for a wildcard re-export', async () => {
-    // `export *` does not name what it carries, and the extractor's constants
-    // loader skips wildcard re-exports, so the rows have no proven provenance.
-    await withLoopFixture(
-      {
-        'ids.ts': "export const NAMES = ['left', 'right'] as const;",
-        'bridge.ts': "export * from './ids';",
-      },
-      rowOnlyLoopConsumer(["import { NAMES } from './bridge';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('withholds the rows for a default-exported array', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export default ['left', 'right'] as const;" },
-      rowOnlyLoopConsumer(["import NAMES from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
-      }
-    );
-  });
-
-  it('keeps an independent hook read when imported rows stay unresolved', async () => {
-    await withLoopFixture(
-      { 'ids.ts': "export const NAMES = [...external(), 'left'] as const;" },
-      loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-      (scan) => {
-        expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-        expect(scan.exposedLocals).toEqual([]);
-        expect(scan.unresolved).toEqual([
-          { expression: 'w.state(direction).eq(row)', reason: 'comparison' },
-        ]);
       }
     );
   });
@@ -5246,12 +2581,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         { 'ids.ts': "export const NAMES = ['left', 'right'] as const;" },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES', ['mutate(NAMES);']),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5268,12 +2598,7 @@ describe('lowered hook coverage', () => {
           ].join('\n'),
         },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5290,12 +2615,7 @@ describe('lowered hook coverage', () => {
           ].join('\n'),
         },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           // The scanner refuses the complete row proof. The independent first
@@ -5312,12 +2632,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         { 'ids.ts': "export const NAMES = ['left', pick ? 'right' : 'center'] as const;" },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // Reading an undeclared global can invoke a getter on globalThis, so
-          // the declaring module has unmodeled effects and the collector must
-          // withhold all rows while keeping the independent Checkbox rule.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5329,12 +2644,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         { 'ids.ts': "export const NAMES = [...external(), 'left'] as const;" },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5351,12 +2661,7 @@ describe('lowered hook coverage', () => {
           ].join('\n'),
         },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5368,12 +2673,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         { 'ids.ts': "export let NAMES = ['left', 'right'] as const;" },
         loopConsumer(["import { NAMES } from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           // This fixture has no write. Its two literal values remain in the
@@ -5394,12 +2694,7 @@ describe('lowered hook coverage', () => {
           'two.ts': "export { NAMES } from './one';",
         },
         loopConsumer(["import { NAMES } from './one';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5411,12 +2706,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         {},
         loopConsumer(["import { NAMES } from './absent';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5433,12 +2723,7 @@ describe('lowered hook coverage', () => {
           'bridge.ts': "export * from './ids';",
         },
         loopConsumer(["import { NAMES } from './bridge';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);
@@ -5450,12 +2735,7 @@ describe('lowered hook coverage', () => {
       await withLoopFixture(
         { 'ids.ts': "export default ['left', 'right'] as const;" },
         loopConsumer(["import NAMES from './ids';"], 'NAMES'),
-        async (scan, tokens) => {
-          // The row-dependent comparison remains refused. The independent
-          // Checkbox condition in the same body still has a known subject and
-          // literal comparison, so both analyzers must retain its valid proof.
-          expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-          expect(scan.unresolved.map((miss) => miss.reason)).toEqual(['comparison']);
+        async (tokens) => {
           const extracted = await tokens();
           expect(extracted).toContain('data-[checked]:underline');
           expect(extracted.filter((token) => token.startsWith('data-[direction='))).toEqual([]);

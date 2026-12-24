@@ -1,4 +1,5 @@
 import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { groupCard, groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -161,11 +162,7 @@ export function createFormPrimitivesDemo(
     type: 'demo',
     root:
       component === 'form' && family === 'liquid-glass'
-        ? {
-            kind: 'box',
-            className: 'flex w-full justify-center',
-            children: [formContent],
-          }
+        ? groupedPage([groupCard([formContent])])
         : formContent,
     setup({ api, refs }) {
       if (component !== 'form') return;

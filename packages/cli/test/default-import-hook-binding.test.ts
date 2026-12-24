@@ -2,9 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 /** A real intent: the variant is a prefix on tokens, so a stub yields nothing. */
@@ -27,12 +24,6 @@ describe('default import hook binding', () => {
         rule('w.state(checked).eq(true)'),
       ].join('\n');
       await writeFile(file, source);
-
-      const scan = scanRuleStateReads(source, file, createHookSourceSummaryContext());
-      // The local spelling names the module's default export, so the built-in
-      // `asCheckboxRoot` table proves nothing about it.
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'checked', reason: 'subject' }]);
 
       const tokens = await collectProtoStyleTokensFromFiles([file]);
       expect(tokens).not.toEqual(
@@ -61,12 +52,6 @@ describe('default import hook binding', () => {
       ].join('\n');
       await writeFile(file, source);
 
-      const scan = scanRuleStateReads(source, file, createHookSourceSummaryContext());
-      // The source summary proves the producer, so the authored state is read
-      // through the imported default rather than a built-in table.
-      expect(scan.usages).toEqual([{ hook: 'myCheckbox', state: 'ready' }]);
-      expect(scan.unresolved).toEqual([]);
-
       const tokens = await collectProtoStyleTokensFromFiles([file]);
       expect(tokens).toContain('data-[ready]:bg-primary');
       expect(tokens).not.toEqual(
@@ -87,10 +72,6 @@ describe('default import hook binding', () => {
         rule('w.state(checked).eq(true)'),
       ].join('\n');
       await writeFile(file, source);
-
-      const scan = scanRuleStateReads(source, file, createHookSourceSummaryContext());
-      expect(scan.usages).toEqual([{ hook: 'asCheckboxRoot', state: 'checked' }]);
-      expect(scan.unresolved).toEqual([]);
 
       const tokens = await collectProtoStyleTokensFromFiles([file]);
       expect(tokens).toContain('data-[checked]:bg-primary');

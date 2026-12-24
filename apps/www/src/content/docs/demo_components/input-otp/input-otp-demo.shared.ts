@@ -4,6 +4,7 @@ import type {
   DemoSetupContext,
   DemoSpec,
 } from '@/components/PrototypePreviewer/demo-types';
+import { groupCard, groupedPage } from '../liquid-glass/grouped-page.shared';
 
 export type InputOtpDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
@@ -49,19 +50,11 @@ function separator(family: InputOtpDemoFamily): DemoProtoNode {
 }
 
 function wrapStage(family: InputOtpDemoFamily, children: DemoChild[]): DemoNode {
-  const inner: DemoNode = {
-    kind: 'box',
-    className:
-      family === 'liquid-glass'
-        ? 'grid w-full min-w-0 max-w-md gap-3'
-        : 'grid w-full min-w-0 max-w-md gap-3 p-4',
-    children,
-  };
-  if (family !== 'liquid-glass') return inner;
+  if (family === 'liquid-glass') return groupedPage([groupCard(children)]);
   return {
     kind: 'box',
-    className: 'flex w-full min-w-0 items-center justify-center',
-    children: [inner],
+    className: 'grid w-full min-w-0 max-w-md gap-3 p-4',
+    children,
   };
 }
 

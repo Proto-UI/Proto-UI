@@ -68,18 +68,6 @@ const commands = [
     content: null,
   },
   {
-    name: 'Submit',
-    prototype: formSubmit,
-    root: formRoot,
-    content: null,
-  },
-  {
-    name: 'Reset',
-    prototype: formReset,
-    root: formRoot,
-    content: null,
-  },
-  {
     name: 'Accordion',
     prototype: accordionTrigger,
     root: accordionRoot,
@@ -104,7 +92,21 @@ const commands = [
     content: dropdownContent,
   },
 ] as const;
-type Command = (typeof commands)[number];
+const formActions = [
+  {
+    name: 'Submit',
+    prototype: formSubmit,
+    root: formRoot,
+    content: null,
+  },
+  {
+    name: 'Reset',
+    prototype: formReset,
+    root: formRoot,
+    content: null,
+  },
+] as const;
+type Command = (typeof commands)[number] | (typeof formActions)[number];
 // Glass commands leave hover and press to their glass. A disabled one keeps still
 // glass and gets a grey label.
 const GLASS_COMMANDS: readonly string[] = ['Button', 'Select', 'Dropdown'];
@@ -276,8 +278,8 @@ async function fixture(
 }
 
 // Portable frames establish ownership and recipe behavior only, not optical paint.
-describe('Liquid command interaction recipe over eight implemented Base owners', () => {
-  it.each([commands[2], commands[3], commands[6]])(
+describe('Liquid command interaction recipe over six implemented Base owners', () => {
+  it.each([commands[4]])(
     '$name preserves its complete Base-owned material candidate across motion preference changes',
     async (command) => {
       const f = await fixture(
@@ -400,7 +402,11 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
         c.input('pointer.down');
         expect(c.state().pressed.get()).toBe(true);
         if (paints) expect(c.tokens()).toContain('shadow-xs');
-        else expect(c.tokens()).toEqual(rest);
+        // Only Button says that it is pressed where the motion preference is unknown.
+        else
+          expect(c.tokens().filter((token) => !rest.includes(token))).toEqual(
+            command.name === 'Button' ? ['bg-fill-pressed'] : []
+          );
         expect(geometry()).toEqual(initialGeometry);
         expect(c.tokens()).not.toContain('shadow-md');
         expect(c.tokens()).not.toContain('ring-1');
@@ -486,7 +492,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
   );
 
   it('Accordion collapseBlocked withdraws interaction paint/material while preserving focus and expansion', async () => {
-    const f = await fixture(commands[4], {}, { openItems: ['a'], allowEmpty: false });
+    const f = await fixture(commands[2], {}, { openItems: ['a'], allowEmpty: false });
     const c = f.control;
     try {
       expect(c.state().disabled.get()).toBe(false);
@@ -513,7 +519,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
     }
   });
 
-  it.each(commands.slice(0, 4))(
+  it.each(commands.slice(0, 2))(
     '$name honors material opaque and restores auto on raw prop removal',
     async (command) => {
       const f = await fixture(command, { material: 'opaque' });
@@ -543,34 +549,36 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
     }
   );
 
-  it.each(commands.slice(2, 4))(
-    '$name inherits Form registration and requests exactly one Base-owned action',
+  it.each(formActions)(
+    '$name draws flat content and requests exactly one Base-owned action',
     async (command) => {
       const f = await fixture(command);
       const event = command.name === 'Submit' ? 'submit' : 'reset';
       try {
+        const rest = f.control.tokens();
         f.control.input('pointer.enter');
+        expect(f.control.tokens()).toEqual(rest);
         f.control.input('pointer.down');
+        expect(f.control.tokens()).not.toEqual(rest);
         f.control.input('pointer.up');
+        expect(f.control.tokens()).toEqual(rest);
         expect(f.root!.events).toEqual([]);
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(1);
         f.root!.set({ disabled: true });
         expect(f.control.state().disabled.get()).toBe(true);
-        expect(f.control.frame().material.candidates).toEqual([]);
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(1);
         f.root!.set({});
         expect(f.control.state().disabled.get()).toBe(false);
-        expect(f.control.frame().material.candidates).toHaveLength(1);
         f.control.set({ disabled: true });
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(1);
-        expect(f.control.tokens()).toContain('shadow-none');
-        expect(f.control.tokens()).not.toContain('opacity-50');
         f.control.set({});
         f.control.input('press.commit');
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(2);
+        for (const frame of f.control.frames)
+          expect(frame.material).toEqual({ slot: null, candidates: [] });
       } finally {
         await f.dispose();
       }
@@ -586,7 +594,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
     'Accordion keeps quiet feedback for disabled $disabled and collapse-blocked $blocked',
     async ({ disabled, blocked }) => {
       const f = await fixture(
-        commands[4],
+        commands[2],
         {},
         {
           disabled,

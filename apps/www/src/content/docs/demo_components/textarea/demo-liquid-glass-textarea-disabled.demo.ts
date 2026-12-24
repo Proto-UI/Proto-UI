@@ -1,33 +1,35 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { groupCard, groupedPage } from '../liquid-glass/grouped-page.shared';
 
 export default {
   type: 'demo',
-  root: {
-    kind: 'box',
-    className: 'w-full max-w-lg rounded-3xl',
-    children: [
-      {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-field-root',
-        props: {
-          disabled: true,
-        },
-        children: [
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-field-label',
-            children: ['Message'],
+  root: groupedPage(
+    [
+      groupCard([
+        {
+          kind: 'proto',
+          prototypeId: 'liquid-glass-field-root',
+          props: {
+            disabled: true,
           },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-field-textarea',
-            props: {
-              defaultValue: 'This message is archived and cannot be edited.',
-              rows: 3,
+          children: [
+            {
+              kind: 'proto',
+              prototypeId: 'liquid-glass-field-label',
+              children: ['Message'],
             },
-          },
-        ],
-      },
+            {
+              kind: 'proto',
+              prototypeId: 'liquid-glass-field-textarea',
+              props: {
+                defaultValue: 'This message is archived and cannot be edited.',
+                rows: 3,
+              },
+            },
+          ],
+        },
+      ]),
     ],
-  },
+    'max-w-md'
+  ),
 } satisfies DemoSpec;

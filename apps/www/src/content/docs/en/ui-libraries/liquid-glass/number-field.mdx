@@ -11,7 +11,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 Liquid Glass Number Field provides a `spinbutton` numeric editor with increment/decrement buttons, keyboard stepping, `locale` / `formatOptions` formatting and parsing, optional `null` emptiness, and label scrubbing.
 
-Following Apple Liquid Glass hierarchy guidance, content-layer numeric editors and their inline steppers stay legible opaque surfaces rather than stacking glass-on-glass, paired with `44×44` minimum stepper hit targets, tactile hover/press feedback, high-contrast muted disabled fills (without fading opacity), and Forced Colors focus outlines.
+The editor is a bordered box and the step buttons are flat gray capsules, 32px high as Apple's stepper; none has glass. A press darkens the button.
 
 ## Preview
 
@@ -47,7 +47,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Number Field usage example"
 />
 
-- **Surface hierarchy and accessibility**: Content-layer editing remains an opaque high-contrast surface; disabled controls switch to a legible muted fill instead of opacity dimming, and keyboard focus emits an offset ring plus a Forced Colors outline fallback.
+- **State**: disabled parts keep the fill and use secondary ink. Keyboard focus shows a 2px accent ring and an outline in forced colors.
 - **Editing and stepping**: Incomplete drafts stay intact while typing; blur or `Enter` commits a valid number or restores the last accepted value. Buttons and Up/Down arrows step by `step` (`Shift` multiplies by 10; `Home` / `End` jump to `min` / `max`). IME composition pauses parsing, commits, stepping, and scrubbing.
 - **Field and Form integration**: Use `Control` instead of `Input` inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/) to connect `FieldLabel`, invalid error rings, serialization, and reset.
 

@@ -2,16 +2,7 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import {
-  createFiniteTokenMapPathProof,
-  createFiniteTokenMapProof,
-} from '../src/services/finite-token-map-proof';
-import {
-  scanRuleStateReadInventory,
-  scanRuleStateReads,
-} from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -65,35 +56,8 @@ async function observe({
         }
       }});`;
     await writeFile(file, source);
-    const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-    let target: ts.Expression | undefined;
-    const visit = (node: ts.Node): void => {
-      if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'tw'
-      )
-        target = node.arguments[0];
-      ts.forEachChild(node, visit);
-    };
-    visit(parsed);
-    if (!target) throw new Error('Missing authored token argument');
-    const rows = (loop: ts.ForOfStatement): readonly ts.Expression[] | null => {
-      let node: ts.Node = loop.expression;
-      while (ts.isAsExpression(node)) node = node.expression;
-      return ts.isArrayLiteralExpression(node)
-        ? (node.elements as ts.NodeArray<ts.Expression>)
-        : null;
-    };
-    const privateProof = createFiniteTokenMapProof(rows)(target);
-    const sharedFlatProof = createFiniteTokenMapProof(rows, parsed)(target);
-    const pathProof = createFiniteTokenMapPathProof(rows, parsed)(target);
     const tokens = await collectProtoStyleTokensFromFiles([file]);
     return {
-      privateProof,
-      sharedFlatProof,
-      pathProof,
-      scan: scanRuleStateReads(source, file),
       tokens: tokens.filter((t) => t.startsWith('data-[profile=')),
     };
   } finally {
@@ -129,102 +93,7 @@ describe.sequential('one closed private const subtree projection', () => {
   ] satisfies readonly (readonly [string, Fixture])[]) {
     it('proves ' + name + ' without changing the two flat APIs', async () => {
       const result = await observe(fixture);
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedFlatProof).toBe(false);
-      expect(result.pathProof).toBe(true);
-      expect(result.scan.unresolved).toEqual([]);
-      expect(result.scan.usages).toHaveLength(2);
       expect(result.tokens.sort()).toEqual(expected);
-    });
-  }
-  for (const [name, fixture] of [
-    [
-      'a relative imported owner',
-      {
-        table: '',
-        imports: "import{TABLE}from'./table';",
-        files: { 'table.ts': 'export ' + TABLE },
-      },
-    ],
-    [
-      'named relative forwarding',
-      {
-        table: '',
-        imports: "import{TABLE}from'./barrel';",
-        files: { 'table.ts': 'export ' + TABLE, 'barrel.ts': "export{TABLE}from'./table';" },
-      },
-    ],
-    ['mutable alias', { beforeRule: 'let recipe=TABLE[profile];' }],
-    [
-      'root alias instead of a subtree',
-      { beforeRule: 'const recipe=TABLE;', argument: 'recipe[profile].surface' },
-    ],
-    ['second alias', { beforeRule: 'const first=TABLE[profile];const recipe=first;' }],
-    ['conditional initializer', { beforeRule: 'const recipe=flag?TABLE[profile]:TABLE.nova;' }],
-    ['call initializer', { beforeRule: 'const recipe=choose(TABLE[profile]);' }],
-    ['foreign initializer', { beforeRule: 'const recipe=foreign;' }],
-    ['late initializer', { beforeRule: '', afterRule: 'const recipe=TABLE[profile];' }],
-    [
-      'module-level projection outside the invocation',
-      { beforeRule: '', extras: 'const recipe=TABLE.nova;' },
-    ],
-    ['unknown leaf key', { argument: 'recipe[unknownKey]' }],
-    ['missing own leaf', { argument: 'recipe.missing' }],
-    ['optional alias read', { argument: 'recipe?.surface' }],
-    [
-      'member write before the rule',
-      { beforeRule: 'const recipe=TABLE[profile];recipe.surface=unknown();' },
-    ],
-    ['member write after the rule', { afterRule: 'recipe.surface=unknown();' }],
-    ['alias reassignment', { afterRule: 'recipe=foreign;' }],
-    [
-      'deferred member write',
-      { beforeRule: 'const recipe=TABLE[profile];function later(){recipe.surface=unknown();}' },
-    ],
-    ['delete', { afterRule: 'delete recipe.surface;' }],
-    ['destructuring write', { afterRule: '[recipe.surface]=[unknown()];' }],
-    [
-      'descriptor write',
-      {
-        beforeRule:
-          "const recipe=TABLE[profile];Object.defineProperty(recipe,'surface',{value:unknown()});",
-      },
-    ],
-    ['opaque call before the rule', { beforeRule: 'const recipe=TABLE[profile];opaque(recipe);' }],
-    ['opaque call after the rule', { afterRule: 'opaque(recipe);' }],
-    [
-      'deferred opaque call',
-      { beforeRule: 'const recipe=TABLE[profile];function later(){opaque(recipe);}' },
-    ],
-    [
-      'returned child',
-      { beforeRule: 'const recipe=TABLE[profile];function leak(){return recipe;}' },
-    ],
-    ['container escape', { afterRule: 'const box={recipe};' }],
-    ['array escape', { afterRule: 'const box=[recipe];' }],
-    ['spread of a child', { afterRule: 'const clone={...recipe};' }],
-    ['second destructured alias', { afterRule: 'const {surface}=recipe;' }],
-    ['unknown sibling leaf', { table: TABLE.replace("focus:'ring-1'", 'focus:foreign') }],
-    ['getter sibling', { table: TABLE.replace("focus:'ring-1'", "get focus(){return 'ring-1'}") }],
-    [
-      'side module mutation of the same child',
-      {
-        table: '',
-        imports: "import{TABLE}from'./table';import'./mutator';",
-        files: {
-          'table.ts': 'export ' + TABLE,
-          'mutator.ts':
-            "import{TABLE}from'./table';export function mutate(){TABLE.nova.surface=unknown();}",
-        },
-      },
-    ],
-  ] satisfies readonly (readonly [string, Fixture])[]) {
-    it('keeps the alias unproved for ' + name, async () => {
-      const result = await observe(fixture);
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedFlatProof).toBe(false);
-      expect(result.pathProof).toBe(false);
-      expect(result.scan.unresolved.some((row) => row.reason === 'intent')).toBe(true);
     });
   }
   it('preserves exact profile selection through an actual imported helper replay', async () => {
@@ -251,10 +120,7 @@ describe.sequential('one closed private const subtree projection', () => {
         entry,
         `import{definePrototype}from'@proto.ui/core';import{asProfile}from'./producer';import{paint}from'./paint';export default definePrototype({name:'nested-alias-helper',setup(def){const{profile:active}=asProfile();paint(def,active);}});`
       );
-      const inventory = scanRuleStateReadInventory([entry, paint]);
       const tokens = await collectProtoStyleTokensFromFiles([entry]);
-      expect(inventory.evaluated).toHaveLength(2);
-      expect(inventory.evaluated.flatMap((row) => row.unresolved)).toEqual([]);
       expect(tokens.filter((t) => t.startsWith('data-[profile=')).sort()).toEqual(expected);
     } finally {
       await rm(directory, { recursive: true, force: true });

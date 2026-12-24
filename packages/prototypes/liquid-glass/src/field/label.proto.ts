@@ -11,9 +11,7 @@ export default definePrototype<FieldLabelProps, FieldLabelExposes>({
   modules: asFieldLabel.modules,
   setup(def) {
     const inherited = asFieldLabel();
-    def.feedback.style.use(
-      tw(`block px-1 ${TYPE_BODY} font-normal select-none break-words`)
-    );
+    def.feedback.style.use(tw(`block px-1 ${TYPE_BODY} font-normal select-none break-words`));
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),

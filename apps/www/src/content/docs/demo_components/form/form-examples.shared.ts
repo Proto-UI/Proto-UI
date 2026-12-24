@@ -1,4 +1,5 @@
 import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { GROUP_FOOTER, groupCard, groupedPage } from '../liquid-glass/grouped-page.shared';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -20,17 +21,7 @@ function makeAtom(family: string) {
 
 function wrapBackdrop(family: string, content: DemoNode): DemoNode {
   if (family === 'liquid-glass') {
-    return {
-      kind: 'box',
-      className: 'flex w-full justify-center',
-      children: [
-        {
-          kind: 'box',
-          className: 'grid w-full max-w-md min-w-0 gap-4',
-          children: [content],
-        },
-      ],
-    };
+    return groupedPage([groupCard([content])]);
   }
   return {
     kind: 'box',
@@ -157,11 +148,7 @@ export function createFormDisabledDemo(family: string): DemoSpec {
                 atom(
                   'button',
                   '',
-                  family === 'shadcn'
-                    ? { variant: 'ghost', size: 'sm' }
-                    : family === 'liquid-glass'
-                      ? { material: 'opaque' }
-                      : {},
+                  family === 'shadcn' ? { variant: 'ghost', size: 'sm' } : {},
                   ['Enable billing'],
                   'toggleBilling'
                 ),
@@ -408,85 +395,43 @@ export function createBootstrapFormActionsDemo(): DemoSpec {
   };
 }
 
-/** Focused Liquid Glass HIG material='auto' vs material='opaque' & prominence hierarchy. */
-export function createLiquidGlassFormMaterialDemo(): DemoSpec {
+/** Flat actions on a card: one prominent action, then quieter ones. */
+export function createLiquidGlassFormActionsDemo(): DemoSpec {
   const atom = makeAtom('liquid-glass');
   return {
     type: 'demo',
-    root: {
-      kind: 'box',
-      className: 'grid w-full gap-6',
-      children: [
-        {
-          kind: 'box',
-          className: 'grid w-full max-w-md mx-auto min-w-0 gap-5',
-          children: [
-            atom(
-              'form',
-              'root',
-              { ariaLabel: 'Liquid Glass material hierarchy form' },
-              [
-                atom('form', 'field', { name: 'workspace', required: true }, [
-                  atom('field', 'label', {}, ['Workspace name']),
-                  atom('field', 'control', { defaultValue: 'Design Systems' }),
-                  atom('field', 'description', {}, [
-                    'Form fields stay on a readable content surface; reserve glass for floating actions.',
-                  ]),
-                  atom('field', 'error'),
-                ]),
-                {
-                  kind: 'box',
-                  className: 'grid gap-3',
-                  children: [
-                    {
-                      kind: 'box',
-                      className: 'text-xs font-medium text-muted-foreground',
-                      children: ['material="auto" — Prominent tinted glass + Regular glass'],
-                    },
-                    {
-                      kind: 'box',
-                      className: 'flex flex-wrap items-center gap-2',
-                      children: [
-                        atom('form', 'submit', { variant: 'prominent', material: 'auto' }, [
-                          'Save workspace',
-                        ]),
-                        atom('form', 'reset', { variant: 'regular', material: 'auto' }, ['Reset']),
-                      ],
-                    },
-                    {
-                      kind: 'box',
-                      className: 'text-xs font-medium text-muted-foreground',
-                      children: [
-                        'material="opaque" — Avoid glass-on-glass inside translucent sheets',
-                      ],
-                    },
-                    {
-                      kind: 'box',
-                      className: 'flex flex-wrap items-center gap-2',
-                      children: [
-                        atom('form', 'submit', { variant: 'destructive', material: 'opaque' }, [
-                          'Archive',
-                        ]),
-                        atom('form', 'reset', { variant: 'regular', material: 'opaque' }, [
-                          'Cancel',
-                        ]),
-                      ],
-                    },
-                  ],
-                },
-              ],
-              'form'
-            ),
+    root: groupedPage([
+      groupCard([
+        atom(
+          'form',
+          'root',
+          { ariaLabel: 'Workspace form' },
+          [
+            atom('form', 'field', { name: 'workspace', required: true }, [
+              atom('field', 'label', {}, ['Workspace name']),
+              atom('field', 'control', { defaultValue: 'Design Systems' }),
+              atom('field', 'error'),
+            ]),
             {
               kind: 'box',
-              ref: 'status',
-              className: 'text-xs text-muted-foreground',
-              children: ['Compare floating glass controls against opaque sheet controls.'],
+              className: 'flex flex-wrap items-center gap-2',
+              children: [
+                atom('form', 'submit', {}, ['Save']),
+                atom('form', 'reset', {}, ['Reset']),
+                atom('form', 'submit', { variant: 'destructive' }, ['Archive']),
+              ],
             },
           ],
-        },
-      ],
-    },
+          'form'
+        ),
+      ]),
+      {
+        kind: 'box',
+        ref: 'status',
+        className: GROUP_FOOTER,
+        children: ['Fields and actions in the content are flat. They carry no glass.'],
+      },
+    ]),
     setup({ api, refs }) {
       api.setProps('form', {
         onSubmit: (detail: { values: unknown }) => {

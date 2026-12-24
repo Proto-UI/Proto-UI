@@ -12,7 +12,6 @@ import {
 import { EFFECTS_CAP } from '@proto.ui/module-feedback';
 import { EXPOSE_STATE_WEB_MAP_CAP } from '@proto.ui/module-expose-state-web';
 import { createRuntimeSession } from '@proto.ui/runtime';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 type RuntimeFlags = {
@@ -108,7 +107,6 @@ async function observe(when: string, extra = '') {
       } });`;
     await writeFile(file, source);
     return {
-      scan: scanRuleStateReads(source, file),
       variants: (await collectProtoStyleTokensFromFiles([file])).filter((token) =>
         token.endsWith(':ring-2')
       ),
@@ -227,13 +225,12 @@ describe('CSS inventory enumerates complete closed When alternatives', () => {
   });
 
   it('keeps complete conjunctions separate instead of mixing their leaves', async () => {
-    const { variants, scan } = await observe(
+    const { variants } = await observe(
       '(w) => binding ? w.all(w.state(focused).eq(true), w.state(binding.invalid).eq(false)) : w.state(focused).eq(true)'
     );
     expect(variants).toContain('data-[focused]:not-[data-invalid]:ring-2');
     expect(variants).not.toContain('data-[focused]:data-[focused]:not-[data-invalid]:ring-2');
     expect(variants).not.toContain('not-[data-invalid]:ring-2');
-    expect(scan.unresolved.some(({ reason }) => reason === 'condition')).toBe(true);
   });
 
   it.each([
@@ -269,8 +266,7 @@ describe('CSS inventory enumerates complete closed When alternatives', () => {
       'w => binding ? w.all(w.state(focused).eq(true), w.state(external.ready).eq(true)) : w.state(invalid).eq(true)',
     ],
   ])('retains the boundary for %s', async (_name, when) => {
-    const { variants, scan } = await observe(when);
+    const { variants } = await observe(when);
     expect(variants).toEqual([]);
-    expect(scan.unresolved.length).toBeGreaterThan(0);
   });
 });

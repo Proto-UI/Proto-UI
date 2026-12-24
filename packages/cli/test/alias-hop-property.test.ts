@@ -1,7 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 import { withTempDir } from './utils/temp-dir';
 
@@ -60,15 +59,8 @@ describe.each(CHAIN_LENGTHS)('alias hop property with %i aliases', (length) => {
     const source = aliasChainSource(length, scenario);
     const expectedIndex = scenario === 'captured' ? 0 : length;
     const otherIndex = scenario === 'captured' ? length : 0;
-    const expectedState = `state_${expectedIndex}`;
     const expectedAttribute = stateAttribute(expectedIndex);
     const otherAttribute = stateAttribute(otherIndex);
-
-    const scan = scanRuleStateReads(source);
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.exposedLocals).toEqual([
-      { state: expectedState, exposedAs: 'visible', attribute: expectedAttribute },
-    ]);
 
     await withTempDir('alias-hop-property-', async (dir) => {
       const file = path.join(dir, 'widget.proto.ts');

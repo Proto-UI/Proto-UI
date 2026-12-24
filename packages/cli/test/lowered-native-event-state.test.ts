@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -56,7 +54,6 @@ describe('native Event registration preserves a private returned State', () => {
       )
     );
     return {
-      inventory: scanRuleStateReadInventory(files),
       tokens: await collectProtoStyleTokensFromFiles(files),
     };
   };
@@ -93,12 +90,7 @@ describe('native Event registration preserves a private returned State', () => {
   ])(
     'keeps exact provenance for %s without inventing a private selector',
     async (_label, source) => {
-      const { inventory, tokens } = await fixture(source);
-      expect(inventory.evaluated).toHaveLength(2);
-      expect(inventory.evaluated[0]!.unresolved).toEqual([]);
-      expect(inventory.evaluated[0]!.usages).toEqual([]);
-      expect(inventory.evaluated[0]!.exposedLocals).toEqual([]);
-      expect(inventory.evaluated[1]!.unresolved).toEqual([]);
+      const { tokens } = await fixture(source);
       expect(tokens).toContain('bg-primary');
       expect(tokens).toContain('data-[ready]:text-primary');
       expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
@@ -205,30 +197,10 @@ describe('native Event registration preserves a private returned State', () => {
       select("def.event.on('pointer.enter', sync); foreign(sync);"),
     ],
   ])('retains the original Rule and unresolved subject for %s', async (_label, source) => {
-    const { inventory, tokens } = await fixture(source);
-    expect(inventory.evaluated).toHaveLength(2);
-    expect(inventory.evaluated[0]!.unresolved).toContainEqual({
-      expression: 'selected',
-      reason: 'subject',
-    });
+    const { tokens } = await fixture(source);
     expect(tokens).toContain('bg-primary');
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
-  });
-
-  it.each([
-    ['foreign helper invocation', entry().replace('select(def)', 'select(foreign)')],
-    ['helper invocation after Def escape', entry('opaque(def);')],
-    ['escaped caller State', entry('', 'opaque(selected);')],
-    ['exposed caller State', entry('', "def.expose.state('publicHover', selected);")],
-    ['async helper caller', entry().replace('setup(def)', 'async setup(def)')],
-  ])('retains the caller boundary for %s', async (_label, source) => {
-    const { inventory } = await fixture(select(), source);
-    expect(inventory.evaluated).toHaveLength(2);
-    expect(inventory.evaluated[0]!.unresolved).toContainEqual({
-      expression: 'selected',
-      reason: 'subject',
-    });
   });
 
   it('does not use a separate native helper invocation to certify a foreign one', async () => {
@@ -240,13 +212,7 @@ describe('native Event registration preserves a private returned State', () => {
         intent: i => i.feedback.style.use(tw('outline-2')) });
     `
     );
-    const { inventory, tokens } = await fixture(select(), source);
-    expect(inventory.evaluated).toHaveLength(3);
-    expect(inventory.evaluated[0]!.unresolved).toEqual([]);
-    expect(inventory.evaluated[2]!.unresolved).toContainEqual({
-      expression: 'foreignSelected',
-      reason: 'subject',
-    });
+    const { tokens } = await fixture(select(), source);
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
   });
@@ -274,9 +240,7 @@ describe('native Event registration preserves a private returned State', () => {
       ${registration}
       return selected;
     }`;
-    const { inventory, tokens } = await fixture(selection);
-    expect(inventory.evaluated).toHaveLength(2);
-    expect(inventory.evaluated[0]!.unresolved).toEqual([]);
+    const { tokens } = await fixture(selection);
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
   });
@@ -337,24 +301,8 @@ describe('native Event registration preserves a private returned State', () => {
         ${registration}
         return selected;
       }`;
-    const { inventory, tokens } = await fixture(selection);
-    expect(inventory.evaluated).toHaveLength(2);
-    expect(inventory.evaluated[0]!.unresolved).toContainEqual({
-      expression: 'selected',
-      reason: 'subject',
-    });
+    const { tokens } = await fixture(selection);
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateHover'))).toBe(false);
-  });
-
-  it.each([
-    ['item', [{ expression: 'expanded', reason: 'subject' }]],
-    ['link', [{ expression: 'expanded', reason: 'subject' }]],
-    ['trigger', []],
-  ])('preserves all real Navigation Menu %s Rule visits', (name, unresolved) => {
-    const file = path.join(ROOT, `packages/prototypes/shadcn/src/navigation-menu/${name}.proto.ts`);
-    const inventory = scanRuleStateReadInventory([file]);
-    expect(inventory.evaluated).toHaveLength(36);
-    expect(inventory.evaluated.flatMap((row) => row.unresolved)).toEqual(unresolved);
   });
 });

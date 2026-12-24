@@ -256,11 +256,6 @@ const webTargets = {
     rejects: {
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
-        'base/native-file-input/root',
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
-          `${library}/input/root`,
-          `${library}/textarea/root`,
-        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -268,13 +263,9 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/fieldset/root`
+        ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/progress/root`
         ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/meter/root`,
-          `${library}/progress/root`,
-        ]),
       ],
     },
   },

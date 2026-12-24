@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Field composes a label, editing control, secondary helper copy, and semantic error feedback with 2xl rounded geometry, a static editing surface with opaque fallback, and clear vibrancy hierarchy.
+Liquid Glass Field composes a label, a control, help text and an error. The control is a box with a hairline border and no glass; help text is 13px and gray, as in Apple's grouped forms.
 
 ## Preview
 
@@ -50,7 +50,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ### Material and hierarchy notes
 
-- **Static editing surface with opaque fallback**: `Control` declares a static `liquid-glass` material candidate while retaining explicit `bg-background` and `text-foreground` fallback styling. Disabled states switch to `bg-muted` and `text-muted-foreground` rather than reducing surface opacity so fallback legibility stays intact.
+- **Flat control**: `Control` and `FieldTextarea` have a hairline border and no glass. A disabled control gets a tinted fill and keeps its ink.
 - **Semantic vibrancy**: Helper descriptions and validity text use muted secondary ink (`text-muted-foreground`), while invalid states use `text-destructive` and `border-destructive`.
 - **Automatic ARIA wiring**: Links and cleans up `aria-labelledby`, `aria-describedby`, and (while invalid) `aria-errormessage` without manual DOM IDs. Pair with [Fieldset](../fieldset/) and [Form](../form/) for group disabling or form submission.
 

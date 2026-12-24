@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 三个部件组成，用于将多个相关字段组织为语义分组，并向下级联禁用策略。作为内容层分组容器，它采用圆角边框与不透明分组表面（顶层 `rounded-2xl bg-secondary p-4`，嵌套层自动收缩为同心 `rounded-xl bg-background p-3`），不请求玻璃材质，避免玻璃叠玻璃，并让内部交互控件保留各自的材质与外观层级。
+Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将相关字段分组并向下级联禁用状态。外层分组是分组页面背景上的白色卡片，圆角 26px，没有玻璃和描边；嵌套分组是同一卡片中细线下方的一节。
 
 ## 预览
 
