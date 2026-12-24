@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Package metadata and release-closure gate (tidy-up plan item 33).
+// Package metadata, workspace identity/version policy, and release-closure gate (tidy-up items 33 and 12-14).
 // Scope: Proto package manifests under packages/* and packages/*/* (library packages, not apps).
 // Reuses launch-package-governance.json tiers for release identity; explicit experimental markers
 // only (never inferred from description prose).
@@ -25,7 +25,26 @@ export const RULE_IDS = Object.freeze({
   experimentalDeps: 'experimental-not-depended-by-stable',
   exportsTarget: 'exports-target-exists',
   publicReadme: 'public-has-readme',
+  statusMetadata: 'status-metadata-complete',
+  metadataConsistency: 'status-release-consistency',
+  publicRationale: 'public-rationale-present',
 });
+
+export const PACKAGE_STATUSES = Object.freeze([
+  'public',
+  'private',
+  'experimental',
+  'generated',
+  'fixture-only',
+  'deprecated',
+]);
+
+export const VERSION_POLICIES = Object.freeze([
+  'lockstep-public',
+  'private-fixed',
+  'private-unversioned',
+  'app-local',
+]);
 
 const DEP_FIELDS = Object.freeze(['dependencies', 'optionalDependencies', 'peerDependencies']);
 const GOV_PUBLIC_LISTS = Object.freeze([
@@ -50,6 +69,7 @@ function wildcardRegex(rel) {
 
 export function isExplicitExperimental(manifest) {
   if (!manifest || typeof manifest !== 'object') return false;
+  if (manifest.status === 'experimental') return true;
   const protoUi = manifest.protoUi;
   if (protoUi && typeof protoUi === 'object' && protoUi.experimental === true) return true;
   if (
@@ -149,7 +169,14 @@ function findReachableTarget(startName, byName, predicate) {
   return null;
 }
 
-export function evaluatePackageHygiene({ packages, governance = {}, fileLists = {} }) {
+export function evaluatePackageHygiene({
+  packages,
+  governance = {},
+  fileLists = {},
+  workspaceProjects,
+  releaseVersion,
+}) {
+  const wsProjects = Array.isArray(workspaceProjects) ? workspaceProjects : packages;
   const violations = [];
   const ruleCounts = Object.fromEntries(Object.values(RULE_IDS).map((id) => [id, 0]));
   const add = (rule, pkg, message) => {
@@ -334,6 +361,154 @@ export function evaluatePackageHygiene({ packages, governance = {}, fileLists = 
     }
   }
 
+  // Rules 7-9: explicit workspace status/release/role/versionPolicy and public rationale (plan items 12-14).
+  const validMetaShape = (m) => {
+    const pu = m?.protoUi;
+    const vp = pu && typeof pu === 'object' && !Array.isArray(pu) ? pu.versionPolicy : undefined;
+    return (
+      PACKAGE_STATUSES.includes(m?.status) &&
+      typeof m.release === 'boolean' &&
+      typeof m.role === 'string' &&
+      m.role.trim().length >= 3 &&
+      vp !== null &&
+      typeof vp === 'object' &&
+      !Array.isArray(vp) &&
+      VERSION_POLICIES.includes(vp.policy) &&
+      typeof vp.publish === 'boolean' &&
+      typeof vp.reason === 'string' &&
+      vp.reason.trim().length >= 16
+    );
+  };
+  const wsSeen = new Set();
+  for (const entry of wsProjects) {
+    const m = entry?.manifest;
+    const dirRel = entry?.dirRel ?? '<unknown>';
+    const label = isNonEmptyString(m?.name) ? m.name : dirRel;
+    if (wsSeen.has(dirRel)) {
+      add(RULE_IDS.statusMetadata, label, `duplicate workspace project directory ${dirRel}`);
+      continue;
+    }
+    wsSeen.add(dirRel);
+    if (!m || typeof m !== 'object') {
+      add(RULE_IDS.statusMetadata, label, 'workspace project manifest missing');
+      continue;
+    }
+    if (typeof m.private !== 'boolean') {
+      add(
+        RULE_IDS.statusComplete,
+        label,
+        'private must be an explicit boolean on every workspace project'
+      );
+    }
+    if (!validMetaShape(m)) {
+      add(
+        RULE_IDS.statusMetadata,
+        label,
+        'requires status (enum), boolean release, non-empty role, and protoUi.versionPolicy {policy, publish, reason >=16 chars}'
+      );
+      continue;
+    }
+    const vp = m.protoUi.versionPolicy;
+    const semVer =
+      typeof m.version === 'string' && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(m.version);
+    if (m.private === false && m.status !== 'public' && m.status !== 'deprecated') {
+      add(
+        RULE_IDS.metadataConsistency,
+        label,
+        `private:false package must declare status public or deprecated, got ${m.status}`
+      );
+    }
+    if (m.private === true && m.status === 'public') {
+      add(RULE_IDS.metadataConsistency, label, 'private:true package cannot declare status public');
+    }
+    if (m.release !== vp.publish) {
+      add(
+        RULE_IDS.metadataConsistency,
+        label,
+        `release (${m.release}) and versionPolicy.publish (${vp.publish}) disagree`
+      );
+    }
+    if (m.private === true && (m.release !== false || vp.publish !== false)) {
+      add(
+        RULE_IDS.metadataConsistency,
+        label,
+        'private package must declare release:false and versionPolicy.publish:false'
+      );
+    }
+    if (m.status === 'experimental' && (m.private !== true || m.release !== false)) {
+      add(
+        RULE_IDS.metadataConsistency,
+        label,
+        'status experimental must be private:true with release:false'
+      );
+    }
+    if (m.status === 'fixture-only' && (m.private !== true || m.release !== false)) {
+      add(
+        RULE_IDS.metadataConsistency,
+        label,
+        'status fixture-only must be private:true with release:false'
+      );
+    }
+    if (vp.policy === 'lockstep-public') {
+      if (
+        m.private !== false ||
+        !isNonEmptyString(m.version) ||
+        (isNonEmptyString(releaseVersion) && m.version !== releaseVersion)
+      ) {
+        add(
+          RULE_IDS.metadataConsistency,
+          label,
+          `lockstep-public requires public package with version equal to ${releaseVersion ?? 'release version'} (got ${m.version ?? '<missing>'})`
+        );
+      }
+    } else if (vp.policy === 'private-unversioned') {
+      if (m.private !== true || m.version !== undefined) {
+        add(
+          RULE_IDS.metadataConsistency,
+          label,
+          'private-unversioned policy requires private:true and omitted version field'
+        );
+      }
+    } else {
+      if (m.private !== true || !semVer) {
+        add(
+          RULE_IDS.metadataConsistency,
+          label,
+          `${vp.policy} policy requires private:true with a valid semver version string`
+        );
+      }
+    }
+    if (m.private === false) {
+      const rat = m.protoUi.publicRationale;
+      if (!isNonEmptyString(rat) || rat.trim().length < 24) {
+        add(
+          RULE_IDS.publicRationale,
+          label,
+          'public package must carry protoUi.publicRationale (one-sentence reason >=24 chars)'
+        );
+      }
+    }
+  }
+
+  const versionExceptions = wsProjects
+    .map((e) => e.manifest)
+    .filter(
+      (m) =>
+        m &&
+        typeof m === 'object' &&
+        m.name &&
+        (!isNonEmptyString(m.version) ||
+          (isNonEmptyString(releaseVersion) && m.version !== releaseVersion))
+    )
+    .map((m) => ({
+      name: m.name,
+      version: m.version ?? null,
+      policy: m.protoUi?.versionPolicy?.policy ?? '<undeclared>',
+      publish: m.protoUi?.versionPolicy?.publish ?? null,
+      reason: m.protoUi?.versionPolicy?.reason ?? '<undeclared>',
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   const byRule = {};
   for (const v of violations) {
     byRule[v.rule] = (byRule[v.rule] ?? 0) + 1;
@@ -343,6 +518,9 @@ export function evaluatePackageHygiene({ packages, governance = {}, fileLists = 
     packageCount: byName.size,
     publicCount: [...byName.values()].filter((e) => e.manifest.private === false).length,
     privateCount: [...byName.values()].filter((e) => e.manifest.private === true).length,
+    workspaceProjectCount: wsProjects.length,
+    versionExceptionCount: versionExceptions.length,
+    versionExceptions,
     violationCount: violations.length,
     ruleCounts,
     byRule,
@@ -392,9 +570,36 @@ export function collectWorkspaceInputs(rootDir) {
     packages.push({ dirRel, manifest });
     fileLists[dirRel] = listFilesRelative(absDir);
   }
+  const workspaceProjects = packages.map((p) => ({ dirRel: p.dirRel, manifest: p.manifest }));
+  const rootManifestPath = join(rootDir, 'package.json');
+  if (existsSync(rootManifestPath)) {
+    workspaceProjects.push({
+      dirRel: '.',
+      manifest: JSON.parse(readFileSync(rootManifestPath, 'utf8')),
+    });
+  }
+  const appsRoot = join(rootDir, 'apps');
+  if (existsSync(appsRoot) && statSync(appsRoot).isDirectory()) {
+    for (const name of readdirSync(appsRoot).sort()) {
+      if (name === 'node_modules' || name.startsWith('.')) continue;
+      const dir = join(appsRoot, name);
+      const mp = join(dir, 'package.json');
+      if (statSync(dir).isDirectory() && existsSync(mp)) {
+        workspaceProjects.push({
+          dirRel: `apps/${name}`,
+          manifest: JSON.parse(readFileSync(mp, 'utf8')),
+        });
+      }
+    }
+  }
+  workspaceProjects.sort((a, b) => a.dirRel.localeCompare(b.dirRel));
+  const versionFile = join(rootDir, 'VERSION');
+  const releaseVersion = existsSync(versionFile)
+    ? readFileSync(versionFile, 'utf8').trim()
+    : undefined;
   const govPath = join(rootDir, 'internal', 'governance', 'launch-package-governance.json');
   const governance = JSON.parse(readFileSync(govPath, 'utf8'));
-  return { packages, governance, fileLists };
+  return { packages, workspaceProjects, releaseVersion, governance, fileLists };
 }
 
 const USAGE = `Usage: node scripts/ci/package-hygiene.mjs [options]
@@ -402,8 +607,11 @@ const USAGE = `Usage: node scripts/ci/package-hygiene.mjs [options]
   --json <path>         write JSON report atomically to this path
   --help                show this help
 
-Rules: package status complete, public version, private not in public release closure,
-experimental not depended on by stable, exports targets exist, public packages have README.`;
+Rules: package status complete (all workspace projects require explicit boolean private), public version,
+private not in public release closure, experimental not depended on by stable (status/protoUi/keyword markers),
+exports targets exist, public packages have README, workspace status/release/role/versionPolicy complete and consistent,
+public packages carry protoUi.publicRationale. Non-lockstep or unversioned versions are listed in versionExceptions
+and printed on stdout; versions contradicting their declared policy fail status-release-consistency.`;
 
 function parseArgs(argv) {
   const opts = { root: undefined, json: undefined, help: false };
@@ -455,6 +663,14 @@ function main(argv) {
     process.stdout.write(
       `[package-hygiene] ok=${result.ok} packages=${result.packageCount} public=${result.publicCount} private=${result.privateCount} violations=${result.violationCount}\n`
     );
+    process.stdout.write(
+      `[package-hygiene] workspace-projects=${result.workspaceProjectCount} version-exceptions=${result.versionExceptionCount} (declared non-lockstep or unversioned versions)\n`
+    );
+    for (const ex of result.versionExceptions) {
+      process.stdout.write(
+        `[version-exception] ${ex.name} version=${ex.version ?? '<none>'} policy=${ex.policy} publish=${ex.publish} reason=${ex.reason}\n`
+      );
+    }
     return result.ok ? 0 : 1;
   } catch (err) {
     process.stderr.write(

@@ -2,10 +2,18 @@
   "name": "@proto.ui/spec-schema",
   "version": "0.1.0",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "spec-schema-tool",
   "type": "module",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-fixed",
+      "publish": false,
+      "reason": "Still-used internal spec schema package pinned at legacy 0.1.0 and never published to npm; depended on by spec engine and graph"
     }
   },
   "dependencies": {

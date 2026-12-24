@@ -1,6 +1,9 @@
 {
   "name": "@proto.ui/compiler",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "compiler-internal",
   "type": "module",
   "sideEffects": false,
   "description": "Proto language compiler and typed native-source targets.",
@@ -10,6 +13,11 @@
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Draft 0.4 compiler is workspace-internal, unpublished, and intentionally carries no version per product boundaries policy"
     }
   },
   "exports": {

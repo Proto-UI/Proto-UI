@@ -2,6 +2,9 @@
   "name": "@proto.ui/module-native-link",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-module",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -51,5 +54,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/module-native-link",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Native link activation and modifier-click semantics module used by link prototypes and native host bridges."
   }
 }

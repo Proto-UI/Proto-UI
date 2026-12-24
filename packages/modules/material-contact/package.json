@@ -2,11 +2,19 @@
   "name": "@proto.ui/module-material-contact",
   "version": "0.3.0-alpha.1",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "experimental-material-module",
   "type": "module",
   "description": "Unregistered experimental material contact association; fake-host evidence only.",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-fixed",
+      "publish": false,
+      "reason": "Unpublished experimental alpha module pinned at 0.3.0-alpha.1 for internal evaluation; explicitly never published to npm and outside 0.4 lockstep"
     }
   },
   "dependencies": {
