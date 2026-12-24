@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents|glow|magnet|magnet-alert|bars,
+// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars,
 // -scheme light|dark, -backdrop refraction (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
@@ -215,33 +215,6 @@ private struct Controls: View {
   }
 }
 
-/// Controls that may ask for haptics, beside those of the first page.
-private struct More: View {
-  let wheels: Bool
-  @State private var step = 0.5
-  @State private var count = 0
-  @State private var wheel = 5
-  @State private var date = Date(timeIntervalSince1970: 1_700_000_000)
-
-  var body: some View {
-    if wheels {
-      Picker("", selection: $wheel) { ForEach(0..<20) { Text("Row \($0)").tag($0) } }
-        .pickerStyle(.wheel).frame(width: 300, height: 200).onChange(of: wheel) { Log.add("wheel", "\(wheel)") }
-      DatePicker("", selection: $date).datePickerStyle(.wheel).labelsHidden()
-        .onChange(of: date) { Log.add("date", "\(date)") }
-    } else {
-      Slider(value: $step, in: 0...1, step: 0.1).frame(width: 300)
-        .onChange(of: step) { Log.add("step slider", "\(step)") }
-      Stepper("", value: $count, in: 0...3).labelsHidden().onChange(of: count) { Log.add("stepper", "\(count)") }
-      Text("Hold me").padding(20).background(.gray.opacity(0.2)).contextMenu {
-        Button("First") { Log.add("context", "First") }
-        Button("Second") { Log.add("context", "Second") }
-      }
-      Text("Long press").padding(20).background(.gray.opacity(0.2)).onLongPressGesture { Log.add("long press", "done") }
-    }
-  }
-}
-
 private struct Page: View {
   let name: String
   @State private var open = false
@@ -271,10 +244,6 @@ private struct Page: View {
       case "sheet":
         Color.clear.frame(height: 1).sheet(isPresented: $open) {
           Text("Sheet").presentationDetents([.medium])
-        }
-      case "detents":
-        Button("Open") { open = true }.sheet(isPresented: $open) {
-          Text("Sheet").presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
       case "glow":
         // One button is pressed; the others are 8 and 24 points away, beside and below it.
@@ -311,8 +280,6 @@ private struct Page: View {
         } message: {
           Text("Message")
         }
-      case "more": More(wheels: false)
-      case "wheels": More(wheels: true)
       default:
         Controls()
       }
@@ -320,10 +287,6 @@ private struct Page: View {
     .padding(.top, 70)
     .task {
       Log.add("page", name)
-      if UserDefaults.standard.bool(forKey: "haptics") {
-        Haptics.watch()
-        Haptics.control()
-      }
       guard ["popover", "alert", "sheet"].contains(name) else { return }
       for _ in 0..<2 {
         for next in [true, false] {

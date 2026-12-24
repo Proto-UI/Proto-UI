@@ -8,11 +8,10 @@ final class MotionTouch: XCTestCase {
   @MainActor func testFlick() { flick(speed: 1, rest: 2) }
   @MainActor func testFlickSlow() { flick(speed: 0.1, rest: 14) }
 
-  @MainActor private func launch(_ page: String, _ speed: Double, _ rest: Double, haptics: Bool = false, look: [String] = []) -> XCUIApplication {
+  @MainActor private func launch(_ page: String, _ speed: Double, _ rest: Double, look: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-parts", "YES", "-page", page, "-speed", "\(speed)", "-hold", "\(rest)",
-      "-haptics", haptics ? "YES" : "NO",
     ] + look
     app.launch()
     Thread.sleep(forTimeInterval: 2)
@@ -126,83 +125,6 @@ final class MotionTouch: XCTestCase {
     segments.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.5)).tap()
     Thread.sleep(forTimeInterval: rest)
     drag(segments, 0.17, 0.6, 1500)
-  }
-
-  /// Uses every control once while Haptics.swift writes down what it asks for.
-  @MainActor func testHaptics() {
-    func pause() { Thread.sleep(forTimeInterval: 1.5) }
-    func drag(_ element: XCUIElement, _ from: CGVector, _ to: CGVector, _ velocity: Int) {
-      element.coordinate(withNormalizedOffset: from).press(
-        forDuration: 0.1, thenDragTo: element.coordinate(withNormalizedOffset: to),
-        withVelocity: XCUIGestureVelocity(CGFloat(velocity)), thenHoldForDuration: 0.3)
-      pause()
-    }
-    func across(_ x: CGFloat) -> CGVector { CGVector(dx: x, dy: 0.5) }
-
-    var app = launch("controls", 1, 2, haptics: true)
-    pause()
-    let toggle = app.switches.element(boundBy: 0), slider = app.sliders.firstMatch
-    let segments = app.segmentedControls.firstMatch
-    toggle.coordinate(withNormalizedOffset: across(0.5)).tap()
-    pause()
-    drag(toggle, across(0.3), across(0.9), 100)
-    drag(slider, across(0.5), across(0.7), 100)
-    drag(slider, across(0.7), across(1.2), 200)
-    drag(slider, across(0.94), across(-0.2), 200)
-    drag(slider, across(0.06), across(0.5), 200)
-    drag(slider, across(0.5), across(1), 2000)
-    segments.coordinate(withNormalizedOffset: across(0.5)).tap()
-    pause()
-    drag(segments, across(0.5), across(0.83), 200)
-    drag(segments, across(0.83), across(0.17), 200)
-    for index in 0..<2 {
-      app.buttons.matching(NSPredicate(format: "label == 'Button'")).element(boundBy: index)
-        .coordinate(withNormalizedOffset: across(0.5)).press(forDuration: 1)
-      pause()
-    }
-
-    app = launch("more", 1, 2, haptics: true)
-    pause()
-    drag(app.sliders.firstMatch, across(0.5), across(0.8), 100)
-    drag(app.sliders.firstMatch, across(0.8), across(1.2), 200)
-    let more = app.steppers.firstMatch
-    for _ in 0..<5 {
-      more.coordinate(withNormalizedOffset: across(0.75)).tap()
-      pause()
-    }
-    app.staticTexts["Long press"].press(forDuration: 1.5)
-    pause()
-    app.staticTexts["Hold me"].press(forDuration: 1.5)
-    pause()
-    if app.buttons["Second"].exists { app.buttons["Second"].coordinate(withNormalizedOffset: across(0.5)).tap() }
-    pause()
-
-    app = launch("wheels", 1, 2, haptics: true)
-    pause()
-    for index in 0..<2 {
-      drag(app.pickerWheels.element(boundBy: index), across(0.5), CGVector(dx: 0.5, dy: 0.1), 150)
-      drag(app.pickerWheels.element(boundBy: index), across(0.5), CGVector(dx: 0.5, dy: 0.1), 1000)
-    }
-
-    app = launch("menu", 1, 2, haptics: true)
-    pause()
-    let opener = app.buttons["Menu"]
-    opener.coordinate(withNormalizedOffset: across(0.5)).tap()
-    pause()
-    app.buttons["One"].press(forDuration: 0.5, thenDragTo: app.buttons["Three"], withVelocity: XCUIGestureVelocity(100), thenHoldForDuration: 1)
-    pause()
-    // One touch that opens the menu, slides over its rows and chooses.
-    opener.coordinate(withNormalizedOffset: across(0.5)).press(
-      forDuration: 1.5, thenDragTo: opener.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 4)),
-      withVelocity: XCUIGestureVelocity(100), thenHoldForDuration: 1)
-    pause()
-
-    app = launch("detents", 1, 2, haptics: true)
-    pause()
-    app.buttons["Open"].coordinate(withNormalizedOffset: across(0.5)).tap()
-    pause()
-    drag(app, CGVector(dx: 0.5, dy: 0.49), CGVector(dx: 0.5, dy: 0.1), 400)
-    drag(app, CGVector(dx: 0.5, dy: 0.09), CGVector(dx: 0.5, dy: 0.5), 400)
   }
 
   @MainActor func testGlow() { glow(speed: 1, rest: 1.5) }

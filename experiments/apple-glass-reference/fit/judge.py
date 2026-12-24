@@ -1,6 +1,6 @@
 """Apple against the CPU reference, per variant: band (depth < 20 or half), inside, around. All pixels / without clipped pixels."""
 import sys; from pages import *; from model import *; from render import depth
-REF=os.environ.get('GLASS_FIRST','.').rstrip('/')+'/' # frames of the first capture, with scene.png
+REF=os.path.dirname(os.path.abspath(__file__))+'/../../apple-reference/'
 OLD=[(75,120,240,56,28),(75,220,240,120,24),(75,390,56,56,28)]
 def old(n): return np.asarray(Image.open(REF+n+'.png').convert('RGB')).astype(np.float32)
 def stats(o,m,shapes,clip=None):
@@ -18,5 +18,4 @@ if __name__=='__main__':
         m=render(sc,look,shp); sheets.append((look,ref,m)); print(n)
         for q in shp:
             r=stats(ref,m,[q]); print('   ',f'{q[2]:.0f}x{q[3]:.0f} r{q[4]:.0f}',' '.join(f"{k} {v[0][0] if v[0] else '-'}/{v[1][0] if v[1] else '-'} p99 {v[0][1] if v[0] else '-'}" for k,v in r.items()),flush=True)
-    a=np.empty(len(sheets),object); a[:]=[(x,y.astype(np.uint8),z.round().astype(np.uint8)) for x,y,z in sheets]
-    if os.environ.get('GLASS_SHEETS'): np.save(os.environ['GLASS_SHEETS'],a,allow_pickle=True)
+    a=np.empty(len(sheets),object); a[:]=[(x,y.astype(np.uint8),z.round().astype(np.uint8)) for x,y,z in sheets]; np.save('sheets.npy',a,allow_pickle=True)
