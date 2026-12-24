@@ -4,7 +4,12 @@ export type OpaqueRgba = readonly [number, number, number, 1];
 export type MaterialPalette = Readonly<
   Record<string, string | OpaqueRgba | Readonly<{ role: string }>>
 >;
-export type MaterialPaletteSnapshot = Readonly<{ revision: number; colors: MaterialPalette }>;
+export type MaterialPaletteSnapshot = Readonly<{
+  revision: number;
+  colors: MaterialPalette;
+  /** Stated by the theme or the app. Without it the part stays opaque; no colour is read for it. */
+  scheme?: 'light' | 'dark';
+}>;
 export type MaterialPaletteSource = {
   current(): MaterialPaletteSnapshot;
   subscribe(invalidate: () => void): () => void;
@@ -70,7 +75,11 @@ export function colorContrast(a: OpaqueRgba, b: OpaqueRgba) {
 }
 /** Resolves only the governed, already post-patch token IR. Computed CSS is not
  * used to invent an owner, select a palette role, or complete a missing fill. */
-export function resolveMaterialStyle(tokens: readonly string[], palette: MaterialPalette) {
+export function resolveMaterialStyle(
+  tokens: readonly string[],
+  palette: MaterialPalette,
+  minimumContrast = 4.5
+) {
   const paint: string[] = [],
     foregrounds: string[] = [];
   const competingPaint: Array<'background-image' | 'backdrop' | 'coat'> = [];
@@ -99,7 +108,8 @@ export function resolveMaterialStyle(tokens: readonly string[], palette: Materia
   };
   const fill = paint.length === 1 ? resolve(paint[0], 'bg-') : null;
   const foreground = foregrounds.length === 1 ? resolve(foregrounds[0], 'text-') : null;
-  if (!fill || !foreground || colorContrast(fill, foreground) < 4.5) provenance = 'unknown';
+  if (!fill || !foreground || colorContrast(fill, foreground) < minimumContrast)
+    provenance = 'unknown';
   return Object.freeze({
     provenance,
     fill,
