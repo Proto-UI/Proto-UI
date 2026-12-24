@@ -257,7 +257,7 @@ class _RenderGlass extends RenderProxyBox {
           offset,
         );
       // Beyond this distance the shadow changes no channel by half a level.
-      const shadow = 2.5 * glassShadowBlur;
+      const shadow = glassShadowGrow + 2.5 * glassShadowBlur;
       _clip.layer = context.pushClipRect(
         true,
         offset,

@@ -115,22 +115,11 @@
     {
       "committed": true,
       "manualEdit": false,
-      "id": "liquidgl-web-material-kernel",
-      "paths": ["packages/adapters/base/src/material/liquidgl-kernel.generated.ts"],
-      "command": "node scripts/build/generate-web-material-kernel.mjs",
-      "inputs": [
-        "Upstream liquidGL WebGL shader literal pinned by scripts/build/generate-web-material-kernel.mjs"
-      ],
-      "version": "liquidGL upstream commit 88f681ab7035fd55b04f63edff1841e32c4199e9",
-      "checkCommand": "node scripts/build/generate-web-material-kernel.mjs --check",
-      "checkKind": "freshness"
-    },
-    {
-      "committed": true,
-      "manualEdit": false,
       "id": "liquid-glass-optics-kernels",
       "pathPrefixes": ["internal/models/liquid-glass/generated/"],
       "paths": [
+        "packages/adapters/base/src/material/liquid-glass-optics.generated.ts",
+        "packages/adapters/base/src/material/liquid-glass-shader.generated.ts",
         "packages/compiler/support/flutter/proto_optics.dart",
         "packages/compiler/support/flutter/proto_optics.glsl",
         "packages/compiler/support/gpui/src/optics.rs"
@@ -843,26 +832,6 @@
       "deletable": false,
       "requiresBrowser": true,
       "generatorInput": false,
-      "id": "website-liquid-material-loose-fixtures",
-      "paths": [
-        "apps/www/test/fixtures/liquid-hover-fixture.ts",
-        "apps/www/test/fixtures/liquid-prominent-tint-capture.ts",
-        "apps/www/test/fixtures/liquid-prominent-tint-fixture.ts",
-        "apps/www/test/fixtures/liquid-prominent-tint-test-harness.ts",
-        "apps/www/test/fixtures/liquid-tint-profile4-fixture.ts",
-        "apps/www/test/fixtures/liquid-tint-stage-diagnostic.ts",
-        "apps/www/test/fixtures/liquid-toggle-detail-probe.ts",
-        "apps/www/test/fixtures/liquid-toggle-tint-probe.ts",
-        "apps/www/test/fixtures/liquid-visible-refraction-diagnostic.ts"
-      ],
-      "behavior": "Liquid material hover, prominent tint, profile, and stage diagnostic TypeScript fixture modules and capture helpers for website optical browser tests."
-    },
-    {
-      "productLayer": "docs-site",
-      "permanentContract": false,
-      "deletable": false,
-      "requiresBrowser": true,
-      "generatorInput": false,
       "id": "website-root-component-repair-fixtures",
       "paths": [
         "apps/www/test/fixtures/button-boundary-fixture.ts",
@@ -874,16 +843,6 @@
         "apps/www/test/fixtures/table-react19.ts"
       ],
       "behavior": "Button boundary and component consumer repair fixture modules consumed by website component and boundary browser tests."
-    },
-    {
-      "productLayer": "docs-site",
-      "permanentContract": false,
-      "deletable": false,
-      "requiresBrowser": true,
-      "generatorInput": false,
-      "id": "website-liquid-stage-input-frames",
-      "pathPrefixes": ["apps/www/test/fixtures/liquid-tint-stage-inputs/"],
-      "behavior": "Pinned SHA-256-named PNG input frames consumed by liquid tint optical stage comparison and capture harnesses."
     },
     {
       "productLayer": "docs-site",

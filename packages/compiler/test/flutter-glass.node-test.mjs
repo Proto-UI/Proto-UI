@@ -322,7 +322,7 @@ function difference(out, ratio, { name, variant, scheme, box, radius }) {
       ((i % w) + 0.5) / ratio,
       (Math.floor(i / w) + 0.5) / ratio - constant('shadow-down')
     );
-    mask[i] = Math.min(1, Math.max(0, depth * ratio + 0.5));
+    mask[i] = Math.min(1, Math.max(0, (depth + constant('shadow-grow')) * ratio + 0.5));
   }
   const cover = wide && gaussian(mask, w, h, constant('shadow-blur') * ratio, 1);
   const sums = {};
@@ -343,7 +343,7 @@ function difference(out, ratio, { name, variant, scheme, box, radius }) {
       const beyond = outsideShift(side);
       const outside = read(near, x + out.x * beyond, y + out.y * beyond);
       want = withRim({ variant, look: scheme }, want, { local, outside }, rim(depth, out));
-    } else if (wide) want = shadow({ look: scheme, side }, want, far, cover[i]);
+    } else if (wide) want = shadow({ look: scheme, side, average }, want, far, cover[i]);
     const zone = depth < 0 ? 'outside' : depth < lens.zone ? 'edge' : 'middle';
     const sum = (sums[zone] ??= { total: 0, count: 0 });
     for (let c = 0; c < 3; c++, sum.count++) sum.total += (255 * (shown[i * 3 + c] - want[c])) ** 2;

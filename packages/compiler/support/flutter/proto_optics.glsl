@@ -69,14 +69,19 @@ const float GLASS_RIM_TINT_DARK_GAIN = 3.0; // gain of the fill
 const float GLASS_RIM_TINT_DARK_LUMA = -1.65; // gain of its luma
 const float GLASS_RIM_OUTSIDE_SMALL = 0.14; // of the shorter side: how far outside small regular glass reflects the backdrop
 const float GLASS_RIM_OUTSIDE_LARGE = 18.0; // pt, the same for large regular glass
-const float GLASS_SHADOW_BLUR = 18.0; // pt, sigma; regular glass only
+const float GLASS_SHADOW_GROW = 10.0; // pt, added to the shape and its radius on every side; regular glass only
+const float GLASS_SHADOW_BLUR = 12.0; // pt, sigma
 const float GLASS_SHADOW_DOWN = 8.0; // pt
-const float GLASS_SHADOW_COVER_SMALL = 0.164; // as the two below, for small glass in both schemes
-const float GLASS_SHADOW_WIDE_SMALL = 0.067; // as the two below, for small glass in both schemes
-const float GLASS_SHADOW_COVER_LIGHT = 0.246; // share of the backdrop taken away under full shadow
-const float GLASS_SHADOW_WIDE_LIGHT = 0.143; // share of the wide average added under full shadow
-const float GLASS_SHADOW_COVER_DARK = 0.204; // share of the backdrop taken away under full shadow
-const float GLASS_SHADOW_WIDE_DARK = 0.068; // share of the wide average added under full shadow
+const float GLASS_SHADOW_SMALL_LIGHT = 0.125; // black over the backdrop under full shadow, small light glass
+const float GLASS_SHADOW_SMALL_LIGHT_FROM = 0.4078; // luma of the average from which it gets weaker
+const float GLASS_SHADOW_SMALL_LIGHT_HIGH = 0.083; // the same at shadow-small-light-to
+const float GLASS_SHADOW_SMALL_LIGHT_TO = 0.951; // luma of the average above which it drops at once
+const float GLASS_SHADOW_SMALL_LIGHT_WHITE = 0.0424; // the same above shadow-small-light-to
+const float GLASS_SHADOW_SMALL_DARK = 0.0236; // the same for small dark glass
+const float GLASS_SHADOW_COVER_LIGHT = 0.124; // share of the backdrop taken away under full shadow
+const float GLASS_SHADOW_WIDE_LIGHT = 0.067; // share of the wide average added under full shadow
+const float GLASS_SHADOW_COVER_DARK = 0.163; // share of the backdrop taken away under full shadow
+const float GLASS_SHADOW_WIDE_DARK = 0.083; // share of the wide average added under full shadow
 
 // luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation
 float glassSmallToneLight(float x) {

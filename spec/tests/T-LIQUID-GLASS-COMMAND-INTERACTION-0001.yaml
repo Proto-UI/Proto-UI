@@ -51,14 +51,11 @@ implementations:
       ]
   - id: liquid-command-native
     kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts
+    status: missing
     required: true
     consumesCases: [T-LIQUID-GLASS-COMMAND-INTERACTION-0001-CASE-NATIVE]
     notes:
-      [
-        No local browser or GPU result is claimed; natural exact-head CI and independent visual review are required.,
-      ]
+      - The browser suite asserted the pixels of the old kernel and left with it. The real pages need a new suite once their restyled parts have settled.
 exercises:
   prototypes:
     - P-LIQUID-GLASS-BUTTON
@@ -76,6 +73,9 @@ sources:
   - path: packages/prototypes/base/test/form-actions-material.test.ts
   - path: packages/prototypes/base/test/form-actions-quality.test.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Reconciled the existing disabled regression with the independently corrected main recipe and expanded tests; retained the opaque neutral fixture and keyboard suppression checks, with combined-tree validation pending.

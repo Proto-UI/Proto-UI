@@ -86,22 +86,31 @@ float rise(float x) { // of a Gaussian, from 0 to 1
   return x < 0.0 ? tail : 1.0 - tail;
 }
 
-/// The part, moved down and blurred: exact across, summed over 6 strips down.
+/// The part, grown on every side, moved down and blurred: exact across, summed over 6 strips down.
 float cover(vec2 from) {
   float sigma = GLASS_SHADOW_BLUR;
-  vec2 half_ = 0.5 * u_size;
+  vec2 half_ = 0.5 * u_size + GLASS_SHADOW_GROW;
+  float radius = u_radius + GLASS_SHADOW_GROW;
   from.y -= GLASS_SHADOW_DOWN;
   float top = max(-half_.y, from.y - 3.0 * sigma), bottom = min(half_.y, from.y + 3.0 * sigma);
   if (bottom <= top) return 0.0;
   float height = (bottom - top) / 6.0, sum = 0.0;
   for (int i = 0; i < 6; i++) {
     float y = top + (float(i) + 0.5) * height;
-    float in_ = max(0.0, abs(y) - half_.y + u_radius);
-    float reach = half_.x - u_radius + sqrt(max(0.0, u_radius * u_radius - in_ * in_));
+    float in_ = max(0.0, abs(y) - half_.y + radius);
+    float reach = half_.x - radius + sqrt(max(0.0, radius * radius - in_ * in_));
     float off = (y - from.y) / sigma;
     sum += (rise((from.x + reach) / sigma) - rise((from.x - reach) / sigma)) * exp(-0.5 * off * off);
   }
   return sum * height / (sigma * 2.50662827);
+}
+
+/// How much black small glass lays over the backdrop under full shadow.
+float smallShadow(float mean) {
+  if (u_dark > 0.5) return GLASS_SHADOW_SMALL_DARK;
+  if (mean > GLASS_SHADOW_SMALL_LIGHT_TO) return GLASS_SHADOW_SMALL_LIGHT_WHITE;
+  return mix(GLASS_SHADOW_SMALL_LIGHT, GLASS_SHADOW_SMALL_LIGHT_HIGH,
+      between(mean, GLASS_SHADOW_SMALL_LIGHT_FROM, GLASS_SHADOW_SMALL_LIGHT_TO));
 }
 
 void main() {
@@ -121,15 +130,19 @@ void main() {
   float inside = unit(depth * sqrt(abs(turn)) + 0.5);
 
   bool small = u_clear < 0.5 && side < GLASS_TURN_SIDE;
+  float mean = small ? average(side) : 0.0;
   vec4 outside = vec4(0.0);
   if (inside < 1.0 && u_clear < 0.5) {
-    vec2 kind = small ? vec2(GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL)
-        : mix(vec2(GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
-              vec2(GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK), u_dark);
     // Colour is multiplied by alpha: what is left of the sharp backdrop shows through.
     float amount = cover(from);
-    if (kind.x * amount > 0.002)
-      outside = amount * vec4(kind.y * wide(place, GLASS_WIDE_BLUR * side), kind.x);
+    if (small) {
+      outside.a = smallShadow(mean) * amount;
+    } else {
+      vec2 kind = mix(vec2(GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
+          vec2(GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK), u_dark);
+      if (kind.x * amount > 0.002)
+        outside = amount * vec4(kind.y * wide(place, GLASS_WIDE_BLUR * side), kind.x);
+    }
   }
   if (inside <= 0.0) {
     color = outside;
@@ -151,7 +164,7 @@ void main() {
     glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * near;
   } else if (small) {
     // It keeps the scheme over every backdrop, because the content above cannot turn with it.
-    glass = smallColor(near, average(side));
+    glass = smallColor(near, mean);
   } else {
     glass = largeColor(near, wide(place, GLASS_WIDE_BLUR * side), side);
   }

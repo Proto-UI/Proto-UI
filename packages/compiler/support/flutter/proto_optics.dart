@@ -205,26 +205,41 @@ const glassRimOutsideSmall = 0.14;
 /// pt, the same for large regular glass
 const glassRimOutsideLarge = 18.0;
 
-/// pt, sigma; regular glass only
-const glassShadowBlur = 18.0;
+/// pt, added to the shape and its radius on every side; regular glass only
+const glassShadowGrow = 10.0;
+
+/// pt, sigma
+const glassShadowBlur = 12.0;
 
 /// pt
 const glassShadowDown = 8.0;
 
-/// as the two below, for small glass in both schemes
-const glassShadowCoverSmall = 0.164;
+/// black over the backdrop under full shadow, small light glass
+const glassShadowSmallLight = 0.125;
 
-/// as the two below, for small glass in both schemes
-const glassShadowWideSmall = 0.067;
+/// luma of the average from which it gets weaker
+const glassShadowSmallLightFrom = 0.4078;
+
+/// the same at shadow-small-light-to
+const glassShadowSmallLightHigh = 0.083;
+
+/// luma of the average above which it drops at once
+const glassShadowSmallLightTo = 0.951;
+
+/// the same above shadow-small-light-to
+const glassShadowSmallLightWhite = 0.0424;
+
+/// the same for small dark glass
+const glassShadowSmallDark = 0.0236;
 
 /// share of the backdrop taken away under full shadow
-const glassShadowCoverLight = 0.246;
+const glassShadowCoverLight = 0.124;
 
 /// share of the wide average added under full shadow
-const glassShadowWideLight = 0.143;
+const glassShadowWideLight = 0.067;
 
 /// share of the backdrop taken away under full shadow
-const glassShadowCoverDark = 0.204;
+const glassShadowCoverDark = 0.163;
 
 /// share of the wide average added under full shadow
-const glassShadowWideDark = 0.068;
+const glassShadowWideDark = 0.083;
