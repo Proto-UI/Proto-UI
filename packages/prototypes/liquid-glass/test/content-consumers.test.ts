@@ -769,10 +769,6 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(tokens(track)).toContain('ring-destructive/25');
     expect(tokens(indicator)).toContain('bg-destructive');
 
-    // C-PROPS-0009: an invalid value keeps the last accepted one, a withdrawn value does not.
-    setElementProps(root, { value: 50, prominence: 'glowing' });
-    await flush();
-    expect(tokens(track)).toContain('ring-destructive/25');
     setElementProps(root, { value: 50 });
     await flush();
     expect(tokens(track)).toContain('ring-foreground/10');

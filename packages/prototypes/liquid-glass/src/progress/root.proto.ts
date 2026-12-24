@@ -1,44 +1,49 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asProgressRoot } from '@proto.ui/prototypes-base/progress/root/proto';
-import { LIQUID_GLASS_PROGRESS_CONTEXT, LIQUID_GLASS_PROGRESS_PROMINENCES } from './shared';
-
-const progressRoot = definePrototype({
+import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { type ProgressRootExposes, asProgressRoot } from '@proto.ui/prototypes-base/progress';
+import {
+  LIQUID_GLASS_PROGRESS_CONTEXT,
+  LIQUID_GLASS_PROGRESS_PROMINENCES,
+  normalizeLiquidGlassProgressProminence,
+  type LiquidGlassProgressRootProps,
+} from './shared';
+export default definePrototype<LiquidGlassProgressRootProps, ProgressRootExposes>({
   name: 'liquid-glass-progress-root',
+  modules: asProgressRoot.modules,
   setup(def) {
-    const props = def.props.define({
+    const inherited = asProgressRoot();
+    def.props.define({
       prominence: {
         type: 'enum',
-        options: LIQUID_GLASS_PROGRESS_PROMINENCES,
-        default: 'regular',
+        options: [...LIQUID_GLASS_PROGRESS_PROMINENCES],
         empty: 'fallback',
       },
-      // The empty value keeps the direction of the surrounding content.
-      dir: {
-        type: 'enum',
-        options: ['', 'ltr', 'rtl'] as const,
-        default: '',
-        empty: 'fallback',
-      },
+      dir: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
     });
-    asProgressRoot();
-    def.context.provide(LIQUID_GLASS_PROGRESS_CONTEXT, (read) => ({
-      prominence: read.get(props.prominence),
-    }));
-
+    def.props.setDefaults({ prominence: 'regular' });
+    def.context.provide(LIQUID_GLASS_PROGRESS_CONTEXT, { prominence: 'regular' });
+    const syncProminence = (run: RunHandle<LiquidGlassProgressRootProps>) => {
+      const next =
+        normalizeLiquidGlassProgressProminence(run.props.getRaw().prominence) ?? 'regular';
+      if (run.context.tryRead(LIQUID_GLASS_PROGRESS_CONTEXT)?.prominence !== next) {
+        run.context.update(LIQUID_GLASS_PROGRESS_CONTEXT, { prominence: next });
+      }
+    };
+    def.context.trySubscribe(LIQUID_GLASS_PROGRESS_CONTEXT);
+    def.props.watchRaw(['prominence'], syncProminence);
+    def.lifecycle.onCreated(syncProminence);
+    def.lifecycle.onMounted(syncProminence);
+    def.lifecycle.onUpdated(syncProminence);
+    def.feedback.style.use(
+      tw('flex w-full min-w-0 flex-wrap items-center gap-2 font-sans text-foreground')
+    );
     def.rule({
-      when: () => true,
-      style: tw('flex w-full min-w-0 flex-wrap items-center gap-2 font-sans text-foreground'),
+      when: (w) => w.prop('dir').eq('rtl'),
+      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
     });
     def.rule({
-      when: (read) => read.get(props.dir) === 'rtl',
-      style: tw('direction-rtl'),
+      when: (w) => w.prop('dir').eq('ltr'),
+      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
     });
-    def.rule({
-      when: (read) => read.get(props.dir) === 'ltr',
-      style: tw('direction-ltr'),
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return inherited.render;
   },
 });
-
-export default progressRoot;
