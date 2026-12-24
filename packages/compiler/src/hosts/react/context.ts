@@ -13,7 +13,6 @@ import {
   member,
   property,
   propertyName,
-  withStyleVariables,
 } from '../../emit/typescript-ast.ts';
 import { tsVariable as variable } from '../../emit/typescript-flow.ts';
 

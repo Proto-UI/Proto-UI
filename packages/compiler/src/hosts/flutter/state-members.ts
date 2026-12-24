@@ -11,6 +11,7 @@ import {
   name,
   named,
   reportCleanup,
+  type ExprStmt,
   type FlutterBodyContext,
 } from './ast.ts';
 import { buildFocusSyncMethods, buildGlobalInputMethods } from './events.ts';
@@ -31,7 +32,6 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
   fieldInits: Stmt[];
 } {
   const { lowered } = ctx;
-  const { type } = ctx.lowered;
   const storage: Member[] = [];
   const fieldInits: Stmt[] = [];
   for (const f of lowered.fields()) {
@@ -56,7 +56,6 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
 
 export function buildStateHooks(ctx: FlutterBodyContext) {
   const { lowered } = ctx;
-  const { flags } = ctx.lib;
   const { nativeInitStmts, nativeUpdateStmts } = buildNativeLifecycleStmts(ctx);
   const { depStmts, updateStmts, oldWidgetName } = buildDepAndUpdateStmts(ctx, nativeUpdateStmts);
   const endViewMethod = buildEndViewMethod(ctx);
@@ -89,7 +88,6 @@ export interface ContextMembers {
 export function buildContextMembers(ctx: FlutterBodyContext): ContextMembers {
   const { widget, host, lowered } = ctx;
   const { contextKey } = ctx.lib;
-  const { type } = ctx.lowered;
   const contextFields: Member[] = [];
   const contextInits: Stmt[] = [];
   const contextDeps: Stmt[] = [];
@@ -158,7 +156,7 @@ export function buildPartInits(
 ): Stmt[] {
   const { shownPart, controlTargets } = viewMeta;
   const partKey = createPartKey(shownPart);
-  const { body, partSelf, joined, controlsField, host, roleParts } = ctx;
+  const { partSelf, joined, controlsField, host } = ctx;
   const partInits = joined.flatMap(({ id, at, root, role, subscriptions }): Stmt[] => [
     ...(root
       ? [
@@ -340,7 +338,6 @@ export function appendCapabilityFields(
     lowered,
   } = ctx;
   const { fw } = ctx.lib;
-  const { type } = ctx.lowered;
   if (overlayCtrl)
     stateMembers.push({
       kind: 'field',
@@ -409,9 +406,8 @@ export function appendPartAndContextFields(
   shownPart: StateViewMeta['shownPart'],
   stateMembers: (Member | undefined)[]
 ): void {
-  const { body, partSelf, hasViewEpoch, viewKey, viewMounted, joined, host } = ctx;
+  const { partSelf, hasViewEpoch, viewKey, viewMounted, joined, host } = ctx;
   const { fw } = ctx.lib;
-  const { type } = ctx.lowered;
   const partKey = createPartKey(shownPart);
   for (const { id, at, root, family, role } of joined)
     stateMembers.push({
@@ -489,7 +485,7 @@ export function appendStateLifecycleMethods(
     fallbackUpdateStmts,
   } = parts;
   const initState = [...contextInits, ...fieldInits, ...nativeInitStmts, ...partInits];
-  const { body, widget, joined, fixed, inputs } = ctx;
+  const { widget, joined, fixed, inputs } = ctx;
   const { type } = ctx.lowered;
   if (fallbackInitStmts.length) initState.unshift(...fallbackInitStmts);
   if (fixed.length)
@@ -572,7 +568,7 @@ export function appendStateDispose(
   stateMembers: (Member | undefined)[]
 ): void {
   const {
-    body,
+    host,
     reachedTasks,
     hasViewEpoch,
     retiring,
@@ -587,11 +583,9 @@ export function appendStateDispose(
     taskGroups,
   } = ctx;
   const { fw } = ctx.lib;
-  const { type, queue } = ctx.lowered;
+  const { queue } = ctx.lowered;
   const disposeNames = createHostLocals(ctx);
   const disposeErrors = disposeNames.take('errors');
-  const disposeError = disposeNames.take('error');
-  const disposeStack = disposeNames.take('stack');
   if (
     retiring ||
     hasViewEpoch ||
@@ -602,7 +596,7 @@ export function appendStateDispose(
     entryNode ||
     reachedTasks.length
   ) {
-    const disposeOps: Stmt[] = [
+    const disposeOps: ExprStmt[] = [
       ...(retiring
         ? [
             {
@@ -658,8 +652,8 @@ export function appendStateDispose(
           name: disposeErrors,
           init: { kind: 'list', type: { name: fw('FlutterErrorDetails') }, items: [] },
         },
-        ...cleanupStmts(fw, disposeOps, disposeErrors, disposeError, disposeStack),
-        reportCleanup(fw, disposeErrors, disposeError),
+        ...cleanupStmts(host.support, disposeOps, disposeErrors),
+        reportCleanup(host.support, disposeErrors),
       ],
     });
   } else if (queue) {

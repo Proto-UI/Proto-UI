@@ -69,9 +69,8 @@ class ToggleState extends State<Toggle> {
       errors,
     );
     protoCleanup(
-      () => FocusManager.instance.removeHighlightModeListener(
-        _highlightChanged,
-      ),
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
       errors,
     );
     protoCleanup(() => _focusNode.dispose(), errors);

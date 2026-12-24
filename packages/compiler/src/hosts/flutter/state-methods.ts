@@ -206,6 +206,7 @@ export function buildDepAndUpdateStmts(
 export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined {
   const {
     lib: { fw },
+    host,
     body,
     info,
     hasViewEpoch,
@@ -221,8 +222,6 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
   const endNames = createHostLocals(ctx);
   const parentErrors = endNames.take('parentErrors');
   const errors = endNames.take('errors');
-  const error = endNames.take('error');
-  const stack = endNames.take('stack');
   return {
     kind: 'method',
     ret: { name: 'void' },
@@ -250,7 +249,7 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
         }),
       },
       ...cleanupStmts(
-        fw,
+        host.support,
         [
           ...(detachInputs ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }] : []),
           ...viewTasks.map((task) => ({
@@ -267,14 +266,12 @@ export function buildEndViewMethod(ctx: FlutterBodyContext): Member | undefined 
                 : lowered.actionCall(fnId),
           })),
         ],
-        errors,
-        error,
-        stack
+        errors
       ),
       {
         kind: 'if',
         cond: bin('==', name(parentErrors), { kind: 'null' }),
-        then: [reportCleanup(fw, errors, error)],
+        then: [reportCleanup(host.support, errors)],
       },
     ],
   };
