@@ -2,7 +2,7 @@
 import type { ComponentIR, Expr, ValueType } from './ir.ts';
 import { validateComponent, type ReachedExtern } from './targets/validate.ts';
 
-export type LoweringFact =
+type LoweringFact =
   | 'semantic'
   | 'domains'
   | 'occurrences'
@@ -17,7 +17,7 @@ export interface CheckedComponent {
   readonly reachedExterns: readonly ReachedExtern[];
 }
 
-export interface ComponentPass {
+interface ComponentPass {
   readonly id: string;
   readonly requires: readonly LoweringFact[];
   readonly produces: LoweringFact;

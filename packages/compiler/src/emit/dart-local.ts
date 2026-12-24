@@ -229,14 +229,14 @@ export interface DartHost {
   signal(id: string, value?: Expr): Expr;
 }
 
-export interface DartAction {
+interface DartAction {
   name: string;
   member: string;
   params: Param[];
   ret: Type;
 }
 
-export interface DartContext {
+interface DartContext {
   id: string;
   key: string;
   name: string;
@@ -247,7 +247,7 @@ export interface DartContext {
 }
 
 /** One lowered component, read by its host. */
-export interface DartBody {
+interface DartBody {
   readonly body: ComponentBody;
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];

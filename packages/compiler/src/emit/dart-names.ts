@@ -6,7 +6,7 @@ import { IDENT_RE } from './names.ts';
 const wordSet = (words: string, extra?: Iterable<string>) =>
   new Set([...(extra ?? []), ...words.split(' ')]);
 
-export const RESERVED = wordSet(
+const RESERVED = wordSet(
   'assert break case catch class const continue default do else enum extends false final finally for if in is new null rethrow return super switch this throw true try var void while with'
 );
 export const KEYWORDS = wordSet(

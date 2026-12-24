@@ -41,7 +41,7 @@ export const FLUTTER_SVG_NAMES = [
   'StrokeJoin',
 ];
 
-export interface FlutterSvgHost {
+interface FlutterSvgHost {
   /** A Flutter library name, prefixed when the library needs it. */
   fw(name: string): string;
   support(name: string): string;

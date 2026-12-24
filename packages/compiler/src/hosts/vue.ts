@@ -53,7 +53,7 @@ const method = (
 
 // Vue's Boolean constructor casts absent props and attribute strings before validation.
 // Preserve the raw value for the checked reader, including fixed-instance presence.
-export function vuePropConstructor(domain: NativeInput['domain']) {
+function vuePropConstructor(domain: NativeInput['domain']) {
   if (domain === 'number') return 'Number';
   if (domain === 'text' || domain === 'text-literal') return 'String';
   if (domain === 'tokens' || domain === 'text-list' || domain === 'number-list') return 'Array';
@@ -62,7 +62,7 @@ export function vuePropConstructor(domain: NativeInput['domain']) {
 
 // Vue patches individual props in sequence. One pre-flush publication keeps sync
 // observers of exposed getters on the last complete set until patching finishes.
-export function vueInputFrame(props: string, name: string, vue: (name: string) => ts.Identifier) {
+function vueInputFrame(props: string, name: string, vue: (name: string) => ts.Identifier) {
   const value = member(id(name), 'value');
   const init = f.createCallExpression(vue('shallowRef'), [f.createTypeQueryNode(id(props))], []);
   const publish = f.createAssignment(
@@ -109,7 +109,7 @@ function vue2InputFrame(
 
 // Vue 2 can call render through a Proxy and hooks on the raw instance. A hidden
 // property on the instance gives both receivers the same closure without data proxies.
-export function vue2Instance(
+function vue2Instance(
   key: ts.Identifier,
   read: ts.Identifier,
   element: ts.TypeNode,

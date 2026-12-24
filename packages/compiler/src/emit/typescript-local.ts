@@ -176,7 +176,7 @@ const functionArrow = (
 ) => f.createArrowFunction(undefined, undefined, parameters, undefined, undefined, value);
 
 /** Bind a storage place once; the language backend owns the initializer and action. */
-export interface LocalStorage {
+interface LocalStorage {
   live: ts.Expression;
   rendered: ts.Expression;
   /** The accepted value before the host selected the current inputs. */
@@ -185,7 +185,7 @@ export interface LocalStorage {
   write(value: ts.Expression): readonly ts.Statement[];
 }
 /** What a host needs to declare a Context key or an anatomy family of a module. */
-export interface DeclarationContext {
+interface DeclarationContext {
   names: NameAllocator;
   imports: ImportBag;
   /** Module statements of the host's keys and families, in declaration order. */
@@ -193,14 +193,14 @@ export interface DeclarationContext {
 }
 /** The value of a key, in parts. Each is lowered when a host asks, because lowering one adds
  * its types and helpers to the module. */
-export interface ContextValue {
+interface ContextValue {
   type(): ts.TypeNode;
   check(): ts.Expression;
   same(): ts.Expression;
 }
 /** The host's native identity for keys and families. `imported` names one that another
  * module declares, so nothing is declared here. */
-export interface DeclarationHost {
+interface DeclarationHost {
   contextKey(key: ContextKeyIR, value: ContextValue, imported?: string): ts.Expression;
   family(table: string, channel: string, imported?: boolean): ts.Expression;
 }
@@ -244,7 +244,7 @@ export interface NativeContextProvider {
   wrap(view: ts.Expression): ts.Expression;
 }
 /** What a provided value reads, for a host that notifies its subscribers itself. */
-export interface ContextPublication {
+interface ContextPublication {
   /** Declaration order among the component's providers. */
   index: number;
   /** Input names the provided value reads. */
@@ -252,12 +252,12 @@ export interface ContextPublication {
   /** Consumed contexts, by declaration order, the provided value reads. */
   contexts: readonly number[];
 }
-export interface NativeAnatomyHost {
+interface NativeAnatomyHost {
   family: DeclarationHost['family'];
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
   provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;
 }
-export interface NativeLifecycle {
+interface NativeLifecycle {
   /** `cleanup`: detaching the view runs authored cleanup actions. */
   /** `deferDetach`: keep view bindings across synchronous DOM moves until retirement. */
   bind:
@@ -280,7 +280,7 @@ export interface NativePortalView {
   wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
 }
 /** Host render-commit phases that publish inputs before layout and commit after it. */
-export interface NativeViewCommit {
+interface NativeViewCommit {
   /** Trigger a render after a view-lifetime capability settles. */
   refresh?(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
   /** `revision` is what a render draws, so the host reads it there and not in the commit.
@@ -410,7 +410,7 @@ export interface LocalHost {
 }
 export type LocalHostBinding = (context: LocalHostContext) => LocalHost;
 
-export interface LocalPublicHandle {
+interface LocalPublicHandle {
   owner: ts.Expression;
   typeName: string;
   properties: readonly ts.ObjectLiteralElementLike[];

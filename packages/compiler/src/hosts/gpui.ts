@@ -41,13 +41,8 @@ import {
 import { rustNumberInvalid, rustNumberListInvalid } from '../emit/rust-flow.ts';
 import type { RustEnv, Val } from '../emit/rust-expr.ts';
 import { factsRead } from '../middle.ts';
-import {
-  NATIVE_GLOBAL_POINTER_EVENTS,
-  NATIVE_POINTER_EVENTS,
-  type RustBody,
-  type RustHost,
-  type RustModule,
-} from '../emit/rust-local.ts';
+import type { RustBody, RustHost, RustModule } from '../emit/rust-local.ts';
+import { GPUI_GLOBAL_POINTER_EVENTS, GPUI_POINTER_EVENTS } from '../targets/gpui-capabilities.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import { hasGpuiActions, rustName } from '../emit/rust-names.ts';
 import {
@@ -3307,12 +3302,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
     const pointerConnections = rootConnections.filter(
-      (c) => !c.scope && NATIVE_POINTER_EVENTS.has(c.event)
+      (c) => !c.scope && GPUI_POINTER_EVENTS.has(c.event)
     );
     const localKeyDowns = rootConnections.filter((c) => !c.scope && c.event === 'key.down');
     const localKeyUps = rootConnections.filter((c) => !c.scope && c.event === 'key.up');
     const globalPointers = rootConnections.filter(
-      (c) => Boolean(c.scope) && NATIVE_GLOBAL_POINTER_EVENTS.has(c.event)
+      (c) => Boolean(c.scope) && GPUI_GLOBAL_POINTER_EVENTS.has(c.event)
     );
     // The support crate receives these in an element around the root and finds it by its id.
     const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
@@ -3613,7 +3608,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           kind: 'match',
           on: rField(rPath('ev'), 'kind'),
           arms: [
-            ...[...NATIVE_GLOBAL_POINTER_EVENTS].map((event) => ({
+            ...[...GPUI_GLOBAL_POINTER_EVENTS].map((event) => ({
               pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
               body: {
                 kind: 'block' as const,
@@ -4186,7 +4181,6 @@ function rootScopeItems(mod: RustModule): Item[] {
 
 const emptyEnv: RustEnv = {
   locals: new Map(),
-  narrowed: new Map(),
   read: () => {
     throw new Error('a default reads no storage');
   },
