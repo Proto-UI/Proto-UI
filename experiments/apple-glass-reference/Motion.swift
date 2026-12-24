@@ -299,46 +299,36 @@ private struct Page: View {
   }
 }
 
-/// Shows only what it is given; a plain button would also fade its label.
-private struct Bare: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View { configuration.label }
-}
-
-/// Glass buttons at fixed places for the set "touch". -items holds "NAME,X,Y,WIDTH,HEIGHT ...": the middle of a
-/// capsule and its size; "system" is the system's own button, which finds its size itself. -look regular|clear|blue|red.
+/// The system's glass buttons at fixed places for the set "touch". -items holds "NAME,X,Y,WIDTH,HEIGHT ...": the middle
+/// and the size; "system" has a word and finds its size itself. -look regular|clear|blue|red. Glass around a button
+/// of another style does not react to the finger, so every shape is a button in the system's own style.
 private struct Touched: View {
   private let items = (UserDefaults.standard.string(forKey: "items") ?? "").split(separator: " ").map {
     $0.split(separator: ",").map(String.init)
   }
   private let look = UserDefaults.standard.string(forKey: "look") ?? "regular"
 
-  private var glass: Glass {
-    switch look {
-    case "regular": .regular
-    case "clear": .clear
-    case "blue": .regular.tint(.blue)
-    case "red": .regular.tint(.red)
-    default: fatalError("unknown look \(look)")
+  private func button(_ field: [String]) -> some View {
+    Button {
+      Log.add("activated", field[0])
+    } label: {
+      if field[0] == "system" {
+        Text("Glass")
+      } else {
+        // The style adds 20 points on the left and right, and 15 above and below.
+        Color.clear.frame(width: CGFloat(Double(field[3])!) - 40, height: CGFloat(Double(field[4])!) - 30)
+      }
     }
+    .buttonBorderShape(.capsule).controlSize(.large)
   }
 
   @ViewBuilder private func item(_ field: [String]) -> some View {
-    let number = field.dropFirst().map { CGFloat(Double($0)!) }
-    let pressed: @MainActor () -> Void = { Log.add("activated", field[0]) }
-    if field[0] == "system" {
-      Group {
-        if look == "blue" || look == "red" {
-          Button("Glass", action: pressed).buttonStyle(.glassProminent).tint(look == "red" ? .red : .blue)
-        } else {
-          Button("Glass", action: pressed).buttonStyle(.glass)
-        }
-      }
-      .controlSize(.large).position(x: number[0], y: number[1])
-    } else {
-      Button(action: pressed) {
-        Color.clear.frame(width: number[2], height: number[3]).contentShape(Capsule())
-      }
-      .buttonStyle(Bare()).glassEffect(glass.interactive(), in: Capsule()).position(x: number[0], y: number[1])
+    let place = CGPoint(x: Double(field[1])!, y: Double(field[2])!)
+    switch look {
+    case "blue": button(field).buttonStyle(.glassProminent).tint(.blue).position(place)
+    case "red": button(field).buttonStyle(.glassProminent).tint(.red).position(place)
+    case "clear": button(field).buttonStyle(.glass(.clear)).position(place)
+    default: button(field).buttonStyle(.glass).position(place)
     }
   }
 

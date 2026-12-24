@@ -18,12 +18,17 @@ fi
 # Parts 14 to 20: the light and the shape of glass under a finger. Films, and a log of every layer in every frame.
 if [ "$part" -ge 14 ]; then
   frames=$out
-  for kind in open blind; do
+  # First one press on every shape. A page whose shapes do not react ends the part here.
+  for kind in first open blind; do
     if [ "$kind" = blind ]; then out=$blind; fi
-    python3 "$here/matrix.py" touch "$part" "$kind" | tr '\n' ';' > "$out/touch-$part.plan"
-    TEST_RUNNER_PLAN=$(cat "$out/touch-$part.plan")
+    python3 "$here/matrix.py" touch "$part" "$kind" | tr '\n' ';' > "$out/touch-$part-$kind.plan"
+    TEST_RUNNER_PLAN=$(cat "$out/touch-$part-$kind.plan")
     export TEST_RUNNER_PLAN
-    record_motion "touch-$part" MagnetTouch/testPlan film
+    record_motion "touch-$part-$kind" MagnetTouch/testPlan film
+    if ! python3 "$here/matrix.py" reacted "$out/motion-touch-$part-$kind.log" >> "$out/environment.txt"; then
+      echo "touch-$part-$kind: FAILED, a shape did not react to the finger" >> "$frames/environment.txt"
+      if [ "$kind" = first ]; then exit; fi
+    fi
   done
   out=$frames
   cat "$blind/environment.txt" >> "$out/environment.txt"

@@ -2,7 +2,8 @@
 
 python3 matrix.py           counts per group and part
 python3 matrix.py PART      one line per frame, separated by tabs: place, kind, name, app, screen, setting, arguments
-python3 matrix.py touch PART open|blind   the gestures of parts 14 to 20 for MagnetTouch.swift
+python3 matrix.py touch PART first|open|blind   the gestures of parts 14 to 20 for MagnetTouch.swift
+python3 matrix.py reacted LOG             fails when a shape of the page "touch" has the wrong size or stays still under the finger
 Only the standard library, because the runner calls it before it installs anything.
 """
 import math
@@ -313,6 +314,12 @@ def gestures(part):
 
 def touches(part, kind):
     """The plan for one part. A third of its gestures, drawn with a fixed seed, is blind."""
+    if kind == "first":
+        # One press on the middle of every shape; part 20 has other pages, so it only shows that the system button reacts.
+        print(page(FOUR, LOOKS[part - 14] if part <= 17 else "blue", "light", "grey"))
+        for name, (x, y, _, _) in FOUR.items():
+            print(path(f"first-{name}", [(x, y, 0), (x, y, 0.8)]))
+        return
     every = list(gestures(part))
     hidden = set(random.Random(SEED + part).sample(range(len(every)), len(every) // 3))
     current = None
@@ -326,7 +333,52 @@ def touches(part, kind):
         print(*steps, sep="\n")
 
 
+def reacted(log):
+    """Each touch must make the glass under it wider. The rest size must be the planned one within 3 points."""
+    items, owners, boxes, touch, faults, seen, waiting = [], {}, {}, None, [], 0, []
+
+    def close():
+        for name, rest, widest, planned in waiting:
+            if rest is None or widest < rest[2] + 1.5:
+                faults.append(f"{name}: rest {rest}, widest {widest:.1f}")
+            elif name != "system" and max(abs(rest[2] - planned[0]), abs(rest[3] - planned[1])) > 3:
+                faults.append(f"{name}: size {rest[2]:.1f} x {rest[3]:.1f} instead of {planned}")
+        waiting.clear()
+
+    for line in open(log):
+        field = line.rstrip("\n").split("\t")
+        if len(field) < 3:
+            continue
+        what, value = field[1], field[2]
+        if what == "start":
+            close()
+            owners, boxes = {}, {}
+            items = value.split("-items ")[1].split(" -")[0].split() if "-page touch " in value else []
+        elif what.startswith("layer "):
+            owners[what[6:]] = value
+        elif what.startswith("at ") and "UIPlatformGlassInteractionView" in owners.get(what[3:], ""):
+            box = boxes[what[3:]] = [float(v) for v in value.split()[:4]]
+            for entry in waiting:
+                if math.hypot(box[0] - entry[3][2], box[1] - entry[3][3]) < 15:
+                    entry[2] = max(entry[2], box[2])
+        elif what == "touch down" and items:
+            close()
+            x, y = map(float, value.split())
+            for name, *numbers in (item.split(",") for item in items):
+                cx, cy, w, h = map(float, numbers)
+                if abs(x - cx) <= w / 2 + 6 and abs(y - cy) <= h / 2 + 3:
+                    near = [box for box in boxes.values() if math.hypot(box[0] - cx, box[1] - cy) < 15]
+                    waiting.append([name, max(near, key=lambda box: box[2]) if near else None, 0, (w, h, cx, cy)])
+                    seen += 1
+    close()
+    print("touches on shapes", seen, "faults", len(faults), *faults[:8], sep="; ")
+    text = open(log).read()
+    return not faults and "\tstart\t" in text and (seen > 0 or "-page touch " not in text)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["reacted"]:
+        sys.exit(0 if reacted(sys.argv[2]) else 1)
     if sys.argv[1:2] == ["touch"]:
         touches(int(sys.argv[2]), sys.argv[3])
         sys.exit()

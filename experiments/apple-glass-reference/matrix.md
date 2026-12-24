@@ -64,6 +64,8 @@ Parts 14 to 17 hold the presses: regular, clear, blue and red glass. Part 18 hol
 
 A part gives two films, one with the blind gestures, and next to each a log. The log has the finger, whether the button was activated, and the box and transform of every layer in every frame, on the clock that the film shows as squares. The film is compressed: a flat colour is right within about 2 levels of 255. Compare a press with the same place before the press, in the same film.
 
+Each part starts with one press on every shape. When a shape does not grow under the finger or has the wrong size at rest, the part fails there, before the long run. `matrix.py reacted LOG` is this check; it runs on the long logs too.
+
 ## Results so far
 
 - Tone does not depend on the place on the screen. Over `#404040` in light, all circles and buttons upright have 173, from the top edge to 38 points above the bottom edge. The brighter glass of the first trial has another cause.
