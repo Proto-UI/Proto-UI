@@ -193,6 +193,7 @@ describe('the answer to a pointer', () => {
     send(window, 'pointermove', 240, { pointerId: 2 });
     run(200);
     expect(drawn()).toBe('');
+    root.dispatchEvent(new FocusEvent('blur'));
     send(window, 'pointermove', 240);
     run(800);
     expect(drawn()).not.toBe('');

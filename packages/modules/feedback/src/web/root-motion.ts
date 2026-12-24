@@ -172,7 +172,8 @@ export class RootMotion {
         signal.addEventListener('abort', over, { once: true, signal: end.signal });
         for (const type of ['pointerup', 'pointercancel'] as const)
           win.addEventListener(type, (last) => last.pointerId === event.pointerId && over(), on);
-        win.addEventListener('blur', over, on);
+        // Elements that lose the focus pass here too, for example when this press takes it.
+        win.addEventListener('blur', (lost) => lost.target === win && over(), on);
         win.addEventListener(
           'pointermove',
           (move) => {
