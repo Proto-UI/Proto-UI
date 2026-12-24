@@ -21,8 +21,8 @@
       "dark": 28
     },
     "liquid-glass": {
-      "light": 43,
-      "dark": 43
+      "light": 44,
+      "dark": 44
     }
   },
   "themes": {
@@ -317,6 +317,7 @@
         "--pui-radius-md": "6px",
         "--pui-radius-sm": "4px",
         "--pui-destructive-ink": "#d70015",
+        "--pui-destructive-glass": "#f8252e",
         "--pui-primary-ink": "#0061cc",
         "--pui-primary-strong": "#1e6ef4",
         "--pui-destructive-strong": "#e9152d",
@@ -362,6 +363,7 @@
         "--pui-radius-md": "6px",
         "--pui-radius-sm": "4px",
         "--pui-destructive-ink": "#ff6165",
+        "--pui-destructive-glass": "#ff4245",
         "--pui-primary-ink": "#5cb8ff",
         "--pui-primary-strong": "#5cb8ff",
         "--pui-destructive-strong": "#ff6165",

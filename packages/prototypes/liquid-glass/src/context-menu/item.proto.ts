@@ -5,7 +5,7 @@ import {
   type ContextMenuItemProps as BaseContextMenuItemProps,
   type ContextMenuItemExposes,
 } from '@proto.ui/prototypes-base/context-menu';
-import { MENU_INSET, MENU_INSET_MARK, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
+import { MENU_INSET, MENU_INSET_ICON, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
 
 export type ContextMenuItemProps = BaseContextMenuItemProps & {
   inset?: boolean;
@@ -36,7 +36,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
     });
     def.rule({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
@@ -55,8 +55,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, 'text-disabled-foreground')),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, 'text-muted-foreground')),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

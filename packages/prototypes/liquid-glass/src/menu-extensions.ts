@@ -1,4 +1,4 @@
-import { delay, tw, type RenderFn, type State, type WhenBuilder } from '@proto.ui/core';
+import { tw, type RenderFn, type WhenBuilder } from '@proto.ui/core';
 import {
   createStyledMenuExtensions,
   defineStyledMenuItemProps,
@@ -12,12 +12,14 @@ import {
   type StyledMenuItemStates,
   type StyledMenuLabelProps,
 } from '@proto.ui/prototypes-base/menu-primitives/styled';
+import { renderMenuMark } from './menu-mark';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
 import {
   EDGE,
   MENU,
   MENU_INSET,
-  MENU_INSET_MARK,
+  MENU_INSET_ICON,
+  MENU_INSET_TICK,
   MENU_LABEL,
   MENU_ROW,
   MENU_ROW_ACTIVE,
@@ -33,62 +35,6 @@ export type LiquidGlassMenuSubContentProps = MenuSubContentProps & {
 };
 export type LiquidGlassMenuExtensionHooks = MenuExtensionHooks;
 
-/** Apple marks a chosen row with a tick in front of its label. A mixed row gets a
- * dash. The children stay the same when the state changes, so the slotted label
- * stays too. */
-function renderMark(
-  def: StyledMenuItemDef,
-  checked: State<boolean>,
-  indeterminate?: State<boolean>
-): RenderFn {
-  let renderTask: { cancel(): void } | null = null;
-  const clearRenderTask = () => {
-    renderTask?.cancel();
-    renderTask = null;
-  };
-  for (const state of [checked, indeterminate])
-    state?.watch((run, event) => {
-      if (event.type !== 'next') return;
-      clearRenderTask();
-      renderTask = delay(0, () => {
-        renderTask = null;
-        run.update();
-      });
-    });
-  def.lifecycle.onBeforeDispose(clearRenderTask);
-  def.lifecycle.onUnmounted(clearRenderTask);
-  return (renderer) => {
-    const mark = indeterminate?.get() ? 'M5 12h14' : checked.get() ? 'm20 6-11 11-5-5' : null;
-    return [
-      renderer.el(
-        'span',
-        { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
-        mark
-          ? renderer.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                'aria-hidden': 'true',
-                width: 16,
-                height: 16,
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              },
-              renderer.svg.path({ d: mark })
-            )
-          : null
-      ),
-      renderer.el(
-        'span',
-        { style: tw('min-w-0 flex-1 whitespace-normal wrap-anywhere') },
-        renderer.r.slot()
-      ),
-    ];
-  };
-}
-
 function setupLiquidGlassItemRules(
   def: StyledMenuItemDef,
   states: StyledMenuItemStates,
@@ -98,7 +44,7 @@ function setupLiquidGlassItemRules(
   def.feedback.style.use(tw(MENU_ROW));
   if (states.checked) {
     // The place of the mark is part of the row, so its label always lines up.
-    def.feedback.style.use(tw(MENU_INSET));
+    def.feedback.style.use(tw(MENU_INSET_TICK));
   } else {
     def.rule({
       when: (w) => w.prop('inset').eq(false),
@@ -106,7 +52,7 @@ function setupLiquidGlassItemRules(
     });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
     });
   }
   def.rule({
@@ -163,9 +109,9 @@ function setupLiquidGlassItemRules(
   });
   def.rule({
     when: (w) => w.state(states.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('text-disabled-foreground', COMMAND_DISABLED_FOCUSABLE)),
+    intent: (i) => i.feedback.style.use(tw('text-muted-foreground', COMMAND_DISABLED_FOCUSABLE)),
   });
-  return states.checked ? renderMark(def, states.checked, states.indeterminate) : undefined;
+  return states.checked ? renderMenuMark(def, states.checked, states.indeterminate) : undefined;
 }
 
 export function createLiquidGlassMenuExtensions(config: {
@@ -184,7 +130,7 @@ export function createLiquidGlassMenuExtensions(config: {
       });
       def.rule({
         when: (w) => w.prop('inset').eq(true),
-        intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+        intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
       });
     },
     setupSeparator(def) {

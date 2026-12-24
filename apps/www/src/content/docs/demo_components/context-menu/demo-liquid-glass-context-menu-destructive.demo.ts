@@ -35,7 +35,7 @@ export default {
               {
                 kind: 'box',
                 attrs: { role: 'separator' },
-                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
+                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
               },
               {
                 kind: 'proto',

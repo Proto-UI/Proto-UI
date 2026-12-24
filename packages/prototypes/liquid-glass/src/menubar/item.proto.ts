@@ -5,7 +5,7 @@ import {
   type MenubarItemProps as BaseMenubarItemProps,
   type MenubarItemExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { MENU_INSET, MENU_INSET_MARK, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
+import { MENU_INSET, MENU_INSET_ICON, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
 
 export type MenubarItemProps = BaseMenubarItemProps & {
   inset?: boolean;
@@ -34,7 +34,7 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
     });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
     });
     def.rule({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
@@ -97,7 +97,7 @@ export default definePrototype<MenubarItemProps, MenubarItemExposes>({
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'text-disabled-foreground')),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'text-muted-foreground')),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

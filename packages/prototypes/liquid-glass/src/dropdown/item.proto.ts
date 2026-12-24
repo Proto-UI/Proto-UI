@@ -5,7 +5,7 @@ import {
   type DropdownItemProps as BaseDropdownItemProps,
   type DropdownItemExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { MENU_INSET, MENU_INSET_MARK, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
+import { MENU_INSET, MENU_INSET_ICON, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
 
 export interface DropdownItemProps extends BaseDropdownItemProps {
   inset?: boolean;
@@ -31,7 +31,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
     });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.disabled).eq(false), w.prop('variant').eq('destructive')),
@@ -99,8 +99,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
     });
     def.rule({
       when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('text-disabled-foreground', COMMAND_DISABLED_FOCUSABLE)),
+      intent: (i) => i.feedback.style.use(tw('text-muted-foreground', COMMAND_DISABLED_FOCUSABLE)),
     });
     return behavior.render;
   },

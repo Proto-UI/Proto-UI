@@ -24,8 +24,10 @@ export const MENU = `${MENU_SURFACE} p-2.5 w-[250px]`;
 /** Menu row, 42px high. Its corners are concentric with the panel. */
 export const MENU_ROW = `relative flex box-border min-w-0 w-full items-center gap-4 rounded-[22px] pr-[18px] py-2.5 font-sans font-normal whitespace-normal wrap-anywhere text-start cursor-default select-none outline-none ${TYPE_BODY}`;
 export const MENU_INSET = 'pl-[18px]';
-/** Lines up with rows that show a 16px mark in front of their label. */
-export const MENU_INSET_MARK = 'pl-[50px]';
+/** Lines up with rows that show a 16px icon in front of their label. */
+export const MENU_INSET_ICON = 'pl-[50px]';
+/** Row that keeps a column for a tick. An icon of the row comes after it. */
+export const MENU_INSET_TICK = 'pl-[30px]';
 export const MENU_ROW_ACTIVE = 'bg-fill';
 export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
-export const MENU_SEPARATOR = 'mx-[18px] my-2.5 h-px bg-fill';
+export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';

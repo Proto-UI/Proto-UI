@@ -12,8 +12,9 @@
 // inks are ours, because Apple's strong blue and red reach only 4.1:1 on the
 // grouped background.
 // So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
-// destructive-glass is red text on glass, where Apple draws a darker red than in a
-// filled button. The light value was read from a recording and is provisional.
+// destructive-glass is red text on glass. Apple mixes its red with what is behind
+// the glass; these values lie between the two backgrounds that were measured and
+// are at most 7 of 255 away from either in any channel.
 // Fonts: Apple devices use their own system font. It may not be distributed, so
 // other devices use Inter when the application provides it. `system-ui` must
 // not come before Inter: it exists on every device and would always win.
@@ -43,7 +44,7 @@ export const THEME = {
     'radius-md': '6px',
     'radius-sm': '4px',
     'destructive-ink': '#d70015',
-    'destructive-glass': '#f8252e',
+    'destructive-glass': '#f8343a',
     'primary-ink': '#0061cc',
     'primary-strong': '#1e6ef4',
     'destructive-strong': '#e9152d',
@@ -86,7 +87,7 @@ export const THEME = {
     'radius-md': '6px',
     'radius-sm': '4px',
     'destructive-ink': '#ff6165',
-    'destructive-glass': '#ff4245',
+    'destructive-glass': '#ff525a',
     'primary-ink': '#5cb8ff',
     'primary-strong': '#5cb8ff',
     'destructive-strong': '#ff6165',
