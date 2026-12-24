@@ -239,6 +239,20 @@ jobs:
           corepack pnpm@10.32.1 -s check:lucide-icons
           corepack pnpm@10.32.1 exec vitest run packages/prototypes/lucide/test/icon.test.ts apps/www/src/components/site-command-icons.dependencies.test.ts apps/www/src/components/site-command-icons.test.ts --maxWorkers=1 --minWorkers=1
 
+      - name: Check generated and fixture metadata and fast freshness checks
+        run: |
+          node --test scripts/ci/test/artifact-metadata.test.mjs
+          corepack pnpm@10.32.1 -s check:artifact-metadata
+          node --import tsx apps/www/scripts/generate-compiled-components.mjs --check
+          node --import tsx scripts/components/generate-shadcn-component-presets.mjs --check
+          node internal/models/liquid-glass/generate.mjs --check
+          node scripts/build/generate-web-material-kernel.mjs --check
+          corepack pnpm@10.32.1 -s check:styles:variant-order
+          corepack pnpm@10.32.1 -s check:gpui-event-fixture
+          corepack pnpm@10.32.1 -s check:gpui-message-fixture
+          corepack pnpm@10.32.1 -s check:gpui-session-fixtures
+          corepack pnpm@10.32.1 -s check:gpui-style-fixture
+
       # Both take over a minute on one core each, so they run side by side.
       - name: Type check workspace TypeScript, and check the style presets and coverage matrices
         run: |

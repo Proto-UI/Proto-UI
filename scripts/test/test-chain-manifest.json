@@ -468,6 +468,20 @@
     "entry": ["pr"]
   },
   {
+    "id": "check:artifact-metadata",
+    "command": "corepack",
+    "args": ["pnpm@10.32.1", "-s", "check:artifact-metadata"],
+    "shell": false,
+    "layers": ["contract"],
+    "estimatedDurationMs": 6000,
+    "network": false,
+    "browser": false,
+    "prAllowed": true,
+    "dependsOn": [],
+    "timeoutMs": 120000,
+    "entry": ["pr"]
+  },
+  {
     "id": "check:public-docs",
     "command": "corepack",
     "args": ["pnpm@10.32.1", "-s", "check:public-docs"],

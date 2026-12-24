@@ -119,6 +119,7 @@
     "lint:material-composition": "node scripts/analysis/material-composition-lint.mjs",
     "test:material-composition-lint": "node --test scripts/analysis/test/material-composition-lint.test.mjs",
     "check:architecture-boundary": "node scripts/ci/architecture-boundary.mjs",
+    "check:artifact-metadata": "node scripts/ci/artifact-metadata.mjs",
     "check:change-budgets": "node scripts/analysis/check-change-budgets.mjs",
     "check:compiler-gates": "node scripts/ci/compiler-gates.mjs",
     "test:compiler-analysis": "node --test --test-concurrency=2 packages/compiler/test/*.node-test.mjs",
