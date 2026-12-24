@@ -332,6 +332,24 @@ describe('adapter-web-component: dialog overlay', () => {
 
     // An independent pointer gesture, not the zero-detail synthetic follow-up
     // to the earlier Enter. The retained epoch must not reset keyboard dedup.
+    innerButton.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        composed: true,
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+      })
+    );
+    innerButton.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        composed: true,
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+      })
+    );
     innerButton.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await Promise.resolve();
     await Promise.resolve();

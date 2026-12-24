@@ -17,6 +17,7 @@ import { isDomNode, isHtmlElement, isShadowRoot } from '../platform/dom';
 
 type Unsub = () => void;
 const PRESS_COMMIT_EMITTED_ROOTS = Symbol.for('@proto.ui/router/press-commit-emitted-roots');
+const PRESS_LIFECYCLE_TYPES = ['press.start', 'press.end', 'press.cancel', 'press.commit'] as const;
 const PROTO_PARENT_INSTANCE_MARK = Symbol.for('@proto.ui/adapter-base/__proto_parent_instance');
 const PROTO_INSTANCE_MARKS = [
   Symbol.for('@proto.ui/adapter-web-component/__proto_instance'),
@@ -102,6 +103,8 @@ export function createWebProtoEventRouter(opt: {
   const isEnabled = () => activeRouterByRoot.get(rootEl) === routerIdentity && opt.isEnabled();
   const contactWriter = createWebPointerContactWriter(rootEl);
   let suppressFollowupDirectClick = false;
+  let armedPointer: { pointerId: number } | null = null;
+  let spaceArmed = false;
   let pointerActivation: {
     pointerId: number;
     pointerType: string;
@@ -212,21 +215,167 @@ export function createWebProtoEventRouter(opt: {
     emit(protoRootBus, type, native);
   }
 
-  function emitPressCommitOnce(native: Event) {
-    if (hasPressCommitBeenEmittedForRoot(native)) return;
-    const keyboard = native as Event & { [KEYBOARD_PRESS_OWNER]?: object };
-    if (native.type === 'keydown' && keyboard[KEYBOARD_PRESS_OWNER]) return;
-    // A consumed key keeps its owner for this dispatch if the callback retires its view and moves focus.
-    if (
-      native.type === 'keydown' &&
-      rootProxy.__hasProtoListeners('press.commit') &&
-      shouldRouteToCurrentRoot(native)
-    ) {
-      keyboard[KEYBOARD_PRESS_OWNER] = opt.instanceToken ?? rootEl;
-    }
-    markPressCommitEmittedForRoot(native);
+  function hasPressLifecycleDemand() {
+    return (
+      rootProxy.__hasProtoListeners('press.start') ||
+      rootProxy.__hasProtoListeners('press.end') ||
+      rootProxy.__hasProtoListeners('press.cancel') ||
+      rootProxy.__hasProtoListeners('press.commit')
+    );
+  }
+
+  function pointerIdOf(native: Event) {
+    const id = (native as PointerEvent).pointerId;
+    return typeof id === 'number' && Number.isFinite(id) ? id : 0;
+  }
+
+  function claimKeyboardPress(native: Event) {
+    (native as Event & { [KEYBOARD_PRESS_OWNER]?: object })[KEYBOARD_PRESS_OWNER] =
+      opt.instanceToken ?? rootEl;
+  }
+
+  function clearFollowupClickSuppression() {
+    suppressFollowupDirectClick = false;
+  }
+
+  function markKeyboardFollowupClick() {
     suppressFollowupDirectClick = true;
-    emit(protoRootBus, 'press.commit', native);
+  }
+
+  function disarmPressState() {
+    armedPointer = null;
+    spaceArmed = false;
+  }
+
+  function emitPressEndOutcome(native: Event, commit: boolean) {
+    emit(protoRootBus, 'press.end', native);
+    emit(protoRootBus, commit ? 'press.commit' : 'press.cancel', native);
+  }
+
+  function cancelArmedPress(native: Event) {
+    if (!armedPointer && !spaceArmed) return false;
+    disarmPressState();
+    emitPressEndOutcome(native, false);
+    return true;
+  }
+
+  function cancelPointerPress(native: Event) {
+    if (!armedPointer || pointerIdOf(native) !== armedPointer.pointerId) return false;
+    armedPointer = null;
+    emitPressEndOutcome(native, false);
+    return true;
+  }
+
+  function canRoutePressKey(native: KeyboardEvent) {
+    const acceptedOwner = (native as Event & { [KEYBOARD_PRESS_OWNER]?: object })[
+      KEYBOARD_PRESS_OWNER
+    ];
+    if (acceptedOwner && acceptedOwner !== (opt.instanceToken ?? rootEl)) return false;
+    if (shouldRouteToCurrentRoot(native)) return true;
+    const pathIncludesRoot =
+      typeof native.composedPath === 'function' && native.composedPath().includes(rootEl);
+    if (!pathIncludesRoot) return isWithinRoot(native.target) && hasFocusedDescendant();
+    const triggerOwner = resolveOwningTrigger(native, { includeActiveFallback: false });
+    if (triggerOwner === REJECTED_TRIGGER_ROUTE) return false;
+    if (triggerOwner && triggerOwner !== (opt.instanceToken ?? rootEl)) return false;
+    const protoOwner = resolveOwningProtoInstance(native, { includeActiveFallback: false });
+    return !protoOwner || protoOwner === rootEl;
+  }
+
+  function isPressReleaseHit(native: PointerEvent) {
+    const pathHit =
+      typeof native.composedPath === 'function' && native.composedPath().includes(rootEl);
+    if (!pathHit && !isWithinRoot(native.target)) {
+      if (!shouldRouteToCurrentRoot(native, { includeActiveFallback: false })) return false;
+    }
+    if (!native.isTrusted || typeof rootEl.hasPointerCapture !== 'function') return true;
+    if (!rootEl.hasPointerCapture(native.pointerId)) return true;
+    const rootNode = rootEl.getRootNode();
+    const doc =
+      rootNode && typeof (rootNode as Document).elementFromPoint === 'function'
+        ? (rootNode as Document)
+        : rootEl.ownerDocument;
+    const pointTarget =
+      doc && typeof doc.elementFromPoint === 'function'
+        ? doc.elementFromPoint(native.clientX, native.clientY)
+        : null;
+    return pointTarget !== null && (pointTarget === rootEl || rootEl.contains(pointTarget));
+  }
+
+  function isSpaceReleaseHit(native: KeyboardEvent) {
+    if (typeof native.composedPath === 'function' && native.composedPath().includes(rootEl))
+      return true;
+    if (isWithinRoot(native.target)) return true;
+    return shouldRouteToCurrentRoot(native);
+  }
+
+  function tryStartPointerPress(native: PointerEvent) {
+    if (native.button || !native.isPrimary || armedPointer || !hasPressLifecycleDemand()) return;
+    armedPointer = { pointerId: pointerIdOf(native) };
+    emit(protoRootBus, 'press.start', native);
+  }
+
+  function handlePointerRelease(native: PointerEvent) {
+    if (!armedPointer || pointerIdOf(native) !== armedPointer.pointerId) return;
+    armedPointer = null;
+    // A directional gesture that accepted or yielded also suppresses pointerup activation.
+    const kind = readPointerSampleField(native, 'pointerType');
+    const directionalProbe = {
+      detail: 1,
+      pointerId: pointerIdOf(native),
+      pointerType: kind.readable ? kind.value : '',
+      button: native.button,
+      clientX: native.clientX,
+      clientY: native.clientY,
+    } as unknown as MouseEvent;
+    const directional = suppressDirectionalClick(rootEl, directionalProbe);
+    emitPressEndOutcome(native, !directional && isPressReleaseHit(native));
+  }
+
+  function handlePressKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      cancelArmedPress(e);
+      return;
+    }
+    if (!isCommitKey(e.key)) {
+      clearFollowupClickSuppression();
+      return;
+    }
+    if (!hasPressLifecycleDemand() || !canRoutePressKey(e)) return;
+    if (e.key === ' ') {
+      if (e.repeat || spaceArmed) return;
+      spaceArmed = true;
+      claimKeyboardPress(e);
+      markKeyboardFollowupClick();
+      emit(protoRootBus, 'press.start', e);
+      return;
+    }
+    if (hasPressCommitBeenEmittedForRoot(e)) return;
+    claimKeyboardPress(e);
+    markPressCommitEmittedForRoot(e);
+    markKeyboardFollowupClick();
+    emit(protoRootBus, 'press.start', e);
+    emitPressEndOutcome(e, true);
+  }
+
+  function handleSpaceKeyup(e: KeyboardEvent) {
+    if (e.key !== ' ' || !spaceArmed) return;
+    spaceArmed = false;
+    markKeyboardFollowupClick();
+    emitPressEndOutcome(e, isEnabled() && isSpaceReleaseHit(e));
+  }
+
+  function handleFocusOut(e: FocusEvent) {
+    if (!isEnabled()) {
+      disarmPressState();
+      return;
+    }
+    // Focus shifting onto a pointer target on press is part of the pointer gesture, not cancellation.
+    // Keyboard Space intent follows compiler bindPress focusout-leaving-scope cancellation.
+    if (spaceArmed && !isWithinRoot(e.relatedTarget)) {
+      spaceArmed = false;
+      emitPressEndOutcome(e, false);
+    }
   }
 
   function isCommitKey(key: string) {
@@ -412,8 +561,7 @@ export function createWebProtoEventRouter(opt: {
     // without a consumer has no root delivery to resolve. pointerdown also
     // resets the keyboard follow-up click state for press consumers.
     const hasMappedListener = rootProxy.__hasProtoListeners(GLOBAL_ROOT_EVENT_TYPES[native.type]);
-    const resetsPressCommit =
-      native.type === 'pointerdown' && rootProxy.__hasProtoListeners('press.commit');
+    const resetsPressCommit = native.type === 'pointerdown' && hasPressLifecycleDemand();
     // A once/aborted listener can disappear during the keyboard commit before
     // its native zero-detail follow-up click arrives. That click still owns
     // this root's pending suppression state, so route it before applying the
@@ -451,6 +599,11 @@ export function createWebProtoEventRouter(opt: {
 
   function markPressCommitEmittedForRoot(native: Event) {
     getPressCommitEmittedRoots(native).add(rootEl);
+  }
+
+  function clearPressCommitMarkForRoot(native: Event) {
+    const seen = (native as EventWithSymbols)[PRESS_COMMIT_EMITTED_ROOTS];
+    if (seen instanceof Set) seen.delete(rootEl);
   }
 
   function hasFocusedDescendant() {
@@ -497,12 +650,16 @@ export function createWebProtoEventRouter(opt: {
   // pointer -> pointer.*
   add(rootEl, 'pointerdown', (e) => {
     observeDirectionalPointerDown(rootEl, e);
-    if (!isEnabled()) return;
+    if (!isEnabled()) {
+      disarmPressState();
+      return;
+    }
     // C-EVENT-0003-E: the root path uses the same owner boundary as its
     // global/portal fallback. A descendant owner's input is not our input.
     if (!shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
-    suppressFollowupDirectClick = false;
+    clearFollowupClickSuppression();
     emitFromPhysicalRoot('pointer.down', e);
+    tryStartPointerPress(e);
   });
   add(rootEl, 'pointermove', (e) => {
     if (!isEnabled()) return;
@@ -510,13 +667,21 @@ export function createWebProtoEventRouter(opt: {
   });
   add(rootEl, 'pointerup', (e) => {
     observeDirectionalPointerUp(rootEl, e);
-    if (!isEnabled()) return;
+    if (!isEnabled()) {
+      disarmPressState();
+      return;
+    }
     emitFromPhysicalRoot('pointer.up', e);
+    handlePointerRelease(e);
   });
   add(rootEl, 'pointercancel', (e) => {
     observeDirectionalPointerUp(rootEl, e);
-    if (!isEnabled()) return;
+    if (!isEnabled()) {
+      disarmPressState();
+      return;
+    }
     emitFromPhysicalRoot('pointer.cancel', e);
+    cancelPointerPress(e);
   });
   if (rootRegistrations?.hasRootRegistration?.('pointer.enter') !== false) {
     add(rootEl, 'pointerenter', (e) => {
@@ -533,6 +698,7 @@ export function createWebProtoEventRouter(opt: {
 
   add(rootEl, 'lostpointercapture', (e: PointerEvent) => {
     if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
+    cancelPointerPress(e);
     // Normal pointerup already ended this contact. Its implicit capture
     // release must not cancel surviving hover or a later keyboard gesture.
     if (!contact || contact.pointerId !== e.pointerId) return;
@@ -542,14 +708,21 @@ export function createWebProtoEventRouter(opt: {
   add(globalEl, 'blur', (e) => {
     if (pointerActivation) pointerActivation.cancelled = true;
     endContact('blur');
-    if (isEnabled()) emit(protoRootBus, 'press.cancel', e);
+    if (!isEnabled()) {
+      disarmPressState();
+      return;
+    }
+    if (!cancelArmedPress(e)) emit(protoRootBus, 'press.cancel', e);
   });
+  add(rootEl, 'focusout', handleFocusOut);
+  if (globalEl !== rootEl) add(globalEl, 'focusout', handleFocusOut);
 
   // portal fallback: globally mounted nodes do not bubble pointer events to rootEl
   add(globalEl, 'pointerdown', (e) => {
     observeDirectionalPointerDown(rootEl, e);
     if (!isEnabled()) {
       endContact('cancel');
+      disarmPressState();
       return;
     }
     // A fresh primary gesture elsewhere retires the old visual session,
@@ -557,8 +730,9 @@ export function createWebProtoEventRouter(opt: {
     if (contact && !sampled.has(e) && e.button === 0 && e.isPrimary !== false)
       endContact('replaced');
     if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
-    suppressFollowupDirectClick = false;
+    clearFollowupClickSuppression();
     emit(protoRootBus, 'pointer.down', e);
+    tryStartPointerPress(e);
   });
 
   add(globalEl, 'pointermove', (e) => {
@@ -575,9 +749,11 @@ export function createWebProtoEventRouter(opt: {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
       endContact('cancel');
+      disarmPressState();
       return;
     }
     if (contact) sampleContact(e);
+    handlePointerRelease(e);
     if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
     emit(protoRootBus, 'pointer.up', e);
   });
@@ -586,16 +762,21 @@ export function createWebProtoEventRouter(opt: {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
       endContact('cancel');
+      disarmPressState();
       return;
     }
     if (contact) sampleContact(e);
+    cancelPointerPress(e);
     if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
     emit(protoRootBus, 'pointer.cancel', e);
   });
 
   // The owner marker is shared through the native Event while routers process one dispatch.
   // Clear a prior dispatch's marker before either a root-local or global route can observe it.
-  const resetAtRoot = (native: Event) => clearKeyboardPressOwner(native);
+  const resetAtRoot = (native: Event) => {
+    clearKeyboardPressOwner(native);
+    clearPressCommitMarkForRoot(native);
+  };
   rootEl.addEventListener('keydown', resetAtRoot, true);
   unsubs.push(() => rootEl.removeEventListener('keydown', resetAtRoot, true));
   if (globalEl !== rootEl) {
@@ -609,17 +790,24 @@ export function createWebProtoEventRouter(opt: {
       globalEl.addEventListener('keydown', resetAtRoot, true);
       unsubs.push(() => globalEl.removeEventListener('keydown', resetAtRoot, true));
     }
+    globalEl.addEventListener('keydown', resetAtRoot, true);
+    unsubs.push(() => globalEl.removeEventListener('keydown', resetAtRoot, true));
   }
 
-  const needsPressCommit = rootRegistrations?.hasRootRegistration?.('press.commit') !== false;
+  const needsPressLifecycle = PRESS_LIFECYCLE_TYPES.some(
+    (type) => rootRegistrations?.hasRootRegistration?.(type) !== false
+  );
   // Root key.down can also come through the global route, including Portals.
   if (
     opt.globalKeyDown !== false ||
     rootRegistrations?.hasRootRegistration?.('key.down') !== false ||
-    needsPressCommit
+    needsPressLifecycle
   ) {
     add(globalEl, 'keydown', (e: KeyboardEvent) => {
-      if (!isEnabled()) return;
+      if (!isEnabled()) {
+        disarmPressState();
+        return;
+      }
       emit(protoGlobalBus, 'key.down', e);
       if (
         rootProxy.__hasProtoListeners('key.down') &&
@@ -628,30 +816,21 @@ export function createWebProtoEventRouter(opt: {
       ) {
         emit(protoRootBus, 'key.down', e);
       }
-      if (!isCommitKey(e.key)) {
-        suppressFollowupDirectClick = false;
-        return;
-      }
-      if (!rootProxy.__hasProtoListeners('press.commit')) return;
-      if (shouldRouteToCurrentRoot(e)) {
-        emitPressCommitOnce(e);
-        return;
-      }
-      if (!isWithinRoot(e.target)) return;
-      if (!hasFocusedDescendant()) return;
-      emitPressCommitOnce(e);
+      handlePressKeyDown(e);
     });
   }
 
-  if (needsPressCommit) {
+  if (needsPressLifecycle) {
     add(rootEl, 'keydown', (e: KeyboardEvent) => {
-      if (!isEnabled()) return;
+      if (!isEnabled()) {
+        disarmPressState();
+        return;
+      }
       if (rootProxy.__hasProtoListeners('key.down') && shouldRouteToCurrentRoot(e)) {
         physicalRootKeyDownDeliveries.add(e);
         emit(protoRootBus, 'key.down', e);
       }
-      if (!isCommitKey(e.key)) return;
-      emitPressCommitOnce(e);
+      handlePressKeyDown(e);
     });
   }
 
@@ -659,19 +838,34 @@ export function createWebProtoEventRouter(opt: {
   if (
     opt.globalKeyUp !== false ||
     rootRegistrations?.hasRootRegistration?.('key.up') !== false ||
-    needsPressCommit
+    needsPressLifecycle
   ) {
     add(globalEl, 'keyup', (e: KeyboardEvent) => {
-      if (!isEnabled()) return;
+      if (!isEnabled()) {
+        disarmPressState();
+        return;
+      }
       emit(protoGlobalBus, 'key.up', e);
       if (rootProxy.__hasProtoListeners('key.up') && shouldRouteToCurrentRoot(e)) {
         emit(protoRootBus, 'key.up', e);
       }
-      if (isCommitKey(e.key)) queueMicrotask(() => (suppressFollowupDirectClick = false));
+      handleSpaceKeyup(e);
+      if (isCommitKey(e.key)) queueMicrotask(() => clearFollowupClickSuppression());
     });
   }
 
-  // click -> press.commit (root)
+  if (needsPressLifecycle) {
+    add(rootEl, 'keyup', (e: KeyboardEvent) => {
+      if (!isEnabled()) {
+        disarmPressState();
+        return;
+      }
+      handleSpaceKeyup(e);
+    });
+  }
+
+  // click -> press.commit for assistive/programmatic zero-detail activation only (root).
+  // Pointer taps commit on pointerup; keyboard commits follow native_split/commit_repeats.
   // 只响应真实的 MouseEvent；由 event.emit() 分发的 CustomEvent 不触发 press.commit，
   // 避免组件暴露的合成 click 事件（如 asButton）导致重复 toggle。
   add(rootEl, 'click', (e) => {
@@ -684,6 +878,7 @@ export function createWebProtoEventRouter(opt: {
       physicalRootDeliveries.add(e);
       return;
     }
+    if (e.detail !== 0) return;
     emitFromPhysicalRoot('press.commit', e);
   });
 
@@ -693,6 +888,7 @@ export function createWebProtoEventRouter(opt: {
     if (!shouldRouteGlobalRootEvent(e, { includeActiveFallback: false })) return;
     if (suppressDirectionalClick(rootEl, e) || shouldSuppressFollowupClick(e)) return;
     if (shouldSuppressCancelledPointerClick(e)) return;
+    if (e.detail !== 0) return;
     emit(protoRootBus, 'press.commit', e);
   });
 
@@ -777,6 +973,8 @@ export function createWebProtoEventRouter(opt: {
 
     dispose() {
       if (activeRouterByRoot.get(rootEl) === routerIdentity) activeRouterByRoot.delete(rootEl);
+      disarmPressState();
+      clearFollowupClickSuppression();
       runAllSteps([
         () => endContact('unmount'),
         ...unsubs.splice(0),

@@ -130,19 +130,38 @@ describe('draft directional recognition and native click correlation', () => {
   });
   it('does not swallow keyboard, assistive, unrelated pointer or another control activation', () => {
     const f = fixture();
+    const pressPhases: string[] = [];
+    f.router.rootTarget.addEventListener('press.start', () => pressPhases.push('start'));
+    f.router.rootTarget.addEventListener('press.end', () => pressPhases.push('end'));
+    f.router.rootTarget.addEventListener('press.cancel', () => pressPhases.push('cancel'));
     f.send('pointerdown');
     f.send('pointermove', { clientX: 8 });
     f.send('pointerup', { clientX: 8 });
+    // Directional swipe never commits on release, while assistive zero-detail click is not swallowed.
+    expect(f.commit).not.toHaveBeenCalled();
     f.send('click', { detail: 0 });
+    expect(f.commit).toHaveBeenCalledTimes(1);
+    // Bare detail:1 clicks are not activation sources under pointerup-model commit.
     f.send('click', { detail: 1, pointerId: 99 });
-    expect(f.commit).toHaveBeenCalledTimes(2);
     f.send('click', { detail: 1, clientX: 8 });
+    expect(f.commit).toHaveBeenCalledTimes(1);
+    // An unrelated fresh primary pointer tap still commits once on pointerup.
+    f.send('pointerdown', { pointerId: 99 });
+    f.send('pointerup', { pointerId: 99 });
     expect(f.commit).toHaveBeenCalledTimes(2);
     const other = fixture();
+    other.send('pointerdown');
+    other.send('pointerup');
     other.send('click', { detail: 1 });
     expect(other.commit).toHaveBeenCalledTimes(1);
+    // Space commits on keyup (native_split), not keydown.
+    const beforeSpace = pressPhases.length;
     f.target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(f.commit).toHaveBeenCalledTimes(2);
+    expect(pressPhases.slice(beforeSpace)).toEqual(['start']);
+    f.target.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     expect(f.commit).toHaveBeenCalledTimes(3);
+    expect(pressPhases.slice(beforeSpace)).toEqual(['start', 'end']);
   });
   it('cancels once on disposal and disqualifies that contact after a late release', () => {
     const f = fixture();
@@ -171,24 +190,35 @@ describe('draft directional recognition and native click correlation', () => {
     expect(f.commit).toHaveBeenCalledTimes(1);
     f.send('pointerup', { clientX: 8 });
     f.send('click', { clientX: 8, detail: 1 });
+    // The superseded contact's late release and trailing click must not commit a second time.
+    expect(f.commit).toHaveBeenCalledTimes(1);
+    f.send('pointerdown', { pointerId: 20 });
+    f.send('pointerup', { pointerId: 20 });
     expect(f.commit).toHaveBeenCalledTimes(2);
   });
-  it('bounds legacy MouseEvent fallback to the exact release task and point', () => {
+  it('keeps accepted directional swipes from committing on pointerup or trailing clicks', () => {
     vi.useFakeTimers();
     const f = fixture();
     f.send('pointerdown');
     f.send('pointermove', { clientX: 8 });
     f.send('pointerup', { clientX: 8 });
+    expect(f.phases).toEqual(['start', 'move', 'end']);
+    expect(f.commit).not.toHaveBeenCalled();
     f.target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 7 }));
-    expect(f.commit).toHaveBeenCalledTimes(1);
+    expect(f.commit).not.toHaveBeenCalled();
     f.target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 8 }));
-    expect(f.commit).toHaveBeenCalledTimes(1);
+    expect(f.commit).not.toHaveBeenCalled();
     f.send('pointerdown');
     f.send('pointermove', { clientX: 8 });
     f.send('pointerup', { clientX: 8 });
     vi.runAllTimers();
     f.target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 8 }));
-    expect(f.commit).toHaveBeenCalledTimes(2);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.phases).toEqual(['start', 'move', 'end', 'start', 'move', 'end']);
+    // Below-threshold ordinary tap still commits on pointerup.
+    f.send('pointerdown', { clientX: 0 });
+    f.send('pointerup', { clientX: 1 });
+    expect(f.commit).toHaveBeenCalledTimes(1);
   });
   it('removes pending listeners on policy replacement without callbacks', () => {
     const f = fixture();

@@ -70,7 +70,7 @@ describe('WC router: createWebProtoEventRouter', () => {
     first.rootTarget.addEventListener('press.commit', () => firstCalls++);
     second.rootTarget.addEventListener('press.commit', () => secondCalls++);
 
-    rootEl.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    rootEl.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
 
     expect(firstCalls).toBe(0);
     expect(secondCalls).toBe(1);
