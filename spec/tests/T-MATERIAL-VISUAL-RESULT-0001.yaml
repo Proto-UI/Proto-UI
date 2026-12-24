@@ -59,7 +59,7 @@ cases:
     covers:
       - C-FEEDBACK-MATERIAL-0001-SAFETY
       - C-VISUAL-TRANSACTION-0001-FALLBACK
-    expectation: Vary transparency, forced colors, contrast and missing/stale support to require immediate opaque fallback. Reduced/unknown motion preserves static material when supported and constrains dynamic deformation; a missing static provider path produces its specific fallback diagnostic. Recovery requires current valid inputs; CSS syntax support alone cannot prove paint.
+    expectation: Vary transparency, forced colors, contrast and missing/stale support to require immediate opaque fallback. An unknown transparency preference admits legible glass with a report only where the host states that it cannot report the preference; a host without an answer yet stays opaque. Reduced/unknown motion preserves static material when supported and constrains dynamic deformation; a missing static provider path produces its specific fallback diagnostic. Recovery requires current valid inputs; CSS syntax support alone cannot prove paint.
   - id: T-MATERIAL-VISUAL-RESULT-0001-CASE-SNAPSHOT
     title: Complete snapshot fields distinguish style clear and material tombstone from omission
     covers:
@@ -117,6 +117,20 @@ cases:
     expectation: Observe actual host paint across opaque-to-material, source-loss fallback, recovery, style clear, material tombstone, geometry change and surface replacement. No transparent intermediate paint, double fill or mixed-generation clip is visible. Bind evidence to exact Adapter/engine/profile; test interruption and stale callbacks. React setters, Vue shallowRef and immediate requestFlush call order alone cannot pass. Native admission also requires negotiated protocol negative vectors.
     notes:
       - Planned host evidence; this case claims no present Web/native provider support, Apple resemblance or complete compiler support.
+  - id: T-MATERIAL-VISUAL-RESULT-0001-CASE-CONTENT
+    title: Held content is reported and keeps the glass
+    covers:
+      - C-FEEDBACK-MATERIAL-0001-QUALITY
+      - C-FEEDBACK-MATERIAL-0001-GRAMMAR
+    expectation: Admit only follows-glass as the content of a slot. Regular glass whose provider cannot turn content in the same frame stays eligible and reports appearance-held, as does tinted glass. Clear glass and slots without the declaration report nothing.
+  - id: T-MATERIAL-VISUAL-RESULT-0001-CASE-LEGIBILITY
+    title: The final composite stays readable in every appearance
+    covers:
+      - C-FEEDBACK-MATERIAL-0001-LEGIBILITY
+      - C-FEEDBACK-MATERIAL-0001-SAFETY
+    expectation: In an admitted host and profile, compare painted ink with the pixels behind it inside the content boxes at the least favourable point, for each scheme and each appearance, over plain, ramped and striped backdrops, while the glass turns and after the backdrop is lost. A missing scheme falls back with a diagnostic that names it. The authored colours alone cannot pass.
+    notes:
+      - Planned host evidence without a numeric bound; the bound follows the accepted output range of the optical specification.
 implementations:
   - id: feedback-sink-kind-lifetime
     kind: module-test
@@ -164,6 +178,7 @@ implementations:
       - T-MATERIAL-VISUAL-RESULT-0001-CASE-FALLBACK
       - T-MATERIAL-VISUAL-RESULT-0001-CASE-SAFETY
       - T-MATERIAL-VISUAL-RESULT-0001-CASE-PURE
+      - T-MATERIAL-VISUAL-RESULT-0001-CASE-CONTENT
     notes:
       - Pure host-fact inputs establish eligibility policy, never source acquisition or committed paint.
   - id: material-visual-result-unit
@@ -202,6 +217,7 @@ implementations:
     consumesCases:
       - T-MATERIAL-VISUAL-RESULT-0001-CASE-LEASE
       - T-MATERIAL-VISUAL-RESULT-0001-CASE-ATOMIC
+      - T-MATERIAL-VISUAL-RESULT-0001-CASE-LEGIBILITY
     notes:
       - No executable path or Adapter provider claim exists yet; add exact profile-bound real paint/lifetime evidence before admission.
 verifies:
@@ -229,6 +245,7 @@ verifies:
         - C-FEEDBACK-MATERIAL-0001-SAFETY
         - C-FEEDBACK-MATERIAL-0001-SEMANTICS
         - C-FEEDBACK-MATERIAL-0001-QUALITY
+        - C-FEEDBACK-MATERIAL-0001-LEGIBILITY
     - id: C-VISUAL-TRANSACTION-0001
       anchors:
         - C-VISUAL-TRANSACTION-0001-SNAPSHOT
@@ -257,6 +274,9 @@ sources:
   - path: packages/adapters/base/test/feedback-effects-conformance.test.ts
     label: Existing style-only sink coverage; not material or physical paint evidence
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added a case for held content, with policy tests, and a planned host case for readability of the final composite.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Extend shared grammar and Runtime evidence notes for optional style-fill tint and atomic palette contributions; no private v1 resolver extension or host paint claim.

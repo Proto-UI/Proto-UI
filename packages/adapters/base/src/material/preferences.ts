@@ -1,3 +1,4 @@
+import { transparencyUnreportable } from '@proto.ui/module-feedback/web';
 import type { MaterialPolicyInput } from '@proto.ui/module-feedback/internal/shared-policy';
 export type WebMaterialPreferences = {
   current(): MaterialPolicyInput['preferences'];
@@ -60,12 +61,14 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
     }
     return match ?? 'unknown';
   };
+  const unreportable = transparencyUnreportable(window);
   const preferences: WebMaterialPreferences = {
     current: () => ({
       reducedMotion: select(motion, ['no-preference', 'reduce']),
       reducedTransparency: select(transparency, ['no-preference', 'reduce']),
       contrast: select(contrast, ['no-preference', 'more', 'less', 'custom']),
       forcedColors: select(forced, ['none', 'active']),
+      ...(unreportable ? { transparencyUnreportable: true } : {}),
     }),
     subscribe(fn) {
       const all = [...motion, ...transparency, ...contrast, ...forced].filter((q) => q !== null);
