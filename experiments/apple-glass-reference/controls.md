@@ -108,6 +108,20 @@ In a segmented control the glass passes over the labels. A label under the glass
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)). How far a knob runs on after a quick release is not known. In our recording the finger always rests before it lifts, so a recording with quick releases is needed.
 
+### Light
+
+Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
+
+- "In some cases, the lighting responds to device motion." The model has a fixed axis from top left to bottom right. The simulator has no motion sensor, so how Apple turns the tilt into an angle cannot be measured there. On the Web, iOS gives the tilt only after the user has allowed it, and the question must follow a tap. So the app asks, never the library.
+- On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." Not measured yet.
+- The shadow is stronger over text and weaker over a solid light background. Not measured yet.
+
+A blue button has a lit edge 1 pt wide. Read at the top edge from a scaled picture: about `(66, 192, 253)` on a fill of `(0, 136, 255)` in light, and `(0, 179, 255)` on `(0, 145, 255)` in dark. A fit from lossless frames will replace these values.
+
+### Optical centring
+
+The capitals of a button label are centred in the capsule within 0.2 pt. Ours sat about 1 pt too high when they were first compared. Compare the capitals, not the line box, because a substitute font puts its baseline elsewhere in the same line height.
+
 ### Haptics
 
 Apple states that "components like switches, sliders, and pickers automatically play haptic feedback on supported iPhone models" ([Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). It names no moment and no strength, and says nothing about segmented controls, menus or the deformation of a knob. A simulator cannot vibrate, but it can log when UIKit asks for it. That log is planned.
