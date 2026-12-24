@@ -112,7 +112,6 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let preference_reducedMotion: string = "unknown";
         let orientation: string = $initialInputs.orientation;
@@ -163,10 +162,7 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
                 return;
             });
         }
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
@@ -186,7 +182,7 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "select-none", "border-2", "border-transparent", "transition-opacity"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["top-0", "right-0", "w-2.5", "h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]"]) : []), ...(when_4(orientation) ? Object.freeze(["bottom-0", "left-0", "h-2.5", "w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "flex-col"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassScrollAreaScrollbar.styleProjection")?.(Object.freeze({

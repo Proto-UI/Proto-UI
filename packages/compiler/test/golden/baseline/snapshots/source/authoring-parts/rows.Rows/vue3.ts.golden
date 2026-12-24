@@ -187,7 +187,7 @@ const Row = defineComponent({
             label: props_2.label as unknown === undefined ? "" : readText(props_2.label, "Row.label")
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs = $readInputs();
+        $readInputs();
         const disabled = shallowRef<boolean>(false);
         const index = shallowRef<number>(-1);
         const noticed = shallowRef<number>(-1);
@@ -274,7 +274,7 @@ const Row = defineComponent({
             disable: disable,
             locate: locate
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("span", {
                 ref: $bindView_2,
@@ -285,7 +285,7 @@ const Row = defineComponent({
                     index: index.value
                 }))
             }, [$renderInputs_3.label]);
-        })();
+        };
     }
 });
 export { Row };

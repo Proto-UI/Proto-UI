@@ -30,11 +30,11 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     $rendered = [1, 2];
                     $geometry.land();
                     return h("div", {}, []);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$el);
                     $commitView();

@@ -24,7 +24,7 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => ({
             base: props.base as unknown === undefined ? 1 : readNumber(props.base, "Panel.base")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const first: number = 0;
         const second: number = 0;
         const stateCell = shallowRef<{
@@ -56,15 +56,15 @@ const Panel = defineComponent({
             },
             apply: apply
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                     first: stateCell.value["st_first:1"],
                     second: stateCell.value["st_second:3"]
                 }))
             }, ["ok"]);
-        })();
+        };
     }
 });
 export { Panel };

@@ -61,7 +61,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             base: this.#in_base as unknown === undefined ? 1 : readNumber(this.#in_base, "Panel.base")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let first: number = 0;
         let second: number = 0;
         function apply(): ActionDispatch<void> {
@@ -94,7 +94,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 first: first,

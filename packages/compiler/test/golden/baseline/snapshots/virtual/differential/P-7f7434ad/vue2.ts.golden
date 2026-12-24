@@ -27,10 +27,10 @@ const P = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const n = $vm.n as unknown === undefined ? 1 : readNumber($vm.n, "P.n");
                     return h("span", {}, [text(n)]);
-                })()
+                }
             }
         });
         return {};

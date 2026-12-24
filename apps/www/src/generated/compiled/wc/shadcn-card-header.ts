@@ -147,7 +147,7 @@ class ShadcnCardHeader extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04,
             context_shadcn_card_density_04: context_shadcn_card_density_04
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

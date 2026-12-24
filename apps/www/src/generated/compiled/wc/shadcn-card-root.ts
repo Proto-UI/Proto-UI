@@ -168,7 +168,7 @@ class ShadcnCardRoot extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_shadcn_style_scope_04Value: context_shadcn_style_scope_04() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let preference_colorScheme: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.colorScheme"]);
         const $syncDeps = () => [this.#in_preferenceSource];

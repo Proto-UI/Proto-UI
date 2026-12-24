@@ -150,7 +150,7 @@ class ShadcnMeterLabel extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnMeterLabel.percentage");
         let indeterminate: boolean = false;

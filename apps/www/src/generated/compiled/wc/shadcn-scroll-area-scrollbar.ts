@@ -138,7 +138,6 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let preference_reducedMotion: string = "unknown";
         let orientation: string = $initialInputs.orientation;
@@ -201,10 +200,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
                 return;
             });
         }
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
@@ -224,7 +220,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "p-px", "select-none", "transition-colors"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "w-2.5", "top-0", "right-0", "border-l", "border-transparent"]) : []), ...(when_4(orientation) ? Object.freeze(["w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "h-2.5", "flex-col", "bottom-0", "left-0", "border-t", "border-transparent"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnScrollAreaScrollbar.styleProjection")?.(Object.freeze({

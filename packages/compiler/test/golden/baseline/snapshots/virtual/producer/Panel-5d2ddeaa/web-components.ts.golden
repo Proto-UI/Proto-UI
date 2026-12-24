@@ -38,7 +38,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             locked: this.#in_locked as unknown === undefined ? false : readBool(this.#in_locked, "Panel.locked")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let shown: string = "idle";
         function press(): ActionDispatch<void> {
             if (!$owner.active())
@@ -80,7 +80,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = "go";
             text_2.data = shown;
         };

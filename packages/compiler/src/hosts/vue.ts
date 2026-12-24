@@ -70,7 +70,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       stable: (name, initializer) => variable(name, initializer),
       geometryEffects: (spec) => bindGeometryEffects(state, spec),
       sync: (dependencies, effect) => bindSync(state, dependencies, effect),
-      render: (renderSetup, view) => bindRender(state, renderSetup, view),
+      render: (renderSetup, view, inputs) => bindRender(state, renderSetup, view, inputs),
       portal: () => bindPortal(state),
       viewCommit: createViewCommit(state),
       ...(state.hasEvents

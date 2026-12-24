@@ -124,6 +124,8 @@ export interface VueHostState {
    * hooks of this one commit it. */
   readonly renderedRevisions: { name: string; type: ts.TypeNode }[];
   readonly renderCaptures: ts.Statement[];
+  /** What the render function does before it returns its view. */
+  readonly renderSteps: ts.Statement[];
   readonly anatomyProvides: ts.Statement[];
   readonly contextInjections: VueContextInjection[];
   emit: ts.Identifier | undefined;
@@ -136,7 +138,8 @@ export interface VueHostState {
   refreshTickRef: ts.Identifier | undefined;
   vueInst: ts.Identifier | undefined;
   propTick: ts.Identifier | undefined;
-  commitViewActive: boolean;
+  /** A view commit without a revision reads the inputs of the render after it. */
+  commitReadsRender: boolean;
   contextProviders: ts.PropertyAssignment[] | undefined;
   ownerBinding: VueOwnerBinding | undefined;
 }
@@ -211,6 +214,7 @@ export function createVueHostState(
     hoistedRenderVars: [],
     renderedRevisions: [],
     renderCaptures: [],
+    renderSteps: [],
     anatomyProvides: [],
     contextInjections: [],
     emit: undefined,
@@ -223,7 +227,7 @@ export function createVueHostState(
     refreshTickRef: undefined,
     vueInst: undefined,
     propTick: undefined,
-    commitViewActive: false,
+    commitReadsRender: false,
     contextProviders: undefined,
     ownerBinding: undefined,
   };

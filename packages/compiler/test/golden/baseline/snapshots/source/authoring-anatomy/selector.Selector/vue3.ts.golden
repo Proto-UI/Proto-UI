@@ -72,7 +72,7 @@ const Group = defineComponent({
         const $owner_2 = new LiveInputs(() => ({
             wrap: props.wrap as unknown === undefined ? true : readBool(props.wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const active: string = "";
         const orderChanges: number = 0;
         const stateCell = shallowRef<{
@@ -196,8 +196,8 @@ const Group = defineComponent({
             navigate: navigate,
             discard: discard
         });
-        return () => (() => {
-            const $renderInputs_2 = $owner_2.read();
+        return () => {
+            $owner_2.read();
             return h("section", {
                 ref: $bindView,
                 style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
@@ -205,7 +205,7 @@ const Group = defineComponent({
                     orderChanges: stateCell.value["st_orderChanges:3"]
                 }))
             }, [...$slots_2.default?.() ?? []]);
-        })();
+        };
     }
 });
 export { Group };
@@ -253,7 +253,7 @@ const Choice = defineComponent({
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const marks = shallowRef<number>(0);
@@ -377,7 +377,7 @@ const Choice = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("button", {
                 ref: $bindView_2,
@@ -391,7 +391,7 @@ const Choice = defineComponent({
                 disabled: $renderInputs_3.disabled,
                 tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
             }, [$renderInputs_3.label]);
-        })();
+        };
     }
 });
 export { Choice };

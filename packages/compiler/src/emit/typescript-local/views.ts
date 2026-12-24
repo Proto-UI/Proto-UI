@@ -23,8 +23,31 @@ import {
   exprStmt,
   functionArrow,
   staticChildKey,
+  type Environment,
   type LowerBodyContext,
+  type RenderInputs,
 } from './types.ts';
+
+/** Declares the first input record for its readers, and returns the one of each render. */
+function declareInputRecords(ctx: LowerBodyContext): RenderInputs | undefined {
+  const { ir, info, publicOwner, joined, fixed, initial, initialRead } = ctx;
+  if (!initialRead || !publicOwner) return undefined;
+  const reads = (environment: Environment) =>
+    ir.props.some((input) => ctx.resolved.has(environment.get(input.id)!));
+  // A read reports a rejected input and lets a reactive host track the inputs. It does nothing
+  // when no input can be rejected and no behavior reads one.
+  const readsMatter =
+    fixed.length > 0 ||
+    ir.props.some((input) => input.empty !== 'fallback') ||
+    [...info.behaviors.values()].some((facts) => facts.readsInputs);
+  if (joined || reads(ctx.live))
+    ctx.body.splice(initialRead.at, 0, variable(initial, initialRead.read));
+  else if (readsMatter) ctx.body.splice(initialRead.at, 0, exprStmt(initialRead.read));
+  const named = (fixed.length > 0 && ir.projections.length > 0) || reads(ctx.rendered);
+  if (!named && !readsMatter) return undefined;
+  const read = call(member(publicOwner.expression, 'read'));
+  return named ? { name: ctx.renderInputs, read } : { read };
+}
 
 export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
   const {
@@ -399,8 +422,6 @@ export function assembleComponentModule(
     material,
     preferenceSourceRaw,
     materialProviderRaw,
-    liveHostInputs,
-    renderInputs,
     current,
     rendered,
     claims,
@@ -458,11 +479,7 @@ export function assembleComponentModule(
       ].flatMap((value) => (value ? [exprStmt(f.createVoidExpression(value))] : []))
     : [];
   const renderSetup = [
-    ...(liveHostInputs && publicOwner
-      ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
-      : captureInRender
-        ? inputs
-        : []),
+    ...(captureInRender ? inputs : []),
     ...followedReads,
     ...(windowCap &&
     windowName &&
@@ -491,8 +508,9 @@ export function assembleComponentModule(
         host.dynamicGeometryRevision === true
       )
     );
+  const renderRecord = declareInputRecords(ctx);
   const result = host.render
-    ? host.render(renderSetup, wrappedView)
+    ? host.render(renderSetup, wrappedView, renderRecord)
     : renderSetup.length
       ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
       : wrappedView;

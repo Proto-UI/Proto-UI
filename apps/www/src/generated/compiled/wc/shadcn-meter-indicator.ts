@@ -121,7 +121,7 @@ class ShadcnMeterIndicator extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnMeterIndicator.percentage");
         let indeterminate: boolean = false;
@@ -191,7 +191,7 @@ class ShadcnMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]", "transition-all", "duration-200", "ease-in-out"]) : []), ...(when_2(status) ? Object.freeze(["bg-primary"]) : []), ...(when_3(status) ? Object.freeze(["bg-destructive/65"]) : []), ...(when_4(status) ? Object.freeze(["bg-destructive"]) : [])]).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({

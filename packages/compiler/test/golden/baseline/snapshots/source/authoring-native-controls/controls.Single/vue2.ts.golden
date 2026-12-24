@@ -125,7 +125,7 @@ const Single = Vue.extend({
             maxLength: $vm.maxLength as unknown === undefined ? 64 : readNumber($vm.maxLength, "Single.maxLength"),
             fieldName: $vm.fieldName as unknown === undefined ? "" : readText($vm.fieldName, "Single.fieldName")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -190,14 +190,14 @@ const Single = Vue.extend({
         });
         Object.defineProperty($vm, SingleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("input", {
                         attrs: {
                             tabindex: String($renderInputs.disabled ? -1 : 0)
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     rename: rename,
                     focusSelf(options?: FocusRequestOptions): void {
