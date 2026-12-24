@@ -215,7 +215,7 @@ test('Flutter probe declines placeholder capabilities', () => {
       {
         kind,
         inputs: [],
-        ...(kind === 'axis' ? { callback: 'noop' } : {}),
+        ...(kind === 'axis' ? { mode: 'horizontal', callback: 'noop' } : {}),
         source: component.source,
       },
     ];
